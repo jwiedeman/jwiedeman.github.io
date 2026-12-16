@@ -1,7 +1,7 @@
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-  site: 'https://jwiedeman.github.io',
+  site: 'https://jfwiedeman.com',
   prefetch: true,
   // Renamed pages keep their old URLs working.
   redirects: {
