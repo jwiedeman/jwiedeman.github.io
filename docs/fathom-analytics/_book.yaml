@@ -1,5 +1,37 @@
 name: Fathom Analytics
 category: analytics
 status: active
-summary: Implement Fathom's cookie-free tracking with fathom.trackGoal() and trackPageview(), configure EU isolation, set up custom domains, and query the Stats...
-facts: {}
+owner: Conva Ventures Inc. (Canada)
+launched: 2018
+aliases:
+  - Fathom
+summary: Paid, cookieless web analytics from Canada with a single dashboard, unlimited team members and every feature on every plan, priced by monthly pageviews.
+facts:
+  plans_from:
+    value: "$15 a month for up to 100,000 monthly pageviews"
+    source: https://usefathom.com/pricing
+    checked: 2026-12-16
+  trial:
+    value: "7 days, card required"
+    source: https://usefathom.com/docs/start/trials
+    checked: 2026-12-16
+  sites_included:
+    value: "at least 50"
+    source: https://usefathom.com/pricing
+    checked: 2026-12-16
+  team_path:
+    value: "Settings → Team"
+    source: https://usefathom.com/docs/features/teams
+    checked: 2026-12-16
+  invite_expiry:
+    value: "7 days"
+    source: https://usefathom.com/docs/features/teams
+    checked: 2026-12-16
+  script_src:
+    value: "https://cdn.usefathom.com/script.js"
+    source: https://usefathom.com/docs/script/script-advanced
+    checked: 2026-12-16
+  deletion_after_cancel:
+    value: "up to 60 days after the subscription ends"
+    source: https://usefathom.com/docs/account/close
+    checked: 2026-12-16

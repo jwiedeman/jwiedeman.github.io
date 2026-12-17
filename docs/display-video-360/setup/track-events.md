@@ -1,222 +1,65 @@
 ---
-title: Track events
-summary: Configure Floodlight conversion activities for Display & Video 360 campaign measurement.
-status: imported
-order: 4
+title: Track conversions
+summary: Create a Floodlight activity, choose counter or sales and a counting method, install its snippet, and attach it to line items with post-click and post-view windows.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://support.google.com/displayvideo/answer/2697097
+  - https://support.google.com/displayvideo/answer/13681097
+  - https://support.google.com/displayvideo/answer/2997485
+  - https://support.google.com/displayvideo/answer/7562276
+  - https://support.google.com/campaignmanager/answer/14217426
+order: 2
 ---
 
-## Floodlight Activity Types
+A **Floodlight activity** is one action you count, such as a purchase or a sign-up. It can also add visitors to a remarketing list. Activities belong to the advertiser's Floodlight configuration and are grouped into **activity groups**. The [base tag](doc:display-video-360/setup/install) must already be on every page.
 
-### Counter Activities
+If Floodlight is managed in Campaign Manager 360, create activities there (**Floodlight → Conversions**). The steps below are for advertisers with Floodlight in DV360.
 
-Used for tracking non-transactional conversions where each occurrence is counted equally.
+## Create an activity
 
-**Use cases:**
-- Form submissions
-- Newsletter signups
-- PDF downloads
-- Video views
-- Account registrations
-- Contact us clicks
+1. Open the advertiser, then **Resources → Floodlight**.
+2. Click **New Floodlight Activity** and choose **Web**.
+3. Name it, then choose the **Format**, **Type** and **Counting method** (below).
+4. Decide whether it counts for **attribution**. If so, give it a category. With attribution off, the activity credits nothing.
+5. Optionally tick **Remarketing** to build an audience, and choose custom variables.
+6. Save, then open the **Code** tab for the snippet.
 
-**Configuration:**
-- Counting method: Standard (count every conversion) or Unique (count once per user per day/week/month)
-- No revenue value required
-- Custom variables for segmentation
+| Format | Use |
+|---|---|
+| Google tag | Websites. Recommended; works with other Google products |
+| Iframe | Where the Google tag cannot be used, and in apps |
+| Image | Where neither of the others works. No dynamic tags |
 
-### Sales Activities
+## Counting methods
 
-Used for tracking revenue-generating conversions with transaction values.
+| Type | Method | Counts |
+|---|---|---|
+| Counter | Standard | Every conversion |
+| Counter | Unique | The first per user per day (midnight to midnight, US Eastern time) |
+| Counter | Per session | One per user per session, as your site defines the session |
+| Sales | Transactions | Every conversion, with revenue, one per order |
+| Sales | Items sold | Every conversion, with revenue and the number of items |
 
-**Use cases:**
-- E-commerce purchases
-- Subscription sign-ups with payment
-- Lead generation with assigned value
-- Booking confirmations
+Use a sales activity for anything with a value. Use Unique or Per session for leads, so that repeated form submissions do not inflate results.
 
-**Configuration:**
-- Revenue tracking enabled
-- Transaction ID for deduplication
-- Custom variables for product details
-- Order value dynamically passed
+## Count it on a line item
 
-## Creating Floodlight Activities
+A line item counts only the activities you attach to it. On the line item's details, under **Conversion tracking**, select the activities and set two windows for each:
 
-### In Campaign Manager 360
+- **Post-click**: how many days after a click a conversion still counts.
+- **Post-view**: the same after an impression without a click.
 
-1. Navigate to **Advertiser → Floodlight → Activities**
-2. Click **New Activity**
-3. Configure activity settings:
-   - **Name:** Descriptive name (e.g., "Purchase - Standard")
-   - **Group:** Select appropriate activity group (or create new)
-   - **Type:** Counter or Sales
-   - **Tag String:** Unique identifier (lowercase, no spaces)
-   - **Counting Method:** Standard, Unique, or Transactions
+Both start at 0, which means within 24 hours; 1 means within 48 hours, and so on. Then choose which conversions count: all post-click and post-view, post-click only, or post-click plus a percentage of post-view. With Campaign Manager 360, the shorter of its window and DV360's applies. Changes count only from then on. More on windows in [attribution](doc:display-video-360/use/attribution).
 
-4. Set attribution windows:
-   - **Click lookback:** 30 days (default)
-   - **Impression lookback:** 1 day (default)
-   - Customize based on business needs
+A line item with several activities reports their sum. Attach only activities that mean the same thing, or a page view will be added to purchases.
 
-5. Configure custom variables if needed
-6. Save and generate tag code
+## Avoid double counting
 
-## Event Configuration Examples
+- Send a unique `transaction_id` with every sales event. It plays the role of `ord` in image tags.
+- Do not install the same activity both in code and in Tag Manager.
+- Disable activities you no longer use (**Action → Disabled & archived**) and remove their tags from the site. Disabled activities stop counting and stop filling remarketing lists.
 
-### E-commerce Purchase
+## Enhanced conversions
 
-```javascript
-// Floodlight sales activity for purchase
-gtag('event', 'conversion', {
-  'allow_custom_scripts': true,
-  'value': 149.99,
-  'transaction_id': 'ORD-2024-12345',
-  'u1': 'electronics',        // Category
-  'u2': 'headphones',          // Product type
-  'u3': 'returning_customer',  // Customer type
-  'send_to': 'DC-XXXXXXXX/invmedia/purchase0+standard'
-});
-```
-
-### Lead Form Submission
-
-```javascript
-// Floodlight counter activity for lead
-gtag('event', 'conversion', {
-  'allow_custom_scripts': true,
-  'u1': 'contact-form',       // Form type
-  'u2': 'enterprise',         // Lead tier
-  'u3': 'north-america',      // Region
-  'send_to': 'DC-XXXXXXXX/invmedia/lead0+unique'
-});
-```
-
-### Newsletter Signup
-
-```javascript
-// Floodlight counter activity
-gtag('event', 'conversion', {
-  'allow_custom_scripts': true,
-  'u1': 'monthly-newsletter',
-  'u2': 'homepage',
-  'send_to': 'DC-XXXXXXXX/invmedia/signup0+standard'
-});
-```
-
-### Video View Completion
-
-```javascript
-// Floodlight counter for video engagement
-gtag('event', 'conversion', {
-  'allow_custom_scripts': true,
-  'u1': 'product-demo',      // Video type
-  'u2': '100',               // Percent viewed
-  'u3': 'embedded',          // Player type
-  'send_to': 'DC-XXXXXXXX/invmedia/video0+standard'
-});
-```
-
-## Custom Variables (u1-u100)
-
-Floodlight supports up to 100 custom variables for enhanced reporting and optimization.
-
-### Common Use Cases
-
-- **u1:** Product category or form type
-- **u2:** User segment or product subcategory
-- **u3:** Geographic region or customer lifetime value tier
-- **u4:** Traffic source or campaign code
-- **u5:** Device type or browser
-
-### Configuration
-
-1. Define variable in Campaign Manager: **Advertiser → Floodlight → Custom Variables**
-2. Set variable type: String (text) or Number
-3. Enable for specific activities
-4. Pass value in tag implementation
-5. Use in DV360 for reporting and optimization
-
-### Custom Variable Example
-
-```javascript
-gtag('event', 'conversion', {
-  'allow_custom_scripts': true,
-  'value': 299.00,
-  'transaction_id': 'ORDER789',
-  'u1': 'shoes',              // Product category
-  'u2': 'running',            // Subcategory
-  'u3': 'premium',            // Price tier
-  'u4': 'mobile',             // Device
-  'u5': 'first_purchase',     // Customer type
-  'send_to': 'DC-XXXXXXXX/invmedia/purchase0+transactions'
-});
-```
-
-## Attribution Settings
-
-### Click Lookback Windows
-
-- **Standard:** 30 days
-- **Long consideration:** 60-90 days (auto, finance, travel)
-- **Short consideration:** 7-14 days (retail promotions)
-
-### Impression Lookback Windows
-
-- **Standard:** 1 day
-- **Brand awareness:** 7-30 days
-- **Direct response:** 1 day (default)
-
-### Counting Methodology
-
-**Standard Counting:**
-- Counts every conversion
-- Best for sales transactions
-- Allows multiple conversions per user
-
-**Unique Counting:**
-- Counts once per user per period (day/week/month)
-- Best for lead generation
-- Prevents double-counting
-
-**Transactions:**
-- Deduplicates based on transaction_id
-- Required for e-commerce
-- Prevents duplicate orders
-
-## Event Validation
-
-### Testing in Campaign Manager
-
-1. Navigate to **Advertiser → Floodlight → Test Conversions**
-2. Enter test conversion details
-3. Trigger conversion on website
-4. Verify conversion appears in test tool within minutes
-
-### Chrome DevTools Verification
-
-1. Open Chrome DevTools → Network tab
-2. Filter by "doubleclick" or "googlesyndication"
-3. Trigger conversion event
-4. Look for request to `ad.doubleclick.net/ddm/activity/`
-5. Verify parameters: `src` (config ID), `type` (group), `cat` (activity)
-
-### GTM Preview Mode
-
-1. Enable GTM Preview mode
-2. Navigate to conversion page
-3. Verify Floodlight tag fires
-4. Check variable values are correct
-5. Confirm no errors in debug console
-
-## Best Practices
-
-- Use descriptive activity names and tag strings
-- Implement transaction IDs for sales activities to prevent duplicates
-- Set attribution windows appropriate to your sales cycle
-- Leverage custom variables for granular reporting
-- Test all activities before campaign launch
-- Document all custom variable definitions
-- Use consistent naming conventions across activities
-- Monitor conversion volume to detect tracking issues early
-- Implement consent mode for privacy compliance
-- Review and archive unused activities periodically
+Floodlight can send hashed customer data with conversions, like [enhanced conversions in Google Ads](doc:google-ads/setup/enhanced-conversions). It is turned on per Floodlight configuration in Campaign Manager 360, by accepting terms that cannot be withdrawn afterward. Google says DV360 can use the result only for YouTube and eligible Demand Gen inventory.

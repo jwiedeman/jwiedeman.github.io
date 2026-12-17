@@ -1,167 +1,42 @@
 ---
 title: Common problems
-summary: Diagnose and resolve common issues with Crazy Egg implementation and data collection.
-status: imported
+summary: Why Crazy Egg reports stay empty, recordings will not play, staff visits fill the allowance or recordings run out, and what to do about each.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://support.crazyegg.com/knowledge-base/how-to-manually-install-crazy-egg/
+  - https://support.crazyegg.com/knowledge-base/google-tag-manager-installation-guide/
+  - https://support.crazyegg.com/knowledge-base/troubleshooting-content-security-policy-csp/
+  - https://support.crazyegg.com/knowledge-base/qa-my-recordings-are-showing-a-playback-blocked-message/
+  - https://support.crazyegg.com/knowledge-base/how-to-block-ip-addresses-in-crazy-egg/
+  - https://support.crazyegg.com/knowledge-base/setting-up-recordings-and-page-targeting/
+order: 1
 ---
 
-## Troubleshooting Overview
+## Heatmap reports or recordings stay empty
 
-Resolve common Crazy Egg issues with tracking, heatmaps, and recordings.
-## Tracking Not Working
+| Cause | Fix |
+|---|---|
+| Script missing from the page or template | View page source and look for `script.crazyegg.com`. Add it before `</head>` on every page |
+| Google Tag Manager tag in a different container, or not published | Compare the `GTM-` ID in page source with the container you edited; publish |
+| Content Security Policy blocks it | Look for CSP errors in the console and add `*.crazyegg.com` and `blob:` as in [Install](doc:crazy-egg/setup/install#content-security-policy) |
+| Recordings not switched on for that domain | Enable them in [[fact:crazy-egg#recordings_settings_path]] → **Settings** for the domain |
+| Page targeting or JavaScript trigger never matches | Check the targeting rule; with the JavaScript trigger, make sure `CE2.startRecording` runs after the script |
 
-### Script Not Loading
+## "Playback Blocked" when watching a recording
 
-**Symptoms:**
-- No data in dashboard
-- Snapshots show zero visits
+The problem is on the viewer's side, not the site's:
 
-**Diagnostic Steps:**
+- A firewall blocks Crazy Egg's playback proxy. Ask Crazy Egg support for the addresses to allow.
+- An ad blocker interferes. Allow Crazy Egg's domains, or try a private window or a browser without the blocker; turning the blocker off for one page may not be enough.
+- The browser has service workers turned off, often by company policy. Ask IT to allow them.
 
-1. View page source, search for "crazyegg"
-2. Check browser console for errors
-3. Verify script URL matches your account
+Trying from another computer or network quickly shows whether it is local.
 
-**Solutions:**
+## Recordings run out early
 
-```html
-<!-- Verify correct format -->
-<script type="text/javascript">
-  setTimeout(function(){
-    var a=document.createElement("script");
-    var b=document.getElementsByTagName("script")[0];
-    a.src=document.location.protocol+"//script.crazyegg.com/pages/scripts/XXXX/XXXX.js";
-    a.async=true;a.type="text/javascript";
-    b.parentNode.insertBefore(a,b)
-  }, 1);
-</script>
-```
+Starter includes 50 recordings a month and Enterprise 10,000. Lower the [sampling rate](doc:crazy-egg/setup/recordings#sampling), target recordings at the pages you are studying, and block your team's IP addresses in **Options → Advanced Tracking**.
 
-### Script Blocked
+## Sensitive text visible in a replay
 
-- Check for ad blockers
-- Verify Content Security Policy allows crazyegg.com
-- Test in incognito mode
-
-```html
-<!-- CSP header example -->
-Content-Security-Policy: script-src 'self' *.crazyegg.com;
-```
-## Heatmap Issues
-
-### Heatmap Not Generating
-
-**Common Causes:**
-- Not enough traffic yet
-- Wrong URL configured
-- Snapshot expired
-
-**Solutions:**
-
-1. Verify snapshot URL matches actual page
-2. Check minimum traffic threshold
-3. Create new snapshot if expired
-
-### Heatmap Misaligned
-
-**Causes:**
-- Dynamic content changing layout
-- Different viewport sizes
-- Page changed after snapshot
-
-**Solutions:**
-
-1. Use "Device" filter to view specific sizes
-2. Take new snapshot after design changes
-3. Wait for content to load before capturing
-## Recording Issues
-
-### Recordings Not Appearing
-
-**Checklist:**
-
-1. Verify recording is enabled for the page
-2. Check recording quota isn't exhausted
-3. Confirm page URL matches tracking rules
-
-### Recordings Not Playing
-
-- Check browser compatibility
-- Disable browser extensions
-- Try different browser
-
-### Missing Interactions
-
-- Some elements may not be captured
-- iframes have limitations
-- Check for JavaScript errors
-## A/B Test Problems
-
-### Test Not Running
-
-1. Verify test is active (not paused)
-2. Check targeting conditions
-3. Confirm JavaScript loads properly
-
-### Incorrect Variant Display
-
-- Clear browser cache
-- Check for caching plugins/CDN
-- Verify variant code is correct
-
-### Flicker Effect
-
-Add anti-flicker snippet:
-
-```html
-<style>.ce-async-hide{opacity:0!important}</style>
-<script>
-  (function(a){a.className+=" ce-async-hide"})(document.documentElement);
-</script>
-```
-## Data Discrepancies
-
-### Lower Than Expected Numbers
-
-**Possible Reasons:**
-- Bot filtering (correct behavior)
-- Ad blockers
-- Sampling settings
-- Traffic exclusions
-
-### Comparison with Other Tools
-
-Crazy Egg may show different numbers than:
-- Google Analytics (different collection methods)
-- Server logs (bot filtering)
-
-This is normal; focus on trends, not absolute numbers.
-## Performance Concerns
-
-### Page Load Impact
-
-Crazy Egg loads asynchronously and shouldn't impact load:
-
-```javascript
-// Async loading (default)
-a.async = true;
-```
-
-If concerns persist:
-- Delay script loading
-- Use conditional loading
-- Monitor Core Web Vitals
-## Getting Help
-
-### Support Resources
-
-- Help Center: help.crazyegg.com
-- Email: support@crazyegg.com
-- Live chat in dashboard
-
-### Information to Provide
-
-- Account ID
-- Page URL
-- Browser/device info
-- Screenshots of issue
-- Console error messages
+Only inputs, text areas and editable content are masked by default. Mask the element by CSS selector, or skip the page; see [Masking](doc:crazy-egg/setup/masking). Recordings already captured must be [deleted](doc:crazy-egg/admin/delete-data).

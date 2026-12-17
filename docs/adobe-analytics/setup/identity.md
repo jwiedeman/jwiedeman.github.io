@@ -1,6 +1,6 @@
 ---
 title: Visitor identity and the ECID
-summary: Adobe Analytics counts visitors by the first ID it finds in a hit, in a fixed order. Use the Experience Cloud ID (ECID) on a first-party collection domain, and do not set visitorID unless it is on every hit.
+summary: Adobe Analytics counts visitors by the first ID it finds in a hit, so use the Experience Cloud ID on a first-party collection domain and avoid a partial visitorID.
 status: reviewed
 checked: 2026-12-16
 sources:

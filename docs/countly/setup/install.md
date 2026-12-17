@@ -1,254 +1,64 @@
 ---
 title: Install
-summary: How to install and deploy the Countly tracking tag or SDK.
-status: imported
-order: 2
+summary: Get an app key and server URL from your Countly server, add the web SDK to the head of every page, call init, track_sessions and track_pageview, and check the request log.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://support.countly.com/hc/en-us/articles/360037441932-Web-analytics-JavaScript
+  - https://support.countly.com/hc/en-us/articles/360036862332-Installing-the-Countly-Server
+  - https://countly.com/learn/track-custom-events
+  - https://countly.com/flex
+order: 1
 ---
 
-## SDK Installation
+You need a Countly server first: a Flex instance (sign up for the 14-day trial and choose a region), an Enterprise deployment, or [Countly Lite on your own server](#run-your-own-server). In the dashboard, create an app for your website. You then have two values: the **app key** and the **server URL**.
 
-Countly provides native SDKs for all major platforms. Choose your platform below.
-## Web SDK
+## Add the SDK
 
-### CDN Installation
-
-```html
-<script type="text/javascript" src="https://cdn.count.ly/countly.min.js"></script>
-<script>
-  Countly.init({
-    app_key: 'YOUR_APP_KEY',
-    url: 'https://your-countly-server.com',
-    session_update: 60,
-    use_session_cookie: true
-  });
-  Countly.track_sessions();
-  Countly.track_pageview();
-</script>
-```
-
-### npm Installation
-
-```bash
-npm install countly-sdk-web
-```
-
-```javascript
-import Countly from 'countly-sdk-web';
-
-Countly.init({
-  app_key: 'YOUR_APP_KEY',
-  url: 'https://your-countly-server.com'
-});
-
-Countly.track_sessions();
-Countly.track_pageview();
-```
-
-### Async Loading
+The asynchronous version, in the `<head>` of every page:
 
 ```html
 <script>
   var Countly = Countly || {};
   Countly.q = Countly.q || [];
   Countly.app_key = 'YOUR_APP_KEY';
-  Countly.url = 'https://your-countly-server.com';
-
+  Countly.url = 'https://your-countly-server.example';
   Countly.q.push(['track_sessions']);
   Countly.q.push(['track_pageview']);
-
-  (function() {
+  (function () {
     var cly = document.createElement('script');
     cly.type = 'text/javascript';
     cly.async = true;
-    cly.src = 'https://cdn.count.ly/countly.min.js';
+    cly.src = 'https://cdn.jsdelivr.net/npm/countly-sdk-web@latest/lib/countly.min.js';
+    cly.onload = function () { Countly.init(); };
     var s = document.getElementsByTagName('script')[0];
     s.parentNode.insertBefore(cly, s);
   })();
 </script>
 ```
-## iOS SDK
 
-### CocoaPods
+Or with npm:
 
-```ruby
-# Podfile
-pod 'Countly'
+```js
+import Countly from 'countly-sdk-web';
+
+Countly.init({ app_key: 'YOUR_APP_KEY', url: 'https://your-countly-server.example' });
+Countly.track_sessions();
+Countly.track_pageview();
 ```
 
-```bash
-pod install
-```
+Both follow Countly's documentation; we have not run them. The two `track_` calls matter: without them the SDK sends no sessions or page views. `@latest` always loads the newest SDK; pin a version, or host the file yourself, if you want changes only when you choose.
 
-### Swift Package Manager
+## Check it
 
-Add package: `https://github.com/Countly/countly-sdk-ios`
+1. Add `debug: true` to `init` (or `Countly.debug = true`) and watch the console as requests go out.
+2. In Countly, open **Incoming Data** for the app and find your request. It shows the query, headers and the server's reply. The log keeps only the latest 1,000 requests per app, and in its default automatic mode it pauses under heavy traffic.
+3. Look at the real-time dashboard.
 
-### Implementation
+## Single-page apps
 
-```swift
-import Countly
+`track_pageview()` uses the current path. Call it again with the new name on each route change, for example `Countly.track_pageview(location.pathname + location.hash)`. Only one view is open at a time; starting a new one ends the last.
 
-// In AppDelegate
-func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+## Run your own server
 
-    let config = CountlyConfig()
-    config.appKey = "YOUR_APP_KEY"
-    config.host = "https://your-countly-server.com"
-    config.features = [.sessions, .events, .crashReporting]
-
-    Countly.sharedInstance().start(with: config)
-
-    return true
-}
-```
-## Android SDK
-
-### Gradle
-
-```groovy
-// build.gradle (app)
-dependencies {
-    implementation 'ly.count.android:sdk:23.8.3'
-}
-```
-
-### Implementation
-
-```kotlin
-import ly.count.android.sdk.Countly
-import ly.count.android.sdk.CountlyConfig
-
-class MyApplication : Application() {
-    override fun onCreate() {
-        super.onCreate()
-
-        val config = CountlyConfig(
-            this,
-            "YOUR_APP_KEY",
-            "https://your-countly-server.com"
-        )
-        config.setLoggingEnabled(true)
-        config.enableCrashReporting()
-
-        Countly.sharedInstance().init(config)
-    }
-}
-```
-
-### Activity Lifecycle
-
-```kotlin
-// In each Activity
-override fun onStart() {
-    super.onStart()
-    Countly.sharedInstance().onStart(this)
-}
-
-override fun onStop() {
-    Countly.sharedInstance().onStop()
-    super.onStop()
-}
-```
-## React Native
-
-### Installation
-
-```bash
-npm install countly-sdk-react-native-bridge
-cd ios && pod install
-```
-
-### Implementation
-
-```javascript
-import Countly from 'countly-sdk-react-native-bridge';
-
-// Initialize
-Countly.init({
-  appKey: 'YOUR_APP_KEY',
-  serverUrl: 'https://your-countly-server.com',
-  features: [
-    Countly.Feature.SESSIONS,
-    Countly.Feature.EVENTS,
-    Countly.Feature.CRASHES
-  ]
-});
-
-// Start session
-Countly.beginSession();
-```
-## Flutter
-
-### Installation
-
-```yaml
-# pubspec.yaml
-dependencies:
-  countly_flutter: ^23.8.0
-```
-
-### Implementation
-
-```dart
-import 'package:countly_flutter/countly_flutter.dart';
-
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-
-  CountlyConfig config = CountlyConfig(
-    'https://your-countly-server.com',
-    'YOUR_APP_KEY'
-  );
-  config.setLoggingEnabled(true);
-
-  await Countly.initWithConfig(config);
-  await Countly.start();
-
-  runApp(MyApp());
-}
-```
-## Node.js (Server-Side)
-
-### Installation
-
-```bash
-npm install countly-sdk-nodejs
-```
-
-### Implementation
-
-```javascript
-const Countly = require('countly-sdk-nodejs');
-
-Countly.init({
-  app_key: 'YOUR_APP_KEY',
-  url: 'https://your-countly-server.com',
-  debug: true
-});
-
-// Track events server-side
-Countly.add_event({
-  key: 'server_event',
-  count: 1,
-  segmentation: {
-    source: 'api'
-  }
-});
-```
-## Verification
-
-After installation, verify the SDK is working:
-
-1. Initialize the SDK with debug mode enabled
-2. Check console/logs for initialization success
-3. Open Countly dashboard
-4. Navigate to Real-time or Live view
-5. Confirm session or event appears
-
-```javascript
-// Test event
-Countly.add_event({
-  key: 'sdk_verification',
-  count: 1
-});
-```
+Countly Lite installs on a 64-bit Linux server (Ubuntu 20 or 22, or RHEL/CentOS 8 or 9) with the one-line installer from Countly's documentation, from a GitHub release, or with Docker images. It uses MongoDB, needs ports 80 or 443 free, and takes 10 to 15 minutes to install; then open the server's address to create the first admin account. You are responsible for backups, HTTPS and upgrades.

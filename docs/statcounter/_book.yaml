@@ -1,5 +1,25 @@
-name: StatCounter
+name: Statcounter
 category: analytics
 status: active
-summary: Technical guide to StatCounter installation, sc_project/sc_security globals, summary stats API, exit link tracking, and Magnify session recording.
-facts: {}
+owner: StatCounter (Dublin, Ireland)
+launched: 1999
+aliases:
+  - StatCounter
+summary: Long-running Irish web analytics and hit-counter service with a free plan, visitor-level activity logs, IP addresses and session replay, priced by sessions per month.
+facts:
+  free_plan:
+    value: "5,000 sessions a month, 14 days of data retention"
+    source: https://statcounter.com/pricing/
+    checked: 2026-12-16
+  premium_from:
+    value: "$9 a month (or $97 a year) for 20,000 sessions a month, with 3 years of data retention"
+    source: https://statcounter.com/pricing/
+    checked: 2026-12-16
+  add_user_path:
+    value: "User menu (top right) → Add User"
+    source: https://statcounter.com/support/set-up-multiple-users/
+    checked: 2026-12-16
+  retention_setting:
+    value: "statcounter.com/log-quota/"
+    source: https://statcounter.com/support/faq/314-statcounter-and-the-gdpr/
+    checked: 2026-12-16

@@ -1,5 +1,23 @@
 name: MediaMath
 category: advertising
 status: active
-summary: Technical reference for MediaMath mt.js pixel deployment, conversion events, audience segments, and TerminalOne API integration.
-facts: {}
+owner: Infillion (since September 2023)
+aliases: [MediaMath by Infillion, TerminalOne, T1, MathTag, MediaMath Platform]
+summary: A demand-side platform for buying programmatic display, video, audio and CTV ads. MediaMath went bankrupt and shut down in June 2023; Infillion bought it and relaunched it in April 2024.
+facts:
+  api_base:
+    value: "https://api.mediamath.com/api/v3.0"
+    source: https://apidocs.mediamath.com/guides/authentication
+    checked: 2026-12-16
+  s2s_endpoint:
+    value: "https://pixel-s2s.mathtag.com/event/img"
+    source: https://apidocs.mediamath.com/guides/audience-onboarding
+    checked: 2026-12-16
+  window_max:
+    value: "43,200 minutes (30 days)"
+    source: https://apidocs.mediamath.com/apis/campaigns-api/openapi
+    checked: 2026-12-16
+  support_url:
+    value: "https://support.infillion.com/s/submit-a-case"
+    source: https://apidocs.mediamath.com/guides/authentication
+    checked: 2026-12-16

@@ -1,6 +1,6 @@
 ---
 title: Adobe Analytics
-summary: Adobe's contract-priced analytics for large websites and apps. Hits go into report suites, are shaped by props, eVars and events you configure, and are analyzed in Analysis Workspace.
+summary: Adobe's contract-priced analytics for large sites and apps, which collects hits into report suites through the props, eVars and events you configure and reports on them in Analysis Workspace.
 status: reviewed
 checked: 2026-12-16
 sources:
@@ -14,7 +14,7 @@ sources:
   - https://martech.org/adobe-rebrands-experience-cloud-as-cx-enterprise-goes-all-in-on-ai-agents/
 ---
 
-Adobe Analytics is the analytics product that began as Omniture SiteCatalyst. It is sold to large organizations by annual contract, has no free tier and no published price, and is billed mainly on server calls: each hit sent to a report suite is one, and copying a hit to a second suite is a cheaper "secondary" call. Adobe now presents it as part of Adobe CX Enterprise, the April 2026 name for what was Experience Cloud.
+Adobe Analytics is the analytics product that began as Omniture SiteCatalyst. It is sold to large organizations by annual contract, has no free tier and no published price, and is billed mainly on server calls: each hit sent to a report suite is one, and copying a hit to a second suite is a separately billed "secondary" call. Adobe now presents it as part of Adobe CX Enterprise, the April 2026 name for what was Experience Cloud.
 
 ## How it works
 

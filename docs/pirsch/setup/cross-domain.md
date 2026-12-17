@@ -1,215 +1,41 @@
 ---
-title: Track across domains
-summary: Configure cross-domain tracking in Pirsch — link domains, preserve user sessions, and validate multi-domain setups.
-status: imported
+title: Several domains and rollup views
+summary: A Pirsch dashboard only accepts its own hostname; add an additional domain to accept another host, and use data-domain to also send each hit to a rollup dashboard, which counts again toward your allowance.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://docs.pirsch.io/advanced/domains-rollup
+  - https://docs.pirsch.io/get-started/frontend-integration
+  - https://docs.pirsch.io/privacy
+  - https://docs.pirsch.io/advanced/traffic-filter
 order: 5
 ---
 
-## Overview
+Each Pirsch dashboard accepts traffic only for its configured hostname and identification code. `sub.example.com` is a different website from `example.com` unless you say otherwise.
 
-Pirsch takes a privacy-first approach to cross-domain tracking by treating each domain as a separate entity. Unlike traditional analytics platforms that link user sessions across domains, Pirsch intentionally isolates domains to protect user privacy and comply with GDPR requirements without requiring cookie consent banners.
+## One dashboard for several hosts
 
-This approach means you'll track pageviews and events independently for each domain, with aggregate statistics available through the Pirsch dashboard. While individual user journeys are not tracked across domains, you can still analyze traffic patterns and conversions across your web properties.
+In the dashboard's settings, add the other host (for example `sub.example.com`) as an **additional domain**. Then the same snippet, with the main dashboard's `data-code`, can run on both, and both report into one dashboard. Pages with the same path on both hosts are merged.
 
-## How Pirsch Handles Multiple Domains
+## Rollup views
 
-### Privacy-First Design
+To keep a dashboard per site and also see a combined one:
 
-Pirsch's cross-domain architecture prioritizes user privacy:
-
-- **No cross-domain cookies**: Pirsch doesn't set cookies that follow users between domains
-- **Isolated sessions**: Each domain maintains its own session tracking
-- **No persistent identifiers**: User behavior is not linked across domain boundaries
-- **Cookieless tracking**: Uses privacy-friendly fingerprinting that respects user privacy
-
-### Domain Isolation Benefits
-
-1. **GDPR Compliance**: No need for cookie consent banners
-2. **User Privacy**: Visitors cannot be tracked across your domain portfolio
-3. **Simplified Setup**: Each domain operates independently
-4. **Clean Data**: No cross-contamination between properties
-
-## Configuration Steps
-
-### Step 1: Add Each Domain in Pirsch Dashboard
-
-Log into your Pirsch account and add each domain as a separate website:
-
-1. Navigate to **Settings** > **Websites**
-2. Click **Add Website**
-3. Enter your domain details:
-   - **Domain Name**: example.com
-   - **Timezone**: Select appropriate timezone
-   - **Public Access**: Enable if you want public stats
-4. Repeat for each additional domain
-
-### Step 2: Install Tracking Code on Each Domain
-
-Each domain requires its own unique tracking code with a domain-specific identification code:
-
-**Domain 1 (example.com):**
+1. Create the rollup dashboard, for example `rollup.example.com`.
+2. Add each site's hostname to the rollup dashboard as an additional domain.
+3. On each site, add `data-domain` with the rollup's hostname and identification code:
 
 ```html
-<script defer src="https://api.pirsch.io/pirsch.js"
-  id="pirschjs"
-  data-code="CODE_FOR_DOMAIN_1"></script>
+<script defer src="https://api.pirsch.io/pa.js"
+    id="pianjs"
+    data-code="SITE_IDENTIFICATION_CODE"
+    data-domain="rollup.example.com:ROLLUP_IDENTIFICATION_CODE"></script>
 ```
 
-**Domain 2 (shop.example.com):**
+Several targets are comma-separated. `data-path-prefix="/one,/two"` gives each target its own prefix so pages from different sites do not merge.
 
-```html
-<script defer src="https://api.pirsch.io/pirsch.js"
-  id="pirschjs"
-  data-code="CODE_FOR_DOMAIN_2"></script>
-```
+Every duplicate hit counts toward your monthly page view limit, so a rollup doubles the cost of the traffic it covers. A self-hosted Pirsch proxy can fan out to several dashboards with one request from the browser.
 
-**Domain 3 (blog.example.com):**
+## Visitors across domains
 
-```html
-<script defer src="https://api.pirsch.io/pirsch.js"
-  id="pirschjs"
-  data-code="CODE_FOR_DOMAIN_3"></script>
-```
-
-### Step 3: Configure Referral Tracking
-
-To understand traffic flow between your domains, configure proper referral settings:
-
-```html
-<script defer src="https://api.pirsch.io/pirsch-extended.js"
-  id="pirschextendedjs"
-  data-code="YOUR_CODE"
-  data-dev="dev.example.com"></script>
-```
-
-### Step 4: Track Domain-Specific Events
-
-Use custom events to track cross-domain activities:
-
-```javascript
-// Track when users click to another domain
-document.querySelectorAll('a[href*="otherdomain.com"]').forEach(link => {
-  link.addEventListener('click', () => {
-    pirsch('Domain Navigation', {
-      meta: {
-        destination: 'otherdomain.com',
-        source_domain: window.location.hostname,
-        link_text: link.textContent
-      }
-    });
-  });
-});
-```
-
-## Analyzing Multi-Domain Traffic
-
-### Dashboard Views
-
-Access each domain's statistics separately in the Pirsch dashboard:
-
-1. Use the domain selector dropdown to switch between properties
-2. View referrers to see traffic coming from your other domains
-3. Analyze entry and exit pages for each domain independently
-
-### Referrer Analysis
-
-Check referrer reports to understand cross-domain traffic flow:
-
-- Navigate to **Referrers** in your dashboard
-- Look for your other domains in the referrer list
-- This shows how much traffic moves between your properties
-
-### Custom Event Aggregation
-
-Create a centralized view by exporting data from each domain:
-
-```bash
-# Use Pirsch API to export data
-curl "https://api.pirsch.io/api/v1/statistics/page?from=2025-01-01&to=2025-12-31" \
-  -H "Authorization: Bearer YOUR_TOKEN"
-```
-
-## Validation and Testing
-
-### Test Cross-Domain Navigation
-
-1. **Visit Domain 1** (example.com)
-   - Open developer console
-   - Check for Pirsch script load
-   - Verify no errors in console
-
-2. **Click Link to Domain 2** (shop.example.com)
-   - Should see new pageview in Domain 2's statistics
-   - Should see Domain 1 as referrer in Domain 2's dashboard
-
-3. **Check Dashboard Data**
-   - Wait 5-10 minutes for data processing
-   - Verify pageviews appear in both dashboards
-   - Confirm referrer information is captured
-
-### Verify Privacy Compliance
-
-- Confirm no cross-domain cookies are set
-- Check that user fingerprints are domain-specific
-- Verify no persistent identifiers exist across domains
-
-### Test Real-Time Data
-
-```javascript
-// Monitor Pirsch requests in browser console
-// Filter network tab by "pirsch.io"
-// Should see separate requests for each domain
-```
-
-## Implementation Patterns
-
-### Multi-Brand Setup
-
-For separate brand domains:
-
-```html
-<!-- brand1.com -->
-<script defer src="https://api.pirsch.io/pirsch-extended.js"
-  data-code="BRAND1_CODE"></script>
-
-<!-- brand2.com -->
-<script defer src="https://api.pirsch.io/pirsch-extended.js"
-  data-code="BRAND2_CODE"></script>
-```
-
-### Subdomain Architecture
-
-For subdomain-based applications:
-
-```html
-<!-- app.example.com -->
-<script defer src="https://api.pirsch.io/pirsch-extended.js"
-  data-code="APP_CODE"></script>
-
-<!-- docs.example.com -->
-<script defer src="https://api.pirsch.io/pirsch-extended.js"
-  data-code="DOCS_CODE"></script>
-```
-
-## Troubleshooting
-
-| Issue | Cause | Solution |
-|-------|-------|----------|
-| Pageviews not appearing | Wrong identification code used | Verify each domain uses its unique code from Pirsch dashboard |
-| Referrer shows "(direct)" | Referrer not passed correctly | Check HTTPS on both domains; HTTP to HTTPS loses referrer |
-| Duplicate tracking | Same code on multiple domains | Ensure each domain has its own unique identification code |
-| Missing cross-domain events | Event not triggered | Add explicit event tracking on domain transition links |
-| Data appears in wrong domain | Code mismatch | Double-check domain-to-code mapping in your deployment |
-| Sessions seem linked | Browser caching issue | Clear browser cache and test in incognito mode |
-| Real-time data delayed | Normal processing time | Wait 5-10 minutes for data to appear in dashboard |
-| API calls failing | Invalid token or endpoint | Verify API credentials and endpoint URLs |
-
-## Best Practices
-
-1. **Document Your Setup**: Maintain a mapping of domains to identification codes
-2. **Use Consistent Naming**: Name domains clearly in Pirsch dashboard
-3. **Monitor Referrers**: Regularly check referrer reports to understand traffic flow
-4. **Custom Events**: Track important cross-domain actions with custom events
-5. **Test Regularly**: Verify tracking after any domain changes or deployments
-6. **Export Data**: Use API to create custom cross-domain reports
-7. **Privacy First**: Embrace the privacy-first design rather than trying to circumvent it
+Pirsch's hash includes a per-website salt by design, so a person who moves between two dashboards' sites is a separate visitor on each. Within one dashboard that accepts several hosts, Pirsch's docs do not say whether a visit is kept across the hosts; we could not confirm it.

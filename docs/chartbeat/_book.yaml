@@ -1,5 +1,31 @@
 name: Chartbeat
 category: analytics
 status: active
-summary: Implement Chartbeat real-time content analytics with _sf_async_config, headline testing, engaged time tracking, scroll depth measurement, and...
-facts: {}
+owner: Chartbeat, Inc. (owned by Cuadrilla Capital since 2022)
+launched: 2009
+summary: Real-time content analytics for news publishers, measuring engaged time on articles and testing homepage headlines.
+facts:
+  users_path:
+    value: "avatar → Settings → Users"
+    source: https://help.chartbeat.com/hc/en-us/articles/360018521854-Add-new-users-to-your-organization
+    checked: 2026-12-16
+  script_url:
+    value: "//static.chartbeat.com/js/chartbeat.js"
+    source: https://docs.chartbeat.com/cbp/tracking/standard-websites/our-javascript
+    checked: 2026-12-16
+  ping_interval:
+    value: "every 15 seconds"
+    source: https://docs.chartbeat.com/cbp/tracking/standard-websites/our-javascript
+    checked: 2026-12-16
+  aq_retention:
+    value: "13 months"
+    source: https://help.chartbeat.com/hc/en-us/articles/210286377-FAQ-Advanced-Queries-data-retention-policy
+    checked: 2026-12-16
+  historical_lookback:
+    value: "the previous 12 calendar months"
+    source: https://help.chartbeat.com/hc/en-us/articles/5176921482267-April-2022-Expanding-the-number-of-viewable-months-in-Historical-Dashboards
+    checked: 2026-12-16
+  realtime_api_limit:
+    value: "200 requests per minute per domain"
+    source: https://help.chartbeat.com/hc/en-us/articles/360045337214-Guide-to-Chartbeat-APIs
+    checked: 2026-12-16

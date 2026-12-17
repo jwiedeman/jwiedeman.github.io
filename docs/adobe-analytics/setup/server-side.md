@@ -41,7 +41,7 @@ Timestamped hits are slower to appear: up to 15 minutes when sent in near real t
 
 Data Sources has two kinds left:
 
-- **Summary**: daily totals by a dimension, for example cost per campaign code. They cannot be broken down by anything you did not upload, and visit or visitor metrics cannot be built from them.
+- **Summary**: you give a date, a dimension value and metric values, for example cost per campaign code, and Adobe adds them to that value's totals. Nothing ties them to visitors.
 - **Transaction ID**: rows that attach offline values to an earlier online hit with the same `s.transactionID`, such as the final value of a lead. The online hit must be processed first; otherwise the row is treated as summary data.
 
-Full-processing Data Sources, which created synthetic hits, were shut down on January 31, 2022. Data Sources rows are not deduplicated by event serialization. In data feeds they appear with their own `hit_source` values, which is why raw counts can differ from Workspace.
+Files are tab-delimited text, uploaded with a `.fin` file to an FTP location Adobe provides. Full-processing Data Sources, which created whole hits, stopped being offered in March 2021 and were deactivated on January 31, 2022. Adobe's Data Sources API is documented under the 1.4 API, which Adobe shut down on August 31, 2026; check with Adobe before building on it. Data Sources rows are not deduplicated by event serialization. In data feeds they appear with their own `hit_source` values, which is why raw counts can differ from Workspace.

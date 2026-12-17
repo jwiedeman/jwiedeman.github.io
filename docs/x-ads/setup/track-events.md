@@ -1,295 +1,53 @@
 ---
 title: Track events
-summary: How to configure conversion tracking events for X (Twitter) Ads.
-status: imported
-order: 4
+summary: Fire twq('event') with the event ID from Events Manager when a conversion happens, adding value, currency, products, a conversion_id for deduplication and optional email or phone for matching.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://help.x.com/en/business-and-advertising/conversion-tracking-for-websites
+  - https://docs.tealium.com/client-side-tags/x-pixel-tag/
+  - https://docs.x.com/x-ads-api/measurement/gtm-server-side
+  - https://docs.x.com/x-ads-api/measurement/web-conversions
+order: 2
 ---
 
-## Standard Events
+Unlike most pixels, X does not use event names in code. Each conversion is created in Events Manager first and gets an ID; the page sends that ID.
 
-X Pixel supports these standard conversion events:
+## The call
 
-### PageView
+Not run by us. Parameter names are those X's Conversion API and the Tealium X Pixel integration document.
 
-```javascript
-twq('event', 'tw-PIXEL_ID-PageView');
-```
-
-### Purchase
-
-```javascript
-twq('event', 'tw-PIXEL_ID-Purchase', {
-  value: '99.99',
+```js
+twq('event', 'tw-xxxxx-yyyyy', {
+  value: 25.00,
   currency: 'USD',
-  transaction_id: 'ORDER_12345',
-  num_items: '2',
-  content_ids: ['SKU_12345', 'SKU_67890']
+  conversion_id: 'ORDER-10001',          // deduplication key
+  email_address: 'person@example.com',   // optional, for matching
+  phone_number: '+15551234567',          // optional, E.164
+  contents: [
+    { content_id: 'SKU-123', content_name: 'Tee shirt', content_price: 12.5, num_items: 2 }
+  ]
 });
 ```
 
-### AddToCart
+| Parameter | Use |
+|---|---|
+| `value`, `currency` | Order value and its ISO 4217 code |
+| `conversion_id` | Your unique ID for this occurrence. Must match the Conversion API's `conversion_id` if both send it |
+| `contents` | Products: `content_id`, `content_name`, `content_type`, `content_price`, `num_items`, `content_group_id` |
+| `email_address`, `phone_number` | Matching identifiers |
+| `twclid` | The click ID, if you have it stored |
+| `search_string`, `description`, `status` | Search term, free text, sign-up or subscription status |
 
-```javascript
-twq('event', 'tw-PIXEL_ID-AddToCart', {
-  value: '49.99',
-  currency: 'USD',
-  content_ids: ['SKU_12345'],
-  content_name: 'Blue Widget',
-  content_type: 'product'
-});
-```
+## Event types
 
-### InitiateCheckout
+X's docs do not publish one list of web event types that we could read. Its Google Tag Manager guide maps these common conversions: purchase, add to cart, checkout initiated, lead, sign up, search, content view, added payment info and page view. Events Manager shows the full set when you create an event.
 
-```javascript
-twq('event', 'tw-PIXEL_ID-InitiateCheckout', {
-  value: '149.99',
-  currency: 'USD',
-  num_items: '3'
-});
-```
+## Event ID and conversion ID
 
-### AddPaymentInfo
+They are easy to confuse:
 
-```javascript
-twq('event', 'tw-PIXEL_ID-AddPaymentInfo', {
-  value: '149.99',
-  currency: 'USD'
-});
-```
+- The **event ID** (`tw-xxxxx-yyyyy`) names the kind of conversion, such as "Purchase". It is the same for every purchase.
+- The **conversion ID** names one occurrence, such as order 10001. It is what X uses to drop duplicates between the pixel and the server.
 
-### CompleteRegistration
-
-```javascript
-twq('event', 'tw-PIXEL_ID-CompleteRegistration', {
-  value: '25.00',
-  currency: 'USD',
-  status: 'completed'
-});
-```
-
-### SubmitForm
-
-```javascript
-twq('event', 'tw-PIXEL_ID-SubmitForm', {
-  value: '50.00',
-  currency: 'USD'
-});
-```
-
-### Search
-
-```javascript
-twq('event', 'tw-PIXEL_ID-Search', {
-  search_string: 'blue widgets',
-  content_category: 'widgets'
-});
-```
-
-### ViewContent
-
-```javascript
-twq('event', 'tw-PIXEL_ID-ViewContent', {
-  content_ids: ['SKU_12345'],
-  content_name: 'Blue Widget',
-  content_type: 'product',
-  value: '49.99',
-  currency: 'USD'
-});
-```
-
-## E-commerce Event Sequence
-
-```javascript
-// 1. View Product
-twq('event', 'tw-PIXEL_ID-ViewContent', {
-  content_ids: ['SKU_12345'],
-  value: '49.99',
-  currency: 'USD'
-});
-
-// 2. Add to Cart
-twq('event', 'tw-PIXEL_ID-AddToCart', {
-  content_ids: ['SKU_12345'],
-  value: '49.99',
-  currency: 'USD'
-});
-
-// 3. Initiate Checkout
-twq('event', 'tw-PIXEL_ID-InitiateCheckout', {
-  value: '54.99',
-  num_items: '1',
-  currency: 'USD'
-});
-
-// 4. Add Payment Info
-twq('event', 'tw-PIXEL_ID-AddPaymentInfo', {
-  value: '54.99',
-  currency: 'USD'
-});
-
-// 5. Purchase
-twq('event', 'tw-PIXEL_ID-Purchase', {
-  value: '54.99',
-  currency: 'USD',
-  transaction_id: 'ORDER_12345',
-  num_items: '1'
-});
-```
-
-## Dynamic Event Tracking
-
-### Product View
-
-```javascript
-function trackXProductView(product) {
-  twq('event', 'tw-PIXEL_ID-ViewContent', {
-    content_ids: [product.id],
-    content_name: product.name,
-    content_type: 'product',
-    value: product.price.toString(),
-    currency: 'USD'
-  });
-}
-
-// Usage
-trackXProductView({
-  id: 'SKU_12345',
-  name: 'Blue Widget',
-  price: 49.99
-});
-```
-
-### Add to Cart
-
-```javascript
-document.querySelectorAll('.add-to-cart-btn').forEach(button => {
-  button.addEventListener('click', function() {
-    const productId = this.dataset.productId;
-    const productPrice = this.dataset.productPrice;
-
-    twq('event', 'tw-PIXEL_ID-AddToCart', {
-      content_ids: [productId],
-      value: productPrice,
-      currency: 'USD'
-    });
-  });
-});
-```
-
-### Form Submission
-
-```javascript
-document.getElementById('contact-form').addEventListener('submit', function(e) {
-  twq('event', 'tw-PIXEL_ID-SubmitForm', {
-    value: '50.00',
-    currency: 'USD'
-  });
-});
-```
-
-## Advanced Matching Parameters
-
-Include user data for improved attribution:
-
-```javascript
-// Hash email before sending
-async function hashEmail(email) {
-  const msgBuffer = new TextEncoder().encode(email.toLowerCase().trim());
-  const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-// Track with advanced matching
-async function trackPurchaseWithMatching(orderData) {
-  const hashedEmail = await hashEmail(orderData.email);
-
-  twq('event', 'tw-PIXEL_ID-Purchase', {
-    value: orderData.value.toString(),
-    currency: 'USD',
-    transaction_id: orderData.orderId,
-    email_address: hashedEmail,
-    phone_number: orderData.phone // Will be hashed automatically by X
-  });
-}
-
-// Usage
-trackPurchaseWithMatching({
-  value: 99.99,
-  orderId: 'ORDER_12345',
-  email: 'user@example.com',
-  phone: '+15551234567'
-});
-```
-
-## GTM Implementation
-
-### Data Layer Push
-
-```javascript
-dataLayer.push({
-  'event': 'x_purchase',
-  'ecommerce': {
-    'purchase': {
-      'actionField': {
-        'id': 'ORDER_12345',
-        'revenue': '99.99'
-      },
-      'products': [{
-        'id': 'SKU_12345',
-        'quantity': 2
-      }]
-    }
-  }
-});
-```
-
-### GTM Custom HTML Tag
-
-```html
-<script>
-twq('event', 'tw-{{X Pixel ID}}-Purchase', {
-  value: '{{DLV - Transaction Value}}',
-  currency: 'USD',
-  transaction_id: '{{DLV - Transaction ID}}',
-  num_items: '{{DLV - Product Quantity}}'
-});
-</script>
-```
-
-**Trigger**: Custom Event - `x_purchase`
-
-## Custom Audience Events
-
-### High-Value Customer
-
-```javascript
-twq('event', 'tw-PIXEL_ID-CustomEvent', {
-  event_name: 'high_value_customer',
-  value: '500.00',
-  currency: 'USD',
-  lifetime_value: '5000.00'
-});
-```
-
-### Content Category View
-
-```javascript
-twq('event', 'tw-PIXEL_ID-ViewContent', {
-  content_category: 'technology',
-  content_type: 'blog_post',
-  content_name: 'How to Use X Ads'
-});
-```
-
-## Best Practices
-
-- Always include `value` and `currency` for conversion events
-- Use unique `transaction_id` to prevent duplicates
-- Implement advanced matching for better attribution
-- Test events before launching campaigns
-- Monitor Events Manager for pixel health
-- Document event schema for team
-- Use GTM for centralized management
-- Implement deduplication for hybrid tracking
+If you send the same conversion from browser and server, both must use the same event ID and the same conversion ID. See [Conversion API](doc:x-ads/setup/server-side#deduplication).

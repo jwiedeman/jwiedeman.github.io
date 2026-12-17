@@ -30,7 +30,7 @@ With Tag Manager, tick **Enable cross domain linking** in the Matomo Configurati
 
 ## Where it breaks
 
-- **Anything that is not a clicked link.** The current tracker listens for clicks on the whole page (set up by `enableLinkTracking`) and adds `pk_vid` to a link to another listed domain at the moment it is clicked, so links added by script are covered as long as link tracking is on. Matomo's FAQ still describes an older behaviour where only links present at load were changed. Forms that post to the other domain, `window.location` redirects and buttons that navigate by script get nothing; read the value with `getCrossDomainLinkingUrlParameter` and add it yourself.
+- **Anything that is not a clicked link.** The current tracker listens for clicks on the whole page (set up by `enableLinkTracking`) and adds `pk_vid` to a link to another listed domain at the moment it is clicked, so links added by script are covered as long as link tracking is on. Matomo's FAQ still describes an older behavior where only links present at load were changed. Forms that post to the other domain, `window.location` redirects and buttons that navigate by script get nothing; read the value with `getCrossDomainLinkingUrlParameter` and add it yourself.
 - **Late clicks.** By default the parameter is valid for 180 seconds. A link copied and opened later starts a new visitor. `setCrossDomainLinkingTimeout` changes it.
 - **Cookies disabled** or not yet consented. With no visitor cookie there is nothing to pass.
 - **Redirects that drop query strings.** If a redirect on the receiving domain strips `pk_vid`, the link has no effect.

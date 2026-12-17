@@ -1,252 +1,79 @@
 ---
-title: Install
-summary: Deployment approach for installing The Trade Desk Universal Pixel for conversion tracking and audience building.
-status: imported
-order: 2
+title: Install the universal pixel
+summary: Put The Trade Desk's two-script universal pixel in the shared header or footer of every page, keep at least one URL mapping, and check the requests to adsrvr.org in the browser.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://open.thetradedesk.com/advertiser/docsApp/GuidesAdvertiser/data/doc/TrackingTagsUniversalPixel
+  - https://open.thetradedesk.com/advertiser/docsApp/GuidesAdvertiser/data/doc/TrackingTagsOverview
+  - https://open.thetradedesk.com/advertiser/docsApp/GuidesAdvertiser/data/doc/TrackingTagsStatic
+  - https://open.thetradedesk.com/provider/docsApp/GuidesProvider/retail/doc/TrackingTagsEvents
+  - https://github.com/thetradedesk/conversion-events-sdk-for-googletagmanager
+order: 1
 ---
 
-## Delivery Options
+The universal pixel is one tag for the whole site. The platform decides which page counts as which conversion from the page address, using URL mappings you set in the platform. You add the code once and change the mappings later without touching the site.
 
-- Universal Pixel: Direct JavaScript implementation on all pages
-- Google Tag Manager: Centralized tag management (recommended)
-- Server-side tagging: Enhanced privacy and performance
-- Conversion API: Server-to-server event transmission
-- Mobile SDK: Native app tracking for iOS and Android
+## Tags you may meet
 
-## Tag Manager Deployment (Recommended)
+| Tag | Use it when |
+|---|---|
+| **Universal pixel** | Almost always. Recommended for new sites |
+| Event tracking tag | You are a merchant with a product catalog and want named events with items. Needs a merchant ID |
+| Static tracking tag | An image pixel for one page. Older; the universal pixel does everything it does |
 
-### Setup Steps
+## 1. Get the code
 
-1. Obtain Universal Pixel ID from TTD platform (Settings → Universal Pixel)
-2. Create Custom HTML tag in GTM for Universal Pixel base code
-3. Create separate Custom HTML tags for tracker events (conversion, page view, etc.)
-4. Configure triggers (all pages, purchase complete, form submit, etc.)
-5. Set up GTM variables for dynamic values (revenue, product ID, user attributes)
-6. Publish container and verify with GTM Preview mode and TTD Pixel Helper
+Your advertiser ID and universal pixel ID come from the platform, or from your account manager. The code is the same for every advertiser apart from those two values.
 
-### GTM Tag Configuration
+## 2. Add it to every page
 
-**Universal Pixel Base Code (place on all pages):**
+Put it in the shared header or footer so every page has it.
 
 ```html
-<!-- The Trade Desk Universal Pixel -->
+<script async src="https://js.adsrvr.org/up_loader.3.0.0.js"></script>
 <script>
-!function(t,r,a,c,k){
-  t[c]=t[c]||function(){(t[c].q=t[c].q||[]).push(arguments)};
-  var s=r.createElement(a),d=r.getElementsByTagName(a)[0];
-  s.async=1;s.src=k;d.parentNode.insertBefore(s,d);
-}(window,document,'script','ttd','https://js.adsrvr.org/up_loader.1.1.0.js');
-
-ttd.universal({
-  advertiser_id: 'YOUR_ADVERTISER_ID',
-  td1: 'YOUR_UNIVERSAL_PIXEL_ID'
-});
+  window.ttdConversionEventsLayer = window.ttdConversionEventsLayer || [];
+  function ttdConversionEvents() { window.ttdConversionEventsLayer.push(arguments); }
+  ttdConversionEvents("init",  { advertiserId: "ADVERTISER_ID", pixelIds: ["UPIXEL_ID"] });
+  ttdConversionEvents("event", { advertiserId: "ADVERTISER_ID", pixelIds: ["UPIXEL_ID"] });
 </script>
 ```
 
-**Conversion Event Tag Example:**
+This is The Trade Desk's published version 3 code with placeholders. Not run by us. Walmart DSP advertisers load the same file from `azjs.adsrvr.org/thetradedesk-ads/` instead.
 
-```html
-<!-- The Trade Desk Conversion Event -->
-<script>
-ttd.universal({
-  advertiser_id: 'YOUR_ADVERTISER_ID',
-  td1: 'YOUR_UNIVERSAL_PIXEL_ID',
-  event_name: 'purchase',
-  value: {{transactionRevenue}},
-  currency: 'USD',
-  items: [
-    {
-      item_id: {{productId}},
-      item_name: {{productName}},
-      quantity: {{quantity}},
-      price: {{price}}
-    }
-  ],
-  order_id: {{transactionId}},
-  td2: {{customVariable1}},
-  td3: {{customVariable2}}
-});
-</script>
-```
+Version 3 of the loader is needed for single-page apps. If your site still loads `up_loader.1.1.0.js`, upgrade it; that older code calls `ttd_dom_ready`, and a "ttd_dom_ready not defined" error means its two scripts ran in the wrong order.
 
-**Page View Event Tag:**
+Use one universal pixel per site. Several different pixels on one site can end up logged under just one of them.
 
-```html
-<!-- The Trade Desk Page View Event -->
-<script>
-ttd.universal({
-  advertiser_id: 'YOUR_ADVERTISER_ID',
-  td1: 'YOUR_UNIVERSAL_PIXEL_ID',
-  event_name: 'page_view',
-  page_url: {{Page URL}},
-  page_title: {{Page Title}}
-});
-</script>
-```
+## 3. Map URLs to conversions
 
-## Direct Embed (Alternative)
+In the platform, give the pixel URL mappings. Each mapping becomes a tracking tag you can use for conversions and audiences.
 
-### Base Universal Pixel (Required on All Pages)
+- **Exact** mappings match one address. **Wildcard** mappings use `*`, such as `*example.com/thank-you*`. Leave out `http://` or `https://` in wildcards.
+- You can have unlimited exact mappings and up to 100 wildcard mappings.
+- A new pixel has a catch-all `*` mapping. Without any mapping, every event is dropped.
 
-Place this code in the `<head>` section or just before `</body>`:
+## 4. Allow it in your Content Security Policy
 
-```html
-<!-- The Trade Desk Universal Pixel -->
-<script>
-!function(t,r,a,c,k){
-  t[c]=t[c]||function(){(t[c].q=t[c].q||[]).push(arguments)};
-  var s=r.createElement(a),d=r.getElementsByTagName(a)[0];
-  s.async=1;s.src=k;d.parentNode.insertBefore(s,d);
-}(window,document,'script','ttd','https://js.adsrvr.org/up_loader.1.1.0.js');
+| Domain | Directive |
+|---|---|
+| `js.adsrvr.org` | `script-src` (with `'unsafe-inline'` for the inline script), and `script-src-elem` if you set it separately |
+| `insight.adsrvr.org` | `frame-src`, `img-src`, and `connect-src` for real-time conversions |
+| `match.adsrvr.org` | `frame-src`, `img-src` |
 
-ttd.universal({
-  advertiser_id: 'abc123xyz',
-  td1: 'TTDPIXEL123'
-});
-</script>
-```
+UID2 needs `cdn.prod.uidapi.com` and `*.prod.uidapi.com` as well.
 
-### Conversion Event (Place on Specific Pages)
+## 5. Check it
 
-```html
-<!-- Conversion Event -->
-<script>
-ttd.universal({
-  advertiser_id: 'abc123xyz',
-  td1: 'TTDPIXEL123',
-  event_name: 'purchase',
-  value: 99.99,
-  currency: 'USD',
-  order_id: 'ORDER123456'
-});
-</script>
-```
+1. Open the browser's Network tab and filter for `adsrvr`.
+2. You should see `up_loader.3.0.0.js`, a `cei` request that sets the cookie, and `realtimeconversion` requests carrying the event.
+3. Add `upjs_debug=1` to the page URL, or `enableDebug: true` to the init call, for console logging.
 
-## UID2.0 Integration (Enhanced)
+The Trade Desk also publishes a Chrome extension, **TTD Conversion Events Inspector**, that lists pixel requests, data and cookies.
 
-For improved identity resolution, integrate UID2 tokens:
+## Google Tag Manager
 
-```html
-<!-- Universal Pixel with UID2 -->
-<script>
-ttd.universal({
-  advertiser_id: 'YOUR_ADVERTISER_ID',
-  td1: 'YOUR_UNIVERSAL_PIXEL_ID',
-  uid2_token: 'UID2_TOKEN_FROM_SERVER',
-  event_name: 'page_view'
-});
-</script>
-```
+The Trade Desk publishes a template in the Community Template Gallery, **The Trade Desk Conversion Events JS SDK**. It loads the same loader and can read a GA4 ecommerce data layer, with a lookup table to rename GA4 events to The Trade Desk's names (`page_view` to `sitevisit`, `add_to_cart` to `addtocart`). The universal pixel can also be pasted into a Custom HTML tag; it can sit inside a tag manager but cannot act as a container for other tags.
 
-Generate UID2 tokens server-side and pass to page:
-
-```javascript
-// Server-side UID2 token generation (example)
-const uid2Token = await generateUID2Token(userEmail);
-// Pass to page template for pixel inclusion
-```
-
-## Mobile SDK Installation
-
-### iOS (Swift)
-
-```swift
-import TheTradeDesk
-
-// Initialize SDK
-TTD.shared.initialize(advertiserId: "YOUR_ADVERTISER_ID")
-
-// Track event
-TTD.shared.trackEvent(
-  name: "purchase",
-  value: 99.99,
-  currency: "USD",
-  orderId: "ORDER123"
-)
-```
-
-### Android (Kotlin)
-
-```kotlin
-import com.thetradedesk.sdk.TTD
-
-// Initialize SDK
-TTD.initialize(this, "YOUR_ADVERTISER_ID")
-
-// Track event
-TTD.trackEvent(
-  name = "purchase",
-  value = 99.99,
-  currency = "USD",
-  orderId = "ORDER123"
-)
-```
-
-## TTD Platform Configuration
-
-1. Navigate to **Settings → Universal Pixel**
-2. Create new pixel or select existing Universal Pixel ID
-3. Copy advertiser ID and Universal Pixel ID
-4. Configure tracker events (purchase, lead, signup, etc.)
-5. Set up conversion attribution windows (click and view-through)
-6. Provide pixel code to development team or implement in GTM
-
-## Validation Checklist
-
-### Pre-Launch
-
-- Universal Pixel base code loads on all pages
-- Event tags fire only on designated pages (conversion, form submit, etc.)
-- Custom parameters populate correctly with dynamic values
-- GTM container published to production (if using GTM)
-- No JavaScript errors in browser console
-- UID2 tokens generate and pass correctly (if implemented)
-
-### Post-Launch
-
-- Test pixel using Chrome DevTools Network tab
-- Verify with TTD Pixel Helper Chrome extension
-- Check Universal Pixel event debugger in TTD platform
-- Confirm conversions appear in TTD reporting within 24 hours
-- Monitor pixel health dashboard for errors or missing events
-- Validate attribution and conversion counting methodology
-
-## Troubleshooting
-
-### Pixel Not Firing
-
-- Check for JavaScript errors in browser console
-- Verify Universal Pixel ID and advertiser ID are correct
-- Look for ad blockers or privacy extensions blocking script
-- Confirm pixel script loads before page navigation
-- Check Content Security Policy (CSP) headers aren't blocking TTD domain
-
-### Events Not Recording
-
-- Verify event name matches tracker configuration exactly
-- Check event parameters are properly formatted (value as number, etc.)
-- Ensure Universal Pixel base code loads before event fires
-- Review user consent status and privacy settings
-- Confirm conversion lookback windows in platform settings
-
-### UID2 Integration Issues
-
-- Verify email normalization (lowercase, trim whitespace)
-- Check SHA-256 hashing on server side
-- Review UID2 token generation API responses
-- Ensure token refresh logic maintains persistent IDs
-- Check opt-out transparency portal for user opt-outs
-
-## Best Practices
-
-- Always use GTM for easier maintenance and version control
-- Test in GTM Preview mode before publishing to production
-- Document all custom variables (td2, td3, etc.) and their purposes
-- Set up automated pixel health monitoring and alerts
-- Implement consent mode for GDPR and CCPA compliance
-- Use descriptive event names that align with business goals
-- Keep base pixel separate from event-specific tracking
-- Implement server-side backup tracking for critical conversions
-- Regular audit of pixel configuration and event parameters
-- Test across browsers and devices before full deployment
+Next, add [order values and events](doc:the-trade-desk/setup/track-events).

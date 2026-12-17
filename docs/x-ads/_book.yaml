@@ -1,7 +1,32 @@
 name: X Ads
 category: advertising
 status: active
-aliases:
-  - Twitter Ads
-summary: Technical guide to X Pixel (twq) installation, conversion tracking, Conversion API, custom audiences, click ID tracking, and X Ads API integration.
-facts: {}
+owner: SpaceX
+launched: 2010
+aliases: [Twitter Ads, X Pixel, Twitter Pixel]
+summary: The ad platform of X, formerly Twitter, measured with the X Pixel on your site and the Conversion API from your server.
+facts:
+  events_manager_path:
+    value: "ads.x.com → Tools → Events Manager"
+    source: https://docs.x.com/x-ads-api/measurement/web-conversions
+    checked: 2026-12-16
+  access_path:
+    value: "ads.x.com → account name (top right) → Edit access to account"
+    source: https://help.x.com/en/business-and-advertising/multi-user-login-faq
+    checked: 2026-12-16
+  capi_endpoint:
+    value: "https://ads-api.x.com/12/measurement/conversions/PIXEL_ID"
+    source: https://docs.x.com/x-ads-api/measurement/gtm-server-side
+    checked: 2026-12-16
+  default_engagement_window:
+    value: "30 days"
+    source: https://business.x.com/en/help/campaign-setup/create-website-conversions-campaign
+    checked: 2026-12-16
+  default_view_window:
+    value: "1 day"
+    source: https://business.x.com/en/help/campaign-setup/create-website-conversions-campaign
+    checked: 2026-12-16
+  capi_rate_limit:
+    value: "60,000 events per ad account per 15 minutes"
+    source: https://docs.x.com/x-ads-api/measurement/web-conversions
+    checked: 2026-12-16

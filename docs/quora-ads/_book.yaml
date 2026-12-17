@@ -1,5 +1,32 @@
 name: Quora Ads
 category: advertising
 status: active
-summary: Technical guide to Quora Pixel (qp) installation, conversion tracking, question targeting, audience creation, and Quora Ads API integration.
-facts: {}
+owner: Quora, Inc.
+launched: 2016
+aliases: [Quora Pixel, Quora Ads Manager]
+summary: Quora's self-serve ad platform for reaching people while they read questions and answers, measured with the Quora Pixel and the Conversion API.
+facts:
+  pixels_tab:
+    value: "Ads Manager → Pixels & Events tab"
+    source: https://quoraadsupport.zendesk.com/hc/en-us/articles/115010466208-How-do-I-install-the-Quora-pixel
+    checked: 2026-12-16
+  users_path:
+    value: "Ads Manager → Account Settings → Account Users (bottom of the page)"
+    source: https://quoraadsupport.zendesk.com/hc/en-us/articles/360029363091-Add-Remove-Users
+    checked: 2026-12-16
+  default_windows:
+    value: "28-day click-through, 1-day view-through"
+    source: https://quoraadsupport.zendesk.com/hc/en-us/articles/360034626992-Can-I-change-the-clickthrough-or-viewthrough-conversion-windows
+    checked: 2026-12-16
+  min_daily_budget:
+    value: "US$5.00"
+    source: https://quoraadsupport.zendesk.com/hc/en-us/articles/14928208486669-Budget-Setting-Best-Practices
+    checked: 2026-12-16
+  custom_event_limit:
+    value: "10"
+    source: https://quoraadsupport.zendesk.com/hc/en-us/articles/360029101852-Custom-Events
+    checked: 2026-12-16
+  conversion_bidding_minimum:
+    value: "20 conversions per ad set per week"
+    source: https://quoraadsupport.zendesk.com/hc/en-us/articles/360021253692-Why-can-t-I-use-the-Optimize-for-X-conversions-bidding-option-with-my-Custom-Event
+    checked: 2026-12-16

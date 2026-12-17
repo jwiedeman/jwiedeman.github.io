@@ -1,305 +1,52 @@
 ---
 title: Countly
-summary: "Countly is an open-source product analytics platform designed for web, mobile, and desktop applications."
-status: imported
+summary: Product analytics for mobile, web and desktop apps that you can run on your own servers; Countly Lite is free and open source, Flex is a hosted single-tenant plan from $175 a month, and Enterprise is self-hosted with every feature.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://countly.com/pricing
+  - https://countly.com/lite
+  - https://countly.com/flex
+  - https://countly.com/llms.txt
+  - https://countly.com/platform/data-privacy
+  - https://support.countly.com/hc/en-us/articles/360037501312-Countly-Licensing-FAQ
+  - https://support.countly.com/hc/en-us/articles/360037441932-Web-analytics-JavaScript
+  - https://support.countly.com/hc/en-us/articles/360037092072-Server-API-Reference
 ---
 
-## How Countly Works
+Countly collects sessions, views, events, crashes and user profiles from SDKs for iOS, Android, the web, React Native, Flutter, Unity, desktop and servers, all in one data model. Every request goes to a Countly server you choose: one you run yourself, or a dedicated instance Countly runs for you. On top of analytics it offers push notifications, in-app messages, surveys, remote config and A/B tests.
 
-Countly is an open-source product analytics platform designed for web, mobile, and desktop applications. It processes events in real time, stores data in MongoDB, and exposes a plugin-based architecture that extends core analytics with crash reporting, push notifications, A/B testing, surveys, and user profiles.
+Each website or app is an **app** in Countly with its own **app key**. Each visitor or device has a **device ID**; there is no separate user ID, so identifying someone means changing the device ID to yours.
 
-The data collection model uses a lightweight SDK that batches events locally and flushes them to the Countly server at configurable intervals (default: 60 seconds). Each request contains a JSON payload of events, session data, device metrics, and any user properties. The server processes these payloads immediately, making data available in dashboards within seconds of receipt.
+## Editions
 
-Countly's identity model tracks devices by default. Each SDK instance generates a device-level ID stored in localStorage (web) or the device keychain (mobile). When you call `change_id` with a server-side user ID, Countly merges the device history into the user profile. This merge is server-side and permanent, so a user who logs in from multiple devices gets a unified profile.
+| | Lite | Flex | Enterprise |
+|---|---|---|---|
+| Price | Free | From [[fact:countly#flex_price]], by monthly active users | Quoted, per deployment, yearly |
+| Runs on | Your server | A single-tenant instance Countly operates in the Google Cloud region you pick | Your cloud, data center or an air-gapped network |
+| Features | Core analytics and about 20 plugins | Analytics; engagement and "Intelligence" (funnels, retention, Drill, AI) are add-ons | Everything |
+| Support | Community | Standard, packages available | Dedicated |
 
-The self-hosted deployment runs as a Node.js application backed by MongoDB and optionally Redis for caching. A single Countly server can handle tens of thousands of requests per second. For higher throughput, you deploy multiple API nodes behind a load balancer with a shared MongoDB replica set. The entire stack fits in a single Docker Compose file or scales to a Kubernetes cluster.
+No edition charges per seat. See [Plans](doc:countly/admin/plans).
 
-## Installing the Countly Web SDK
+## Who it suits
 
-### Direct Script Installation
+- Companies that must keep product data on their own infrastructure: banks, healthcare, automotive, government.
+- Products on several platforms, such as an app plus a website plus a desktop client, that want one profile across them.
+- Teams that want analytics and in-app engagement in one tool.
 
-Add the Countly SDK before the closing `</head>` tag. Replace `YOUR_APP_KEY` with the app key from your Countly dashboard and `https://your-countly-server.com` with your server URL.
+## When to use something else
 
-```html
-<script type="text/javascript">
-  var Countly = Countly || {};
-  Countly.q = Countly.q || [];
+- **A content site that only needs page counts.** Countly's own site says it suits that case less well.
+- **You do not want to run servers but cannot pay for Flex.** Lite means operating Linux, MongoDB and upgrades yourself.
+- **You want to offer it to clients.** Lite's license forbids running it as a service for others and forbids removing Countly branding.
+- **Many web visitors without logins.** Visitors are device IDs kept in local storage, so each browser is a separate user.
 
-  Countly.app_key = 'YOUR_APP_KEY';
-  Countly.url = 'https://your-countly-server.com';
-  Countly.app_version = '1.0.0';
-  Countly.debug = false;
+## What surprises people
 
-  // Enable features
-  Countly.q.push(['track_sessions']);
-  Countly.q.push(['track_pageview']);
-  Countly.q.push(['track_errors']);
-  Countly.q.push(['track_links']);
-  Countly.q.push(['track_forms']);
-  Countly.q.push(['track_scrolls']);
+- The web SDK records no sessions or page views until you call `track_sessions` and `track_pageview` after `init`.
+- With consent mode on, the SDK does **not** remember consent; you must pass it again on every page load.
+- Changing a device ID merges the old data into the new ID only when the old one was generated by the SDK.
+- Drill (event-level segmentation), Journeys and the Cee AI agent are not in Lite. Countly's pages disagree on whether Lite has full user profiles, so check before you rely on it.
 
-  // Load the SDK
-  (function () {
-    var cly = document.createElement('script');
-    cly.type = 'text/javascript';
-    cly.async = true;
-    cly.src = 'https://your-countly-server.com/sdk/web/countly.min.js';
-    var s = document.getElementsByTagName('script')[0];
-    s.parentNode.insertBefore(cly, s);
-  })();
-</script>
-```
-
-### NPM Installation
-
-For bundled applications (React, Vue, Angular), install via npm:
-
-```bash
-npm install countly-sdk-web
-```
-
-Initialize in your application entry point:
-
-```javascript
-import Countly from 'countly-sdk-web';
-
-Countly.init({
-  app_key: 'YOUR_APP_KEY',
-  url: 'https://your-countly-server.com',
-  app_version: '1.0.0',
-  debug: false
-});
-
-Countly.track_sessions();
-Countly.track_pageview();
-Countly.track_errors();
-Countly.track_links();
-Countly.track_forms();
-Countly.track_scrolls();
-```
-
-### Loading via Google Tag Manager
-
-Create a Custom HTML tag with the direct script installation code above. Set it to fire on All Pages. Ensure it fires before any tags that call `Countly.q.push()`.
-
-Verify the installation by checking the Countly dashboard under Analytics > Sessions. Your session should appear within 60 seconds (the default flush interval). You can also set `Countly.debug = true` temporarily to see SDK activity in the browser console.
-
-## Core Tracking Features
-
-### Session Tracking
-
-`track_sessions` automatically records session start, duration, and end events. Countly defines a session as active while the user's browser tab is focused. When the tab loses focus, the session pauses. When the tab regains focus, it resumes. If the tab stays inactive for more than 60 seconds, the session ends and a new one starts on return.
-
-### Automatic Pageview Tracking
-
-`track_pageview` records each page load with the URL, title, referrer, and resolution. For single-page applications, manually trigger pageviews on route changes:
-
-```javascript
-// After client-side navigation
-Countly.q.push(['track_pageview', '/dashboard/settings']);
-```
-
-Or with the npm module:
-
-```javascript
-Countly.track_pageview('/dashboard/settings');
-```
-
-### Scroll Depth and Link Tracking
-
-`track_scrolls` records how far visitors scroll on each page (in percentage increments). `track_links` captures outbound link clicks with the destination URL. Both feed into the Views and Analytics sections of the dashboard.
-
-### Form Analytics
-
-`track_forms` records form submissions with the form ID, action URL, and input field names (values are excluded for privacy). This data appears under Analytics > Forms.
-
-## Custom Event Tracking
-
-Countly's event model supports four numerical values per event: `count`, `sum`, `dur` (duration), and `segmentation` (key-value metadata).
-
-```javascript
-// Basic event
-Countly.q.push(['add_event', {
-  key: 'button_click',
-  count: 1,
-  segmentation: {
-    button_id: 'cta-hero',
-    page: '/pricing'
-  }
-}]);
-
-// E-commerce purchase event
-Countly.q.push(['add_event', {
-  key: 'purchase',
-  count: 1,
-  sum: 149.99,
-  segmentation: {
-    plan: 'Pro Annual',
-    payment_method: 'credit_card',
-    currency: 'USD',
-    coupon: 'SAVE20'
-  }
-}]);
-
-// Timed event (measure duration)
-Countly.q.push(['start_event', 'video_watch']);
-
-// ... user watches video ...
-
-Countly.q.push(['end_event', {
-  key: 'video_watch',
-  segmentation: {
-    video_id: 'intro-tour',
-    completed: true
-  }
-}]);
-```
-
-The `start_event` / `end_event` pair automatically calculates the `dur` value in seconds. Use this for measuring time-based interactions like video watches, form completion, or feature usage.
-
-### Segmentation Best Practices
-
-Segmentation values should be low-cardinality (categories, not unique IDs). Good segmentation keys: `plan`, `device_type`, `country`, `feature_name`. Avoid high-cardinality values like user IDs, timestamps, or session IDs in segmentation, as these create excessive unique entries in the event index.
-
-## User Profiles
-
-Set custom properties on user profiles to enable segmentation and personalized experiences:
-
-```javascript
-// Set standard user properties
-Countly.q.push(['user_details', {
-  name: 'Jane Martinez',
-  email: 'jane@acme.com',
-  organization: 'Acme Corp',
-  phone: '+1-555-0123',
-  picture: 'https://example.com/avatars/jane.jpg',
-  gender: 'F',
-  byear: 1990,
-  custom: {
-    plan: 'Enterprise',
-    company_size: 150,
-    industry: 'SaaS',
-    signup_source: 'webinar'
-  }
-}]);
-```
-
-Update individual custom properties without overwriting the entire profile:
-
-```javascript
-Countly.q.push(['userData.set', 'plan', 'Enterprise']);
-Countly.q.push(['userData.set', 'last_login', '2026-03-01']);
-Countly.q.push(['userData.increment', 'login_count']);
-Countly.q.push(['userData.push', 'features_used', 'dashboard_builder']);
-Countly.q.push(['userData.save']);
-```
-
-The `userData.save()` call flushes all pending property changes to the server.
-
-## Crash Reporting
-
-`track_errors` captures unhandled JavaScript exceptions and unhandled promise rejections. Each crash report includes the error message, stack trace, device info, app version, and breadcrumbs (recent user actions leading to the crash).
-
-Log handled exceptions manually:
-
-```javascript
-try {
-  riskyOperation();
-} catch (error) {
-  Countly.q.push(['log_error', error, {
-    context: 'payment_processing',
-    user_action: 'clicked_pay_button'
-  }]);
-}
-```
-
-Add breadcrumbs to provide context for crash reports:
-
-```javascript
-Countly.q.push(['add_log', 'User navigated to /checkout']);
-Countly.q.push(['add_log', 'Selected plan: Pro Annual']);
-Countly.q.push(['add_log', 'Entered payment details']);
-// If a crash happens next, these breadcrumbs appear in the crash report
-```
-
-Crash reports are grouped by stack trace signature. The dashboard shows crash frequency, affected users, and whether a crash is new or recurring.
-
-## Integration with Other Tools
-
-### Countly REST API
-
-Submit events from your backend for server-side actions like subscription renewals, webhook processing, or batch imports:
-
-```bash
-curl -X POST "https://your-countly-server.com/i" \
-  -d "app_key=YOUR_APP_KEY" \
-  -d "device_id=user-12345" \
-  -d 'events=[{"key":"subscription_renewed","count":1,"sum":149.99,"segmentation":{"plan":"Pro"}}]'
-```
-
-### Forwarding to GA4 via Data Layer
-
-Push Countly events into the GTM data layer for parallel GA4 tracking:
-
-```javascript
-function trackCountlyAndGA4(eventKey, segmentation, sum) {
-  Countly.q.push(['add_event', {
-    key: eventKey,
-    count: 1,
-    sum: sum || 0,
-    segmentation: segmentation || {}
-  }]);
-
-  window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({
-    event: 'countly_' + eventKey,
-    ...segmentation,
-    value: sum || 0
-  });
-}
-
-trackCountlyAndGA4('purchase', { plan: 'Pro', currency: 'USD' }, 149.99);
-```
-
-### Data Export and Warehousing
-
-Countly Enterprise includes a data export plugin that pushes raw event data to external databases. For self-hosted Community edition, query MongoDB directly:
-
-```bash
-mongosh countly --eval "db.events.find({ 'key': 'purchase' }).limit(10).pretty()"
-```
-
-For production data pipelines, use Countly's export API or set up a MongoDB change stream to feed events into your data warehouse in real time.
-
-## Common Errors
-
-| Error | Cause | Fix |
-|-------|-------|-----|
-| No data appears in dashboard | `app_key` does not match the key in Countly dashboard, or `url` points to wrong server | Copy the app key directly from Dashboard > Management > Apps |
-| `Countly is not defined` | SDK script failed to load due to network error, ad blocker, or CSP | Add your Countly server domain to CSP `script-src` and `connect-src` directives |
-| Sessions show as 0 seconds | `track_sessions` not called, or page unloads before session start event sends | Ensure `track_sessions` is called immediately after init; Countly batches with a 60s interval, so very short visits may not register |
-| Events not appearing | Event payload exceeds the server's `max_request_size` (default 20 KB) | Reduce segmentation data size or increase `max_request_size` in Countly server config |
-| Duplicate events on SPA navigation | `track_pageview` called automatically on init and again manually on route change | Call `track_pageview` with an explicit path on SPA navigation instead of relying on automatic tracking |
-| User profiles not merging after login | `change_id` called without the `merge` flag set to `true` | Use `Countly.change_id('user-id', true)` to merge anonymous device data into the user profile |
-| Crash reports missing stack traces | Source maps not uploaded, or error originates from a cross-origin script | Upload source maps to Countly; add `crossorigin="anonymous"` to third-party script tags |
-| Push notifications not delivered | APNs/FCM credentials expired or misconfigured in Countly server settings | Verify push credentials in Dashboard > Management > Apps > Push Notifications |
-| Self-hosted dashboard slow or unresponsive | MongoDB indexes missing or insufficient RAM for working set | Run `countly reindex` and ensure MongoDB has enough RAM to hold the hot data set |
-| Data retention filling disk | No TTL configured on events collection | Set `data_retention` plugin to auto-purge old data, or configure MongoDB TTL indexes |
-
-## Performance Considerations
-
-The Countly Web SDK is approximately 35 KB gzipped. It loads asynchronously and uses the `Countly.q` queue pattern, so you can push events immediately even before the SDK finishes loading.
-
-The default flush interval is 60 seconds. For high-traffic sites, this batching reduces the number of HTTP requests. You can adjust it:
-
-```javascript
-Countly.q.push(['change_id', userId, true]);
-// Adjust flush interval (in milliseconds)
-Countly.beat_interval = 30; // Flush every 30 seconds
-```
-
-For self-hosted deployments, the primary performance bottleneck is MongoDB write throughput. A single Countly API server can handle approximately 5,000-10,000 events per second depending on hardware. Beyond that, add API nodes behind a load balancer. Use MongoDB replica sets for high availability and sharding for horizontal write scaling.
-
-Countly stores all data in MongoDB, so your disk footprint grows linearly with event volume. A site tracking 10 million events per month uses approximately 5-10 GB of MongoDB storage. Plan your retention policy accordingly, as the Community edition does not include automatic data purging.
-
-For client-side performance, the `track_scrolls` feature adds a scroll event listener that fires on every scroll frame. On pages with very long content or complex scroll interactions, this can add minor CPU overhead. If you notice scroll jank on specific pages, disable scroll tracking for those URLs.
+Start with [Install](doc:countly/setup/install).

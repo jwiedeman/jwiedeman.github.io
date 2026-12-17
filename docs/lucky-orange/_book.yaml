@@ -1,5 +1,30 @@
 name: Lucky Orange
 category: session-replay
 status: active
-summary: Implement Lucky Orange session recordings, dynamic heatmaps, form analytics, and conversion funnels with the Lucky Orange JavaScript API for real-time...
-facts: {}
+owner: Lucky Orange, Inc.
+summary: Session recordings, dynamic heatmaps, form analytics, live chat and on-site surveys for small and mid-sized sites, priced by monthly sessions with every feature on every plan.
+facts:
+  privacy_path:
+    value: "Settings → Privacy"
+    source: https://help-preview.luckyorange.com/article/290-how-to-use-text-scrambling
+    checked: 2026-12-16
+  members_path:
+    value: "Settings → Members"
+    source: https://help-preview.luckyorange.com/article/368-how-to-delete-a-member
+    checked: 2026-12-16
+  billing_path:
+    value: "Settings → Plan & Billing"
+    source: https://help-preview.luckyorange.com/article/470-faq-when-do-account-sessions-reset
+    checked: 2026-12-16
+  session_timeout:
+    value: "15 minutes"
+    source: https://help-preview.luckyorange.com/article/364-how-much-does-lucky-orange-cost
+    checked: 2026-12-16
+  free_sessions:
+    value: "100 sessions a month"
+    source: https://help-preview.luckyorange.com/article/296-how-does-the-free-plan-work
+    checked: 2026-12-16
+  base_storage:
+    value: "60 days (30 on the free plan)"
+    source: https://help-preview.luckyorange.com/article/437-data-storage-retention-faq
+    checked: 2026-12-16

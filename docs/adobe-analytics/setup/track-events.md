@@ -1,6 +1,6 @@
 ---
 title: Track success events
-summary: Turn on and name each custom event in report suite settings, choose counter, numeric or currency, then send it in s.events or the matching XDM field. Serialize events that must not double count.
+summary: Configure each custom event as counter, numeric or currency in report suite settings, send it in s.events or its XDM field, and serialize the ones that must not double count.
 status: reviewed
 checked: 2026-12-16
 sources:

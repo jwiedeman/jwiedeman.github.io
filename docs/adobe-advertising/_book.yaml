@@ -1,8 +1,36 @@
 name: Adobe Advertising
 category: advertising
 status: active
+owner: Adobe
+launched: 2017
 aliases:
   - Adobe Advertising Cloud
+  - Adobe Advertising DSP
+  - Adobe Media Optimizer
   - TubeMogul
-summary: Technical guide to Adobe Advertising Cloud tracking, AMO ID click-through attribution, ECID integration, and view-through conversion configuration.
-facts: {}
+summary: "Adobe's ad-buying products: a DSP for display, video and connected TV, Search, Social & Commerce for managing search and social ads, and Creative for ad serving and dynamic ads."
+facts:
+  click_lookback:
+    value: "60 days by default, 90 at most"
+    source: https://github.com/AdobeDocs/advertising.en/blob/main/help/integrations/analytics/prerequisites.md
+    checked: 2026-12-16
+  impression_lookback:
+    value: "14 days by default, 30 at most"
+    source: https://github.com/AdobeDocs/advertising.en/blob/main/help/integrations/analytics/prerequisites.md
+    checked: 2026-12-16
+  analytics_evar_expiration:
+    value: "60 days"
+    source: https://github.com/AdobeDocs/advertising.en/blob/main/help/integrations/analytics/prerequisites.md
+    checked: 2026-12-16
+  view_through_weight:
+    value: "40%"
+    source: https://github.com/AdobeDocs/advertising.en/blob/main/help/integrations/analytics/data-variances.md
+    checked: 2026-12-16
+  click_param:
+    value: "s_kwcid (AMO ID) and ef_id (EF ID)"
+    source: https://github.com/AdobeDocs/analytics.en/blob/main/help/components/dimensions/amo-id.md
+    checked: 2026-12-16
+  dsp_users_path:
+    value: "Settings → Users"
+    source: https://github.com/AdobeDocs/advertising.en/blob/main/help/dsp/admin/user-invite.md
+    checked: 2026-12-16

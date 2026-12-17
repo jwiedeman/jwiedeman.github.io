@@ -1,126 +1,92 @@
 ---
-title: Server-side or client-side
-summary: Architectural decisions and trade-offs for Facebook Pixel (client-side) and Conversions API (server-side) collection.
-status: imported
-order: 6
+title: Conversions API
+summary: Send events from your server with a POST to graph.facebook.com/{version}/{dataset_id}/events, using an access token from Events Manager, alongside the pixel and with matching event IDs.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://developers.facebook.com/docs/marketing-api/conversions-api/get-started/
+  - https://developers.facebook.com/docs/marketing-api/conversions-api/using-the-api/
+  - https://developers.facebook.com/docs/marketing-api/conversions-api/parameters/server-event/
+  - https://developers.facebook.com/docs/marketing-api/conversions-api/parameters/customer-information-parameters/
+  - https://developers.facebook.com/docs/marketing-api/conversions-api/verifying-setup/
+  - https://developers.facebook.com/docs/graph-api/changelog/
+  - https://www.make.com/en/blog/facebook-conversions-api
+order: 4
 ---
 
-## When to Use Client-Side Collection (Facebook Pixel)
+The Conversions API receives events from your server instead of the visitor's browser. Ad blockers, browser tracking limits and closed tabs do not stop it, and it can send events the browser never sees, such as a refund, a renewal or a phone sale. Meta recommends it alongside the pixel, not instead of it. It was called the Server-Side API until mid-2020.
 
-Client-side tracking via Facebook Pixel is the standard approach for web-based user interactions. Use client-side collection when:
+## Choose how to connect
 
-- Tracking user browsing behavior, page views, and engagement actions in real-time.
-- Capturing events that occur entirely in the browser (ViewContent, AddToCart, Search).
-- Leveraging automatic event tracking and browser-based user identification via cookies (_fbp, _fbc).
-- Implementing with minimal backend infrastructure (pixel can be deployed via GTM or direct embed).
-- Taking advantage of automatic advanced matching when users interact with forms or logged-in states.
+| Route | Suits |
+|---|---|
+| A partner integration (shop platforms, tag managers, CRMs) | Most sites. Set up from Events Manager, little or no code |
+| Server-side tag manager | Sites already running one |
+| Direct integration | Custom stacks. Meta's Business SDKs for PHP, Node.js, Java, Python and Ruby hash data for you |
 
-### Client-Side Advantages
-- Easy to implement via tag managers without backend development.
-- Automatic browser cookie (_fbp) for user identification.
-- Real-time event firing with immediate visibility in Events Manager.
-- Captures user behavior across the entire session, including multi-page journeys.
-- Supports dynamic remarketing and Custom Audiences based on pixel data.
+The rest of this page covers a direct integration. The pair pages for your platform say what its own integration does and misses.
 
-### Client-Side Limitations
-- Vulnerable to ad blockers, browser privacy features (Intelligent Tracking Prevention, Enhanced Tracking Protection).
-- Cookie deletion or blocking can reduce attribution accuracy.
-- Cannot track events that occur server-side (backend order confirmations, API transactions).
-- Subject to consent requirements (GDPR, CCPA) that may limit data collection.
-- iOS 14+ restrictions reduce attribution window and event tracking via Aggregated Event Measurement.
+## 1. Get an access token
 
-## When to Use Server-Side Collection (Conversions API)
+Open [[fact:meta-ads#capi_token_path]]. The link appears only to people with the apps and integrations permission on the business portfolio. Meta creates a Conversions API app and system user for you, with no app review.
 
-Server-side tracking via Conversions API (CAPI) sends events directly from your server to Meta, bypassing browser-based limitations. Use server-side collection when:
+Treat the token as a password. Keep it on the server, never in page code.
 
-- Sending high-value conversion events that must be tracked reliably (Purchase, Lead, CompleteRegistration).
-- Supplementing pixel data to improve attribution accuracy and Event Match Quality.
-- Tracking backend events that do not occur in the browser (subscription renewals, offline conversions, API-based purchases).
-- Mitigating data loss from ad blockers, consent denials, or browser privacy features.
-- Ensuring compliance with privacy regulations by controlling exactly what data is sent and when.
+## 2. Send an event
 
-### Server-Side Advantages
-- Not affected by ad blockers or browser privacy features.
-- Full control over event timing, parameters, and user data sent to Meta.
-- Can send events for server-side actions invisible to the browser (refunds, subscription changes, offline conversions).
-- Improves Event Match Quality by including additional user_data (email, phone, external_id).
-- Enables deduplication with pixel events to provide redundant, accurate tracking.
+```bash
+curl -X POST "https://graph.facebook.com/v27.0/PIXEL_ID/events?access_token=ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "data": [{
+      "event_name": "Purchase",
+      "event_time": 1765900000,
+      "event_id": "ORDER-1234",
+      "action_source": "website",
+      "event_source_url": "https://www.example.com/checkout/thanks",
+      "user_data": {
+        "em": ["<sha256 of lowercased email>"],
+        "client_ip_address": "203.0.113.10",
+        "client_user_agent": "Mozilla/5.0 ...",
+        "fbp": "fb.1.1765899000000.1234567890",
+        "fbc": "fb.1.1765899000000.IwAR..."
+      },
+      "custom_data": {"currency": "USD", "value": 123.45}
+    }]
+  }'
+```
 
-### Server-Side Limitations
-- Requires backend development and infrastructure to send events via API.
-- Must manually collect and pass browser data (fbp, fbc, user_agent, IP address) for best results.
-- No automatic user identification; relies on hashed PII and cookies passed from the browser.
-- Event attribution may be less precise if user_data is incomplete or missing.
-- Requires event_id coordination with pixel to enable proper deduplication.
+This follows Meta's documented request shape and has not been run against a live dataset. Replace every placeholder; the `em` value must be a real SHA-256 hash, and `event_time` must be recent. The latest API version is [[fact:meta-ads#graph_api_version]]. Each version works for at least two years.
 
-## Coordination & Deduplication
+## Required fields for website events
 
-The recommended approach is a dual implementation: pixel for client-side events + CAPI for server-side events, with deduplication to avoid double-counting.
+| Field | Notes |
+|---|---|
+| `event_name` | A [standard event](doc:meta-ads/reference/events) or your own name. Must match the pixel's name for deduplication |
+| `event_time` | Unix time in seconds, when it happened. No older than [[fact:meta-ads#capi_max_age]], or the whole request fails. Store purchases may be up to 62 days old |
+| `action_source` | `website` here. Others: `app`, `email`, `phone_call`, `chat`, `physical_store`, `system_generated`, `business_messaging`, `other` |
+| `event_source_url` | The page address. Required for website events |
+| `user_data` | At least one identifier. `client_user_agent` is required for website events. See [match quality](doc:meta-ads/setup/match-quality) |
+| `event_id` | Optional to the API, but without it [deduplication](doc:meta-ads/setup/deduplication) is unreliable |
 
-### Deduplication Strategy
-- Send the same high-value events (Purchase, Lead) from both pixel and CAPI.
-- Include identical **event_name** and **event_id** in both pixel and CAPI payloads.
-- Set **event_time** to the same Unix timestamp (seconds) when the event occurred.
-- Meta's deduplication logic will count the event only once if event_name and event_id match.
+`custom_data` carries `value`, `currency`, `contents` and the other [parameters](doc:meta-ads/reference/events#parameters).
 
-Example:
-- **Pixel event**: `fbq('track', 'Purchase', {value: 99.99, currency: 'USD'}, {eventID: 'order_12345'});`
-- **CAPI event**: Send POST request with `event_name: "Purchase"`, `event_id: "order_12345"`, `event_time: 1640000000`.
+## Batching and retries
 
-### Data Richness Strategy
-- **Pixel**: Sends automatic page context, browser cookies, referrer, and user interactions.
-- **CAPI**: Sends authoritative transaction data (final order total, payment status, backend-verified details).
-- **Combined**: CAPI provides reliable conversion data, pixel provides behavioral context and attribution signals.
+One request can carry [[fact:meta-ads#capi_batch_limit]]. Meta asks for events as they happen, ideally within an hour. If a batch has an invalid event, the request returns an error but valid events with an `event_id` are stored, so the fixed batch can be sent again without counting twice.
 
-### User Matching Strategy
-- **Pixel**: Automatically sets _fbp cookie and can capture email/phone from forms (automatic advanced matching).
-- **CAPI**: Requires you to pass fbp, fbc, and hashed user_data (email, phone, external_id) for Event Match Quality.
-- Best practice: Always pass fbp and fbc from the browser to your server, then include them in CAPI events.
+## Test, then go live
 
-## Architectural Patterns
+1. Open [[fact:meta-ads#test_events_path]] and copy the test code.
+2. Add `"test_event_code": "TEST12345"` at the top level of the body, beside `data`.
+3. Send an event and watch it arrive. Events sent with a test code are **not** discarded; they count in reporting.
+4. Remove the test code.
 
-### Pattern 1: Pixel-Only (Basic)
-- Deploy Facebook Pixel via GTM for all standard events.
-- Use for simple websites with no backend infrastructure or low conversion volumes.
-- Accept data loss from ad blockers and browser privacy features as acceptable risk.
+Events normally show in the dataset's overview within 20 minutes. The overview lists received, deduplicated and processed events by connection method.
 
-### Pattern 2: Dual Pixel + CAPI (Recommended)
-- Deploy pixel for all browsing events (PageView, ViewContent, AddToCart).
-- Deploy CAPI for high-value conversion events (Purchase, Lead, CompleteRegistration).
-- Use event_id deduplication so Meta counts each conversion once.
-- Best for e-commerce, lead generation, and high-value campaign optimization.
+## What goes wrong
 
-### Pattern 3: CAPI-Only (Privacy-First)
-- Skip pixel entirely; send all events server-side via CAPI.
-- Collect consent, then hash and send user_data for every event.
-- Requires robust backend tracking and manual cookie/click ID collection.
-- Best for privacy-sensitive industries or when ad blockers are pervasive.
-
-### Pattern 4: Hybrid with Gateway
-- Use a Conversions API Gateway (e.g., Shopify, Segment, or partner platforms) to handle CAPI infrastructure.
-- Gateway collects pixel events and automatically sends duplicate CAPI events with deduplication.
-- Simplifies implementation for non-technical teams or small businesses.
-
-## Implementation Checklist
-
-- **Client-side**: Confirm pixel fires on all pages, events trigger correctly, and Facebook Pixel Helper shows no errors.
-- **Server-side**: Verify CAPI endpoint is live, events appear in Test Events tab, and Event Match Quality is above 6.0 (preferably 7.0+).
-- **Deduplication**: Test that sending the same event from pixel and CAPI results in only one event counted in Events Manager.
-- **User matching**: Ensure fbp and fbc are passed from browser to server and included in CAPI user_data.
-- **Consent**: Confirm both pixel and CAPI respect user consent choices and do not send data when consent is denied.
-
-## When to Choose One Over the Other
-
-- **Choose pixel only** if you have no backend resources, low conversion volumes, or are testing Meta Ads for the first time.
-- **Choose CAPI only** if browser tracking is unreliable, you need full data control, or privacy regulations restrict client-side tracking.
-- **Choose dual pixel + CAPI** for most production use cases to maximize attribution accuracy, reduce data loss, and improve Event Match Quality.
-
-## Implementation Guidance
-
-**Event routing:** Send all conversion events (Purchase, Lead, CompleteRegistration) through both pixel and CAPI with matching `event_id` for deduplication. Send behavioral events (PageView, ViewContent) through pixel only — their volume makes dual-sending costly with minimal accuracy benefit.
-
-**Browser cookie forwarding:** Capture `_fbp` (first-party browser ID) and `_fbc` (click ID from `fbclid` parameter) from the user's cookies on each server request. Pass both values in your CAPI event payload under `user_data.fbp` and `user_data.fbc`. These are critical for Event Match Quality — without them, server events match at 30-50% instead of 70-90%.
-
-**Simplified CAPI deployment:** If building a custom CAPI endpoint is impractical, use Meta's Conversions API Gateway (one-click AWS/GCP deployment from Events Manager), Shopify's native CAPI integration, or Segment's Meta CAPI destination. These handle event formatting, deduplication, and retry logic automatically.
-
-**Monitoring:** Check Events Manager → Diagnostics weekly for deduplication rates (should be 80-95%), Event Match Quality (target 7.0+), and event delivery errors. Set up alerts for sudden drops in server event volume, which typically indicate backend deployment issues.
+- **Wrong pixel ID.** Server events must go to the same dataset as the pixel.
+- **IP and user agent of your server.** Send the visitor's, taken from the original request. Behind a proxy, read the forwarded header.
+- **Unhashed contact details.** Email, phone, name and address must be normalized and hashed. IP, user agent, `fbp` and `fbc` must not be.
+- **Batch sent days later.** One event over the age limit rejects the whole batch.

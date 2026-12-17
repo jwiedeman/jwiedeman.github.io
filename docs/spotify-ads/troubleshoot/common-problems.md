@@ -1,97 +1,49 @@
 ---
 title: Common problems
-summary: Fix Spotify Ads pixel issues, audio impression tracking failures, and promo code attribution errors with targeted diagnostics.
-status: imported
+summary: Why the Spotify Pixel shows no events, too many or too few, and why Spotify's conversion counts differ from your analytics.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://adshelp.spotify.com/s/article/Troubleshooting-the-Spotify-Pixel-US?language=en_US
+  - https://adshelp.spotify.com/s/article/Install-and-Verify-the-Spotify-Pixel-US?language=en_US
+  - https://adshelp.spotify.com/s/article/Spotify-Pixel-FAQs-US?language=en_US
+  - https://adshelp.spotify.com/s/article/Spotify-Pixel-Consent-Mode-US?language=en_US
+  - https://adshelp.spotify.com/s/article/Attribution-Methodology-US?language=en_US
+order: 1
 ---
 
-## Symptom Library
+Ads Manager's **Events** screen tells you whether events arrive. It cannot tell you whether they carry the right values; check that yourself.
 
-- Spotify Pixel (`spdt`) not loading or `sp.gif` requests absent from Network tab
-- Conversion tracking showing zero conversions in Ad Studio reporting
-- Audio ad impressions not recording or undercounting
-- Audio creative rejected for format, duration, or loudness violations
-- Frequency cap behavior not matching expected settings
-- Measurement partner (DCM, IAS) data not aligning with Spotify-reported numbers
-- Audience segment size too small for targeting (minimum 1,000 users)
+## No events at all
 
-## Spotify Pixel Debugging
+| Cause | Fix |
+|---|---|
+| Too soon | Wait 20 minutes |
+| The code on the site differs from the code in Ads Manager | Copy it again from the dataset |
+| Installed both in GTM and on the page | Keep one |
+| Content Security Policy blocks it | Allow the [pixel's domains](doc:spotify-ads/setup/install#content-security-policy) |
+| Consent mode left at `pending` | Make sure your banner calls `spdt('consent', 'granted')` on every page |
+| Not installed on this page | Search the page for `spdt` in developer tools. This does not find tags loaded by a tag manager |
 
-The Spotify Pixel (also called the Spotify Ad Tag) fires requests to `pixel.spotify.com`. Debug it in DevTools:
+## The pixel loads but one event never appears
 
-1. Open Chrome DevTools > Network tab and filter for `pixel.spotify.com` or `spdt`.
-2. Navigate to your conversion page and look for a request to `https://pixel.spotify.com/v1/sp.gif`.
-3. Verify the query parameters include your `spdt` (Spotify Pixel ID) and the correct event type.
-4. A `200` response with a 1x1 GIF confirms the pixel is working. A `400` means malformed parameters; a `403` means the pixel ID is not recognized.
+The event code is missing from the page where the action happens, or its trigger never fires. Walk through the action yourself and watch the Events table.
 
-```javascript
-// Base pixel initialization
-spdt('init', 'YOUR_PIXEL_ID');
-spdt('track', 'pageview');
+## Counts are too high or too low
 
-// Conversion event
-spdt('track', 'purchase', { value: 29.99, currency: 'USD', order_id: 'ORD-789' });
-```
+Compare a day's events with your own analytics.
 
-5. If `spdt is not defined` appears in the Console, the base script failed to load. Check for Content Security Policy (CSP) headers blocking `pixel.spotify.com`.
+- **Too low:** the base code is missing from some pages or templates, or visitors refused consent.
+- **Too high:** an event fires twice, for example on page reload or from two installs.
 
-## Audio Ad Creative Validation
+## Revenue, AOV or ROAS are empty
 
-Spotify has strict audio creative requirements. Rejections typically cite one of these reasons:
+`value` and `currency` must both be sent on the purchase or lead event.
 
-| Requirement | Specification | Common Rejection Reason |
-|-------------|--------------|------------------------|
-| File format | MP3 or OGG Vorbis | WAV or AAC submitted (must transcode) |
-| Duration | 15s or 30s (exact) | File is 31.2 seconds due to trailing silence |
-| Sample rate | 44.1kHz | 48kHz files may cause playback issues |
-| Bit rate | 192kbps minimum | Files under 128kbps sound distorted on premium tier |
-| Loudness | -14 LUFS (integrated) | Audio peaking above -9 LUFS gets rejected for listener comfort |
-| File size | Under 1MB (15s) / 2MB (30s) | Oversized due to high bit rate; reduce to 192kbps |
+## Spotify reports more conversions than analytics
 
-Use `ffprobe` to check your file before uploading:
+Spotify credits conversions to ad exposure in the last 30 days, whether or not anyone clicked. Analytics only sees visits that arrive with a click or tagged link. See [attribution](doc:spotify-ads/use/attribution).
 
-```bash
-ffprobe -v quiet -show_format -show_streams your_ad.mp3
-# Check: duration, sample_rate, bit_rate, format_name
-```
+## Old Podsights or Ad Analytics code
 
-For companion display banners (shown alongside audio ads), images must be 640x640px JPEG or PNG, under 200KB.
-
-## Frequency Cap Behavior
-
-Spotify's frequency capping works differently than display platforms:
-
-- **Default cap**: 4 impressions per user per day across all audio placements.
-- **Campaign-level cap**: You can set a lower cap (e.g., 2/day), but not higher than the platform default.
-- **Cross-campaign frequency**: Spotify manages global frequency across all advertisers. Your campaign may deliver fewer impressions than expected if users have already been exposed to other ads that session.
-- **Podcast vs. music inventory**: Frequency caps apply separately to music and podcast placements. A user may hear your ad twice on music and twice on podcasts in the same day.
-
-If delivery is below expectations despite available budget, frequency caps are the most common cause. Check Ad Studio > Campaign > Delivery Insights for frequency distribution.
-
-## Measurement Partner Integration (DCM, IAS)
-
-Spotify supports third-party measurement through pre-approved partners:
-
-- **DCM (Campaign Manager 360)**: Supply your DCM impression tag as a third-party tracking URL in Ad Studio. Discrepancies under 10% are normal. Spotify counts when audio playback begins; DCM counts when the tag fires.
-- **IAS (Integral Ad Science)**: Measures companion display banner viewability and brand safety, not the audio stream itself.
-- **Nielsen DAR**: For demographic verification. Allow 72 hours for data to populate.
-
-If DCM numbers are significantly lower (over 20% gap), check that the DCM tag URL is not being blocked by ad blockers on the companion display.
-
-## Impression Counting Methodology
-
-- **Audio impressions**: Counted when at least 1 second of audio is played. Skipped ads are not counted.
-- **Video impressions**: Counted when 50% of video is in view for at least 2 continuous seconds (MRC standard).
-- **Companion display**: Counted when the banner renders, regardless of audio completion.
-- Audio ads have no clickable element during playback. Use companion banner CTR or conversion lift studies for engagement measurement.
-
-## Escalation & Communication
-
-- Spotify Ads Support via Ad Studio: Include your campaign ID, date range, and expected vs. actual metrics.
-- For measurement partner discrepancies, contact both Spotify and the partner simultaneously with matching date ranges.
-- Creative support reviews rejected assets within 1 business day. Include `ffprobe` output in resubmissions.
-
-## Preventive Maintenance
-
-- Weekly pixel validation: check for `pixel.spotify.com` requests on conversion pages after deployments.
-- Pre-validate all audio creatives with `ffprobe` before uploading to avoid rejection delays.
-- Quarterly reconciliation between Ad Studio and measurement partner reporting.
+Pixels created in Spotify Ad Analytics can be connected to Ads Manager. Their cookie may be called `pdst` rather than `__spdt`. Do not add a second pixel beside an old one without deciding which dataset your campaigns use.

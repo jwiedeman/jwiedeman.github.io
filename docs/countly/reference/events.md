@@ -1,351 +1,59 @@
 ---
-title: Events and parameters
-summary: How to track custom events in Countly's open-source analytics platform.
-status: imported
+title: Web SDK settings
+summary: The Countly web SDK's init options with defaults, its built-in limits, and what it stores in the browser.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://support.countly.com/hc/en-us/articles/360037441932-Web-analytics-JavaScript
+  - https://github.com/Countly/countly-sdk-web/blob/master/lib/countly.js
+order: 1
 ---
 
-## Event Tracking Overview
+Options go in `Countly.init({...})`, or are set as `Countly.option = value` before `init` in the asynchronous snippet.
 
-Countly's event tracking system captures user interactions with flexible data structures. Track any action with counts, sums, durations, and custom segmentation.
-## Basic Event Tracking
+## Main options
 
-### Simple Events
+| Option | Default | Effect |
+|---|---|---|
+| `app_key` | None, required | The app to report to |
+| `url` | None, required | Your Countly server |
+| `device_id` | Generated | Supply your own ID |
+| `debug` | `false` | Log to the console |
+| `require_consent` | `false` | Collect nothing without consent |
+| `offline_mode` | `false` | Collect but do not send until an ID is given |
+| `storage` | Local storage, falling back to cookies | `'localstorage'`, `'cookie'`, `'none'` or your own store |
+| `namespace` | None | Separate storage for a second tracker on the same domain |
+| `ignore_bots` | `true` | Skip known bot user agents. Add `CountlySiteBot` to your own bots' user agent |
+| `ignore_prefetch` | `true` | Do not count prefetched or prerendered pages |
+| `ignore_referrers` | None | Referrers to ignore |
+| `ignore_visitor` | `false` | Start this visitor opted out |
+| `use_session_cookie` | `true` | Continue sessions across pages |
+| `session_cookie_timeout` | 30 minutes | How long a session survives without activity between pages |
+| `inactivity_time` | 20 minutes | Idle time before the visitor counts as inactive |
+| `session_update` | 60 seconds | How often a session is extended |
+| `interval` | 500 ms | How often the queue is checked |
+| `max_events` | 100 | Events per request |
+| `queue_size` | 1,000 | Requests kept while the server is unreachable; oldest dropped first |
+| `fail_timeout` | 60 seconds | Wait after a failed request |
+| `force_post` | `true` | Send with POST |
+| `utm` | source, medium, campaign, term, content | Which UTM tags to record |
+| `track_domains` | `true` | Send the domain with views |
+| `track_form_values` | `true` | Record typed values with form events |
+| `salt` | None | Checksum against tampering; set the same salt on the server |
+| `app_version`, `country_code`, `city`, `ip_address` | None | Override detected values |
+| `remote_config` | `false` | Fetch remote config automatically |
 
-Track occurrences of an action:
+## Limits
 
-```javascript
-// Track a button click
-Countly.add_event({
-  key: 'button_click',
-  count: 1
-});
+| Option | Default | Over it |
+|---|---|---|
+| `max_key_length` | 128 characters | Truncated |
+| `max_value_size` | 256 characters | Truncated |
+| `max_segmentation_values` | 100 per event | Extra pairs dropped |
+| `max_breadcrumb_count` | 100 | Oldest dropped |
+| `max_stack_trace_lines_per_thread` | 30 | Extra lines dropped |
+| `max_stack_trace_line_length` | 200 characters | Truncated |
 
-// Track with segmentation
-Countly.add_event({
-  key: 'button_click',
-  count: 1,
-  segmentation: {
-    button_name: 'signup',
-    page: 'homepage'
-  }
-});
-```
+## What it stores
 
-### Event with Sum
-
-Track values like revenue or points:
-
-```javascript
-Countly.add_event({
-  key: 'purchase',
-  count: 1,
-  sum: 49.99,
-  segmentation: {
-    product: 'Premium Plan',
-    currency: 'USD'
-  }
-});
-```
-
-### Event with Duration
-
-Track time-based events:
-
-```javascript
-Countly.add_event({
-  key: 'video_watch',
-  count: 1,
-  dur: 125,  // Duration in seconds
-  segmentation: {
-    video_id: 'intro_tutorial',
-    quality: '1080p'
-  }
-});
-```
-## Timed Events
-
-### Automatic Duration Tracking
-
-Start and end events to automatically calculate duration:
-
-```javascript
-// Start timing
-Countly.start_event('video_watch');
-
-// ... video plays ...
-
-// End and record with calculated duration
-Countly.end_event({
-  key: 'video_watch',
-  segmentation: {
-    video_id: 'product_demo',
-    completed: true
-  }
-});
-```
-
-### Canceling Timed Events
-
-```javascript
-// Start timing
-Countly.start_event('checkout_flow');
-
-// User cancels - don't record
-Countly.cancel_event('checkout_flow');
-```
-## Segmentation
-
-### Adding Context to Events
-
-Segmentation provides dimensions for analysis:
-
-```javascript
-Countly.add_event({
-  key: 'search',
-  count: 1,
-  segmentation: {
-    query: 'analytics tools',
-    results_count: 15,
-    filters_used: 'category,price',
-    page: 1
-  }
-});
-```
-
-### Standard Segments
-
-Common segmentation patterns:
-
-```javascript
-// E-commerce
-segmentation: {
-  product_id: 'SKU123',
-  category: 'Electronics',
-  brand: 'TechBrand',
-  price_range: '100-500'
-}
-
-// Content
-segmentation: {
-  content_type: 'article',
-  author: 'Jane Smith',
-  topic: 'Analytics',
-  word_count: 1500
-}
-
-// Features
-segmentation: {
-  feature: 'export',
-  format: 'pdf',
-  success: true
-}
-```
-## E-commerce Tracking
-
-### Product Views
-
-```javascript
-function trackProductView(product) {
-  Countly.add_event({
-    key: 'product_view',
-    count: 1,
-    segmentation: {
-      product_id: product.id,
-      product_name: product.name,
-      category: product.category,
-      price: product.price
-    }
-  });
-}
-```
-
-### Add to Cart
-
-```javascript
-function trackAddToCart(product, quantity) {
-  Countly.add_event({
-    key: 'add_to_cart',
-    count: quantity,
-    sum: product.price * quantity,
-    segmentation: {
-      product_id: product.id,
-      product_name: product.name,
-      category: product.category
-    }
-  });
-}
-```
-
-### Purchase
-
-```javascript
-function trackPurchase(order) {
-  Countly.add_event({
-    key: 'purchase',
-    count: order.items.length,
-    sum: order.total,
-    segmentation: {
-      order_id: order.id,
-      payment_method: order.payment,
-      coupon_used: order.coupon || 'none',
-      shipping_method: order.shipping
-    }
-  });
-}
-```
-## User Engagement Tracking
-
-### Feature Usage
-
-```javascript
-function trackFeatureUse(feature, context) {
-  Countly.add_event({
-    key: 'feature_use',
-    count: 1,
-    segmentation: {
-      feature_name: feature,
-      context: context,
-      user_plan: getUserPlan()
-    }
-  });
-}
-```
-
-### Content Engagement
-
-```javascript
-// Article reading
-Countly.start_event('article_read');
-
-// On completion or exit
-Countly.end_event({
-  key: 'article_read',
-  segmentation: {
-    article_id: articleId,
-    scroll_depth: getScrollDepth(),
-    completed: didReachEnd()
-  }
-});
-```
-
-### Form Interactions
-
-```javascript
-// Form started
-Countly.add_event({
-  key: 'form_start',
-  segmentation: { form_name: 'signup' }
-});
-
-// Form submitted
-Countly.add_event({
-  key: 'form_submit',
-  segmentation: {
-    form_name: 'signup',
-    fields_filled: 5,
-    time_spent: 45
-  }
-});
-
-// Form error
-Countly.add_event({
-  key: 'form_error',
-  segmentation: {
-    form_name: 'signup',
-    error_field: 'email',
-    error_type: 'validation'
-  }
-});
-```
-## Mobile SDK Events
-
-### iOS (Swift)
-
-```swift
-// Simple event
-Countly.sharedInstance().recordEvent("button_click")
-
-// With segmentation
-Countly.sharedInstance().recordEvent("purchase",
-    segmentation: ["product": "Premium", "price": "49.99"],
-    count: 1,
-    sum: 49.99)
-```
-
-### Android (Kotlin)
-
-```kotlin
-// Simple event
-Countly.sharedInstance().events().recordEvent("button_click")
-
-// With segmentation
-val segmentation = mapOf(
-    "product" to "Premium",
-    "price" to "49.99"
-)
-Countly.sharedInstance().events().recordEvent("purchase", segmentation, 1, 49.99)
-```
-
-### React Native
-
-```javascript
-Countly.recordEvent({
-  eventName: 'purchase',
-  eventCount: 1,
-  eventSum: 49.99,
-  segments: {
-    product: 'Premium',
-    price: '49.99'
-  }
-});
-```
-## Event Analysis
-
-### Viewing Events in Dashboard
-
-1. Navigate to **Events** section
-2. Select the event to analyze
-3. View count, sum, and duration metrics
-4. Break down by segmentation values
-5. Apply date ranges and filters
-
-### Creating Event-Based Funnels
-
-1. Go to **Funnels**
-2. Create new funnel
-3. Add events as steps:
-   - Step 1: product_view
-   - Step 2: add_to_cart
-   - Step 3: checkout_start
-   - Step 4: purchase
-4. Analyze conversion between steps
-## Best Practices
-
-### Event Naming
-
-```javascript
-// Good: descriptive, hierarchical
-'product_view'
-'cart_add'
-'checkout_complete'
-'feature_export_pdf'
-
-// Avoid: vague, inconsistent
-'click'
-'action1'
-'UserDidSomething'
-```
-
-### Segmentation Guidelines
-
-- Use consistent property names
-- Keep values categorical when possible
-- Avoid high-cardinality values (use ranges instead)
-- Don't include PII in segmentation
-
-### Performance
-
-- Batch events when possible
-- Avoid tracking every minor interaction
-- Use timed events for duration tracking
-- Queue events during offline periods
+Keys are prefixed with your app key: `cly_id` and `cly_id_type` (the device ID and its kind), `cly_queue` and `cly_event` (unsent requests and events), `cly_session` (session expiry), `cly_ignore` (opt-out), `cly_cmp_id` and `cly_cmp_uid` (last campaign), `cly_remote_configs`, `cly_config` (settings from the server), heatmap tokens and push subscription details. Unsent requests of an open tab are kept in session storage.

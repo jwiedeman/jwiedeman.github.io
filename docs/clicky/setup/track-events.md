@@ -1,180 +1,64 @@
 ---
-title: Track events
-summary: Configure custom event tracking in Clicky to measure user interactions and conversions.
-status: imported
-order: 4
+title: Track events and goals
+summary: Log clicks and virtual pages with clicky.log, mark conversions and revenue with goals, and record split tests; events need a paid plan and goals need Pro or higher, with 30 predefined goals per site.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://clicky.com/help/custom/manual
+  - https://clicky.com/help/custom
+  - https://clicky.com/help/faq/features/goals
+  - https://clicky.com/help/pricing
+order: 2
 ---
 
-## Event Tracking Setup
+Clicky has no named events with properties. An action is a **URL** with a title and a type, and conversions are **goals**.
 
-Clicky's event tracking captures user interactions beyond page views. This guide covers setting up goals in the Clicky dashboard and implementing tracking code on your site.
-## Dashboard Configuration
+## Log an action
 
-### Creating Goals
-
-1. Log into your Clicky dashboard
-2. Navigate to **Preferences** → **Goals**
-3. Click **Add a Goal**
-4. Configure the goal:
-   - **Goal Name**: Unique identifier (used in tracking code)
-   - **Goal Title**: Display name in reports
-   - **Revenue**: Default value (optional)
-
-### Goal Types
-
-**URL-Based Goals:**
-Track when visitors reach specific pages:
-- Thank you pages
-- Order confirmation pages
-- Download complete pages
-
-**Event-Based Goals:**
-Track custom interactions via JavaScript:
-- Button clicks
-- Form submissions
-- Video plays
-
-### Funnel Setup
-
-For multi-step processes:
-
-1. Go to **Preferences** → **Funnels**
-2. Click **Add a Funnel**
-3. Define sequential steps:
-   - Step 1: Cart page
-   - Step 2: Checkout
-   - Step 3: Payment
-   - Step 4: Confirmation
-4. Save the funnel
-## JavaScript Implementation
-
-### Basic Goal Tracking
-
-```javascript
-// Simple goal
-clicky.goal('newsletter_signup');
-
-// Goal with title
-clicky.goal('purchase', 0, 'Product Purchase');
-
-// Goal with revenue
-clicky.goal('purchase', 99.99, 'Premium Plan');
+```js
+clicky.log('#menu/pricing', 'Opened pricing menu');          // a click
+clicky.log('/virtual/step-2', 'Checkout step 2', 'pageview'); // a page view
+clicky.log('https://partner.example', 'Partner', 'outbound');
 ```
 
-### Click Tracking
+| Argument | Meaning |
+|---|---|
+| `href` | Required. Start events with `#` or `/`; outbound links with `http` or `https` |
+| `title` | Optional label |
+| `type` | `click` (the default), `pageview`, `download` or `outbound` |
 
-```javascript
-// Track button click
-document.getElementById('signup-btn').addEventListener('click', function() {
-  clicky.goal('signup_click');
-});
+Any paid plan can use `clicky.log`. Outbound links and file downloads are tracked automatically on paid plans; set `clicky_custom.outbound_pattern` (for example `'/go/'`) if your outbound links go through redirects.
 
-// Track multiple buttons
-document.querySelectorAll('.cta-button').forEach(function(btn) {
-  btn.addEventListener('click', function() {
-    clicky.goal('cta_click', 0, this.dataset.ctaName);
-  });
-});
+## Goals
+
+Goals mark a visit as successful. Define them in the site's goal setup, where each gets a numeric ID, by URL pattern, or declare them in code:
+
+```js
+clicky.goal('10', '49.95');        // goal 10 with revenue, from a click or other event
+clicky.goal('Downloaded guide');   // a "dynamic" goal created by name
 ```
 
-### Form Submission Tracking
-
-```javascript
-document.getElementById('contact-form').addEventListener('submit', function(e) {
-  clicky.goal('form_submit', 0, 'Contact Form');
-});
-```
-## Implementation Patterns
-
-### Wrapper Function
-
-Create a reusable tracking function:
-
-```javascript
-function trackGoal(name, revenue, title) {
-  if (typeof clicky !== 'undefined' && clicky.goal) {
-    clicky.goal(name, revenue || 0, title || name);
-  } else {
-    console.warn('Clicky not loaded');
-  }
-}
-
-// Usage
-trackGoal('signup', 0, 'User Signup');
-trackGoal('purchase', 49.99, 'Monthly Plan');
-```
-
-### Data Attributes
-
-Use data attributes for flexible tracking:
+To declare a goal in the page itself, for example on an order confirmation, set it before the tracking code:
 
 ```html
-<button data-goal="download" data-goal-title="PDF Download">Download PDF</button>
+<script>
+  var clicky_custom = clicky_custom || {};
+  clicky_custom.goal = { id: '10', revenue: '49.95' };
+</script>
 ```
 
-```javascript
-document.querySelectorAll('[data-goal]').forEach(function(el) {
-  el.addEventListener('click', function() {
-    clicky.goal(
-      this.dataset.goal,
-      this.dataset.goalRevenue || 0,
-      this.dataset.goalTitle || this.dataset.goal
-    );
-  });
-});
+Revenue can only be recorded with a goal declared in code. Predefined goals are limited to 30 per site; dynamic goals are unlimited but cannot be renamed, given icons or used in funnels. Goals need a Pro plan or higher. `clicky.goal()` is for JavaScript events only; Clicky warns that other uses behave unpredictably.
+
+## Split tests
+
+```js
+clicky_custom.split = { name: 'Landing page', version: 'New landing page' };
 ```
 
-### Deferred Tracking
+Goals can then be compared by version.
 
-Wait for Clicky to load:
+## Campaigns
 
-```javascript
-function waitForClicky(callback, maxWait) {
-  var waited = 0;
-  var interval = setInterval(function() {
-    if (typeof clicky !== 'undefined') {
-      clearInterval(interval);
-      callback();
-    } else if (waited >= (maxWait || 5000)) {
-      clearInterval(interval);
-      console.warn('Clicky not available');
-    }
-    waited += 100;
-  }, 100);
-}
+Clicky reads UTM tags from landing addresses. With visitor privacy off, campaigns and referrers are kept in a cookie for 30 days so later conversions keep their source; `sticky_data_disable` stops that.
 
-// Usage
-waitForClicky(function() {
-  clicky.goal('page_loaded');
-});
-```
-## Verification
-
-### Real-Time Testing
-
-1. Open your Clicky dashboard
-2. Go to **Visitors** → **Real-time**
-3. Trigger the goal on your website
-4. Watch for the event in the activity feed
-
-### Debug Logging
-
-```javascript
-function trackGoalDebug(name, revenue, title) {
-  console.log('Tracking goal:', { name, revenue, title });
-  if (typeof clicky !== 'undefined') {
-    clicky.goal(name, revenue || 0, title || '');
-    console.log('Goal tracked successfully');
-  } else {
-    console.error('Clicky not loaded');
-  }
-}
-```
-
-### Goal Reports
-
-After collecting data:
-
-1. Go to **Visitors** → **Goals**
-2. Review goal completions
-3. Analyze conversion rates by traffic source
+Samples follow Clicky's documentation; we have not run them.

@@ -1,75 +1,36 @@
 ---
-title: Add a user
-summary: How to invite team members and grant access to Countly.
-status: imported
-order: 2
+title: Add and remove users
+summary: A Global Admin opens Management, User Management, clicks Create User, sets a role and per-app permissions or a group; access is reviewed and removed from the same screen.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://support.countly.com/hc/en-us/articles/16102537607068-User-Management
+  - https://countly.com/learn/product-analytics-access
+order: 3
 ---
 
-## Adding Users
+Only a **Global Admin** can add people.
 
-Invite team members to access your Countly analytics.
-## Create New User
+1. Make sure **Restrict Access** is on, under **Management → Feature Management**.
+2. Open [[fact:countly#users_path]] and click **+ Create User**.
+3. Enter the person's details and credentials.
+4. Under **Role**, tick Global Administrator only if they will run the server. Otherwise choose the apps and the features they get, with create, read, update and delete for each. Use **+ Add Additional User Permission Set** for different rights on other apps.
+5. Optionally add them to a group, then click **Create User**.
 
-### Cloud Users
+Seats are free, so there is no reason to share logins.
 
-1. Log into Countly dashboard
-2. Go to **Management** → **Users**
-3. Click **Create User**
-4. Fill in details:
-   - Email address
-   - Full name
-   - Password (or send invite)
-5. Assign role:
-   - Administrator
-   - User
-   - Read-only
-6. Select application access
-7. Save
+## Groups
 
-### Self-Hosted
+Under the **Groups** tab, **+ Create Group** sets the apps and feature rights once for a team. Add people to it when you create or edit them. One group per team keeps access in one place.
 
-1. Access Countly dashboard as admin
-2. Navigate to **Management** → **Users**
-3. Click **Create new user**
-4. Complete user form
-5. Assign permissions
-6. Save
-## Application Access
+## Change or review access
 
-### Grant App Access
+Click the person in the Users table to edit their role, rights and groups. The review lists each permission with the grant behind it, so you can tell whether to edit their own rights or take them out of a group. A project's details card lists its global admins, admins and users.
 
-For each application:
-1. Edit user settings
-2. Go to **App Permissions**
-3. Select applications to grant access
-4. Set permission level per app
-5. Save changes
+## Remove someone
 
-### Permission Levels
+Open the person's menu in the Users table. The menu's actions depend on your role; Global Admins can also clear failed logins for a locked-out user. Countly's page does not name the delete action, so we have not given it here.
 
-| Level | Capabilities |
-|-------|-------------|
-| Admin | Full access, manage app settings |
-| User | View data, export reports |
-| Read-only | View dashboards only |
-## API Access
+When people move teams, remove the old grants as well as adding new ones; Countly's own guidance is to review access on every move and every quarter.
 
-### Generate API Key
-
-For programmatic access:
-
-1. Edit user profile
-2. Go to **API Keys**
-3. Click **Generate API Key**
-4. Copy and securely store the key
-5. Use in API requests
-
-```bash
-curl "https://your-countly-server.com/o?api_key=USER_API_KEY&app_id=APP_ID&method=sessions"
-```
-## Best Practices
-
-- Use work email addresses
-- Assign minimum necessary permissions
-- Document access grants
-- Set up audit logging (Enterprise)
+With Active Directory, LDAP or Okta connected, add and remove people in the directory instead.

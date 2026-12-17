@@ -1,7 +1,28 @@
 name: Display & Video 360
 category: advertising
 status: active
-aliases:
-  - DV360
-summary: Implement DV360 conversion tracking with Floodlight tags and Campaign Manager 360.
-facts: {}
+owner: Google
+launched: 2018
+aliases: [DV360, DoubleClick Bid Manager]
+summary: Google's demand-side platform for buying display, video, YouTube, audio and connected TV ads across many exchanges, sold by contract to agencies and large advertisers.
+facts:
+  floodlight_path:
+    value: "Advertiser → Resources → Floodlight group"
+    source: https://support.google.com/displayvideo/answer/13681097
+    checked: 2026-12-16
+  users_path:
+    value: "User management and email preferences icon (top right) → User management"
+    source: https://support.google.com/displayvideo/answer/2723011
+    checked: 2026-12-16
+  ga4_link_path:
+    value: "GA4 Admin → Product links → Display & Video 360 links"
+    source: https://support.google.com/analytics/answer/10439659
+    checked: 2026-12-16
+  cookie_lifetime:
+    value: "90 days"
+    source: https://business.safety.google/adscookies/
+    checked: 2026-12-16
+  lookback_max:
+    value: "90 days"
+    source: https://developers.google.com/doubleclick-advertisers/rest/v4/LookbackConfiguration
+    checked: 2026-12-16

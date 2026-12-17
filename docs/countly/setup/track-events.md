@@ -1,189 +1,68 @@
 ---
 title: Track events
-summary: Configure custom event tracking in Countly for user interactions and conversions.
-status: imported
-order: 4
+summary: Send events with add_event using a fixed key plus optional count, sum, duration and segmentation; keep values out of the key, because each app counts only a limited number of event keys.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://support.countly.com/hc/en-us/articles/360037441932-Web-analytics-JavaScript
+  - https://countly.com/learn/track-custom-events
+  - https://support.countly.com/hc/en-us/articles/360037092072-Server-API-Reference
+order: 2
 ---
 
-## Event Tracking Configuration
-
-Set up custom event tracking to measure user interactions beyond automatic session tracking.
-## Event Structure
-
-Countly events support:
-- **key** (required): Event name
-- **count**: Number of occurrences
-- **sum**: Numeric value (revenue, points, etc.)
-- **dur**: Duration in seconds
-- **segmentation**: Key-value pairs for dimensions
-## Basic Implementation
-
-### Simple Events
-
-```javascript
-// Track occurrence
-Countly.add_event({
-  key: 'button_click',
-  count: 1
-});
-```
-
-### Events with Value
-
-```javascript
-// Track with sum
-Countly.add_event({
-  key: 'purchase',
+```js
+Countly.q.push(['add_event', {
+  key: 'Purchase Completed',
   count: 1,
-  sum: 49.99
-});
+  sum: 49.90,
+  dur: 25,
+  segmentation: { plan: 'pro', payment: 'card' }
+}]);
 ```
 
-### Events with Duration
+| Field | Meaning |
+|---|---|
+| `key` | The event's name. Required |
+| `count` | How many times it happened. Defaults to 1 |
+| `sum` | A number to add up, such as revenue |
+| `dur` | Duration in seconds |
+| `segmentation` | Properties as key/value pairs; these are what you can break the event down by |
 
-```javascript
-// Track time spent
-Countly.add_event({
-  key: 'video_watch',
-  count: 1,
-  dur: 120  // 2 minutes
-});
+Every SDK sends the same shape, so an event from the website and one from the app with the same key are one event.
+
+## Keys
+
+The key is the event's identity: a different spelling, capital letter or trailing space makes a different event, and renaming later splits its history. Never put a value in the key. Countly says each project counts only a limited number of event keys, 500 by default.
+
+The SDK truncates keys over 128 characters and values over 256, and drops segmentation pairs beyond 100 per event. These limits can be raised in `init`.
+
+## Timed events
+
+```js
+Countly.q.push(['start_event', 'Video Watched']);
+// ...later
+Countly.q.push(['end_event', { key: 'Video Watched', segmentation: { title: 'Intro' } }]);
 ```
 
-### Segmented Events
+The timer lives in memory, so a page reload loses it.
 
-```javascript
-Countly.add_event({
-  key: 'search',
-  count: 1,
-  segmentation: {
-    query: 'analytics',
-    results: 25,
-    category: 'software'
-  }
-});
-```
-## Timed Events
+## Built-in helpers
 
-### Automatic Duration
+| Call | Records |
+|---|---|
+| `track_clicks()` and `track_scrolls()` | Heatmap data |
+| `track_links()` | Link clicks |
+| `track_forms()` | Form submissions, with field values unless `track_form_values: false` |
+| `track_errors()` | JavaScript errors as crashes |
 
-```javascript
-// Start timer
-Countly.start_event('video_watch');
+Form tracking stores what people type. Turn off values, or do not use it on forms with personal data.
 
-// ... activity occurs ...
+## Campaigns
 
-// End and record
-Countly.end_event('video_watch');
+The SDK reads `utm_source`, `utm_medium`, `utm_campaign`, `utm_term` and `utm_content` from the landing address and stores them as **user properties**, not on each event. Add your own tags with the `utm` option.
 
-// End with additional data
-Countly.end_event({
-  key: 'video_watch',
-  segmentation: {
-    video_id: 'intro_001',
-    completed: true
-  }
-});
-```
+## Missing events
 
-### Cancel Event
+Most are a key that differs from the plan, consent that was never given, or a filtering rule in the dashboard that accepts the request but drops the event. Check **Incoming Data** before any chart.
 
-```javascript
-// Start event
-Countly.start_event('checkout');
-
-// User cancels - don't record
-Countly.cancel_event('checkout');
-```
-## Common Patterns
-
-### E-commerce Events
-
-```javascript
-// Product view
-Countly.add_event({
-  key: 'product_view',
-  segmentation: {
-    product_id: 'SKU001',
-    category: 'Electronics',
-    price: 299
-  }
-});
-
-// Add to cart
-Countly.add_event({
-  key: 'add_to_cart',
-  count: 1,
-  sum: 299,
-  segmentation: {
-    product_id: 'SKU001'
-  }
-});
-
-// Purchase
-Countly.add_event({
-  key: 'purchase',
-  count: 3,  // items count
-  sum: 599,  // total
-  segmentation: {
-    order_id: 'ORD123',
-    payment: 'credit_card'
-  }
-});
-```
-
-### Feature Usage
-
-```javascript
-function trackFeature(name, context = {}) {
-  Countly.add_event({
-    key: 'feature_use',
-    count: 1,
-    segmentation: {
-      feature: name,
-      ...context
-    }
-  });
-}
-
-trackFeature('export', { format: 'pdf' });
-trackFeature('share', { platform: 'email' });
-```
-
-### Form Events
-
-```javascript
-// Form started
-Countly.start_event('form_completion');
-
-// Form submitted
-Countly.end_event({
-  key: 'form_completion',
-  segmentation: {
-    form: 'contact',
-    fields_filled: 5
-  }
-});
-```
-## Dashboard Configuration
-
-### Viewing Events
-
-1. Navigate to **Events**
-2. Select event from list
-3. View metrics:
-   - Count over time
-   - Sum totals
-   - Average duration
-   - Segment breakdowns
-
-### Creating Funnels
-
-1. Go to **Funnels**
-2. Create new funnel
-3. Add event steps:
-   - product_view
-   - add_to_cart
-   - checkout_start
-   - purchase
-4. Analyze conversion rates
+Samples follow Countly's documentation; we have not run them.

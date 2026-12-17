@@ -1,5 +1,30 @@
 name: Snapchat Ads
 category: advertising
 status: active
-summary: Technical guide to Snap Pixel (snaptr) installation, Conversions API server-side tracking, Dynamic Ads setup, event deduplication, and app install...
-facts: {}
+owner: Snap Inc.
+launched: 2017
+aliases:
+  - Snap Ads
+  - Snap Pixel
+summary: Snap's self-serve advertising on Snapchat, measured with the Snap Pixel in the browser and the Conversions API from your server.
+facts:
+  capi_endpoint:
+    value: "https://tr.snapchat.com/v3/{PIXEL_ID}/events"
+    source: https://developers.snap.com/api/marketing-api/Conversions-API/UsingTheAPI
+    checked: 2026-12-16
+  capi_batch_limit:
+    value: "2,000 events per request"
+    source: https://developers.snap.com/api/marketing-api/Conversions-API/GetStarted
+    checked: 2026-12-16
+  dedup_window:
+    value: "48 hours"
+    source: https://developers.snap.com/api/marketing-api/Conversions-API/Deduplication
+    checked: 2026-12-16
+  token_path:
+    value: "Ads Manager → menu → Business Details → Conversions API Tokens → Generate Token"
+    source: https://developers.snap.com/api/marketing-api/Conversions-API/GetStarted
+    checked: 2026-12-16
+  default_windows:
+    value: "28-day swipe and 1-day view"
+    source: https://developers.snap.com/api/marketing-api/Ads-API/measurement
+    checked: 2026-12-16

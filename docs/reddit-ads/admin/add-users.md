@@ -1,95 +1,35 @@
 ---
 title: Add a user
-summary: How to invite team members and grant access to Reddit Ads.
-status: imported
-order: 2
+summary: As a business admin, open Business, then Users, choose Invite new members, enter their emails, pick a business role, then the ad accounts and roles; they accept by email or under Pending invitations.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://business.reddithelp.com/articles/Knowledge/Add-users-to-a-Reddit-Ads-account
+  - https://business.reddithelp.com/articles/Knowledge/Create-and-manage-your-Reddit-Ads-account
+order: 3
 ---
 
-## Prerequisites
+You must be a business admin. Each person needs a Reddit account to accept.
 
-Before adding a user:
-- You must have Admin access to the Reddit Ads account
-- The user needs a Reddit account
-- Decide on the appropriate permission level
+1. Open [[fact:reddit-ads#users_path]].
+2. Select **Invite new members**.
+3. Enter one or more email addresses, separated by spaces, with no stray characters.
+4. Choose the business [role](doc:reddit-ads/admin/roles). It applies to everyone in this batch, so invite people with different roles separately.
+5. Select **Next**, choose the ad accounts and the role on each.
+6. Confirm.
 
-## Adding a New User
+The person accepts from the email, or in Reddit Ads under **Accounts → Pending invitations**. If they see nothing, they should verify their email address and reopen **Accounts**; otherwise resend the invitation. Pending invitations are listed under **Invitations**.
 
-### Step 1: Access User Management
+## Change access
 
-1. Log in to [Reddit Ads Manager](https://ads.reddit.com)
-2. Click the gear icon or **Settings**
-3. Select **User Management** from the menu
+On **Users**, open the member:
 
-### Step 2: Initiate Add User
+- **Edit → Member details & business role** changes the business role.
+- **Edit role** on an ad account changes or removes their role there.
+- **Add** grants another ad account or asset.
 
-1. Click the **Add User** button
-2. A modal or form will appear
+**Export** downloads a CSV of members, roles and permissions, but leaves out pending invitations.
 
-### Step 3: Enter User Details
+## Agencies
 
-1. **Username/Email:** Enter the Reddit username or email address
-2. **Role:** Select from:
-   - **Admin** - Full access including user management
-   - **Advertiser** - Campaign creation and management
-   - **Analyst** - View-only reporting access
-
-### Step 4: Send Invitation
-
-1. Review the details
-2. Click **Send Invitation**
-3. The user receives a notification
-
-### Step 5: User Accepts Access
-
-The invited user must:
-1. Log in to their Reddit account
-2. Navigate to Reddit Ads Manager
-3. Accept the pending invitation
-4. Access is granted upon acceptance
-
-## Permission Level Details
-
-### Admin Access
-- Create and manage all campaigns
-- Add and remove other users
-- Modify account settings
-- Access billing information
-- View all reports and analytics
-
-### Advertiser Access
-- Create and manage campaigns
-- Upload creatives
-- Set budgets and bids
-- View campaign reports
-- Cannot manage users or billing
-
-### Analyst Access
-- View campaign performance
-- Access reporting dashboards
-- Export data and reports
-- Cannot create or modify campaigns
-
-## Verification
-
-After adding a user:
-1. Check the User Management list
-2. Verify the user appears with correct role
-3. Status shows "Pending" until accepted
-4. Status changes to "Active" after acceptance
-
-## Troubleshooting
-
-**User can't find invitation:**
-- Verify correct username/email entered
-- User should check Reddit notifications
-- Re-send invitation if needed
-
-**Access not working:**
-- Confirm user accepted the invitation
-- Check role assignments
-- Clear browser cache and re-login
-
-**Email not received:**
-- Check spam/junk folders
-- Use Reddit username instead of email
-- Contact Reddit Ads support
+Set up a partnership between your business and the agency's, and share ad accounts and pixels with it; the agency's admin assigns its own staff.

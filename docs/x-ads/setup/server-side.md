@@ -1,224 +1,69 @@
 ---
-title: Server-side or client-side
-summary: Comparison and implementation guidance for server-side and client-side X Pixel tracking.
-status: imported
-order: 6
+title: Conversion API
+summary: Send web conversions from your server to X's measurement/conversions endpoint with the event ID, a click ID or hashed email or phone, and the same conversion_id the pixel sent.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://docs.x.com/x-ads-api/measurement/web-conversions
+  - https://docs.x.com/x-ads-api/measurement/gtm-server-side
+  - https://docs.x.com/x-ads-api/fundamentals/accessing-ads-accounts
+order: 3
 ---
 
-## Overview
+## What you need first
 
-X Ads supports both client-side Pixel tracking and server-side Conversions API for reliable conversion measurement.
+1. An **X developer account** and **Ads API access**, requested through X's form. X approves subscription-plan applicants immediately. Use the company's handle, because developer credentials cannot be moved to another handle later.
+2. An **access token** for a handle with **Account administrator** or **Ad manager** access on the ads account. The handle that owns the developer app gets a personal token in the Developer Console; other handles need a 3-legged OAuth flow. Tokens do not expire but can be revoked.
+3. An **event** in Events Manager, created with "Install with Conversion API" or, for deduplication, the existing pixel event.
 
-## Client-Side Tracking
+If you run a Google Tag Manager server container, X's official **X Ads Conversion API** template does this without request code, and needs only the pixel ID, token and event ID.
 
-### Implementation
+## Send an event
 
-```html
-<script>
-!function(e,t,n,s,u,a){e.twq||(s=e.twq=function(){s.exe?s.exe.apply(s,arguments):s.queue.push(arguments);
-},s.version='1.1',s.queue=[],u=t.createElement(n),u.async=!0,u.src='https://static.ads-twitter.com/uwt.js',
-a=t.getElementsByTagName(n)[0],a.parentNode.insertBefore(u,a))}(window,document,'script');
-twq('config','PIXEL_ID');
+Requests use OAuth 1.0a signing, so they are normally sent through a library or `twurl` rather than a plain header. This body follows X's example; we did not run it.
 
-// Track purchase
-twq('event', 'tw-PIXEL_ID-Purchase', {
-  value: '99.99',
-  currency: 'USD',
-  transaction_id: 'ORDER_12345'
-});
-</script>
-```
+```http
+POST https://ads-api.x.com/12/measurement/conversions/PIXEL_ID
+Content-Type: application/json
 
-### Advantages
-
-- Easy implementation
-- Automatic user tracking
-- Real-time attribution
-- No server infrastructure needed
-
-### Limitations
-
-- Ad blockers (20-40% blocked)
-- Third-party cookie restrictions
-- Privacy compliance required
-
-## Server-Side Tracking (Conversions API)
-
-### Implementation
-
-```python
-import requests
-import hashlib
-import time
-
-def hash_email(email):
-    return hashlib.sha256(email.lower().strip().encode()).hexdigest()
-
-def track_x_conversion_server(pixel_id, access_token, event_data):
-    url = 'https://ads-api.twitter.com/12/measurement/conversions'
-
-    headers = {
-        'Authorization': f'Bearer {access_token}',
-        'Content-Type': 'application/json'
-    }
-
-    payload = {
-        'pixel_id': pixel_id,
-        'event_type': 'Purchase',
-        'event_time': int(time.time()),
-        'identifiers': [{
-            'hashed_email': hash_email(event_data['email'])
-        }],
-        'conversion_data': {
-            'value': event_data['value'],
-            'currency': event_data.get('currency', 'USD'),
-            'transaction_id': event_data['order_id']
-        }
-    }
-
-    response = requests.post(url, json=payload, headers=headers)
-
-    if response.status_code == 200:
-        print(f"✓ X conversion tracked: {event_data['order_id']}")
-        return True
-    else:
-        print(f"✗ API error: {response.status_code}")
-        return False
-
-# Usage
-track_x_conversion_server(
-    pixel_id='PIXEL_ID',
-    access_token='ACCESS_TOKEN',
-    event_data={
-        'email': 'user@example.com',
-        'value': 99.99,
-        'currency': 'USD',
-        'order_id': 'ORDER_12345'
-    }
-)
-```
-
-### Node.js Example
-
-```javascript
-const axios = require('axios');
-const crypto = require('crypto');
-
-function hashEmail(email) {
-    return crypto
-        .createHash('sha256')
-        .update(email.toLowerCase().trim())
-        .digest('hex');
-}
-
-async function trackXConversionServer(pixelId, accessToken, eventData) {
-    const url = 'https://ads-api.twitter.com/12/measurement/conversions';
-
-    const payload = {
-        pixel_id: pixelId,
-        event_type: 'Purchase',
-        event_time: Math.floor(Date.now() / 1000),
-        identifiers: [{
-            hashed_email: hashEmail(eventData.email)
-        }],
-        conversion_data: {
-            value: eventData.value,
-            currency: eventData.currency || 'USD',
-            transaction_id: eventData.orderId
-        }
-    };
-
-    try {
-        const response = await axios.post(url, payload, {
-            headers: {
-                'Authorization': `Bearer ${accessToken}`,
-                'Content-Type': 'application/json'
-            }
-        });
-
-        console.log(`✓ X conversion tracked: ${eventData.orderId}`);
-        return true;
-    } catch (error) {
-        console.error(`✗ Failed to track conversion:`, error.message);
-        return false;
-    }
+{
+  "conversions": [{
+    "conversion_time": "2026-12-16T01:14:00.603Z",
+    "event_id": "tw-xxxxx-yyyyy",
+    "identifiers": [
+      { "twclid": "<value from the landing URL>" },
+      { "hashed_email": "<sha256 of trimmed email>" },
+      { "ip_address": "203.0.113.7", "user_agent": "<visitor's browser user agent>" }
+    ],
+    "value": "25.00",
+    "number_items": 2,
+    "conversion_id": "ORDER-10001",
+    "contents": [{ "content_id": "SKU-123", "content_price": 12.5, "num_items": 2 }]
+  }]
 }
 ```
 
-### Advantages
+The endpoint's version number changes over time; check the current version in X's API reference.
 
-- Bypasses ad blockers
-- Privacy-friendly
-- Reliable tracking
-- Data control
-- Fraud prevention
-- Offline conversions
+## Identifiers
 
-### Limitations
+| Identifier | Format | Hash |
+|---|---|---|
+| `twclid` | As received in the URL | No |
+| `hashed_email` | Trim leading and trailing spaces, SHA-256 without salt | Yes |
+| `hashed_phone_number` | E.164, SHA-256 without salt | Yes |
+| `ip_address`, `user_agent` | Plain | No |
 
-- Implementation complexity
-- Requires API authentication
-- User email required
-- No automatic device data
+At least one of click ID, email or phone is needed. IP address and user agent only count alongside another identifier. More identifiers raise the match rate, and X recommends always sending the click ID when you have it.
 
-## Hybrid Approach (Recommended)
+## Deduplication
 
-```javascript
-// Client-side: Primary tracking
-twq('event', 'tw-PIXEL_ID-Purchase', {
-  value: '99.99',
-  currency: 'USD',
-  transaction_id: 'ORDER_12345'
-});
+When the pixel and the server send the same conversion, use the same **event ID** and the same **conversion ID** on both. The conversion ID is per occurrence: an order number or a generated UUID. Different conversions on each side need no ID.
 
-// Also send to server
-fetch('/api/x/conversion/backup', {
-  method: 'POST',
-  body: JSON.stringify({
-    orderId: 'ORDER_12345',
-    value: 99.99,
-    email: 'user@example.com'
-  })
-});
-```
+## Limits
 
-```python
-# Server-side: Backup tracking
-@app.route('/api/x/conversion/backup', methods=['POST'])
-def backup_conversion():
-    data = request.json
+[[fact:x-ads#capi_rate_limit]]. Check for HTTP 200 and retry on errors; the response returns `conversions_processed` and a `debug_id`.
 
-    # Store in database
-    db.conversions.insert_one({
-        'order_id': data['order_id'],
-        'value': data['value'],
-        'email': data['email'],
-        'timestamp': time.time(),
-        'api_fired': False
-    })
+## Privacy
 
-    # Schedule server-side API call after 1 hour
-    schedule_api_call.delay(data['order_id'], delay=3600)
-
-    return {'status': 'queued'}
-```
-
-## Use Case Recommendations
-
-| Scenario | Client-Side | Server-Side | Hybrid |
-|----------|-------------|-------------|--------|
-| Website conversions | ✓ | | |
-| High ad blocker audience | | ✓ | ✓ |
-| Privacy-first | | ✓ | |
-| Offline conversions | | ✓ | |
-| Critical conversions | | | ✓ |
-
-## Best Practices
-
-- Start with client-side, add server-side for critical conversions
-- Hash emails server-side
-- Use unique transaction IDs
-- Implement retry logic
-- Monitor both methods
-- Test before production
-- Document setup
+The API has no consent field. X's guide says your server must leave out events from people who opted out of tracking or of the sale of their data.

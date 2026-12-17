@@ -1,5 +1,35 @@
 name: Fullstory
 category: session-replay
 status: active
-summary: Implement FullStory session replay, configure FS.event() and FS.identify(), set up privacy selectors, and query the Data Export API.
-facts: {}
+owner: Fullstory, Inc.
+aliases: [FullStory]
+summary: Session replay and product analytics that captures every interaction on a site or app by default, with paid plans sold by session volume and a free tier.
+facts:
+  snippet_path:
+    value: "Settings → Data Capture and Privacy → Fullstory Setup"
+    source: https://help.fullstory.com/hc/en-us/articles/360020623514
+    checked: 2026-12-16
+  privacy_path:
+    value: "Settings → Data Capture and Privacy → Privacy"
+    source: https://help.fullstory.com/hc/en-us/articles/34807885576215
+    checked: 2026-12-16
+  users_path:
+    value: "Settings → Account Management → Users"
+    source: https://help.fullstory.com/hc/en-us/articles/4420350193687
+    checked: 2026-12-16
+  subscription_path:
+    value: "Settings → Account Management → Subscription"
+    source: https://help.fullstory.com/hc/en-us/articles/360020624654
+    checked: 2026-12-16
+  session_timeout:
+    value: "30 minutes"
+    source: https://help.fullstory.com/hc/en-us/articles/360020624614
+    checked: 2026-12-16
+  free_sessions:
+    value: "30,000 sessions a month"
+    source: https://help.fullstory.com/hc/en-us/articles/360020623354
+    checked: 2026-12-16
+  event_name_length:
+    value: "250 characters"
+    source: https://developer.fullstory.com/browser/capture-events/analytics-events/
+    checked: 2026-12-16

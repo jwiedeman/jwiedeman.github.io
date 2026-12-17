@@ -1,259 +1,52 @@
 ---
-title: Install
-summary: How to install and deploy the X (Twitter) Ads tracking tag or SDK.
-status: imported
-order: 2
+title: Install the pixel
+summary: Add an X Pixel event source in Events Manager, put its base code on every page, then create an event for each conversion and check it with X Pixel Helper.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://docs.x.com/x-ads-api/measurement/web-conversions
+  - https://docs.x.com/x-ads-api/measurement/gtm-server-side
+  - https://help.x.com/en/business-and-advertising/conversion-tracking-for-websites
+  - https://business.x.com/en/help/troubleshooting/faqs-about-pixels
+  - https://docs.tealium.com/client-side-tags/x-pixel-tag/
+order: 1
 ---
 
-## Delivery Options
+## 1. Create the pixel
 
-- X Pixel: JavaScript universal website tag
-- Google Tag Manager: Centralized tag management
-- Conversions API: Server-side conversion tracking
-- Mobile SDK: App event tracking via third-party MMPs
+1. Sign in at ads.x.com and open [[fact:x-ads#events_manager_path]].
+2. If **X Pixel** is not in the left menu, click **Add event source**. The new source's ID is your **pixel ID**.
 
-## X Pixel Base Code
+## 2. Add the base code
 
-### Direct Implementation
+Use one of these, not both.
 
-Install the X Pixel base code in the `<head>` section of all pages:
+- **Google Tag Manager or another tag manager:** use the X Pixel template with your pixel ID, firing on all pages.
+- **Code:** copy the base code from Events Manager and paste it into the `<head>` of every page.
 
-```html
-<!-- X Pixel Base Code -->
-<script>
-!function(e,t,n,s,u,a){e.twq||(s=e.twq=function(){s.exe?s.exe.apply(s,arguments):s.queue.push(arguments);
-},s.version='1.1',s.queue=[],u=t.createElement(n),u.async=!0,u.src='https://static.ads-twitter.com/uwt.js',
-a=t.getElementsByTagName(n)[0],a.parentNode.insertBefore(u,a))}(window,document,'script');
-twq('config','PIXEL_ID');
-</script>
-<!-- End X Pixel Base Code -->
+The base code defines a `twq` function, loads `https://static.ads-twitter.com/uwt.js`, and ends with a config call carrying your ID:
+
+```js
+twq('config', 'PIXEL_ID');
 ```
 
-Replace `PIXEL_ID` with your actual X Pixel ID from Ads Manager.
+Copy X's own snippet rather than retyping one. Event code cannot work unless the base code has run first on the same page.
 
-## Event Tracking
+## 3. Create events
 
-### PageView
+The base code on its own records page visits. For each conversion:
 
-Track page views (recommended for all pages):
+1. In the X Pixel source, click **Add events**.
+2. Choose the event type, name it, and set its [attribution windows](doc:x-ads/use/attribution).
+3. Choose how to install it: with the pixel, or with the Conversion API.
+4. Save. The event gets an **event ID** like `tw-xxxxx-yyyyy`.
 
-```html
-<script>
-twq('event', 'tw-PIXEL_ID-PageView');
-</script>
-```
+Then fire it from the page; see [track events](doc:x-ads/setup/track-events). An event that both the pixel and the Conversion API will send must be one event, used by both, or deduplication cannot work.
 
-### Purchase
+## 4. Check it
 
-Track completed purchases:
+Install the **X Pixel Helper** extension for Chrome, open your site and confirm the base code and events fire. Warnings in the helper point to X's advanced troubleshooting steps. In Events Manager, an event's status updates after it receives activity.
 
-```html
-<script>
-twq('event', 'tw-PIXEL_ID-Purchase', {
-  value: '99.99',
-  currency: 'USD',
-  transaction_id: 'ORDER_12345',
-  num_items: '2'
-});
-</script>
-```
+## Cookies
 
-### AddToCart
-
-Track cart additions:
-
-```html
-<script>
-twq('event', 'tw-PIXEL_ID-AddToCart', {
-  value: '49.99',
-  currency: 'USD',
-  content_ids: ['SKU_12345'],
-  content_name: 'Blue Widget'
-});
-</script>
-```
-
-### CompleteRegistration
-
-Track user signups:
-
-```html
-<script>
-twq('event', 'tw-PIXEL_ID-CompleteRegistration', {
-  value: '25.00',
-  currency: 'USD'
-});
-</script>
-```
-
-## Google Tag Manager Implementation
-
-### Create X Pixel Base Tag
-
-1. Create new tag: Custom HTML
-2. Name: "X Pixel - Base Code"
-3. Paste base code:
-
-```html
-<script>
-!function(e,t,n,s,u,a){e.twq||(s=e.twq=function(){s.exe?s.exe.apply(s,arguments):s.queue.push(arguments);
-},s.version='1.1',s.queue=[],u=t.createElement(n),u.async=!0,u.src='https://static.ads-twitter.com/uwt.js',
-a=t.getElementsByTagName(n)[0],a.parentNode.insertBefore(u,a))}(window,document,'script');
-twq('config','{{X Pixel ID}}');
-</script>
-```
-
-4. Trigger: All Pages
-5. Firing Priority: 1
-
-### Create GTM Variable
-
-1. Create new variable: Constant
-2. Name: "X Pixel ID"
-3. Value: Your Pixel ID (e.g., `o1234`)
-
-### Event Tags
-
-**Purchase Event:**
-
-```html
-<script>
-twq('event', 'tw-{{X Pixel ID}}-Purchase', {
-  value: '{{Transaction Value}}',
-  currency: '{{Currency}}',
-  transaction_id: '{{Transaction ID}}',
-  num_items: '{{Product Quantity}}'
-});
-</script>
-```
-
-**Trigger**: Custom Event - `purchase`
-
-**Lead Event:**
-
-```html
-<script>
-twq('event', 'tw-{{X Pixel ID}}-SubmitForm', {
-  value: '50.00',
-  currency: 'USD'
-});
-</script>
-```
-
-**Trigger**: Form Submission - All Forms
-
-## Advanced Matching
-
-Include hashed email for improved attribution:
-
-```javascript
-// Hash email client-side
-async function hashEmail(email) {
-  const msgBuffer = new TextEncoder().encode(email.toLowerCase().trim());
-  const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-// Track with advanced matching
-async function trackWithAdvancedMatching(email) {
-  const hashedEmail = await hashEmail(email);
-
-  twq('event', 'tw-PIXEL_ID-Purchase', {
-    value: '99.99',
-    currency: 'USD',
-    transaction_id: 'ORDER_12345',
-    email_address: hashedEmail
-  });
-}
-
-// Usage on confirmation page
-trackWithAdvancedMatching('user@example.com');
-```
-
-## Consent Management
-
-Load pixel only with user consent:
-
-```html
-<script>
-// Check for consent
-if (window.cookieConsent && window.cookieConsent.advertising) {
-  // Load X Pixel
-  !function(e,t,n,s,u,a){e.twq||(s=e.twq=function(){s.exe?s.exe.apply(s,arguments):s.queue.push(arguments);
-  },s.version='1.1',s.queue=[],u=t.createElement(n),u.async=!0,u.src='https://static.ads-twitter.com/uwt.js',
-  a=t.getElementsByTagName(n)[0],a.parentNode.insertBefore(u,a))}(window,document,'script');
-  twq('config','PIXEL_ID');
-} else {
-  console.log('X Pixel blocked - no consent');
-}
-</script>
-```
-
-## Mobile App Integration
-
-X doesn't have native SDK. Use Mobile Measurement Partners:
-
-### AppsFlyer
-
-```swift
-import AppsFlyerLib
-
-AppsFlyerLib.shared().logEvent("af_purchase", withValues: [
-    AFEventParamRevenue: 99.99,
-    AFEventParamCurrency: "USD",
-    "af_channel": "twitter"
-])
-```
-
-### Adjust
-
-```kotlin
-val event = AdjustEvent("abc123")
-event.setRevenue(99.99, "USD")
-event.addCallbackParameter("network", "twitter")
-Adjust.trackEvent(event)
-```
-
-## Testing & Validation
-
-### X Pixel Helper
-
-1. Install X Pixel Helper Chrome extension
-2. Navigate to your website
-3. Click extension icon
-4. Verify pixel is active and events fire
-
-### Browser Console
-
-```javascript
-// Check if X Pixel loaded
-if (typeof twq !== 'undefined') {
-  console.log('✓ X Pixel loaded');
-
-  // Fire test event
-  twq('event', 'tw-PIXEL_ID-TestEvent');
-} else {
-  console.error('✗ X Pixel not loaded');
-}
-```
-
-### Network Tab
-
-1. Open Developer Tools → Network tab
-2. Filter by "twitter" or "ads-twitter"
-3. Verify requests to `static.ads-twitter.com`
-4. Check event parameters
-
-## Validation Checklist
-
-- [ ] Base code loads on all pages
-- [ ] Pixel ID is correct
-- [ ] PageView events fire on all pages
-- [ ] Conversion events fire at correct moments
-- [ ] Event parameters pass correct data
-- [ ] Advanced matching implemented (optional)
-- [ ] Consent management integrated
-- [ ] Test with X Pixel Helper
-- [ ] Verify in Events Manager
-- [ ] Custom audiences populate (24-48 hours)
+The pixel can set a first-party `_twpid` cookie, and stores the click ID in `_twclid` when first-party cookies are on. See [attribution](doc:x-ads/use/attribution#the-click-id).

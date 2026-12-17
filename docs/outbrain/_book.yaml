@@ -1,5 +1,32 @@
 name: Outbrain
 category: advertising
 status: active
-summary: Technical guide to Outbrain Pixel installation, conversion tracking, custom audience creation, and Amplify API integration for native ad campaigns.
-facts: {}
+owner: Teads Holding Co. (formerly Outbrain Inc.)
+launched: 2006
+aliases: [Outbrain Amplify, Amplify, Outbrain Direct Response, Outbrain Pixel]
+summary: Native "recommended content" advertising on publisher sites, bought through the Amplify dashboard. The company merged with Teads in 2025 and now trades as Teads; Outbrain continues as its direct-response brand.
+facts:
+  pixel_script:
+    value: "//amplify.outbrain.com/cp/obtp.js"
+    source: https://www.outbrain.com/help/advertisers/create-conversions-using-the-outbrain-pixel/
+    checked: 2026-12-16
+  postback_url:
+    value: "https://tr.outbrain.com/unifiedPixel"
+    source: https://www.outbrain.com/help/advertisers/server2server-integrations/
+    checked: 2026-12-16
+  click_macro:
+    value: "OutbrainClickId={{ob_click_id}}"
+    source: https://www.outbrain.com/help/advertisers/server2server-integrations/
+    checked: 2026-12-16
+  view_window:
+    value: "24 hours"
+    source: https://www.outbrain.com/help/advertisers/track-conversions-using-the-outbrain-pixel/
+    checked: 2026-12-16
+  currencies:
+    value: "USD, CAD, EUR, GBP, ILS, AUD, MXN, BRL, SEK, SGD, RUB, NZD, INR, JPY, PHP, CHF, MYR"
+    source: https://www.outbrain.com/help/advertisers/dynamic-values/
+    checked: 2026-12-16
+  tcf_vendor_id:
+    value: "164 (Outbrain UK Limited)"
+    source: https://www.outbrain.com/help/advertisers/onboarding-an-iab-compliant-cmp-for-advertisers/
+    checked: 2026-12-16

@@ -1,121 +1,52 @@
 ---
 title: Common problems
-summary: Fix The Trade Desk Universal Pixel failures, UID2 token errors, attribution discrepancies, and campaign delivery issues.
-status: imported
+summary: Why The Trade Desk's universal pixel records nothing or too little, why API events are rejected, and what to check first.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://open.thetradedesk.com/advertiser/docsApp/GuidesAdvertiser/data/doc/TrackingTagsUniversalPixel
+  - https://open.thetradedesk.com/advertiser/docsApp/GuidesAdvertiser/data/doc/post-track-realtimeconversion
+  - https://open.thetradedesk.com/provider/docsApp/GuidesProvider/retail/doc/TrackingTagsEvents
+order: 1
 ---
 
-## Symptom Library
+Start with the **TTD Conversion Events Inspector** Chrome extension or the Network tab filtered for `adsrvr`, and add `upjs_debug=1` to the page URL for console output.
 
-- Universal Pixel not firing or events missing
-- Attribution discrepancies between TTD and other platforms
-- UID2 token generation failures or low match rates
-- Campaign underspending or not delivering
-- Creative approval delays or rejections
-- Audience list sync failures or low match rates
-- Conversion tracking gaps or duplicate conversions
-- Cross-device attribution inconsistencies
-- API rate limiting or authentication errors
+## The pixel never fires
 
-## Investigation Workflow
+| Cause | Fix |
+|---|---|
+| Placeholders still in the code | Replace `ADVERTISER_ID` and `UPIXEL_ID` with your values |
+| The two scripts are in the wrong order, or the loader is missing | Loader first. "ttd_dom_ready not defined" means the old 1.1.0 execution code ran before its loader |
+| Content Security Policy blocks it | Allow `js.adsrvr.org`, `insight.adsrvr.org` and `match.adsrvr.org`. See [install](doc:the-trade-desk/setup/install#4-allow-it-in-your-content-security-policy) |
+| Ad blocker | Test in a clean profile |
 
-### Universal Pixel Issues
+## It fires but no conversions appear
 
-1. Check pixel status using Chrome Developer Tools Network tab
-2. Verify Universal Pixel ID matches advertiser configuration
-3. Review event tracking implementation and parameter formatting
-4. Test pixel fires on all required pages (homepage, conversion, etc.)
-5. Check for browser ad blockers or privacy extensions blocking tags
-6. Verify consent management platform isn't blocking pixel loads
-7. Use TTD Pixel Helper Chrome extension for real-time validation
+| Cause | Fix |
+|---|---|
+| No URL mapping, or the catch-all was deleted | Add a mapping. Without one, every event is dropped |
+| Wildcard includes `http://` | Leave the scheme out of wildcard patterns |
+| Visitor left before the page finished loading | Expected. The pixel waits for page load |
+| No consent in the TCF or GPP signal | Identifiers are not logged; check your CMP |
+| Several universal pixels on one site | Visits may all be logged under one pixel. Use one pixel with mappings, or name the pixel ID in each event call |
 
-### Attribution Discrepancies
+## Single-page app counts only the first page
 
-1. Compare attribution models between TTD and GA4/other platforms
-2. Review lookback windows (TTD default: 30-day click, 7-day view)
-3. Check for timezone mismatches in reporting dashboards
-4. Verify conversion counting methodology (unique vs. total conversions)
-5. Examine cross-device attribution settings and methodology
-6. Review last-touch vs. multi-touch attribution differences
-7. Check for conversion de-duplication settings
+Use loader version 3.0.0 (`up_loader.3.0.0.js`). The Trade Desk says only that version supports single-page apps; the older 1.1.0 loader does not.
 
-### UID2 Integration Issues
+## API events are rejected
 
-1. Verify email normalization (lowercase, trim whitespace)
-2. Check SHA-256 hashing implementation on client or server
-3. Review UID2 token generation API responses for errors
-4. Confirm UID2 tokens are being passed to Universal Pixel correctly
-5. Check opt-out transparency portal for user opt-outs
-6. Verify refresh token logic for maintaining persistent IDs
-7. Review match rate reports in TTD platform
+| Cause | Fix |
+|---|---|
+| Missing `Content-Type: application/json` | Add it |
+| `adid` empty and no `adid_type` | Send a user ID, or the request may be rejected |
+| `referrer_url` missing with a universal pixel ID | Required in that case |
+| Purchase without `value` | Required for purchases |
+| Both `merchant_id` and `adv`, or both an event tracker and a universal pixel in the server-side GTM tag | Send one of each pair |
 
-### Campaign Performance Issues
+Read `EventResponses` in the reply: the request can succeed while single events fail.
 
-1. Check campaign flight dates and daily budget pacing
-2. Review bid strategy and performance goal settings
-3. Verify targeting isn't too narrow (audience, geo, inventory)
-4. Check inventory availability and bid competitiveness in auction insights
-5. Review brand safety and contextual targeting exclusions
-6. Confirm creative assets meet specifications and are approved
-7. Examine frequency caps and audience saturation
+## Revenue looks wrong
 
-## Tools & Logs
-
-- Chrome Developer Tools Network tab for pixel debugging
-- TTD Pixel Helper Chrome extension for validation
-- Universal Pixel event debugger in TTD platform
-- Campaign Audit Log for change history and optimization events
-- API error logs for server-side integration debugging
-- TTD Query Tool for custom reporting and data validation
-- Partner API test console for troubleshooting API calls
-
-## Common Error Messages
-
-### "Universal Pixel not detected"
-- Verify pixel code is present in HTML source
-- Check for JavaScript errors preventing pixel load
-- Ensure Universal Pixel ID is correct for advertiser
-- Confirm pixel script hasn't been blocked by CSP headers
-
-### "UID2 token generation failed"
-- Check email normalization and hashing implementation
-- Verify API credentials and authorization headers
-- Review rate limiting and throttling errors
-- Ensure UID2 SDK version is up to date
-
-### "Conversion event not recorded"
-- Verify event name matches tracker configuration exactly
-- Check conversion lookback window settings
-- Ensure Universal Pixel loads before conversion event fires
-- Review user cookie consent status
-
-### "Campaign not spending"
-- Broaden targeting parameters (audience, geography, inventory)
-- Increase bid amounts to compete in auction
-- Check budget caps and daily pacing limits
-- Review inventory source settings and exchange availability
-
-### "Creative rejected"
-- Review creative specifications (file size, dimensions, format)
-- Check for policy violations (prohibited content, claims)
-- Verify landing page is accessible and matches domain
-- Ensure SSL certificate is valid and secure
-
-## Escalation & Communication
-
-- TTD Support via platform help center or email
-- Technical Account Manager (TAM) for enterprise clients
-- Partner Success Manager for integration issues
-- TTD API support team for server-side implementation questions
-- Document error codes, screenshots, timestamps, and advertiser IDs for tickets
-- Provide browser console logs and network traces when applicable
-
-## Preventive Maintenance
-
-- Weekly Universal Pixel health checks using pixel debugger
-- Monthly audit of conversion tracking configuration and attribution windows
-- Regular review of UID2 match rates and token refresh logic
-- Quarterly access audit for platform users and API keys
-- Monitor API usage and rate limits proactively
-- Test Universal Pixel tags in staging before production deployment
-- Set up automated alerts for campaign underspending or pixel errors
-- Review privacy compliance and consent management quarterly
+`value` needs a dot as the decimal separator. Reports convert to the advertiser's currency whatever `currency` you send. For item events, revenue is quantity times price, so a missing `qty` or `price` loses it.

@@ -1,171 +1,67 @@
 ---
-title: Server-side or client-side
-summary: Comparison and implementation guidance for server-side and client-side Spotify tracking.
-status: imported
-order: 6
+title: Conversions API
+summary: Send web, app and offline events server to server to capi.spotify.com with a long-lived token and connection ID from Ads Manager; include event_id so Spotify can drop events the pixel also sent.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://developer.spotify.com/documentation/ads-api/guides
+  - https://adshelp.spotify.com/s/article/Spotify-Conversions-API-US
+  - https://adshelp.spotify.com/HelpCenter/s/article/Conversions-API-for-Google-Tag-Manager-US
+  - https://zernio.com/spotify-ads
+order: 4
 ---
 
-## Overview
+The Spotify Conversions API (CAPI) is in beta. Use it for purchases your server confirms, app events, and offline sales.
 
-Spotify Ads primarily uses client-side pixel tracking, with server-side attribution available through promo codes and custom URL tracking.
+## Get credentials
 
-## Client-Side Tracking
+1. In Ads Manager: **[[fact:spotify-ads#events_path]] → Conversions API**. Submit the form to get a **connection ID** (a UUID).
+2. On the same screen, **Generate Token**. The token does not expire. You can hold three at a time; delete one to make a fourth. A token only works with connection IDs of the business that created it.
 
-### Implementation
+Both steps are also available through the Ads API.
 
-```html
-<script type="text/javascript">
-(function(s,p,o,t,i,f,y){s['SpotifyPixelObject']=i;s[i]=s[i]||function(){
-(s[i].q=s[i].q||[]).push(arguments)},s[i].l=1*new Date();f=p.createElement(o),
-y=p.getElementsByTagName(o)[0];f.async=1;f.src=t;y.parentNode.insertBefore(f,y)
-})(window,document,'script','https://pixel.spotify.com/v1/pixel.js','spotify');
+## Send events
 
-spotify('init', 'PIXEL_ID');
-spotify('track', 'PageView');
-</script>
+[[fact:spotify-ads#capi_endpoint]]
+
+```bash
+curl --request POST \
+  --url https://capi.spotify.com/capi-direct/events/ \
+  --header 'Authorization: Bearer <CAPI_TOKEN>' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "conversion_events": {
+      "capi_connection_id": "<CONNECTION_ID>",
+      "events": [{
+        "event_name": "PURCHASE",
+        "event_id": "ORDER-12345",
+        "event_time": "2026-12-16T12:34:56.000Z",
+        "action_source": "WEB",
+        "user_data": {
+          "ip_address": "203.0.113.12",
+          "hashed_emails": ["<sha256 of trimmed lowercase email>"]
+        },
+        "event_details": { "currency": "USD", "amount": 100.0 }
+      }]
+    }
+  }'
 ```
 
-### Advantages
+Adapted from Spotify's developer guide. Not run.
 
-- Easy implementation
-- Automatic user tracking
-- Real-time attribution
-- No server infrastructure needed
+- At least one identifier: IP address, device ID, or SHA-256 hashed email or phone. Spotify recommends sending IP and device ID together.
+- `event_time` should be the exact time; it is used for deduplication and attribution.
+- Set `opt_out_targeting: true` to use an event for measurement but not retargeting.
+- On a 5xx error retry with backoff; on a 4xx check the payload and token.
 
-### Limitations
+Field details are in the [events reference](doc:spotify-ads/reference/events#conversions-api-fields).
 
-- Ad blockers can block (20-40%)
-- Third-party cookie restrictions
-- Privacy compliance required
+## Deduplication with the pixel
 
-## Server-Side Attribution
+Create the dataset as **Spotify Pixel and Conversions API**, and send the same `event_id` from the pixel and the server for the same action. Spotify then counts it once. The help center does not say how long it remembers IDs.
 
-### Promo Code Tracking
+## Server-side Google Tag Manager
 
-```python
-from flask import Flask, request
-import time
+Spotify's **Spotify CAPI 3P Integration Tag** template runs in a GTM server container. Automatic provisioning needs billing account access and project creator permission in your Google Cloud organization; otherwise someone with those rights must set up Cloud Run by hand.
 
-app = Flask(__name__)
-
-@app.route('/api/promo-code', methods=['POST'])
-def track_promo_code():
-    data = request.json
-    code = data.get('code', '').upper()
-
-    if code.startswith('SPOTIFY'):
-        # Store attribution
-        db.attributions.insert_one({
-            'code': code,
-            'source': 'spotify_audio_ad',
-            'timestamp': time.time(),
-            'user_id': data.get('user_id'),
-            'order_id': data.get('order_id')
-        })
-
-        return {'status': 'success', 'source': 'spotify'}
-
-    return {'status': 'invalid_code'}
-```
-
-### Custom URL Tracking
-
-```javascript
-// Server-side Node.js
-const express = require('express');
-const app = express();
-
-app.get('/spotify-offer', (req, res) => {
-  const utmSource = req.query.utm_source;
-  const utmCampaign = req.query.utm_campaign;
-
-  if (utmSource === 'spotify') {
-    // Store attribution
-    trackSpotifyAttribution({
-      source: utmSource,
-      campaign: utmCampaign,
-      timestamp: Date.now(),
-      ip: req.ip,
-      userAgent: req.get('user-agent')
-    });
-  }
-
-  res.render('landing-page');
-});
-```
-
-### Advantages
-
-- Bypasses ad blockers
-- Privacy-friendly
-- Offline conversion tracking
-- Full data control
-
-### Limitations
-
-- No automatic pixel tracking
-- Manual attribution setup required
-- Relies on promo codes or custom URLs
-
-## Hybrid Approach (Recommended)
-
-### Implementation
-
-```javascript
-// Client-side: Track with pixel
-spotify('track', 'Purchase', {
-  value: 99.99,
-  order_id: 'ORDER_12345'
-});
-
-// Also send to server
-fetch('/api/spotify/conversion', {
-  method: 'POST',
-  body: JSON.stringify({
-    orderId: 'ORDER_12345',
-    value: 99.99,
-    promoCode: getPromoCode()
-  })
-});
-```
-
-```python
-# Server-side: Store for attribution
-@app.route('/api/spotify/conversion', methods=['POST'])
-def track_conversion():
-    data = request.json
-
-    db.conversions.insert_one({
-        'order_id': data['order_id'],
-        'value': data['value'],
-        'promo_code': data.get('promo_code'),
-        'source': determine_source(data.get('promo_code')),
-        'timestamp': time.time()
-    })
-
-    return {'status': 'success'}
-
-def determine_source(promo_code):
-    if promo_code and promo_code.startswith('SPOTIFY'):
-        return 'spotify_audio_ad'
-    return 'organic'
-```
-
-## Use Case Recommendations
-
-| Scenario | Client-Side | Server-Side | Hybrid |
-|----------|-------------|-------------|--------|
-| Website conversions | ✓ | | |
-| Audio ad attribution | | ✓ | ✓ |
-| Promo code tracking | | ✓ | ✓ |
-| Offline sales | | ✓ | |
-| Real-time tracking | ✓ | | ✓ |
-
-## Best Practices
-
-- Use client-side pixel for website conversions
-- Implement promo codes for audio ad attribution
-- Track both pixel and promo codes for hybrid approach
-- Use unique promo codes per campaign
-- Monitor both attribution methods
-- Document attribution logic
+One integration partner, Zernio, reports that Spotify has no test mode for CAPI. We found no test mode in Spotify's own docs either, so check a new integration with a small number of real events.

@@ -1,5 +1,31 @@
 name: Umami
 category: analytics
 status: active
-summary: Deploy Umami with Docker, configure umami.track() for custom events, query the REST API, and set up cookieless visitor tracking with PostgreSQL or MySQL.
-facts: {}
+owner: Umami Software, Inc.
+launched: 2020
+summary: Open-source (MIT) cookieless web and product analytics that you self-host on PostgreSQL or rent as Umami Cloud, priced by events.
+facts:
+  latest_version:
+    value: "v3.5.1"
+    source: https://github.com/umami-software/umami/releases
+    checked: 2026-12-16
+  requirements:
+    value: "Node.js 20.19 or newer (22 LTS recommended) and PostgreSQL 12.14 or newer"
+    source: https://umami.is/docs/install
+    checked: 2026-12-16
+  cloud_plans:
+    value: "Hobby free (100K events a month, 1 website, 6 months' data); Pro $20 a month (1M events, 20 websites, 10 members, 2 years); Business $200 a month (10M events, unlimited sites and members, 5 years)"
+    source: https://umami.is/pricing
+    checked: 2026-12-16
+  settings_path:
+    value: "profile button in the side navigation → Settings"
+    source: https://umami.is/docs/add-a-team
+    checked: 2026-12-16
+  default_login:
+    value: "username admin, password umami (must be changed at first login since v3.5.0)"
+    source: https://umami.is/docs/login
+    checked: 2026-12-16
+  salt_rotation_default:
+    value: "monthly"
+    source: https://umami.is/docs/environment-variables
+    checked: 2026-12-16

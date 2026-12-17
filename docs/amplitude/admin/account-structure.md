@@ -17,12 +17,12 @@ order: 2
 |---|---|
 | **Organization** | Users, roles, SSO, billing, and the data center (US or EU) |
 | **Project** | One dataset with its own API key, secret key, time zone, session definition and tracking plan |
-| **Data view** | A filtered copy of a project for a team |
+| **Data view** (Growth, Enterprise) | A filtered slice of one project for a team or partner, applied at query time |
 | **Portfolio** (Growth, Enterprise) | A combined view across several projects |
 
 ## How many projects
 
-Amplitude's guidance is to send a product's web and app data to one project when you want to follow the same people across them, and to keep separate projects only when the products or teams are truly separate. Always add a test project for each production project: once data reaches a project, it cannot be modified, and the only removal tools are the [deletion features](doc:amplitude/admin/data-retention).
+Amplitude suggests one project (one API key) across web, iOS and Android when people move between them and cross-platform funnels matter, which requires user IDs. Separate projects suit apps that behave differently per platform and are analyzed on their own; Portfolio can still combine them. Always add a test project for each production project: once data reaches a project, it cannot be modified, and the only removal tools are the [deletion features](doc:amplitude/admin/data-retention).
 
 Identity reaches across projects even when you keep them apart: a device ID tied to a user ID in one project is treated as that user in all of them. Use the same kind of user ID in every project.
 

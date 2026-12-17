@@ -1,5 +1,31 @@
 name: GoSquared
 category: analytics
 status: active
-summary: Implement GoSquared real-time analytics using the _gs() API for visitor tracking, people profiles, transaction logging, and live engagement on your...
-facts: {}
+owner: Go Squared Ltd
+launched: 2006
+summary: A small, independent London company's real-time website analytics, sold by monthly pageview tiers from £9, with optional visitor profiles, events and a tracking API.
+facts:
+  starter_price:
+    value: "£9 a month for 100,000 pageviews"
+    source: https://www.gosquared.com/plans/
+    checked: 2026-12-16
+  trial:
+    value: "7 days"
+    source: https://www.gosquared.com/plans/
+    checked: 2026-12-16
+  team_path:
+    value: "Settings → Current Project → Team Sharing"
+    source: https://www.gosquared.com/support/articles/2232418-team-sharing
+    checked: 2026-12-16
+  billing_path:
+    value: "Settings → Your Account → Billing and Invoices"
+    source: https://www.gosquared.com/support/articles/436300-choosing-a-gosquared-plan
+    checked: 2026-12-16
+  name_limit:
+    value: "1,000"
+    source: https://www.gosquared.com/docs/javascript-tracking-code/track-events/
+    checked: 2026-12-16
+  snippet_host:
+    value: "d1l6p2sc9645hc.cloudfront.net"
+    source: https://www.gosquared.com/docs/javascript-tracking-code/configuration/
+    checked: 2026-12-16

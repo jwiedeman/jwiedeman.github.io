@@ -1,213 +1,72 @@
 ---
-title: Server-side or client-side
-summary: Comparison of Pinterest Tag (client-side) and Conversions API (server-side) tracking approaches.
-status: imported
-order: 6
+title: Conversions API
+summary: Send events from your server with a POST to api.pinterest.com/v5/ad_accounts/{id}/events, using a conversion token from Ads Manager, with the same event_id the tag sends.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://developers.pinterest.com/docs/api-features/conversion-overview/
+  - https://help.pinterest.com/en/business/article/getting-started-with-the-conversions-api
+  - https://help.pinterest.com/en/business/article/validating-your-set-up-with-event-testing
+  - https://help.pinterest.com/en/business/article/eqs
+  - https://newsroom.pinterest.com/news/pinterest-rolls-out-new-tools-to-help-advertisers-discover-emerging-trends-and-measure-success
+order: 3
 ---
 
-## Tracking Comparison Overview
+The Conversions API takes web, app and offline events from your server. Pinterest recommends sending the same events through it and the tag, then [deduplicating](doc:pinterest-ads/setup/deduplication). Shop platforms and tag managers offer partner integrations that do this without code; the steps below are for a direct integration. Pinterest launched it in 2021 as the API for Conversions.
 
-Pinterest offers two primary tracking methods: the Pinterest Tag (client-side JavaScript) and the Conversions API (server-side). Each has distinct advantages and limitations. A dual implementation combining both methods provides the most reliable and privacy-compliant tracking.
+## 1. Get a token
 
-## Client-Side Tracking (Pinterest Tag)
+Open [[fact:pinterest-ads#conversions_path]], choose **Set up API**, then **Conversion access token → Generate new token**. Copy the token and the ad account ID shown with it. This token works only for the Conversions API; an OAuth token with the `ads:write` scope works too, and can call other endpoints.
 
-### How It Works
+To send events for an account you do not own, get access through Business Manager rather than sharing tokens.
 
-- JavaScript code loads in the user's browser on each page visit
-- Tag fires events based on page loads, clicks, and user interactions
-- Automatically captures browser data (user agent, IP address, _epik cookie)
-- Sends events directly from the browser to Pinterest's servers
+## 2. Send an event
 
-### Advantages
-
-- **Easy implementation**: Add tag code to your website header or deploy via GTM
-- **Automatic data collection**: Captures browser information, referrer, and page URL without custom coding
-- **Real-time firing**: Events fire immediately when user actions occur
-- **Visual debugging**: Pinterest Tag Helper extension provides instant visibility into tag firing
-- **No backend development**: Can be implemented by marketers without engineering resources
-
-### Limitations
-
-- **Browser dependency**: Requires JavaScript enabled and Pinterest domains not blocked
-- **Privacy restrictions**: Safari ITP, Firefox ETP, and ad blockers can prevent tag firing
-- **Cookie limitations**: Third-party cookie restrictions reduce attribution accuracy
-- **Lost events**: Page abandonment before tag loads results in missing events
-- **Client-side failures**: Network issues or script errors can prevent events from firing
-
-### Best Use Cases
-
-- PageVisit and ViewCategory tracking for top-of-funnel engagement
-- Quick implementation without backend resources
-- Capturing automatic browser data for Enhanced Match
-- Retargeting audiences based on website behavior
-- Testing and validating tracking before server-side implementation
-
-## Server-Side Tracking (Conversions API)
-
-### How It Works
-
-- Backend server sends events directly to Pinterest's API after user actions
-- Events are triggered by server-side logic (order confirmations, form submissions)
-- Requires passing hashed user data and browser information from client to server
-- Uses API credentials (access token) for authentication
-
-### Advantages
-
-- **Privacy-compliant**: Not affected by browser restrictions, ad blockers, or cookie limitations
-- **Reliable event delivery**: Events sent from your server are not blocked by client-side issues
-- **Deduplication with tag**: When combined with tag, provides redundancy and improves data accuracy
-- **Complete control**: Full control over what data is sent and when
-- **Offline events**: Can send events that occur outside the browser (phone calls, in-store purchases, CRM updates)
-
-### Limitations
-
-- **Requires development**: Needs backend engineering to implement API endpoints
-- **No automatic browser data**: Must manually capture and pass user agent, IP, _epik cookie from client
-- **Delayed events**: Events may fire after the user action (e.g., after payment processing)
-- **Debugging complexity**: Requires server logs and API diagnostics instead of browser tools
-- **Hashing responsibility**: Must implement SHA-256 hashing for all PII before sending
-
-### Best Use Cases
-
-- High-value conversion events (Checkout, Signup, Lead)
-- Server-confirmed events (purchases after payment processing)
-- Privacy-focused implementations where client-side tracking is limited
-- Offline conversions (phone orders, in-store purchases)
-- Deduplication strategy alongside client-side tag for improved accuracy
-
-## Dual Implementation Strategy
-
-Combining Pinterest Tag and Conversions API provides the most robust tracking:
-
-### Implementation Approach
-
-1. **Deploy Pinterest Tag** for all events (PageVisit, ViewCategory, AddToCart, Checkout).
-2. **Deploy Conversions API** for high-value conversion events (Checkout, Signup, Lead).
-3. **Enable deduplication** by sending the same event_id and event_name from both tag and API.
-4. **Capture browser data** on the client and pass to server for API calls (user_agent, IP, _epik).
-5. **Use Enhanced Match** in both tag and API with hashed user data (email, phone).
-
-### Data Flow Example
-
-**Client-Side (Pinterest Tag)**:
-```javascript
-// User adds to cart
-pintrk('track', 'AddToCart', {
-  product_id: 'SKU_12345',
-  product_name: 'Organic Cotton T-Shirt',
-  product_category: 'Apparel',
-  product_price: 29.99,
-  product_quantity: 1,
-  currency: 'USD',
-  value: 29.99
-}, {
-  em: [hashedEmail],
-  event_id: 'cart_abc123'
-});
+```bash
+curl -X POST "https://api.pinterest.com/v5/ad_accounts/AD_ACCOUNT_ID/events" \
+  -H "Authorization: Bearer CONVERSION_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "data": [{
+      "event_name": "checkout",
+      "action_source": "web",
+      "event_time": 1765900000,
+      "event_id": "ORDER-1001",
+      "event_source_url": "https://www.example.com/checkout/complete",
+      "opt_out": false,
+      "user_data": {
+        "em": ["<sha256 of lowercased email>"],
+        "client_ip_address": "203.0.113.10",
+        "client_user_agent": "Mozilla/5.0 ...",
+        "click_id": "<value of the _epik cookie>"
+      },
+      "custom_data": {"currency": "USD", "value": "66.95", "order_id": "ORDER-1001", "num_items": 2}
+    }]
+  }'
 ```
 
-**Server-Side (Conversions API)**:
-```json
-{
-  "data": [{
-    "event_name": "addtocart",
-    "action_source": "web",
-    "event_time": 1640000000,
-    "event_id": "cart_abc123",
-    "event_source_url": "https://example.com/product/shirt",
-    "user_data": {
-      "em": ["hashed_email"],
-      "client_ip_address": "192.0.2.1",
-      "client_user_agent": "Mozilla/5.0...",
-      "click_id": "_epik_value"
-    },
-    "custom_data": {
-      "product_id": "SKU_12345",
-      "product_name": "Organic Cotton T-Shirt",
-      "product_category": "Apparel",
-      "product_price": "29.99",
-      "product_quantity": 1,
-      "currency": "USD",
-      "value": "29.99"
-    }
-  }]
-}
-```
+This follows Pinterest's documented request and was not run against a live account. The response reports `num_events_received`, `num_events_processed` and a status for each event, so one bad event does not hide the others.
 
-**Result**: Pinterest receives both events, recognizes they have the same event_id and event_name, and deduplicates to count only one event. If one method fails, the other provides backup.
+## Required fields
 
-## When to Use Each Method
+| Field | Notes |
+|---|---|
+| `event_name` | Lower case with underscores, such as `checkout` or `add_to_cart`. See [events](doc:pinterest-ads/reference/events) |
+| `action_source` | `web`, `app_android`, `app_ios` or `offline` |
+| `event_time` | Unix time in seconds |
+| `event_id` | Unique per event; the same value the tag sends |
+| `user_data` | At least one of: hashed `em`, `hashed_maids`, or both `client_ip_address` and `client_user_agent` |
 
-| Scenario | Pinterest Tag | Conversions API | Both |
-|----------|--------------|-----------------|------|
-| High-value conversions (purchases, leads) | | | ✓ |
-| Top-of-funnel engagement (page views, searches) | ✓ | | |
-| Quick launch without backend resources | ✓ | | |
-| Privacy-focused implementation | | ✓ | |
-| iOS 14+ and browser restriction mitigation | | | ✓ |
-| Offline or phone conversions | | ✓ | |
-| Server-confirmed events (post-payment) | | ✓ | |
-| Testing and validation | ✓ | | |
-| Audience building from website behavior | ✓ | | ✓ |
-| Shopping campaigns with catalog | ✓ | | ✓ |
+Hash `em`, `ph`, `fn`, `ln`, `ge`, `db`, `ct`, `st`, `zp`, `country` and `external_id` with SHA-256 after normalizing. Do not hash IP, user agent or `click_id`. Pinterest asks for real user agents, not `Other`, empty or bot strings.
 
-## Migration Path
+## Volume and timing
 
-### From Tag-Only to Dual Implementation
+Batch up to [[fact:pinterest-ads#capi_batch_limit]]. Send events in real time, or within an hour.
 
-1. **Audit current tag setup**: Review Event History to confirm all events are firing correctly.
-2. **Identify high-value events**: Prioritize Checkout, Signup, and Lead for Conversions API.
-3. **Implement server-side endpoints**: Build API integration for priority events.
-4. **Add deduplication logic**: Generate unique event_id on client and pass to server.
-5. **Test in staging**: Validate events appear in Event History with proper deduplication.
-6. **Launch gradually**: Enable API for one event at a time, monitor for errors.
-7. **Expand coverage**: Add more events to API over time as resources allow.
+## Test
 
-### From No Tracking to Full Implementation
+Add `?test=true` to the URL. Test events go to a sandbox and are not used for reporting; only the first 20 in a batch are processed. Check them in Ads Manager under **Conversions → Test events**, which also warns about missing identifiers.
 
-1. **Start with Pinterest Tag**: Quick deployment via GTM for immediate data collection.
-2. **Claim domain**: Verify domain ownership in Pinterest Business Hub.
-3. **Enable Enhanced Match**: Add hashed email to tag for improved attribution.
-4. **Plan server-side**: Document high-value events for future Conversions API implementation.
-5. **Build API integration**: Develop backend endpoints for conversion events.
-6. **Launch dual tracking**: Enable both tag and API with deduplication.
+## Event Quality
 
-## Performance & Reliability Considerations
-
-- **Tag load time**: Pinterest Tag is lightweight (~10KB) and loads asynchronously, minimal impact on page speed.
-- **API latency**: Conversions API calls should complete in under 500ms; implement timeout handling.
-- **Error handling**: Log failed API calls for retry and debugging.
-- **Rate limits**: Pinterest API has rate limits; implement exponential backoff for retries.
-- **Data retention**: Pinterest retains event data for attribution windows (1-day, 7-day, 30-day view/click).
-
-## Compliance & Privacy
-
-- **GDPR/CCPA**: Both tag and API must respect user consent; do not fire if user rejects tracking.
-- **Consent management**: Integrate with CMP to block tag and API calls based on user choice.
-- **Data minimization**: Only send necessary data; avoid collecting excessive PII.
-- **Hashing requirements**: Always hash PII (email, phone, name) before sending via tag or API.
-- **Right to deletion**: Implement processes to stop sending data for users who request deletion.
-
-## Debugging & Troubleshooting
-
-### Client-Side (Tag)
-- Use Pinterest Tag Helper browser extension
-- Check browser console for JavaScript errors
-- Review GTM Preview mode for tag firing
-- Validate parameters in Tag Helper event details
-
-### Server-Side (API)
-- Check server logs for API request/response details
-- Review Pinterest Ads Manager Conversions API Diagnostics
-- Monitor Event History for event delivery and deduplication
-- Test API calls with curl or Postman before production deployment
-
-## Best Practices
-
-- Implement both Pinterest Tag and Conversions API for high-value events to maximize reliability.
-- Use the same event_id across tag and API to enable deduplication.
-- Always send Enhanced Match data (hashed email, phone) for improved attribution.
-- Capture _epik cookie from the browser and include in Conversions API calls.
-- Test tag and API separately before enabling deduplication.
-- Monitor Event History regularly to catch discrepancies between tag and API event counts.
-- Document your tracking architecture with flowcharts showing client and server event flows.
+Ads Manager's **Event quality** tab grades the tag, the Conversions API and other sources as Good, Fair or Needs improvement, over the previous 14 days. It scores three things: customer information (IP, email, external ID), product details (product ID, value, currency), and overlap between tag and server events. Good needs three identifiers and more than 90 percent overlap on all events.

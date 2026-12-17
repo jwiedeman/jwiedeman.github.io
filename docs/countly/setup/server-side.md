@@ -1,153 +1,43 @@
 ---
-title: Server-side or client-side
-summary: Server-side vs client-side tracking approaches for Countly.
-status: imported
-order: 6
+title: Server-side tracking
+summary: Send events to the /i write endpoint of your Countly server with the app key and the user's device ID, or use the Node.js or Java SDKs; set a timestamp for anything not happening now.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://support.countly.com/hc/en-us/articles/360037092072-Server-API-Reference
+  - https://countly.com/learn/server-side-event-tracking
+  - https://countly.com/llms.txt
+order: 5
 ---
 
-## Tracking Approaches
+The SDKs all talk to one HTTP API on your Countly server: `/i` for writes and `/o` for reads. Server SDKs exist for Node.js and Java; anything else can call the API.
 
-Countly supports both client-side and server-side tracking. Choose based on your requirements.
-## Client-Side Tracking
-
-### When to Use
-
-- Web and mobile applications
-- Real-time session tracking
-- Automatic device/browser detection
-- Crash reporting
-- Push notifications
-
-### Implementation
-
-```javascript
-// Browser
-Countly.init({
-  app_key: 'YOUR_APP_KEY',
-  url: 'https://your-server.com'
-});
-
-Countly.track_sessions();
-Countly.add_event({ key: 'button_click' });
+```sh
+curl -G "https://your-countly-server.example/i" \
+  --data-urlencode "app_key=YOUR_APP_KEY" \
+  --data-urlencode "device_id=user-48213" \
+  --data-urlencode "timestamp=1765880400" \
+  --data-urlencode 'events=[{"key":"Subscription Renewed","count":1,"sum":120,"segmentation":{"plan":"pro"}}]'
 ```
 
-### Advantages
+Built from the documented parameters; we have not run it.
 
-- Automatic device info collection
-- Session management built-in
-- Crash/error reporting
-- Heatmaps and scrollmaps
-- Real-time capabilities
+| Parameter | Meaning |
+|---|---|
+| `app_key` | Required |
+| `device_id` | Required. Use the ID the app or site uses, or the event lands on a new, empty user |
+| `events` | JSON array of events: `key`, `count`, optional `sum`, `dur` and `segmentation` |
+| `timestamp` | 10-digit Unix time in seconds. Without it, the event is dated when received |
+| `begin_session`, `session_duration`, `end_session` | Session requests. Server events do not count as sessions unless you send these |
+| `metrics` | Device details, only with `begin_session` |
+| `ip_address` | The user's IP, only with `begin_session` |
 
-### Disadvantages
+Many requests can go in one bulk request, each with its own timestamp, which is also how you backfill history.
 
-- Can be blocked by ad blockers
-- Requires JavaScript
-- Client-side code is visible
-## Server-Side Tracking
+## Choose one source per event
 
-### When to Use
+If both the app and the server send the same purchase, revenue doubles. Send from the server only what the server knows for certain: payments, refunds, renewals, shipments.
 
-- Backend events (API calls, webhooks)
-- Ad blocker immunity
-- Sensitive data processing
-- Batch processing
-- IoT/embedded devices
+## Check it
 
-### HTTP API
-
-```bash
-curl -X POST "https://your-countly-server.com/i" \
-  -d "app_key=YOUR_APP_KEY" \
-  -d "device_id=server_device_123" \
-  -d "events=[{\"key\":\"api_call\",\"count\":1}]"
-```
-
-### Node.js SDK
-
-```javascript
-const Countly = require('countly-sdk-nodejs');
-
-Countly.init({
-  app_key: 'YOUR_APP_KEY',
-  url: 'https://your-server.com',
-  device_id: 'server_instance_1'
-});
-
-Countly.add_event({
-  key: 'backend_process',
-  count: 1,
-  segmentation: {
-    status: 'completed',
-    duration_ms: 150
-  }
-});
-```
-
-### Python
-
-```python
-import requests
-
-def track_event(device_id, event_key, count=1, segmentation=None):
-    payload = {
-        'app_key': 'YOUR_APP_KEY',
-        'device_id': device_id,
-        'events': json.dumps([{
-            'key': event_key,
-            'count': count,
-            'segmentation': segmentation or {}
-        }])
-    }
-    requests.post('https://your-countly-server.com/i', data=payload)
-
-track_event('user_123', 'purchase', 1, {'product': 'premium'})
-```
-
-### Advantages
-
-- Cannot be blocked by browsers
-- Full control over data
-- Better for sensitive operations
-- Works without JavaScript
-
-### Disadvantages
-
-- No automatic session tracking
-- Manual device info required
-- More implementation effort
-- No crash reporting
-## Hybrid Approach
-
-Combine both for complete coverage:
-
-```javascript
-// Client-side: User interactions
-Countly.track_sessions();
-Countly.add_event({ key: 'page_view' });
-```
-
-```javascript
-// Server-side: Critical events
-app.post('/api/purchase', (req, res) => {
-  // Process purchase...
-
-  // Server-side tracking (guaranteed)
-  serverCountly.add_event({
-    key: 'purchase_confirmed',
-    sum: order.total,
-    segmentation: { order_id: order.id }
-  });
-});
-```
-## Recommendations
-
-| Use Case | Approach |
-|----------|----------|
-| Web analytics | Client-side |
-| Mobile apps | Client-side SDK |
-| API events | Server-side |
-| E-commerce conversions | Hybrid |
-| Crash reporting | Client-side |
-| Backend processes | Server-side |
-| Privacy-sensitive | Server-side |
+Open **Incoming Data** in the app, find the request by device ID, and read its query and the server's reply. A rule under filtering can accept the request and still drop the event.

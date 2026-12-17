@@ -1,5 +1,39 @@
 name: PostHog
 category: analytics
 status: active
-summary: Technical guide to PostHog event tracking, feature flags, session recording, self-hosted deployment, HogQL queries, and the Exports API.
-facts: {}
+owner: PostHog, Inc.
+launched: 2020
+summary: Open-source product analytics with session replay, feature flags, experiments and surveys, run as a cloud service in the US or EU or self-hosted.
+facts:
+  free_events:
+    value: "1 million events a month"
+    source: https://posthog.com/pricing
+    checked: 2026-12-16
+  retention_free:
+    value: "1 year"
+    source: https://posthog.com/docs/data/events-retention
+    checked: 2026-12-16
+  retention_paid:
+    value: "2 years by default, up to 7 with a platform package"
+    source: https://posthog.com/docs/data/events-retention
+    checked: 2026-12-16
+  us_host:
+    value: "https://us.i.posthog.com"
+    source: https://posthog.com/docs/libraries/js
+    checked: 2026-12-16
+  eu_host:
+    value: "https://eu.i.posthog.com"
+    source: https://posthog.com/docs/libraries/js
+    checked: 2026-12-16
+  members_path:
+    value: "Settings → Organization → Members"
+    source: https://posthog.com/docs/settings/access-control
+    checked: 2026-12-16
+  cookie_name:
+    value: "ph_<project_token>_posthog"
+    source: https://posthog.com/docs/libraries/js/persistence
+    checked: 2026-12-16
+  defaults_snapshot:
+    value: "2026-08-30"
+    source: https://posthog.com/docs/libraries/js
+    checked: 2026-12-16

@@ -1,431 +1,76 @@
 ---
 title: Common problems
-summary: Diagnose and fix common Adobe Analytics tracking issues.
-status: imported
+summary: The Adobe Analytics faults seen most, from missing hits and events lost on clicks to wrong revenue, Unspecified, Low-Traffic and inflated visitors, each with cause and fix.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/validate/debugging.md
+  - https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/aep-edge/hit-types.md
+  - https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/vars/config-vars/linktrackevents.md
+  - https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/vars/page-vars/events/event-purchase.md
+  - https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/vars/page-vars/products.md
+  - https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/vars/page-vars/contextdata.md
+  - https://github.com/AdobeDocs/analytics.en/blob/main/help/technotes/low-traffic.md
+  - https://github.com/AdobeDocs/analytics.en/blob/main/help/technotes/cookies/cookies.md
+  - https://github.com/AdobeDocs/analytics.en/blob/main/help/technotes/latency.md
+  - https://github.com/AdobeDocs/analytics.en/blob/main/help/technotes/unspecified.md
+  - https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/vars/config-vars/visitorid.md
+  - https://github.com/AdobeDocs/analytics.en/blob/main/help/admin/tools/manage-rs/edit-settings/conversion-var-admin/conversion-var-admin.md
+  - https://github.com/AdobeDocs/analytics.en/blob/main/help/export/analytics-data-feed/c-df-contents/datafeeds-calculate.md
+order: 2
 ---
 
-## Symptom Library
-
-### Common Adobe Analytics Issues
-
-**Data Collection Problems**
-
-| Symptom | Error Message | Severity | Business Impact |
-|---------|--------------|----------|-----------------|
-| Missing Page Views | "Page not being tracked" | High | Incomplete funnel analysis |
-| Server Call Discrepancies | None - volume mismatch | Medium | Billing concerns |
-| Props/eVars Not Populating | "undefined" in reports | High | Lost attribution data |
-| Events Not Firing | No error - events = 0 | High | Conversion tracking broken |
-| Timestamp Mismatch | Future/past timestamps | Medium | Reporting inaccuracy |
-
-**Identity & Visitor Tracking**
-
-| Symptom | Indicator | Impact |
-|---------|-----------|--------|
-| Visitor ID Not Persisting | New visitor every session | Inflated visitor counts |
-| Cross-Domain Tracking Broken | Domain changes reset visitor | Fragmented user journeys |
-| Mobile App ID Issues | App reinstalls = new visitors | Poor retention metrics |
-| ECID Not Set | Missing Experience Cloud ID | Integration failures |
-
-**Reporting Discrepancies**
-
-- Real-time reports vs. standard reports mismatch
-- Data latency exceeding 2 hours
-- Missing data in specific date ranges
-- Report suite data not aggregating correctly
-- Calculated metrics returning unexpected values
-
-## Investigation Workflow
-
-### Triage Process
-
-**Step 1: Verify Tracking Implementation**
-
-```javascript
-// Enable Adobe Analytics debugger in browser console
-_satellite.setDebug(true);  // If using Launch/Tags
-
-// Or use Adobe Experience Cloud Debugger extension
-// Check for:
-// 1. Analytics beacon firing
-// 2. Correct report suite ID
-// 3. Props/eVars populated
-// 4. Events triggering
-
-// Verify tracking code version
-if (typeof s !== 'undefined') {
-  console.log('AppMeasurement version:', s.version);
-  console.log('Report Suite:', s.account);
-  console.log('Tracking Server:', s.trackingServer);
-}
-```
-
-**Step 2: Inspect Network Traffic**
-
-1. Open browser DevTools > Network tab
-2. Filter for "b/ss" (Adobe Analytics beacons)
-3. Check beacon parameters:
-   - `pageName` - Page identifier
-   - `v0` - Campaign tracking code
-   - `c1-c75` - Props
-   - `v1-v75` - eVars
-   - `events` - Event list
-4. Verify 200 OK response
-
-**Step 3: Use Adobe Analytics Debugger**
-
-```bash
-# Install Adobe Experience Cloud Debugger
-# Chrome: https://chrome.google.com/webstore/detail/adobe-experience-cloud-de/...
-# Firefox: https://addons.mozilla.org/en-US/firefox/addon/adobe-experience-cloud-...
-
-# Check in debugger:
-# - Report Suite ID matches expected
-# - All variables populated correctly
-# - No JavaScript errors blocking tracking
-# - Processing rules applying as expected
-```
-
-**Step 4: Query Data Warehouse**
-
-```sql
--- Verify data exists in raw logs
-SELECT
-  pagename,
-  COUNT(*) as hits,
-  COUNT(DISTINCT post_visid_high || post_visid_low) as visitors
-FROM adobe_analytics_raw.hit_data
-WHERE date_time >= CURRENT_DATE - 7
-  AND report_suite_id = 'prod-rsid'
-GROUP BY pagename
-ORDER BY hits DESC
-LIMIT 20;
-```
-
-### Decision Tree
-
-```
-Issue Reported
-│
-├─ Data Missing Entirely?
-│  ├─ YES → Check tracking code deployment
-│  │        → Verify report suite ID
-│  │        → Check ad blockers/privacy extensions
-│  │
-│  └─ NO → Data Delayed?
-│           ├─ YES → Check processing queue status
-│           │        → Review data latency SLA
-│           │
-│           └─ NO → Data Inaccurate?
-│                    → Verify processing rules
-│                    → Check VISTA rules
-│                    → Review bot filtering settings
-```
-
-## Tools & Logs
-
-### Adobe Analytics Debugging Tools
-
-**1. Adobe Experience Cloud Debugger**
-- Real-time beacon inspection
-- Variable population verification
-- Launch/Tags rule debugging
-- ECID validation
-
-**2. ObservePoint (Third-Party)**
-- Automated tag auditing
-- Multi-page journey validation
-- Historical tracking verification
-- Compliance monitoring
-
-**3. Charles Proxy / Fiddler**
-- Deep packet inspection
-- Request/response modification for testing
-- SSL decryption for HTTPS analysis
-
-**4. Adobe Analytics API Explorer**
-```python
-# Python script to query Adobe Analytics API for debugging
-import requests
-import json
-from datetime import datetime, timedelta
-
-class AdobeAnalyticsDebugger:
-    def __init__(self, client_id, client_secret, company_id):
-        self.client_id = client_id
-        self.client_secret = client_secret
-        self.company_id = company_id
-        self.access_token = self.get_access_token()
-
-    def get_access_token(self):
-        # OAuth implementation
-        auth_url = 'https://ims-na1.adobelogin.com/ims/token/v1'
-        payload = {
-            'grant_type': 'client_credentials',
-            'client_id': self.client_id,
-            'client_secret': self.client_secret,
-            'scope': 'openid,AdobeID,read_organizations,additional_info.projectedProductContext'
-        }
-        response = requests.post(auth_url, data=payload)
-        return response.json()['access_token']
-
-    def check_recent_data(self, rsid, hours=24):
-        """Check if data is flowing in last N hours"""
-        url = f'https://analytics.adobe.io/api/{self.company_id}/reports'
-        headers = {
-            'Authorization': f'Bearer {self.access_token}',
-            'x-api-key': self.client_id,
-            'x-proxy-global-company-id': self.company_id
-        }
-
-        # Build request for last 24 hours
-        end_date = datetime.now()
-        start_date = end_date - timedelta(hours=hours)
-
-        request_body = {
-            'rsid': rsid,
-            'globalFilters': [{
-                'type': 'dateRange',
-                'dateRange': f"{start_date.strftime('%Y-%m-%dT%H:%M:%S')}/{end_date.strftime('%Y-%m-%dT%H:%M:%S')}"
-            }],
-            'metricContainer': {
-                'metrics': [{
-                    'id': 'metrics/pageviews'
-                }, {
-                    'id': 'metrics/visits'
-                }]
-            },
-            'dimension': 'variables/daterangehour'
-        }
-
-        response = requests.post(url, headers=headers, json=request_body)
-        data = response.json()
-
-        # Analyze for gaps
-        print(f"Data check for last {hours} hours:")
-        print(f"Total page views: {data['summaryData']['totals'][0]}")
-        print(f"Total visits: {data['summaryData']['totals'][1]}")
-
-        return data
-
-# Usage
-debugger = AdobeAnalyticsDebugger(
-    client_id='YOUR_CLIENT_ID',
-    client_secret='YOUR_CLIENT_SECRET',
-    company_id='YOUR_COMPANY_ID'
-)
-
-result = debugger.check_recent_data('your-rsid', hours=24)
-```
-
-### Log Access & Retention
-
-**Admin Console Logs**
-- Location: Analytics > Admin > Logs > Usage & Access
-- Retention: 2 years
-- Contains: Login activity, configuration changes, API calls
-
-**Data Feed Logs**
-- Location: Analytics > Admin > Data Feeds
-- Retention: 90 days
-- Contains: Feed processing status, error messages
-
-**Processing Rules Log**
-- Location: Analytics > Admin > Report Suites > Edit Settings > General > Processing Rules
-- Retention: 30 days  
-- Contains: Rule execution history
-
-**Export Instructions**
-
-```bash
-# Export audit logs via API
-curl -X GET \
-  'https://analytics.adobe.io/api/{COMPANY_ID}/auditlogs/usage?limit=100&page=0' \
-  -H 'Authorization: Bearer {ACCESS_TOKEN}' \
-  -H 'x-api-key: {CLIENT_ID}' \
-  -H 'x-proxy-global-company-id: {COMPANY_ID}' \
-  > audit_logs.json
-```
-
-## Escalation & Communication
-
-### When to Escalate
-
-**Escalate to Adobe Support When:**
-- Data processing delays exceed 4 hours
-- Widespread data loss (>10% of expected volume)
-- API outages affecting critical integrations
-- Report suite corruption or configuration errors
-- Billing discrepancies for server calls
-
-**Escalate to Client/Stakeholders When:**
-- Data loss impacts published reports
-- Tracking implementation changes required
-- SLA violations occur
-- Regulatory compliance issues identified
-
-### Status Update Template
-
-```markdown
-**Incident:** Missing conversion data for Product X
-
-**Status:** Investigating
-
-**Impact:**
-- Affected Date Range: 2025-12-25 10:00 AM - 12:00 PM PST
-- Affected Metrics: Purchase events, Revenue
-- Affected Reports: Conversion funnel, Product performance
-- Estimated Data Loss: ~2,000 transactions ($50,000 revenue)
-
-**Root Cause:** Processing rule misconfiguration deployed at 9:45 AM PST
-
-**Resolution Plan:**
-1. Revert processing rule to previous version (ETA: 30 mins)
-2. Request data reprocessing for affected timeframe (ETA: 24-48 hours)
-3. Validate data accuracy post-reprocessing
-
-**Next Update:** 2:00 PM PST or when resolution complete
-
-**Contact:** analytics-team@company.com | Slack: #analytics-incidents
-```
-
-### Adobe Support Case Template
-
-```
-Subject: [PRIORITY] Missing Event Data - Report Suite: prod-rsid
-
-Report Suite ID: prod-rsid
-Issue Category: Data Collection > Events
-Priority: P1 (Business Critical)
-
-Description:
-Purchase events (event1) stopped recording at 10:00 AM PST on 2025-12-26.
-- Last successful event: 9:58 AM PST
-- Expected volume: ~100 events/hour
-- Actual volume: 0 events since 10:00 AM
-- Verified tracking code firing correctly (see attached debugger screenshots)
-- No recent configuration changes
-
-Impact:
-- Revenue reporting incomplete
-- Executive dashboard unavailable
-- Marketing campaign ROI cannot be calculated
-
-Troubleshooting Completed:
-1. Verified tracking beacon in browser debugger ✓
-2. Checked processing rules - no recent changes ✓
-3. Reviewed VISTA rules - no issues found ✓
-4. Tested in multiple browsers - same issue ✓
-5. API queries return 0 events for timeframe ✓
-
-Attachments:
-- debugger_screenshot.png
-- network_trace.har
-- sample_beacon_request.txt
-
-Requested Action:
-- Investigate data processing pipeline for event1
-- Confirm if data can be recovered/reprocessed
-- Provide ETA for resolution
-```
-
-## Preventive Maintenance
-
-### Recurring Review Schedule
-
-**Weekly**
-- Review data quality dashboards for anomalies
-- Check processing queue for delays
-- Monitor server call volume vs. contract limit
-- Scan for JavaScript errors in tag management
-
-**Monthly**
-- Audit active processing rules for conflicts
-- Review custom traffic variables utilization
-- Check for deprecated tracking methods
-- Validate cross-domain tracking configuration
-
-**Quarterly**
-- Full implementation audit (QA all tracking)
-- Review and update VISTA rules with Adobe
-- Bot detection rules assessment
-- Data governance policy review
-
-### Automated Monitoring
-
-```python
-# Automated data quality monitoring script
-import requests
-import schedule
-import time
-from datetime import datetime, timedelta
-
-def check_data_quality():
-    """Run automated checks on Adobe Analytics data"""
-
-    checks = [
-        check_page_view_volume(),
-        check_conversion_events(),
-        check_processing_latency(),
-        check_variable_population()
-    ]
-
-    issues = [c for c in checks if not c['passed']]
-
-    if issues:
-        send_alert(issues)
-
-def check_page_view_volume():
-    """Alert if page views drop below threshold"""
-    # Query API for last hour page views
-    recent_pv = get_recent_pageviews(hours=1)
-    baseline = get_baseline_pageviews()
-
-    threshold = baseline * 0.7  # 30% drop triggers alert
-
-    return {
-        'check': 'Page View Volume',
-        'passed': recent_pv >= threshold,
-        'value': recent_pv,
-        'threshold': threshold
-    }
-
-def check_conversion_events():
-    """Alert if no conversions in last hour during business hours"""
-    hour = datetime.now().hour
-    if 9 <= hour <= 17:  # Business hours
-        recent_conversions = get_recent_conversions(hours=1)
-        return {
-            'check': 'Conversion Events',
-            'passed': recent_conversions > 0,
-            'value': recent_conversions,
-            'threshold': 1
-        }
-    return {'check': 'Conversion Events', 'passed': True}
-
-def send_alert(issues):
-    """Send alerts via Slack/Email"""
-    message = "Adobe Analytics Data Quality Alert:\n\n"
-    for issue in issues:
-        message += f"{issue['check']}: {issue['value']} (threshold: {issue['threshold']})\n"
-
-    # Send to Slack
-    requests.post('https://hooks.slack.com/services/YOUR/WEBHOOK/URL', json={'text': message})
-
-# Schedule checks every 15 minutes
-schedule.every(15).minutes.do(check_data_quality)
-
-while True:
-    schedule.run_pending()
-    time.sleep(60)
-```
-
-### Proactive Risk Reduction
-
-**Automated regression testing:** Run a headless browser test suite (Playwright or Cypress) on each deployment that validates key tracking calls fire with expected variables. Check the Adobe Debugger programmatically or inspect network requests for `b/ss` calls.
-
-**Redundant tracking:** Deploy a lightweight backup analytics tool (Plausible, Fathom, or GA4) alongside Adobe Analytics. If Adobe data shows anomalies, compare against the backup to determine if the issue is platform-side or implementation-side.
-
-**Synthetic monitoring:** Use Datadog Synthetics, Pingdom, or a custom cron job to hit key conversion pages every 5 minutes and verify tracking requests fire. Alert on missing `b/ss` requests or unexpected HTTP errors.
-
-**Variable hygiene:** Quarterly, export your variable allocation from Report Suite Manager and audit for unused eVars, props, and events. Consolidate duplicate processing rules and archive report suites that haven't received data in 6+ months.
+## No data at all
+
+| Cause | Check |
+|---|---|
+| Too soon | Reports fill about two hours after collection |
+| Wrong report suite | The RSID after `/b/ss/`, or the datastream's report suites, against the suite you are viewing |
+| Tag library not published | Tags debug mode; the library environment matches the embed code |
+| Wrong tracking server | `trackingServerSecure` or `edgeDomain` against what your company set up |
+| Web SDK payload has no page details or link type | Analytics drops it. Add `web.webPageDetails.name` |
+| Consent never granted | `defaultConsent: "pending"` with no `setConsent`, or ID service Opt-in waiting |
+
+## Events work on page views but not on clicks
+
+AppMeasurement sends events on `s.tl()` calls only if `events` is in `s.linkTrackVars` and the event is in `s.linkTrackEvents`. Set both in the click handler. In the Analytics extension, events set in custom code need the same.
+
+## Revenue is too low or too high
+
+- **Price is per unit.** The products string wants the line total: `;SKU;3;29.97`, not `;SKU;3;9.99`.
+- **Commas in product names** start a new product and shift price into the wrong field. Strip commas, semicolons and pipes.
+- **No `purchaseID`.** Refreshes of the confirmation page add orders. With a `purchaseID`, duplicates are discarded for [[fact:adobe-analytics#purchaseid_expiry]].
+- **Random `purchaseID`.** Defeats the check. Use the order number.
+- **Currency.** `currencyCode` missing or wrong, so amounts are converted from the wrong currency.
+
+## A dimension shows "Unspecified" or "None"
+
+Events happened while no value of that eVar was alive: it was never set, it expired, or it was set on a later hit than the event. Check the eVar's expiration and whether it is set before or with the event. For merchandising eVars, the value was not bound to the product (missing binding event, or missing placeholder semicolons in product syntax).
+
+## A dimension shows "Low-Traffic"
+
+The dimension passed [[fact:adobe-analytics#unique_threshold]]; new values are grouped until the month ends. Usual causes are IDs, timestamps or full URLs with query strings in a prop or eVar. Strip the unique part, or move it to a classification key. Adobe can raise the threshold for important dimensions.
+
+## Visitors jumped, or return rates fell
+
+- **Safari.** Adobe's first-party cookies last seven days there. Compare Safari with other browsers.
+- **Migration to the Web SDK** with `idMigrationEnabled` turned off, so every visitor got a new ECID.
+- **`visitorID` set on some hits only**, such as after login, splitting each person in two.
+- **A placeholder `visitorID`** such as `"0"`, which does the opposite and merges everyone.
+- **Bots.** One city, one browser, no engagement. See [bot rules](doc:adobe-analytics/setup/bot-rules).
+
+## Context data never reaches reports
+
+Context data is discarded after processing rules run. If no rule maps a key to a variable, that data is gone. Add the rule; it applies from then on only.
+
+## An eVar change made a mess
+
+Allocation, expiration and type changes apply only to data processed afterwards, and switching to or from Linear allocation hides history. Repurposing without **Reset** leaves old values crediting new events. See [props and eVars](doc:adobe-analytics/setup/props-and-evars#reuse-an-evar).
+
+## Data feed totals do not match Workspace
+
+Workspace excludes rows with `exclude_hit` set, background mobile hits (`customer_perspective`), and treats Data Sources rows differently. Filter those, and use `post_` columns. See [data feeds](doc:adobe-analytics/use/data-feeds#rows-workspace-leaves-out).
+
+## Reports are hours behind
+
+Report suite latency, usually from a traffic spike. Adobe recommends scheduling expected spikes in advance under Traffic Management and keeping bot filtering on. Collection is not affected; the data arrives late, not lost.

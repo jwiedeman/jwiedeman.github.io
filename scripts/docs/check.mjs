@@ -2,7 +2,7 @@
  * Fast docs check, no site build: node scripts/docs/check.mjs [book ...] [--all]
  * Errors fail. Warnings are the cleanup list.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { getDocs, renderDoc, parseDoc, SHELVES, CATEGORIES, STATUSES } from '../../src/lib/docs.mjs';
 
 const args = process.argv.slice(2);
@@ -36,12 +36,19 @@ for (const p of pages.values()) {
     if (inScope(p.book)) errors.push(p.error);
     continue;
   }
+  if (!existsSync(p.path)) continue; // removed while the check ran (another editor at work)
   const { body } = parseDoc(readFileSync(p.path, 'utf8'), where);
   for (const block of body.split(/\n\s*\n/)) {
     const key = block.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     if (key.length > 160) seen.set(key, [...(seen.get(key) ?? []), p]);
   }
-  if (!inScope(p.book)) continue;
+  if (!inScope(p.book)) {
+    // Pages elsewhere that link into the books being checked, so removing or renaming a page cannot pass unnoticed.
+    for (const to of p.links) {
+      if (inScope(to.split('/')[0]) && !pages.has(to) && !books.has(to)) errors.push(`${where}: link to missing doc "${to}" (in another book)`);
+    }
+    continue;
+  }
   for (const k of ['title', 'summary', 'status']) if (!p[k]) errors.push(`${where}: missing ${k}`);
   if (!['imported', 'reviewed'].includes(p.status)) errors.push(`${where}: status must be imported or reviewed`);
   if (p.status === 'reviewed' && (!p.checked || !p.sources?.length)) errors.push(`${where}: reviewed pages need checked and sources`);

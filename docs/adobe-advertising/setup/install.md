@@ -1,99 +1,91 @@
 ---
 title: Install
-summary: Deployment strategies for Adobe Advertising Cloud conversion tags across web, mobile, and server environments.
-status: imported
-order: 2
+summary: The code your site needs for Adobe Advertising, which is the Last Event Service script with Adobe Analytics, or the conversion mapping and conversion tags without it.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://github.com/AdobeDocs/advertising.en/blob/main/help/integrations/analytics/prerequisites.md
+  - https://github.com/AdobeDocs/advertising.en/blob/main/help/integrations/analytics/javascript.md
+  - https://github.com/AdobeDocs/advertising.en/blob/main/help/integrations/analytics/web-sdk.md
+  - https://github.com/AdobeDocs/advertising.en/blob/main/help/integrations/analytics/ids.md
+  - https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/conversion-tracking-about.md
+  - https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/itp-conversion-mapping-tag.md
+  - https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/format-conversion-tag-jsv3.md
+order: 1
 ---
 
-## Deployment Strategy
+Most of Adobe Advertising runs on Adobe's side: campaigns, bidding and click tracking are set up in the product by your team and Adobe's implementation team. Your site needs code for two jobs only: tying visits to ads, and recording conversions.
 
-- Preferred: Google Tag Manager with Adobe Advertising Cloud conversion tags for standard and custom events.
-- Enforce consent mode integration with your CMP (OneTrust, Cookiebot) to respect user privacy choices before tags fire.
-- Use GTM variables for environment-specific conversion tag IDs and tracking parameters to avoid mixing dev/staging data with production.
-- Consider server-side conversion tracking via Advertising Cloud API for privacy-compliant tracking and backend events.
-- Leverage Adobe Experience Cloud ID Service (ECID) for cross-device tracking and visitor identification.
+## With Adobe Analytics (recommended)
 
-## Tag Manager Deployment
+This is the **Analytics for Advertising** integration. Adobe's implementation team switches it on; there is no extra charge and no extra server calls.
 
-- Create conversion tag templates in GTM for each conversion event type (purchase, lead, registration).
-- Build separate tags for view-through and click-through conversion tracking.
-- Bind conversion tag IDs, advertiser IDs, and event parameters to GTM variables per environment.
-- Use GTM Preview mode to validate tag firing, conversion parameters, and consent signal integration before publishing.
-- Test revenue and custom parameter passing to ensure accurate conversion value tracking.
-- Implement Adobe Experience Cloud ID Service for visitor identification across Adobe solutions.
+Requirements:
 
-## Direct Embed or Hard-Coded Scripts
+- Adobe Analytics with AppMeasurement 2.1 or later, or the Web SDK.
+- The Experience Cloud ID service (`VisitorAPI.js` 2.0 or later), or the Web SDK.
+- For DSP view-through tracking, the **Last Event Service** script on every page.
+- Give Adobe the report suite ID and your organization ID; both show on the Summary tab of Adobe Experience Platform Debugger.
 
-If GTM is not available, place Adobe Advertising Cloud conversion tags directly on conversion completion pages:
+### Last Event Service script
+
+Place it after the ID service and before the Analytics code, so the supplemental ID it creates goes out with the Analytics hit. With `VisitorAPI.js` and AppMeasurement:
 
 ```html
-<!-- Adobe Experience Cloud ID Service (load first) -->
-<script src="https://assets.adobedtm.com/launch-XXXXX.min.js" async></script>
-
-<!-- Adobe Advertising Cloud Conversion Tag -->
+<script src="https://www.everestjs.net/static/le/last-event-tag-latest.min.js"></script>
 <script>
-  var adobeAdCloud = {
-    advertiserId: 'YOUR_ADVERTISER_ID',
-    conversionTagId: 'YOUR_TAG_ID',
-    revenue: 99.99,
-    orderId: 'ORD-12345',
-    quantity: 1
-  };
-  // Fire conversion pixel
-  var img = new Image();
-  img.src = 'https://ad.doubleclick.net/ddm/activity/src=' +
-    adobeAdCloud.advertiserId + ';type=conv;cat=' +
-    adobeAdCloud.conversionTagId + ';qty=' + adobeAdCloud.quantity +
-    ';cost=' + adobeAdCloud.revenue + ';ord=' + adobeAdCloud.orderId + '?';
+  if (typeof AdCloudEvent !== "undefined")
+    AdCloudEvent("XXXXXXXXXXXXXXXXXXXXXXXX@AdobeOrg", "examplersid");
 </script>
 ```
 
-- Include revenue, order ID, and custom parameters as JavaScript variables before the conversion tag.
-- Keep conversion tag IDs environment-aware via server-rendered variables or feature flags.
-- Implement consent checks before initializing conversion tags to comply with GDPR and CCPA requirements.
-- Ensure Adobe Experience Cloud ID Service is loaded before conversion tags for proper visitor tracking.
+With the Web SDK, ask the script for a stitch ID and send it in your events:
 
-## Mobile & App SDKs
+```html
+<script src="https://www.everestjs.net/static/le/last-event-tag-latest.min.js"></script>
+<script>
+  var stitchId;
+  if (typeof AdCloudEvent !== "undefined")
+    stitchId = AdCloudEvent("XXXXXXXXXXXXXXXXXXXXXXXX@AdobeOrg", "examplersid").generateRandomId();
+  alloy("sendEvent", {
+    xdm: {
+      web: { webPageDetails: { name: "Home" } },
+      _adcloud: { advertisingStitchID: stitchId }
+    }
+  });
+</script>
+```
 
-- Use Adobe Experience Platform Mobile SDK to track app events that mirror web conversion events.
-- Initialize the SDK with your Adobe organization ID and configure Advertising Cloud extension.
-- Manually track conversion events with appropriate event names and parameters aligned with web tracking.
-- Configure lifecycle metrics to track app opens, installations, and engagement.
-- Align event names and parameters between web tags and mobile SDK for consistent cross-platform reporting.
-- Enable cross-device tracking by syncing mobile device IDs with Adobe Experience Cloud ID.
+Adapted from Adobe's integration guide and not run here; Adobe's printed snippet omits the closing `</script>` on the first line, which is added above. Replace the organization ID and report suite ID.
 
-## Server-Side Collection (Advertising Cloud API)
+On the first page of a visit, the script asks Adobe Advertising whether this browser saw or clicked an ad within the lookback windows. If so, Adobe adds the AMO ID and EF ID to the visit on its side, so view-through visits get credited without any parameter in the URL.
 
-- Deploy Adobe Advertising Cloud Conversion API endpoints on your backend to send server-side conversions.
-- Use conversion API for high-value events that must be tracked reliably (purchases, subscriptions, leads).
-- Send conversion events with advertiser ID, conversion tag ID, transaction details, and timestamp.
-- Include customer match data (hashed email, device ID, ECID) for improved attribution and audience building.
-- Implement retry logic, error logging, and monitoring for API requests to surface failed conversions quickly.
-- Test server-side conversions in Adobe Advertising Cloud Reports before enabling production traffic.
+Click-throughs need no extra code: Analytics reads `s_kwcid` and `ef_id` from the landing URL into reserved variables. See [click IDs](doc:adobe-advertising/reference/click-ids).
 
-## Adobe Analytics Integration
+### Check it
 
-- Enable Adobe Analytics for Advertising integration to share conversion data bidirectionally.
-- Configure AMO ID (Adobe Media Optimizer ID) parameter passing between Adobe Advertising Cloud and Analytics.
-- Set up Analytics eVars to capture advertising dimensions (campaign, ad group, keyword, placement).
-- Create calculated metrics in Analysis Workspace to combine Analytics and Advertising Cloud data.
-- Validate that viewthrough conversions appear in both Adobe Analytics and Advertising Cloud reports.
+1. Delete the `adcloud` cookie and load a page.
+2. In the network panel, filter for `last`. You should see the script and a request starting `_les_imsOrgId=`.
+3. Compare its `_les_sdid` with the `sdid` on the Analytics `/b/ss/` hit, or with `advertisingStitchID` in the Web SDK `/interact` payload. They must match. So must `_les_mid` and `mid`, and `_les_rsid` with the report suite in the Analytics path.
 
-## Validation Checklist
+## Without Adobe Analytics
 
-- Check browser developer tools Network tab for conversion tag firing on completion pages.
-- Use Adobe Experience Cloud Debugger extension to verify tag status, parameters, and ECID presence.
-- Confirm conversion events appear in Adobe Advertising Cloud Reports within 1-2 hours.
-- Verify Adobe Analytics integration by checking AMO dimensions in Analysis Workspace.
-- Screenshot GTM Preview and conversion reports for documentation and compliance evidence.
-- Test cross-device scenarios to ensure ECID properly links user journeys.
+Use Adobe Advertising's own tags (Search, Social, & Commerce):
 
-## Configuration Recommendations
+1. Deploy the ID service across the site.
+2. Put the **conversion mapping tag** on every page that could be a landing page, so a conversion on a later page can still be matched after Safari and Firefox shorten cookie life:
 
-**Tag Type:** Use JavaScript-based conversion tags (not image-based) for all new implementations. JavaScript tags support dynamic parameters, enhanced user matching, and can fire on specific user interactions rather than just page loads.
+```html
+<script src="https://www.everestjs.net/static/amo-conversion-mapper.js" userid="00000"></script>
+```
 
-**Attribution Windows:** Set click-through attribution to 30 days and viewthrough to 1 day as defaults. Adjust based on your sales cycle: B2B campaigns with longer decision cycles benefit from 60-day click windows. Configure in Advertiser Settings → Attribution.
+3. Put a **JavaScript v3 conversion tag**, generated in Search, Social, & Commerce, on each conversion page, after the mapping tag. See [conversion tracking](doc:adobe-advertising/setup/conversions).
 
-**Platform Integration:** If you already use Adobe Experience Platform, deploy conversion tracking through the Web SDK rather than standalone tags. This unifies identity (ECID) across Adobe Analytics, Advertising Cloud, and Target without separate tag implementations.
+`userid` is your numeric Search, Social, & Commerce user ID; add `imsorgid="…@AdobeOrg"` if your company has several organization IDs.
 
-**Launch (Tags) Deployment:** Use Adobe Experience Platform Tags to manage conversion tags alongside your Analytics implementation. This ensures consistent ECID passing and simplifies tag governance with approval workflows.
+## Things that break tracking
+
+- Redirects or single-page routers that drop `s_kwcid` and `ef_id`.
+- Code that lowercases URLs, which corrupts EF IDs.
+- Consent tools that block the Last Event Service or ID service, which removes view-through credit.
+- Server-side forwarding of Analytics data: view-through tracking is not supported with it.

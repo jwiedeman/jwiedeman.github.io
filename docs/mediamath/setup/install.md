@@ -1,244 +1,51 @@
 ---
-title: Install
-summary: How to install and deploy the MediaMath tracking tag or SDK.
-status: imported
-order: 2
+title: Install event pixels
+summary: Create an event pixel (MathTag) for the advertiser in the MediaMath platform, copy the generated JavaScript, image or iframe tag, and place it on every page, or fire the same pixel from an app or server.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://apidocs.mediamath.com/apis/campaigns-api/openapi
+  - https://apidocs.mediamath.com/guides/mobile-pixel-sdk
+  - https://apidocs.mediamath.com/guides/audience-onboarding
+  - https://docs.tealium.com/client-side-tags/mediamath-tag-basic-configuration/
+order: 1
 ---
 
-## Delivery Options
+MediaMath tracking uses **event pixels**, also called MathTags. Each belongs to one advertiser and has a numeric pixel ID (`mt_id`). The advertiser ID (`mt_adid`) travels with it. One pixel can serve as an audience source, a conversion goal, or both.
 
-- MediaMath Universal Pixel: Container tag for all tracking
-- Individual Event Pixels: Specific conversion and audience pixels
-- Google Tag Manager: Centralized tag management
-- Server-Side Pixel: S2S postback for conversions
+## Create the pixel
 
-## Universal Pixel Deployment
+Create it in the MediaMath platform for the advertiser, or through the Campaigns API (`POST /pixel_bundles`). Infillion's step-by-step help for the interface is in its support knowledge base, which is not public; ask your account team if you have no access.
 
-### Direct Implementation
+The platform generates the tag. The API lists these forms:
 
-Deploy the MediaMath universal pixel in the `<head>` section of all pages:
+| `tag_type` | Use |
+|---|---|
+| `js` | Standard JavaScript tag. Supports passing values |
+| `image` | `<img>` tag for pages that cannot run scripts |
+| `iframe` | Loads in a frame |
+| `dfa`, `uat` | Other formats. The API lists them without explanation |
 
-```html
-<!-- MediaMath Universal Pixel -->
-<script type="text/javascript">
-  (function() {
-    var mtm = document.createElement('script');
-    mtm.type = 'text/javascript';
-    mtm.async = true;
-    mtm.src = 'https://pixel.mathtag.com/event/js?mt_id=ADVERTISER_ID&mt_adid=PIXEL_ID&mt_exem=&mt_excl=&v1=&v2=&v3=&s1=&s2=&s3=';
-    var s = document.getElementsByTagName('script')[0];
-    s.parentNode.insertBefore(mtm, s);
-  })();
-</script>
-```
+The JavaScript tag is served from `pixel.mathtag.com`. Copy the generated tag rather than writing one; this page does not reproduce it because we could not see a current copy from the platform.
 
-### Parameters
+## Place it
 
-- `mt_id`: Your MediaMath advertiser ID
-- `mt_adid`: Pixel ID for tracking
-- `v1`, `v2`, `v3`: Custom variables for additional data
-- `s1`, `s2`, `s3`: Dynamic segments for audience targeting
+- **Every page**, in the shared template, for a site-wide audience and as a base for URL-based segments.
+- **On the conversion page** or event, for a pixel used as a merit pixel. See [conversions](doc:mediamath/setup/track-events).
 
-## Conversion Pixel
+In a tag manager, Tealium has a built-in MediaMath tag that takes the advertiser ID, pixel ID and tag type; in Google Tag Manager use a Custom HTML or Custom Image tag with the generated code.
 
-### Purchase Conversion
+## Pass values
 
-```html
-<!-- MediaMath Conversion Pixel - Purchase -->
-<script type="text/javascript">
-  (function() {
-    var orderValue = '99.99';  // Dynamic order value
-    var orderId = 'ORDER_12345';  // Unique order ID
+Pixels accept numbered variables: `v1`, `v2`, ... for numbers and `s1`, `s2`, ... for strings. MediaMath's mobile guide gives `v1=99.99&s1=USD` as the pattern for order value and currency. Which variable means revenue and which means currency is set on the pixel (`revenue` and `currency` fields, each pointing at `V1`, `V2`, `S1` or `S2`), so agree the mapping before you code it.
 
-    var mtm = document.createElement('script');
-    mtm.type = 'text/javascript';
-    mtm.async = true;
-    mtm.src = 'https://pixel.mathtag.com/event/js?mt_id=ADVERTISER_ID&mt_adid=CONVERSION_PIXEL_ID&mt_exem=&mt_excl=&v1=' + orderValue + '&v2=' + orderId + '&v3=&s1=&s2=&s3=';
-    var s = document.getElementsByTagName('script')[0];
-    s.parentNode.insertBefore(mtm, s);
-  })();
-</script>
-```
+For deterministic matching, MediaMath's ConnectedID accepts a SHA-256 hash of the email in `mt_exem`, or of an account ID in `mt_excl`.
 
-### Lead Generation
+## Apps and servers
 
-```html
-<!-- MediaMath Conversion Pixel - Lead -->
-<script type="text/javascript">
-  (function() {
-    var leadValue = '50.00';  // Estimated lead value
-    var leadType = 'contact_form';  // Lead category
+- **Apps:** MediaMath has a pixel SDK for iOS and Android, or you can call the MathTag server directly with the device advertising ID.
+- **Servers:** the [Event API](doc:mediamath/setup/server-side) takes the same pixel ID.
 
-    var mtm = document.createElement('script');
-    mtm.type = 'text/javascript';
-    mtm.async = true;
-    mtm.src = 'https://pixel.mathtag.com/event/js?mt_id=ADVERTISER_ID&mt_adid=LEAD_PIXEL_ID&mt_exem=&mt_excl=&v1=' + leadValue + '&v2=' + leadType + '&v3=&s1=&s2=&s3=';
-    var s = document.getElementsByTagName('script')[0];
-    s.parentNode.insertBefore(mtm, s);
-  })();
-</script>
-```
+## Content Security Policy
 
-## Google Tag Manager Implementation
-
-### Create Custom HTML Tag
-
-1. Create new tag: Custom HTML
-2. Paste MediaMath pixel code
-3. Configure variables for dynamic values
-4. Set trigger (page view, custom event, etc.)
-
-### Dynamic Variable Configuration
-
-Create GTM variables for dynamic pixel parameters:
-
-```html
-<script type="text/javascript">
-  (function() {
-    var mtm = document.createElement('script');
-    mtm.type = 'text/javascript';
-    mtm.async = true;
-    mtm.src = 'https://pixel.mathtag.com/event/js?mt_id={{MM Advertiser ID}}&mt_adid={{MM Pixel ID}}&mt_exem=&mt_excl=&v1={{Transaction Value}}&v2={{Transaction ID}}&v3={{Product Category}}&s1=&s2=&s3=';
-    var s = document.getElementsByTagName('script')[0];
-    s.parentNode.insertBefore(mtm, s);
-  })();
-</script>
-```
-
-### GTM Variables to Create
-
-- **MM Advertiser ID**: Constant - your advertiser ID
-- **MM Pixel ID**: Lookup table based on event type
-- **Transaction Value**: Data Layer Variable - `ecommerce.value`
-- **Transaction ID**: Data Layer Variable - `ecommerce.transaction_id`
-- **Product Category**: Data Layer Variable - `ecommerce.items.0.category`
-
-## Audience Pixel
-
-### Retargeting Pixel
-
-```html
-<!-- MediaMath Audience Pixel -->
-<script type="text/javascript">
-  (function() {
-    var productId = 'SKU_12345';  // Product viewed
-    var category = 'electronics';  // Product category
-
-    var mtm = document.createElement('script');
-    mtm.type = 'text/javascript';
-    mtm.async = true;
-    mtm.src = 'https://pixel.mathtag.com/event/js?mt_id=ADVERTISER_ID&mt_adid=AUDIENCE_PIXEL_ID&mt_exem=&mt_excl=&v1=' + productId + '&v2=' + category + '&v3=&s1=&s2=&s3=';
-    var s = document.getElementsByTagName('script')[0];
-    s.parentNode.insertBefore(mtm, s);
-  })();
-</script>
-```
-
-## Dynamic Retargeting Pixel
-
-### Product Detail Page
-
-```html
-<!-- MediaMath Dynamic Retargeting Pixel -->
-<script type="text/javascript">
-  (function() {
-    var productData = {
-      id: 'SKU_12345',
-      name: 'Blue Widget',
-      category: 'widgets',
-      price: '49.99',
-      image: 'https://example.com/images/product.jpg'
-    };
-
-    var mtm = document.createElement('script');
-    mtm.type = 'text/javascript';
-    mtm.async = true;
-    mtm.src = 'https://pixel.mathtag.com/event/js?mt_id=ADVERTISER_ID&mt_adid=DYNAMIC_PIXEL_ID&mt_exem=&mt_excl=&v1=' + productData.id + '&v2=' + productData.price + '&v3=' + productData.category + '&s1=&s2=&s3=';
-    var s = document.getElementsByTagName('script')[0];
-    s.parentNode.insertBefore(mtm, s);
-  })();
-</script>
-```
-
-## Image Pixel (No JavaScript)
-
-For environments where JavaScript is not supported:
-
-```html
-<!-- MediaMath Image Pixel -->
-<img src="https://pixel.mathtag.com/event/img?mt_id=ADVERTISER_ID&mt_adid=PIXEL_ID&mt_exem=&mt_excl=&v1=&v2=&v3=&s1=&s2=&s3=" width="1" height="1" style="display:none;" />
-```
-
-## Server-Side Pixel
-
-For server-side conversion tracking:
-
-```python
-import requests
-
-def fire_mediamath_pixel(advertiser_id, pixel_id, order_value, order_id):
-    """Fire MediaMath pixel server-side"""
-    url = 'https://pixel.mathtag.com/event/img'
-
-    params = {
-        'mt_id': advertiser_id,
-        'mt_adid': pixel_id,
-        'mt_exem': '',
-        'mt_excl': '',
-        'v1': order_value,
-        'v2': order_id,
-        'v3': '',
-        's1': '',
-        's2': '',
-        's3': ''
-    }
-
-    try:
-        response = requests.get(url, params=params, timeout=5)
-        if response.status_code == 200:
-            print(f"MediaMath pixel fired: {order_id}")
-        else:
-            print(f"Pixel error: {response.status_code}")
-    except Exception as e:
-        print(f"Failed to fire pixel: {e}")
-
-# Usage
-fire_mediamath_pixel(
-    advertiser_id='123456',
-    pixel_id='789012',
-    order_value='99.99',
-    order_id='ORDER_12345'
-)
-```
-
-## Privacy Compliance
-
-### Consent Management
-
-```html
-<!-- MediaMath Pixel with Consent Check -->
-<script type="text/javascript">
-  (function() {
-    // Check for user consent
-    if (typeof window.gdprConsent !== 'undefined' && window.gdprConsent) {
-      var mtm = document.createElement('script');
-      mtm.type = 'text/javascript';
-      mtm.async = true;
-      mtm.src = 'https://pixel.mathtag.com/event/js?mt_id=ADVERTISER_ID&mt_adid=PIXEL_ID&mt_exem=&mt_excl=&v1=&v2=&v3=&s1=&s2=&s3=';
-      var s = document.getElementsByTagName('script')[0];
-      s.parentNode.insertBefore(mtm, s);
-    }
-  })();
-</script>
-```
-
-## Validation Checklist
-
-- Universal pixel loads on all pages
-- Conversion pixels fire at correct moments
-- Custom variables populate with correct data
-- Audience pixels create segments in TerminalOne
-- Image pixel fallback for no-JS environments
-- Privacy consent implemented before pixel fires
-- Test pixels in staging before production
-- Verify pixel IDs match TerminalOne configuration
+Allow `pixel.mathtag.com` for the tag. MediaMath does not publish a full list of domains the tag may call.

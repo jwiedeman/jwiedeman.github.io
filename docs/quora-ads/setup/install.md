@@ -1,288 +1,46 @@
 ---
-title: Install
-summary: How to install and deploy the Quora Ads tracking tag or SDK.
-status: imported
-order: 2
+title: Install the pixel
+summary: Copy the Base Pixel from the Pixels & Events tab into the head of every page, or add Quora's GTM template on all pages, then check the tab's 15-minute counter.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://quoraadsupport.zendesk.com/hc/en-us/articles/115010466208-How-do-I-install-the-Quora-pixel
+  - https://quoraadsupport.zendesk.com/hc/en-us/articles/360027248791-How-do-I-install-the-Quora-pixel-using-Google-Tag-Manager
+  - https://quoraadsupport.zendesk.com/hc/en-us/articles/115010302987-Is-it-necessary-to-install-the-Base-Pixel-on-every-page-of-my-website
+  - https://quoraadsupport.zendesk.com/hc/en-us/articles/360025398191-What-are-Quora-s-Content-Security-Policy-CSP-details
+  - https://quoraadsupport.zendesk.com/hc/en-us/articles/115010303387-About-the-Quora-Pixel
+  - https://www.twilio.com/docs/segment/connections/destinations/catalog/quora-conversion-pixel
+order: 1
 ---
 
-## Delivery Options
+The Quora Pixel has two parts. The **Base Pixel** goes on every page. **Event Pixels** fire on conversions; see [track conversions](doc:quora-ads/setup/track-events). Without the Base Pixel on every page, audiences are undercounted, conversions are underreported, events report nothing even when marked Active, and conversion-optimized bidding is unavailable.
 
-- Quora Pixel: JavaScript base code and event tracking
-- Google Tag Manager: Centralized tag management
-- Conversions API: Server-side conversion tracking
-- Mobile SDK: Native app tracking (via third-party MMPs)
+## Manual install
 
-## Quora Pixel Base Code
+1. Open the [[fact:quora-ads#pixels_tab]].
+2. Click **Setup Pixel**, then **Next**. **Install Manually** is selected.
+3. Click the Base Pixel code to copy it.
+4. Paste it between `<head>` and `</head>` on every page.
 
-### Direct Implementation
+The code defines a `qp` function, loads Quora's script and calls `qp('init', '...')` with your pixel ID, a long string of letters and numbers. Do not edit it; Quora warns that altered code stops working.
 
-Install the Quora Pixel base code in the `<head>` section of all pages:
+## Google Tag Manager
 
-```html
-<!-- Quora Pixel Base Code -->
-<script>
-!function(q,e,v,n,t,s){if(q.qp) return; n=q.qp=function(){n.qp?n.qp.apply(n,arguments):n.queue.push(arguments);}; n.queue=[];t=document.createElement(e);t.async=!0;t.src=v; s=document.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t,s);}(window, 'script', 'https://a.quora.com/qevents.js');
-qp('init', 'PIXEL_ID');
-qp('track', 'ViewContent');
-</script>
-<noscript>
-<img height="1" width="1" style="display:none" src="https://q.quora.com/_/ad/PIXEL_ID/pixel?tag=ViewContent&noscript=1"/>
-</noscript>
-<!-- End Quora Pixel Base Code -->
-```
+1. On the Pixels & Events tab, click **Setup Pixel**, choose **Install with a Partner**, then **Next**, and copy your pixel ID.
+2. In GTM, open **Tags → New → Tag Configuration → Community Template Gallery** and add **Quora Pixel**.
+3. Paste the ID into **Quora Pixel ID**, choose **Page View**, and trigger it on all pages.
+4. Save and publish.
 
-Replace `PIXEL_ID` with your actual Quora Pixel ID from Ads Manager.
+Other tag managers can load the code as a custom HTML tag.
 
-### Base Code Components
+## Check it
 
-- `qp('init', 'PIXEL_ID')`: Initializes the pixel with your ID
-- `qp('track', 'ViewContent')`: Tracks page views
-- `<noscript>`: Fallback for browsers with JavaScript disabled
+The Pixels & Events tab counts how many times each pixel fired in the last 15 minutes, from any source. Load a page, wait at least two minutes and check for a non-zero count. The Base Pixel's count is shown in the bottom left. Conversions credited to campaigns appear separately, on the **Manage Ads** tab, and can take up to an hour.
 
-## Event Tracking
+## Content Security Policy
 
-### Generic Event
+If your site sends a CSP header, Quora asks you to allow `https://*.quora.com` in `default-src`, or for a stricter policy, in `img-src` and in `script-src` together with `'unsafe-eval' 'unsafe-inline'`. Those last two weaken your policy for every script, which is worth raising with whoever owns it.
 
-Track custom events on specific pages:
+## Next
 
-```html
-<script>
-qp('track', 'Generic');
-</script>
-```
-
-### Purchase Event
-
-Track completed purchases:
-
-```html
-<script>
-qp('track', 'Purchase', {
-  'value': '99.99',
-  'currency': 'USD',
-  'order_id': 'ORDER_12345'
-});
-</script>
-```
-
-### Lead Event
-
-Track form submissions:
-
-```html
-<script>
-qp('track', 'GenerateLead', {
-  'lead_type': 'contact_form',
-  'value': '50.00'
-});
-</script>
-```
-
-### Complete Registration
-
-Track user signups:
-
-```html
-<script>
-qp('track', 'CompleteRegistration', {
-  'registration_method': 'email'
-});
-</script>
-```
-
-## Google Tag Manager Implementation
-
-### Create Quora Pixel Base Tag
-
-1. Create new tag: Custom HTML
-2. Name: "Quora Pixel - Base Code"
-3. Paste base code:
-
-```html
-<script>
-!function(q,e,v,n,t,s){if(q.qp) return; n=q.qp=function(){n.qp?n.qp.apply(n,arguments):n.queue.push(arguments);}; n.queue=[];t=document.createElement(e);t.async=!0;t.src=v; s=document.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t,s);}(window, 'script', 'https://a.quora.com/qevents.js');
-qp('init', '{{Quora Pixel ID}}');
-qp('track', 'ViewContent');
-</script>
-```
-
-4. Trigger: All Pages
-5. Firing Priority: 1 (load before other tags)
-
-### Create GTM Variable for Pixel ID
-
-1. Create new variable: Constant
-2. Name: "Quora Pixel ID"
-3. Value: Your Pixel ID (e.g., `abc123def456`)
-
-### Create Event Tags
-
-**Purchase Event Tag:**
-
-```html
-<script>
-qp('track', 'Purchase', {
-  'value': '{{Transaction Value}}',
-  'currency': '{{Currency}}',
-  'order_id': '{{Transaction ID}}'
-});
-</script>
-```
-
-**Trigger**: Custom Event - `purchase`
-
-**Lead Event Tag:**
-
-```html
-<script>
-qp('track', 'GenerateLead', {
-  'lead_type': '{{Form Name}}',
-  'value': '50.00'
-});
-</script>
-```
-
-**Trigger**: Form Submission - All Forms
-
-## Advanced Implementation
-
-### Dynamic Event Parameters
-
-```html
-<script>
-function trackQuoraEvent(eventName, eventData) {
-  if (typeof qp !== 'undefined') {
-    qp('track', eventName, eventData);
-  } else {
-    console.error('Quora Pixel not loaded');
-  }
-}
-
-// Usage
-trackQuoraEvent('Purchase', {
-  value: orderTotal,
-  currency: 'USD',
-  order_id: orderId,
-  product_ids: productIds
-});
-</script>
-```
-
-### Conditional Loading
-
-Load pixel only with user consent:
-
-```html
-<script>
-// Check for consent
-if (window.cookieConsent && window.cookieConsent.advertising) {
-  // Load Quora Pixel
-  !function(q,e,v,n,t,s){if(q.qp) return; n=q.qp=function(){n.qp?n.qp.apply(n,arguments):n.queue.push(arguments);}; n.queue=[];t=document.createElement(e);t.async=!0;t.src=v; s=document.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t,s);}(window, 'script', 'https://a.quora.com/qevents.js');
-  qp('init', 'PIXEL_ID');
-  qp('track', 'ViewContent');
-} else {
-  console.log('Quora Pixel blocked - no consent');
-}
-</script>
-```
-
-## Custom Audiences with Email
-
-### Email List Upload
-
-Collect hashed emails for custom audience creation:
-
-```javascript
-// Hash email client-side before sending
-async function hashEmail(email) {
-  const msgBuffer = new TextEncoder().encode(email.toLowerCase().trim());
-  const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-  return hashHex;
-}
-
-// Track with hashed email
-async function trackWithEmail(email) {
-  const hashedEmail = await hashEmail(email);
-
-  qp('track', 'Generic', {
-    'em': hashedEmail
-  });
-}
-
-// Usage on confirmation page
-trackWithEmail('user@example.com');
-```
-
-## Mobile App Integration
-
-Quora doesn't have a native mobile SDK. Use Mobile Measurement Partners:
-
-### AppsFlyer Integration
-
-```swift
-// iOS - Track Quora attribution via AppsFlyer
-import AppsFlyerLib
-
-AppsFlyerLib.shared().logEvent("af_purchase", withValues: [
-    AFEventParamRevenue: 99.99,
-    AFEventParamCurrency: "USD",
-    AFEventParamOrderId: "ORDER_12345",
-    "af_channel": "quora"
-])
-```
-
-### Adjust Integration
-
-```kotlin
-// Android - Track Quora attribution via Adjust
-val event = AdjustEvent("abc123")
-event.setRevenue(99.99, "USD")
-event.addCallbackParameter("network", "quora")
-event.addCallbackParameter("order_id", "ORDER_12345")
-Adjust.trackEvent(event)
-```
-
-## Testing & Validation
-
-### Quora Pixel Helper
-
-1. Install Quora Pixel Helper Chrome extension
-2. Navigate to your website
-3. Click extension icon
-4. Verify pixel is active and events fire
-
-### Browser Console
-
-```javascript
-// Check if Quora Pixel loaded
-if (typeof qp !== 'undefined') {
-  console.log('✓ Quora Pixel loaded');
-} else {
-  console.error('✗ Quora Pixel not loaded');
-}
-
-// Track test event
-qp('track', 'Generic', {test: true});
-```
-
-### Network Tab Verification
-
-1. Open Developer Tools → Network tab
-2. Filter by "quora"
-3. Look for requests to `a.quora.com` or `q.quora.com`
-4. Verify event parameters in request payload
-
-## Validation Checklist
-
-- [ ] Base code loads on all pages
-- [ ] Pixel ID is correct
-- [ ] ViewContent event fires on page load
-- [ ] Conversion events fire at correct moments
-- [ ] Event parameters pass correct data
-- [ ] NoScript fallback implemented
-- [ ] Consent management integrated
-- [ ] Test with Quora Pixel Helper
-- [ ] Verify events in Quora Events Manager
-- [ ] Custom audiences populate (wait 24-48 hours)
+Add [Event Pixels](doc:quora-ads/setup/track-events), then the [Conversion API](doc:quora-ads/setup/server-side).

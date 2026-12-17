@@ -146,7 +146,7 @@ fbq('track', 'AddToCart', { content_ids: ['SKU-001'], content_type: 'product', v
 fbq('trackCustom', 'PricingPageView', { plan_viewed: 'pro' });
 ```
 
-For the full list of Meta standard events and parameters, see [Meta Pixel Event Tracking](doc:meta-ads/setup/pixel-overview).
+For the full list of Meta standard events and parameters, see [Meta Pixel Event Tracking](doc:meta-ads/reference/events).
 
 ## Mixpanel, Amplitude, and Other Platforms
 

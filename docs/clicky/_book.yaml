@@ -1,5 +1,31 @@
 name: Clicky
 category: analytics
 status: active
-summary: Technical guide to Clicky installation, clicky.log() event tracking, real-time visitor monitoring, heatmaps, Goals, and the Clicky Stats API.
-facts: {}
+owner: Roxr Software Ltd
+launched: 2006
+summary: A real-time web analytics service from Roxr Software that logs individual visitors and actions, applies privacy by default without tracking cookies, and has a free plan for one small site and paid plans from $9.99 a month.
+facts:
+  pro_price:
+    value: "$9.99 a month"
+    source: https://clicky.com/help/pricing
+    checked: 2026-12-16
+  free_limits:
+    value: "1 site and 3,000 daily page views"
+    source: https://clicky.com/help/pricing
+    checked: 2026-12-16
+  trial:
+    value: "21 days"
+    source: https://clicky.com/help/pricing
+    checked: 2026-12-16
+  free_history:
+    value: "30 days"
+    source: https://clicky.com/help/faq/common/storage
+    checked: 2026-12-16
+  session_history:
+    value: "6 months"
+    source: https://clicky.com/help/faq/common/storage
+    checked: 2026-12-16
+  tracking_host:
+    value: "static.getclicky.com"
+    source: https://clicky.com/help/faq/setup/tracking-code
+    checked: 2026-12-16

@@ -1,6 +1,6 @@
 ---
 title: Web SDK and XDM
-summary: How a Web SDK event becomes an Analytics hit. Use the xdm object, the data object or both, know which payloads count as page views, links or nothing, and map everything else from context data.
+summary: How the Edge Network turns a Web SDK event into an Analytics hit, from xdm and data object fields to the payloads it counts as page views, links or nothing.
 status: reviewed
 checked: 2026-12-16
 sources:

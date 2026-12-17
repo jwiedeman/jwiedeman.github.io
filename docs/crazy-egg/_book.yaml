@@ -1,5 +1,28 @@
 name: Crazy Egg
 category: session-replay
 status: active
-summary: Implement Crazy Egg heatmaps, scroll maps, session recordings, and A/B tests with the CE2 JavaScript API for visual UX optimization and conversion rate...
-facts: {}
+owner: Crazy Egg, Inc.
+launched: 2005
+aliases: [CrazyEgg]
+summary: Heatmap reports, session recordings, A/B tests and on-site surveys for marketing sites, priced by tracked pageviews and recordings a month.
+facts:
+  recordings_settings_path:
+    value: "Recordings → Customize Recordings"
+    source: https://support.crazyegg.com/knowledge-base/setting-up-recordings-and-page-targeting/
+    checked: 2026-12-16
+  team_path:
+    value: "My Account → Manage Team & Sharing"
+    source: https://support.crazyegg.com/knowledge-base/adding-team-members/
+    checked: 2026-12-16
+  session_timeout:
+    value: "30 minutes"
+    source: https://support.crazyegg.com/knowledge-base/recordings-understanding-user-session-recordings/
+    checked: 2026-12-16
+  starter_storage:
+    value: "6 months"
+    source: https://www.crazyegg.com/pricing
+    checked: 2026-12-16
+  paid_storage:
+    value: "2 years"
+    source: https://www.crazyegg.com/pricing
+    checked: 2026-12-16

@@ -1,5 +1,35 @@
 name: Spotify Ads
 category: advertising
 status: active
-summary: Technical guide to Spotify Pixel installation, audio ad conversion tracking, podcast ad measurement, and Spotify Audience Network integration.
-facts: {}
+owner: Spotify
+launched: 2017
+aliases:
+  - Spotify Ads Manager
+  - Spotify Ad Studio
+  - Spotify Advertising
+summary: Spotify's self-serve ad platform for audio, video and podcast ads, measured with the Spotify Pixel and the Spotify Conversions API.
+facts:
+  events_path:
+    value: "Events → Connect data source"
+    source: https://adshelp.spotify.com/s/article/Creating-a-Spotify-Pixel-US?language=en_US
+    checked: 2026-12-16
+  attribution_window:
+    value: "30 days, last touch"
+    source: https://adshelp.spotify.com/s/article/Attribution-Methodology-US?language=en_US
+    checked: 2026-12-16
+  capi_endpoint:
+    value: "POST https://capi.spotify.com/capi-direct/events/"
+    source: https://developer.spotify.com/documentation/ads-api/guides
+    checked: 2026-12-16
+  custom_events:
+    value: "5"
+    source: https://adshelp.spotify.com/s/article/about-conversion-event-types-US?language=en_US
+    checked: 2026-12-16
+  min_daily_budget:
+    value: "$15 a day (US)"
+    source: https://adshelp.spotify.com/s/article/Setting-your-budget-US?language=en_US
+    checked: 2026-12-16
+  min_lifetime_budget:
+    value: "about 250 USD"
+    source: https://adshelp.spotify.com/s/article/Setting-your-budget-US?language=en_US
+    checked: 2026-12-16

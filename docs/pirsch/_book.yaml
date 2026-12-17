@@ -1,5 +1,28 @@
-name: Pirsch
+name: Pirsch Analytics
 category: analytics
 status: active
-summary: Implement Pirsch privacy-first analytics with cookieless fingerprint hashing, server-side Go/Node SDKs, custom events, and the REST API for...
-facts: {}
+owner: Emvi Software GmbH (Germany)
+aliases:
+  - Pirsch
+summary: Cookieless web analytics from Germany, hosted at Hetzner, that can be fed by a script or entirely from your server, built on an open-source Go library.
+facts:
+  plans_from:
+    value: "$6 a month for 10,000 monthly page views (Standard)"
+    source: https://pirsch.io/pricing
+    checked: 2026-12-16
+  trial:
+    value: "30 days or 100,000 page views, whichever comes first; no card"
+    source: https://docs.pirsch.io/billing
+    checked: 2026-12-16
+  script_src:
+    value: "https://api.pirsch.io/pa.js"
+    source: https://docs.pirsch.io/get-started/frontend-integration
+    checked: 2026-12-16
+  session_timeout:
+    value: "30 minutes"
+    source: https://docs.pirsch.io/get-started/statistics
+    checked: 2026-12-16
+  hit_endpoint:
+    value: "POST https://api.pirsch.io/api/v1/hit"
+    source: https://docs.pirsch.io/get-started/backend-integration
+    checked: 2026-12-16

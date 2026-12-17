@@ -1,5 +1,5 @@
 ---
-title: Install the Meta Pixel
+title: Install the pixel
 summary: Create a dataset in Events Manager, put the pixel base code in the head of every page once, and confirm the PageView in Events Manager or with the Meta Ads Data Advisor extension.
 status: reviewed
 checked: 2026-12-16

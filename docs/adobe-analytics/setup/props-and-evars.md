@@ -1,6 +1,6 @@
 ---
 title: Props, eVars and list variables
-summary: Props count where a value was set and forget it; eVars remember a value and credit later events to it under the allocation and expiration you configure. Use eVars by default.
+summary: Props count where a value was set, while eVars remember a value and credit later events to it under the allocation and expiration you choose, which makes eVars the default choice.
 status: reviewed
 checked: 2026-12-16
 sources:
@@ -57,7 +57,7 @@ Switching an eVar to or from Linear hides its earlier data in reports until you 
 
 Both settings are applied when each hit is processed. Changing them affects data from that moment on; reports for earlier dates keep the old behavior. Changing expiration from 30 to 90 days does extend values already stored, because Adobe compares the current setting with when each value was set.
 
-Workspace can also apply attribution models at report time (first touch, linear, time decay, J-shaped and others) to any eVar. That is often a better answer than changing the setting.
+Workspace can also apply attribution models at report time, such as first touch, linear, time decay or J-shaped, to any eVar. That is often a better answer than changing the setting.
 
 ## Reuse an eVar
 

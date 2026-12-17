@@ -1,146 +1,53 @@
 ---
 title: Install
-summary: Deployment approach for installing Floodlight tags for Display & Video 360 conversion tracking.
-status: imported
-order: 2
+summary: Put the Google tag with your Floodlight DC- ID on every page, then add Floodlight event snippets where conversions happen. If the advertiser uses Campaign Manager 360, take the tags from there.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://support.google.com/displayvideo/answer/7562276
+  - https://support.google.com/displayvideo/answer/2697097
+  - https://support.google.com/displayvideo/answer/13681097
+  - https://support.google.com/displayvideo/answer/6002740
+  - https://support.google.com/displayvideo/answer/9188083
+  - https://support.google.com/tagmanager/answer/17079602
+order: 1
 ---
 
-## Delivery Options
+DV360 itself needs nothing on your site to run ads. To measure results, build audiences or bid on conversions, it needs **Floodlight**: one base tag on every page, and an event snippet for each action you count.
 
-- Floodlight Global Site Tag: Direct implementation on all pages
-- Google Tag Manager: Centralized tag management (recommended)
-- Campaign Manager 360: Generate and manage tags
-- Server-side tagging: Enhanced privacy and performance (advanced)
+## 1. Find your Floodlight configuration
 
-## Tag Manager Deployment (Recommended)
+| Advertiser's ad server setting | Where Floodlight lives |
+|---|---|
+| Campaign Manager 360 and third-party ad servers | Campaign Manager 360, **Floodlight → Configuration**. Have its users give you the tags |
+| Third-party ad servers only | DV360, [[fact:display-video-360#floodlight_path]] |
 
-### Setup Steps
+The configuration's ID, prefixed `DC-`, is your tag ID, for example `DC-1234567`.
 
-1. Obtain Floodlight configuration ID and advertiser ID from Campaign Manager 360
-2. Create Custom HTML tag in GTM for Global Site Tag
-3. Create separate Custom HTML tags for each conversion activity
-4. Configure triggers (page view, form submit, purchase complete, etc.)
-5. Set up custom variables for dynamic values (order value, product ID, etc.)
-6. Publish container and verify with GTM Preview mode
+## 2. Add the base tag
 
-### GTM Tag Configuration
+Use exactly one of these:
 
-**Global Site Tag (place on all pages):**
+- **Google Tag Manager.** Add a Floodlight destination tag with the advertiser ID, fired on all pages, as described in [Google Tag Manager: the Google tag](doc:google-tag-manager/setup/google-tag#connect-google-ads-floodlight-or-merchant-center). Then add Floodlight Counter or Floodlight Sales tags for each activity.
+- **An existing Google tag** for GA4 or Google Ads. Add the `DC-` ID to it rather than a second snippet. Which products receive data depends on the IDs configured and each event's `send_to`, not on the ID in the script address.
+- **Code.** The snippet is the same as Google Analytics', with your `DC-` ID. Its current and older forms are on [Google Analytics: install](doc:google-analytics/setup/install). DV360's own help still shows the older form with a `gtag('config', 'DC-...')` line; that still works, but Google has deprecated `config` for new snippets.
 
-```html
-<!-- Global site tag -->
-<script>
-  gtag('event', 'conversion', {
-    'allow_custom_scripts': true,
-    'u1': '[custom_variable_1]',
-    'u2': '[custom_variable_2]',
-    'send_to': 'DC-XXXXXXXX/invmedia/[activity_group_tag_string]+[activity_tag_string]'
-  });
-</script>
-```
+Do not pass order data or other dynamic values in the base tag. They belong in the event snippet.
 
-**Conversion Activity Tag Example:**
+## 3. Add event snippets
 
-```html
-<!-- Event snippet for [Conversion Name] conversion page -->
-<script>
-  gtag('event', 'conversion', {
-    'allow_custom_scripts': true,
-    'value': {{transactionTotal}},
-    'transaction_id': {{transactionId}},
-    'u1': {{customVariable1}},
-    'send_to': 'DC-XXXXXXXX/invmedia/purchaseactivity+standard'
-  });
-</script>
-```
+Each Floodlight activity has its own snippet on its **Code** tab. Put it after the base tag, in the `<head>` if possible, only on the pages where that action happens. The fields are listed in [Floodlight tag parameters](doc:display-video-360/reference/events), and choosing activities is covered in [track conversions](doc:display-video-360/setup/track-events).
 
-## Direct Embed (Legacy)
+Creating or changing an activity does not change your site. Export the tags (**Action → Export to CSV** in the Floodlight list) and have them installed.
 
-### Global Site Tag (Required on All Pages)
+## 4. Turn on enhanced attribution
 
-```html
-<!-- Global site tag (gtag.js) - Floodlight -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=DC-XXXXXXXX"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'DC-XXXXXXXX');
-</script>
-```
+Enhanced attribution makes DV360 add a `dclid` to landing page URLs, which the Google tag turns into a first-party cookie. Google switched it on automatically for most advertisers from September 30, 2024. Check it in the Floodlight configuration, in Campaign Manager 360 if Floodlight is managed there. Without it, click measurement depends on cookies on Google's own domains, which many browsers block as third-party cookies. See [click IDs](doc:display-video-360/reference/click-ids).
 
-### Activity-Specific Tag (Place on Conversion Pages)
+## Apps and AMP
 
-```html
-<!-- Event snippet for Purchase conversion page -->
-<script>
-  gtag('event', 'conversion', {
-    'allow_custom_scripts': true,
-    'value': 99.99,
-    'transaction_id': 'ORDER123',
-    'send_to': 'DC-XXXXXXXX/invmedia/purchase0+standard'
-  });
-</script>
-```
+The Google tag does not run in apps or on AMP pages. For apps, choose the iframe or image format when creating the activity; Google's help on mobile conversions covers the rest.
 
-## Image Pixel Fallback (No JavaScript)
+## Check it
 
-For environments where JavaScript isn't supported:
-
-```html
-<noscript>
-  <img src="https://ad.doubleclick.net/ddm/activity/src=XXXXXXXX;type=invmedia;cat=purchase0;dc_lat=;dc_rdid=;tag_for_child_directed_treatment=;tfua=;npa=;ord=1?" width="1" height="1" alt=""/>
-</noscript>
-```
-
-## Campaign Manager 360 Tag Generation
-
-1. Navigate to **Advertiser → Floodlight → Activities**
-2. Select or create conversion activity
-3. Click **Tag** to generate tag code
-4. Copy Global Site Tag and Activity Tag
-5. Provide to development team or implement in GTM
-
-## Validation Checklist
-
-### Pre-Launch
-
-- Global Site Tag loads on all pages
-- Activity tags fire only on designated conversion pages
-- Custom variables populate correctly
-- GTM container published to production
-- No JavaScript errors in browser console
-
-### Post-Launch
-
-- Test conversions using Campaign Manager's Test Conversion tool
-- Verify tags fire using Chrome DevTools Network tab
-- Check Campaign Manager Floodlight Status Report within 24 hours
-- Confirm conversion data appears in DV360 reporting
-- Monitor for tag errors or missing data
-
-## Troubleshooting
-
-### Tag Not Firing
-
-- Check GTM trigger configuration
-- Verify tag is enabled and published
-- Look for JavaScript errors blocking execution
-- Confirm Floodlight configuration ID is correct
-
-### Conversions Not Recording
-
-- Verify activity tag string matches Campaign Manager configuration
-- Check attribution windows (conversions may be outside lookback period)
-- Ensure user has cookies enabled
-- Review privacy consent settings blocking tags
-
-## Best Practices
-
-- Always use GTM for easier maintenance and version control
-- Test in GTM Preview mode before publishing
-- Document all custom variables and their purposes
-- Set up tag monitoring alerts
-- Implement consent mode for privacy compliance
-- Use descriptive naming conventions for activities
-- Keep global site tag separate from activity-specific tags
+Open the site with [Tag Assistant](https://tagassistant.google.com), confirm one Google tag with the `DC-` ID on every page, and complete a test conversion. In DV360, each activity's **Data Source** section shows whether tags and offline sources are healthy.

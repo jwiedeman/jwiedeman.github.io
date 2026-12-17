@@ -1,6 +1,6 @@
 ---
 title: Plugins and doPlugins
-summary: Adobe's plugins are small JavaScript helpers for common jobs such as previous page name, scroll depth and deduplicating campaign codes. Load them after the tracking object, call them in doPlugins, or in onBeforeEventSend with the Web SDK.
+summary: Adobe's JavaScript plugins compute values such as previous page name and scroll depth, and run from doPlugins with AppMeasurement or onBeforeEventSend with the Web SDK.
 status: reviewed
 checked: 2026-12-16
 sources:

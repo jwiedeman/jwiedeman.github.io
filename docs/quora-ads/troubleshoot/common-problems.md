@@ -1,95 +1,49 @@
 ---
 title: Common problems
-summary: Fix Quora Ads pixel loading failures, zero-conversion reports, and audience sync problems with diagnostic walkthroughs.
-status: imported
+summary: The Quora Pixel and Conversion API faults people meet most, from Inactive pixels to conversions that never reach Ads Manager, with cause and fix.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://quoraadsupport.zendesk.com/hc/en-us/articles/115010511748-Why-are-my-conversions-not-being-recorded-in-the-Quora-Ads-Manager
+  - https://quoraadsupport.zendesk.com/hc/en-us/articles/115010302987-Is-it-necessary-to-install-the-Base-Pixel-on-every-page-of-my-website
+  - https://quoraadsupport.zendesk.com/hc/en-us/articles/115010466208-How-do-I-install-the-Quora-pixel
+  - https://quoraadsupport.zendesk.com/hc/en-us/articles/360021253692-Why-can-t-I-use-the-Optimize-for-X-conversions-bidding-option-with-my-Custom-Event
+  - https://quoraadsupport.zendesk.com/hc/en-us/articles/115010302627-Why-am-I-getting-a-Permission-Denied-error-when-trying-to-access-the-Ads-Manager
+  - https://quoraadsupport.zendesk.com/hc/en-us/articles/360025398191-What-are-Quora-s-Content-Security-Policy-CSP-details
+  - https://quoraadsupport.zendesk.com/hc/en-us/articles/23065751885069-Conversion-API-Overview
+order: 1
 ---
 
-## Symptom Library
+## The pixel shows Inactive
 
-- Quora Pixel not loading: `qp` function undefined or `qtrack` requests absent from Network tab
-- Conversion tracking showing zero conversions despite confirmed user activity
-- Custom audiences stuck below the 300-user minimum required for targeting
-- Event parameters not appearing in Quora Events Manager
-- Domain verification failing or stuck in "Pending" state
-- Reporting data delayed beyond the expected 24-48 hour processing window
+| Cause | Fix |
+|---|---|
+| Nothing fired in the last 15 minutes | Load the page or perform the action, wait two minutes, check again |
+| Base Pixel missing from some pages | It must be in the head of every page; events and Custom Events depend on it |
+| Code was edited | Copy it again from the Pixels & Events tab and paste it unchanged |
+| Content Security Policy blocks Quora | Allow `https://*.quora.com`; see [install](doc:quora-ads/setup/install#content-security-policy) |
+| Consent tool or ad blocker | Accept cookies and test in a clean profile |
 
-## Debugging the Quora Pixel in DevTools
+## Conversions do not appear
 
-The Quora Pixel fires requests to `q.quora.com` that you can inspect directly:
+- **Too soon.** Pixel conversions take up to an hour, API conversions up to three hours or a day.
+- **Wrong tab.** The Pixels & Events tab counts fires; credited conversions are on **Manage Ads**.
+- **Custom Event URL never loads**, or loads without the Base Pixel.
+- **Column not added.** Custom Event metrics must be added to the performance table.
+- **No `qclid` in API events.** Without it Quora cannot attribute them to ads.
 
-1. Open Chrome DevTools > Network tab and filter for `qtrack` or `q.quora.com`.
-2. Trigger a conversion event on your page and look for a request to `https://q.quora.com/qtrack`.
-3. Examine the request payload. Key parameters to verify:
+## Conversions are counted twice
 
-```javascript
-// Base pixel installation (should fire on every page)
-qp('init', 'YOUR_PIXEL_ID');
-qp('track', 'ViewContent');
+The pixel and the API both send the conversion without the same `event_id`. Add it to both; see [deduplication](doc:quora-ads/setup/server-side#deduplication).
 
-// Conversion event with parameters
-qp('track', 'Generic', {
-  revenue: 49.99,
-  currency: 'USD',
-  order_id: 'ORD-12345'  // Used for deduplication
-});
-```
+## Optimize for conversions is unavailable or ads stop delivering
 
-4. The response should be a `200` status with a 1x1 transparent GIF. A `403` indicates the pixel ID is invalid or the domain is not verified.
-5. If `qp is not defined` appears in the Console, the base pixel script (`https://a.quora.com/qevents.js`) failed to load. Check for CSP headers or ad blockers preventing the script.
+The campaign must use the Conversions objective, with an active Base Pixel and an active event. Ad sets need about 20 conversions a week; below that, delivery nearly stops. Bid for clicks or impressions until you get there.
 
-## Conversion Window Settings
+## Permission Denied when opening Ads Manager
 
-Quora uses a fixed attribution model that affects how conversions are counted:
+You are signed in with a non-English Quora profile, a Business Profile, or a different personal profile than the one added to the account; or another user removed you. Switch profiles, or ask a remaining user to add you back. Quora support will not.
 
-- **Click-through window**: 28 days (default). A user who clicks your ad and converts within 28 days is attributed to Quora.
-- **View-through window**: 1 day (default). Impressions are only credited if the user converts within 24 hours.
-- These windows are configured at the campaign level under Conversion Settings. Changing them only affects future data -- it is not retroactive.
-- If your sales cycle exceeds 28 days, conversions will be undercounted. Consider supplementing with UTM parameters and your own analytics for long-cycle attribution.
+## Conversion value missing
 
-## Audience Size Minimum Requirements
-
-Quora enforces strict audience size minimums:
-
-| Audience Type | Minimum Size | Notes |
-|---------------|-------------|-------|
-| Website traffic (retargeting) | 300 users | Based on Quora-matched users, not total visitors |
-| Lookalike audiences | 300 seed users | Seed audience must meet minimum first |
-| Contact list upload | 300 matched users | Upload more contacts to increase match rate |
-| Engagement audiences | 300 users | Based on users who engaged with your Quora content |
-
-If your audience is stuck below 300 users:
-1. Verify the pixel is firing on high-traffic pages, not just the conversion page.
-2. Check that the pixel has been active for at least 7 days -- it takes time to accumulate matched users.
-3. Quora can only match users who are logged into Quora when they visit your site. Lower match rates are expected compared to platforms like Facebook.
-
-## Domain Verification Issues
-
-Domain verification is required before conversion tracking works:
-
-1. Go to Quora Ads Manager > Pixels & Events > Domain Verification.
-2. Add a DNS TXT record or upload an HTML verification file to your domain root.
-3. DNS propagation can take up to 72 hours. Use `dig TXT yourdomain.com` to check if the record is live.
-4. If verification is stuck in "Pending" after 72 hours, try the HTML file method as a fallback.
-5. Subdomains must be verified separately. If your pixel fires on `shop.example.com` but you only verified `example.com`, events from the subdomain may not be tracked.
-
-## Reporting Delay Expectations
-
-Quora's reporting pipeline has known processing delays:
-
-- **Real-time data**: Impressions and clicks appear within 1-2 hours in the Ads Manager dashboard.
-- **Conversion data**: Takes 24-48 hours to fully process. Do not evaluate campaign performance based on same-day conversion numbers.
-- **Audience size updates**: Custom audience counts refresh every 24 hours.
-- If data is missing after 72 hours, file a support ticket with the pixel ID, date range, and expected event counts.
-
-## Escalation & Communication
-
-- Quora Ads Support: Submit tickets via Ads Manager with your pixel ID and affected campaign IDs.
-- For API issues, include the full request/response pair and your API access token (redact the secret).
-- Account managers (available for spend over $10K/month) can expedite support tickets.
-
-## Preventive Maintenance
-
-- Weekly pixel validation: filter DevTools Network tab for `qtrack` requests on all conversion pages after deployments.
-- Monthly audience size review: flag audiences approaching the 300-user minimum.
-- Quarterly conversion tracking audit: compare Quora-reported conversions to your analytics platform.
-- Monitor domain verification status after DNS changes or domain migrations.
+Use the Event Pixel code for "events with conversion value" and replace the sample value with the real one. In the browser's network tab, requests to `q.quora.com` should show `&v=` with your amount.

@@ -1,269 +1,60 @@
 ---
 title: Install
-summary: Step-by-step instructions for installing Clicky analytics on any website or platform.
-status: imported
-order: 2
+summary: Register the site to get its numeric site ID, paste one async script tag before the closing body tag of every page, and check that your domain and Referrer-Policy let the traffic through.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://clicky.com/help/faq/setup/tracking-code
+  - https://clicky.com/help/faq/tracking/no-visitors
+  - https://clicky.com/help/plugins
+  - https://clicky.com/help/track-adblock-visitors
+  - https://clicky.com/help/custom
+order: 1
 ---
 
-## Installation Methods
+## 1. Register the site
 
-Clicky can be installed via direct code placement, CMS plugins, or tag managers. Choose the method that best fits your technical setup.
-## Direct JavaScript Installation
+Create an account and add your website. Every site has a numeric **site ID**, shown in its site preferences. Enter the domain carefully, plus any mirror domains: Clicky discards traffic from any other domain. Subdomains are accepted automatically.
 
-### Standard Installation
+## 2. Add the code
 
-Add this code to every page of your website, just before the closing `</body>` tag:
+Paste this directly before `</body>` on every page, usually in a shared footer template:
+
+```html
+<script async data-id="SITE_ID" src="//static.getclicky.com/js"></script>
+```
+
+Replace `SITE_ID` with your number. With a tag manager, use a Custom HTML tag that builds the same script:
 
 ```html
 <script>
-  var clicky_site_ids = clicky_site_ids || [];
-  clicky_site_ids.push(YOUR_SITE_ID);
+(function () {
+  var s = document.createElement('script');
+  s.type = 'text/javascript';
+  s.async = true;
+  s.src = '//static.getclicky.com/js';
+  s.setAttribute('data-id', SITE_ID);   // your numeric site ID
+  (document.head || document.body).appendChild(s);
+})();
 </script>
-<script async src="//static.getclicky.com/js"></script>
 ```
 
-### With Tracking Image Fallback
+Both are Clicky's published code; we have not run them. Plugins for WordPress and other platforms insert the code for you, and some add goals and logged-in user tracking.
 
-For visitors with JavaScript disabled:
+## 3. Check it
 
-```html
-<script>
-  var clicky_site_ids = clicky_site_ids || [];
-  clicky_site_ids.push(YOUR_SITE_ID);
-</script>
-<script async src="//static.getclicky.com/js"></script>
-<noscript>
-  <img alt="Clicky" width="1" height="1" src="//in.getclicky.com/YOUR_SITE_IDns.gif" />
-</noscript>
-```
+Visit your site from a browser without an ad blocker, then open the site's dashboard or Spy. If nothing appears:
 
-### Asynchronous Best Practice
+- **View source** and search for `getclicky` to confirm the code and the right ID. With a tag manager, filter the Network tab for `getclicky` instead.
+- **A `Referrer-Policy` of `same-origin` or `no-referrer`** breaks Clicky's domain check. Use `origin-when-cross-origin`, or turn off domain validation under **Advanced** in site preferences. Cloudflare's "security headers" option sets the strict value.
+- **A content security policy** must allow `clicky.com` and `*.getclicky.com` in `script-src`.
 
-The `async` attribute ensures Clicky doesn't block page rendering:
+Your own visits are ignored automatically through a cookie set when you visit your Clicky homepage, so test in a private window.
 
-```html
-<!-- Recommended: async loading -->
-<script async src="//static.getclicky.com/js"></script>
+## Single-page apps
 
-<!-- Alternative: defer loading -->
-<script defer src="//static.getclicky.com/js"></script>
-```
-## CMS-Specific Installation
+Clicky counts navigation through `history.pushState()` as page views automatically, so most single-page apps need nothing extra. Navigation through `replaceState` is not counted; log such views with `clicky.log('/path', 'Title', 'pageview')`. If you already log page views yourself, set `clicky_custom.history_disable = 1` to avoid counting them twice. See [Track events](doc:clicky/setup/track-events).
 
-### WordPress
+## Tracking visitors with ad blockers
 
-**Using the Official Plugin:**
-
-1. Go to **Plugins** → **Add New**
-2. Search for "Clicky Analytics"
-3. Install and activate the plugin
-4. Navigate to **Settings** → **Clicky**
-5. Enter your Site ID and Site Key
-6. Save settings
-
-**Manual Installation:**
-
-Edit your theme's `footer.php` and add the tracking code before `</body>`:
-
-```php
-<script>
-  var clicky_site_ids = clicky_site_ids || [];
-  clicky_site_ids.push(<?php echo YOUR_SITE_ID; ?>);
-</script>
-<script async src="//static.getclicky.com/js"></script>
-<?php wp_footer(); ?>
-</body>
-```
-
-### Shopify
-
-1. Go to **Online Store** → **Themes**
-2. Click **Actions** → **Edit code**
-3. Open `theme.liquid`
-4. Add tracking code before `</body>`:
-
-```liquid
-<script>
-  var clicky_site_ids = clicky_site_ids || [];
-  clicky_site_ids.push(YOUR_SITE_ID);
-</script>
-<script async src="//static.getclicky.com/js"></script>
-</body>
-```
-
-### Squarespace
-
-1. Go to **Settings** → **Advanced** → **Code Injection**
-2. Paste the tracking code in the **Footer** section
-3. Save changes
-
-### Wix
-
-1. Go to your site dashboard
-2. Click **Settings** → **Tracking & Analytics**
-3. Click **+ New Tool** → **Custom**
-4. Paste the tracking code
-5. Set placement to "Body - end"
-6. Apply to all pages
-
-### Webflow
-
-1. Open **Project Settings**
-2. Go to the **Custom Code** tab
-3. Paste tracking code in **Footer Code**
-4. Publish your site
-## Tag Manager Installation
-
-### Google Tag Manager
-
-1. Log into Google Tag Manager
-2. Click **Tags** → **New**
-3. Name the tag "Clicky Analytics"
-4. Choose **Custom HTML** as tag type
-5. Paste the tracking code:
-
-```html
-<script>
-  var clicky_site_ids = clicky_site_ids || [];
-  clicky_site_ids.push(YOUR_SITE_ID);
-</script>
-<script async src="//static.getclicky.com/js"></script>
-```
-
-6. Set trigger to **All Pages**
-7. Save and publish
-
-### Other Tag Managers
-
-Clicky works with any tag manager that supports custom JavaScript:
-
-- **Tealium**: Add as Custom Container tag
-- **Adobe Launch**: Create a custom Core extension rule
-- **Segment**: Use destination functions
-## Single-Page Applications
-
-### React
-
-```jsx
-// In your App.js or layout component
-import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
-
-function App() {
-  const location = useLocation();
-
-  useEffect(() => {
-    // Load Clicky once
-    if (!window.clicky_site_ids) {
-      window.clicky_site_ids = [YOUR_SITE_ID];
-      const script = document.createElement('script');
-      script.src = '//static.getclicky.com/js';
-      script.async = true;
-      document.body.appendChild(script);
-    }
-  }, []);
-
-  // Track route changes
-  useEffect(() => {
-    if (window.clicky) {
-      window.clicky.log(location.pathname, document.title);
-    }
-  }, [location]);
-
-  return <YourApp />;
-}
-```
-
-### Vue.js
-
-```javascript
-// In router/index.js or main.js
-router.afterEach((to, from) => {
-  if (window.clicky) {
-    window.clicky.log(to.path, to.meta.title || document.title);
-  }
-});
-
-// Initial load in App.vue
-mounted() {
-  window.clicky_site_ids = [YOUR_SITE_ID];
-  const script = document.createElement('script');
-  script.src = '//static.getclicky.com/js';
-  script.async = true;
-  document.body.appendChild(script);
-}
-```
-
-### Next.js
-
-```jsx
-// pages/_app.js
-import { useEffect } from 'react';
-import { useRouter } from 'next/router';
-import Script from 'next/script';
-
-function MyApp({ Component, pageProps }) {
-  const router = useRouter();
-
-  useEffect(() => {
-    const handleRouteChange = (url) => {
-      if (window.clicky) {
-        window.clicky.log(url, document.title);
-      }
-    };
-
-    router.events.on('routeChangeComplete', handleRouteChange);
-    return () => {
-      router.events.off('routeChangeComplete', handleRouteChange);
-    };
-  }, [router.events]);
-
-  return (
-    <>
-      <Script id="clicky-config" strategy="beforeInteractive">
-        {`var clicky_site_ids = clicky_site_ids || []; clicky_site_ids.push(YOUR_SITE_ID);`}
-      </Script>
-      <Script src="//static.getclicky.com/js" strategy="afterInteractive" />
-      <Component {...pageProps} />
-    </>
-  );
-}
-```
-## Verification
-
-### Confirm Installation
-
-1. Visit your website in a new browser/incognito window
-2. Open Clicky dashboard → Real-time
-3. Your visit should appear within seconds
-
-### Check Page Source
-
-1. Right-click on your page → View Page Source
-2. Search for "clicky" or your Site ID
-3. Verify the script tags are present
-
-### Browser Developer Tools
-
-1. Open Developer Tools (F12)
-2. Go to Network tab
-3. Filter by "clicky"
-4. Refresh the page
-5. You should see requests to `static.getclicky.com` and `in.getclicky.com`
-## Common Installation Issues
-
-### Script Not Loading
-
-- Check for typos in the Site ID
-- Verify the script isn't blocked by CSP headers
-- Ensure no JavaScript errors prevent execution
-
-### Duplicate Tracking
-
-- Remove any duplicate tracking code instances
-- Check both theme files and plugins/extensions
-- Verify tag manager isn't firing twice
-
-### Wrong Site ID
-
-Each website needs its own Site ID. Using the wrong ID sends data to the wrong property.
+Clicky can generate a reverse-proxy configuration for Nginx, Caddy, Apache, `.htaccess` or PHP, so the script and beacons load from your own domain. Clicky says its own numbers rose almost 20% when it switched. The generated code is in the tracking code section of site preferences. Combine it with [consent](doc:clicky/setup/consent), not instead of it.

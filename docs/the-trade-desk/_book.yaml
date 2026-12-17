@@ -1,5 +1,29 @@
 name: The Trade Desk
 category: advertising
 status: active
-summary: Technical guide to TTD Universal Pixel setup, conversion event tracking, Unified ID 2.0, first-party data segments, and Real-Time Conversions API.
-facts: {}
+owner: The Trade Desk, Inc.
+launched: 2009
+aliases:
+  - TTD
+summary: An independent demand-side platform that agencies and brands use to buy display, video, connected TV and audio ads across the open internet; conversions come from its universal pixel and Real-Time Conversion Events API.
+facts:
+  pixel_loader:
+    value: "https://js.adsrvr.org/up_loader.3.0.0.js"
+    source: https://open.thetradedesk.com/advertiser/docsApp/GuidesAdvertiser/data/doc/TrackingTagsUniversalPixel
+    checked: 2026-12-16
+  rtc_endpoint:
+    value: "POST https://insight.adsrvr.org/track/realtimeconversion"
+    source: https://open.thetradedesk.com/advertiser/docsApp/GuidesAdvertiser/data/doc/post-track-realtimeconversion
+    checked: 2026-12-16
+  rtc_request_limit:
+    value: "28.6 MB per request"
+    source: https://open.thetradedesk.com/advertiser/docsApp/GuidesAdvertiser/data/doc/post-track-realtimeconversion
+    checked: 2026-12-16
+  wildcard_mappings:
+    value: "100 wildcard URL mappings per universal pixel (exact-match mappings unlimited)"
+    source: https://open.thetradedesk.com/advertiser/docsApp/GuidesAdvertiser/data/doc/TrackingTagsUniversalPixel
+    checked: 2026-12-16
+  td_value_length:
+    value: "64 characters"
+    source: https://open.thetradedesk.com/advertiser/docsApp/GuidesAdvertiser/data/doc/TrackingTagsUniversalPixel
+    checked: 2026-12-16

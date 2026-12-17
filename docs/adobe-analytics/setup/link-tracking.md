@@ -1,6 +1,6 @@
 ---
 title: Link tracking
-summary: Track clicks that are not page loads with s.tl() or a Web SDK link payload. Downloads and exit links can be automatic; custom links are always manual, and only listed variables travel with them.
+summary: Track clicks that do not load a page with s.tl() or a Web SDK link payload, sending only the variables you list in linkTrackVars and linkTrackEvents.
 status: reviewed
 checked: 2026-12-16
 sources:

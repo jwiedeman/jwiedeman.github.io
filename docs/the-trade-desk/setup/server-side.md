@@ -1,337 +1,65 @@
 ---
-title: Server-side or client-side
-summary: Comparison and implementation guidance for client-side Universal Pixel and server-side Conversion API tracking.
-status: imported
-order: 6
+title: Real-Time Conversion Events API
+summary: Post conversion events as JSON to insight.adsrvr.org/track/realtimeconversion with no authentication, identifying each user by TDID, UID2 or a device ID; GTM server-side has an official template.
+status: reviewed
+checked: 2026-12-16
+sources:
+  - https://open.thetradedesk.com/advertiser/docsApp/GuidesAdvertiser/data/doc/post-track-realtimeconversion
+  - https://open.thetradedesk.com/advertiser/docsApp/GuidesAdvertiser/data/doc/DataConversionEventsApi
+  - https://open.thetradedesk.com/advertiser/docsApp/GuidesAdvertiser/data/doc/CookieRealTimeIDTag
+  - https://github.com/thetradedesk/conversion-events-server-side-googletagmanager
+  - https://open.thetradedesk.com/advertiser/docsApp/GuidesAdvertiser/data/doc/TrackingTagsUniversalPixel
+order: 4
 ---
 
-## Overview
+The universal pixel already sends its events to this API from the browser. You call it yourself when the conversion happens somewhere the pixel cannot see: a server, a payment callback, an app backend.
 
-The Trade Desk supports both client-side (Universal Pixel JavaScript) and server-side (Conversion API / S2S) tracking methods. Each approach has distinct advantages and use cases. A hybrid implementation combining both methods provides the most comprehensive and resilient measurement solution.
+## Send an event
 
-## Client-Side Tracking (Universal Pixel)
+[[fact:the-trade-desk#rtc_endpoint]], with `Content-Type: application/json`. No authentication is required.
 
-### How It Works
-
-The Universal Pixel is a JavaScript tag that loads in the user's browser and sends events directly to TTD's servers. It automatically captures browser context, user behavior, and attribution data.
-
-### Implementation
-
-```javascript
-<!-- Universal Pixel Client-Side -->
-<script>
-!function(t,r,a,c,k){
-  t[c]=t[c]||function(){(t[c].q=t[c].q||[]).push(arguments)};
-  var s=r.createElement(a),d=r.getElementsByTagName(a)[0];
-  s.async=1;s.src=k;d.parentNode.insertBefore(s,d);
-}(window,document,'script','ttd','https://js.adsrvr.org/up_loader.1.1.0.js');
-
-ttd.universal({
-  advertiser_id: 'YOUR_ADVERTISER_ID',
-  td1: 'YOUR_UNIVERSAL_PIXEL_ID',
-  event_name: 'purchase',
-  value: 199.99,
-  currency: 'USD',
-  order_id: 'ORD123456'
-});
-</script>
-```
-
-### Advantages
-
-- **Automatic Data Collection:** Captures browser data (user agent, IP, referrer) automatically
-- **Easy Implementation:** Simple JavaScript tag deployment via GTM or direct embed
-- **Rich Behavioral Data:** Tracks page views, scrolling, time on page, and engagement
-- **Cookie-Based Attribution:** Automatic user identification via cookies
-- **Real-Time Events:** Immediate event transmission on user action
-- **No Server Infrastructure:** No backend development required
-
-### Disadvantages
-
-- **Ad Blockers:** Browser extensions and privacy tools can block pixel
-- **JavaScript Required:** Won't fire if JavaScript is disabled
-- **Browser Restrictions:** ITP (Safari), ETP (Firefox) limit cookie persistence
-- **Client Performance:** Adds JavaScript load to page (minimal but measurable)
-- **Data Loss:** Network issues or page navigation can prevent pixel from firing
-- **Privacy Constraints:** GDPR/CCPA consent requirements may block tracking
-
-### Best Use Cases
-
-- Standard website conversion tracking
-- E-commerce product views and cart tracking
-- Lead generation forms and user interactions
-- Audience building based on page views and behavior
-- Environments where server-side integration isn't feasible
-
-## Server-Side Tracking (Conversion API)
-
-### How It Works
-
-The Conversion API (S2S) sends event data directly from your server to TTD's servers via HTTP POST requests. This bypasses the user's browser entirely, providing resilient and privacy-durable measurement.
-
-### Implementation
-
-```javascript
-// Node.js example
-const axios = require('axios');
-
-async function sendTTDConversion(orderData) {
-  try {
-    const response = await axios.post('https://insight.adsrvr.org/track/up', {
-      adv: 'YOUR_ADVERTISER_ID',
-      upid: 'YOUR_UNIVERSAL_PIXEL_ID',
-      event_name: 'purchase',
-      value: orderData.total,
-      currency: 'USD',
-      order_id: orderData.id,
-      items: orderData.items,
-
-      // User data for attribution
-      td_uid: orderData.uid2Token, // UID2 token
-      ip: orderData.userIP,
-      user_agent: orderData.userAgent,
-
-      // Custom parameters
-      td2: orderData.customerTier,
-      td3: orderData.campaignSource
-    }, {
-      headers: {
-        'Content-Type': 'application/json'
-      }
-    });
-
-    console.log('TTD conversion sent:', response.status);
-  } catch (error) {
-    console.error('TTD conversion failed:', error.message);
-  }
-}
-
-// After order processing
-app.post('/checkout/complete', async (req, res) => {
-  const order = await processOrder(req.body);
-
-  // Send conversion to TTD server-side
-  await sendTTDConversion({
-    total: order.total,
-    id: order.id,
-    items: order.items,
-    uid2Token: req.session.uid2Token,
-    userIP: req.ip,
-    userAgent: req.headers['user-agent'],
-    customerTier: req.user.tier
-  });
-
-  res.json({ success: true });
-});
-```
-
-### Python Example
-
-```python
-import requests
-import hashlib
-
-def send_ttd_conversion(order_data):
-    url = 'https://insight.adsrvr.org/track/up'
-
-    payload = {
-        'adv': 'YOUR_ADVERTISER_ID',
-        'upid': 'YOUR_UNIVERSAL_PIXEL_ID',
-        'event_name': 'purchase',
-        'value': order_data['total'],
-        'currency': 'USD',
-        'order_id': order_data['id'],
-        'items': order_data['items'],
-        'td_uid': order_data.get('uid2_token'),
-        'ip': order_data['user_ip'],
-        'user_agent': order_data['user_agent'],
-        'td2': order_data.get('customer_tier')
+```json
+{
+  "data": [
+    {
+      "adv": "ADVERTISER_ID",
+      "pixel_id": "UPIXEL_ID",
+      "event_name": "purchase",
+      "order_id": "ORDER-12345",
+      "value": 25.97,
+      "currency": "USD",
+      "referrer_url": "https://www.example.com/checkout/complete",
+      "client_ip": "203.0.113.7",
+      "adid": "00000000-0000-0000-0000-000000000000",
+      "adid_type": "TDID"
     }
-
-    try:
-        response = requests.post(url, json=payload)
-        print(f'TTD conversion sent: {response.status_code}')
-    except Exception as e:
-        print(f'TTD conversion failed: {str(e)}')
+  ]
+}
 ```
 
-### Advantages
+Not run. Field meanings are in the [events reference](doc:the-trade-desk/reference/events).
 
-- **Ad Blocker Resistant:** Bypasses browser-based blocking entirely
-- **Reliable Data Transmission:** No dependency on client-side JavaScript or cookies
-- **Privacy Durable:** Works in ITP/ETP environments and cookieless contexts
-- **Server Data Enrichment:** Include backend data (customer LTV, offline events)
-- **Deduplication Control:** Prevent duplicate conversions with order_id
-- **PII Hashing:** Securely hash PII server-side before transmission
-- **Guaranteed Delivery:** Retry logic and error handling on server
+- Up to [[fact:the-trade-desk#rtc_request_limit]] per request, with no limit on the number of events.
+- Partial success: a bad event returns an error in `EventResponses` while the rest are accepted. A null top-level message means the request itself was fine.
+- Send events as they happen.
 
-### Disadvantages
+## The user ID is what makes it count
 
-- **Development Required:** Backend integration and API development needed
-- **Attribution Complexity:** Must pass user identifiers (UID2, TDID, IP/UA)
-- **No Automatic Behavioral Data:** Won't capture page views or engagement
-- **Infrastructure Costs:** Server resources and monitoring required
-- **Debugging Harder:** Less visibility than client-side browser tools
+An event without a user ID cannot be used for attribution or audiences. Choose the best you have:
 
-### Best Use Cases
+| ID | Where it comes from |
+|---|---|
+| TDID | The Trade Desk's cookie on `adsrvr.org`. Your server cannot read it directly |
+| UID2 token | Generated from the user's email through the UID2 service |
+| Device ID | IDFA, AAID and similar, from apps |
+| RampID | LiveRamp, mapped for The Trade Desk |
 
-- E-commerce checkout and purchase conversions
-- Offline conversions (phone orders, in-store purchases)
-- CRM-based lead scoring and qualification events
-- Subscription renewals and recurring revenue
-- High-value transactions requiring guaranteed tracking
-- Mobile app conversions (native apps without webviews)
+To get the TDID to your server, The Trade Desk offers a **real-time ID tag**: a script that asks `adsrvr.org` for the visitor's TDID and writes it to a first-party cookie, `ttd_TDID` by default, refreshed every seven days in Trade Desk's example. Your server or server-side tag reads that cookie and sends it as `adid`. You need a cookie partner ID from The Trade Desk to use it.
 
-## Hybrid Approach (Recommended)
+## Server-side Google Tag Manager
 
-### Implementation Strategy
+The Trade Desk publishes a server-side tag template on GitHub, imported into a server container through **Templates → Tag Templates → New → Import**. It supports both URL mapping (advertiser ID plus universal pixel ID) and event mapping (merchant ID plus event tracker ID); send one pair, not both. Map the `ttd_TDID` cookie, the visitor IP from `ip_override` and the page location from your GA4 events.
 
-Combine client-side and server-side tracking for maximum coverage:
+## Sending the same conversion twice
 
-**Client-Side:** Track behavioral events and initial conversions
-
-```javascript
-// Browser - Universal Pixel
-ttd.universal({
-  advertiser_id: 'YOUR_ADVERTISER_ID',
-  td1: 'YOUR_UNIVERSAL_PIXEL_ID',
-  event_name: 'begin_checkout',
-  value: 249.99,
-  currency: 'USD'
-});
-```
-
-**Server-Side:** Confirm conversions and add enriched data
-
-```javascript
-// Server - Conversion API
-await axios.post('https://insight.adsrvr.org/track/up', {
-  adv: 'YOUR_ADVERTISER_ID',
-  upid: 'YOUR_UNIVERSAL_PIXEL_ID',
-  event_name: 'purchase',
-  value: 249.99,
-  currency: 'USD',
-  order_id: 'ORD123456', // Deduplication key
-  td_uid: uid2Token,
-  td2: 'returning_customer',
-  td3: 'lifetime_value_high'
-});
-```
-
-### Deduplication
-
-Use `order_id` to prevent duplicate conversion counting:
-
-```javascript
-// Both client and server send same order_id
-// TTD deduplicates automatically based on order_id
-
-// Client-side
-ttd.universal({
-  event_name: 'purchase',
-  order_id: 'ORD123456',
-  value: 249.99
-});
-
-// Server-side (backup)
-axios.post('https://insight.adsrvr.org/track/up', {
-  event_name: 'purchase',
-  order_id: 'ORD123456', // Same ID - TTD deduplicates
-  value: 249.99
-});
-```
-
-## Comparison Matrix
-
-| Feature | Client-Side | Server-Side | Hybrid |
-|---------|------------|-------------|--------|
-| **Implementation Complexity** | Low | Medium | Medium |
-| **Ad Blocker Resistance** | No | Yes | Yes |
-| **Behavioral Tracking** | Yes | No | Yes |
-| **Privacy Durability** | Limited | High | High |
-| **Data Enrichment** | Limited | Full | Full |
-| **Attribution Accuracy** | Good | Excellent | Excellent |
-| **Page View Tracking** | Yes | No | Yes |
-| **Offline Conversions** | No | Yes | Yes |
-| **Mobile App Support** | Limited | Yes | Yes |
-| **Development Required** | Minimal | Significant | Significant |
-
-## UID2 Integration
-
-### Client-Side UID2
-
-```javascript
-// Generate UID2 token client-side
-const uid2Token = await UID2.getToken(emailHash);
-
-// Pass to Universal Pixel
-ttd.universal({
-  advertiser_id: 'YOUR_ADVERTISER_ID',
-  td1: 'YOUR_UNIVERSAL_PIXEL_ID',
-  uid2_token: uid2Token,
-  event_name: 'page_view'
-});
-```
-
-### Server-Side UID2
-
-```javascript
-// Generate UID2 token server-side
-const uid2Token = await generateUID2Token(userEmail);
-
-// Send to Conversion API
-await axios.post('https://insight.adsrvr.org/track/up', {
-  adv: 'YOUR_ADVERTISER_ID',
-  upid: 'YOUR_UNIVERSAL_PIXEL_ID',
-  td_uid: uid2Token, // Server-side UID2
-  event_name: 'purchase',
-  value: 299.99,
-  order_id: 'ORD789456'
-});
-```
-
-## Best Practices
-
-### Client-Side
-
-- Deploy via GTM for easier management and testing
-- Implement consent management for GDPR/CCPA compliance
-- Test with Chrome DevTools and TTD Pixel Helper
-- Use descriptive event names that match business goals
-- Monitor pixel health with automated alerts
-
-### Server-Side
-
-- Always include user identifiers (UID2, IP, user agent) for attribution
-- Implement retry logic for failed API calls
-- Use order_id for deduplication with client-side events
-- Hash PII (email, phone) server-side before transmission
-- Monitor API error rates and latency
-- Test in staging environment before production deployment
-
-### Hybrid
-
-- Use client-side for behavioral events (page views, cart adds)
-- Use server-side for conversion events (purchase, subscription)
-- Implement order_id deduplication across both methods
-- Enrich server-side events with CRM data not available client-side
-- Monitor both pixel and API tracking in TTD reporting
-- Regular audit of tracking coverage and data quality
-
-## Migration Path
-
-### Phase 1: Client-Side Only
-- Deploy Universal Pixel via GTM
-- Test and validate conversion tracking
-- Build audience and attribution baseline
-
-### Phase 2: Add Server-Side for Conversions
-- Implement Conversion API for purchase events
-- Use order_id deduplication
-- Validate server-side conversions in reporting
-
-### Phase 3: Full Hybrid Implementation
-- Expand server-side to offline conversions
-- Integrate UID2 for cookieless identity
-- Optimize attribution with enriched server data
-- Monitor and compare client vs server event volume
+The public docs we read do not describe how The Trade Desk deduplicates an event sent by both the pixel and the API. Until your account team confirms it, send each conversion through one route only, and include `order_id` on purchases.
