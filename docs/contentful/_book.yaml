@@ -1,0 +1,7 @@
+name: 'Contentful'
+category: headless-cms
+status: active
+owner: 'Salesforce'
+launched: 2013
+summary: 'A hosted headless content management system that serves content to any front end through APIs.'
+facts: {}

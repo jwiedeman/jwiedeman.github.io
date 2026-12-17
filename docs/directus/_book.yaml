@@ -1,0 +1,6 @@
+name: Directus
+category: headless-cms
+status: active
+owner: Monospace Inc.
+summary: A backend that puts an API and an editing app on top of a SQL database.
+facts: {}

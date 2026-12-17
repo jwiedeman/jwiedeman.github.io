@@ -1,0 +1,13 @@
+name: Yola
+category: site-builder
+status: active
+owner: NetNation
+launched: 2007
+aliases:
+  - Synthasite
+summary: Hosted website builder for small businesses, owned by NetNation since 2025, with a current and a classic editor.
+facts:
+  custom_code_path:
+    value: Settings → Custom Code
+    source: https://helpcenter.yola.com/hc/en-us/articles/21532055568028-Adding-custom-code-to-your-site
+    checked: 2026-12-16

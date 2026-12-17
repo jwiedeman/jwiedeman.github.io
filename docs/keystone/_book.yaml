@@ -1,0 +1,10 @@
+name: Keystone
+autolink: false
+category: headless-cms
+status: active
+owner: Thinkmill
+aliases:
+  - KeystoneJS
+  - Keystone 6
+summary: Open-source headless CMS and GraphQL API framework for Node.js, configured entirely in TypeScript.
+facts: {}

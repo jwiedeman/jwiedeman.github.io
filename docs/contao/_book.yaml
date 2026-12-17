@@ -1,0 +1,5 @@
+name: Contao
+category: cms
+status: active
+summary: An open-source PHP content management system built on Symfony.
+facts: {}

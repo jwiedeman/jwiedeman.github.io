@@ -1,0 +1,39 @@
+name: LinkedIn Ads
+category: advertising
+status: active
+owner: Microsoft
+aliases: [LinkedIn Campaign Manager, LinkedIn Insight Tag, LinkedIn Marketing Solutions]
+summary: LinkedIn's ad platform, bought in Campaign Manager and measured with the Insight Tag in the browser and the Conversions API from your server.
+facts:
+  signals_path:
+    value: "Campaign Manager → your ad account → Measure → Signals manager → Insight Tag"
+    source: https://www.linkedin.com/help/lms/answer/a418880
+    checked: 2026-12-16
+  conversions_path:
+    value: "Campaign Manager → your ad account → Measure → Conversion tracking"
+    source: https://www.linkedin.com/help/lms/answer/a425606
+    checked: 2026-12-16
+  access_path:
+    value: "Campaign Manager → your ad account → Account settings → Manage access"
+    source: https://www.linkedin.com/help/lms/answer/5753
+    checked: 2026-12-16
+  min_daily_budget:
+    value: "$10"
+    source: https://business.linkedin.com/advertise/ads/best-practices/maximize-your-budget
+    checked: 2026-12-16
+  default_window:
+    value: "90-day click, 90-day view"
+    source: https://www.linkedin.com/help/lms/answer/a426359
+    checked: 2026-12-16
+  fat_id_cookie_lifetime:
+    value: "30 days"
+    source: https://www.linkedin.com/legal/l/cookie-table
+    checked: 2026-12-16
+  capi_max_age:
+    value: "90 days"
+    source: https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversions-api
+    checked: 2026-12-16
+  insight_retention:
+    value: "direct identifiers removed within 7 days; pseudonymized data deleted within 180 days"
+    source: https://www.linkedin.com/help/lms/answer/a489169
+    checked: 2026-12-16

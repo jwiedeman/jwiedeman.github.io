@@ -1,0 +1,19 @@
+name: 'Adobe Commerce (Magento)'
+category: ecommerce
+status: active
+owner: 'Adobe'
+launched: 2008
+aliases:
+  - 'Magento'
+  - 'Magento Open Source'
+  - 'Adobe Commerce'
+summary: 'A self-hosted PHP ecommerce platform, sold by Adobe as Adobe Commerce and free to run as Magento Open Source.'
+facts:
+  design_config_path:
+    value: Content > Design > Configuration
+    source: https://experienceleague.adobe.com/en/docs/commerce-admin/content-design/design/page-setup
+    checked: 2026-12-16
+  google_api_path:
+    value: Stores > Settings > Configuration > Sales > Google API
+    source: https://experienceleague.adobe.com/en/docs/commerce-admin/marketing/google-tools/google-analytics
+    checked: 2026-12-16

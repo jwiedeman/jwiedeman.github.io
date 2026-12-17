@@ -14,8 +14,11 @@
   },
   "dependencies": {
     "@jwiedeman/gtm-kit": "^1.2.0",
-    "astro": "^4.10.0",
-    "simplex-noise": "^4.0.3"
+    "astro": "^7.5.2",
+    "github-slugger": "^2.0.0",
+    "satteri": "^0.11.7",
+    "simplex-noise": "^4.0.3",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "pagefind": "^1.5.2"

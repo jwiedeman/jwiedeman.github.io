@@ -1,0 +1,5 @@
+name: Umami
+category: analytics
+status: active
+summary: Deploy Umami with Docker, configure umami.track() for custom events, query the REST API, and set up cookieless visitor tracking with PostgreSQL or MySQL.
+facts: {}

@@ -1,0 +1,8 @@
+name: Ghost
+autolink: false
+category: cms
+status: active
+owner: Ghost Foundation
+launched: 2013
+summary: Open-source publishing platform with built-in memberships and newsletters, self-hosted or on Ghost(Pro).
+facts: {}

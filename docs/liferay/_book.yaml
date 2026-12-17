@@ -1,0 +1,8 @@
+name: Liferay DXP
+category: enterprise-dxp
+status: active
+owner: Liferay
+aliases:
+  - Liferay Portal
+summary: "Liferay DXP is a Java platform for customer portals, intranets and websites, often self-hosted by large organizations."
+facts: {}

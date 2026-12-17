@@ -1,0 +1,12 @@
+name: Concrete CMS
+category: cms
+status: active
+owner: PortlandLabs
+aliases:
+  - concrete5
+summary: "Concrete CMS is open-source PHP software for building websites by editing directly on the page. Its former name is concrete5."
+facts:
+  tracking_codes_path:
+    value: Dashboard → System & Settings → SEO & Statistics → Tracking Codes
+    source: https://github.com/concretecms/concretecms/blob/develop/concrete/config/install/base/single_pages/dashboard.xml
+    checked: 2026-12-16

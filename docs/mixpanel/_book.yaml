@@ -1,0 +1,55 @@
+name: Mixpanel
+category: analytics
+status: active
+owner: Mixpanel, Inc.
+launched: 2009
+summary: Hosted product analytics. You send named events tied to a user ID, and build funnels, retention and flows from them.
+facts:
+  free_events:
+    value: "1 million events a month"
+    source: https://mixpanel.com/pricing/
+    checked: 2026-12-16
+  growth_included_events:
+    value: "2 million events a month"
+    source: https://mixpanel.com/pricing/
+    checked: 2026-12-16
+  event_retention:
+    value: "2 years (5 years for projects created before September 1, 2025, until the plan changes)"
+    source: https://docs.mixpanel.com/docs/privacy/gdpr-compliance
+    checked: 2026-12-16
+  replay_retention:
+    value: "30 days"
+    source: https://docs.mixpanel.com/docs/session-replay
+    checked: 2026-12-16
+  track_window:
+    value: "5 days"
+    source: https://docs.mixpanel.com/docs/tracking-methods/sdks/javascript
+    checked: 2026-12-16
+  import_batch:
+    value: "2,000 events and 10 MB uncompressed per request"
+    source: https://docs.mixpanel.com/reference/import-events
+    checked: 2026-12-16
+  properties_per_event:
+    value: "255"
+    source: https://docs.mixpanel.com/reference/limits
+    checked: 2026-12-16
+  org_users_path:
+    value: "Settings (gear) → Organization Settings → Users & Teams"
+    source: https://docs.mixpanel.com/docs/orgs-and-projects/roles-and-permissions
+    checked: 2026-12-16
+  project_users_path:
+    value: "Settings (gear) → Project Settings → Project Users"
+    source: https://docs.mixpanel.com/docs/orgs-and-projects/roles-and-permissions
+    checked: 2026-12-16
+  token_path:
+    value: "Settings (gear) → Project Settings → Access Keys"
+    source: https://docs.mixpanel.com/docs/orgs-and-projects/managing-projects
+    checked: 2026-12-16
+  eu_host:
+    value: "https://api-eu.mixpanel.com"
+    source: https://docs.mixpanel.com/reference/ingestion-api
+    checked: 2026-12-16
+  in_host:
+    value: "https://api-in.mixpanel.com"
+    source: https://docs.mixpanel.com/reference/ingestion-api
+    checked: 2026-12-16

@@ -1,0 +1,59 @@
+name: Shopify
+category: ecommerce
+status: active
+owner: Shopify Inc.
+launched: 2006
+summary: Hosted online store software. Shopify runs the servers, the checkout and the payments, and you control the theme, the products and the apps.
+facts:
+  customer_events_path:
+    value: Settings → Customer events
+    source: https://help.shopify.com/en/manual/promoting-marketing/pixels/custom-pixels/manage
+    checked: 2026-12-16
+  customer_privacy_path:
+    value: Settings → Customer privacy
+    source: https://help.shopify.com/en/manual/privacy-and-security/privacy/customer-privacy-settings/privacy-settings
+    checked: 2026-12-16
+  edit_code_path:
+    value: Online Store → Themes → … → Edit code
+    source: https://shopify.dev/docs/storefronts/themes/tools/code-editor
+    checked: 2026-12-16
+  app_embeds_path:
+    value: theme editor → Theme settings → App embeds
+    source: https://shopify.dev/docs/apps/build/online-store/theme-app-extensions/configuration
+    checked: 2026-12-16
+  users_path:
+    value: Settings → Users
+    source: https://help.shopify.com/en/manual/your-account/users/invite-users
+    checked: 2026-12-16
+  order_status_scripts_end_plus:
+    value: August 28, 2025
+    source: https://shopify.dev/docs/apps/build/online-store/script-tag-deprecation/order-status
+    checked: 2026-12-16
+  order_status_scripts_end_other:
+    value: August 26, 2026
+    source: https://shopify.dev/docs/apps/build/online-store/script-tag-deprecation/order-status
+    checked: 2026-12-16
+  script_tags_end:
+    value: March 1, 2027
+    source: https://shopify.dev/docs/apps/build/online-store/script-tag-deprecation/storefront
+    checked: 2026-12-16
+  users_basic:
+    value: 0 (owner only)
+    source: https://help.shopify.com/en/manual/your-account/users/users-plan-requirements
+    checked: 2026-12-16
+  users_grow:
+    value: "5"
+    source: https://help.shopify.com/en/manual/your-account/users/users-plan-requirements
+    checked: 2026-12-16
+  users_advanced:
+    value: "15"
+    source: https://help.shopify.com/en/manual/your-account/users/users-plan-requirements
+    checked: 2026-12-16
+  users_plus:
+    value: Unlimited
+    source: https://help.shopify.com/en/manual/your-account/users/users-plan-requirements
+    checked: 2026-12-16
+  collaborator_expiry:
+    value: 90 days
+    source: https://help.shopify.com/en/manual/your-account/users/security/collaborator-accounts
+    checked: 2026-12-16

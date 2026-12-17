@@ -1,0 +1,9 @@
+name: 'Voog'
+category: site-builder
+status: active
+summary: 'A hosted site builder with multilingual sites and a built-in store, and template access on higher plans.'
+facts:
+  code_path:
+    value: Settings > Site
+    source: https://www.voog.com/support/stats-and-maintenance/cookies-notification
+    checked: 2026-12-16

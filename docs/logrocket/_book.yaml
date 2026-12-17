@@ -1,0 +1,5 @@
+name: LogRocket
+category: session-replay
+status: active
+summary: Implement LogRocket session replay with Redux/Vuex capture, configure LogRocket.identify(), network logging, error tracking, and the Data Export API.
+facts: {}

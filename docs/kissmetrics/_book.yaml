@@ -1,0 +1,37 @@
+name: Kissmetrics
+category: analytics
+status: active
+owner: Kissmetrics Holding Inc.
+launched: 2008
+aliases:
+  - KISSmetrics
+summary: A person-based analytics tool that ties a visitor's anonymous visits to their account after signup, so funnels, cohorts and revenue are counted per person rather than per visit.
+facts:
+  free_events:
+    value: "100,000 events a month"
+    source: https://kissmetrics.io/pricing
+    checked: 2026-12-16
+  growth_price:
+    value: "$99 a month for 500,000 events"
+    source: https://kissmetrics.io/pricing
+    checked: 2026-12-16
+  free_seats:
+    value: "3"
+    source: https://kissmetrics.io/pricing
+    checked: 2026-12-16
+  processing_delay:
+    value: "about 30 minutes"
+    source: https://support.kissmetrics.io/docs/how-recent-is-my-data-1
+    checked: 2026-12-16
+  sharing_path:
+    value: "app.kissmetrics.io/sharing"
+    source: https://support.kissmetrics.io/docs/team-permissions
+    checked: 2026-12-16
+  js_settings_path:
+    value: "Settings → Product Settings → JS settings (app.kissmetrics.io/product.js_settings)"
+    source: https://support.kissmetrics.io/docs/javascript-settings
+    checked: 2026-12-16
+  tracking_host:
+    value: "trk.kissmetrics.io"
+    source: https://support.kissmetrics.io/reference/api-specifications-1
+    checked: 2026-12-16

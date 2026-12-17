@@ -1,0 +1,40 @@
+name: TikTok Ads
+category: advertising
+status: active
+owner: ByteDance
+launched: 2020
+aliases: [TikTok Ads Manager, TikTok For Business, TikTok Pixel]
+summary: TikTok's self-serve ad platform, with a browser pixel and a server-side Events API for measuring what people do after they see or click an ad.
+facts:
+  events_manager_path:
+    value: "Ads Manager → app switcher (top left) → Events Manager"
+    source: https://ads.tiktok.com/help/article/get-started-pixel
+    checked: 2026-12-16
+  min_campaign_daily_budget:
+    value: "more than $50 a day"
+    source: https://ads.tiktok.com/help/article/budget?lang=en
+    checked: 2026-12-16
+  min_adgroup_daily_budget:
+    value: "more than $20 a day"
+    source: https://ads.tiktok.com/help/article/budget?lang=en
+    checked: 2026-12-16
+  dedup_window:
+    value: "48 hours"
+    source: https://ads.tiktok.com/help/article/event-deduplication
+    checked: 2026-12-16
+  cookie_lifetime:
+    value: "13 months"
+    source: https://ads.tiktok.com/help/article/using-cookies-with-tiktok-pixel
+    checked: 2026-12-16
+  default_attribution:
+    value: "7-day click, 1-day view"
+    source: https://ads.tiktok.com/help/article/attribution-settings-at-the-ad-group-level
+    checked: 2026-12-16
+  bc_member_limit:
+    value: "4,000"
+    source: https://ads.tiktok.com/help/article/add-users-tiktok-business-center?lang=en
+    checked: 2026-12-16
+  events_api_endpoint:
+    value: "https://business-api.tiktok.com/open_api/v1.3/event/track/"
+    source: https://docs.tealium.com/server-side-connectors/tiktok-events-connector
+    checked: 2026-12-16

@@ -1,0 +1,14 @@
+name: Sitefinity
+category: enterprise-dxp
+status: active
+owner: Progress Software
+summary: Commercial .NET content management system for mid-sized and large organizations.
+facts:
+  script_manager_path:
+    value: Administration → Settings → Script manager
+    source: https://www.progress.com/documentation/sitefinity-cms/script-manager
+    checked: 2026-12-16
+  trusted_sources_path:
+    value: Administration → Settings → Web Security → Trusted sources
+    source: https://www.progress.com/documentation/sitefinity-cms/script-manager
+    checked: 2026-12-16

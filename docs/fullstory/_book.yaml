@@ -1,0 +1,5 @@
+name: Fullstory
+category: session-replay
+status: active
+summary: Implement FullStory session replay, configure FS.event() and FS.identify(), set up privacy selectors, and query the Data Export API.
+facts: {}

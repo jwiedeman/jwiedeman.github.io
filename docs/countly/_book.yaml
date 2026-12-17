@@ -1,0 +1,5 @@
+name: Countly
+category: analytics
+status: active
+summary: Deploy Countly open-source product analytics with the Countly.q.push() API for custom events, user segmentation, crash reporting, push notifications,...
+facts: {}

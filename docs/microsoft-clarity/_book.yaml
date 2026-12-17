@@ -1,0 +1,40 @@
+name: Microsoft Clarity
+category: session-replay
+status: active
+owner: Microsoft
+launched: 2020
+aliases: [Clarity, MS Clarity]
+summary: Microsoft's free session recording, heatmap and behavior dashboard tool for websites and mobile apps, with no paid tier.
+facts:
+  recordings_per_day:
+    value: "100,000 per project per day"
+    source: https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-api
+    checked: 2026-12-16
+  playback_retention:
+    value: "30 days"
+    source: https://learn.microsoft.com/en-us/clarity/setup-and-installation/data-retention
+    checked: 2026-12-16
+  long_retention:
+    value: "9 months"
+    source: https://learn.microsoft.com/en-us/clarity/setup-and-installation/data-retention
+    checked: 2026-12-16
+  session_timeout:
+    value: "30 minutes"
+    source: https://learn.microsoft.com/en-us/clarity/setup-and-installation/glossary-of-terms
+    checked: 2026-12-16
+  consent_regions:
+    value: "the EEA, the UK and Switzerland"
+    source: https://learn.microsoft.com/en-us/clarity/setup-and-installation/consent-management
+    checked: 2026-12-16
+  consent_enforced:
+    value: "31 October 2025"
+    source: https://learn.microsoft.com/en-us/clarity/setup-and-installation/consent-management
+    checked: 2026-12-16
+  team_path:
+    value: "Settings → Team"
+    source: https://learn.microsoft.com/en-us/clarity/setup-and-installation/team-management
+    checked: 2026-12-16
+  masking_path:
+    value: "Settings → Masking"
+    source: https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-masking
+    checked: 2026-12-16

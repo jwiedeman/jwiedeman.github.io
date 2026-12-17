@@ -1,0 +1,18 @@
+name: Webflow
+category: site-builder
+status: active
+owner: Webflow, Inc.
+summary: Hosted visual website builder with a CMS and optional ecommerce, which publishes pages to Webflow's own hosting.
+facts:
+  site_code_path:
+    value: Site settings → Custom code
+    source: https://help.webflow.com/hc/en-us/articles/33961357265299
+    checked: 2026-12-16
+  code_limit:
+    value: 50,000 characters per field
+    source: https://help.webflow.com/hc/en-us/articles/33961357265299
+    checked: 2026-12-16
+  code_plans:
+    value: an active Site plan, or a Core, Growth, Agency or Freelancer Workspace
+    source: https://help.webflow.com/hc/en-us/articles/33961357265299
+    checked: 2026-12-16

@@ -1,0 +1,11 @@
+name: Wix
+category: site-builder
+status: active
+owner: Wix.com Ltd.
+launched: 2006
+summary: Hosted website builder with its own store, bookings and forms, where outside code is allowed but tightly restricted.
+facts:
+  custom_code_path:
+    value: Settings → Custom Code
+    source: https://dev.wix.com/docs/overview/site-features-tools/about-custom-code
+    checked: 2026-12-16

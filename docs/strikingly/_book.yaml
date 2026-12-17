@@ -1,0 +1,10 @@
+name: Strikingly
+autolink: false
+category: site-builder
+status: active
+summary: A hosted site builder made for one-page websites, with a small store and blog.
+facts:
+  custom_code_path:
+    value: Settings > Advanced > Custom Code
+    source: https://support.strikingly.com/hc/en-us/articles/215046517-Add-Custom-Code-HTML-CSS-and-JavaScript
+    checked: 2026-12-16

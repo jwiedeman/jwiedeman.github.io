@@ -1,0 +1,67 @@
+name: Meta Ads
+category: advertising
+status: active
+owner: Meta Platforms
+launched: 2007
+aliases:
+  - Facebook Ads
+  - Meta Pixel
+  - Facebook Pixel
+summary: Meta's self-serve advertising for Facebook, Instagram, Messenger, Threads and the Audience Network, measured with the Meta Pixel and the Conversions API.
+facts:
+  graph_api_version:
+    value: "v27.0"
+    source: https://developers.facebook.com/docs/graph-api/changelog/
+    checked: 2026-12-16
+  capi_batch_limit:
+    value: "1,000 events per request"
+    source: https://developers.facebook.com/docs/marketing-api/conversions-api/using-the-api/
+    checked: 2026-12-16
+  capi_max_age:
+    value: "7 days"
+    source: https://developers.facebook.com/docs/marketing-api/conversions-api/parameters/server-event/
+    checked: 2026-12-16
+  dedup_window:
+    value: "48 hours"
+    source: https://developers.facebook.com/docs/marketing-api/conversions-api/deduplicate-pixel-and-server-events/
+    checked: 2026-12-16
+  custom_event_name_length:
+    value: "50 characters"
+    source: https://developers.facebook.com/docs/meta-pixel/implementation/conversion-tracking/
+    checked: 2026-12-16
+  custom_conversions_limit:
+    value: "100 per ad account"
+    source: https://developers.facebook.com/docs/meta-pixel/implementation/conversion-tracking/
+    checked: 2026-12-16
+  emq_target:
+    value: "6.0 or higher, on a scale of 1 to 10"
+    source: https://developers.facebook.com/docs/marketing-api/conversions-api/verifying-setup/
+    checked: 2026-12-16
+  cookie_lifetime:
+    value: "90 days"
+    source: https://developers.facebook.com/docs/marketing-api/conversions-api/parameters/fbp-and-fbc/
+    checked: 2026-12-16
+  default_attribution:
+    value: "7-day click and 1-day view"
+    source: https://www.jonloomer.com/meta-ads-attribution-setting-a-complete-guide/
+    checked: 2026-12-16
+  insights_retention:
+    value: "37 months"
+    source: https://developers.facebook.com/blog/post/2025/10/16/ads-insights-api-metric-availability-updates/
+    checked: 2026-12-16
+  people_path:
+    value: "Meta Business Suite → Settings → People"
+    source: https://www.facebook.com/business/help/2169003770027706
+    checked: 2026-12-16
+  domains_path:
+    value: "Meta Business Suite → Settings → Brand safety → Domains"
+    source: https://developers.facebook.com/docs/sharing/domain-verification/verifying-your-domain/
+    checked: 2026-12-16
+  capi_token_path:
+    value: "Events Manager → your dataset → Settings → Conversions API → Generate access token"
+    source: https://developers.facebook.com/docs/marketing-api/conversions-api/get-started/
+    checked: 2026-12-16
+  test_events_path:
+    value: "Events Manager → Data sources → your dataset → Test events"
+    source: https://developers.facebook.com/docs/marketing-api/conversions-api/using-the-api/
+    checked: 2026-12-16

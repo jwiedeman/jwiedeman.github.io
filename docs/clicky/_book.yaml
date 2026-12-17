@@ -1,0 +1,5 @@
+name: Clicky
+category: analytics
+status: active
+summary: Technical guide to Clicky installation, clicky.log() event tracking, real-time visitor monitoring, heatmaps, Goals, and the Clicky Stats API.
+facts: {}

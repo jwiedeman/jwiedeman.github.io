@@ -1,0 +1,6 @@
+name: Strapi
+category: headless-cms
+status: active
+owner: Strapi
+summary: Open-source headless CMS built on Node.js that you host yourself or run on Strapi Cloud.
+facts: {}

@@ -1,0 +1,10 @@
+name: WordPress
+category: cms
+status: active
+launched: 2003
+summary: "WordPress is free, open-source software for building websites, extended with themes and plugins."
+facts:
+  wpcode_path:
+    value: Code Snippets → Header & Footer
+    source: https://wordpress.com/support/adding-code-to-headers/
+    checked: 2026-12-16

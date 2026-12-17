@@ -1,0 +1,8 @@
+name: Web performance
+category: concept
+summary: Core Web Vitals and how to make pages load and respond faster.
+groups:
+  - "Core Web Vitals"
+  - "Other measurements"
+  - "Loading"
+  - "Running"

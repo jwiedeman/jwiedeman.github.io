@@ -1,0 +1,9 @@
+name: Payload
+autolink: false
+category: headless-cms
+status: active
+owner: Figma
+aliases:
+  - Payload CMS
+summary: "Payload is an open-source headless CMS and app framework in TypeScript that runs inside a Next.js app."
+facts: {}

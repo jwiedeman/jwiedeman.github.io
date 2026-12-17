@@ -1,0 +1,7 @@
+name: Web security
+category: concept
+summary: Headers, common attacks and how to close them off.
+groups:
+  - "Headers"
+  - "HTTPS"
+  - "Attacks and exposure"

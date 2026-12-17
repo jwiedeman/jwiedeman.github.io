@@ -1,0 +1,11 @@
+name: Carrd
+category: site-builder
+status: active
+owner: Carrd
+launched: 2016
+summary: Low-cost hosted builder for one-page websites.
+facts:
+  code_plan:
+    value: Pro Standard or higher
+    source: https://carrd.com/docs/building/embedding-custom-code
+    checked: 2026-12-16

@@ -1,0 +1,11 @@
+name: WooCommerce
+category: ecommerce
+status: active
+owner: Automattic
+launched: 2011
+summary: Open-source ecommerce plugin that turns a WordPress site into a store.
+facts:
+  ga_settings_path:
+    value: WooCommerce → Settings → Integration → Google Analytics
+    source: https://woocommerce.com/document/google-analytics-integration/
+    checked: 2026-12-16

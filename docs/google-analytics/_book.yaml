@@ -1,0 +1,120 @@
+name: Google Analytics 4
+category: analytics
+status: active
+owner: Google
+launched: 2020
+aliases: [GA4, Google Analytics, GA]
+summary: Google's free web and app analytics. Everything is an event, and reports are built from events and their parameters.
+facts:
+  streams_path:
+    value: "Admin → Data collection and modification → Data streams"
+    source: https://support.google.com/analytics/answer/9216061
+    checked: 2026-12-16
+  tag_settings_path:
+    value: "Admin → Data collection and modification → Data streams → your web stream → Configure tag settings"
+    source: https://support.google.com/analytics/answer/10071811
+    checked: 2026-12-16
+  filters_path:
+    value: "Admin → Data collection and modification → Data filters"
+    source: https://support.google.com/analytics/answer/10104470
+    checked: 2026-12-16
+  retention_path:
+    value: "Admin → Data collection and modification → Data retention"
+    source: https://support.google.com/analytics/answer/7579450
+    checked: 2026-12-16
+  events_path:
+    value: "Admin → Data display → Events"
+    source: https://support.google.com/analytics/answer/13128484
+    checked: 2026-12-16
+  definitions_path:
+    value: "Admin → Data display → Custom definitions"
+    source: https://support.google.com/analytics/answer/14239696
+    checked: 2026-12-16
+  audiences_path:
+    value: "Admin → Data display → Audiences"
+    source: https://support.google.com/analytics/answer/9267572
+    checked: 2026-12-16
+  identity_path:
+    value: "Admin → Data display → Reporting identity"
+    source: https://support.google.com/analytics/answer/10976610
+    checked: 2026-12-16
+  debugview_path:
+    value: "Admin → Data display → DebugView"
+    source: https://support.google.com/analytics/answer/7201382
+    checked: 2026-12-16
+  bigquery_path:
+    value: "Admin → Product links → BigQuery links"
+    source: https://support.google.com/analytics/answer/9823238
+    checked: 2026-12-16
+  access_path:
+    value: "Admin → Account access management (or Property access management)"
+    source: https://support.google.com/analytics/answer/9305587
+    checked: 2026-12-16
+  event_name_length:
+    value: "40 characters"
+    source: https://support.google.com/analytics/answer/9267744
+    checked: 2026-12-16
+  params_per_event:
+    value: "25"
+    source: https://support.google.com/analytics/answer/9267744
+    checked: 2026-12-16
+  param_value_length:
+    value: "100 characters"
+    source: https://support.google.com/analytics/answer/9267744
+    checked: 2026-12-16
+  user_properties:
+    value: "25"
+    source: https://support.google.com/analytics/answer/9267744
+    checked: 2026-12-16
+  event_dimensions:
+    value: "50"
+    source: https://support.google.com/analytics/answer/10075209
+    checked: 2026-12-16
+  item_dimensions:
+    value: "10"
+    source: https://support.google.com/analytics/answer/10075209
+    checked: 2026-12-16
+  custom_metrics:
+    value: "50"
+    source: https://support.google.com/analytics/answer/10075209
+    checked: 2026-12-16
+  calculated_metrics:
+    value: "5"
+    source: https://support.google.com/analytics/answer/10075209
+    checked: 2026-12-16
+  key_events_limit:
+    value: "30"
+    source: https://support.google.com/analytics/answer/12229528
+    checked: 2026-12-16
+  audiences_limit:
+    value: "100"
+    source: https://support.google.com/analytics/answer/12229528
+    checked: 2026-12-16
+  retention_default:
+    value: "2 months"
+    source: https://support.google.com/analytics/answer/7579450
+    checked: 2026-12-16
+  retention_max:
+    value: "14 months"
+    source: https://support.google.com/analytics/answer/7667196
+    checked: 2026-12-16
+  sampling_limit:
+    value: "10 million events"
+    source: https://support.google.com/analytics/answer/13331292
+    checked: 2026-12-16
+  bigquery_daily_limit:
+    value: "1 million events"
+    source: https://support.google.com/analytics/answer/9823238
+    checked: 2026-12-16
+  processing_time:
+    value: "24 to 48 hours"
+    source: https://support.google.com/analytics/answer/11198161
+    checked: 2026-12-16
+  session_timeout:
+    value: "30 minutes"
+    source: https://support.google.com/analytics/answer/12798876
+    checked: 2026-12-16
+  trash_days:
+    value: "35 days"
+    source: https://support.google.com/analytics/answer/9305176
+    checked: 2026-12-16

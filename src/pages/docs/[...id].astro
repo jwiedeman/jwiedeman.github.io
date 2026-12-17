@@ -1,0 +1,190 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import SiteSearch from '../../components/SiteSearch.astro';
+import BuilderPicker from '../../components/docs/BuilderPicker.astro';
+import '../../styles/docs.css';
+import { getDocs, renderDoc, shelvesOf, lineage, neighbors, elsewhere, docUrl, CATEGORIES } from '../../lib/docs.mjs';
+
+export function getStaticPaths() {
+  const { books, pages } = getDocs();
+  const ids = new Set([...books.keys(), ...pages.keys()]);
+  return [...ids].map((id) => ({ params: { id } }));
+}
+
+const id = Astro.params.id!;
+const { books, pages, pairsByTool, backlinks } = getDocs();
+const page = pages.get(id);
+const book = books.get(page?.book ?? id)!;
+const isIndex = id === book.id;
+const { html, headings } = page ? renderDoc(page) : { html: '', headings: [] };
+const shelves = shelvesOf(book);
+const shelf = shelves.find((s) => s.pages.some((p) => p.id === id));
+const chain = lineage(book);
+const usedWith = pairsByTool.get(book.id) ?? [];
+const { prev, next } = page ? neighbors(page) : { prev: undefined, next: undefined };
+const others = page ? elsewhere(page) : [];
+const referrers = (backlinks.get(id) ?? []).filter((p) => p.book !== book.id);
+
+const title = page?.title ?? book.name;
+const summary = page?.summary ?? book.summary;
+// Subheadings help on short pages and drown the list on long ones.
+const toc = headings.filter((h) => h.depth === 2 || (h.depth === 3 && headings.length <= 24));
+const years = [book.launched, book.ended ?? (book.launched && book.status === 'active' ? 'present' : undefined)].filter(Boolean).join('–');
+const checked = page?.checked ? new Date(page.checked).toISOString().slice(0, 10) : null;
+const sources = page?.sources ?? [];
+// Long books fold every shelf but the one you are on.
+const folds = book.pages.length > 45;
+const shortTitle = (p: { shelf: string; rel: string; title: string }) => (p.shelf === 'with' ? books.get(p.rel.slice(5))?.name ?? p.title : p.title);
+const anchor = (s: string) => `pages-${s.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+const crumbs = [
+  { label: 'Docs', href: '/docs/' },
+  { label: book.name, href: docUrl(book.id) },
+  ...(isIndex ? [] : [...(shelf ? [{ label: shelf.label, href: `${docUrl(book.id)}#${anchor(shelf.id)}` }] : []), { label: shortTitle(page!), href: docUrl(id) }]),
+];
+const isInstall = page?.rel === 'setup/install' && book.kind === 'platform';
+---
+<Layout title={isIndex ? `${book.name} documentation` : page?.shelf === 'with' ? title : `${title} / ${book.name}`} description={summary} headingTracker={false} breadcrumbs={crumbs}>
+  <span hidden data-pagefind-filter={`platform:${book.name}`}></span>
+  <div class="container">
+    <div class="doc-search" data-pagefind-ignore>
+      <SiteSearch section="Docs" prefer={book.name} placeholder="Search docs (press /)" hideWhileSearching=".doc" />
+    </div>
+    <div class:list={['doc', toc.length > 1 && 'doc--toc']}>
+      <aside class="doc-side" data-pagefind-ignore>
+        <details class="doc-side__box" open>
+          <summary>{book.name}</summary>
+          <nav aria-label={`${book.name} pages`}>
+            <a href={docUrl(book.id)} aria-current={isIndex ? 'page' : undefined}>Overview</a>
+            {shelves.map((s) => (
+              <details class:list={['doc-side__shelf', !folds && 'doc-side__shelf--fixed']} open={!folds || s === shelf}>
+                <summary>{s.label}</summary>
+                {s.pages.map((p) => <a href={docUrl(p.id)} aria-current={p.id === id ? 'page' : undefined}>{shortTitle(p)}</a>)}
+              </details>
+            ))}
+          </nav>
+        </details>
+      </aside>
+
+      <article class="doc-main">
+        <header class="doc-head">
+          <h1>{title}</h1>
+          <p class="doc-head__summary">{summary}</p>
+          <p class="doc-head__meta" data-pagefind-ignore>
+            {isIndex && <span>{[CATEGORIES[book.category], years, book.owner, book.status !== 'active' && book.status.toUpperCase()].filter(Boolean).join(' / ')}</span>}
+            {checked && <span>Checked {checked} against <a href="#sources">{sources.length} {sources.length === 1 ? 'source' : 'sources'}</a></span>}
+            {page && !checked && <span class="doc-head__unchecked">Not rechecked yet. Carried over from older docs, so details may be wrong or out of date.</span>}
+            {page?.applies_to && <span>Applies to {page.applies_to}</span>}
+          </p>
+        </header>
+
+        {isIndex && chain.length > 0 && (
+          <ol class="doc-lineage" aria-label="Product lineage" data-pagefind-ignore>
+            {chain.map((b) => <li aria-current={b.id === book.id ? 'true' : undefined}><a href={docUrl(b.id)}>{b.name}</a> <span>{b.launched}{b.ended ? `–${b.ended}` : b.launched ? '–' : ''}</span></li>)}
+          </ol>
+        )}
+
+        {toc.length > 1 && (
+          <details class="doc-toc-inline" data-pagefind-ignore>
+            <summary>On this page</summary>
+            <nav aria-label="On this page">{toc.map((h) => <a href={`#${h.slug}`} class:list={[h.depth === 3 && 'sub']}>{h.text}</a>)}</nav>
+          </details>
+        )}
+
+        {isInstall && <BuilderPicker tool={book} />}
+        <div class="doc-body" set:html={html} />
+
+        {isIndex && shelves.map((s) => (
+          <section class="doc-shelf" id={anchor(s.id)} data-pagefind-ignore>
+            <h2>{s.label}</h2>
+            <ul>{s.pages.map((p) => <li><a href={docUrl(p.id)}>{shortTitle(p)}</a><span>{p.summary}</span></li>)}</ul>
+          </section>
+        ))}
+
+        {isIndex && usedWith.length > 0 && (
+          <section class="doc-shelf" data-pagefind-ignore>
+            <h2>Behaves differently on</h2>
+            <ul>{usedWith.map((p) => <li><a href={docUrl(p.id)}>{books.get(p.book)!.name}</a><span>{p.summary}</span></li>)}</ul>
+          </section>
+        )}
+
+        <footer class="doc-foot" data-pagefind-ignore>
+          {sources.length > 0 && (
+            <section id="sources">
+              <h2>Sources</h2>
+              <ol>{sources.map((s) => <li><a href={s}>{s.replace(/^https?:\/\/(www\.)?/, '')}</a></li>)}</ol>
+            </section>
+          )}
+          {referrers.length > 0 && (
+            <section>
+              <h2>Mentioned in</h2>
+              <ul class="doc-inline">{referrers.slice(0, 12).map((p) => <li><a href={docUrl(p.id)}>{p.rel === 'index' || p.shelf === 'with' ? p.title : `${books.get(p.book)!.name}: ${p.title}`}</a></li>)}{referrers.length > 12 && <li>and {referrers.length - 12} more</li>}</ul>
+            </section>
+          )}
+          {others.length > 0 && (
+            <section>
+              <details>
+                <summary>{title} in {others.length} other {others.length === 1 ? 'platform' : 'platforms'}</summary>
+                <ul class="doc-inline">{others.map((o) => <li><a href={docUrl(o.page.id)}>{o.name}</a></li>)}</ul>
+              </details>
+            </section>
+          )}
+          {(prev || next) && (
+            <nav class="doc-steps" aria-label="Previous and next page">
+              {prev ? <a href={docUrl(prev.id)} rel="prev"><span>Previous</span>{prev.id === book.id ? 'Overview' : shortTitle(prev)}</a> : <i></i>}
+              {next ? <a href={docUrl(next.id)} rel="next"><span>Next</span>{shortTitle(next)}</a> : <i></i>}
+            </nav>
+          )}
+        </footer>
+      </article>
+
+      {toc.length > 1 && (
+        <aside class="doc-toc" data-pagefind-ignore>
+          <p>On this page</p>
+          <nav aria-label="On this page">{toc.map((h) => <a href={`#${h.slug}`} class:list={[h.depth === 3 && 'sub']}>{h.text}</a>)}</nav>
+        </aside>
+      )}
+    </div>
+  </div>
+</Layout>
+
+<script>
+  // The sidebar starts open on wide screens and closed on phones, scrolled to where you are.
+  const side = document.querySelector<HTMLElement>('.doc-side');
+  if (matchMedia('(max-width: 63.9375rem)').matches) side?.querySelector('.doc-side__box')?.removeAttribute('open');
+  const here = side?.querySelector<HTMLElement>('[aria-current="page"]');
+  if (side && here && here.offsetTop > side.clientHeight - 80) side.scrollTop = here.offsetTop - side.clientHeight / 2;
+
+  // Contents list follows the reading position.
+  const tocLinks = new Map([...document.querySelectorAll<HTMLAnchorElement>('.doc-toc a')].map((a) => [decodeURIComponent(a.hash.slice(1)), a]));
+  const marks = [...tocLinks.keys()].map((slug) => document.getElementById(slug)).filter((el): el is HTMLElement => !!el);
+  if (marks.length) {
+    let queued = false;
+    const update = () => {
+      queued = false;
+      const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+      const current = atEnd ? marks[marks.length - 1] : marks.filter((el) => el.getBoundingClientRect().top < 120).pop() ?? marks[0];
+      tocLinks.forEach((a, slug) => a.toggleAttribute('data-active', slug === current.id));
+    };
+    addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+    update();
+  }
+
+  // Copy button on code samples.
+  for (const pre of document.querySelectorAll<HTMLElement>('.doc-main > .doc-body pre')) {
+    const wrap = document.createElement('div');
+    wrap.className = 'doc-code';
+    pre.replaceWith(wrap);
+    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Copy' });
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(pre.innerText.replace(/\n$/, ''));
+        button.textContent = 'Copied';
+      } catch {
+        button.textContent = 'Press Ctrl+C';
+        getSelection()?.selectAllChildren(pre);
+      }
+      setTimeout(() => (button.textContent = 'Copy'), 1500);
+    });
+    wrap.append(pre, button);
+  }
+</script>

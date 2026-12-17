@@ -1,0 +1,10 @@
+name: Bloomreach Experience Manager
+category: enterprise-dxp
+status: active
+owner: Bloomreach
+aliases:
+  - Hippo CMS
+  - brXM
+  - Bloomreach Content
+summary: Java content management system, formerly Hippo CMS, that prints sites itself or serves content by API.
+facts: {}

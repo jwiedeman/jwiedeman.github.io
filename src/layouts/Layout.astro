@@ -11,6 +11,7 @@ const {
   showFooter = true,
   frontmatter = {},
   headingTracker: headingTrackerProp,
+  breadcrumbs: breadcrumbsProp,
 } = Astro.props;
 
 const title = propTitle ?? frontmatter.title ?? 'JWiedeman';
@@ -33,7 +34,7 @@ const formatSegment = (segment: string) => {
     .join(' ');
 };
 
-const breadcrumbs = rawSegments
+const breadcrumbs: { label: string; href: string }[] = breadcrumbsProp ?? rawSegments
   .map((segment, index) => ({
     label: formatSegment(segment),
     href: `/${rawSegments.slice(0, index + 1).join('/')}`,
@@ -59,6 +60,7 @@ const path = Astro.url.pathname;
 const isBlogArticle = path.startsWith('/blog/') && path !== '/blog';
 const isLabPage = path.startsWith('/lab');
 // Lab detail pages (/lab/<section>/<page>) get the full viewport width; indexes keep the site measure.
+const isDocs = path === '/docs' || path.startsWith('/docs/');
 const isWide = /^\/lab\/[^/]+\/[^/]+/.test(path);
 
 // Section label used as a Pagefind filter, so search can be scoped (e.g. Marketing only).
@@ -69,6 +71,7 @@ const SECTION_BY_PREFIX: [string, string][] = [
   ['/lab/ads', 'Advertising'],
   ['/lab/hardware', 'Hardware'],
   ['/lab', 'Lab'],
+  ['/docs', 'Docs'],
   ['/blog', 'Blog'],
   ['/work', 'Work'],
   ['/about', 'About'],
@@ -96,7 +99,7 @@ const trackerContentId = trackerConfig.contentId ?? 'tracked-content';
 const showHeadingTracker = Boolean(trackerConfig.enabled);
 ---
 <!DOCTYPE html>
-<html lang="en" class:list={{ 'layout-wide': isWide }}>
+<html lang="en" class:list={{ 'layout-wide': isWide, 'layout-docs': isDocs }}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

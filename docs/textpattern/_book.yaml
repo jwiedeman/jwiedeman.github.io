@@ -1,0 +1,8 @@
+name: 'Textpattern'
+category: cms
+status: active
+launched: 2003
+aliases:
+  - 'Txp'
+summary: 'A free, lightweight PHP content management system for article-based sites, with its own HTML-like template tags.'
+facts: {}

@@ -1,0 +1,10 @@
+name: OpenCart
+category: ecommerce
+status: active
+owner: OpenCart Limited
+summary: Open-source PHP shopping cart that you host yourself and extend with marketplace extensions.
+facts:
+  theme_editor_path:
+    value: Design → Theme Editor
+    source: https://github.com/opencart/opencart/blob/4.1.0.4/upload/admin/controller/common/column_left.php
+    checked: 2026-12-16

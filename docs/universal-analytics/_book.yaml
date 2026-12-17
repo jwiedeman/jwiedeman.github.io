@@ -1,0 +1,46 @@
+name: Universal Analytics
+category: analytics
+status: dead
+owner: Google
+launched: 2005
+ended: 2024
+successor: google-analytics
+aliases: [UA, GA3, Classic Analytics, Classic Google Analytics, Urchin from Google, Google Analytics Premium]
+summary: Google Analytics before GA4, from the free launch in 2005 to the shutdown in July 2024. It counted sessions and page views, and its property IDs began with UA-.
+facts:
+  standard_stop:
+    value: 1 July 2023
+    source: https://support.google.com/analytics/answer/11583528
+    checked: 2026-12-16
+  final_stop:
+    value: 1 July 2024
+    source: https://support.google.com/analytics/answer/11583528
+    checked: 2026-12-16
+  session_timeout:
+    value: 30 minutes
+    source: https://support.google.com/analytics/answer/2731565
+    checked: 2026-12-16
+  campaign_timeout:
+    value: six months
+    source: https://support.google.com/analytics/answer/11986666
+    checked: 2026-12-16
+  hits_per_session:
+    value: "500"
+    source: https://web.archive.org/web/20230118142632/https://developers.google.com/analytics/devguides/collection/analyticsjs/limits-quotas
+    checked: 2026-12-16
+  hits_per_month:
+    value: 10 million
+    source: https://web.archive.org/web/20230118142632/https://developers.google.com/analytics/devguides/collection/analyticsjs/limits-quotas
+    checked: 2026-12-16
+  custom_dimensions:
+    value: "20"
+    source: https://support.google.com/analytics/answer/2709828
+    checked: 2026-12-16
+  goals_per_view:
+    value: "20"
+    source: https://support.google.com/analytics/answer/1012040
+    checked: 2026-12-16
+  sampling_threshold:
+    value: 500,000 sessions
+    source: https://support.google.com/analytics/answer/2637192
+    checked: 2026-12-16

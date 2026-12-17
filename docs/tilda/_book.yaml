@@ -1,0 +1,7 @@
+name: 'Tilda'
+category: site-builder
+status: active
+aliases:
+  - 'Tilda Publishing'
+summary: 'A hosted site builder that assembles pages from ready-made blocks, with a free-form editor called Zero Block.'
+facts: {}

@@ -1,0 +1,5 @@
+name: Plausible Analytics
+category: analytics
+status: active
+summary: Install Plausible's sub-1KB tracker, configure custom events, set up proxy for ad-blocker bypass, self-host with Docker, and query the Stats API.
+facts: {}

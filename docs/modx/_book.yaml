@@ -1,0 +1,8 @@
+name: 'MODX'
+category: cms
+status: active
+owner: 'MODX, LLC'
+aliases:
+  - 'MODX Revolution'
+summary: 'An open-source PHP content management system that leaves the HTML entirely to you and builds pages from templates, chunks and snippets.'
+facts: {}

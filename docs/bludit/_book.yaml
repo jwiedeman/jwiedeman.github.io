@@ -1,0 +1,9 @@
+name: Bludit
+category: cms
+status: active
+summary: Small open-source PHP content management system that stores pages in JSON and text files instead of a database.
+facts:
+  plugins_path:
+    value: Plugins → HTML Code → Activate
+    source: https://github.com/bludit/bludit/tree/3.22.0/bl-plugins/html-code
+    checked: 2026-12-16

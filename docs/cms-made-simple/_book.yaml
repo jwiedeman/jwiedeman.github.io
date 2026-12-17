@@ -1,0 +1,9 @@
+name: 'CMS Made Simple'
+category: cms
+status: active
+owner: 'CMS Made Simple Foundation'
+launched: 2004
+aliases:
+  - 'CMSMS'
+summary: 'A free PHP content management system for small sites, using Smarty templates and maintained by a volunteer foundation.'
+facts: {}

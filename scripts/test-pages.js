@@ -226,7 +226,8 @@ async function runTests() {
     console.log(`Found ${totalPages} pages to test\n`);
 
     for (const file of htmlFiles) {
-      const content = await readFile(file, 'utf-8');
+      // Code samples quote HTML, links and frontmatter on purpose; only real markup is tested.
+      const content = (await readFile(file, 'utf-8')).replace(/(<(pre|code)\b[^>]*>)[\s\S]*?(<\/\2>)/gi, '$1$3');
       const result = checkPage(file, content);
 
       // Extract links for validation

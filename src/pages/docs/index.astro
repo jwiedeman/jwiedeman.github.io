@@ -1,0 +1,41 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import SiteSearch from '../../components/SiteSearch.astro';
+import '../../styles/docs.css';
+import { getDocs, docUrl, CATEGORIES } from '../../lib/docs.mjs';
+
+const { books, pages } = getDocs();
+const all = [...books.values()].sort((a, b) => a.name.localeCompare(b.name));
+const groups = Object.entries(CATEGORIES)
+  .map(([id, label]) => ({ id, label, books: all.filter((b) => b.category === id) }))
+  .filter((g) => g.books.length > 0);
+const gone = all.filter((b) => b.status !== 'active').length;
+---
+<Layout title="Docs" description="Free documentation for web platforms, analytics and advertising tools, including the ones that no longer exist." headingTracker={false}>
+  <div class="container">
+    <PageHeader title="Docs" dept="Platform documentation" meta={[`${all.length} platforms and topics`, `${pages.size} pages`, ...(gone ? [`${gone} retired`] : [])]} />
+    <SiteSearch section="Docs" placeholder="Search all documentation" hideWhileSearching=".docs-home" syncUrl />
+    <div class="docs-home">
+      {groups.map((g) => (
+        <section id={g.id}>
+          <h2>{g.label}</h2>
+          <ul>
+            {g.books.map((b) => (
+              <li><a href={docUrl(b.id)}>{b.name}</a>{b.status !== 'active' && <span> {b.ended ? `ended ${b.ended}` : b.status}</span>}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .docs-home section { display: grid; grid-template-columns: 14rem 1fr; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--color-rule); }
+  .docs-home h2 { font-size: var(--text-16); margin: 0; padding: 0; border: 0; }
+  .docs-home ul { list-style: none; padding: 0; margin: 0; columns: 15rem; column-gap: var(--space-3); }
+  .docs-home li { break-inside: avoid; padding: 0.2rem 0; font-size: var(--text-14); }
+  .docs-home li span { color: var(--color-muted); font-size: var(--text-11); }
+  @media (max-width: 720px) { .docs-home section { grid-template-columns: 1fr; gap: var(--space-1); } }
+</style>

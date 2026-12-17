@@ -1,0 +1,12 @@
+name: Miva
+category: ecommerce
+status: active
+owner: Miva, Inc.
+aliases:
+  - Miva Merchant
+summary: Hosted ecommerce platform for established stores, with its own server-side template language.
+facts:
+  js_resources_path:
+    value: User Interface → Resources → JavaScript Resources
+    source: https://support.miva.com/hc/en-us/articles/41536582867348-JavaScript-Resources
+    checked: 2026-12-16

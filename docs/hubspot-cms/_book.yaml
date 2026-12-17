@@ -1,0 +1,11 @@
+name: HubSpot CMS
+category: cms
+status: active
+owner: HubSpot
+aliases: [Content Hub, CMS Hub]
+summary: HubSpot's hosted website builder, where pages, blogs, forms and the CRM share one account.
+facts:
+  site_code_path:
+    value: Content > Pages
+    source: https://knowledge.hubspot.com/website-and-landing-pages/use-code-snippets-with-hubspot-content
+    checked: 2026-12-16

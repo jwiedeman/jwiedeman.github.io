@@ -1,0 +1,5 @@
+name: Simple Analytics
+category: analytics
+status: active
+summary: Install Simple Analytics' cookieless tracker, send events with sa_event(), bypass ad blockers via custom domains, and query the data export API.
+facts: {}

@@ -1,0 +1,9 @@
+name: Decap CMS
+category: headless-cms
+status: active
+owner: PM d.o.o.
+launched: 2016
+aliases:
+  - Netlify CMS
+summary: Free, open-source editor for static sites that runs at /admin and saves every change as a Git commit; called Netlify CMS until February 2023.
+facts: {}

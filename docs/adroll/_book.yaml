@@ -1,0 +1,36 @@
+name: AdRoll
+category: advertising
+status: active
+owner: NextRoll, Inc.
+launched: 2006
+aliases: [NextRoll, AdRoll ABM, RollWorks]
+summary: A retargeting and multichannel display advertising platform for small and mid-sized businesses, driven by a JavaScript pixel on your site.
+facts:
+  pixel_path:
+    value: "Analytics → Insights → Website → View Pixel"
+    source: https://help.adroll.com/hc/en-us/articles/211846018-What-is-the-AdRoll-Pixel
+    checked: 2026-12-16
+  users_path:
+    value: "Settings → Company → User Permissions"
+    source: https://help.adroll.com/hc/en-us/articles/212675587-Adding-and-Managing-Users
+    checked: 2026-12-16
+  consent_path:
+    value: "Settings → Data Collection → Visitor Consent"
+    source: https://help.adroll.com/hc/en-us/articles/360007485291-Choose-how-you-gather-Visitor-Consent
+    checked: 2026-12-16
+  attribution_settings_path:
+    value: "Analytics → AdRoll Attribution → Settings"
+    source: https://help.adroll.com/hc/en-us/articles/226109848-View-Through-Conversion-Window
+    checked: 2026-12-16
+  default_windows:
+    value: "Retargeting: 30-day click, 7-day view. Brand awareness: 30-day click, 30-day view"
+    source: https://help.adroll.com/hc/en-us/articles/360049275352-What-is-AdRoll-s-attribution-model
+    checked: 2026-12-16
+  audience_duration:
+    value: "1 to 120 days"
+    source: https://help.adroll.com/hc/en-us/articles/212013988-Audience-Duration
+    checked: 2026-12-16
+  click_id_window:
+    value: "30 days"
+    source: https://help.adroll.com/hc/en-us/articles/48086278746893-AdRoll-Conversions-and-Events-API
+    checked: 2026-12-16

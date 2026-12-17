@@ -1,0 +1,14 @@
+name: Jimdo
+category: site-builder
+status: active
+owner: Jimdo GmbH
+launched: 2007
+aliases:
+  - Jimdo Creator
+  - Jimdo Dolphin
+summary: German website builder sold as two separate products, a guided Website Builder and the older, more flexible Creator.
+facts:
+  ga_path:
+    value: Statistics → Google Analytics
+    source: https://support.jimdo.com/hc/de/articles/45335436020753-Wie-verbinde-ich-Google-Analytics-mit-meiner-Jimdo-Website
+    checked: 2026-12-16

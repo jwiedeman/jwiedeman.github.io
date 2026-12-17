@@ -1,0 +1,14 @@
+name: Duda
+category: site-builder
+status: active
+owner: Duda
+summary: Hosted website builder for agencies and software companies that build and manage many client sites.
+facts:
+  head_html_path:
+    value: More → Settings → Head HTML
+    source: https://support.duda.co/hc/en-us/articles/26519250445079
+    checked: 2026-12-16
+  google_tools_path:
+    value: Project Dashboard → Settings → Google Tools
+    source: https://support.duda.co/hc/en-us/articles/26519964239767
+    checked: 2026-12-16

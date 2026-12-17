@@ -1,0 +1,5 @@
+name: Fork CMS
+category: cms
+status: active
+summary: A small open-source PHP content management system built on Symfony.
+facts: {}

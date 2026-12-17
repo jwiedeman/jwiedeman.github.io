@@ -1,0 +1,5 @@
+name: StatCounter
+category: analytics
+status: active
+summary: Technical guide to StatCounter installation, sc_project/sc_security globals, summary stats API, exit link tracking, and Magnify session recording.
+facts: {}

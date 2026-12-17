@@ -1,0 +1,36 @@
+name: Taboola
+category: advertising
+status: active
+owner: Taboola.com Ltd.
+launched: 2007
+aliases: [Realize, Taboola Realize, Taboola Ads, Taboola Pixel]
+summary: Native and display advertising on news and portal sites. Advertisers buy it through Taboola's Realize platform and measure it with the Taboola Pixel.
+facts:
+  platform_url:
+    value: ads.realizeperformance.com
+    source: https://realize.com/help/en/articles/10740703-taboola-ads-to-realize-what-s-new
+    checked: 2026-12-16
+  tracking_setup_path:
+    value: "Tracking → Account Tracking Setup"
+    source: https://developers.taboola.com/pixel/docs/add-the-base-pixel-manually
+    checked: 2026-12-16
+  click_window:
+    value: "1 to 30 days, default 30"
+    source: https://developers.taboola.com/pixel/docs/attribution-models
+    checked: 2026-12-16
+  view_window:
+    value: "1 to 24 hours, default 24"
+    source: https://realize.com/help/en/articles/3878110-defining-and-creating-conversions
+    checked: 2026-12-16
+  click_id_param:
+    value: tblci
+    source: https://developers.taboola.com/pixel/docs/s2s-manual-integration
+    checked: 2026-12-16
+  postback_url:
+    value: "https://trc.taboola.com/actions-handler/log/3/s2s-action"
+    source: https://developers.taboola.com/pixel/docs/the-postback-url
+    checked: 2026-12-16
+  currencies:
+    value: "AUD, BRL, CAD, CNY, EUR, GBP, HKD, ILS, INR, JPY, KRW, MXN, NZD, RUB, SGD, THB, TRY, USD, ZAR"
+    source: https://developers.taboola.com/pixel/docs/the-postback-url
+    checked: 2026-12-16

@@ -1,0 +1,6 @@
+name: 'Joomla'
+category: cms
+status: active
+launched: 2005
+summary: 'A free, open-source PHP content management system with built-in languages, access levels and menus, extended through installable extensions.'
+facts: {}

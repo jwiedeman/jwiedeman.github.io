@@ -1,0 +1,23 @@
+name: Squarespace
+category: site-builder
+status: active
+owner: Squarespace, Inc. (Permira)
+launched: 2004
+summary: Hosted website builder with templates, blogging, scheduling and a built-in store, sold by monthly plan.
+facts:
+  site_code_path:
+    value: Pages → Website Tools → Code Injection
+    source: https://support.squarespace.com/hc/en-us/articles/205815908-Customize-parts-of-your-site-with-code-injection
+    checked: 2026-12-16
+  code_plans:
+    value: Core, Plus, Advanced and some legacy plans
+    source: https://support.squarespace.com/hc/en-us/articles/205815908-Customize-parts-of-your-site-with-code-injection
+    checked: 2026-12-16
+  code_block_limit:
+    value: 400 KB
+    source: https://support.squarespace.com/hc/en-us/articles/206543167-Add-custom-code-to-a-page-with-code-blocks
+    checked: 2026-12-16
+  ajax_templates:
+    value: Brine, Farro, Skye (blog landing page only), Tremont and York
+    source: https://support.squarespace.com/hc/en-us/articles/115000253288-Ajax-loading-in-version-7-0
+    checked: 2026-12-16

@@ -1,0 +1,8 @@
+name: Silverstripe CMS
+category: cms
+status: active
+owner: Silverstripe
+aliases:
+  - SilverStripe
+summary: Open-source PHP content management system and framework, in which developers define page types as classes and editors fill them in.
+facts: {}

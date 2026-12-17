@@ -1,0 +1,7 @@
+name: Hosting and infrastructure
+category: concept
+summary: DNS, CDN, certificates, servers and networks.
+groups:
+  - "Domains and certificates"
+  - "Servers"
+  - "Network"

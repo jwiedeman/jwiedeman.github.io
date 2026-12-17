@@ -25,7 +25,7 @@ function formatDate(date: Date) {
       <ol class="post-list">
         {posts.map((post) => (
           <li>
-            <a href={`/blog/${post.slug}/`} class="post-row">
+            <a href={`/blog/${post.id}/`} class="post-row">
               <time class="post-row__date" datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
               <span class="post-row__title">{post.data.title}</span>
               <span class="post-row__desc">{post.data.description}</span>

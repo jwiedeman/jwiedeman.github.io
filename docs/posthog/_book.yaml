@@ -1,0 +1,5 @@
+name: PostHog
+category: analytics
+status: active
+summary: Technical guide to PostHog event tracking, feature flags, session recording, self-hosted deployment, HogQL queries, and the Exports API.
+facts: {}

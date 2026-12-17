@@ -1,0 +1,7 @@
+name: Sanity
+autolink: false
+category: headless-cms
+status: active
+owner: Sanity
+summary: "Sanity is a hosted headless CMS: content lives in its cloud and your own front end displays it."
+facts: {}

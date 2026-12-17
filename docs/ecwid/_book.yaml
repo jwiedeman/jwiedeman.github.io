@@ -1,0 +1,11 @@
+name: Ecwid
+category: ecommerce
+status: active
+owner: Lightspeed
+aliases: [Ecwid by Lightspeed]
+summary: A hosted store that embeds into an existing website or runs on its own Instant Site.
+facts:
+  tracking_path:
+    value: Settings > General > Tracking & Analytics
+    source: https://support.ecwid.com/hc/en-us/articles/207100449-Enabling-Google-Analytics-for-your-Ecwid-store
+    checked: 2026-12-16

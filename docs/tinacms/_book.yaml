@@ -1,0 +1,8 @@
+name: TinaCMS
+category: headless-cms
+status: active
+owner: SSW
+aliases:
+  - Tina
+summary: Open-source CMS that edits Markdown, MDX and JSON files in a Git repository, with side-by-side visual editing for React sites.
+facts: {}

@@ -1,0 +1,7 @@
+name: Shopware
+category: ecommerce
+status: active
+owner: shopware AG
+aliases: [Shopware 6]
+summary: Open-source ecommerce platform from Germany, built on PHP and Symfony and sold in free self-hosted and paid editions.
+facts: {}

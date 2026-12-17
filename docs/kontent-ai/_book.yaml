@@ -1,0 +1,13 @@
+name: Kontent.ai
+category: headless-cms
+status: active
+owner: Kontent.ai
+aliases:
+  - Kentico Kontent
+  - Kentico Cloud
+summary: Enterprise headless CMS that delivers structured content by API, formerly the Kentico product called Kentico Cloud and then Kentico Kontent.
+facts:
+  live_preview_path:
+    value: Environment settings → General → Live preview
+    source: https://kontent.ai/learn/docs/preview/activate-live-preview
+    checked: 2026-12-16

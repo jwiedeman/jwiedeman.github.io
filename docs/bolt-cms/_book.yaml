@@ -1,0 +1,8 @@
+name: 'Bolt CMS'
+category: cms
+status: active
+launched: 2012
+aliases:
+  - 'Bolt'
+summary: 'A small open-source PHP content management system built on Symfony and Twig, with content types defined in a configuration file.'
+facts: {}

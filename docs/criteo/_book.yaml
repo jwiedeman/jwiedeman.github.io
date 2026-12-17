@@ -1,0 +1,5 @@
+name: Criteo
+category: advertising
+status: active
+summary: Technical guide to Criteo OneTag deployment, product-level event tracking, Dynamic Retargeting setup, and Events API integration.
+facts: {}

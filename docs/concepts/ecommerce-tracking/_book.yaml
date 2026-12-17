@@ -1,0 +1,6 @@
+name: Ecommerce tracking
+category: concept
+summary: Measuring products, carts, checkouts, orders and refunds.
+groups:
+  - "Browsing"
+  - "Buying"

@@ -1,0 +1,14 @@
+name: 'BigCommerce'
+category: ecommerce
+status: active
+owner: 'Commerce.com'
+summary: 'A hosted ecommerce platform with theme-based storefronts, a Next.js storefront called Catalyst and APIs for custom front ends.'
+facts:
+  script_manager_path:
+    value: Storefront > Script Manager
+    source: https://support.bigcommerce.com/articles/en_US/Knowledge/Using-Script-Manager
+    checked: 2026-12-16
+  data_solutions_path:
+    value: Settings > Data Solutions
+    source: https://support.bigcommerce.com/articles/en_US/Knowledge/GA4
+    checked: 2026-12-16

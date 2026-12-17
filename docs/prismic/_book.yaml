@@ -1,0 +1,7 @@
+name: Prismic
+category: headless-cms
+status: active
+owner: Prismic
+launched: 2013
+summary: Headless CMS in which editors build pages from developer-made sections called slices, rendered by a Next.js, Nuxt or SvelteKit site.
+facts: {}

@@ -1,0 +1,5 @@
+name: Woopra
+category: analytics
+status: active
+summary: Technical guide to Woopra SDK installation, woopra.track()/identify(), real-time journey tracking, Triggers automation, and the HTTP Tracking API.
+facts: {}

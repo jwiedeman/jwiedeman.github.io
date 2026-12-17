@@ -1,0 +1,8 @@
+name: Adobe Experience Manager
+category: enterprise-dxp
+status: active
+owner: Adobe
+aliases:
+  - AEM
+summary: Adobe's enterprise content management system, sold as a cloud service and as self-hosted 6.5 and 6.5 LTS releases.
+facts: {}

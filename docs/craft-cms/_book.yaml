@@ -1,0 +1,8 @@
+name: 'Craft CMS'
+category: cms
+status: active
+owner: 'Pixel & Tonic'
+aliases:
+  - 'Craft'
+summary: 'A self-hosted PHP content management system with custom content fields and Twig templates written from scratch.'
+facts: {}

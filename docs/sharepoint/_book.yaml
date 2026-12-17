@@ -1,0 +1,13 @@
+name: SharePoint
+category: enterprise-dxp
+status: active
+owner: Microsoft
+aliases:
+  - SharePoint Online
+  - SharePoint Server
+summary: "SharePoint is Microsoft's platform for intranets, team sites and document storage, mostly used as part of Microsoft 365."
+facts:
+  trusted_script_sources_path:
+    value: SharePoint admin center → Advanced → Script sources
+    source: https://learn.microsoft.com/en-us/sharepoint/dev/spfx/content-securty-policy-trusted-script-sources
+    checked: 2026-12-16

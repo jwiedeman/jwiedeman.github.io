@@ -1,0 +1,50 @@
+name: Amazon Ads
+category: advertising
+status: active
+owner: Amazon
+aliases:
+  - Amazon Advertising
+  - Amazon Ads Agent
+  - Amazon DSP
+summary: Amazon's advertising business. Sponsored ads and programmatic display, video and audio are bought in one console, Amazon Ads Agent, and conversions on your own site are measured with the Amazon Ad Tag and the Events API.
+facts:
+  console_name:
+    value: Amazon Ads Agent
+    source: https://advertising.amazon.com/library/news/unboxed-2026-news-announcements
+    checked: 2026-12-16
+  tag_path:
+    value: "Data and events → Data manager → Sources → Amazon Ad Tag → Create Ad Tag"
+    source: https://advertising.amazon.com/API/docs/en-us/guides/ads-data-manager/data-sources/amazon-ad-tag/set-up-the-tag
+    checked: 2026-12-16
+  tags_per_account:
+    value: "one"
+    source: https://advertising.amazon.com/API/docs/en-us/guides/ads-data-manager/data-sources/amazon-ad-tag/set-up-the-tag
+    checked: 2026-12-16
+  tag_event_limit:
+    value: "100 event names per tag"
+    source: https://advertising.amazon.com/API/docs/en-us/guides/ads-data-manager/data-sources/amazon-ad-tag/events-and-attributes
+    checked: 2026-12-16
+  aref_cookie_days:
+    value: "30 days"
+    source: https://advertising.amazon.com/API/docs/en-us/guides/ads-data-manager/data-sources/amazon-ad-tag/validate-and-share
+    checked: 2026-12-16
+  dedupe_window:
+    value: "90 days"
+    source: https://advertising.amazon.com/API/docs/en-us/guides/ads-data-manager/event-de-duplication
+    checked: 2026-12-16
+  events_api_max_age:
+    value: "21 days"
+    source: https://advertising.amazon.com/API/docs/en-us/guides/events/events
+    checked: 2026-12-16
+  events_api_batch:
+    value: "500 events per request"
+    source: https://advertising.amazon.com/API/docs/en-us/guides/events/events
+    checked: 2026-12-16
+  adm_retention:
+    value: "13 months"
+    source: https://advertising.amazon.com/API/docs/en-us/guides/ads-data-manager/privacy-and-security
+    checked: 2026-12-16
+  sp_window:
+    value: "7 days for sellers, 14 days for vendors"
+    source: https://advertising.amazon.com/API/docs/en-us/guides/reporting/ads-v1/metrics/amazon-retail-conversions/purchases
+    checked: 2026-12-16

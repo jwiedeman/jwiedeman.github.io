@@ -1,0 +1,5 @@
+name: Fathom Analytics
+category: analytics
+status: active
+summary: Implement Fathom's cookie-free tracking with fathom.trackGoal() and trackPageview(), configure EU isolation, set up custom domains, and query the Stats...
+facts: {}

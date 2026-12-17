@@ -1,0 +1,22 @@
+name: Urchin
+category: analytics
+status: dead
+owner: Google (Urchin Software Corporation until 2005)
+launched: 1998
+ended: 2012
+successor: universal-analytics
+aliases: [Urchin Software, Urchin Web Analytics Software, Urchin from Google, Urchin On Demand]
+summary: Web analytics software that you ran on your own server to read its log files. Google bought it in 2005, built Google Analytics from it, and stopped selling it in 2012.
+facts:
+  sales_end:
+    value: 28 March 2012
+    source: https://web.archive.org/web/20120416001337/http://www.google.com/urchin/index.html
+    checked: 2026-12-16
+  session_timeout:
+    value: 30 minutes
+    source: https://support.google.com/urchin/answer/2605089
+    checked: 2026-12-16
+  campaign_timeout:
+    value: six months
+    source: https://web.archive.org/web/20040622150744/http://www.urchin.com/download/urchin5/download/utm-3/__utm.js
+    checked: 2026-12-16

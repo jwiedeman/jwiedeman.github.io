@@ -1,0 +1,6 @@
+name: DatoCMS
+category: headless-cms
+status: active
+owner: Dato srl
+summary: Hosted headless CMS that delivers content through a GraphQL API, with visual editing on top of your own site.
+facts: {}

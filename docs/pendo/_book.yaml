@@ -1,0 +1,5 @@
+name: Pendo
+category: analytics
+status: active
+summary: Implement pendo.initialize(), configure visitor/account metadata, deploy in-app guides, and query the Pendo Data Explorer API.
+facts: {}

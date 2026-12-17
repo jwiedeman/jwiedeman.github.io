@@ -1,0 +1,6 @@
+name: Heap
+autolink: false
+category: analytics
+status: active
+summary: Configure Heap's auto-capture model, use Heap.track() and Heap.identify(), define retroactive events, and query the Connect API.
+facts: {}

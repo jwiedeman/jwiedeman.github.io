@@ -7,8 +7,12 @@
 interface Props {
   /** Restrict results to one section (matches data-pagefind-filter="section"). */
   section?: string;
+  /** Restrict results to one documentation platform (data-pagefind-filter="platform"). */
+  platform?: string;
   /** Show filter chips for every section (site-wide search page). */
   sectionChips?: boolean;
+  /** Docs: rank this platform's pages first, without hiding the others. */
+  prefer?: string;
   /** CSS selector of content to hide while a query is active (e.g. a browse list). */
   hideWhileSearching?: string;
   placeholder?: string;
@@ -19,6 +23,8 @@ interface Props {
 
 const {
   section,
+  platform,
+  prefer,
   sectionChips = false,
   hideWhileSearching,
   placeholder = 'Search',
@@ -29,6 +35,8 @@ const {
 <div
   class="site-search"
   data-section={section}
+  data-platform={platform}
+  data-prefer={prefer}
   data-chips={sectionChips ? '' : undefined}
   data-hide={hideWhileSearching}
   data-sync-url={syncUrl ? '' : undefined}
@@ -52,6 +60,8 @@ const {
 </div>
 
 <script>
+  import { loadTitles, matchTitles, type TitleHit } from '../scripts/docs-titles';
+
   type PagefindResult = { data: () => Promise<PagefindData> };
   type PagefindData = { url: string; excerpt: string; meta: { title?: string }; filters: Record<string, string[]> };
   type Pagefind = {
@@ -88,8 +98,10 @@ const {
     const hideTargets = root.dataset.hide ? Array.from(document.querySelectorAll<HTMLElement>(root.dataset.hide)) : [];
     const syncUrl = root.dataset.syncUrl !== undefined;
     let section = root.dataset.section || '';
+    const platform = root.dataset.platform || '';
     let results: PagefindResult[] = [];
     let shown = 0;
+    let titleUrls = new Set<string>();
 
     const params = new URLSearchParams(location.search);
     if (params.get('q')) input.value = params.get('q')!;
@@ -107,7 +119,7 @@ const {
         const tag = document.createElement('span');
         tag.className = 'site-search__tag';
         // Redundant when the box is already scoped to one section.
-        tag.textContent = root.dataset.section ? '' : item.filters.section?.[0] ?? '';
+        tag.textContent = platform ? '' : item.filters.platform?.[0] ?? (root.dataset.section ? '' : item.filters.section?.[0] ?? '');
         const path = document.createElement('span');
         path.className = 'site-search__path';
         path.textContent = decodeURIComponent(item.url).replace(/^\/|\/$/g, '').split('/').slice(0, -1).join(' / ');
@@ -120,10 +132,23 @@ const {
       }
     }
 
+    function renderTitles(hits: TitleHit[]) {
+      for (const hit of hits) {
+        const a = Object.assign(document.createElement('a'), { className: 'site-search__row', href: hit.url });
+        const title = Object.assign(document.createElement('span'), { className: 'site-search__title', textContent: hit.title });
+        const tag = Object.assign(document.createElement('span'), { className: 'site-search__tag', textContent: platform ? '' : hit.platform });
+        a.append(title, tag);
+        const li = document.createElement('li');
+        li.append(a);
+        list.append(li);
+      }
+    }
+
     async function showMore() {
       const batch = results.slice(shown, shown + PAGE_SIZE);
       shown += batch.length;
-      render(await Promise.all(batch.map((r) => r.data())));
+      // Pages already listed as title matches are not repeated.
+      render((await Promise.all(batch.map((r) => r.data()))).filter((d) => !titleUrls.has(d.url)));
       more.hidden = shown >= results.length;
     }
 
@@ -142,18 +167,27 @@ const {
         more.hidden = true;
         return;
       }
+      // Docs pages matched by platform and title come first, then full text.
+      const docs = !section || section === 'Docs' ? matchTitles(await loadTitles(), platform ? `${platform} ${q}` : q, root.dataset.prefer) : { hits: [], rest: q };
+      if (input.value.trim() !== q) return;
+      const titleHits = platform ? docs.hits.filter((h) => h.platform === platform) : docs.hits;
       const pf = await loadPagefind();
       if (!pf) {
         status.textContent = 'Search index not built. Run npm run build.';
         return;
       }
-      const search = await pf.debouncedSearch(q, section ? { filters: { section } } : {}, 150);
+      const onPlatform = platform || (docs.rest.trim() && docs.platform);
+      const filters = { ...(section && { section }), ...(onPlatform && { platform: onPlatform }) };
+      const search = await pf.debouncedSearch(onPlatform && !platform ? docs.rest : q, { filters }, 150);
       if (search === null) return; // superseded by a newer keystroke
       results = search.results;
       shown = 0;
       list.replaceChildren();
-      status.textContent = results.length
-        ? `${results.length} ${results.length === 1 ? 'result' : 'results'}${section ? ` in ${section}` : ''}`
+      titleUrls = new Set(titleHits.map((h) => h.url));
+      renderTitles(titleHits);
+      const where = onPlatform || section;
+      status.textContent = results.length || titleHits.length
+        ? `${Math.max(results.length, titleHits.length)} ${Math.max(results.length, titleHits.length) === 1 ? 'result' : 'results'}${where ? ` in ${where}` : ''}`
         : `No results for "${q}"${section ? ` in ${section}` : ''}`;
       await showMore();
     }
@@ -180,7 +214,7 @@ const {
     }
 
     input.addEventListener('input', run);
-    input.addEventListener('focus', () => loadPagefind(), { once: true });
+    input.addEventListener('focus', () => (loadPagefind(), loadTitles()), { once: true });
     more.addEventListener('click', showMore);
     buildChips();
     if (input.value) run();

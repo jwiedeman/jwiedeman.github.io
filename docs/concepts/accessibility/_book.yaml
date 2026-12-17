@@ -1,0 +1,8 @@
+name: Accessibility
+category: concept
+summary: Making pages usable with keyboards, screen readers and other assistive
+  technology.
+groups:
+  - "Reading and content"
+  - "Seeing and moving"
+  - "Media and forms"

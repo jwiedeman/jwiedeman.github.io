@@ -1,0 +1,13 @@
+name: 'HCL Web Content Manager (formerly IBM)'
+category: enterprise-dxp
+status: active
+owner: 'HCLSoftware'
+aliases:
+  - 'IBM Web Content Manager'
+  - 'IBM WCM'
+  - 'HCL Web Content Manager'
+  - 'HCL Digital Experience'
+  - 'HCL DX'
+  - 'IBM WebSphere Portal'
+summary: 'The content management part of HCL Digital Experience, a Java portal platform that IBM sold to HCL in 2019.'
+facts: {}

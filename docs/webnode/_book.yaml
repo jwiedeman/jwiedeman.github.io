@@ -1,0 +1,11 @@
+name: Webnode
+category: site-builder
+status: active
+owner: team.blue
+launched: 2008
+summary: Hosted website and store builder with strong multilingual support, owned by team.blue.
+facts:
+  header_code_path:
+    value: Website Settings → HTML header/footer
+    source: https://webnode.freshdesk.com/en/support/solutions/articles/101000430790-how-to-add-html-code-into-the-site-header
+    checked: 2026-12-16

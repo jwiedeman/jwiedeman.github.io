@@ -1,0 +1,8 @@
+name: Adobe Advertising
+category: advertising
+status: active
+aliases:
+  - Adobe Advertising Cloud
+  - TubeMogul
+summary: Technical guide to Adobe Advertising Cloud tracking, AMO ID click-through attribution, ECID integration, and view-through conversion configuration.
+facts: {}

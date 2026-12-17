@@ -1,0 +1,11 @@
+name: Ucraft
+category: site-builder
+status: active
+owner: Ucraft
+launched: 2014
+summary: Hosted website builder from Armenia with an optional online store and a white-label version for resellers.
+facts:
+  code_path:
+    value: Dashboard → Site Settings → Code Injection
+    source: https://support.ucraft.com/hc/ucraft-knowledge-base/articles/site-settings-app
+    checked: 2026-12-16

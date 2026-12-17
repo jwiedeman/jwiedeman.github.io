@@ -1,0 +1,10 @@
+name: Tracking fundamentals
+category: concept
+summary: Data layers, events, attribution, debugging and data quality.
+groups:
+  - "Start here"
+  - "Identity and attribution"
+  - "Collection methods"
+  - "When data is missing or wrong"
+  - "Testing"
+  - "Pipelines and APIs"

@@ -1,0 +1,5 @@
+name: Pirsch
+category: analytics
+status: active
+summary: Implement Pirsch privacy-first analytics with cookieless fingerprint hashing, server-side Go/Node SDKs, custom events, and the REST API for...
+facts: {}

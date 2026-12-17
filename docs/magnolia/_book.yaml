@@ -1,0 +1,11 @@
+name: 'Magnolia'
+autolink: false
+category: enterprise-dxp
+status: active
+owner: 'Magnolia International'
+launched: 2003
+aliases:
+  - 'Magnolia CMS'
+  - 'Magnolia DXP'
+summary: 'A Java content management system with a free Community Edition and a paid edition called DX Core.'
+facts: {}

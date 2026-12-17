@@ -1,0 +1,9 @@
+name: Hygraph
+category: headless-cms
+status: active
+owner: Hygraph
+launched: 2017
+aliases:
+  - GraphCMS
+summary: Hosted headless CMS built around GraphQL, which can also combine content from other APIs; called GraphCMS until 2022.
+facts: {}

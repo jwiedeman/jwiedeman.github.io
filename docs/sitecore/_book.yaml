@@ -1,0 +1,7 @@
+name: Sitecore
+category: enterprise-dxp
+status: active
+owner: Sitecore
+aliases: [SitecoreAI, XM Cloud, Sitecore XP, Sitecore XM]
+summary: An enterprise content platform sold as self-hosted XM and XP, and as the hosted SitecoreAI service.
+facts: {}

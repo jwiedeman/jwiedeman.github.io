@@ -1,0 +1,11 @@
+name: Ibexa DXP
+category: enterprise-dxp
+status: active
+owner: Ibexa (QNTM Group)
+launched: 2020
+aliases:
+  - Cohesivo
+  - eZ Platform
+  - eZ Publish
+summary: "Ibexa DXP is a Symfony-based content and commerce platform, formerly eZ Platform. Version 6 is sold as Cohesivo."
+facts: {}
