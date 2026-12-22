@@ -2,62 +2,108 @@
 title: "Google Business Profile problems"
 group: "Local"
 order: 2
-summary: Resolve common Google Business Profile problems including suspended listings, duplicate profiles, incorrect categories, and missing attributes to restore.
-status: imported
+summary: "What to do when a Google Business Profile is suspended, duplicated or not showing, and which edits set off trouble."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/my-business/reference/verifications/rest/v1/locations/getVoiceOfMerchantState
+    quotes:
+      - "The location is under review for quality purposes."
+      - "This location duplicates another location that is in good standing."
+      - "The location fails to comply with our guidelines and requires additional steps for reinstatement."
+      - "Start or continue the verification process."
+      - "The business location is suspended."
+  - url: https://whitespark.ca/guides/ultimate-guide-to-recovering-from-gbp-suspension/
+    quotes:
+      - "once you start submitting evidence to Google via the appeals process, they give you a 60-minute time window"
+      - "A business licence that displays the same name and address as the suspended listing"
+      - "You’ll only have one chance to resubmit"
+      - "You might hear back in a few days, or it might take as much as six weeks"
+      - "trying to make too many changes at once can automatically trigger a suspension"
+      - "Look at the “Decision” column for your hint."
+      - "Update your other digital assets before making changes to the core contact fields of your GBP."
+  - url: https://whitespark.ca/local-search-ranking-factors/
+    quotes:
+      - "1 Address is a PO Box, UPS Mail Store, Virtual Office, or Other False Address"
+      - "2 Association of GBP with a Suspended Google User Account"
+      - "3 Reports of Violations on your GBP"
+      - "4 Association of GBP with Other Suspended Listings"
+      - "Keyword Stuffing in GBP Business Name"
+      - "3 Presence of Other Profiles in the Same Category at the Same Address (The Filter)"
+  - url: https://developers.google.com/my-business/reference/businessinformation/rest/v1/accounts.locations
+    quotes:
+      - "phone numbers, website URLs, service/product information, location/address"
+      - "PO boxes or mailboxes located at remote locations are not acceptable"
+      - "Don't include marketing taglines, store codes, special characters"
+      - "Offers service only in the surrounding area (not at the business address)."
+  - url: https://www.vendasta.com/markdown/blog/merge-google-business-listings.md
+    quotes:
+      - "reviews from both profiles are combined in a merge while replies to reviews may be lost"
+      - "a profile Google treats as a duplicate won't show on Google Search or Maps"
+      - "Don't create a new profile for a move; update the address"
+      - "can take up to 30 days"
+      - "Google's current page says 3 days"
+  - url: https://whitespark.ca/guides/can-your-business-be-on-google-a-guide-to-gbp-eligibility-by-business-type/
+    quotes:
+      - "Google then wants your address to be hidden on your listing"
+      - "Do not attempt to use virtual offices or P.O. boxes as they are forbidden by Google’s guidelines."
+  - url: https://developers.google.com/my-business/content/qanda/change-log
+    quotes:
+      - "The My Business Q&A API was discontinued on November 3, 2025."
+  - url: https://www.brightlocal.com/research/google-local-algorithm/
+    quotes:
+      - "Google Business Profile (GBP) (formerly Google My Business)"
 ---
 
-## Why Google Business Profile Problems Are Urgent
+First find out which problem you have. Google's API for the service separates four reasons why a profile does not control its listing, and each has its own way out:[^1]
 
-Google Business Profile (formerly Google My Business) is the foundation of local search visibility. A suspended, incomplete, or inaccurate profile means your business disappears from the Local Pack, Google Maps, and Knowledge Panel results. For businesses that depend on local customers, GBP issues can cause an immediate and measurable revenue drop.
+| State | What it means | What to do |
+|---|---|---|
+| Needs verification | You have not proved that you run the business | Start or finish verification |
+| Under review | Google is checking quality | Wait |
+| Duplicate | Another profile in good standing covers this place | Use that one, or request access to it |
+| Breaks the guidelines | Suspended or disabled | Fix the cause, then appeal |
 
-## The Most Common GBP Issues
+Google Business Profile is the current name of Google My Business.[^8] This page leans on Google's developer documentation and on guides from two companies that sell local marketing services, Whitespark and Vendasta. Where they report what Google's help pages say, the text says so.
 
-### Profile Suspension
+## Recover a suspended profile
 
-Suspensions happen for guideline violations, and Google rarely tells you which rule you broke. The most frequent triggers: using a virtual office or PO Box as your address, keyword-stuffing your business name (e.g., "Joe's Plumbing - Best Emergency Plumber Phoenix AZ"), listing a service-area business with a visible address when it should be hidden, or having multiple profiles for the same business at the same location.
+Do not create a new profile to get round it. That adds a duplicate to the problem. Whitespark's guide sets out this order:[^2]
 
-To appeal, go to the GBP support page, select "Reinstatement request," provide documentation proving your business operates at the listed address (utility bills, lease agreements, business license), and wait 3-7 business days. Success rates improve significantly when you include photos of your storefront and a government-issued business license.
+1. **Find the cause.** Open Google's appeals tool with an account that owns or manages the profile. Its "Decision" column gives a hint at the rule involved.
+2. **Fix it** before you appeal.
+3. **Collect proof first.** Have a business license and utility bills that show exactly the name and address on the profile. Once you begin to submit evidence you have 60 minutes.
+4. **Submit, then leave the profile alone.** An answer can take a few days or as long as six weeks.
+5. **If refused, ask for the additional review.** You get only one, so add evidence the first appeal lacked.
 
-### Duplicate Listings
+## What gets profiles suspended
 
-Duplicate profiles split your reviews, confuse Google's algorithms, and can trigger suspensions. Search for your business on Google Maps and check for any copies. To merge duplicates, claim all listings, then use the "Suggest an edit" feature on the duplicate to mark it as "Permanently closed" or "Duplicate." For stubborn duplicates, contact GBP support directly through the GBP dashboard.
+The specialists in Whitespark's 2026 survey rate a false address as the biggest risk: a PO box, a mail store or a virtual office. Next come a link to a suspended Google account, reports of violations, and a link to other suspended listings.[^3] Remove former staff and old agencies from the profile's users for that reason.
 
-### Wrong or Missing Categories
+Three rules are easy to break without meaning to:
 
-Your primary category is the single strongest ranking signal for Local Pack results. Google offers over 4,000 categories. Choose the most specific one that matches your core service. A dentist should select "Dentist," not "Health & Wellness." You can add up to 9 secondary categories, but only add those that represent services you actually provide at that location.
+- **The name** must be the real one, without taglines, services, phone numbers or place names added.[^4]
+- **The address** must be real. PO boxes and distant mailboxes are not accepted.[^4]
+- **A business that only visits customers**, such as a plumber working from home, should hide its address and set a service area.[^6]
 
-### Incorrect Business Information
+## Edit without setting off a check
 
-Mismatched business hours, phone numbers, or addresses between your GBP profile and your website create NAP inconsistency signals that suppress rankings. Audit every field in your profile quarterly. Pay special attention to holiday hours and temporary closures.
+Changing many fields at once can trigger a suspension. So can one change that disagrees with everything else online, such as a new phone number that your website does not show yet. Update the website and main directories first, then the profile, one sensitive field at a time.[^2]
 
-## GBP Optimization Checklist
+An edit that seems stuck may just be in review. Google says most take up to 10 minutes but some take up to 30 days, according to Vendasta's reading of the help pages.[^5]
 
-1. **Verify ownership** through postcard, phone, email, or video verification
-2. **Set primary category** to your most specific, highest-volume service
-3. **Complete every attribute**: wheelchair accessibility, payment methods, health and safety, amenities
-4. **Upload 10+ high-quality photos**: exterior, interior, team, and product/service images
-5. **Write a 750-character business description** incorporating your primary keyword naturally
-6. **Enable messaging and Q&A** to increase engagement signals
-7. **Post weekly updates** using GBP Posts (events, offers, or product updates)
-8. **Respond to every review** within 24-48 hours, including negative ones
+## Merge or remove a duplicate
 
-## Review Management
+Vendasta's guide, which cites Google's help pages, says a location gets one profile and that one Google treats as a duplicate does not show in Search or Maps. It describes the choices:[^5]
 
-Reviews are the second most important Local Pack ranking factor after proximity. Maintain a steady flow rather than bursts. Businesses that gain 5+ reviews per month consistently outrank those with sporadic review activity. Never incentivize reviews (violates Google guidelines and FTC rules). Instead, implement a post-service follow-up email with a direct link to your GBP review form.
+- **Same business, same address:** claim both, then ask Business Profile support to merge them and name the one to keep. Reviews are combined, but your replies may be lost, so copy them first.
+- **Someone else owns the other one:** request access. The current owner has 3 days to respond.
+- **You moved:** change the address on the existing profile. Do not open a second one.
 
-The direct review link format is:
-`https://search.google.com/local/writereview?placeid=YOUR_PLACE_ID`
+## Verified, but missing from the map
 
-Find your Place ID using Google's Place ID Finder tool.
+Search for the exact business name. If the profile appears, it is live and the issue is ranking, which [local search](doc:concepts/seo/local-seo-gmb-optimization) covers. One cause is easy to miss: another profile in the same category at the same address. Survey respondents rank that filter third among negative factors,[^3] and it affects shared offices and practices where each practitioner has a profile.
 
-## Monitoring Your GBP Performance
+## Tools that stopped working
 
-Check GBP Insights monthly for these metrics:
-
-- **Search queries**: What terms trigger your listing
-- **Direction requests**: Proxy for foot traffic intent
-- **Phone calls**: Direct conversion signal
-- **Photo views**: Engagement indicator (aim for more photos than competitors in your category)
-- **Website clicks**: Traffic from local search to your site
-
-A sudden drop in any metric warrants an immediate profile audit.
+Software that posted or answered customer questions through Google's Q&A API lost that ability on November 3, 2025.[^7]

@@ -3,454 +3,112 @@ title: "robots.txt"
 group: "Crawling and indexing"
 order: 2
 terms: ["robots.txt"]
-summary: Fix robots.txt errors to ensure search engines can properly crawl and index your website
-status: imported
+summary: "What robots.txt can and cannot do, how Google picks the rule that applies, and what happens when the file itself fails to load."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/crawling-indexing/robots/intro
+    quotes:
+      - "it is not a mechanism for keeping a web page out of Google"
+      - "Google could still index the URL without visiting the page"
+      - "The instructions in robots.txt files cannot enforce crawler behavior to your site"
+  - url: https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec
+    quotes:
+      - "apply only to the host, protocol, and port number where the robots.txt file is hosted"
+      - "Crawlers don't check for robots.txt files in subdirectories."
+      - "User agent specific groups and global groups (*) are not combined."
+      - "crawlers use the most specific rule based on the length of the rule path"
+      - "Google uses the least restrictive rule"
+      - "other fields such as crawl-delay aren't supported"
+      - "Matches any path that starts with /fish. Note that the matching is case-sensitive."
+      - "Google's crawlers treat all 4xx errors, except 429, as if a valid robots.txt file didn't exist."
+      - "For the first 12 hours, Google stops crawling the site"
+      - "Google will behave as if there is no robots.txt file"
+      - "for up to 30 days Google uses the last good version"
+      - "If there's no cached version available, Google stops crawling the site."
+      - "Google generally caches the contents of a robots.txt file for up to 24 hours"
+      - "Google enforces a robots.txt file size limit of 500 kibibytes"
+  - url: https://www.rfc-editor.org/rfc/rfc9309.html
+    quotes:
+      - "The Robots Exclusion Protocol is not a substitute for valid content security measures."
+      - "exposes them publicly and thus makes the paths discoverable"
+      - "MUST assume complete disallow"
+  - url: https://blogs.bing.com/webmaster/May-2012/To-crawl-or-not-to-crawl,-that-is-BingBot-s-questi/
+    quotes:
+      - "BingBot will ignore all the other directives in the robots.txt file"
+      - "it defines the size of a time window"
+      - "whether it is defined in the most specific set of directives or in the default one"
+      - "BingBot honors the Crawl-delay directive"
+  - url: https://developers.google.com/search/blog/2019/07/a-note-on-unsupported-rules-in-robotstxt
+    quotes:
+      - "we're retiring all code that handles unsupported and unpublished rules (such as noindex) on September 1, 2019"
+  - url: https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers
+    quotes:
+      - "Google-Extended doesn't have a separate HTTP request user agent string."
+  - url: https://developers.google.com/crawling/docs/crawlers-fetchers/verify-google-requests
+    quotes:
+      - "They always respect robots.txt rules for automatic crawls."
+      - "these fetchers ignore robots.txt rules"
+  - url: https://www.seroundtable.com/google-search-console-robots-txt-report-36400.html
+    quotes:
+      - "we're sunsetting the robots.txt tester"
+      - "which robots.txt files Google found for the top 20 hosts on your site"
+  - url: https://developers.google.com/crawling/docs/robots-txt/submit-updated-robots-txt
+    quotes:
+      - "use the Request a recrawl function"
+  - url: https://github.com/google/robotstxt
+    quotes:
+      - "we included a small binary in the project that allows testing a"
 ---
 
-## What This Means
+robots.txt asks crawlers not to fetch certain addresses. It does not hide a page: Google can list a blocked address it finds through links, without having read the page.[^1] To keep a page out of results, use [`noindex` and leave the page crawlable](doc:concepts/seo/crawlability-indexability#choose-the-control-for-the-stage).
 
-The robots.txt file is a text file placed in your website's root directory that tells search engine crawlers which pages and files they can or cannot access. When robots.txt is misconfigured, you can accidentally block important pages from Google, prevent indexing of your entire site, expose sensitive directories, or fail to guide crawlers efficiently, resulting in poor search visibility and wasted crawl budget.
+It is not a lock either. Crawlers choose whether to obey,[^1] and the standard, RFC 9309, warns that listing a path makes it public.[^3] Put private areas behind a password and leave them out of the file.
 
-### How Robots.txt Works
+## Where the file applies
 
-**Basic Structure:**
+One file covers one host, protocol and port. `https://example.com/robots.txt` says nothing about `www.example.com`, `shop.example.com` or the `http://` version, and a file in a subfolder is never read.[^2] Check each host separately.
 
-```
-# robots.txt - Lives at https://example.com/robots.txt
+## Which rule wins
 
-User-agent: *
-Disallow: /admin/
-Disallow: /private/
-Allow: /public/
-
-Sitemap: https://example.com/sitemap.xml
-```
-
-**What This Means:**
-- `User-agent: *` - Rules apply to all search engines
-- `Disallow: /admin/` - Don't crawl /admin/ directory
-- `Allow: /public/` - Override disallow for specific path
-- `Sitemap:` - Location of XML sitemap
-
-### Impact on Your Business
-
-**SEO Consequences:**
-- **Pages not indexed** - Content invisible in search results
-- **Lost organic traffic** - Users can't find your site
-- **Revenue loss** - Product pages blocked = no sales
-- **Brand invisibility** - Company doesn't appear in searches
-- **Competitor advantage** - They rank, you don't
-
-**Common Disasters:**
-```
-# DISASTER 1: Blocks entire site
-User-agent: *
-Disallow: /
-# Result: NOTHING gets indexed!
-
-# DISASTER 2: Blocks all CSS/JS
-User-agent: *
-Disallow: /*.css$
-Disallow: /*.js$
-# Result: Google can't render pages properly
-
-# DISASTER 3: Exposes sensitive info
-User-agent: *
-Disallow: /admin-login-page/
-Disallow: /customer-database/
-Disallow: /financial-reports/
-# Result: Hackers know exactly where to look!
-```
-
-**Real-World Examples:**
-- BBC accidentally blocked itself from Google - massive traffic drop
-- Major retailer blocked /products/ - lost millions in revenue
-- Site blocked JavaScript - Google couldn't render pages
-
-## How to Diagnose
-
-### Method 1: Check Robots.txt Exists
-
-1. Visit `https://yoursite.com/robots.txt`
-2. Check if file loads
-3. Review contents
-
-**What to Look For:**
-
-**Good robots.txt:**
 ```
 User-agent: *
-Disallow: /admin/
-Disallow: /checkout/
-Disallow: /cart/
-Allow: /
+Disallow: /cart
+Disallow: /search
 
-Sitemap: https://example.com/sitemap.xml
-```
-
-**Problematic robots.txt:**
-```
-User-agent: *
-Disallow: /
-# BLOCKS EVERYTHING!
-
-or
-
-# Empty file - wastes opportunity to guide crawlers
-```
-
-### Method 2: Google Search Console Robots.txt Tester
-
-1. Open [Google Search Console](https://search.google.com/search-console)
-2. Select your property
-3. Go to **Settings** → **robots.txt Tester** (or use legacy version)
-4. View your robots.txt file
-5. Test specific URLs
-
-**Test Process:**
-```
-Enter URL to test: https://example.com/products/widget
 User-agent: Googlebot
-Result: ALLOWED
+Disallow: /search
+Allow: /search/guides
 
-Enter URL to test: https://example.com/admin/
-User-agent: Googlebot
-Result: BLOCKED (expected)
-```
-
-### Method 3: Screaming Frog SEO Spider
-
-1. Download [Screaming Frog](https://www.screamingfrog.co.uk/seo-spider/)
-2. Enter your domain
-3. Click **Start**
-4. Check **Configuration** → **Robots.txt**
-
-**What to Check:**
-- Does robots.txt exist?
-- Are important pages blocked?
-- Are unnecessary pages allowed?
-- Syntax errors?
-
-### Method 4: Manual Syntax Check
-
-**Common errors to look for:**
-
-```
-# ERROR 1: Wrong location
-# Must be at: example.com/robots.txt
-# NOT: example.com/blog/robots.txt
-
-# ERROR 2: Case sensitivity
-Disallow: /Admin/  # Won't block /admin/ (lowercase)
-
-# ERROR 3: Typos
-User-agnet: *  # Typo - should be "User-agent"
-Dissallow: /private/  # Typo - should be "Disallow"
-
-# ERROR 4: Invalid wildcards
-Disallow: /category/*/page/  # Wildcards not universally supported
-
-# ERROR 5: Wrong syntax
-Allow all: /  # Invalid - should be "Allow: /"
-```
-
-### Method 5: Check for Blocking Important Resources
-
-1. View page source
-2. Look at CSS/JS file paths
-3. Check if robots.txt blocks them
-
-**Test:**
-```
-# Your robots.txt:
-User-agent: *
-Disallow: /assets/
-
-# Your page uses:
-<link rel="stylesheet" href="/assets/css/style.css">
-<script src="/assets/js/app.js"></script>
-
-# Problem: Google can't load CSS/JS to render page!
-```
-
-## General Fixes
-
-### Fix 1: Create Proper Robots.txt
-
-**Recommended structure for most sites:**
-
-```
-# /robots.txt
-User-agent: *
-
-# Block admin areas
-Disallow: /admin/
-Disallow: /wp-admin/
-Allow: /wp-admin/admin-ajax.php
-
-# Block user accounts & checkout
-Disallow: /account/
-Disallow: /checkout/
-Disallow: /cart/
-
-# Block search & filter pages (duplicate content)
-Disallow: /search?
-Disallow: /*?sort=
-Disallow: /*?filter=
-
-# Block private directories
-Disallow: /private/
-Disallow: /temp/
-
-# Allow everything else
-Allow: /
-
-# Sitemaps
 Sitemap: https://example.com/sitemap.xml
-Sitemap: https://example.com/news-sitemap.xml
 ```
 
-### Fix 2: Never Block CSS/JavaScript
+Google reads this as follows:[^2]
 
-**DON'T DO THIS:**
+- **A crawler follows its own group only.** Googlebot may fetch `/cart` here, because the `*` group no longer applies to it. Bingbot works the same way,[^4] so repeat shared rules in every named group.
+- **The longest matching path wins, not the first.** `/search/guides` can be fetched. If an `Allow` and a `Disallow` conflict and neither is more specific, Google takes the one that permits more.
+- **Paths are prefixes and case-sensitive.** `Disallow: /cart` also blocks `/cartoons` but not `/Cart`. Use `/cart/` for the folder and `$` to mark the end of an address.
 
-```
-# BAD - Blocks resources Google needs
-User-agent: *
-Disallow: /*.css$
-Disallow: /*.js$
-Disallow: /assets/
-Disallow: /static/
-```
+## Lines that do nothing in Google
 
-**DO THIS:**
+`Crawl-delay` is not supported by Google.[^2] Bing honors it, even from the `*` group when Bingbot has its own. The number is a time window in seconds in which Bing fetches at most one page. That comes from a 2012 post by Bing, the latest account we could read.[^4] `Noindex:` in robots.txt stopped working in Google on September 1, 2019.[^5]
 
-```
-# GOOD - Allow CSS/JS for rendering
-User-agent: *
-Disallow: /admin/
+`Google-Extended` is a robots.txt name, not a visitor. It never appears in server logs, because the crawling is done under Google's other user agents.[^6] Fetches that a person sets off through a Google tool ignore robots.txt altogether.[^7]
 
-# Explicitly allow assets
-Allow: /assets/
-Allow: /css/
-Allow: /js/
-Allow: /static/
-```
+## When the file fails to load
 
-### Fix 3: Fix "Disallow: /" Blocking
+The status code of robots.txt matters as much as its text.[^2]
 
-**PROBLEM:**
+| Response | What Google does |
+|---|---|
+| 404, 403 or another 4xx, except 429 | Behaves as if there were no rules and may crawl everything |
+| 5xx or 429 | Stops crawling the site for 12 hours, then uses its last good copy for up to 30 days. With no copy, crawling stays stopped. After about 30 days it acts as if there were no rules, provided the site itself is reachable |
+| Larger than 500 KiB | Ignores everything past the limit |
 
-```
-User-agent: *
-Disallow: /
-# Blocks entire website!
-```
+The 5xx case is the dangerous one. A firewall or failing app that breaks only this file can halt crawling of a site whose pages all work. The standard asks other crawlers to treat an unreachable file as a complete block as well.[^3]
 
-**SOLUTION:**
+## Test and release a change
 
-```
-User-agent: *
-Disallow: /admin/
-Disallow: /private/
-Allow: /
-# Only blocks specific directories
-```
+Google generally caches the file for up to 24 hours,[^2] so neither a mistake nor its repair shows at once. The old robots.txt tester is gone. Search Console now has a robots.txt report, which lists the files Google found for a property's top 20 hosts.[^8] Use its "Request a recrawl" function after an urgent fix.[^9] To test rules before release, Google publishes its own parser with a small command-line tool.[^10]
 
-### Fix 4: Block Search & Filter Pages
-
-**Prevent duplicate content issues:**
-
-```
-User-agent: *
-
-# Block URL parameters
-Disallow: /*?*  # Blocks all URLs with parameters
-# OR be more specific:
-Disallow: /*?q=  # Block search queries
-Disallow: /*?sort=  # Block sorted pages
-Disallow: /*?page=  # Block pagination
-Disallow: /*?filter=  # Block filters
-
-# Allow specific parameters you want indexed
-Allow: /*?utm_source=  # Allow tracking parameters in search
-```
-
-### Fix 5: Sitemap Reference
-
-**Include sitemap location:**
-
-```
-User-agent: *
-Disallow: /admin/
-
-# One or more sitemaps
-Sitemap: https://example.com/sitemap.xml
-Sitemap: https://example.com/sitemap-products.xml
-Sitemap: https://example.com/sitemap-blog.xml
-
-# For international sites
-Sitemap: https://example.com/sitemap-en.xml
-Sitemap: https://example.com/sitemap-fr.xml
-```
-
-### Fix 6: Different Rules for Different Bots
-
-**Customize per search engine:**
-
-```
-# Google
-User-agent: Googlebot
-Disallow: /private/
-Allow: /
-
-# Bing
-User-agent: Bingbot
-Disallow: /private/
-Crawl-delay: 10
-
-# Block bad bots
-User-agent: MJ12bot
-User-agent: AhrefsBot
-User-agent: SemrushBot
-Disallow: /
-
-# Default for all others
-User-agent: *
-Disallow: /private/
-```
-
-### Fix 7: E-commerce Specific
-
-**Optimize for online stores:**
-
-```
-User-agent: *
-
-# Block checkout & account pages
-Disallow: /checkout/
-Disallow: /cart/
-Disallow: /my-account/
-Disallow: /login/
-Disallow: /register/
-
-# Block filtered/sorted product pages
-Disallow: /*?orderby=
-Disallow: /*?filter
-Disallow: /*?min_price=
-Disallow: /*?max_price=
-
-# Allow product images
-Allow: /wp-content/uploads/
-
-# Block duplicate category pages
-Disallow: /*/page/
-
-# Sitemaps
-Sitemap: https://example.com/product-sitemap.xml
-Sitemap: https://example.com/category-sitemap.xml
-```
-
-### Fix 8: Development/Staging Site
-
-**Block entire staging site:**
-
-```
-# robots.txt for staging.example.com
-User-agent: *
-Disallow: /
-
-# Prevent indexing of dev site
-# Also add <meta name="robots" content="noindex, nofollow"> to all pages
-```
-
-## Verification
-
-After updating robots.txt:
-
-### Test 1: Direct Access
-
-1. Visit `https://yoursite.com/robots.txt`
-2. Verify changes are live
-3. Check syntax is correct
-
-### Test 2: Google Search Console
-
-1. Go to robots.txt Tester
-2. Test important URLs
-3. Verify they're allowed
-4. Test admin URLs blocked
-
-### Test 3: Fetch as Google
-
-1. Google Search Console
-2. URL Inspection tool
-3. Enter important product/page URL
-4. Click "Test Live URL"
-5. Should say "URL is allowed"
-
-### Test 4: Wait and Monitor
-
-1. Wait 24-48 hours for Google to recrawl
-2. Check Search Console Coverage report
-3. Previously blocked pages should appear
-4. Check organic traffic increases
-
-## Common Mistakes
-
-1. **Blocking entire site** - `Disallow: /` blocks everything
-2. **Blocking CSS/JS** - Google can't render pages
-3. **Case sensitivity** - `/Admin/` ≠ `/admin/`
-4. **Wrong location** - Must be at root domain
-5. **Listing sensitive directories** - Don't advertise what to attack
-6. **Not including sitemap** - Missed opportunity to guide crawlers
-7. **Wildcards** - Not all bots support `*` in paths
-8. **Not testing** - Always test before deploying
-
-## Advanced Topics
-
-### Virtual Robots.txt
-
-**Serve robots.txt dynamically:**
-
-```javascript
-// Node.js/Express example
-app.get('/robots.txt', (req, res) => {
-    const robotsTxt = `
-User-agent: *
-Disallow: /admin/
-Allow: /
-
-Sitemap: ${req.protocol}://${req.get('host')}/sitemap.xml
-    `.trim();
-
-    res.type('text/plain');
-    res.send(robotsTxt);
-});
-```
-
-### Crawl Delay
-
-**Slow down aggressive crawlers:**
-
-```
-User-agent: *
-Crawl-delay: 10
-# Wait 10 seconds between requests
-# Note: Google ignores this, use Search Console instead
-```
-
-### Noindex vs Robots.txt
-
-**When to use each:**
-
-```
-Robots.txt (prevent crawling):
-- Private areas
-- Duplicate content
-- Waste of crawl budget
-
-Meta robots / X-Robots-Tag (prevent indexing):
-- Pages that should be crawled but not indexed
-- Use: <meta name="robots" content="noindex, follow">
-```
+The costliest mistake is a staging file with `Disallow: /` that goes live with the new site. Add a check for that line to the release process.

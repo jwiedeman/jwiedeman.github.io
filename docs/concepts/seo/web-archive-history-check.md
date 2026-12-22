@@ -2,121 +2,66 @@
 title: "Checking a domain's past"
 group: "Site health"
 order: 8
-summary: Check web archive snapshots to uncover past penalties, content changes, and SEO risks before acquiring a domain or diagnosing ranking drops.
-status: imported
+summary: "How to use the Wayback Machine to see what a domain was used for before you buy it, and what the archive cannot show."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://help.archive.org/help/using-the-wayback-machine/
+    quotes:
+      - "Green means the crawlers got a status code 3nn (redirect)"
+      - "Orange means the crawler got a status code 4nn (client error), and Red means the crawler saw a 5nn (server error)"
+      - "Blue means the web server result code the crawler got for the related capture was a 2nn (good)"
+      - "the Wayback Machine will look for the link on the live web and grab it if available"
+      - "blocked by robots.txt, or otherwise inaccessible to our automated systems"
+      - "Site owners might have also requested that their sites be excluded from the Wayback Machine."
+      - "the Wayback Machine will grab the closest available date to the one you are in for the links that are missing"
+      - "Pay attention to the date code embedded in the archived url."
+  - url: https://raw.githubusercontent.com/internetarchive/wayback/master/wayback-cdx-server/README.md
+    quotes:
+      - "Collapsing is done on adjacent cdx lines where all captures after the first one that are duplicate are filtered out."
+      - "will return results from host archive.org and all subhosts"
+      - "The CDX server is deployed as part of web.archive.org Wayback Machine"
+  - url: https://developers.google.com/search/blog/2024/03/core-update-spam-policies
+    quotes:
+      - "site owners will receive a notice through their registered Search Console account and can apply to have the action reconsidered"
 ---
 
-The Wayback Machine at web.archive.org stores over 866 billion web pages captured since 1996. For SEO, this archive is an essential diagnostic tool. It reveals what a domain hosted historically, when content changed, and whether past activity explains current ranking problems.
+Before you buy a used domain, spend ten minutes in the Wayback Machine at `web.archive.org`. You want to know if the name was ever used for spam, and if its past has anything to do with your plans. The [age of the domain](doc:concepts/seo/site-age-domain-history) itself does not matter.
 
-## When to Check Web Archive History
+## Look at one capture per year
 
-- **Before acquiring an expired or aged domain**: Verify the domain was not previously used for spam, link schemes, or unrelated content
-- **After an unexplained ranking drop**: Determine if a previous site migration, content removal, or redesign correlates with the drop
-- **During competitor analysis**: Understand how a competitor's content strategy evolved over time
-- **When inheriting a client site**: Establish a baseline of what the site looked like before your engagement
+Enter the domain and open the home page once for each year. The dots on the calendar are colored by server response: blue for a normal page, green for a redirect, orange and red for errors.[^1] A run of green may be nothing more than a redirect from `http` to `https` or to `www`, or it may mean that the name only sent visitors elsewhere. Open one to see.
 
-## Using the Wayback Machine Effectively
+These are the patterns to look for:
 
-### Basic URL Lookup
+| What you see | What it suggests |
+|---|---|
+| One business, same subject throughout | A clean history |
+| A gap, then an unrelated site | The name lapsed and somebody else picked it up |
+| Casino, pills, or a sudden change of language | Spam, or a hacked site |
+| Thin articles full of outgoing links | A site kept for selling links |
+| Parked page with ads | Idle. Neither good nor bad |
 
-Navigate to `web.archive.org/web/*/example.com` to see a calendar of all captures. The density of captures indicates how actively the site was crawled:
+A spam period is not proof of a lasting problem, but it is a reason to walk away or pay less.
 
-- **Frequent captures** (daily/weekly): Indicates an active, popular site
-- **Sparse captures** (monthly/yearly): May indicate a low-traffic or parked domain
-- **Gaps in captures**: Could mean the site was offline, blocked crawlers, or was not deemed important enough to archive
+## List the captures from the command line
 
-### Checking for Content Pivots
-
-A domain that changed topics carries historical baggage:
-
-| Previous Content | Risk Level | Impact |
-|-----------------|-----------|--------|
-| Same niche, similar quality | Low | Historical authority likely transfers |
-| Same niche, lower quality | Medium | May carry thin-content signals |
-| Different niche entirely | High | Backlinks are topically irrelevant |
-| Spam, pharma, gambling | Critical | Likely carries penalties or toxic links |
-| Parked/for-sale page | Low | No history, essentially a fresh start |
-
-### Checking robots.txt History
-
-The Wayback Machine also captures robots.txt files. Check historical versions to see if critical pages were ever blocked:
-
-```
-web.archive.org/web/*/example.com/robots.txt
-```
-
-A previous owner may have blocked Googlebot entirely, or blocked important sections that later became the site's primary content.
-
-## Wayback Machine CDX API
-
-For automated analysis across many domains or date ranges, use the CDX API:
+For several domains, the archive's CDX service returns the index as text. This gives the first HTML capture in each year. We ran it on 22 December 2026:
 
 ```bash
-# Get all captures for a domain in 2023
-curl "https://web.archive.org/cdx/search/cdx?url=example.com&from=20230101&to=20231231&output=json&fl=timestamp,statuscode,mimetype" | python3 -m json.tool
-
-# Count captures per year
-curl -s "https://web.archive.org/cdx/search/cdx?url=example.com/*&output=json&fl=timestamp" | \
-  python3 -c "
-import json, sys, collections
-data = json.load(sys.stdin)
-years = collections.Counter(row[0][:4] for row in data[1:])
-for year, count in sorted(years.items()):
-    print(f'{year}: {count} captures')
-"
+curl -s "https://web.archive.org/cdx/search/cdx?url=example.com&fl=timestamp,original,statuscode&filter=mimetype:text/html&collapse=timestamp:4"
 ```
 
-### Batch Domain Screening
+To see which pages existed, use `matchType=domain`, which includes subdomains, with `collapse=urlkey` to list each address once.[^2] Folder names such as `/casino/` or `/replica-watches/` show up at a glance. Add `limit=1000`, and pause between domains so as not to burden a free service.
 
-When evaluating multiple expired domains, automate the history check:
+## What the archive does not show
 
-```python
-import requests
+**Missing is not clean.** A site may be absent because robots.txt blocked the crawler or because the owner asked to be left out.[^1] Treat a blank stretch on a domain that was clearly in use as an open question for the seller.
 
-def check_domain_history(domain):
-    """Check if a domain has Wayback Machine history and identify risk signals."""
-    url = f"https://web.archive.org/cdx/search/cdx?url={domain}&output=json&fl=timestamp,statuscode,original&limit=5"
-    resp = requests.get(url, timeout=10)
-    data = resp.json()
+**Dates drift.** If a page was not captured on the day you are browsing, the archive serves the nearest date it has. If it has no copy of a link at all, it may fetch the page from the live web. Check the date code in the address.[^1]
 
-    if len(data) <= 1:
-        return {"domain": domain, "status": "no_history", "risk": "unknown"}
+**Penalties are invisible.** A manual action from Google is reported to the site's owner in Search Console,[^3] not to the public. Ask the seller to show you the Manual actions page. Once you own the domain, [verify it](doc:concepts/seo/txt-dns-validation) and look for yourself. If you find one, clean up what is left of the old site and ask Google to reconsider it.[^3]
 
-    first_capture = data[1][0][:8]  # YYYYMMDD
-    last_capture = data[-1][0][:8]
+## After a drop on your own site
 
-    return {
-        "domain": domain,
-        "first_seen": first_capture,
-        "last_seen": last_capture,
-        "captures": len(data) - 1,
-        "status": "has_history"
-    }
-```
-
-## Identifying Historical Penalties
-
-### Signs of Past Google Penalties
-
-When reviewing archive snapshots, look for:
-
-1. **Sudden content removal**: Pages going from full content to a parking page or "coming soon" template mid-year often indicates the owner gave up after a penalty
-2. **Cloaking evidence**: If the archived version looks dramatically different from what you would expect for the site's backlink profile, the previous owner may have been cloaking
-3. **Link scheme pages**: Footer or sidebar sections stuffed with outbound links to unrelated sites indicate link selling
-4. **Thin content at scale**: Hundreds of pages with minimal, auto-generated, or scraped content signals a previous algorithmic penalty
-
-### Cross-Reference with Backlink Data
-
-Combine archive analysis with Ahrefs or Majestic historical data:
-
-- If a domain lost 80% of its referring domains in a single month, check what the site looked like in the Wayback Machine during that period
-- If anchor text distribution is heavily exact-match keywords, the site likely ran a link scheme
-- If the domain has backlinks from a niche that does not match its current content, check archive history to understand why
-
-## Practical Applications
-
-- **Content recovery**: Find deleted pages that had backlinks pointing to them, then recreate or redirect appropriately
-- **Migration audits**: Compare pre-migration and post-migration snapshots to identify structural changes that may have caused ranking losses
-- **Competitive intelligence**: Track how competitors evolved their content, navigation, and conversion funnels over time
-
-The Wayback Machine is free, publicly available, and provides objective historical evidence that no other tool can replicate. Make it a standard part of every domain acquisition review and ranking drop investigation.
+The archive also answers "what did this page say before the redesign?" Compare the title, headings, main text and links of a capture from before the drop with the page today. If the text was cut or the address changed, you have a lead that Search Console alone would not give you.

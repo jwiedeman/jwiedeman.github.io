@@ -2,174 +2,91 @@
 title: "Split testing"
 group: "Measuring"
 order: 10
-summary: Run A/B tests on title tags, meta descriptions, and content without triggering duplicate content or cloaking penalties.
-status: imported
+summary: "Test a change to titles, content or templates on organic traffic by splitting pages, not visitors: what you need, how to read the result and when not to bother."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.searchpilot.com/resources/blog/what-is-seo-split-testing
+    quotes:
+      - "at least hundreds of pages on the same template and at least 30,000 organic sessions per month"
+      - "the changes in traffic need to be much higher to be able to reach statistical significance"
+      - "usually about 100 days of data"
+      - "Generally, positive or negative SEO experiments take 2-4 weeks to reach statistical significance"
+      - "there will only be one version of each page"
+      - "they affect the target pages that gain or lose internal links"
+      - "Google may not see the changes because they are being made using JavaScript"
+  - url: https://www.searchpilot.com/resources/blog/how-searchpilot-analyses-test-data
+    quotes:
+      - "it is less effective to compare control and variant performance directly"
+      - "we build a forecast of the expected performance of the variant pages if they had been left alone"
+      - "these external and / or random effects are equally distributed across control and variant groups"
+      - "average traffic levels, variability of traffic, and seasonality"
+      - "we used the open source Causal Impact package"
+      - "it enabled us to double the sensitivity of our analysis"
+      - "this data is not reliable enough to generate statistical confidence correctly on most SEO tests"
+  - url: https://google.github.io/CausalImpact/CausalImpact.html
+    quotes:
+      - "control time series that were themselves not affected by the intervention"
+      - "the package constructs a Bayesian structural time-series model"
+  - url: https://developers.google.com/search/docs/crawling-indexing/website-testing
+    quotes:
+      - "Don't show one set of URLs to Googlebot, and a different set to humans."
+      - "Googlebot generally doesn't support cookies"
+      - "often have little or no impact on that page's search result snippet or ranking"
+      - "If we discover a site running an experiment for an unnecessarily long time, we may interpret this as an attempt to deceive search engines"
+  - url: https://developers.google.com/search/docs/appearance/title-link
+    quotes:
+      - "which may take a few days to a few weeks"
 ---
 
-SEO split testing lets you measure the actual ranking and traffic impact of changes before rolling them out site-wide. Unlike conversion rate optimization (CRO) tests that split user traffic, SEO tests split pages into control and variant groups and measure organic performance differences.
+An ordinary [A/B test](doc:concepts/tracking/a-b-testing-setup) splits visitors. That cannot measure search, because Google sees one version of a page and ranks that. An SEO test splits **pages**: half of a group of similar pages get the change, the rest stay as they are, and you compare organic traffic.
 
-## How SEO Split Testing Works
+Google documents how to test without harming your search presence, but not how to measure a test like this. The method and figures below come from SearchPilot, which sells SEO testing software, so read its minimums with that in mind.
 
-Unlike CRO A/B tests where each user randomly sees version A or B, SEO tests work differently because there is only one crawler:
+## Check that you have enough pages
 
-1. **Select a group of similar pages** (e.g., 500 product pages in the same category)
-2. **Split into control (50%) and variant (50%)** randomly
-3. **Apply the change only to variant pages** (e.g., new title tag format)
-4. **Measure organic traffic difference** between groups over 2-4 weeks
-5. **Use statistical analysis** to determine if the variant outperformed
+SearchPilot works with groups of at least hundreds of pages on one template and 30,000 organic sessions a month to those pages. Some of its customers test with a couple of thousand sessions a month, but then only a large change can be detected.[^1] Your home page and other one-offs cannot be tested this way at all.
 
-### Why This Works
+Below that size, make the change if you have good reason to, note the date, and do not call the result a test.
 
-If both groups normally receive similar organic traffic and you change one group, any statistically significant difference is attributable to your change. This is the same principle as medical randomized controlled trials.
+## Run the test
 
-## What to Test
+1. **Choose one template and one change.** Two changes at once cannot be told apart.
+2. **Collect history.** SearchPilot usually uses about 100 days of organic traffic for the two groups.[^1]
+3. **Split the pages.** Do it at random, then check that the two groups have similar traffic, variability and seasons.[^2] If one group holds your three biggest pages, draw again under a new test name.
+4. **Change the variant pages on the server.** Changes made by JavaScript, for example through a tag manager, may not be seen by Google.[^1]
+5. **Wait.** Titles alone take a few days to a few weeks to be picked up.[^5] SearchPilot says most tests that show an effect need two to four weeks.[^1]
+6. **Roll out or undo.** Leave no half-changed template behind.
 
-### High-Impact SEO Elements
-
-| Element | Example Test | Expected Lift Range |
-|---------|-------------|-------------------|
-| Title tags | Add year: "Best Running Shoes 2025" vs. "Best Running Shoes" | 3-15% CTR |
-| Title tag format | "Product - Brand" vs. "Brand - Product" | 2-10% CTR |
-| Meta descriptions | Include price vs. no price | 5-20% CTR |
-| H1 tags | Question format vs. statement format | 1-8% organic traffic |
-| Internal link anchor text | Exact match vs. natural language | 2-12% ranking improvement |
-| Content length | 800 words vs. 1,500 words on category pages | 5-25% organic traffic |
-| Schema markup | Product schema vs. no schema | 10-30% CTR (via rich snippets) |
-
-### Sample Size Requirements
-
-For statistically significant results:
-
-- **Minimum 100 pages per group** (200 total) for large-effect tests
-- **Minimum 500 pages per group** (1,000 total) for small-effect tests
-- **Each page needs at least 50 organic sessions/month** during the test period
-- **Run for 21-28 days minimum** to account for weekly traffic patterns
-
-## Implementation Methods
-
-### Method 1: Server-Side Rendering Variation (Recommended)
-
-Apply changes server-side so Googlebot sees the variant version directly:
+Assign pages by a hash of their ID, so the same page always lands in the same group:
 
 ```python
-# Django example: Assign pages to test groups
 import hashlib
 
-def get_test_group(page_id, test_name):
-    """Deterministic group assignment based on page ID"""
-    hash_input = f"{page_id}:{test_name}"
-    hash_value = int(hashlib.md5(hash_input.encode()).hexdigest(), 16)
-    return 'variant' if hash_value % 2 == 0 else 'control'
-
-def render_product_page(request, product):
-    group = get_test_group(product.id, 'title-tag-test-2025-q1')
-
-    if group == 'variant':
-        title = f"Buy {product.name} - ${product.price} | {BRAND}"
-    else:
-        title = f"{product.name} - {product.category} | {BRAND}"
-
-    return render(request, 'product.html', {
-        'product': product,
-        'title': title,
-        'test_group': group
-    })
+def group(page_id: str, test: str) -> str:
+    digest = hashlib.sha256(f"{test}:{page_id}".encode()).hexdigest()
+    return "variant" if int(digest, 16) % 2 else "control"
 ```
 
-### Method 2: Edge-Side with CDN Workers
+## Compare with a forecast, not with the other group
 
-Apply changes at the CDN layer without modifying application code:
+Pages differ far more than visitors do, and there are fewer of them, so comparing the two totals directly works poorly. The usual method forecasts what the variant pages would have done without the change, from their history and from how the control pages behaved in the meantime. The gap between forecast and reality is the effect.[^2] An algorithm update or a holiday hits both groups, so it is largely canceled out.[^2]
 
-```javascript
-// Cloudflare Worker example
-addEventListener('fetch', event => {
-  event.respondWith(handleRequest(event.request));
-});
+Google's free R package CausalImpact does this kind of forecast.[^3] SearchPilot started with it and later replaced it with a model of its own that it calls twice as sensitive.[^2] CausalImpact assumes that the control pages were not affected by the change.[^3] That fails in two common cases:
 
-async function handleRequest(request) {
-  const response = await fetch(request);
-  const url = new URL(request.url);
+- **Internal links.** Adding links changes the pages they point to as well. Measure those as a separate group.[^1]
+- **Competing pages.** If a variant page takes traffic from a control page on the same topic, the gain is counted twice. See [keyword cannibalization](doc:concepts/seo/keyword-cannibalization).
 
-  // Only modify product pages
-  if (!url.pathname.startsWith('/products/')) return response;
+Judge the test on organic sessions from your analytics. SearchPilot finds rankings and click-through data from Search Console too unreliable to prove most tests, but useful for explaining a result.[^2]
 
-  // Deterministic group assignment
-  const pageId = url.pathname.split('/').pop();
-  const group = simpleHash(pageId) % 2 === 0 ? 'variant' : 'control';
+## Stay within Google's rules
 
-  if (group === 'variant') {
-    let html = await response.text();
-    // Modify title tag
-    html = html.replace(
-      /<title>(.*?)<\/title>/,
-      '<title>$1 - Free Shipping</title>'
-    );
-    return new Response(html, response);
-  }
+In a page split, each address has only one version,[^1] and visitors and Googlebot see the same thing. That avoids cloaking, which means showing Google something different from what people get.[^4] No canonical tags or redirects are needed.
 
-  return response;
-}
-```
+Tests that split visitors are another matter. Googlebot generally ignores cookies and sees whatever a visitor without them would see. Small changes, such as a button's color or label, often have little or no effect on search.[^4] The [A/B tests](doc:concepts/tracking/a-b-testing-setup#keep-search-engines-out-of-trouble) page covers redirects and canonical tags for those.
 
-### What NOT to Do
+End either kind once you have an answer. Google may treat an experiment that runs needlessly long as an attempt to deceive.[^4]
 
-- **Never use client-side JavaScript to modify SEO elements** -- Googlebot may not execute your JS, and if it does, the A/B test script may be interpreted as cloaking.
-- **Never serve different content to Googlebot vs. users** -- This is textbook cloaking. Both users and crawlers must see the same variant for the same page.
-- **Never change URLs during a test** -- URL changes confuse the measurement by introducing redirect signals.
+## Most results are "no difference"
 
-## Measuring Results
-
-### Causal Impact Analysis
-
-Use Google's CausalImpact R package or a Python equivalent to measure statistical significance:
-
-```python
-# Python: Measure test impact using difference-in-differences
-import pandas as pd
-import numpy as np
-from scipy import stats
-
-def analyze_seo_test(control_traffic, variant_traffic, pre_period_days=14):
-    """Compare organic traffic between control and variant groups"""
-    # Pre-period ratio (before test started)
-    pre_ratio = (
-        variant_traffic[:pre_period_days].mean() /
-        control_traffic[:pre_period_days].mean()
-    )
-
-    # Post-period ratio (during test)
-    post_ratio = (
-        variant_traffic[pre_period_days:].mean() /
-        control_traffic[pre_period_days:].mean()
-    )
-
-    # Relative lift
-    lift = (post_ratio - pre_ratio) / pre_ratio * 100
-
-    # Statistical significance
-    t_stat, p_value = stats.ttest_ind(
-        variant_traffic[pre_period_days:] / control_traffic[pre_period_days:].mean(),
-        variant_traffic[:pre_period_days] / control_traffic[:pre_period_days].mean()
-    )
-
-    return {
-        'lift_pct': round(lift, 2),
-        'p_value': round(p_value, 4),
-        'significant': p_value < 0.05
-    }
-```
-
-### Tools for SEO Split Testing
-
-- **SearchPilot** -- Enterprise SEO testing platform with built-in statistical analysis
-- **SplitSignal (Semrush)** -- Automated SEO split testing for title tags, descriptions, and content
-- **Google CausalImpact** -- Open-source R package for time-series causal inference
-- **Custom solution** -- Server-side implementation with analytics pipeline (most flexible)
-
-## Common Pitfalls
-
-- **Testing too many changes at once** -- Isolate one variable per test to know what caused the change
-- **Ending tests too early** -- Wait for statistical significance (p < 0.05), not just a visible trend
-- **Ignoring seasonality** -- A 14-day test that spans Black Friday will produce misleading results
-- **Not logging group assignments** -- Record which pages were in which group for post-test analysis
-- **Forgetting to roll back losing variants** -- After the test ends, revert variant pages if the control won
+An inconclusive test does not show that the change is useless, only that any effect was too small for your traffic to reveal. Decide beforehand what you will do in that case. And check that extra visits lead to [conversions](doc:concepts/seo/conversion-tracking): a title that promises too much can win the test and lose the sale.

@@ -2,76 +2,82 @@
 title: "User experience metrics"
 group: "Measuring"
 order: 8
-summary: Monitor Core Web Vitals, engagement rate, bounce rate, and interaction signals in GA4 and CrUX to improve both user experience and organic search.
-status: imported
+summary: "Which measures of user experience Google says it uses in ranking, which it does not, and what a US court found about clicks and Chrome data."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/appearance/page-experience
+    quotes:
+      - "There is no single signal."
+      - "Core Web Vitals are used by our ranking systems."
+      - "other page experience aspects don't directly help your website rank higher in search results"
+      - "trying to get a perfect score just for SEO reasons may not be the best use of your time"
+      - "Google Search always seeks to show the most relevant content, even if the page experience is sub-par."
+      - "generally evaluate content on a page-specific basis"
+      - "we do have some site-wide assessments"
+  - url: https://www.google.com/intl/en_us/search/howsearchworks/how-search-works/ranking-results/
+    quotes:
+      - "We also use aggregated and anonymized interaction data to assess whether search results are relevant to queries."
+  - url: https://storage.courtlistener.com/recap/gov.uscourts.dcd.223205/gov.uscourts.dcd.223205.1033.0_1.pdf
+    quotes:
+      - "Document 1033 Filed 08/05/24"
+      - "Navboost is another signal that pairs queries and documents through memorizing user click data."
+      - "it has trained Navboost on 13 months of user data"
+      - "More recent ranking signals developed by Google rely less on user data."
+      - "The more recent LLM signals did not replace Navboost and QBST in ranking."
+      - "It allows Google to remember which documents users clicked after entering a query"
+  - url: https://developers.google.com/search/docs/monitor-debug/google-analytics-search-console
+    quotes:
+      - "The source of truth for Search performance will always be Search Console, while the source of truth for behavior inside your site will be Google Analytics."
+      - "engagement rate shows the quality of the traffic"
+  - url: https://storage.courtlistener.com/recap/gov.uscourts.dcd.223205/gov.uscourts.dcd.223205.1436.0_1.pdf
+    quotes:
+      - "Document 1436 Filed 09/02/25"
+      - "Two exhibits suggest that popularity is based on “Chrome visit data” and “the number of anchors,”"
+      - "the court can say no more, as Plaintiffs offered no testimony on the matter"
 ---
 
-## The Connection Between UX Metrics and Rankings
+Two kinds of user data are well documented in Google's ranking: Core Web Vitals, and what people click in Google's own results. A third, visits recorded by Chrome, appears in court exhibits only. Your analytics figures, such as [bounce rate](doc:concepts/seo/bounce-rate) and [engagement time](doc:concepts/seo/average-time-on-page), are for you. None of the documents cited here names them as a ranking signal.
 
-Google confirmed in 2021 that page experience signals, including Core Web Vitals, are ranking factors. While content relevance still dominates, UX metrics serve as tiebreakers between pages of similar quality. More importantly, poor UX metrics create secondary SEO damage: high bounce rates reduce engagement signals, slow pages get crawled less frequently, and frustrated users do not convert or link to your content.
-
-## Core Web Vitals: The SEO-Critical Three
-
-### Largest Contentful Paint (LCP)
-
-Measures loading performance. The largest visible element (hero image, heading block, video poster) must render within 2.5 seconds for a "Good" rating. Pages with LCP above 4 seconds are rated "Poor" and are at a ranking disadvantage.
-
-Check LCP in: Google Search Console (Core Web Vitals report), PageSpeed Insights, Chrome DevTools Performance panel, and CrUX dashboard in Looker Studio.
-
-### Interaction to Next Paint (INP)
-
-Replaced First Input Delay (FID) in March 2024 as the responsiveness metric. INP measures the latency of all user interactions throughout the page lifecycle, not just the first one. Target: under 200ms for "Good." Common causes of poor INP: heavy JavaScript execution blocking the main thread, third-party scripts (chat widgets, ad platforms, analytics), and complex DOM updates triggered by user interactions.
-
-### Cumulative Layout Shift (CLS)
-
-Measures visual stability. Layout shifts that occur without user interaction frustrate users and signal poor page quality. Target: under 0.1 for "Good." Fix CLS by setting explicit width and height on images and iframes, reserving space for ads and dynamic content, avoiding inserting content above existing content after initial render, and using CSS `content-visibility` carefully.
-
-## GA4 Engagement Metrics for SEO
-
-### Engagement Rate
-
-GA4's engagement rate is the inverse of bounce rate. An engaged session lasts 10+ seconds, has 2+ page views, or includes a conversion event. Average engagement rate across all industries is approximately 55-65%. Pages with engagement rates below 40% need investigation.
-
-### Bounce Rate
-
-GA4's bounce rate is the percentage of non-engaged sessions. Unlike Universal Analytics, this metric accounts for time spent, so a user who reads a blog post for 3 minutes and leaves still counts as "engaged" rather than a bounce. A high GA4 bounce rate (above 60%) on content pages signals genuine disengagement.
-
-### Pages Per Session
-
-For sites where multi-page journeys matter (ecommerce, documentation), track pages per session segmented by landing page. SEO landing pages that generate fewer than 1.5 pages per session may have weak internal linking or poor content-to-intent matching.
-
-## CrUX: Google's Real User Data
-
-The Chrome User Experience Report (CrUX) contains real-world performance data from Chrome users who have opted in. This is the data Google actually uses for ranking decisions. Access it via:
-
-- **PageSpeed Insights**: Shows CrUX data for individual URLs and origin-level
-- **CrUX Dashboard** (Looker Studio): Historical trends over 25 months
-- **BigQuery**: Raw CrUX dataset for custom analysis
-- **CrUX API**: Programmatic access for monitoring dashboards
-
-Prioritize fixing pages where CrUX shows "Poor" ratings, because these are the metrics Google uses, not your lab test results.
-
-## Building a UX-SEO Dashboard
-
-Track these metrics together on a single dashboard for each key landing page:
-
-| Metric | Source | Target |
+| Measure | Used in ranking? | Source |
 |---|---|---|
-| LCP | CrUX / GSC | Under 2.5s |
-| INP | CrUX / GSC | Under 200ms |
-| CLS | CrUX / GSC | Under 0.1 |
-| Engagement rate | GA4 | Above 55% |
-| Avg engagement time | GA4 | Above 1 minute |
-| Organic CTR | GSC | Above position-expected CTR |
-| Conversion rate (organic) | GA4 | Baseline + improvement trend |
+| [Core Web Vitals](doc:concepts/web-performance/core-web-vitals) | Yes | Google's documentation[^1] |
+| Clicks in Google's results | Yes | Google in general terms,[^2] a US court in detail[^3] |
+| Visits recorded by Chrome | Suggested, not confirmed | Two exhibits cited by a US court[^5] |
+| HTTPS, mobile layout, ads, pop-ups | Not directly, says Google[^1] | Google's documentation[^1] |
+| Bounce rate, engagement time, pages per session | Not stated | None found |
 
-## Prioritization Framework
+## Core Web Vitals
 
-Not all UX improvements have equal SEO impact. Prioritize fixes using this framework:
+Google says that its ranking systems use them, and in the same answer that chasing a perfect score for SEO alone may not be a good use of time. It shows the most relevant page even if the experience is poor. Where many pages are equally helpful, a good experience can help.[^1]
 
-1. **Pages with "Poor" CrUX ratings AND high organic traffic**: These pages are actively losing ranking potential
-2. **Pages ranking positions 4-10 with below-average engagement**: UX improvements here can push you into top 3 positions
-3. **High-impression, low-CTR pages**: Improve title tags and meta descriptions, which are the UX of search results themselves
-4. **New pages targeting competitive keywords**: Launch with optimized UX from day one rather than fixing later
+There is no single "page experience" score, and Google generally judges page by page, with some site-wide assessments.[^1] So fix the slow template that gets search traffic, not the average of the site. The limits, tools and delays are on the [Core Web Vitals](doc:concepts/web-performance/core-web-vitals) page.
 
-Review these metrics monthly alongside your organic traffic trends. Improvements in UX metrics typically take 28-60 days to manifest as ranking changes after Google recrawls and reprocesses your pages.
+## Clicks in search results
+
+Google's public explanation says that it uses "aggregated and anonymized interaction data" to judge whether results are relevant.[^2]
+
+The ruling in *United States v. Google* of 5 August 2024 is more specific. It describes a signal called Navboost that remembers which pages people clicked after a query, trained on 13 months of data. It adds that newer signals rely less on user data, but did not replace Navboost.[^3]
+
+A second ruling in the case, of 2 September 2025, mentions a separate popularity signal. Two exhibits suggest that it draws on "Chrome visit data" and on the number of links to a page. The judge added that no testimony explained it and that he could say no more.[^5]
+
+Be careful with what follows from that:
+
+- Navboost concerns clicks on Google's results page. Neither passage says that Google ranks by your analytics.
+- The rulings describe the system as shown at trial. Google may have changed it since.
+- They give no figure to aim for. Nothing here supports a "good" click-through rate, or a fixed number of seconds before someone returns to the results.
+
+Buying or scripting clicks is not a sensible response. Meeting the expectation that your title sets is.
+
+## Use the rest to find problems
+
+Google calls Search Console the source of truth for search performance, and Google Analytics for behavior on your site.[^4] Read them in the order a visitor meets them:
+
+| Question | Where to look |
+|---|---|
+| Do people choose the result? | [Click-through rate](doc:concepts/seo/organic-click-through-rate-ctr) by query |
+| Does the page load and respond? | Core Web Vitals report |
+| Do they stay? | Engagement rate, for google / organic landing pages |
+| Do they do what the page is for? | [Conversions from search](doc:concepts/seo/conversion-tracking) |
+
+The first weak answer is where to start. A page with good clicks and poor engagement probably promises something it does not deliver. A page with good engagement and no conversions may be missing a next step, or may attract people who were never going to buy.

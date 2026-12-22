@@ -2,139 +2,88 @@
 title: "Entities"
 group: "Content"
 order: 9
-summary: Use NLP entity analysis to align your content with Google's Knowledge Graph.
-status: imported
+summary: "What Google documents about entities and the Knowledge Graph, what it does not say about salience scores, and how to make your organization unambiguous."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://blog.google/products/search/introducing-knowledge-graph-things-not/
+    quotes:
+      - "understands real-world entities and their relationships to one another: things, not strings"
+      - "Now Google understands the difference, and can narrow your search results just to the one you mean"
+      - "isn’t just rooted in public sources such as Freebase, Wikipedia and the CIA World Factbook"
+  - url: https://developers.google.com/search/docs/ranking/ranking-systems-guide
+    quotes:
+      - "understand representations of concepts in queries and pages and match them to one another"
+      - "is an AI system that helps us understand how words are related to concepts."
+      - "even if it doesn't contain all the exact words used in a search"
+  - url: https://docs.cloud.google.com/natural-language/docs/reference/rest/v1/Entity
+    quotes:
+      - "provides information about the importance or centrality of that entity to the entire document text"
+      - "The salience score associated with the entity in the [0, 1.0] range."
+      - "the metadata is a Wikipedia URL (wikipedia_url) and Knowledge Graph MID (mid), if they are available"
+  - url: https://developers.google.com/search/docs/appearance/structured-data/organization
+    quotes:
+      - "disambiguate your organization in search results"
+      - "Some properties are used behind the scenes to disambiguate your organization from other organizations"
+      - "The URL of a page on another website with additional information about your organization"
+      - "We recommend placing this information on your home page, or a single page that describes your organization"
+      - "There are no required properties"
+  - url: https://developers.google.com/knowledge-graph
+    quotes:
+      - "The Knowledge Graph Search API lets you find entities in the Google Knowledge Graph."
+      - "This API is not suitable for use as a production-critical service."
+      - "we are migrating this API to Cloud Enterprise Knowledge Graph"
+      - "If you are new to this API, use the new Google Cloud Enterprise Knowledge Graph product instead."
+  - url: https://developers.google.com/search/docs/fundamentals/ai-optimization-guide
+    quotes:
+      - "Structured data isn't required for generative AI search, and there's no special schema.org markup you need to add."
+  - url: https://docs.cloud.google.com/natural-language/docs/reference/rest/v2/Entity
+    quotes:
+      - "\"metadata\": { string: string, ... }, \"mentions\": [ { object (EntityMention) } ], \"sentiment\": { object (Sentiment) }"
 ---
 
-Google has shifted from keyword matching to entity understanding. The Knowledge Graph contains over 500 billion facts about 5 billion entities. When your content clearly establishes entity relationships, Google can better match it to search intent -- even when the exact keywords differ.
+An entity is a thing with an identity of its own: a person, a company, a place, a film. Google's Knowledge Graph stores entities and how they relate, which is how a search for "taj mahal" can separate the monument from the musician.[^1] For a site owner, the practical part is small: make it clear which organization, person or product a page is about.
 
-## What Entities Mean for SEO
+## What Google documents, and what it does not
 
-An entity is a uniquely identifiable thing or concept. "Apple" the company, "apple" the fruit, and "Apple Records" the label are three distinct entities. Google disambiguates them using surrounding context and entity relationships.
+Google's guide to its ranking systems describes AI systems that relate words to concepts and match concepts in a query with concepts on a page.[^2] So a page can rank without containing every word of the search.[^2]
 
-### How Google Uses Entities
+We found no Google document that says a page is ranked by how many entities it mentions, by its overlap with competitors' entities, or by a salience score. A target such as "cover 70% of the entities your competitors use" has no basis in the documentation we read, and chasing one leads back to [keyword stuffing](doc:concepts/seo/keyword-density) with nouns.
 
-- **Query understanding** -- Google maps search queries to entities, not just keywords. "Tim Cook CEO" triggers the Apple Inc. entity, not fruit-related results.
-- **Content classification** -- Pages are scored on how clearly they establish entity types, attributes, and relationships.
-- **Knowledge panels** -- Entity-rich content feeds Knowledge Graph panels that appear in SERPs.
-- **Topic authority** -- Sites that consistently cover related entities within a topic build topical authority.
+## What the Natural Language API tells you
 
-## Extracting Entities from Your Content
+Google Cloud sells a text analysis service, the Natural Language API, that many SEO articles treat as a window into Search. For each entity it finds, version 1 returns a salience score from 0 to 1, meaning how central the entity is to that text, and where available a Wikipedia address and a Knowledge Graph ID.[^3] Version 2 has no salience field, so a tool that shows the score is using an earlier version.[^7] The documentation we read presents this as a product for analyzing text and says nothing about Search.
 
-### Google Natural Language API
+It can still serve as a reading test. If your page about a product comes back with something else as the most central entity, the opening may be unclear. Treat that as a hint to reread the text, not as a number to raise.
 
-The most relevant tool for SEO because it mirrors how Google processes content:
+## Make your organization unambiguous
 
-```python
-from google.cloud import language_v1
-
-def analyze_entities(text):
-    client = language_v1.LanguageServiceClient()
-    document = language_v1.Document(
-        content=text,
-        type_=language_v1.Document.Type.PLAIN_TEXT
-    )
-    response = client.analyze_entities(document=document)
-
-    for entity in response.entities:
-        print(f"Entity: {entity.name}")
-        print(f"  Type: {language_v1.Entity.Type(entity.type_).name}")
-        print(f"  Salience: {entity.salience:.4f}")
-        print(f"  Wikipedia: {entity.metadata.get('wikipedia_url', 'N/A')}")
-        print()
-
-# Example output:
-# Entity: Google
-#   Type: ORGANIZATION
-#   Salience: 0.3241
-#   Wikipedia: https://en.wikipedia.org/wiki/Google
-```
-
-### Key Metrics to Extract
-
-| Metric | What It Means | SEO Implication |
-|--------|--------------|-----------------|
-| Salience | How central an entity is to the text (0-1) | Your primary topic entity should have salience > 0.2 |
-| Entity type | Person, Organization, Location, Event, etc. | Helps Google categorize your content |
-| Sentiment | Positive, negative, neutral toward the entity | Affects how content is matched to sentiment-bearing queries |
-| Wikipedia URL | Linked Knowledge Graph entry | Entities with Wikipedia links are well-established in the Knowledge Graph |
-
-## Optimizing Content for Entity SEO
-
-### Step 1: Identify Your Target Entities
-
-For any piece of content, define:
-
-1. **Primary entity** -- The main subject (salience target: 0.25-0.40)
-2. **Supporting entities** -- Related concepts that provide context (3-5 per page)
-3. **Attribute entities** -- Properties of the primary entity (features, specifications, locations)
-
-### Step 2: Analyze Competitor Entity Coverage
-
-Run the top 3 ranking pages for your target keyword through the NLP API. Compare their entity profiles to yours:
-
-```python
-def compare_entity_coverage(your_entities, competitor_entities):
-    your_set = set(e['name'].lower() for e in your_entities)
-    comp_set = set(e['name'].lower() for e in competitor_entities)
-
-    missing = comp_set - your_set  # Entities competitors mention that you don't
-    unique = your_set - comp_set   # Your unique entity coverage
-
-    return {
-        'missing_entities': missing,
-        'unique_entities': unique,
-        'overlap_pct': len(your_set & comp_set) / len(comp_set) * 100
-    }
-# Target: 70%+ entity overlap with top-ranking competitors
-```
-
-### Step 3: Strengthen Entity Signals in Content
-
-- **Mention the primary entity in the first 100 words** -- Establishes topic immediately
-- **Use the entity's full canonical name at least once** -- "Alphabet Inc." not just "Google"
-- **Reference related entities** -- If writing about Python programming, mention Guido van Rossum, CPython, PEP standards
-- **Link to authoritative sources** -- Outbound links to Wikipedia, official sites, and trusted references reinforce entity associations
-- **Use schema markup** -- Structured data explicitly declares entity types and relationships
-
-### Step 4: Implement Schema for Entity Clarity
+This is the part Google does document. `Organization` [structured data](doc:concepts/seo/structured-data) can help it tell your organization from others and choose the logo it shows. Put it on the home page or on one page that describes the organization. No property is required; `sameAs` holds addresses of pages elsewhere with more information about you, such as a social or review profile.[^4]
 
 ```html
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "Article",
-  "about": {
-    "@type": "Thing",
-    "name": "Natural Language Processing",
-    "sameAs": "https://en.wikipedia.org/wiki/Natural_language_processing"
-  },
-  "mentions": [
-    {
-      "@type": "Organization",
-      "name": "Google",
-      "sameAs": "https://en.wikipedia.org/wiki/Google"
-    }
+  "@type": "Organization",
+  "name": "Example Corporation",
+  "url": "https://www.example.com",
+  "logo": "https://www.example.com/images/logo.png",
+  "sameAs": [
+    "https://www.linkedin.com/company/example",
+    "https://www.wikidata.org/wiki/Q00000"
   ]
 }
 </script>
 ```
 
-## Tools for Entity Analysis
+The names and addresses are placeholders. Link only to profiles that are really yours. The markup states who you are. The documentation promises no knowledge panel in return, and Google says that no special markup is needed for its AI features.[^6]
 
-- **Google NLP API** -- $1 per 1,000 text records. Most authoritative for SEO since it mirrors Google's processing.
-- **InLinks** -- SEO-specific entity optimization tool. Builds internal link graphs based on entity relationships.
-- **Surfer SEO NLP terms** -- Shows NLP terms from top-ranking pages. Target 80%+ coverage.
-- **TextRazor** -- Free tier available. Extracts entities, topics, and relationships.
-- **spaCy (open source)** -- Python NLP library for custom entity extraction pipelines.
+## Check whether Google knows you
 
-## Measuring Entity Optimization Impact
+The Knowledge Graph Search API looks up entities by name. Google warns against relying on it in production and is moving it to Cloud Enterprise Knowledge Graph, which it tells new users to choose instead. The request below is for a one-time check with the older API.[^5] Replace `API_KEY` with your own key:
 
-Track these signals after implementing entity-focused content changes:
+```
+https://kgsearch.googleapis.com/v1/entities:search?query=Example+Corporation&key=API_KEY&limit=5
+```
 
-- **Knowledge Graph appearances** -- Monitor branded and entity-related queries for Knowledge Panel changes
-- **Featured snippet wins** -- Entity-clear content wins more featured snippets
-- **Semantic query rankings** -- Track rankings for long-tail variations and question-based queries
-- **Topic coverage scores** -- Use tools like MarketMuse or Clearscope to track topical authority over time
-
-Entity-based SEO is not a replacement for traditional keyword targeting. It is an additional layer that helps your content rank for the growing number of queries where Google relies on entity understanding rather than exact-match keywords.
+An empty result means that the API returned no match for that name. It does not mean that your pages rank worse. We did not run this request for this page; it follows the sample in Google's documentation.

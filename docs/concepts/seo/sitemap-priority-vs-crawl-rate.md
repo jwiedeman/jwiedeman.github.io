@@ -1,147 +1,106 @@
 ---
-title: "Sitemap priority and changefreq"
+title: "Sitemap lastmod, priority and changefreq"
 group: "Crawling and indexing"
 order: 4
-summary: Configure XML sitemaps that actually influence crawl behavior.
-status: imported
+summary: "Google and Bing ignore priority and changefreq but use an honest lastmod. What else makes them return sooner or slow down."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap
+    quotes:
+      - "Google ignores <priority> and <changefreq> values."
+      - "value if it's consistently and verifiably (for"
+      - "should reflect the date and time of the last"
+      - "significant update to the page"
+      - "copyright date is not"
+      - "include a time, you must also specify a time zone offset"
+  - url: https://blogs.bing.com/webmaster/July-2025/Keeping-Content-Discoverable-with-Sitemaps-in-AI-Powered-Search
+    quotes:
+      - "Optional sitemap tags like changefreq and priority are ignored by Bing and do not influence how your content is crawled or ranked."
+      - "helping Bing prioritize URLs for recrawling and reindexing, or skip them entirely if the content hasn't changed since the last crawl"
+      - "including both the date and time"
+  - url: https://developers.google.com/search/blog/2023/06/sitemaps-lastmod-ping
+    quotes:
+      - "useful in many cases and we're using it as a signal for scheduling crawls to URLs that we"
+      - "eventually we're not going to believe you"
+      - "it generally doesn't accurately reflect the actual priority of a page relative to other pages on a"
+      - "In these cases it's fine to leave out lastmod for those pages."
+      - "If your CMS changed an insignificant piece of text in the sidebar or footer"
+  - url: https://blogs.bing.com/webmaster/february-2023/The-Importance-of-Setting-the-lastmod-Tag-in-Your-Sitemap
+    quotes:
+      - "the date on most XML sitemaps was set to the date of generation of the sitemap, rather than the date of content modification"
+      - "84% of these sitemaps have a lastmod attribute set."
+      - "18% have lastmod values not correctly set."
+      - "we will suspect the validity of those dates and may disregard them"
+  - url: https://www.sitemaps.org/protocol.html
+    quotes:
+      - "This value does not affect how your pages are compared to pages"
+      - "The default priority of a page is 0.5."
+      - "the priority you assign to a page is not likely to influence the"
+  - url: https://developers.google.com/crawling/docs/crawl-budget
+    quotes:
+      - "you don't need to read this guide"
+      - "to be crawled the same day that they are published"
+      - "Large sites (1 million+ unique pages) with content that changes moderately often (once a week)"
+      - "Medium or larger sites (10,000+ unique pages) with very rapidly changing content (daily)"
+      - "If the site slows down (latency increases or response times"
+      - "URLs that are more popular on the Internet tend to be crawled more often"
+      - "There are two ways to increase crawl budget"
+      - "Add more server resources"
+      - "Optimize your content's quality for the Google product you're targeting"
+  - url: https://developers.google.com/search/blog/2023/11/sc-crawl-limiter-byebye
+    quotes:
+      - "The crawl rate limiter tool in Search Console is being deprecated on Jan 8th, 2024."
+      - "the fastest way to reduce"
+      - "crawl rate is to instruct Googlebot through server responses"
+  - url: https://www.indexnow.org/faq
+    quotes:
+      - "your submission will be shared across all IndexNow-enabled search engines"
+      - "Submitting a URL does not guarantee immediate indexing."
+      - "Bing: https://www.bing.com/indexnow"
+      - "Yandex: https://yandex.com/indexnow"
+      - "Naver: https://searchadvisor.naver.com/indexnow"
+  - url: https://developers.google.com/crawling/docs/troubleshooting/http-status-codes
+    quotes:
+      - "5xx and 429 server errors prompt Google's crawlers to"
+      - "but eventually dropped"
+  - url: https://developers.google.com/search/docs/crawling-indexing/canonicalization-troubleshooting
+    quotes:
+      - "use the \"Request Indexing\" feature in the Search Console"
+      - "this feature is subject to quotas, reserve it for your most important URLs"
+  - url: https://www.11ty.dev/docs/dates/
+    quotes:
+      - "As a last resort, the file creation date is used. Careful when relying on file creation dates on a deployment server."
 ---
 
-XML sitemaps help search engines discover and understand the structure of your site. However, most sites misconfigure their sitemaps with incorrect signals that waste crawl budget or mislead crawlers. The key insight: Google ignores the `priority` and `changefreq` fields entirely. Only `loc` and `lastmod` matter.
+Google ignores `priority` and `changefreq`.[^1] So does Bing.[^2] Delete them, or leave them if your software writes them, but spend no time choosing values. The one optional field that both use is `lastmod`, and only while it is true.
 
-## What Google Actually Uses from Your Sitemap
+## Why the two fields are ignored
 
-### Fields That Matter
+Site owners filled them in badly. Google found that `priority` generally did not match a page's real importance.[^3] Even on paper it did less than its name suggests: it compares pages within one site, with 0.5 as the default, and says nothing about other sites. The protocol itself says it is unlikely to affect your position in results.[^5]
 
-| Field | Used by Google | Notes |
-|-------|---------------|-------|
-| `loc` | Yes | The canonical URL of the page |
-| `lastmod` | Yes, if accurate | Must reflect actual content changes, not auto-generated timestamps |
-| `changefreq` | No | Google has explicitly confirmed they ignore this field |
-| `priority` | No | Google has explicitly confirmed they ignore this field |
+## Keep lastmod honest
 
-Google's John Mueller confirmed in 2023: "We essentially ignore changefreq and priority. We focus on the URLs themselves and the lastmod date."
+Google uses `lastmod` to schedule repeat visits,[^3] if it is consistently and verifiably accurate.[^1] Bing uses it to decide what to crawl again and what to skip.[^2]
 
-### Why lastmod Accuracy Matters
+The usual fault is a sitemap that stamps every page with the time the file was made. In a study published in 2023, Bing found wrong values in 18% of the sitemaps that use `lastmod`, and site owners told it that the generation date was the usual reason. Bing may disregard dates that are always "today".[^4] Google puts it the same way: after enough false dates, it stops believing you.[^3]
 
-Google uses `lastmod` to decide whether to re-crawl a page. If your CMS sets `lastmod` to the current date every time the sitemap regenerates (regardless of content changes), Google learns that your `lastmod` values are unreliable and starts ignoring them.
+- **Change it for** a new main text, new structured data or new links. **Do not change it for** a new copyright year.[^1] Google does not need a new date for a small sidebar or footer edit either.[^3] A rebuild of the site is not an update to each page.
+- **Leave it out** where you do not know the date, such as a home page or category page that only collects other pages. Google accepts a sitemap where some pages have it and some do not.[^3]
+- **Format:** `2026-12-22` is enough for Google. If you add a time, add the time zone, as in `2026-12-22T09:30:00+00:00`, or Google treats the date as invalid.[^1] Bing prefers date and time.[^2]
 
-```xml
-<!-- BAD: Auto-generated lastmod that doesn't reflect real changes -->
-<url>
-  <loc>https://example.com/about</loc>
-  <lastmod>2024-11-15</lastmod> <!-- Updated daily, content unchanged since 2023 -->
-</url>
+To test yours, compare the sitemap with a copy from last week. If dates changed on pages nobody edited, find what writes them. File dates are one suspect, because a build server that downloads the site afresh gives every file a new one. Eleventy, for example, falls back to the file's creation date and warns against relying on it on a deployment server.[^11]
 
-<!-- GOOD: lastmod reflects actual content modification -->
-<url>
-  <loc>https://example.com/about</loc>
-  <lastmod>2023-06-20</lastmod> <!-- Last real content edit -->
-</url>
-```
+## What makes Google come back sooner
 
-## Sitemap Structure Best Practices
+Most sites need no help. Google addresses its crawl budget guide mainly to sites with over a million pages that change about weekly, or with more than 10,000 that change daily. If your new pages are crawled the day they are published, it says, you need not read it.[^6]
 
-### Segmentation by Content Type
+For those that qualify, Google names two ways to get more crawling: more server capacity, where that is the limit, and better content.[^6] Popular pages are crawled more often too.[^6] No value in the sitemap stands in for any of these. Removing useless addresses helps the rest: see [faceted navigation](doc:concepts/seo/faceted-navigation-seo).
 
-Large sites should split sitemaps by content type for better diagnostics and crawl management:
+For a single urgent page, use "Request Indexing" in Search Console's URL Inspection tool. It has a quota.[^10]
 
-```xml
-<!-- sitemap-index.xml -->
-<?xml version="1.0" encoding="UTF-8"?>
-<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <sitemap>
-    <loc>https://example.com/sitemap-pages.xml</loc>
-    <lastmod>2024-11-01</lastmod>
-  </sitemap>
-  <sitemap>
-    <loc>https://example.com/sitemap-blog.xml</loc>
-    <lastmod>2024-11-15</lastmod>
-  </sitemap>
-  <sitemap>
-    <loc>https://example.com/sitemap-products.xml</loc>
-    <lastmod>2024-11-14</lastmod>
-  </sitemap>
-</sitemapindex>
-```
+**IndexNow** covers other search engines. You send an address when it changes, and one submission is shared among those that take part, including Bing, Yandex and Naver. Google is not on the list of endpoints. It does not guarantee indexing.[^8]
 
-Benefits of segmentation:
-- Search Console reports sitemap-level indexation stats, so you can quickly see which content types have indexation problems
-- Smaller sitemaps load faster and are less likely to timeout during crawling
-- You can update individual sitemaps without regenerating the entire index
+## When Google crawls too much
 
-### Size Limits
-
-- **Maximum 50,000 URLs per sitemap file** (Google's hard limit)
-- **Maximum 50MB uncompressed per file** (practical limit is lower)
-- **Use gzip compression**: Serve as `sitemap.xml.gz` to reduce transfer time
-- **No limit on sitemap index entries**: You can have hundreds of child sitemaps
-
-### Only Include Indexable URLs
-
-Every URL in your sitemap should be:
-
-- Returning HTTP 200
-- Self-canonicalized (the canonical tag points to itself)
-- Not blocked by robots.txt
-- Not tagged with `noindex`
-
-Including non-indexable URLs in your sitemap wastes crawl budget and signals poor site hygiene to Google.
-
-```python
-# Validate sitemap URLs
-import requests
-from lxml import etree
-
-def audit_sitemap(sitemap_url):
-    resp = requests.get(sitemap_url, timeout=30)
-    root = etree.fromstring(resp.content)
-    ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9'}
-
-    issues = []
-    for url_elem in root.findall('.//s:url', ns):
-        loc = url_elem.find('s:loc', ns).text
-        try:
-            page = requests.head(loc, timeout=10, allow_redirects=False)
-            if page.status_code != 200:
-                issues.append(f"{loc} -> {page.status_code}")
-        except requests.RequestException as e:
-            issues.append(f"{loc} -> ERROR: {e}")
-
-    print(f"Checked {len(root.findall('.//s:url', ns))} URLs, {len(issues)} issues")
-    for issue in issues:
-        print(f"  {issue}")
-```
-
-## Influencing Crawl Rate
-
-Since `priority` and `changefreq` are ignored, how do you actually influence how often Google crawls specific pages?
-
-### Internal Link Weight
-
-Pages with more internal links and links from higher-authority pages get crawled more frequently. This is a stronger crawl signal than anything in the sitemap.
-
-### Fresh Content Signals
-
-Pages that genuinely change frequently (news feeds, pricing pages, inventory) get re-crawled more often when Google detects the pattern -- but only if `lastmod` values have been historically accurate.
-
-### Crawl Rate Settings in Search Console
-
-For large sites experiencing crawl pressure, Search Console offers a crawl rate limiter under Settings > Crawling. This only reduces the maximum crawl rate; you cannot increase it above Google's default.
-
-### Server Response Time
-
-Fast-responding servers get more crawl budget. If your TTFB is under 200ms, Google will crawl more pages per session than if your server takes 2 seconds to respond.
-
-## Sitemap Submission and Monitoring
-
-Submit sitemaps through Search Console and reference them in robots.txt:
-
-```
-# robots.txt
-Sitemap: https://example.com/sitemap-index.xml
-```
-
-Monitor sitemap health in Search Console under Sitemaps:
-- **Submitted vs. Indexed**: If indexed count is significantly lower than submitted, you have indexation issues
-- **Last read date**: If Google has not read your sitemap in 30+ days, check for accessibility issues
-- **Errors**: Fix any reported parsing errors immediately
+The crawl rate setting in Search Console is gone. Google retired it in January 2024, and says the fastest way to slow Googlebot is through the server's responses.[^7] It slows down when responses get slower, or are 5xx or 429 errors.[^6] Use those errors as a short emergency measure only: pages that keep returning them are eventually dropped from the index.[^9]

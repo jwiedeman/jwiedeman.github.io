@@ -2,447 +2,77 @@
 title: "Missing meta tags"
 group: "Page elements"
 order: 4
-summary: Diagnose and fix missing or poorly optimized title tags and meta descriptions to improve search visibility and click-through rates
-status: imported
+summary: "Which meta tags matter when they are missing, which ones Google ignores, and how to find the gaps across a site."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/crawling-indexing/special-tags
+    quotes:
+      - "In some situations, this description is used in the snippet shown in search results."
+      - "The default values are index, follow and don't need to be specified."
+      - "Presence of this tag indicates to Google that the page is mobile friendly."
+      - "The meta-keyword tag is not used by Google Search, and it has no effect on indexing and ranking at all."
+      - "Google will ignore meta tags that it doesn't support"
+      - "We recommend that you avoid using JavaScript to inject or change meta tags whenever possible"
+      - "To check the meta tags and attributes on your pages, use the URL Inspection Tool."
+      - "the head section must be valid HTML"
+      - "the more restrictive tag applies"
+  - url: https://developers.google.com/search/docs/appearance/title-link
+    quotes:
+      - "Make sure every page on your site has a title specified in the <title> element."
+      - "Other content that's large and prominent through the use of style treatments"
+      - "Content in og:title meta tags"
+  - url: https://developers.google.com/search/docs/appearance/snippet
+    quotes:
+      - "Snippets are automatically created from page content."
+  - url: https://developer.chrome.com/docs/lighthouse/seo/meta-description
+    quotes:
+      - "Your page doesn't have a <meta name=description> element."
+      - "The content attribute of the <meta name=description> element is empty."
+  - url: https://html.spec.whatwg.org/multipage/semantics.html
+    quotes:
+      - "of which exactly one is a title element and no more than one is a base element"
+  - url: https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag
+    quotes:
+      - "Do not show this page, media, or resource in search results."
+      - "will respect robots meta tags in the body section of an HTML document as well"
+  - url: https://developers.google.com/search/docs/crawling-indexing/valid-page-metadata
+    quotes:
+      - "Once Google detects one of these invalid elements, it assumes the end of the <head> element and stops reading any further elements in the <head> element"
+  - url: https://github.com/GoogleChrome/lighthouse/blob/main/core/config/default-config.js
+    quotes:
+      - "{id: 'is-crawlable', weight: 93 / 23, group: 'seo-crawl'}"
+      - "Should be at least 31% of the score, such that this audit failing"
+      - "{id: 'meta-description', weight: 1, group: 'seo-content'}"
 ---
 
-## What This Means
+Only one missing tag in the usual audit needs fixing on every page: the title. The others have a default that is often fine.
 
-Meta tags are HTML elements that provide information about your webpage to search engines and visitors. The most critical meta tags for SEO are the title tag and meta description, which appear in search engine results pages (SERPs) and directly impact click-through rates and rankings.
+| Missing | What happens | Priority |
+|---|---|---|
+| `<title>` | Google makes up a title from headings, prominent text and links.[^2] The HTML standard normally requires one[^5] | Fix every page. See [title tags](doc:concepts/seo/meta-title-length) |
+| `description` | Google builds the snippet from the page,[^3] as it often does anyway | Fix the home page and top landing pages. See [meta descriptions](doc:concepts/seo/meta-description-length) |
+| `viewport` | Google loses its sign that the page is mobile friendly,[^1] and the page may be unreadable on a phone | Fix the template once |
+| `robots` | Nothing. The default is `index, follow`[^1] | Leave it out |
+| `keywords` | Nothing. It has no effect on indexing or ranking in Google[^1] | Leave it out |
+| `og:` tags | Google loses `og:title` as one of its sources for the title.[^2] Shared links may preview badly on social networks | See [Open Graph](doc:concepts/social-sharing/open-graph) |
 
-### Key Meta Tags
+Google ignores meta tags that it does not support.[^1] `author` and `revisit-after` are not on its list, so an audit that reports them missing is not telling you anything about Google.
 
-**Title Tag:**
-- Appears as the clickable headline in search results
-- Shown in browser tabs
-- Most important on-page SEO element
-- Directly influences rankings
+## A tag you should not have is worse
 
-**Meta Description:**
-- Appears as the snippet text below the title in search results
-- Doesn't directly affect rankings
-- Significantly impacts click-through rate (CTR)
-- Provides searchers with page preview
+A missing `robots` tag is harmless. An unwanted `noindex`, left over from a staging site, takes the page out of search results.[^6] If a theme and a plugin print different robots rules, the more restrictive one applies.[^1] Look for this before counting missing descriptions.
 
-### Impact on Your Business
+## Find the gaps
 
-**Search Rankings:**
-- Missing or poor title tags hurt rankings significantly
-- Title tags are a strong ranking signal
-- Keyword placement in title affects visibility
-- Duplicate titles confuse search engines
+1. Crawl the site with a tool that lists the title, description and robots value of every page.
+2. Group the blanks by template. A hundred product pages with no description are one fault, not a hundred.
+3. Open one page per group in Search Console's URL Inspection tool, which Google recommends for checking the tags on a page.[^1]
 
-**Click-Through Rates:**
-- Compelling meta descriptions increase CTR
-- Higher CTR can improve rankings over time
-- Poor descriptions reduce organic traffic
-- Missing descriptions cause search engines to generate their own
+Lighthouse checks one page at a time. It flags a missing or empty description.[^4] In its current source code, a page blocked from indexing costs at least 31% of the SEO score, and every other scored check, the description included, has the same small weight.[^8] A missing description therefore costs as many points as a missing title, although the title matters far more.
 
-**User Experience:**
-- Title tags set expectations for page content
-- Meta descriptions provide context
-- Both help users decide which result to click
-- Poor optimization leads to lower-quality traffic
+## The tag is in the page, but the tool says it is missing
 
-**Business Metrics:**
-- Low CTR means lost traffic and revenue
-- Irrelevant descriptions cause high bounce rates
-- Well-optimized tags improve conversion rates
-- Better targeting attracts qualified visitors
+**It is added by JavaScript.** "View source" and simple crawlers see only the HTML that the server sent. Google advises against adding or changing meta tags with JavaScript where you can avoid it, and thorough testing where you cannot.[^1] Print them on the server. A tag manager is the wrong place for them.
 
-## How to Diagnose
-
-### Method 1: Google Search Console (Recommended)
-
-1. Log into [Google Search Console](https://search.google.com/search-console)
-2. Navigate to "Experience" → "Page Experience"
-3. Check "Improvements" section
-4. Look for issues like:
-   - "Duplicate title tags"
-   - "Title tag missing or empty"
-5. Navigate to "Performance" to see:
-   - Pages with low CTR (may need better meta tags)
-   - Impressions vs clicks ratio
-
-**What to Look For:**
-- Pages with duplicate titles
-- Pages with missing titles
-- Pages with low CTR (< 2%)
-- Title tags being rewritten by Google
-
-### Method 2: View Page Source
-
-1. Visit your webpage
-2. Right-click → "View Page Source" (or `Ctrl+U` / `Cmd+U`)
-3. Look for meta tags in the `<head>` section:
-   ```html
-   <title>Your Page Title</title>
-   <meta name="description" content="Your page description">
-   ```
-
-**What to Look For:**
-- Missing `<title>` tag
-- Missing `<meta name="description">` tag
-- Empty or generic content
-- Duplicate tags across pages
-
-### Method 3: Screaming Frog SEO Spider
-
-1. Download [Screaming Frog](https://www.screamingfrog.co.uk/seo-spider/)
-2. Enter your website URL
-3. Click "Start"
-4. Review the "Page Titles" tab:
-   - Missing titles
-   - Duplicate titles
-   - Too long/short titles
-5. Review the "Meta Description" tab:
-   - Missing descriptions
-   - Duplicate descriptions
-   - Length issues
-
-**What to Look For:**
-- Red flags for missing elements
-- Duplicate content across multiple URLs
-- Length violations (too short/long)
-- Generic or auto-generated content
-
-### Method 4: Browser Extensions
-
-**SEO Meta in 1 Click:**
-1. Install [SEO Meta in 1 Click](https://chrome.google.com/webstore/detail/seo-meta-in-1-click/bjogjfinolnhfhkbipphpdlldadpnmhc)
-2. Visit any page on your site
-3. Click the extension icon
-4. Review title and meta description
-5. Check character counts
-
-**What to Look For:**
-- Title length (aim for 50-60 characters)
-- Description length (aim for 150-160 characters)
-- Missing elements
-- Proper keyword inclusion
-
-### Method 5: Manual SERP Review
-
-1. Google: `site:yourwebsite.com`
-2. Review search results for your pages
-3. Check how titles and descriptions appear
-4. Note any truncation or rewriting
-
-**What to Look For:**
-- Google rewriting your titles
-- Truncated descriptions (...)
-- Missing descriptions (Google generated)
-- Poor presentation in results
-
-## General Fixes
-
-### Fix 1: Add Title Tags to All Pages
-
-**Every page must have a unique title tag:**
-
-1. **Basic title tag structure:**
-   ```html
-   <head>
-     <title>Primary Keyword - Secondary Keyword | Brand Name</title>
-   </head>
-   ```
-
-2. **Homepage example:**
-   ```html
-   <title>Example - Website Analytics & Performance Monitoring</title>
-   ```
-
-3. **Product page example:**
-   ```html
-   <title>Red Cotton T-Shirt - Men's Clothing | Brand Name</title>
-   ```
-
-4. **Blog post example:**
-   ```html
-   <title>How to Fix Slow Website Performance in 2024 | Example</title>
-   ```
-
-### Fix 2: Add Meta Descriptions to All Pages
-
-**Every page should have a unique meta description:**
-
-1. **Basic meta description structure:**
-   ```html
-   <head>
-     <meta name="description" content="Compelling description of the page content that includes primary keywords and encourages clicks. Keep it under 160 characters.">
-   </head>
-   ```
-
-2. **Homepage example:**
-   ```html
-   <meta name="description" content="Example provides comprehensive website analytics and performance monitoring to help businesses optimize conversion rates and user experience.">
-   ```
-
-3. **Product page example:**
-   ```html
-   <meta name="description" content="Shop our red cotton t-shirt made from 100% organic cotton. Available in sizes S-XXL with free shipping over $50. Sustainable, comfortable, and stylish.">
-   ```
-
-4. **Blog post example:**
-   ```html
-   <meta name="description" content="Learn 7 proven techniques to fix slow website performance, improve Core Web Vitals, and boost your search rankings. Step-by-step guide with examples.">
-   ```
-
-### Fix 3: Optimize Title Tag Best Practices
-
-**Create effective, SEO-friendly titles:**
-
-1. **Optimal length (50-60 characters):**
-   ```html
-   <!-- Too short (< 30 chars) -->
-   <title>Contact Us</title>
-
-   <!-- Too long (> 60 chars) - gets truncated -->
-   <title>Contact Our Amazing Customer Support Team for Help With Any Questions About Products or Services</title>
-
-   <!-- Just right -->
-   <title>Contact Us - Customer Support | Brand Name</title>
-   ```
-
-2. **Include primary keyword near the beginning:**
-   ```html
-   <!-- Better -->
-   <title>SEO Services - Professional Search Optimization | Company</title>
-
-   <!-- Less effective -->
-   <title>Company - Professional Search Optimization SEO Services</title>
-   ```
-
-3. **Make each title unique:**
-   ```html
-   <!-- Bad - duplicate titles -->
-   <title>Products | Brand Name</title> <!-- Page 1 -->
-   <title>Products | Brand Name</title> <!-- Page 2 -->
-
-   <!-- Good - unique titles -->
-   <title>Men's Clothing - Products | Brand Name</title>
-   <title>Women's Clothing - Products | Brand Name</title>
-   ```
-
-4. **Use brand name consistently:**
-   ```html
-   <!-- Consistent placement -->
-   <title>Page Title | Brand Name</title>
-   <title>Another Page | Brand Name</title>
-   ```
-
-5. **Avoid keyword stuffing:**
-   ```html
-   <!-- Bad - keyword stuffing -->
-   <title>SEO, SEO Services, SEO Company, Best SEO, Cheap SEO</title>
-
-   <!-- Good - natural language -->
-   <title>Professional SEO Services - Improve Rankings | Company</title>
-   ```
-
-### Fix 4: Optimize Meta Description Best Practices
-
-**Create compelling, click-worthy descriptions:**
-
-1. **Optimal length (150-160 characters):**
-   ```html
-   <!-- Too short (< 120 chars) - wasted opportunity -->
-   <meta name="description" content="Learn about SEO.">
-
-   <!-- Too long (> 160 chars) - gets truncated -->
-   <meta name="description" content="This is an extremely long meta description that goes into excessive detail about every possible aspect of the page content and will definitely get truncated in search results which means users won't see the end.">
-
-   <!-- Just right -->
-   <meta name="description" content="Learn proven SEO techniques to improve your search rankings. Step-by-step guide covers keyword research, on-page optimization, and link building strategies.">
-   ```
-
-2. **Include target keywords naturally:**
-   ```html
-   <meta name="description" content="Professional SEO services to improve your website's search rankings and organic traffic. Custom strategies for small businesses and enterprises.">
-   ```
-
-3. **Include a call-to-action:**
-   ```html
-   <meta name="description" content="Discover how to boost your website speed by 50% or more. Download our free performance optimization guide with 25 actionable tips you can implement today.">
-   ```
-
-4. **Make it compelling and unique:**
-   ```html
-   <!-- Boring -->
-   <meta name="description" content="This page is about website performance. We discuss various aspects of performance.">
-
-   <!-- Compelling -->
-   <meta name="description" content="Your website loads in 8 seconds. Users expect 2 seconds or less. Learn how to fix slow performance and recover lost conversions with our proven framework.">
-   ```
-
-5. **Match search intent:**
-   ```html
-   <!-- Informational intent -->
-   <meta name="description" content="Learn what Core Web Vitals are, why they matter for SEO, and how to improve LCP, CLS, and INP scores with our comprehensive guide.">
-
-   <!-- Transactional intent -->
-   <meta name="description" content="Shop premium organic cotton t-shirts. Free shipping over $50, 30-day returns, and sustainable manufacturing. Available in 12 colors and sizes XS-XXL.">
-   ```
-
-### Fix 5: Use Dynamic Templates for Scale
-
-**For sites with many pages, use templates:**
-
-1. **Product pages template:**
-   ```html
-   <!-- Template logic -->
-   <title>{Product Name} - {Category} | {Brand Name}</title>
-   <meta name="description" content="Shop {Product Name} from {Brand}. {Key Features}. {Price}. {Shipping Info}. Available in {Sizes/Colors}.">
-
-   <!-- Example output -->
-   <title>Red Cotton T-Shirt - Men's Clothing | Brand Name</title>
-   <meta name="description" content="Shop Red Cotton T-Shirt from Brand Name. 100% organic cotton, crew neck, short sleeves. $29.99. Free shipping over $50. Available in sizes S-XXL.">
-   ```
-
-2. **Blog posts template:**
-   ```html
-   <!-- Template logic -->
-   <title>{Post Title} | {Blog Name}</title>
-   <meta name="description" content="{First 155 characters of content or custom excerpt}">
-   ```
-
-3. **Category pages template:**
-   ```html
-   <title>{Category Name} - {Product Count} Products | {Brand}</title>
-   <meta name="description" content="Browse {Product Count} {Category Name} from {Brand}. {Top Products}. Free shipping over $50 with fast, reliable delivery.">
-   ```
-
-### Fix 6: Add Other Important Meta Tags
-
-**Additional meta tags for better optimization:**
-
-1. **Canonical tag (avoid duplicate content):**
-   ```html
-   <link rel="canonical" href="https://www.example.com/page/">
-   ```
-
-2. **Robots meta tag:**
-   ```html
-   <!-- Allow indexing (default) -->
-   <meta name="robots" content="index, follow">
-
-   <!-- Prevent indexing -->
-   <meta name="robots" content="noindex, nofollow">
-   ```
-
-3. **Open Graph tags (social sharing):**
-   ```html
-   <meta property="og:title" content="Page Title">
-   <meta property="og:description" content="Page description for social media">
-   <meta property="og:image" content="https://example.com/image.jpg">
-   <meta property="og:url" content="https://example.com/page/">
-   ```
-
-4. **Twitter Card tags:**
-   ```html
-   <meta name="twitter:card" content="summary_large_image">
-   <meta name="twitter:title" content="Page Title">
-   <meta name="twitter:description" content="Page description">
-   <meta name="twitter:image" content="https://example.com/image.jpg">
-   ```
-
-### Fix 7: Fix Google Title Rewrites
-
-**If Google rewrites your titles:**
-
-1. **Check why Google rewrites titles:**
-   - Title is too long or too short
-   - Title doesn't match page content
-   - Title is keyword-stuffed
-   - Title is generic or not descriptive
-
-2. **Fix common rewrite causes:**
-   ```html
-   <!-- Google might rewrite this (too generic) -->
-   <title>Home</title>
-
-   <!-- Better - more descriptive -->
-   <title>Example - Website Performance Monitoring</title>
-
-   <!-- Google might rewrite this (keyword stuffing) -->
-   <title>SEO, SEO Services, Best SEO, Cheap SEO, SEO Company</title>
-
-   <!-- Better - natural language -->
-   <title>Professional SEO Services | Improve Rankings | Company Name</title>
-   ```
-
-3. **Ensure title matches H1 and content:**
-   ```html
-   <title>Complete Guide to Website Performance</title>
-   <h1>Complete Guide to Website Performance</h1>
-   <!-- Content should match this topic -->
-   ```
-
-## Verification
-
-After adding/optimizing meta tags:
-
-1. **Check page source:**
-   - View source for each page
-   - Verify title and description present
-   - Confirm proper formatting
-   - Check character counts
-
-2. **Test in SERP preview tools:**
-   - Use Screaming Frog
-   - Or Yoast SEO plugin (WordPress)
-   - Or SERP preview extensions
-   - Verify how they'll appear in search
-
-3. **Google Search Console:**
-   - Wait 1-2 weeks for re-crawling
-   - Check for duplicate title warnings
-   - Monitor improvement in CTR
-   - Review coverage reports
-
-4. **Manual Google search:**
-   - Search: `site:yourwebsite.com page topic`
-   - View how title/description appear
-   - Check for truncation
-   - Verify Google isn't rewriting
-
-5. **Monitor performance:**
-   - Track CTR changes in Search Console
-   - Monitor ranking improvements
-   - Watch for traffic increases
-   - Analyze user engagement metrics
-
-## Common Mistakes
-
-1. **Duplicate titles across pages** - Every page needs unique title
-2. **Generic titles** - "Home", "Products" not descriptive enough
-3. **Missing brand name** - Include brand for recognition
-4. **Keyword stuffing** - Looks spammy, hurts rather than helps
-5. **Too long or too short** - Gets truncated or underutilizes space
-6. **Ignoring meta descriptions** - Letting Google generate them
-7. **Not matching search intent** - Title/description don't match content
-8. **Using same template for all pages** - Creates duplicates
-9. **Focusing only on keywords** - Forgetting to be compelling
-10. **Not updating old content** - Meta tags become outdated
-
-## Meta Tag Best Practices Checklist
-
-**Title Tag:**
-- [ ] Present on every page
-- [ ] Unique for each page
-- [ ] 50-60 characters long
-- [ ] Primary keyword near beginning
-- [ ] Includes brand name
-- [ ] Accurately describes content
-- [ ] Compelling and click-worthy
-- [ ] No keyword stuffing
-
-**Meta Description:**
-- [ ] Present on every page
-- [ ] Unique for each page
-- [ ] 150-160 characters long
-- [ ] Includes target keywords
-- [ ] Contains call-to-action
-- [ ] Accurately summarizes content
-- [ ] Compelling and click-worthy
-- [ ] Matches search intent
+**The `<head>` ended early.** Google asks for valid HTML in the head so that it can be read reliably.[^1] When it meets an element that does not belong there, such as an `<iframe>` or `<img>` pasted in with a tracking snippet, it assumes that the head has ended and reads nothing after it there.[^7] The robots tag is an exception, because Google also respects it in the body.[^6] Move such snippets to the body. In the browser's Elements panel, check that your tags are still inside `<head>`.

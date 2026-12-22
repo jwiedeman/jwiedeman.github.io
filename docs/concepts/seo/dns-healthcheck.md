@@ -2,116 +2,55 @@
 title: "DNS health"
 group: "Site health"
 order: 5
-summary: Audit DNS configuration to prevent downtime, slow resolution, and crawling failures.
-status: imported
+summary: "What a DNS failure does to crawling and indexing, and how to find one that only Google sees."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/crawling/docs/troubleshooting/dns-network-errors
+    quotes:
+      - "Google treats network timeouts, connection reset, and DNS errors similarly to 5xx server errors."
+      - "already indexed URLs that are unreachable will be removed from Google's index within days"
+      - "crawling immediately starts slowing down"
+      - "firewall rule that's blocking Google DNS queries"
+      - "are blocked by any firewall rule, and that both UDP and TCP requests are allowed"
+      - "Check that all your name servers are pointing to the correct IP addresses of your site."
+      - "flush Google's Public DNS cache"
+  - url: https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec
+    quotes:
+      - "If a robots.txt file can't be fetched due to DNS or networking issues (such as timeouts, reset connections, or interrupted connections), Google generally stops crawling the site until the issue is resolved."
+      - "Unlike 5xx and 429 errors, Google's crawlers generally don't fall back to a cached copy of the robots.txt file"
+      - "A robots.txt on a subdomain is only valid for that subdomain."
+  - url: https://developers.google.com/search/blog/2020/11/search-console-crawl-stats-report
+    quotes:
+      - "Host status details in the report let you check your site's general availability to Google in the last 90 days."
+      - "For domain properties with multiple hosts, you can check the host status for each of the top hosts"
 ---
 
-DNS is the foundation of website availability. If DNS resolution fails or is slow, search engines cannot crawl your site, users cannot reach your pages, and every other SEO optimization becomes irrelevant. A misconfigured DNS setup can cause intermittent crawl failures that are difficult to diagnose because the site appears fine from some locations but not others.
+If Google cannot resolve your domain, it slows its crawling at once, and pages already in the index are removed within days.[^1] So treat a DNS error in Search Console as an outage. Which records a site needs is covered in [DNS records](doc:concepts/infrastructure/dns-configuration), and lookup speed in [DNS lookup time](doc:concepts/infrastructure/dns-resolution).
 
-## DNS Resolution and SEO Impact
+## Why it can stop the whole site
 
-Every page load begins with a DNS lookup. Googlebot resolves your domain's DNS before every crawl request. Problems at the DNS layer cause:
+Google treats a DNS error much like a [5xx server error](doc:concepts/infrastructure/server-errors).[^1] There is one difference. When a robots.txt file cannot be fetched because of DNS or network trouble, Google generally stops crawling the site until that is solved, and does not fall back on a stored copy of the file as it does for 5xx errors.[^2]
 
-- **Crawl failures** -- if DNS resolution fails, Googlebot logs a "DNS resolution error" and retries later, wasting crawl budget
-- **Increased TTFB** -- slow DNS resolution adds directly to Time to First Byte (typical DNS lookup: 20-120ms, slow DNS: 500ms+)
-- **Complete site outage** -- if your DNS provider goes down and you have no redundancy, your site is unreachable globally
+Each hostname has its own robots.txt, so a broken record for `shop.example.com` can halt the shop while `www` is fine.[^2]
 
-## Essential DNS Records for SEO
+## Find a fault you cannot see yourself
 
-### A and AAAA Records
+Your own computer may work from a cached answer, or reach a name server that Google cannot.
 
-Point your domain to your server's IP addresses. Always configure both IPv4 (A) and IPv6 (AAAA) records. Googlebot crawls over IPv6 when available:
-
-```
-example.com.    A      93.184.216.34
-example.com.    AAAA   2606:2800:220:1:248:1893:25c8:1946
-```
-
-### CNAME Records
-
-Alias one hostname to another. Use for subdomains pointing to CDNs or hosting providers. Never set a CNAME on the root domain (zone apex) -- use ALIAS or ANAME if your DNS provider supports it, otherwise use A/AAAA records.
-
-### MX Records
-
-Required for email delivery. Misconfigured MX records affect email-based SEO tools (Search Console verification, outreach) and can flag your domain as suspicious.
-
-### TXT Records
-
-Used for domain verification (Google Search Console, SPF, DKIM, DMARC). Ensure your SPF record is valid and DKIM is configured to prevent your transactional emails from landing in spam.
-
-## TTL Configuration
-
-Time to Live (TTL) determines how long DNS resolvers cache your records. Optimize TTL based on your needs:
-
-| Scenario | Recommended TTL |
-|----------|----------------|
-| Stable production site | 3600-86400 (1-24 hours) |
-| Before a migration | 300-600 (5-10 minutes) |
-| During active changes | 60-300 (1-5 minutes) |
-| CDN-managed domains | CDN's default (usually 300) |
-
-Lower TTL means DNS changes propagate faster but increases the volume of DNS queries your nameservers handle.
-
-## DNS Redundancy
-
-Use at least two nameservers from different providers or networks. If one nameserver goes down, the other continues resolving your domain:
-
-```
-example.com.    NS    ns1.primary-provider.com.
-example.com.    NS    ns2.primary-provider.com.
-example.com.    NS    ns1.secondary-provider.com.
-```
-
-Major DNS providers like Cloudflare, Route 53, and Google Cloud DNS provide built-in redundancy across multiple geographic locations.
-
-## DNSSEC
-
-DNS Security Extensions (DNSSEC) cryptographically signs DNS responses, preventing DNS spoofing and cache poisoning attacks. While not a direct ranking factor, DNSSEC prevents attackers from redirecting your traffic to malicious servers, which could result in Google indexing phishing content under your domain.
-
-Check DNSSEC status:
+1. Open the Crawl Stats report in Search Console and look at the host status, which covers the last 90 days. A domain property shows its top hosts separately.[^3]
+2. Ask every name server, not just one. All of them must return the right address.[^1] One stale server out of four gives errors that come and go.
+3. If you run your own DNS or a firewall in front of it, check that it does not block Google's addresses and accepts both UDP and TCP. Google lists a blocking firewall rule as a cause.[^1]
 
 ```bash
-dig +dnssec example.com
-# Look for RRSIG records in the response
+for ns in $(dig NS example.com +short); do
+  echo "$ns"
+  dig A www.example.com @"$ns" +short
+done
 ```
 
-## Diagnosing DNS Issues
+If nothing, or a timeout message, follows a name server, it did not return an address.
 
-### Command-Line Tools
+## After the fix
 
-```bash
-# Check DNS resolution time
-dig example.com +stats | grep "Query time"
-# Target: under 50ms from major resolvers
-
-# Check all record types
-dig example.com ANY
-
-# Test from Google's public resolver
-dig @8.8.8.8 example.com
-
-# Check nameserver delegation
-dig example.com NS
-
-# Verify DNSSEC chain
-dig example.com +sigchase +trusted-key=./root.keys
-```
-
-### Online Tools
-
-- **Google Admin Toolbox Dig** -- test DNS resolution from Google's infrastructure
-- **DNSChecker.org** -- verify global DNS propagation across 20+ locations
-- **MXToolbox** -- comprehensive DNS, MX, and blacklist checking
-- **Zonemaster** -- DNSSEC and delegation validation
-
-## DNS Monitoring
-
-Set up automated monitoring that checks DNS resolution every 1-5 minutes from multiple geographic locations. Alert on:
-
-- Resolution failures (SERVFAIL, NXDOMAIN for valid domains)
-- Resolution time exceeding 200ms
-- Nameserver unavailability
-- Record changes (unauthorized modifications)
-- DNSSEC validation failures
-
-Tools like Pingdom, Uptime Robot, and ThousandEyes provide DNS-specific monitoring alongside HTTP uptime checks. Correlate DNS resolution times with your TTFB metrics to identify when DNS is the bottleneck.
+Google Public DNS lets anyone flush a name from its cache, and Google suggests this to speed up a change.[^1] Then use URL Inspection in Search Console to test an important page live. Pages that dropped out have to be crawled again before they can return. [Outside monitoring](doc:concepts/infrastructure/downtime-detection) and [auto-renewal of the domain](doc:concepts/infrastructure/domain-expiry) keep it from happening twice.

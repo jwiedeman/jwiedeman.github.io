@@ -1,180 +1,95 @@
 ---
-title: "RSS feeds"
+title: "RSS and Atom feeds"
 group: "Crawling and indexing"
 order: 5
-summary: Configure XML sitemaps and RSS/Atom feeds to accelerate search engine indexation.
-status: imported
+summary: "What an RSS or Atom feed adds to an XML sitemap, how to submit one, and the mistakes that show readers old posts as new."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap
+    quotes:
+      - "If your CMS generates an RSS or Atom feed, you can submit the feed's URL as a sitemap."
+      - "keep in mind that this feed only provides information on"
+      - "Google accepts RSS 2.0 and Atom 1.0 feeds."
+      - "it can only provide information about videos, not images or news"
+      - "WebSub to broadcast your"
+      - "changes to search engines, including Google."
+  - url: https://developers.google.com/search/blog/2014/10/best-practices-for-xml-sitemaps-rssatom
+    quotes:
+      - "Thursday, October 16, 2014"
+      - "XML sitemaps are downloaded less frequently than RSS/Atom feeds."
+      - "For optimal crawling, we recommend using both XML sitemaps and RSS/Atom feeds."
+      - "In order for Google to not miss updates, the RSS/Atom feed should have all updates in it since"
+      - "or an existing page meaningfully changed, add the URL and the"
+      - "submitting sitemaps or feeds does not guarantee the indexing of those URLs"
+      - "Don't set the last modification time to the current time whenever the sitemap or feed is"
+  - url: https://www.rssboard.org/rss-specification
+    quotes:
+      - "When present, an aggregator may choose to use this string to determine if an item is new."
+      - "Its value is a date, indicating when the item was published."
+      - "isPermaLink is optional, its default value is true."
+      - "All elements of an item are optional, however at least one of title or description must be present."
+      - "All date-times in RSS conform to the Date and Time Specification of RFC 822"
+  - url: https://www.rfc-editor.org/rfc/rfc4287
+    quotes:
+      - "element MUST NOT change. Put another way, an atom:id element"
+      - "atom:entry elements MUST contain exactly one atom:id element."
+      - "atom:entry elements MUST contain exactly one atom:title element."
+      - "atom:entry elements MUST contain exactly one atom:updated element."
+      - "atom:entry elements MUST contain one or more atom:author elements"
+      - "atom:entry elements that contain no child atom:content element"
+      - "\"date-time\" production in"
+  - url: https://www.rssboard.org/rss-autodiscovery
+    quotes:
+      - "The link must be placed within a web page's head element"
+      - "publishers should identify feeds with full URLs"
+  - url: https://www.w3.org/TR/websub/
+    quotes:
+      - "Hubs then distribute new and updated content to subscribers"
+      - "A conforming publisher MUST advertise topic and hub URLs"
 ---
 
-XML sitemaps and RSS feeds serve complementary roles in search engine indexation. Sitemaps provide a complete inventory of your indexable pages. RSS feeds signal freshly published or updated content. Together, they give crawlers both the full picture and real-time updates.
+A feed lists what is new. An [XML sitemap](doc:concepts/seo/sitemap-issues) lists everything. Google accepts both as sitemaps, and a feed that your content system already produces costs nothing to submit.[^1]
 
-## XML Sitemaps
+## What a feed adds for search
 
-### Sitemap Structure
+In 2014 Google recommended using both, because it downloads feeds more often than large sitemaps.[^2] That post is old, but its current guide still accepts RSS 2.0 and Atom 1.0.[^1] Submit the feed's address in Search Console like any sitemap.
 
-A well-formed XML sitemap contains only indexable URLs with accurate metadata:
+Know the limits:
 
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://example.com/</loc>
-    <lastmod>2024-11-15T08:30:00+00:00</lastmod>
-  </url>
-  <url>
-    <loc>https://example.com/products/widget</loc>
-    <lastmod>2024-11-10T14:00:00+00:00</lastmod>
-  </url>
-</urlset>
-```
+- A feed usually holds only recent addresses, so it cannot replace the sitemap.[^1]
+- As a sitemap, it can describe videos but not images or news.[^1]
+- It guarantees no indexing.[^2]
 
-### Image and Video Sitemaps
+A small site with a few posts a month has little to gain. A site that publishes many times a day has more to gain, and also a trap: if 50 posts appear between two visits and the feed holds 10, the others are missed. The feed should hold everything since Google's last download.[^2]
 
-Extend your sitemap to include media for image and video search:
+## Faster than waiting for a visit
 
-```xml
-<url>
-  <loc>https://example.com/products/widget</loc>
-  <lastmod>2024-11-10</lastmod>
-  <image:image>
-    <image:loc>https://example.com/images/widget-hero.jpg</image:loc>
-    <image:title>Blue Widget Pro - Front View</image:title>
-  </image:image>
-</url>
-```
+WebSub lets a feed announce its own changes. The feed names a hub, your system tells the hub when something is new, and the hub passes it on to subscribers.[^6] Google lists it as a way to tell search engines, itself included, about changes in RSS and Atom feeds.[^1] It takes two links in the feed, one to the hub and one to the feed itself, and a system that notifies the hub.
 
-For video content:
+## RSS or Atom
 
-```xml
-<url>
-  <loc>https://example.com/tutorials/setup-guide</loc>
-  <video:video>
-    <video:thumbnail_loc>https://example.com/thumbs/setup.jpg</video:thumbnail_loc>
-    <video:title>Widget Setup Guide</video:title>
-    <video:description>Step-by-step setup instructions</video:description>
-    <video:content_loc>https://example.com/videos/setup.mp4</video:content_loc>
-    <video:duration>180</video:duration>
-  </video:video>
-</url>
-```
+| | RSS 2.0 | Atom 1.0 |
+|---|---|---|
+| Required in each item | A title or a description, nothing else[^3] | An ID, a title and an updated date. An author unless the feed names one, and a link if there is no content[^4] |
+| Date format | RFC 822: `Tue, 22 Dec 2026 09:30:00 GMT`[^3] | RFC 3339: `2026-12-22T09:30:00Z`[^4] |
+| Marks an item as unique | `guid`, optional[^3] | `id`, required and permanent[^4] |
+| Date of a later edit | None, only `pubDate`, the date of publication[^3] | `updated`[^4] |
 
-### Dynamic Sitemap Generation
+Either is fine. Atom is stricter and can say that an old post changed.
 
-For sites with frequently changing content, generate sitemaps dynamically:
+## Mistakes that annoy subscribers
 
-```javascript
-// Express.js sitemap endpoint
-const { SitemapStream, streamToPromise } = require('sitemap');
+**Changing the ID.** Feed readers may use the `guid` to decide if an item is new.[^3] If it is the post's address, then a move to a new domain or a new URL pattern makes every old post look new. Use a value that never changes. In Atom that is a rule: the ID must stay the same when the feed is moved or republished.[^4]
 
-app.get('/sitemap.xml', async (req, res) => {
-  const stream = new SitemapStream({ hostname: 'https://example.com' });
+**An ID that is not a link.** RSS assumes the `guid` is a working address unless told otherwise.[^3] For any other value write `<guid isPermaLink="false">post-1482</guid>`.
 
-  // Fetch all published pages from database
-  const pages = await db.query(
-    'SELECT url, updated_at FROM pages WHERE status = $1 ORDER BY updated_at DESC',
-    ['published']
-  );
+**Dates set to now.** Do not use the time the feed was generated as the date of its items.[^2]
 
-  pages.forEach(page => {
-    stream.write({
-      url: page.url,
-      lastmod: page.updated_at.toISOString(),
-    });
-  });
+## Let readers find it
 
-  stream.end();
-  const sitemap = await streamToPromise(stream);
-
-  res.header('Content-Type', 'application/xml');
-  res.header('Cache-Control', 'public, max-age=3600');
-  res.send(sitemap.toString());
-});
-```
-
-## RSS and Atom Feeds
-
-### Why RSS Matters for SEO
-
-RSS feeds provide several SEO advantages:
-
-- **Faster indexation**: Google monitors RSS feeds for new content and indexes it faster than waiting for the next sitemap crawl
-- **Google News eligibility**: News publishers must provide an RSS or Atom feed for Google News inclusion
-- **Content syndication**: RSS feeds power content aggregators that can drive referral traffic and backlinks
-- **Freshness signals**: Regular RSS updates signal to search engines that your site publishes consistently
-
-### RSS 2.0 Feed Structure
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
-  <channel>
-    <title>Example Blog</title>
-    <link>https://example.com/blog</link>
-    <description>Expert insights on web technology</description>
-    <language>en-us</language>
-    <lastBuildDate>Fri, 15 Nov 2024 08:00:00 GMT</lastBuildDate>
-    <atom:link href="https://example.com/feed.xml" rel="self" type="application/rss+xml"/>
-
-    <item>
-      <title>How to Optimize Core Web Vitals</title>
-      <link>https://example.com/blog/core-web-vitals</link>
-      <guid isPermaLink="true">https://example.com/blog/core-web-vitals</guid>
-      <pubDate>Fri, 15 Nov 2024 08:00:00 GMT</pubDate>
-      <description>A practical guide to improving LCP, INP, and CLS scores.</description>
-    </item>
-  </channel>
-</rss>
-```
-
-### Atom Feed Structure
-
-Atom is an alternative to RSS with stricter formatting:
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom">
-  <title>Example Blog</title>
-  <link href="https://example.com/blog"/>
-  <link rel="self" href="https://example.com/atom.xml"/>
-  <updated>2024-11-15T08:00:00Z</updated>
-  <id>https://example.com/blog</id>
-
-  <entry>
-    <title>How to Optimize Core Web Vitals</title>
-    <link href="https://example.com/blog/core-web-vitals"/>
-    <id>https://example.com/blog/core-web-vitals</id>
-    <updated>2024-11-15T08:00:00Z</updated>
-    <summary>A practical guide to improving LCP, INP, and CLS scores.</summary>
-  </entry>
-</feed>
-```
-
-### RSS Autodiscovery
-
-Add autodiscovery links so browsers and crawlers find your feeds automatically:
+Put a link in the `<head>` of your pages, with the full address of the feed:[^5]
 
 ```html
-<head>
-  <link rel="alternate" type="application/rss+xml"
-        title="Example Blog RSS Feed"
-        href="https://example.com/feed.xml">
-  <link rel="alternate" type="application/atom+xml"
-        title="Example Blog Atom Feed"
-        href="https://example.com/atom.xml">
-</head>
+<link rel="alternate" type="application/rss+xml" title="Example blog" href="https://example.com/feed.xml">
 ```
-
-## Feed Best Practices
-
-- **Limit feed size**: Include the most recent 20-50 items. Larger feeds slow down parsers.
-- **Include full GUIDs**: Use permanent, unique URLs as `guid` values to prevent duplicate indexation
-- **Update timestamps accurately**: Only update `lastBuildDate` or `<updated>` when content genuinely changes
-- **Validate feeds**: Use the W3C Feed Validation Service to check syntax
-- **Reference in robots.txt**: Add `Sitemap:` directives for sitemaps but not for RSS feeds (feeds are discovered via autodiscovery tags)
-
-## Monitoring
-
-- Check Search Console Sitemaps report weekly for submission status and error counts
-- Verify RSS feed renders correctly by loading it in a browser
-- Monitor indexation rate: new content published via RSS should appear in Google within 24-48 hours for established sites
-- Track the ratio of submitted sitemap URLs vs. indexed URLs as a site health metric

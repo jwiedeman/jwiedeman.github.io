@@ -2,126 +2,79 @@
 title: "Using AI tools"
 group: "Content"
 order: 11
-summary: Leverage AI-powered SEO tools for keyword clustering, content gap analysis, and SERP pattern detection.
-status: imported
+summary: "Which AI features Google builds into Search Console, what chatbots and third-party SEO tools cannot know, and where they save time."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/blog/2025/10/search-console-query-groups
+    quotes:
+      - "Query groups solve this problem by grouping similar queries."
+      - "are computed using AI; they may evolve and change over time"
+      - "Query groups are available only to properties that have a large volume of queries"
+  - url: https://developers.google.com/search/blog/2025/11/search-console-branded-filter
+    quotes:
+      - "It is determined by an internal, AI-assisted system."
+      - "This is only available for top level properties"
+      - "This is only available for sites with a sufficient volume of queries and impressions"
+      - "some queries may occasionally be misidentified"
+  - url: https://developers.google.com/search/blog/2025/12/ai-powered-configuration
+    quotes:
+      - "this feature lets you describe the analysis you want to see in natural language"
+      - "We are rolling out AI-powered configuration to a limited set of websites"
+      - "it supports only the Performance report for Search results"
+      - "It is not available for Discover or News reports."
+      - "AI can sometimes misinterpret requests."
+      - "It cannot perform actions like sorting the table and exporting data."
+  - url: https://developers.google.com/search/docs/fundamentals/third-party-seo
+    quotes:
+      - "Third-party tools don't have access to our internal ranking data."
+      - "Google doesn't evaluate third-party services, so be wary of such claims"
+      - "doesn't guarantee ranking success"
+  - url: https://developers.google.com/search/docs/fundamentals/ai-optimization-guide
+    quotes:
+      - "You don't need to write in a specific way just for generative AI search."
+      - "There's no requirement to break your content into tiny pieces for AI to better understand it."
+      - "as Google Search itself doesn't use them"
+      - "primarily to manipulate rankings or generative AI responses in Google Search violates Google's scaled content abuse spam policy"
+  - url: https://developers.google.com/search/docs/fundamentals/using-gen-ai-content
+    quotes:
+      - "generative models don't retrieve facts, but predict a likely sequence of words based on their training data"
+  - url: https://developers.google.com/search/blog/2022/10/performance-data-deep-dive
+    quotes:
+      - "The maximum you can export through the Search Console user interface is 1,000 rows of data."
+      - "are not included in Search Console data to protect the privacy of the user making the query"
 ---
 
-AI does not replace SEO strategy. It accelerates the analysis phase -- turning weeks of manual data processing into hours of structured insight extraction. The value is in using AI to surface patterns across thousands of pages and keywords that humans would miss in spreadsheet-based workflows.
+AI tools are good at sorting search data you already have and poor at telling you why Google ranked something. No outside tool has Google's internal ranking data, and Google does not evaluate third-party SEO services, so be wary of one that claims its approval.[^4]
 
-## Where AI Adds Real SEO Value
+## AI features inside Search Console
 
-### Keyword Clustering at Scale
+These work on Google's own data, so start with them.
 
-Traditional keyword research produces flat lists. AI-powered clustering groups thousands of keywords by search intent and topical similarity.
+| Feature | What it does | Limits |
+|---|---|---|
+| Query groups, in the Insights report | Gathers spellings and variations of one question into a group with total clicks | Only for properties with a large volume of queries. Groups can change over time, so do not use them as a fixed baseline[^1] |
+| Branded queries filter, in the Performance report | Splits queries that mention or refer to your brand from the rest | Top-level properties with enough queries and impressions only, and some queries are misidentified[^2] |
+| AI-powered configuration, in the Performance report | Turns a plain-language request into filters, comparisons and metrics | Announced in December 2025 as an experiment for a limited set of sites. Search results only, not Discover or News. It cannot sort or export. Check the filters it picks[^3] |
 
-**Practical workflow:**
+[Brand and non-brand traffic](doc:concepts/seo/brand-vs-nonbrand-traffic) covers how to use the split.
 
-1. Export all ranking keywords from Search Console (filter to impressions > 10/month)
-2. Feed the list into a clustering tool like KeywordInsights.ai, Cluster AI, or a custom GPT prompt
-3. Group by intent: informational, navigational, commercial, transactional
-4. Map clusters to existing pages or content gaps
+## Jobs that suit a chatbot
 
-```python
-# Example: Simple keyword clustering with sentence embeddings
-from sentence_transformers import SentenceTransformer
-from sklearn.cluster import AgglomerativeClustering
+Give the model your own export and ask for work you can check:
 
-model = SentenceTransformer('all-MiniLM-L6-v2')
-keywords = ["buy running shoes", "best running shoes 2025",
-            "running shoe reviews", "how to choose running shoes"]
+- Grouping queries by the need behind them, when query groups are not available to you.
+- Writing a regular expression, a spreadsheet formula or a Search Console API script.
+- Listing questions a draft leaves open, or claims in it that lack a source.
 
-embeddings = model.encode(keywords)
-clustering = AgglomerativeClustering(
-    n_clusters=None,
-    distance_threshold=1.2,
-    metric='cosine',
-    linkage='average'
-)
-labels = clustering.fit_predict(embeddings)
-# Result: Groups related keywords by semantic similarity
-```
+Know what the export leaves out. The Search Console interface exports at most 1,000 rows, and rare queries are withheld for privacy.[^7] A model will not mention this, and will describe the sample as if it were all your traffic.
 
-### Content Gap Analysis
+## Answers to distrust
 
-AI excels at comparing your content coverage against competitors. Instead of manually checking 500 URLs, use AI to identify:
+A language model predicts likely words from its training data and does not look facts up,[^6] unless the product adds a search step. Search volumes, difficulty scores, competitor rankings and "Google says" quotations from a chatbot need a source you can open. The same goes for any explanation of why a ranking changed.
 
-- Topics competitors rank for that you have zero coverage on
-- Pages where your depth is significantly thinner (under 60% of competitor word count on the same topic)
-- Questions in "People Also Ask" boxes that your content does not address
+## Tools that promise visibility in AI answers
 
-### SERP Feature Pattern Detection
+Google's own guide says you do not need to write in a special way for its AI features, break content into chunks, or publish an `llms.txt` file, which Google Search does not use. Making pages for every variation of a question, mainly to influence rankings or AI answers, breaks its spam policy.[^5] That guide speaks for Google Search only. Other AI services may work differently.
 
-Feed SERP data into AI to identify which content formats win for your target keywords:
-
-| SERP Feature | AI Detection Signal | Action |
-|--------------|-------------------|--------|
-| Featured snippets | Paragraph/list/table patterns in position 0 | Restructure content to match format |
-| People Also Ask | Question patterns and expansion topics | Add FAQ sections with matching questions |
-| Video carousels | YouTube results in top 10 | Create video content for those keywords |
-| Local pack | Map results appearing | Add LocalBusiness schema and GMB optimization |
-
-## AI Tools Worth Using
-
-### For Technical SEO Analysis
-
-- **Screaming Frog + GPT integration** -- Export crawl data, then use AI to prioritize issues by estimated traffic impact
-- **Sitebulb** -- Built-in AI hints that explain technical issues in plain language
-- **Ahrefs AI Content Grader** -- Scores content against top-ranking pages for a target keyword
-
-### For Content Optimization
-
-- **Clearscope / Surfer SEO** -- NLP-powered content scoring against SERP competitors. Target scores above 75 for competitive keywords.
-- **MarketMuse** -- Topic authority modeling that identifies content depth gaps
-- **Frase.io** -- AI-generated content briefs from SERP analysis
-
-### For Log File and Crawl Analysis
-
-Feed server logs into AI to answer questions like:
-- Which pages does Googlebot crawl most frequently vs. least?
-- Are crawl resources being wasted on parameterized URLs or faceted navigation?
-- Has crawl frequency changed after a site update?
-
-```bash
-# Extract Googlebot crawl patterns from access logs
-grep "Googlebot" access.log | awk '{print $7}' | sort | uniq -c | sort -rn | head -50
-# Then feed this output into an AI tool for pattern analysis
-```
-
-## Building an AI-Assisted SEO Workflow
-
-### Weekly Automation
-
-1. **Monday** -- Pull Search Console data via API. Run AI clustering on new keyword opportunities.
-2. **Wednesday** -- Feed top-declining pages into AI content analysis. Get optimization recommendations.
-3. **Friday** -- Review AI-generated content briefs for the next publishing cycle.
-
-### Quality Control Rules
-
-AI-generated SEO insights need human validation:
-
-- Never implement AI recommendations on more than 10% of pages simultaneously
-- A/B test AI-suggested title tags on a sample set before rolling out site-wide
-- Cross-check AI keyword difficulty estimates against actual ranking movement
-- Validate AI content scores against real traffic data (high scores do not always equal high traffic)
-
-### Prompt Engineering for SEO Tasks
-
-Effective prompts produce better insights. Structure your prompts with context, constraints, and output format:
-
-```
-Context: I have an ecommerce site selling outdoor gear with 2,400 product pages.
-Task: Analyze these 50 keywords and group them by purchase intent stage.
-Constraints: Only group keywords with >100 monthly search volume.
-Output: A table with columns: Keyword, Intent Stage, Suggested Page Type, Priority (1-5).
-```
-
-## Measuring AI-Driven SEO Impact
-
-Track these metrics to quantify whether AI tools are improving your SEO operations:
-
-- **Time to insight** -- How long from data pull to actionable recommendation (target: under 4 hours)
-- **Content velocity** -- Pages published per week with AI assistance vs. without
-- **Ranking improvement rate** -- Percentage of optimized pages that gain position within 90 days
-- **Crawl efficiency** -- Ratio of valuable pages crawled vs. total pages crawled after AI-informed robots.txt changes
-
-The goal is not to automate SEO. It is to use AI to do the data-heavy analysis faster so you spend more time on strategy, link building, and content that requires genuine expertise.
+Publishing what a model writes is a separate question, covered in [AI-written content](doc:concepts/seo/ai-content-detection).

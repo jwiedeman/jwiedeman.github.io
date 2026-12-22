@@ -2,57 +2,68 @@
 title: "Content gaps"
 group: "Content"
 order: 2
-summary: Use Ahrefs, Semrush, and GSC to identify keywords your competitors rank for that you do not, then prioritize new content by traffic potential.
-status: imported
+summary: "Find subjects your audience searches for and your site does not answer, using Search Console, Google Trends and your own customers."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/monitor-debug/debugging-search-traffic-drops
+    quotes:
+      - "Check top queries in your region and compare them to the queries that you're getting traffic from"
+      - "check if you have content on that subject and make sure it's being crawled and indexed"
+  - url: https://developers.google.com/search/docs/fundamentals/ai-optimization-guide
+    quotes:
+      - "You can use trending up groups to get ideas on what to create next"
+      - "Impression share shows how often generative AI responses for a query group included a link to your site."
+      - "creating new content that addresses your users' needs"
+      - "doing so primarily to manipulate rankings or generative AI responses in Google Search violates Google's scaled content abuse spam policy"
+  - url: https://developers.google.com/search/docs/fundamentals/creating-helpful-content
+    quotes:
+      - "Are you producing lots of content on many different topics in hopes that some of it might"
+      - "Did you decide to enter some niche topic area without any real expertise"
+      - "Do you have an existing or intended audience for your business or site that would find the"
+      - "Does the content provide substantial value when compared to other pages in search results?"
+  - url: https://developers.google.com/search/docs/fundamentals/seo-starter-guide
+    quotes:
+      - "Think about the words that a user might search for to find a piece of your content."
+      - "Users who know a lot about the topic might use different keywords in their search queries than someone who is new to the topic."
+  - url: https://developers.google.com/search/blog/2022/10/performance-data-deep-dive
+    quotes:
+      - "Some queries (called anonymized queries) are not included in Search Console data"
+      - "Anonymized queries are those that aren't issued by more than a few dozen users over a two-to-three month period."
+  - url: https://developers.google.com/search/blog/2025/10/search-console-query-groups
+    quotes:
+      - "The groups where clicks increased the most compared to the previous period."
+      - "Query groups are available only to properties that have a large volume of queries"
 ---
 
-## What Content Gap Analysis Reveals
+A content gap is a question your audience has that your site does not answer, or answers badly.
 
-A content gap analysis identifies keywords and topics your competitors rank for that your site does not cover. These gaps represent concrete organic traffic opportunities -- queries where searchers already look for answers in your niche but your site is invisible.
+Two different things carry the name. This page covers gaps you can see in your own data. Comparing your rankings with another site's needs a third-party tool and is covered in [competitor keyword gaps](doc:concepts/seo/competitor-keyword-gap).
 
-Unlike general keyword research, gap analysis is grounded in competitive reality. You are not guessing what to write about. You are finding proven topics that already drive traffic to your competitors.
+## Where to look
 
-## Step-by-Step Gap Analysis Process
+**Searches where you show up but do not satisfy.** In Search Console's Performance report, look for queries with many impressions, few clicks and a low position. Open the page that ranks. If it only mentions the subject in passing, the subject may deserve its own section or page.
 
-### Step 1: Identify True Competitors
+**Popular searches you never appear for.** Google suggests comparing the top queries in your region in Google Trends with the queries in your report. If one is missing, check that you have content on it, and that the page is crawled and indexed.[^1] A gap in the report can be an indexing fault and not a missing page.
 
-Do not use your business competitors. Use your SERP competitors -- the domains that consistently appear alongside you in search results. In Ahrefs, enter your domain in Site Explorer and check Competing Domains. In Semrush, use the Organic Research competitors tab. Pick 3-5 domains with significant keyword overlap.
+**Rising subjects.** The Insights report in Search Console marks query groups whose clicks rose the most since the previous period. Only properties with a large volume of queries get these groups.[^6] For AI Overviews and AI Mode, Google suggests using the groups that are trending up as ideas for what to write next. The report also shows impression share: how often AI answers for a query group linked to your site.[^2]
 
-### Step 2: Run the Gap Report
+**Your own customers.** Support tickets, sales calls and your [site search](doc:concepts/seo/sitewide-search-functionality) record questions in people's own words. Search Console leaves out queries made by only a few dozen people over two to three months,[^5] so in a small niche this may be the only record you have.
 
-In Ahrefs, go to Content Gap. Enter your domain as the target and your 3-5 competitors as reference domains. Filter for keywords where at least 2 competitors rank but you do not. This eliminates fluky one-off rankings and surfaces topics with validated demand.
+Newcomers and experts use different words for the same thing.[^4] Before calling something a gap, search your own site for the other term.
 
-In Semrush, use the Keyword Gap tool with the same inputs. Set the filter to "Missing" (competitors rank, you do not) and "Weak" (you rank below position 20).
+## Decide which gaps to fill
 
-### Step 3: Filter for Actionable Opportunities
+Google's questions for judging content make a good filter:[^3]
 
-Raw gap reports produce thousands of keywords. Apply these filters to find the best opportunities:
+- Would your existing or intended audience want this if it came to you directly?
+- Do you have real expertise in the subject, beyond wanting its traffic?
+- Would your page add substantial value over the pages that already rank?
 
-- **Search volume**: 100+ monthly searches minimum (adjust based on your niche)
-- **Keyword difficulty**: Below 40 KD in Ahrefs (or below 60 in Semrush) for sites with DR under 50
-- **Business relevance**: Score each keyword 1-3 for relevance to your products or services. Only pursue 2s and 3s.
-- **Intent match**: Confirm you can realistically create content that matches the dominant SERP intent
+A "no" to any of these is a reason to skip the gap. Google counts publishing on many subjects in the hope that some will do well as a warning sign.[^3]
 
-### Step 4: Cluster and Prioritize
+Many gaps need no new page. Adding a missing section to a page that already ranks is less work and avoids [two pages competing](doc:concepts/seo/keyword-cannibalization). Making a separate page for every way of phrasing a search, mainly to influence rankings or AI answers, breaks Google's spam policy.[^2]
 
-Group related gap keywords into topic clusters. A cluster of 10-15 related keywords can often be served by a single comprehensive page. Prioritize clusters by total addressable search volume multiplied by your relevance score.
+## Check whether it worked
 
-## Using Google Search Console for Internal Gaps
-
-GSC reveals a different type of gap: queries where you already receive impressions but rank too low to get clicks. Navigate to Performance, filter for average position between 8 and 20, and sort by impressions. These are keywords where Google already associates your content with the query but your page needs improvement to reach the top 5.
-
-This is often faster ROI than creating entirely new content because the page already exists and has some authority.
-
-## Building a Content Calendar from Gap Data
-
-Organize your prioritized gaps into a production calendar:
-
-- **Quick wins** (existing pages ranking 8-20): Rewrite and expand these first. Target 2-4 per week.
-- **New pillar content** (high-volume clusters with no existing coverage): Schedule 1-2 per month. These require thorough research and original data.
-- **Supporting content** (long-tail keywords within clusters): Create 3-5 supporting articles per pillar page to build topical authority.
-
-## Measuring Gap Closure
-
-Track progress monthly. In Ahrefs or Semrush, re-run the gap analysis quarterly to measure how many competitor keywords you have captured. In GSC, monitor the total number of queries your site appears for. A successful gap strategy increases this count by 15-30% per quarter for actively publishing sites.
-
-Set a specific target: reduce the gap keyword count by 20% within 6 months. Anything slower suggests your content quality or publishing cadence needs adjustment.
+Write down the queries you meant to reach and the date you published. Later, filter the Performance report by that page and see whether those queries appear. If impressions come from other searches, the page answers a different question than you planned.

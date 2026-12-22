@@ -2,533 +2,110 @@
 title: "JavaScript and search"
 group: "Crawling and indexing"
 order: 17
-summary: Diagnose and fix JavaScript rendering problems that prevent search engines from properly crawling and indexing your content
-status: imported
+summary: "How Google renders JavaScript pages, what its renderer will not do, and which crawlers run no JavaScript at all."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics
+    quotes:
+      - "Googlebot queues all pages with a 200 HTTP status code for rendering, unless a robots meta tag or header tells Google not to index the page."
+      - "The page may stay on this queue for a few seconds, but it can take longer than that."
+      - "a headless Chromium renders the page and executes the JavaScript"
+      - "Google Search won't render JavaScript from blocked files or on blocked pages."
+      - "not all bots can run JavaScript"
+      - "Google can only discover your links if they are <a> HTML elements with an href attribute."
+      - "you shouldn't use JavaScript to change the canonical URL to something else than the URL you specified as the canonical URL in the original HTML"
+      - "which means using JavaScript to change or remove the robots"
+      - "Use a JavaScript redirect to a URL for which the server responds with a 404 HTTP status code"
+      - "to error pages using JavaScript."
+      - "WRS may ignore caching headers."
+      - "you can use JavaScript to generate the required JSON-LD"
+  - url: https://developers.google.com/search/docs/crawling-indexing/javascript/fix-search-javascript
+    quotes:
+      - "Local Storage and Session Storage data are cleared across page loads."
+      - "HTTP Cookies are cleared across page loads."
+      - "Expect Googlebot to decline user permission requests."
+      - "It does not support other types of connections, such as WebSockets or WebRTC connections."
+      - "you can't rely on URL fragments to work with Googlebot"
+      - "they often report a 200 HTTP status code instead of the appropriate status code"
+      - "Client-side analytics may not provide a full or accurate representation of Googlebot and WRS activity on your site."
+      - "use the Rich Results Test or the URL Inspection Tool in Search Console"
+      - "You can see loaded resources, JavaScript console output and exceptions, rendered DOM, and more information."
+  - url: https://developers.google.com/search/docs/crawling-indexing/javascript/lazy-loading
+    quotes:
+      - "Google Search does not interact with your page."
+  - url: https://developers.google.com/search/docs/crawling-indexing/googlebot
+    quotes:
+      - "Googlebot crawls the first 2MB of a"
+      - "and each resource fetch is bound by the same"
+      - "The file size limit is applied on the uncompressed"
+      - "Once the cutoff limit is reached, Googlebot stops the fetch"
+  - url: https://blogs.bing.com/webmaster/october-2019/The-new-evergreen-Bingbot-simplifying-SEO-by-leveraging-Microsoft-Edge
+    quotes:
+      - "Bing is adopting Microsoft Edge as the Bing engine to run JavaScript and render web pages"
+  - url: https://vercel.com/blog/the-rise-of-the-ai-crawler
+    quotes:
+      - "17 Dec 2024 5 min read"
+      - "ChatGPT and Claude crawlers do fetch JavaScript files (ChatGPT: 11.50%, Claude: 23.84% of requests), they don't execute them"
+      - "AppleBot renders JavaScript through a browser-based crawler"
+  - url: https://developers.google.com/crawling/docs/troubleshooting/http-status-codes
+    quotes:
+      - "index URLs that return a 4xx status code, and URLs that are already indexed"
+      - "Any content Google receives from URLs that return a 4xx status code is"
+  - url: https://developers.google.com/search/docs/crawling-indexing/javascript/dynamic-rendering
+    quotes:
+      - "Dynamic rendering is a workaround and not a recommended solution, because it creates additional complexities and resource requirements."
 ---
 
-## What This Means
+Google runs JavaScript, so a page built in the browser can be indexed. It is still the riskier choice: rendering is an extra step that can fail, and other crawlers may skip it. Send the main text, links, title and robots tag in the HTML from the server, and let scripts add the rest.
 
-JavaScript rendering issues occur when search engine crawlers cannot properly execute JavaScript to see your page content, or when content loads too slowly during the rendering process. Modern search engines like Google can render JavaScript, but limitations and delays can cause indexing problems, especially for critical content.
+## How Google handles a JavaScript page
 
-### Common JavaScript SEO Problems
+Googlebot fetches the HTML, then puts every page with a 200 status in a queue for rendering, unless a robots tag says not to index it. The wait may be a few seconds or longer. A headless Chromium then runs the scripts, and Google indexes the resulting HTML.[^1]
 
-**Content Not Visible to Crawlers:**
-- Content only rendered via client-side JavaScript
-- Content loading after Googlebot timeout
-- Content behind user interactions
-- Infinite scroll without proper pagination
+Bing announced in 2019 that it renders pages with the engine of Microsoft Edge.[^5]
 
-**Rendering Performance:**
-- Slow JavaScript execution
-- Long Time to First Byte (TTFB)
-- Large JavaScript bundles
-- Multiple render-blocking scripts
+Crawlers for AI assistants are another matter. A December 2024 study by Vercel, a hosting company that sells server rendering, found that the crawlers of ChatGPT and Claude fetched JavaScript files but did not run them. Apple's crawler did.[^6] That may have changed since. The safe assumption is Google's own: not all bots can run JavaScript.[^1]
 
-**Implementation Issues:**
-- Missing or delayed meta tags
-- Dynamic URLs not crawlable
-- Content in inaccessible JSON
-- SPAs without proper routing
+## Content Google never sees
 
-### Impact on Your Business
+| Cause | Why it fails |
+|---|---|
+| Text loaded after a click or scroll | Google does not interact with the page[^3] |
+| Links on `<div>` or `<button>` elements | Only `<a>` elements with an `href` are reliably discovered[^1] |
+| Views that change after a `#` | Fragments are not treated as separate pages. Use real addresses and the History API[^2] |
+| Scripts blocked in robots.txt | Blocked files are not run[^1] |
+| State kept in cookies or browser storage | Cleared between page loads[^2] |
+| Content behind a permission prompt | Googlebot declines[^2] |
+| Data sent over WebSockets or WebRTC | Not supported. Offer an HTTP fallback[^2] |
+| Anything past the first 2 MB of a file | The rest is cut off. The limit is on uncompressed size and applies to the HTML and to each script on its own[^4] |
 
-**SEO Impact:**
-- **Pages not indexed** if content isn't rendered
-- **Lower rankings** due to poor Core Web Vitals
-- **Missing in search results** entirely
-- **Rich snippets not appearing** (schema.org not rendered)
-- **Lost organic traffic** and revenue
+For the last row, check pages that embed their whole data set as JSON in the HTML, ahead of the content.
 
-**Crawl Budget Waste:**
-- Googlebot spends time rendering instead of crawling
-- Fewer pages crawled and indexed
-- Delays in indexing new content
-- Important pages not discovered
+## Tags that scripts should not change
 
-**User Experience:**
-- Slow initial page loads
-- Poor Core Web Vitals scores
-- Ranking penalties from page experience
-- Higher bounce rates
+- **`noindex`.** If the HTML from the server contains it, Google may skip rendering, so a script that removes it later may never run.[^1] Do not ship `noindex` as a default to be switched off.
+- **Canonical tag.** Set it in the HTML. If a script must set it, leave it out of the HTML, so that the two never disagree.[^1] More on [canonical tags](doc:concepts/seo/canonical-issues).
+- **Structured data** may be added by script.[^1] Crawlers that do not run scripts will miss it.
 
-**Business Consequences:**
-- Lost search visibility = lost revenue
-- Competitors outranking you
-- Reduced organic traffic
-- Lower conversion rates
+## Error pages that say 200
 
-## How to Diagnose
+A single-page app often answers every address with a 200 status, even when its own screen says "not found". Those errors can end up in the index.[^2] Best is a server that returns a real 404. If yours cannot, Google accepts two substitutes: redirect by script to an address where the server returns 404, or add `noindex` to the error view by script.[^1]
 
-### Method 1: Google Search Console (Recommended)
+The reverse is worse. Google ignores the content of any address that answers with a 404 and does not index it,[^7] whatever a script draws there later. Check this if your static host serves the app through its 404 page: visitors see a working page, and Google sees none.
 
-1. Navigate to Google Search Console
-2. Go to "URL Inspection" tool
-3. Enter your URL
-4. Click "View Crawled Page"
-5. Compare:
-   - "Crawled" view (what Googlebot sees)
-   - "Live Test" (current rendering)
-   - Your actual page
+## Test what was rendered
 
-**What to Look For:**
-- Missing content in crawled view
-- Errors in JavaScript console
-- Resources not loading
-- Significant differences from live page
+1. Open the page source in the browser, not the inspector, and search for a sentence from the page. If it is there, no rendering is needed.
+2. If not, run the address through URL Inspection in Search Console, or the Rich Results Test. Both show the rendered DOM, the loaded resources and the console errors.[^2]
+3. Look for the sentence in that HTML, and check that links have an `href`.
 
-### Method 2: Mobile-Friendly Test
+Do not use your analytics to judge Googlebot's visits: its renderer may skip such requests.[^2] Use server logs.
 
-1. Visit [Mobile-Friendly Test](https://search.google.com/test/mobile-friendly)
-2. Enter your URL
-3. Review screenshot of rendered page
-4. Check for:
-   - Content visible to Google
-   - Proper mobile rendering
-   - JavaScript errors
+If a fix does not show up, Google may be running an old script. Its renderer can ignore cache headers, so put a content hash in file names.[^1]
 
-**What to Look For:**
-- Missing text or images
-- Layout problems
-- "Page loading issues" warnings
-- JavaScript console errors
+## Fixes, in order of preference
 
-### Method 3: Rich Results Test
+Render on the server, or build static pages. Most frameworks can do either, and it helps every crawler as well as [loading speed](doc:concepts/web-performance/lcp). Serving ready-made HTML only to crawlers, known as dynamic rendering, is something Google calls a workaround and does not recommend.[^8]
 
-1. Visit [Rich Results Test](https://search.google.com/test/rich-results)
-2. Enter your URL
-3. Review:
-   - Rendered HTML
-   - Detected structured data
-   - JavaScript errors
-
-**What to Look For:**
-- Schema.org markup detected
-- Content fully rendered
-- No JavaScript errors
-- Structured data valid
-
-### Method 4: View as Googlebot
-
-**Disable JavaScript in Browser:**
-1. Chrome DevTools (`F12`)
-2. `Cmd/Ctrl + Shift + P`
-3. Type "Disable JavaScript"
-4. Refresh page
-
-**What you see = what non-JS crawlers see**
-
-**What to Look For:**
-- Critical content missing
-- Blank or broken page
-- Missing navigation
-- No text visible
-
-### Method 5: PageSpeed Insights
-
-1. Visit [PageSpeed Insights](https://pagespeed.web.dev/)
-2. Enter your URL
-3. Check:
-   - JavaScript execution time
-   - Total Blocking Time
-   - Time to Interactive
-   - Lighthouse SEO score
-
-**What to Look For:**
-- "Reduce JavaScript execution time"
-- Large JavaScript bundle warnings
-- Render-blocking resources
-- Poor Core Web Vitals
-
-### Method 6: Screaming Frog SEO Spider
-
-1. Download [Screaming Frog](https://www.screamingfrog.co.uk/seo-spider/)
-2. Configure to render JavaScript:
-   - Configuration → Spider → Rendering
-   - Enable "JavaScript"
-3. Crawl your site
-4. Compare "Text" tab with/without JS rendering
-
-**What to Look For:**
-- Content only visible with JS enabled
-- Differences in title/meta tags
-- Links not discovered without JS
-- Internal linking structure changes
-
-## General Fixes
-
-### Fix 1: Implement Server-Side Rendering (SSR)
-
-**Render content on the server first:**
-
-**Next.js (React):**
-```javascript
-// pages/product/[id].js
-export async function getServerSideProps({ params }) {
-  const product = await fetchProduct(params.id);
-
-  return {
-    props: { product }
-  };
-}
-
-export default function ProductPage({ product }) {
-  return (
-    <div>
-      <h1>{product.name}</h1>
-      <p>{product.description}</p>
-      <script type="application/ld+json">
-        {JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "Product",
-          name: product.name,
-          description: product.description
-        })}
-      </script>
-    </div>
-  );
-}
-```
-
-**Nuxt.js (Vue):**
-```vue
-<template>
-  <div>
-    <h1>{{ product.name }}</h1>
-    <p>{{ product.description }}</p>
-  </div>
-</template>
-
-<script>
-export default {
-  async asyncData({ params }) {
-    const product = await fetch(`/api/products/${params.id}`).then(r => r.json());
-    return { product };
-  },
-
-  head() {
-    return {
-      title: this.product.name,
-      meta: [
-        { hid: 'description', name: 'description', content: this.product.description }
-      ]
-    };
-  }
-};
-</script>
-```
-
-### Fix 2: Use Static Site Generation (SSG)
-
-**Pre-render pages at build time:**
-
-**Next.js Static Generation:**
-```javascript
-// pages/products/[slug].js
-export async function getStaticPaths() {
-  const products = await fetchAllProducts();
-
-  return {
-    paths: products.map(p => ({ params: { slug: p.slug } })),
-    fallback: 'blocking'
-  };
-}
-
-export async function getStaticProps({ params }) {
-  const product = await fetchProduct(params.slug);
-
-  return {
-    props: { product },
-    revalidate: 3600 // Regenerate every hour
-  };
-}
-
-export default function Product({ product }) {
-  return <div>{/* Product content */}</div>;
-}
-```
-
-**Gatsby:**
-```javascript
-// gatsby-node.js
-exports.createPages = async ({ actions, graphql }) => {
-  const { createPage } = actions;
-
-  const result = await graphql(`
-    query {
-      allProduct {
-        nodes {
-          id
-          slug
-        }
-      }
-    }
-  `);
-
-  result.data.allProduct.nodes.forEach(product => {
-    createPage({
-      path: `/products/${product.slug}`,
-      component: require.resolve('./src/templates/product.js'),
-      context: { id: product.id }
-    });
-  });
-};
-```
-
-### Fix 3: Implement Progressive Enhancement
-
-**Provide base HTML content, enhance with JavaScript:**
-
-```html
-<!DOCTYPE html>
-<html>
-<head>
-  <title>Product Name - Your Store</title>
-  <meta name="description" content="Product description here">
-</head>
-<body>
-  <!-- Base content visible without JavaScript -->
-  <article>
-    <h1>Product Name</h1>
-    <p>Full product description here...</p>
-    <img src="product.jpg" alt="Product name">
-    <p>Price: $99.99</p>
-    <a href="/cart/add?id=123">Add to Cart</a>
-  </article>
-
-  <!-- JavaScript enhances with dynamic features -->
-  <script>
-    // Add interactive features
-    enhanceWithReviews();
-    enableImageZoom();
-    addDynamicPricing();
-  </script>
-</body>
-</html>
-```
-
-### Fix 4: Optimize JavaScript Loading
-
-**Reduce and defer JavaScript:**
-
-```html
-<!DOCTYPE html>
-<html>
-<head>
-  <!-- Critical inline styles -->
-  <style>
-    /* Inline critical CSS */
-  </style>
-
-  <!-- Preload critical resources -->
-  <link rel="preload" href="/critical.js" as="script">
-
-  <!-- Defer non-critical JavaScript -->
-  <script src="/analytics.js" async></script>
-  <script src="/tracking.js" defer></script>
-</head>
-<body>
-  <!-- Content here -->
-
-  <!-- Load JavaScript at end -->
-  <script src="/critical.js"></script>
-</body>
-</html>
-```
-
-**Code splitting:**
-```javascript
-// Load components only when needed
-const HeavyComponent = lazy(() => import('./HeavyComponent'));
-
-function App() {
-  return (
-    <Suspense fallback={<Loading />}>
-      <HeavyComponent />
-    </Suspense>
-  );
-}
-```
-
-### Fix 5: Fix Single Page Application (SPA) Routing
-
-**Make SPAs crawlable:**
-
-**React Router with Metadata:**
-```javascript
-import { Helmet } from 'react-helmet-async';
-import { useParams } from 'react-router-dom';
-
-function ProductPage() {
-  const { id } = useParams();
-  const [product, setProduct] = useState(null);
-
-  useEffect(() => {
-    fetchProduct(id).then(setProduct);
-  }, [id]);
-
-  if (!product) return <Loading />;
-
-  return (
-    <>
-      <Helmet>
-        <title>{product.name} - Your Store</title>
-        <meta name="description" content={product.description} />
-        <link rel="canonical" href={`https://example.com/products/${id}`} />
-      </Helmet>
-
-      <article>
-        <h1>{product.name}</h1>
-        <p>{product.description}</p>
-      </article>
-    </>
-  );
-}
-```
-
-**Prerendering for SPAs:**
-```javascript
-// Use prerender.io or similar service
-// Or implement your own prerendering
-
-// Express.js example
-const prerenderMiddleware = require('prerender-node');
-app.use(prerenderMiddleware.set('prerenderToken', 'YOUR_TOKEN'));
-
-// Only prerender for bots
-if (req.headers['user-agent'].includes('Googlebot')) {
-  // Serve prerendered version
-}
-```
-
-### Fix 6: Ensure Meta Tags Load Immediately
-
-**Don't rely on JavaScript for critical meta tags:**
-
-```html
-<!-- Bad - meta tags added by JavaScript -->
-<script>
-  document.querySelector('meta[name="description"]')
-    .setAttribute('content', 'Dynamic description');
-</script>
-
-<!-- Good - meta tags in HTML -->
-<head>
-  <title>Page Title</title>
-  <meta name="description" content="Page description">
-  <meta property="og:title" content="Page Title">
-  <meta property="og:description" content="Page description">
-  <link rel="canonical" href="https://example.com/page">
-</head>
-```
-
-**For dynamic content, use server-side rendering:**
-```javascript
-// Express.js
-app.get('/product/:id', async (req, res) => {
-  const product = await getProduct(req.params.id);
-
-  res.send(`
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <title>${product.name} - Your Store</title>
-      <meta name="description" content="${product.description}">
-    </head>
-    <body>
-      <h1>${product.name}</h1>
-      <p>${product.description}</p>
-    </body>
-    </html>
-  `);
-});
-```
-
-### Fix 7: Implement Proper Pagination for Infinite Scroll
-
-**Make paginated content crawlable:**
-
-```html
-<!-- Provide pagination links in HTML -->
-<nav aria-label="Pagination">
-  <a href="/products?page=1">1</a>
-  <a href="/products?page=2">2</a>
-  <a href="/products?page=3">3</a>
-  <a href="/products?page=4">4</a>
-</nav>
-
-<!-- Current page products -->
-<div class="products">
-  <!-- Products for current page -->
-</div>
-
-<!-- Add rel=next/prev for SEO -->
-<link rel="prev" href="/products?page=1">
-<link rel="next" href="/products?page=3">
-
-<script>
-  // Enhance with infinite scroll
-  if ('IntersectionObserver' in window) {
-    setupInfiniteScroll();
-  }
-</script>
-```
-
-## Verification
-
-After implementing JavaScript SEO fixes:
-
-1. **Google Search Console:**
-   - Use URL Inspection tool
-   - Check "View crawled page"
-   - Verify all content visible
-   - No JavaScript errors
-
-2. **Mobile-Friendly Test:**
-   - Run test on key pages
-   - Verify content rendered
-   - Check screenshots match expectation
-
-3. **Rich Results Test:**
-   - Verify schema.org markup detected
-   - Check structured data validity
-
-4. **Disable JavaScript test:**
-   - Turn off JavaScript in browser
-   - Critical content should still be visible
-   - Or use SSR/SSG for content
-
-5. **PageSpeed Insights:**
-   - JavaScript execution time reduced
-   - Core Web Vitals improved
-   - SEO score 90+
-
-6. **Monitor indexing:**
-   - Check Google Search Console Coverage
-   - Verify pages indexed
-   - Monitor for new errors
-
-## Common Mistakes
-
-1. **Relying only on client-side rendering** - Use SSR or SSG
-2. **Missing meta tags in initial HTML** - Add server-side
-3. **Slow JavaScript execution** - Optimize and split bundles
-4. **No fallback for JavaScript-disabled** - Progressive enhancement
-5. **Infinite scroll without pagination** - Provide paginated URLs
-6. **Large JavaScript bundles** - Code split and lazy load
-7. **Blocking rendering with JavaScript** - Defer non-critical scripts
-8. **Not testing with Google tools** - Always verify in Search Console
-9. **Ignoring Core Web Vitals** - JavaScript impacts performance metrics
-10. **Dynamic URLs not crawlable** - Use standard URL structures
-
-## JavaScript SEO Checklist
-
-- [ ] Critical content in initial HTML (SSR/SSG)
-- [ ] Meta tags not added by JavaScript
-- [ ] Reasonable JavaScript execution time (< 2s)
-- [ ] Core Web Vitals in "Good" range
-- [ ] Tested with JavaScript disabled
-- [ ] Verified in Google Search Console
-- [ ] Schema.org markup renders properly
-- [ ] Internal links crawlable
-- [ ] Pagination for infinite scroll
-- [ ] No render-blocking JavaScript
+Endless lists have their own page: [infinite scroll](doc:concepts/seo/infinite-scroll-seo).

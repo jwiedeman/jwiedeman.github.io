@@ -2,89 +2,72 @@
 title: "External links"
 group: "Links"
 order: 5
-summary: Review outbound and inbound external links to protect domain authority and avoid toxic link penalties.
-status: imported
+summary: "How to review the links from your site to others: which need rel attributes, what each value means, and what to look for."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/crawling-indexing/qualify-outbound-links
+    quotes:
+      - "Mark links that are advertisements or paid placements (commonly called paid links) with the sponsored value."
+      - "We recommend marking user-generated content (UGC) links, such as comments and forum posts, with the ugc value."
+      - "Use the nofollow value when other values don't apply"
+      - "For regular links that you expect Google to fetch and parse without any qualifications, you don't need to add a rel attribute."
+      - "You may specify multiple rel values as a space- or comma-separated list."
+      - "Links marked with these rel attributes will generally not be followed."
+      - "the linked pages may be found through other means"
+  - url: https://developers.google.com/search/docs/crawling-indexing/links-crawlable
+    quotes:
+      - "using external links can help establish trustworthiness (for example, citing your sources)"
+      - "only when you don't trust the source, and not for every external link on your site"
+  - url: https://developers.google.com/search/blog/2019/09/evolving-nofollow-new-ways-to-identify
+    quotes:
+      - "are treated as hints about which links to consider or exclude within Search"
+      - "links on your site that were created as part of advertisements, sponsorships or other compensation agreements"
+      - "Using sponsored is preferred, but nofollow is acceptable."
+      - "There's no wrong attribute except in the case of sponsored links."
+  - url: https://developers.google.com/search/docs/essentials/spam-policies
+    quotes:
+      - "It's not a violation of our policies to have such links as long as they are qualified"
+      - "Buying or selling links for ranking purposes"
+      - "Sites that violate our policies may rank lower in results or not appear in results at all."
+      - "Hiding a link by only linking one small character"
+  - url: https://developers.google.com/search/docs/fundamentals/seo-starter-guide
+    quotes:
+      - "make sure every link that's posted by users has a nofollow or similar annotation automatically added by your CMS"
 ---
 
-External links connect your site to the broader web. Outbound links point from your pages to other domains. Inbound links (backlinks) point from other domains to yours. Both affect your SEO, and both require regular auditing to maintain a healthy link profile.
+The first thing to check in outbound links is money: links that somebody paid for must be marked. Google allows paid links as long as they carry `rel="sponsored"` or `rel="nofollow"`. Unmarked, they are link spam, and a site that breaks the spam policies may rank lower or disappear from results.[^4]
 
-## Outbound Link Audit
+This page covers links from your site to others. For links to your site, see [backlinks](doc:concepts/seo/backlinks-analysis).
 
-### Why Outbound Links Matter
-Linking to authoritative, relevant external sources signals to Google that your content is well-researched and connected to trusted information. However, linking to spammy, irrelevant, or dead sites can harm your credibility.
+## Which rel value to use
 
-### What to Check
-1. **Broken outbound links** - External sites change URLs, go offline, or let domains expire. A crawl tool like Screaming Frog flags outbound links returning 4xx or 5xx status codes.
-2. **Links to low-quality sites** - If you link to sites that Google considers spammy, it can associate your site with that low-quality neighborhood.
-3. **Relevance** - Outbound links should point to content topically related to your page. Random, off-topic links look unnatural.
-4. **Affiliate and sponsored links** - These must use `rel="sponsored"` or `rel="nofollow"` to comply with Google's guidelines.
+Google defines three values:[^1]
 
-### rel Attributes for Outbound Links
+| Link | Mark it |
+|---|---|
+| You chose to cite it | Nothing. An ordinary link needs no `rel` |
+| Advertisement, sponsorship, affiliate or other paid link | `sponsored` |
+| Posted by a user in a comment, review or forum | `ugc` |
+| You need to mention it but do not vouch for it | `nofollow` |
 
-```html
-<!-- Standard editorial link - no special attribute needed -->
-<a href="https://authoritative-source.com/study">research study</a>
+Values can be combined, as in `rel="ugc nofollow"`.[^1] Old `nofollow` tags on paid links can stay: Google prefers `sponsored` but accepts both.[^3] Google's announcement defines `sponsored` as covering advertising, sponsorship "or other compensation agreements",[^3] which is why affiliate links belong there.
 
-<!-- Sponsored/paid link -->
-<a href="https://partner.com/product" rel="sponsored">partner product</a>
+Since 2019 Google has treated all three values as hints about which links to count, not commands.[^3] In practice it will generally not follow them.[^1] None of them hides the target page, which can still be found in other ways.[^1]
 
-<!-- User-generated content (comments, forums) -->
-<a href="https://user-submitted-link.com" rel="ugc">user link</a>
+## Do not nofollow everything
 
-<!-- Untrusted or unvetted link -->
-<a href="https://unknown-site.com" rel="nofollow">external reference</a>
-```
+Some sites add `nofollow` to every outbound link in the belief that links give ranking away. Google advises using it only where you do not trust the source, and says that linking out, for example to cite sources, can help establish trust.[^2] A plugin that marks every external link also hides the difference between a citation and an advertisement.
 
-## Inbound Link (Backlink) Audit
+## What to look for
 
-### Why Backlinks Matter
-Backlinks remain one of Google's strongest ranking factors. Each quality backlink acts as a vote of confidence for your content. However, toxic backlinks from link schemes, spam networks, or irrelevant sites can trigger manual actions or algorithmic penalties.
+Crawl the site and export all external links with their `rel` value and the page they are on. Group them by domain, because a few dozen domains are easier to judge than thousands of links.
 
-### Backlink Analysis Tools
-- **Google Search Console** - The Links report shows your top linking sites, most linked pages, and top anchor text. This is the most authoritative source since it reflects Google's own data.
-- **Ahrefs, Moz, Semrush** - Third-party tools provide deeper analysis including domain rating, spam scores, and historical link data. Use these to identify toxic links that Search Console does not flag.
+1. **Domains you do not recognize.** They may be old advertising deals, or links inserted by someone who broke into the site. Hidden ones may sit on a single character, a trick that Google names in its spam policies.[^4]
+2. **Paid links without a mark.** Check sponsored posts, partner pages, the footer, and links added by an affiliate plugin.
+3. **User content.** Your CMS should mark every link that users post.[^5] Test it by posting a comment.
+4. **Domains that changed hands.** A link checker reports status 200, although the small shop you recommended is now a casino. Compare page titles or open the pages.
+5. **[Broken links](doc:concepts/seo/broken-links)** and links that redirect to a home page.
+6. **Scripts and widgets.** An embedded badge may bring its own link in the markup.
 
-### Signs of Toxic Backlinks
-- Links from domains with no real content (parked domains, auto-generated pages)
-- Large volumes of links from a single foreign-language domain unrelated to your niche
-- Links from known link farm or private blog network (PBN) domains
-- Anchor text profiles dominated by exact-match commercial keywords (e.g., 80% of anchors are "buy cheap shoes")
-- Sudden spikes in backlinks that do not correlate with content publication or PR activity
-
-## The Disavow Process
-
-If you identify toxic backlinks that you cannot get removed by contacting the linking site, use Google's Disavow Tool as a last resort:
-
-1. **Document toxic links** in a text file, one URL or domain per line:
-```
-# Spam network links
-domain:spamsite1.com
-domain:spamsite2.com
-https://specific-page.com/spam-link
-```
-
-2. **Submit the file** through Google Search Console's Disavow Links tool.
-3. **Monitor results** over the following 2-4 weeks. Disavow processing is not instant.
-
-Use disavow sparingly. Google's algorithms are good at ignoring most spam links automatically. Only disavow when you have evidence of a manual action or a clear negative SEO attack.
-
-## Monitoring and Maintenance
-
-### Monthly Checks
-- Run an outbound link check to catch newly broken external links.
-- Review new backlinks in Google Search Console for unexpected or suspicious entries.
-
-### Quarterly Checks
-- Full backlink profile audit using a third-party tool.
-- Review anchor text distribution for unnatural patterns.
-- Check referring domain quality scores and flag any new low-quality sources.
-
-### After Negative SEO Attacks
-If you notice a sudden influx of thousands of low-quality backlinks, document the attack, submit a disavow file covering the offending domains, and file a reconsideration request if a manual action has been applied.
-
-## Best Practices Summary
-
-- Link out to relevant, authoritative sources to strengthen your content's credibility.
-- Use appropriate `rel` attributes for sponsored, UGC, and untrusted outbound links.
-- Audit inbound links quarterly to catch toxic backlinks before they cause ranking damage.
-- Keep a running disavow file and update it only when genuinely toxic links are identified.
+Sites that accept guest posts or run affiliate content should do this every few months. For a small site, once a year is enough.

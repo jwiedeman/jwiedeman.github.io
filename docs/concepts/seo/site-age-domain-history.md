@@ -2,98 +2,57 @@
 title: "Domain age"
 group: "Site health"
 order: 7
-summary: Evaluate how domain age, registration history, and past penalties affect your SEO potential.
-status: imported
+summary: "Neither the age of a domain nor a long registration helps it rank. What it was used for can matter."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.seroundtable.com/old-new-domain-names-google-seo-27844.html
+    quotes:
+      - "I don't see how age alone could be a good signal -- content doesn't get better automatically just because it's old."
+      - "New or old domains can rank well and it doesn't help your site rank to register your domain name for a longer period of time."
+      - "So here is our 2019 version of the same story."
+  - url: https://developers.google.com/search/blog/2024/03/core-update-spam-policies
+    quotes:
+      - "It's fine to use an old domain name for a new, original site that's designed to serve people first."
+      - "hoping to be successful in Search based on the domain's reputation from a previous ownership"
+      - "These don't correspond to any of Google's own signals nor come from Google."
+      - "Sites that violate our spam policies may rank lower in results or not appear in results at all."
+  - url: https://developers.google.com/search/docs/essentials/spam-policies
+    quotes:
+      - "Expired domain abuse is where an expired domain name is purchased and repurposed primarily to manipulate search rankings by hosting content that provides little to no value to users."
+      - "Affiliate content on a site previously used by a government agency"
+  - url: https://www.rfc-editor.org/rfc/rfc9083.txt
+    quotes:
+      - "The object instance was initially registered."
+  - url: https://www.rfc-editor.org/rfc/rfc5731.txt
+    quotes:
+      - "element that contains the date and time of domain object creation"
+  - url: https://data.iana.org/rdap/dns.json
+    quotes:
+      - "https://rdap.verisign.com/com/v1/"
+      - "https://rdap.verisign.com/net/v1/"
 ---
 
-Domain age is one of the most misunderstood factors in SEO. While an older domain does not automatically rank better, the history associated with a domain -- its backlink profile, past content, penalty history, and ownership changes -- has a significant impact on how quickly a site can build authority and earn rankings.
+An old domain does not rank better for being old. Google's John Mueller said in 2019 that he did not see how age alone could be a good signal, and Search Engine Roundtable, which reported it, adds that registering for more years does not help either.[^1] If an older site does well, look to the content and links it has gathered. They do not come with the date.
 
-## What Domain Age Actually Means
+So do not pay extra for an "aged" domain, and do not buy a ten-year registration for search. A long registration is still a sound way to avoid [losing the name](doc:concepts/infrastructure/domain-expiry).
 
-Google distinguishes between three concepts:
+## When an old domain breaks the rules
 
-1. **Registration date**: When the domain was first registered (WHOIS creation date)
-2. **First indexation date**: When Google first crawled and indexed content on the domain
-3. **Continuous content history**: How long the domain has consistently hosted relevant content
+Google's spam policies name expired domain abuse: buying a lapsed domain and using it mainly to manipulate rankings with content of little value. One of its examples is affiliate content on a site that a government agency used to run.[^3] A site that breaks the spam policies may rank lower or disappear from results.[^2]
 
-The third factor matters most. A domain registered in 2005 but parked until 2024 has no meaningful age advantage over a brand-new domain.
+Buying an old name is not the offense. Google says it is fine to use one for a new, original site made for people.[^2] The difference is what you count on. If the plan works only because of the previous owner's reputation, it is the practice the policy describes.
 
-### Age and the Sandbox Effect
+Domain sellers often quote an "authority" score. Google says that such scores from third-party services do not match any signal of its own.[^2]
 
-New domains often experience a period of suppressed rankings during their first 3-12 months. This is not an official "sandbox" but rather a reflection of:
+## What the creation date tells you
 
-- Insufficient backlink profile to compete
-- No historical trust signals
-- Limited crawl frequency (new sites get less crawl budget)
-- No brand search volume to signal legitimacy
-
-## Checking Domain History
-
-### WHOIS Lookup
+Many registries publish the registration date of a domain. For `.com` you can ask Verisign, which runs the lookup service, directly. For `.net`, change `/com/` to `/net/`:[^6]
 
 ```bash
-# Check domain registration history
-whois example.com | grep -E "Creation|Updated|Expiry"
-# Creation Date: 2015-03-15T00:00:00Z
-# Updated Date: 2024-01-10T12:00:00Z
-# Registry Expiry Date: 2026-03-15T00:00:00Z
+curl -s https://rdap.verisign.com/com/v1/domain/example.com
 ```
 
-Key signals:
-- **Multi-year registration**: Domains registered for 3+ years signal commitment (minor positive signal per a Google patent)
-- **Recent transfer**: A domain that changed registrants recently may have lost its historical trust
-- **Privacy protection**: Not a ranking factor, but may indicate the owner wants to hide the domain's history
+Look for the event with the action `registration`, which marks when the record was first registered.[^4] Read it with care. The date belongs to the current record in the registry,[^5] so a name that lapsed, was deleted and was registered again starts over. A young date does not prove that the name is unused, and an old one says nothing about who has owned it since.
 
-### Wayback Machine Analysis
-
-The Internet Archive (web.archive.org) shows what a domain hosted historically:
-
-- Check for content gaps (periods where the domain was parked or offline)
-- Look for topic changes (a domain that switched from pharmaceuticals to SaaS carries baggage)
-- Identify past link schemes or spammy content that may have triggered penalties
-
-### Backlink History
-
-Use Ahrefs, Majestic, or Moz to check the domain's backlink profile over time:
-
-- **Sudden backlink drops**: May indicate a link removal penalty or disavow action
-- **Spammy link patterns**: PBN links, Chinese/Russian gambling links from a previous owner
-- **Natural growth curve**: Healthy domains show gradual, consistent backlink growth
-
-## Expired Domain Risks
-
-Acquiring expired domains for their backlink equity is a common SEO tactic, but carries risks:
-
-### Red Flags
-
-| Signal | Risk Level | What It Means |
-|--------|-----------|---------------|
-| Manual action in Search Console | Critical | Google penalized the domain; penalty may persist |
-| Sudden 90%+ traffic drop in archives | High | Likely algorithmic penalty |
-| Backlinks from unrelated niches | Medium | Previous owner may have sold links |
-| DMCA complaints in Lumen database | Medium | Copyright issues tied to the domain |
-| Multiple registrant changes | Low-Medium | May indicate the domain has been flipped |
-
-### Due Diligence Before Acquiring a Domain
-
-1. Check Wayback Machine for content history spanning the full registration period
-2. Search Google for `site:domain.com` to see current index status
-3. Check Ahrefs for backlink quality and anchor text distribution
-4. Search the Lumen database (lumendatabase.org) for DMCA or legal complaints
-5. If possible, add the domain to Search Console before purchase to check for manual actions
-
-## Building Authority on a New Domain
-
-If starting fresh, accelerate trust signals through:
-
-- **Consistent publishing**: Publish weekly for the first 6 months to establish crawl patterns
-- **Earn editorial links early**: Guest posts, HARO/Connectively responses, and industry citations build initial trust
-- **Build branded search**: PR, social media, and community engagement generate branded queries that signal legitimacy
-- **Register for 2+ years**: A minor signal, but it demonstrates commitment
-- **HTTPS from day one**: TLS is table stakes; deploying without it wastes your first impressions with crawlers
-
-## Domain History and E-E-A-T
-
-Google's E-E-A-T (Experience, Expertise, Authoritativeness, Trustworthiness) framework weighs domain reputation. A domain with a long history of authoritative content in a specific niche builds topical authority that new domains cannot match quickly. This is why niche-specific domains with clean histories command premium prices -- the trust they have accumulated takes years to replicate organically.
-
-Domain age is not a cheat code. It is a proxy for the trust, links, and content history that search engines use to evaluate whether your site deserves to rank.
+For that, [look at the domain's past](doc:concepts/seo/web-archive-history-check) before you buy.

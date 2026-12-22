@@ -3,152 +3,97 @@ title: "Faceted navigation"
 group: "Crawling and indexing"
 order: 11
 terms: ["faceted navigation"]
-summary: Prevent faceted navigation from creating millions of crawlable URLs. Covers canonical strategies, robots.
-status: imported
+summary: "How to stop category filters from creating endless addresses for crawlers, and how to keep the few filtered pages worth ranking."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/blog/2024/12/crawling-december-faceted-nav
+    quotes:
+      - "faceted navigation is by far the most common source of overcrawl issues site owners"
+  - url: https://developers.google.com/crawling/docs/faceted-navigation
+    quotes:
+      - "if crawling is spent"
+      - "on useless URLs, the crawlers have less time to spend on new, useful URLs."
+      - "there's no good reason to allow crawling of filtered items"
+      - "disallow: /*?*color="
+      - "If your filtering mechanism is based on URL fragments, it will have no impact on crawling"
+      - "may, over time, decrease the crawl volume of non-canonical versions of those URLs"
+      - "these methods are generally less effective in the long term than the"
+      - "every anchor pointing to a specific URL must have"
+      - "Use the industry standard URL parameter separator '&'."
+      - "ensure that the logical order of the filters always stays the same and that no duplicate filters"
+      - "Return an HTTP 404 status code when a filter combination doesn't return"
+      - "don't redirect to a common \"not found\" error page"
+  - url: https://developers.google.com/crawling/docs/crawl-budget
+    quotes:
+      - "Don't use noindex, as Google will still request, but then drop the"
+      - "Blocked URLs, however, will stay part of your"
+      - "crawl queue much longer"
+      - "Sites with a large portion of their total URLs classified by Search Console as"
+      - "Discovered - currently not indexed"
+  - url: https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag
+    quotes:
+      - "If a page is disallowed from crawling through the robots.txt file, then any"
+      - "information about indexing or serving rules will not be found and will therefore be"
+  - url: https://developers.google.com/search/docs/crawling-indexing/robots/intro
+    quotes:
+      - "find and index a disallowed URL if it is linked from other places on the web."
+  - url: https://www.rfc-editor.org/rfc/rfc9309
+    quotes:
+      - "If no matching group exists, crawlers MUST obey the group"
+  - url: https://developers.google.com/search/blog/2022/03/url-parameters-tool-deprecated
+    quotes:
+      - "we're deprecating the URL"
+      - "Parameters tool in 1 month."
 ---
 
-Faceted navigation is the filter system on category pages -- color, size, price range, brand, rating. Each filter combination generates a unique URL. A category with 8 facets and 5 options per facet can produce over 390,000 URL combinations from a single page. Without SEO controls, search engines waste crawl budget on these near-duplicate pages while your actual product and category pages go under-crawled.
+Filters for color, size or price usually put each choice in the address, so a single category page can produce thousands of them. Google calls this by far the most common cause of overcrawling that site owners report.[^1] The cost is server load, and less crawler time for new pages.[^2]
 
-## The Scale of the Problem
+Decide first: does anyone search for the filtered page? "Red running shoes" may deserve a page. "Size 9, under $80, sorted by newest" does not. Block the second kind, and build the first kind on purpose.
 
-A site with 50 categories, each having 6 facets with 4 options, generates:
+## Choose a method
 
-- **50 x (4^6) = 204,800 potential URLs** from facets alone
-- Add sort options (4 types) and pagination (10 pages average): **8.1 million URLs**
-- Google's crawl budget for a mid-size ecommerce site: typically 10,000-50,000 pages per day
+| Method | What it does | Weakness |
+|---|---|---|
+| `Disallow` in robots.txt | Stops the crawling[^2] | A blocked address can still be indexed, without its content, if it is linked from elsewhere[^5] |
+| Filters after a `#` | No effect on crawling, because nothing new is created to crawl[^2] | Filtered pages cannot rank, and the filter must run in the browser |
+| `rel="canonical"` to the unfiltered page | May reduce crawling over time[^2] | Slower and weaker than the two above[^2] |
+| `nofollow` on filter links | May help[^2] | Only works if every link to that address has it[^2] |
+| `noindex` | Keeps the page out of results[^3] | Google still has to request the page to see it, so it saves no crawling[^3] |
 
-At that ratio, it takes months to crawl your real content while Googlebot chases filter combinations.
+Google's own recommendation for filters you do not need in search is one of the first two.[^2]
 
-## Strategy Decision Framework
+Do not stack them. A crawler that is blocked by robots.txt never opens the page, so it cannot see a `noindex` there,[^4] and it cannot see a canonical tag for the same reason. If filtered pages are already in the index and must go, leave them crawlable with `noindex` until they have dropped out, then block them.
 
-Not all faceted URLs should be treated the same. Classify each facet:
+## Write the robots.txt rule
 
-| Facet Type | Example | Search Demand? | Strategy |
-|-----------|---------|---------------|----------|
-| High-value | Brand + Category ("Nike running shoes") | Yes | Indexable, unique page |
-| Medium-value | Color + Category ("red dresses") | Sometimes | Indexable if search volume > 100/mo |
-| Low-value | Sort order, price range, rating filter | Rarely | Noindex or canonicalize |
-| Multi-select | Color=red&color=blue | Almost never | Block from crawling |
+Google's example blocks a parameter wherever it appears in the query string:[^2]
 
-## Implementation Patterns
-
-### Pattern 1: Canonical Tags (Most Common)
-
-Point all filter variations back to the base category page:
-
-```html
-<!-- URL: /shoes/running?color=red&size=10 -->
-<link rel="canonical" href="https://example.com/shoes/running" />
+```text
+user-agent: *
+disallow: /*?*color=
+disallow: /*?*size=
 ```
 
-**When to use:** For facet combinations with no unique search demand. This tells Google the filtered page is a variation of the main category, not a distinct page.
+Two traps:
 
-**Limitation:** Google may still crawl the URLs even if they are canonicalized. Canonical is a hint, not a directive.
+- Google's version is addressed to `Googlebot`. A crawler falls back to the `*` group only if no group names it.[^6] If your file has only a `*` group, adding a `Googlebot` group means Googlebot stops obeying your other rules.
+- The pattern matches text, not parameter names. `color=` also matches `bgcolor=`. Test the rules against real addresses from your server log.
 
-### Pattern 2: Noindex with Follow
+## Pages you want indexed
 
-```html
-<!-- URL: /shoes/running?sort=price-low -->
-<meta name="robots" content="noindex, follow" />
-```
+Give a valuable combination a fixed address such as `/shoes/running/red/`, link to it from the category page, and write a title for it. Make sure your robots.txt rules do not match it.
 
-**When to use:** For sort parameters, pagination, and low-value filter combinations. The `follow` directive ensures Google still discovers links to products on these pages.
+If filters must stay crawlable, Google asks for the following:[^2]
 
-### Pattern 3: Robots.txt Blocking
+- Separate parameters with `&`. Commas, semicolons and brackets are hard for crawlers to read as separators.
+- If filters are part of the path, keep them in one fixed order and allow no duplicates. Otherwise `/red/large/` and `/large/red/` are two pages.
+- Return a 404 status for combinations with no results, for nonsense combinations and for page numbers that do not exist. Do not redirect them to a shared error page.
 
-```
-# Block multi-select and sort parameter URLs from crawling
-User-agent: *
-Disallow: /*?*sort=
-Disallow: /*?*color=*&color=
-Disallow: /*?*size=*&size=
-Disallow: /*?*page=*&sort=
-```
+## Find out if you have the problem
 
-**When to use:** For URL patterns that should never be crawled. This is the strongest signal and saves crawl budget, but blocked URLs cannot pass link equity.
+Count Googlebot's requests in your server log by address, with and without a `?`. If most of them go to parameters, you have it. A large share of addresses under "Discovered - currently not indexed" in Search Console is one of the cases Google wrote its crawl budget guide for.[^3]
 
-### Pattern 4: AJAX-Based Filtering (Best for New Builds)
+Blocking does not empty the queue at once: blocked addresses stay in Google's crawl queue much longer than ones that return a 404.[^3] Guides that send you to the URL Parameters tool in Search Console are out of date. Google announced its removal in March 2022.[^7]
 
-Implement filters as client-side AJAX requests that do not change the URL:
-
-```javascript
-// Filter products without generating crawlable URLs
-async function applyFilter(facet, value) {
-  const response = await fetch(`/api/products?${facet}=${value}`);
-  const products = await response.json();
-  renderProductGrid(products);
-
-  // Update URL hash for bookmarkability (not crawled)
-  window.history.replaceState(null, '', `#${facet}=${value}`);
-}
-```
-
-**When to use:** Ideal for filters that have zero SEO value (sort, rating, multi-select). Keep high-value facets as server-rendered URLs for indexing.
-
-### Pattern 5: Pre-Built Landing Pages for High-Value Facets
-
-Create dedicated, optimized pages for facet combinations with real search demand:
-
-```
-/shoes/running/nike/           # "Nike running shoes" - 18,000 searches/mo
-/shoes/running/women/          # "women's running shoes" - 12,000 searches/mo
-/dresses/red/                  # "red dresses" - 8,500 searches/mo
-```
-
-These pages get:
-- Unique H1, title tag, and meta description
-- 150-300 words of custom content
-- Internal links from the parent category
-- Full indexing and canonicalization to themselves
-
-## Technical Implementation Checklist
-
-### URL Parameter Configuration
-
-In Google Search Console (legacy tool, still functional):
-1. Navigate to URL Parameters
-2. For each parameter, specify whether it changes page content
-3. Set Googlebot behavior: "No URLs" for sort, pagination; "Let Googlebot decide" for high-value facets
-
-### Sitemap Exclusion
-
-Your XML sitemap should only include indexable facet URLs:
-
-```xml
-<!-- INCLUDE: High-value facet landing pages -->
-<url><loc>https://example.com/shoes/running/nike/</loc></url>
-<url><loc>https://example.com/shoes/running/women/</loc></url>
-
-<!-- EXCLUDE: Filter parameter URLs (these should NOT appear in sitemap) -->
-<!-- https://example.com/shoes/running?color=red&size=10 -->
-```
-
-### Internal Link Audit
-
-Verify that internal links point to the canonical/indexable version:
-
-```python
-# Check for internal links pointing to filtered URLs
-import re
-
-filter_pattern = re.compile(r'\?.*(?:sort|page|color|size|rating)=')
-for link in crawl_data['internal_links']:
-    if filter_pattern.search(link['href']):
-        print(f"WARNING: {link['source']} links to filtered URL: {link['href']}")
-```
-
-## Monitoring
-
-Track these metrics monthly to catch faceted navigation issues:
-
-- **Indexed page count in Search Console** -- Sudden spikes indicate filter URLs leaking into the index
-- **Crawl stats** -- If "pages crawled per day" rises without new content, Googlebot is hitting filter URLs
-- **Pages discovered vs. indexed ratio** -- A large gap suggests many filtered URLs are being discovered but (correctly) not indexed
-- **"Crawled - currently not indexed"** in Coverage report -- Filter URLs often appear here
-
-## Common Mistakes
-
-- **Blocking filters in robots.txt AND adding noindex** -- Robots.txt prevents Google from seeing the noindex tag. Pick one approach per URL pattern.
-- **Canonicalizing to a paginated page** -- Never canonical to `/category?page=2`. Always point to page 1 or the base URL.
-- **Using JavaScript to add canonical tags** -- Google may not execute JavaScript before processing canonical hints. Always render canonical tags server-side.
-- **Forgetting internal search** -- Site search result pages create the same crawl bloat problem as faceted navigation. Apply the same noindex strategy.
+Sort orders and page numbers raise related questions. See [pagination](doc:concepts/seo/pagination-seo).

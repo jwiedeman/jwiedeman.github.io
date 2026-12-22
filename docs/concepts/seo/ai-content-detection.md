@@ -2,580 +2,77 @@
 title: "AI-written content"
 group: "Content"
 order: 10
-summary: Understanding how AI-generated content affects search rankings and maintaining quality standards for SEO
-status: imported
+summary: "Google does not ban AI-written text, but it does act against pages mass-produced without value. What the policy says, and why detector scores prove little."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/fundamentals/using-gen-ai-content
+    quotes:
+      - "to generate many pages without adding value for users may violate Google's spam policy on scaled content abuse"
+      - "Generative AI can be particularly useful when researching a topic, and to add structure to original content."
+      - "It is critical to manually factcheck and review all AI-generated content for accuracy and trustworthiness before publishing."
+      - "AI-generated images must contain metadata using the IPTC DigitalSourceType"
+      - "must be specified separately and labeled as AI-generated"
+      - "consider adding information on how your content was created"
+  - url: https://developers.google.com/search/docs/essentials/spam-policies
+    quotes:
+      - "many pages are generated for the primary purpose of manipulating search rankings and not helping users"
+      - "no matter how it's created"
+  - url: https://guidelines.raterhub.com/searchqualityevaluatorguidelines.pdf
+    quotes:
+      - "the use of Generative AI tools alone does not determine the level of effort or"
+      - "you should still use the Lowest rating when you strongly suspect scaled content abuse"
+  - url: https://developers.google.com/search/docs/fundamentals/creating-helpful-content
+    quotes:
+      - "Fabricating creator profiles (such as by using AI-generated headshots, made-up names, or false credentials"
+      - "Rater data is not used directly in our ranking algorithms."
+      - "AI or automation disclosures are useful for content where someone might think"
+      - "Consider adding these when it would be reasonably expected."
+  - url: https://openai.com/index/new-ai-classifier-for-indicating-ai-written-text/
+    quotes:
+      - "As of July 20, 2023, the AI classifier is no longer available due to its low rate of accuracy."
+      - "correctly identifies 26% of AI-written text (true positives)"
+      - "In our evaluations on a “challenge set” of English texts"
+      - "incorrectly labeling human-written text as AI-written 9% of the time (false positives)"
+  - url: https://arxiv.org/abs/2304.02819
+    quotes:
+      - "these detectors consistently misclassify non-native English writing samples as AI-generated"
+      - "effectively bypass GPT detectors"
+  - url: https://ahrefs.com/blog/ai-content-study/
+    quotes:
+      - "Every position in the top 10 contains a meaningful share of heavily AI-generated pages: between 8.4% (position 1) and 11.7% (position 10) of pages have ≥80% AI content."
+      - "Low and moderate AI-content pages received 2–3x the organic impressions of high or very-high AI-content pages"
+      - "AI content detection is not perfect, and the way we detect AI content will be different from how Google does (if it does)"
+      - "it would be wrong to assume that there is any kind of automatic suppression happening"
 ---
 
-## What This Means
+Google has no rule against AI-written content. Its guidance calls generative AI useful for research and for structuring original content, and warns that using it to make many pages without adding value may break the spam policy on scaled content abuse.[^1]
 
-AI-generated content refers to text, images, or multimedia created by artificial intelligence tools like ChatGPT, Claude, Jasper, or other generative AI. While Google doesn't penalize AI content itself, it does penalize low-quality, unhelpful content created primarily for ranking rather than helping users. Understanding how to use AI responsibly while maintaining E-E-A-T (Experience, Expertise, Authoritativeness, Trustworthiness) is crucial for SEO success.
+## What the spam policy covers
 
-### Google's Stance on AI Content
+Scaled content abuse means generating many pages mainly to manipulate rankings and not to help users, "no matter how it's created".[^2] The test is purpose and value. A thousand pages written by hand to catch search variations fall under it; one carefully edited page drafted with AI does not look like it.
 
-**Official Position (Updated March 2024):**
-- AI content is not automatically spam or penalized
-- Focus is on content quality, not production method
-- Must satisfy helpful content guidelines
-- Should demonstrate E-E-A-T
-- Needs human oversight and expertise
+Google's rater guidelines take the same line. Using AI tools does not by itself decide a page's rating, and raters who strongly suspect scaled abuse are told to give the Lowest rating even when they cannot tell how the pages were made.[^3] Those ratings do not feed directly into ranking.[^4]
 
-**What Google Looks For:**
-- Original insights and analysis
-- Demonstrated experience with the topic
-- Content created primarily to help users
-- Fact-checked and accurate information
-- Clear authorship and accountability
+## What a detector score is worth
 
-**What Google Penalizes:**
-- Automated content created at scale for ranking manipulation
-- Content lacking original value
-- Misleading or factually incorrect information
-- Content that doesn't demonstrate expertise
-- Purely regurgitated information from other sources
+A detector estimates how machine-like the text looks. It cannot establish who wrote it.
 
-### Types of AI Content Issues
+- OpenAI withdrew its own classifier in July 2023 for low accuracy. In OpenAI's tests on English texts it caught 26% of AI text and wrongly flagged 9% of human text.[^5]
+- A 2023 study of several widely used detectors found that they consistently mistook the work of non-native English writers for AI, and that simple prompting got AI text past them.[^6]
 
-**Low-Quality Mass Production:**
-- Hundreds of thin AI articles
-- No human review or editing
-- Generic, unhelpful content
-- Content farms using AI
+Both results are from 2023, and newer detectors may do better. Even so, do not reject a freelancer's work or rewrite a page on a score alone. Nothing we found in Google's documentation says that Search uses such a score.
 
-**Factual Inaccuracies:**
-- AI hallucinations (made-up facts)
-- Outdated information
-- Misinterpreted data
-- Unverified claims
+## What the ranking data shows
 
-**Lack of E-E-A-T:**
-- No demonstrated experience
-- Missing author credentials
-- No expert review
-- Generic, surface-level content
+Ahrefs, which sells a detector, ran it on pages from 100,000 result pages in June 2026. Pages scored at 80% AI or more made up 8.4% of first positions and 11.7% of tenth positions. In a separate sample, pages with less AI text got two to three times the impressions. Ahrefs says that this does not show automatic suppression, and that its detector will differ from anything Google uses.[^7] It is a correlation: sites that lean on AI may also be newer or weaker.
 
-**Duplicate/Similar Content:**
-- Same prompts creating similar content across sites
-- Paraphrased content from top results
-- Thin content with no unique value
+## Before you publish AI-assisted text
 
-### Impact on Your Business
+1. Check every fact by hand. Google calls this critical, because models predict words and do not retrieve facts.[^1]
+2. Add something the model could not have: your own test, data, prices or photographs. Without that, ask whether the page is needed.
+3. Name a real author. Google treats invented author profiles, AI headshots and false credentials as deception.[^4]
+4. Say how AI was used where a reader would wonder. Google recommends considering it[^1] where a disclosure would reasonably be expected.[^4] Neither page makes it a general requirement.
+5. For products listed in Google Merchant Center, AI-generated images must carry the IPTC `DigitalSourceType` value `TrainedAlgorithmicMedia`, and AI-written titles and descriptions must be submitted separately and labeled as AI-generated.[^1]
 
-**SEO Consequences:**
-- Rankings drop for low-quality AI content
-- Manual actions for spam (rare but possible)
-- Helpful Content Update penalties
-- Reduced crawl budget for low-quality pages
-- Loss of topical authority
-
-**User Experience Impact:**
-- High bounce rates from unhelpful content
-- Loss of user trust
-- Poor brand perception
-- Reduced conversions
-
-**Business Risks:**
-- Traffic loss from ranking drops (30-90% decrease possible)
-- Reputation damage
-- Customer complaints about misinformation
-- Legal liability for false information
-- Reduced domain authority
-
-**Potential Benefits (When Done Right):**
-- Faster content production
-- Better content ideation
-- Improved content structure
-- Cost-effective scaling
-- Enhanced content optimization
-
-## How to Diagnose
-
-### Method 1: AI Detection Tools
-
-**Test your content:**
-
-1. **GPTZero:**
-   - Visit [gptzero.me](https://gptzero.me/)
-   - Paste content
-   - Review AI probability score
-
-2. **Originality.AI:**
-   - Visit [originality.ai](https://originality.ai/)
-   - Scan content
-   - Check AI detection percentage
-
-3. **Copyleaks:**
-   - Visit [copyleaks.com/ai-content-detector](https://copyleaks.com/ai-content-detector)
-   - Test content
-   - Review detection results
-
-**What to Look For:**
-- AI detection > 80% (likely problematic)
-- AI detection 50-80% (needs review)
-- AI detection < 50% (likely acceptable)
-- **Note:** Detection tools aren't 100% accurate
-
-### Method 2: Manual Quality Assessment
-
-**Evaluate your content:**
-
-```
-Quality Checklist:
-[ ] Demonstrates firsthand experience?
-[ ] Shows unique insights not found elsewhere?
-[ ] Includes specific examples and data?
-[ ] Has clear author with credentials?
-[ ] Fact-checked and accurate?
-[ ] Satisfies user intent completely?
-[ ] Better than top 3 ranking pages?
-[ ] Natural, conversational tone?
-[ ] Proper citations and sources?
-[ ] Updated with latest information?
-```
-
-**Red flags for AI content:**
-- Generic, surface-level information
-- No specific examples or case studies
-- Repetitive phrasing
-- Unnatural transitions
-- Missing personality or voice
-- Factual errors
-- Outdated information presented as current
-
-### Method 3: Search Console Performance Analysis
-
-1. **Check for traffic drops:**
-   - Navigate to Google Search Console
-   - Performance → Search Results
-   - Compare periods before/after AI content publication
-   - Filter by specific pages or queries
-
-2. **Look for patterns:**
-   - AI content pages have lower CTR?
-   - Higher impressions but fewer clicks?
-   - Declining positions over time?
-   - Poor engagement metrics?
-
-**What to Look For:**
-- Sudden traffic drops after publishing AI content
-- Pages not ranking despite optimization
-- High impressions, low clicks (snippet not compelling)
-- Pages dropping from page 1 to page 2-3
-
-### Method 4: Content Gap Analysis
-
-**Compare to top-ranking content:**
-
-```javascript
-// Analyze your content vs competitors
-const analysisChecklist = {
-  wordCount: {
-    yours: 800,
-    competitor1: 2500,
-    competitor2: 3200,
-    gap: true // Your content is too short
-  },
-  uniqueInsights: {
-    yours: 1, // Number of original insights
-    competitor1: 5,
-    competitor2: 7,
-    gap: true // Lack of originality
-  },
-  examples: {
-    yours: 0,
-    competitor1: 3,
-    competitor2: 5,
-    gap: true // No specific examples
-  },
-  sources: {
-    yours: 0,
-    competitor1: 8,
-    competitor2: 12,
-    gap: true // No citations
-  }
-};
-```
-
-### Method 5: User Engagement Metrics
-
-**Check behavior metrics:**
-
-1. **Google Analytics:**
-   - Average engagement time
-   - Bounce rate
-   - Pages per session
-   - Conversion rate
-
-2. **Heat maps and recordings:**
-   - Use Hotjar, Microsoft Clarity
-   - Check if users read content
-   - Look for quick exits
-   - Identify confusion points
-
-**Warning signs:**
-- Bounce rate > 70%
-- Average time on page < 30 seconds
-- No scrolling past first screen
-- High exit rate
-- Low conversion rate
-
-## General Fixes
-
-### Fix 1: Add Human Expertise and Review
-
-**Never publish raw AI output:**
-
-1. **Editorial review process:**
-
-   ```markdown
-   ## Content Review Checklist
-
-   ### Pre-Publication Review:
-   - [ ] Expert SME reviewed content
-   - [ ] All facts verified and cited
-   - [ ] Added personal experience/insights
-   - [ ] Checked for AI hallucinations
-   - [ ] Updated statistics to current year
-   - [ ] Added specific examples
-   - [ ] Verified all links work
-   - [ ] Checked for originality
-   - [ ] Optimized for user intent
-   - [ ] Added unique perspective
-
-   ### Quality Gates:
-   - [ ] Better than top 3 competitors
-   - [ ] Demonstrates E-E-A-T
-   - [ ] Satisfies search intent
-   - [ ] Passes plagiarism check
-   - [ ] Natural, conversational tone
-   ```
-
-2. **Add expert insights:**
-
-   ```markdown
-   <!-- Bad: Generic AI content -->
-   "Email marketing is effective. It has a high ROI. Businesses
-   should use email marketing to reach customers."
-
-   <!-- Good: Expert insights added -->
-   "In our agency's experience managing 200+ email campaigns,
-   we've found that segmented campaigns perform 3x better than
-   generic blasts. For example, our client XYZ saw a 47% increase
-   in conversions by segmenting by purchase history.
-
-   Based on analyzing 10,000+ campaigns, here are the specific
-   tactics that drive results: [specific, data-backed advice]"
-   ```
-
-### Fix 2: Demonstrate Firsthand Experience
-
-**Add E-E-A-T signals:**
-
-1. **Include case studies:**
-
-   ```markdown
-   ## Real Results from Our Clients
-
-   When we implemented this strategy for [Client Name], we saw:
-   - 67% increase in organic traffic within 3 months
-   - 23% improvement in conversion rate
-   - $45,000 additional monthly revenue
-
-   Here's exactly what we did: [step-by-step process with specifics]
-   ```
-
-2. **Add screenshots and evidence:**
-
-   ```html
-   <!-- Show proof of experience -->
-   <img src="/images/case-study-results.png"
-        alt="Analytics showing 67% traffic increase">
-
-   <figcaption>
-     Results from our client's Google Analytics after implementing
-     this strategy in Q3 2024
-   </figcaption>
-   ```
-
-3. **Author bio with credentials:**
-
-   ```html
-   <div class="author-bio">
-     <img src="/authors/jane-smith.jpg" alt="Jane Smith">
-     <h3>Jane Smith</h3>
-     <p>
-       Jane has 15 years of experience in SEO, managing campaigns
-       for Fortune 500 companies. She's certified in Google Analytics
-       and has spoken at 20+ industry conferences. She's personally
-       implemented the strategies in this article across 500+ websites.
-     </p>
-     <a href="/author/jane-smith">View Profile</a>
-   </div>
-   ```
-
-### Fix 3: Fact-Check and Cite Sources
-
-**Verify all information:**
-
-1. **Fact-checking process:**
-
-   ```javascript
-   // Fact-checking checklist
-   const factCheck = {
-     statistics: {
-       claim: "67% of marketers use email",
-       source: "HubSpot State of Marketing 2024",
-       url: "https://hubspot.com/marketing-statistics-2024",
-       verified: true,
-       dateChecked: "2024-12-15"
-     },
-     claims: [
-       {
-         statement: "Google updates algorithm 500+ times per year",
-         source: "Google Search Central",
-         verified: true
-       }
-     ]
-   };
-   ```
-
-2. **Add citations:**
-
-   ```markdown
-   According to [HubSpot's 2024 State of Marketing Report](https://...), 67% of
-   marketers report email as their top channel for ROI.
-
-   Research from [Stanford University](https://...) found that credibility
-   markers increase trust by 32%.
-
-   ## Sources
-
-   1. HubSpot. (2024). State of Marketing Report 2024. Retrieved from...
-   2. Stanford University. (2024). Web Credibility Study. Retrieved from...
-   3. Google. (2024). Search Quality Rater Guidelines. Retrieved from...
-   ```
-
-### Fix 4: Add Unique Value and Insights
-
-**Go beyond AI capabilities:**
-
-1. **Original research:**
-
-   ```markdown
-   ## Our Original Research
-
-   We analyzed 500 websites using AI content and found:
-
-   - 73% saw initial rankings but declined within 6 months
-   - Sites adding expert review maintained 94% of rankings
-   - Average time-on-page was 40% lower for pure AI content
-   - Conversion rates were 25% lower without human editing
-
-   [Interactive charts showing data]
-
-   Methodology: We tracked 500 websites from Jan-Dec 2024,
-   measuring [specific metrics] using [specific tools].
-   ```
-
-2. **Unique perspective:**
-
-   ```markdown
-   ## Why Most Articles Get This Wrong
-
-   Every article on this topic recommends X, but in my 10 years
-   doing this professionally, I've found that Y actually works
-   better because:
-
-   1. [Specific reason based on experience]
-   2. [Counter-intuitive insight]
-   3. [Industry secret most don't know]
-
-   Here's why this conventional wisdom fails: [detailed explanation]
-   ```
-
-3. **Actionable templates and tools:**
-
-   ```markdown
-   ## Free Template: [Specific Resource]
-
-   Download our battle-tested template that we use internally:
-   [Link to actual downloadable resource]
-
-   This template helped our clients achieve [specific results].
-   ```
-
-### Fix 5: Optimize Content Structure
-
-**Make content scannable and helpful:**
-
-1. **Clear structure:**
-
-   ```markdown
-   # Main Title (H1) - Clear, specific promise
-
-   ## Introduction
-   - Hook with specific problem
-   - Promise specific solution
-   - Preview what's covered
-
-   ## Section 1: Specific Subtopic (H2)
-   Clear, actionable information
-
-   ### Subsection (H3)
-   Specific tactic or detail
-
-   ## Section 2: Next Specific Topic (H2)
-
-   ### Implementation Steps (H3)
-   1. Specific step
-   2. Specific step
-   3. Specific step
-
-   ## Real Examples (H2)
-   Case studies with data
-
-   ## Common Mistakes (H2)
-   Actual pitfalls from experience
-
-   ## Conclusion
-   - Summary of key points
-   - Clear next steps
-   - CTA
-   ```
-
-2. **Enhanced formatting:**
-
-   ```html
-   <!-- Use tables for comparisons -->
-   <table>
-     <thead>
-       <tr>
-         <th>Method</th>
-         <th>Pros</th>
-         <th>Cons</th>
-         <th>Best For</th>
-       </tr>
-     </thead>
-     <tbody>
-       <tr>
-         <td>Method A</td>
-         <td>Fast, easy</td>
-         <td>Less accurate</td>
-         <td>Beginners</td>
-       </tr>
-     </tbody>
-   </table>
-
-   <!-- Use callout boxes -->
-   <div class="callout callout-warning">
-     <strong>Important:</strong> Don't skip this step or you'll...
-   </div>
-
-   <!-- Use code blocks for technical content -->
-   ```css
-   /* Specific code example */
-   ```
-   ```
-
-### Fix 6: Update and Maintain Content
-
-**Keep content fresh:**
-
-1. **Regular update schedule:**
-
-   ```markdown
-   <!-- Add update notice -->
-   <div class="content-update">
-     <strong>Last Updated:</strong> December 15, 2024<br/>
-     <strong>What's New:</strong> Added 2024 statistics, updated
-     Google algorithm changes, added 3 new case studies
-   </div>
-   ```
-
-2. **Content audit process:**
-
-   ```javascript
-   // Quarterly content audit
-   const auditChecklist = {
-     statistics: "Updated to current year?",
-     screenshots: "Current UI shown?",
-     links: "All links working?",
-     accuracy: "Information still correct?",
-     examples: "Examples still relevant?",
-     tools: "Recommended tools still best?",
-     competitors: "Still better than top 3?",
-     comments: "Reader questions addressed?"
-   };
-   ```
-
-### Fix 7: Disclose AI Use Appropriately
-
-**Be transparent:**
-
-1. **Editorial disclosure:**
-
-   ```html
-   <div class="editorial-note">
-     <h4>Editorial Process</h4>
-     <p>
-       This article was researched and written by [Author Name], a
-       certified [credential] with [X] years of experience. AI tools
-       were used to assist with research and initial drafting, but all
-       content has been thoroughly reviewed, fact-checked, and enhanced
-       with original insights based on our team's direct experience.
-     </p>
-   </div>
-   ```
-
-2. **Don't lie about authorship:**
-
-   ```markdown
-   <!-- Bad: Fake author -->
-   By John Smith (fictional author)
-
-   <!-- Good: Real attribution -->
-   By Jane Doe, SEO Director
-   Reviewed by Editorial Team
-   Additional research by [Team Members]
-   ```
-
-## Verification
-
-After improving AI content:
-
-1. **Quality check:**
-   - Passes editorial review checklist
-   - Better than top 3 competitors
-   - Demonstrates E-E-A-T
-   - All facts verified and cited
-   - Unique insights included
-
-2. **AI detection:**
-   - Run through AI detectors
-   - Should show < 50% AI content
-   - Natural, human tone
-   - Varied sentence structure
-
-3. **User engagement:**
-   - Time on page improving
-   - Bounce rate decreasing
-   - Comments and shares increasing
-   - Conversion rate improving
-
-4. **Search performance:**
-   - Rankings maintained or improving
-   - CTR increasing
-   - Impressions growing
-   - No manual actions
-
-## Common Mistakes
-
-1. **Publishing raw AI output** - Always needs human review
-2. **No fact-checking** - AI hallucinates information
-3. **Generic content** - Lacks unique value
-4. **Missing author credentials** - No E-E-A-T demonstration
-5. **No personal experience** - Purely theoretical
-6. **Outdated information** - AI trained on old data
-7. **No citations** - Claims without sources
-8. **Mass production without quality** - Quantity over quality
-9. **Fake authorship** - Fictional authors or credentials
-10. **Ignoring user intent** - Content doesn't satisfy searcher needs
+If you already have a large set of low-value generated pages, treat it as a [thin content](doc:concepts/seo/thin-content) problem. Rewording the text to lower a detector score leaves the pages as empty as they were.

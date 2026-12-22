@@ -2,457 +2,66 @@
 title: "Pagination"
 group: "Crawling and indexing"
 order: 9
-summary: Diagnose and fix pagination problems that prevent search engines from discovering all your content and cause duplicate content issues
-status: imported
+summary: "How to link, address and canonicalize page 2 and beyond, now that Google ignores rel=next and rel=prev."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/specialty/ecommerce/pagination-and-incremental-page-loading
+    quotes:
+      - "include links from each page to the following page using <a href> tags."
+      - "consider linking from all individual pages in a collection back to the first page"
+      - "use the same titles and descriptions for all pages in the sequence."
+      - "paginated sequence are treated as separate pages by Google."
+      - "Don't use the first page of a paginated sequence as the canonical page."
+      - "Google ignores fragment identifiers."
+      - "Google no longer uses these tags, although these links may still be used"
+      - "To avoid indexing variations of the same list of results, block unwanted URLs from being indexed with the"
+      - "Google's crawlers don't \"click\" buttons"
+      - "Google Merchant Center feed"
+  - url: https://developers.google.com/crawling/docs/faceted-navigation
+    quotes:
+      - "nonexistent pagination URLs"
 ---
 
-## What This Means
+Google treats each page in a numbered series as a separate page.[^1] Its links are often the only path to older products and posts. So each one needs its own address, a plain link to the next one, and a canonical tag that points to itself.
 
-Pagination divides content across multiple pages (e.g., page 1, 2, 3 of search results or product listings). Poor pagination implementation can prevent search engines from discovering all your content, create duplicate content issues, dilute page authority, and confuse users and crawlers about the canonical version of paginated pages.
-
-### Common Pagination Problems
-
-**Crawlability Issues:**
-- No links to subsequent pages
-- JavaScript-only pagination
-- Infinite scroll without pagination fallback
-- "Load More" buttons search engines can't activate
-
-**Duplicate Content:**
-- Same content across multiple paginated pages
-- Missing rel=canonical tags
-- View-all pages competing with paginated pages
-- Missing rel=prev/next annotations
-
-**User Experience:**
-- Deep pagination (page 47 of 50)
-- Poor pagination controls
-- No "view all" option
-- Lost pagination state on back button
-
-### Impact on Your Business
-
-**SEO Impact:**
-- **Content not discovered** by search engines
-- **Duplicate content penalties** or confusion
-- **Lost rankings** for important content
-- **Crawl budget waste** on duplicates
-- **Diluted page authority** across many pages
-
-**User Experience:**
-- Difficult to navigate large catalogs
-- Users can't find products/content
-- Poor mobile experience
-- Frustration with deep pagination
-
-**Business Consequences:**
-- Products/content not showing in search
-- Lower conversion rates
-- Reduced organic traffic
-- Lost revenue from undiscovered content
-
-## How to Diagnose
-
-### Method 1: Manual Site Navigation
-
-1. Navigate to a paginated section (e.g., /products or /blog)
-2. Check pagination controls
-3. Navigate through pages
-4. Inspect URLs and content
-
-**What to Look For:**
-- Clear next/previous links
-- Page number links
-- Unique URLs for each page
-- Same content repeated across pages
-
-### Method 2: View Page Source
-
-1. Navigate to page 1 of paginated series
-2. View source (right-click → View Page Source)
-3. Search for:
-   - `rel="next"`
-   - `rel="prev"`
-   - `rel="canonical"`
-   - Pagination links
-
-**Example of proper implementation:**
-```html
-<!-- On page 2 -->
-<link rel="prev" href="/products?page=1">
-<link rel="next" href="/products?page=3">
-<link rel="canonical" href="/products?page=2">
-```
-
-### Method 3: Google Search Console
-
-1. Open Google Search Console
-2. Go to "Coverage" report
-3. Look for issues:
-   - "Excluded by 'noindex' tag"
-   - "Duplicate without user-selected canonical"
-   - "Crawled - currently not indexed"
-
-4. Check "Sitemaps" section
-5. Verify paginated pages discovered
-
-**What to Look For:**
-- Paginated pages indexed properly
-- No duplicate content warnings
-- All pages discovered by crawler
-
-### Method 4: Screaming Frog SEO Spider
-
-1. Download [Screaming Frog](https://www.screamingfrog.co.uk/seo-spider/)
-2. Crawl your site
-3. Check "Pagination" tab
-4. Review:
-   - rel=next/prev implementation
-   - Canonical tags on paginated pages
-   - Pagination patterns
-
-**What to Look For:**
-- Missing rel=next or rel=prev
-- Incorrect canonical URLs
-- Orphaned paginated pages
-- Pagination depth
-
-### Method 5: Test JavaScript Pagination
-
-1. Disable JavaScript in browser
-2. Navigate to paginated section
-3. Check if pagination still works
-
-**What to Look For:**
-- Links still present without JavaScript
-- Can navigate to all pages
-- URLs change on navigation
-- Content accessible
-
-## General Fixes
-
-### Fix 1: Implement rel=next and rel=prev
-
-**Indicate paginated series to search engines:**
+## Mark up page 3
 
 ```html
-<!-- Page 1 -->
-<link rel="next" href="/products?page=2">
-<link rel="canonical" href="/products?page=1">
+<link rel="canonical" href="https://example.com/shoes?page=3">
 
-<!-- Page 2 -->
-<link rel="prev" href="/products?page=1">
-<link rel="next" href="/products?page=3">
-<link rel="canonical" href="/products?page=2">
-
-<!-- Last page (page 5) -->
-<link rel="prev" href="/products?page=4">
-<link rel="canonical" href="/products?page=5">
-```
-
-**Dynamic implementation:**
-```php
-<?php
-$currentPage = (int) $_GET['page'] ?? 1;
-$totalPages = 10;
-
-// Previous page
-if ($currentPage > 1) {
-    echo '<link rel="prev" href="/products?page=' . ($currentPage - 1) . '">';
-}
-
-// Next page
-if ($currentPage < $totalPages) {
-    echo '<link rel="next" href="/products?page=' . ($currentPage + 1) . '">';
-}
-
-// Canonical
-echo '<link rel="canonical" href="/products?page=' . $currentPage . '">';
-?>
-```
-
-### Fix 2: Use Clean, Crawlable URLs
-
-**Make pagination URLs accessible:**
-
-```html
-<!-- Good - clean URLs -->
 <nav aria-label="Pagination">
-  <a href="/products?page=1">1</a>
-  <a href="/products?page=2">2</a>
-  <a href="/products?page=3">3</a>
-</nav>
-
-<!-- Also good - path-based -->
-<nav aria-label="Pagination">
-  <a href="/products/page/1">1</a>
-  <a href="/products/page/2">2</a>
-  <a href="/products/page/3">3</a>
-</nav>
-
-<!-- Bad - JavaScript only -->
-<button onclick="loadPage(2)">2</button>
-
-<!-- Bad - hash fragments -->
-<a href="#page-2">2</a>
-```
-
-### Fix 3: Implement View All Option (With Caution)
-
-**Provide consolidated view for users and search engines:**
-
-```html
-<!-- On paginated pages -->
-<link rel="canonical" href="/products?page=2">
-
-<!-- On view-all page -->
-<link rel="canonical" href="/products/all">
-
-<!-- Link to view all from paginated pages -->
-<a href="/products/all">View All Products</a>
-```
-
-**Considerations:**
-- Use only if view-all page performs well
-- Canonicalize paginated pages to view-all if appropriate
-- Or don't index view-all (use noindex) if paginated pages preferred
-
-**Example decision matrix:**
-```html
-<!-- Option 1: Prefer view-all page -->
-<!-- On /products?page=2 -->
-<link rel="canonical" href="/products/all">
-
-<!-- Option 2: Prefer paginated pages -->
-<!-- On /products/all -->
-<meta name="robots" content="noindex, follow">
-```
-
-### Fix 4: Provide Infinite Scroll with Pagination Fallback
-
-**Make infinite scroll SEO-friendly:**
-
-```html
-<!-- Always provide pagination links in HTML -->
-<div class="products">
-  <!-- Products for current page -->
-</div>
-
-<nav class="pagination" aria-label="Pagination">
-  <a href="/products?page=1" rel="prev">Previous</a>
-  <a href="/products?page=2">1</a>
-  <a href="/products?page=3" class="current">2</a>
-  <a href="/products?page=4">3</a>
-  <a href="/products?page=5" rel="next">Next</a>
-</nav>
-
-<script>
-// Progressive enhancement - add infinite scroll
-if ('IntersectionObserver' in window) {
-  setupInfiniteScroll();
-}
-</script>
-```
-
-**Infinite scroll implementation:**
-```javascript
-let currentPage = 2; // Start from page 2
-const sentinel = document.querySelector('.pagination');
-
-const observer = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      loadNextPage();
-    }
-  });
-});
-
-async function loadNextPage() {
-  const response = await fetch(`/products?page=${currentPage}`);
-  const html = await response.text();
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(html, 'text/html');
-  const newProducts = doc.querySelectorAll('.product');
-
-  // Append new products
-  const container = document.querySelector('.products');
-  newProducts.forEach(product => {
-    container.appendChild(product.cloneNode(true));
-  });
-
-  // Update URL without reload
-  history.replaceState(null, '', `/products?page=${currentPage}`);
-
-  currentPage++;
-}
-
-observer.observe(sentinel);
-```
-
-### Fix 5: Handle Load More Buttons Properly
-
-**Make "Load More" crawlable:**
-
-```html
-<!-- Provide standard pagination links -->
-<nav class="pagination">
-  <a href="/products?page=2" id="load-more">Load More</a>
-
-  <!-- Hidden links for crawlers -->
-  <div class="pagination-links" style="display: none;">
-    <a href="/products?page=2">Page 2</a>
-    <a href="/products?page=3">Page 3</a>
-    <a href="/products?page=4">Page 4</a>
-  </div>
-</nav>
-
-<script>
-// Enhance with AJAX
-document.getElementById('load-more').addEventListener('click', async (e) => {
-  e.preventDefault();
-  const nextPage = getCurrentPage() + 1;
-  const products = await fetchProducts(nextPage);
-  appendProducts(products);
-  updateLoadMoreLink(nextPage + 1);
-});
-</script>
-```
-
-### Fix 6: Optimize Pagination for Mobile
-
-**Mobile-friendly pagination:**
-
-```html
-<nav class="pagination" aria-label="Pagination">
-  <!-- Mobile: show fewer page numbers -->
-  <a href="/products?page=1" rel="prev" aria-label="Previous page">
-    ← Previous
-  </a>
-
-  <a href="/products?page=1">1</a>
-  <span aria-hidden="true">...</span>
-  <a href="/products?page=5">5</a>
-  <a href="/products?page=6" aria-current="page">6</a>
-  <a href="/products?page=7">7</a>
-  <span aria-hidden="true">...</span>
-  <a href="/products?page=20">20</a>
-
-  <a href="/products?page=7" rel="next" aria-label="Next page">
-    Next →
-  </a>
+  <a href="/shoes">1</a>
+  <a href="/shoes?page=2">2</a>
+  <a href="/shoes?page=3" aria-current="page">3</a>
+  <a href="/shoes?page=4">4</a>
 </nav>
 ```
 
-```css
-/* Mobile-optimized styles */
-.pagination {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
+Google's rules behind this:[^1]
 
-.pagination a {
-  min-width: 44px;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.5rem;
-  text-decoration: none;
-}
+- **Link every page to the next with `<a href>`.** Crawlers do not click buttons.
+- **Do not point the canonical tag at page 1.** Page 3 lists different items, so it is not a copy of page 1.
+- **Link back to page 1 from every page.** It hints that page 1 is the better landing page.
+- **Do not put the page number after a `#`.** Google ignores that part and may think it already has the page.
+- **Titles may repeat.** The series is an exception to the usual advice on unique titles, so "Page 3" in the title is optional.
 
-/* Hide some page numbers on mobile */
-@media (max-width: 768px) {
-  .pagination a:nth-child(n+5):nth-last-child(n+5) {
-    display: none;
-  }
-}
-```
+Link page 1 by its plain address. If `/shoes` and `/shoes?page=1` both work, give both the canonical `/shoes`.
 
-### Fix 7: Include Pagination in XML Sitemap
+## rel="next" and rel="prev"
 
-**Help search engines discover all pages:**
+Google used these tags in the past and no longer does. It says other search engines may still use them.[^1] They do no harm, but an audit tool that reports them missing has not found a Google problem.
 
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <!-- Page 1 (highest priority) -->
-  <url>
-    <loc>https://example.com/products</loc>
-    <priority>0.8</priority>
-    <changefreq>daily</changefreq>
-  </url>
+## Page numbers past the end
 
-  <!-- Subsequent pages (lower priority) -->
-  <url>
-    <loc>https://example.com/products?page=2</loc>
-    <priority>0.5</priority>
-    <changefreq>weekly</changefreq>
-  </url>
+Return a 404 status for a page that does not exist, such as `?page=999` in a series of 12.[^2] Some systems answer with an empty list and a 200 status instead. A "next" link that never stops then becomes an endless trail for crawlers.
 
-  <url>
-    <loc>https://example.com/products?page=3</loc>
-    <priority>0.5</priority>
-    <changefreq>weekly</changefreq>
-  </url>
+## Long series
 
-  <!-- Continue for all pages -->
-</urlset>
-```
+With only a "next" link, an item on page 40 is 39 clicks from page 1. Links that jump ahead (1, 2, 3, 10, 20, 40) shorten that, and so do subcategories. [Crawl depth](doc:concepts/seo/crawl-depth) covers why it matters. For a shop, Google also suggests a [sitemap](doc:concepts/seo/sitemap-issues) or a Merchant Center feed to help it find all products.[^1]
 
-**Or use sitemap index for large catalogs:**
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <sitemap>
-    <loc>https://example.com/sitemap-products-1.xml</loc>
-  </sitemap>
-  <sitemap>
-    <loc>https://example.com/sitemap-products-2.xml</loc>
-  </sitemap>
-</sitemapindex>
-```
+A "view all" page is an alternative for short lists. If you offer one alongside the series, decide which should rank and link to that one.
 
-## Verification
+## Sort orders and filters
 
-After implementing pagination fixes:
-
-1. **Check HTML source:**
-   - Verify rel=next/prev on all pages
-   - Check canonical tags are correct
-   - Confirm pagination links present
-
-2. **Test with JavaScript disabled:**
-   - Can still navigate through pages
-   - URLs change properly
-   - Content accessible
-
-3. **Google Search Console:**
-   - Monitor Coverage report
-   - Check for duplicate content issues
-   - Verify pages being indexed
-
-4. **Screaming Frog crawl:**
-   - Verify pagination discovered
-   - Check rel=next/prev implementation
-   - No orphaned pages
-
-5. **User testing:**
-   - Easy to navigate pagination
-   - Works on mobile
-   - Back button maintains state
-
-## Common Mistakes
-
-1. **JavaScript-only pagination** - Search engines can't follow
-2. **No rel=next/prev tags** - Search engines don't understand relationship
-3. **Wrong canonical tags** - Pointing all pages to page 1
-4. **Duplicate content across pages** - Same products/content repeated
-5. **Deep pagination** - 100+ pages hard to navigate
-6. **No view-all option** - Users want to see everything
-7. **Broken pagination links** - Page 50 doesn't exist
-8. **Not including in sitemap** - Pages not discovered
-9. **Poor mobile experience** - Too many page numbers
-10. **Hash-based URLs** - Not crawlable
+`?order=price` shows the same items again. Google advises keeping such variants out with `noindex` or a robots.txt rule.[^1] The choice between them is in [faceted navigation](doc:concepts/seo/faceted-navigation-seo). Lists that grow as the visitor scrolls or clicks "Load more" need the same numbered pages underneath, plus some extra care: see [infinite scroll](doc:concepts/seo/infinite-scroll-seo).

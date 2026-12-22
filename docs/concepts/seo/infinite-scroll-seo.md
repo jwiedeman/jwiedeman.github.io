@@ -2,177 +2,69 @@
 title: "Infinite scroll"
 group: "Crawling and indexing"
 order: 10
-summary: Implement SEO-friendly infinite scroll with paginated URL fallbacks, History API updates, and proper link architecture.
-status: imported
+summary: "Why items below the first load can be invisible to Google, and the numbered pages an endless list or Load more button needs underneath."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/crawling-indexing/javascript/lazy-loading
+    quotes:
+      - "Google Search does not interact with your page."
+      - "IntersectionObserver API and a polyfill"
+      - "Give each chunk its own persistent, unique URL."
+      - "Ensure that the content shown on each URL remains the same every time it's loaded in a browser."
+      - "Avoid using relative elements like ?date=yesterday in these URLs."
+      - "Link sequentially to the individual URLs so that search engines can discover the URLs in a"
+      - "primary visible element for the user, update the displayed URL using the"
+      - "Check the rendered HTML to make sure your content is in the rendered HTML"
+  - url: https://developers.google.com/search/docs/specialty/ecommerce/pagination-and-incremental-page-loading
+    quotes:
+      - "Google's crawlers don't \"click\" buttons and generally don't"
+      - "Can't handle very large numbers of results"
+      - "Uses a single page for all content"
+  - url: https://www.seroundtable.com/google-scroll-events-or-click-to-load-more-buttons-31387.html
+    quotes:
+      - "GoogleBot will use a super tall viewport, like really tall, and Google then gives the page time to load the content that would be visible"
+      - "May 10, 2021"
+      - "GoogleBot tends not to watch out for a scroll event or a click to load more button"
+  - url: https://developers.google.com/search/blog/2014/02/infinite-scroll-search-friendly
+    quotes:
+      - "Some of the information may be outdated"
+      - "No overlap: Each item is listed only once in the paginated series"
+      - "Verify that pages that are out-of-bounds in the series return a 404 response"
+      - "example.com/fun-items?lastid=567"
+      - "Any user action that resembles a click or actively turning a page."
 ---
 
-Infinite scroll creates a user experience problem for search engines. Googlebot does not scroll. If your product listings, blog archives, or content feeds load via infinite scroll without proper SEO scaffolding, every item below the initial viewport is invisible to crawlers.
+Google does not scroll a page or click its buttons.[^1] [^2] An endless list therefore needs a second way in: ordinary [numbered pages](doc:concepts/seo/pagination-seo) with their own addresses, linked in sequence. Visitors get the scroll, crawlers get the links.
 
-## Why Infinite Scroll Breaks SEO
+## What Google may see anyway
 
-When a user scrolls down, JavaScript fetches and appends new content. But Googlebot:
+Some endless lists seem to work without this. Google renders pages in a very tall window and gives them time to load whatever would be visible in it, John Mueller of Google explained in 2021, as reported by Search Engine Roundtable.[^3] A list that loads its next items with `IntersectionObserver` can therefore show Google a few batches. A list that waits for a scroll event usually shows only the first.[^3]
 
-1. Loads the page and executes JavaScript (usually)
-2. Does not trigger scroll events
-3. Sees only the content in the initial DOM
-4. Misses all dynamically loaded items
+Do not rely on those extra batches. We found no figure from Google for how many load, and every item found that way belongs to one long page.
 
-For a category page with 500 products where only 20 load initially, **96% of your products are uncrawlable** if infinite scroll is the only navigation method.
+## Build the pages underneath
 
-## The Hybrid Solution: Infinite Scroll + Paginated URLs
+1. Give each batch its own lasting address, such as `/shoes?page=3`. It must open directly and show the same content every time. Google warns against relative addresses such as `?date=yesterday`.[^1]
+2. Link each page to the next with an `<a href>`.[^1] For a "Load more" button, make the button that link and let the script intercept the click:
 
-Google's recommended approach is to serve infinite scroll to users while maintaining crawlable paginated URLs underneath.
+   ```html
+   <a href="/shoes?page=3" class="load-more">Load more</a>
+   ```
 
-### Architecture
+3. As a new batch becomes the main thing on screen, change the address with the History API, so that a visitor can refresh, share or link to that spot.[^1]
+4. Return a 404 status for pages past the end, and list each item only once in the series. Both come from Google's 2014 guide, which it now marks as possibly outdated.[^4]
 
-```
-User experience:         Crawler experience:
-┌──────────────┐        ┌──────────────┐
-│  /shoes/     │        │  /shoes/     │  ← Page 1 (20 products)
-│  [Scroll]    │        │  /shoes/?page=2 │  ← Page 2 (20 products)
-│  [More items]│        │  /shoes/?page=3 │  ← Page 3 (20 products)
-│  [Scroll]    │        │  ...            │
-│  [More items]│        │  /shoes/?page=25│  ← Page 25 (20 products)
-└──────────────┘        └──────────────┘
-```
+For step 3, `history.replaceState` avoids filling the Back button with every batch. Google's older guide prefers `pushState` where the visitor does something like turning a page, such as pressing "Load more".[^4]
 
-Users see seamless infinite scroll. Crawlers see paginated pages with `rel="next"` and `rel="prev"` links.
+## New items shift the pages
 
-### Implementation
+In a list sorted by newest, one new post pushes an item from page 2 to page 3. The batches are then never quite stable, and a visitor who is scrolling may see an item twice. An address that starts from a fixed item, such as `?lastid=567`, avoids both. Google's older guide accepts that form.[^4] It has a cost: you lose direct links to page 10.
 
-**Step 1: Create paginated URL endpoints**
+## When not to use it
 
-Each page of results must have its own URL that returns content server-side:
+Google's comparison notes that infinite scroll and "Load more" keep everything on one page and cannot handle very large lists.[^2] Infinite scroll also pushes the footer out of reach. For a catalog where people compare items and come back, numbered pages alone are simpler and need none of the above.
 
-```python
-# Server-side: Return paginated content for crawlers
-@app.route('/shoes/')
-def category_page():
-    page = request.args.get('page', 1, type=int)
-    per_page = 20
-    products = Product.query.offset((page - 1) * per_page).limit(per_page).all()
-    total_pages = math.ceil(Product.query.count() / per_page)
+## Test it
 
-    return render_template('category.html',
-        products=products,
-        page=page,
-        total_pages=total_pages
-    )
-```
-
-**Step 2: Add pagination link elements**
-
-```html
-<!-- Page 3 of 25 -->
-<link rel="prev" href="/shoes/?page=2" />
-<link rel="next" href="/shoes/?page=4" />
-
-<!-- Page 1 (no prev) -->
-<link rel="next" href="/shoes/?page=2" />
-
-<!-- Last page (no next) -->
-<link rel="prev" href="/shoes/?page=24" />
-```
-
-**Step 3: Update URL with History API during scroll**
-
-As users scroll and new content loads, update the browser URL to match the current page position:
-
-```javascript
-const observer = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      const page = entry.target.dataset.page;
-      // Update URL without page reload
-      history.replaceState(null, '', `?page=${page}`);
-      // Update canonical tag
-      document.querySelector('link[rel="canonical"]')
-        .setAttribute('href', `/shoes/?page=${page}`);
-    }
-  });
-}, { threshold: 0.5 });
-
-// Observe page boundary markers
-document.querySelectorAll('[data-page]').forEach(el => observer.observe(el));
-```
-
-**Step 4: Ensure each paginated URL works standalone**
-
-If a crawler (or user) lands directly on `/shoes/?page=5`, it must render correctly with:
-- The correct 20 products for that page
-- Proper canonical tag pointing to itself
-- rel="next" and rel="prev" pointing to adjacent pages
-- Full page template (header, navigation, footer)
-
-## Alternative: Load More Button
-
-A simpler approach replaces infinite scroll with an explicit "Load More" button:
-
-```html
-<div id="product-grid">
-  <!-- Initial 20 products rendered server-side -->
-</div>
-
-<a href="/shoes/?page=2" id="load-more" data-page="2">
-  Load More Products
-</a>
-
-<script>
-document.getElementById('load-more').addEventListener('click', async (e) => {
-  e.preventDefault();
-  const page = e.target.dataset.page;
-  const response = await fetch(`/api/shoes?page=${page}`);
-  const html = await response.text();
-  document.getElementById('product-grid').insertAdjacentHTML('beforeend', html);
-  e.target.dataset.page = parseInt(page) + 1;
-  e.target.href = `/shoes/?page=${parseInt(page) + 1}`;
-});
-</script>
-```
-
-The `href` on the button serves as a crawlable fallback. When JavaScript is disabled (or when Googlebot visits), clicking the link navigates to the next paginated page.
-
-## Canonical Strategy for Paginated Pages
-
-Each paginated page should be self-canonical:
-
-```html
-<!-- /shoes/?page=3 -->
-<link rel="canonical" href="https://example.com/shoes/?page=3" />
-```
-
-Do NOT canonical all pages to page 1. Google has explicitly stated that each paginated page is a unique page with unique content.
-
-## Common SEO Mistakes with Infinite Scroll
-
-- **No paginated fallback URLs** -- The most common mistake. Without crawlable pages, most of your content is invisible.
-- **Canonicalizing all pages to page 1** -- This tells Google pages 2-25 are duplicates, so those products lose index coverage.
-- **Lazy loading images without proper src** -- Use `loading="lazy"` with a real `src` attribute, not a placeholder that requires JavaScript.
-- **No sitemap coverage** -- Include paginated URLs in your XML sitemap so Googlebot can discover all pages.
-- **Missing navigation links** -- Add HTML links to paginated pages in the footer or sidebar as a fallback for crawlers.
-
-## Testing Crawlability
-
-Verify Googlebot can see your content:
-
-1. **Google Search Console URL Inspection** -- Submit a paginated URL and check "Tested live page" to see what Google renders
-2. **Screaming Frog JavaScript rendering** -- Crawl with JavaScript rendering enabled and compare discovered products vs. total catalog
-3. **Chrome DevTools with JavaScript disabled** -- Navigate to a category page and verify the first page of products renders in HTML
-
-```bash
-# Quick test: Fetch page as Googlebot would see it (no JS)
-curl -A "Googlebot" "https://example.com/shoes/" | grep -c "product-card"
-# Should return ~20 (your per-page count)
-
-curl -A "Googlebot" "https://example.com/shoes/?page=5" | grep -c "product-card"
-# Should also return ~20
-```
-
-## Performance Considerations
-
-Infinite scroll implementations must also pass Core Web Vitals:
-
-- **LCP** -- First batch of products must render within 2.5 seconds
-- **CLS** -- New product cards loading below the viewport should not cause layout shifts above
-- **INP** -- Scroll handlers and intersection observers should not block the main thread
-- Keep total DOM node count reasonable -- virtualize the list if showing 500+ items simultaneously
+Turn JavaScript off and try to reach the last item by links alone. Then check the first page with URL Inspection in Search Console and look for your items in the rendered HTML.[^1] Do the same for an address from the middle of the series.

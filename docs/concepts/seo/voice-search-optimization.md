@@ -2,171 +2,71 @@
 title: "Voice search"
 group: "Content"
 order: 13
-summary: Adapt SEO strategy for voice search with conversational keywords, featured snippet targeting, and speakable structured data.
-status: imported
+summary: "There is almost nothing separate to optimize for voice. What Google documents, what cannot be measured, and the one markup that exists."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.seroundtable.com/google-video-on-voice-search-in-the-google-search-console-27995.html
+    quotes:
+      - "it's actually just a normal web search that I enter with the voice keyboard"
+      - "These queries are already logged in Search Console in the same way"
+      - "It's slightly different when you use Google Assistant to ask a question that's answered through a snippet of text from the page."
+      - "currently isn't logged in Search Console"
+      - "Aug 5, 2019 - 8:16 am"
+  - url: https://developers.google.com/webmaster-tools/v1/searchanalytics/query
+    quotes:
+      - "\"webMultimodal\": Search results from Google Lens, Circle to Search on Android, and image uploads in Google Search."
+      - "\"web\": [Default] Filter results to the combined (\"All\") tab in Google Search."
+  - url: https://developers.google.com/search/docs/appearance/featured-snippets
+    quotes:
+      - "You can't. Google systems determine whether a page would make a good featured snippet for a user's search request, and if so, elevates it."
+  - url: https://developers.google.com/search/docs/appearance/structured-data/speakable
+    quotes:
+      - "This feature is in beta and subject to change."
+      - "The speakable property works for users in the U.S. that have Google Home devices set to English, and publishers that publish content in English."
+      - "The Google Assistant uses speakable structured data to answer topical news queries on smart speaker devices."
+      - "we recommend around 20-30 seconds of content per section of speakable structured data"
+  - url: https://www.9to5google.com/2026/09/28/google-assistant-gemini-android/
+    quotes:
+      - "Gemini is now the \"voice assistant experience on Android\""
+      - "There are no changes to Assistant just yet on \"Google Nest and Google Home smart speakers, displays"
+  - url: https://developers.google.com/search/docs/fundamentals/ai-optimization-guide
+    quotes:
+      - "You don't need to write in a specific way just for generative AI search."
+      - "a page must be indexed and eligible to be shown in Google Search with a snippet"
+      - "a site must be included in Search generative AI features in Search Console"
+  - url: https://9to5google.com/2025/10/28/gemini-for-home-voice-assistant-preview/
+    quotes:
+      - "Google is beginning to roll out the Gemini for Home voice assistant in the US"
+      - "Make sure you're enrolled in the Early Access program."
+  - url: https://www.seroundtable.com/google-search-console-multimodal-search-type-filter-42156.html
+    quotes:
+      - "Today, we are excited to introduce Search Console reporting for web multimodal search"
+      - "Sep 24, 2026 - 7:09 am"
 ---
 
-Voice search queries differ fundamentally from typed searches. They are longer (average 29 words vs. 3-4 for text), conversational in tone, and overwhelmingly question-based. As of 2025, approximately 27% of global online searches are voice-initiated, with the majority happening on mobile devices and smart speakers.
+Voice search is mostly ordinary search with a microphone for a keyboard. We found no separate voice ranking in Google's documentation, no voice data type in Search Console and, outside news, no voice markup. A project sold as "voice search optimization" is usually normal SEO work under another name.
 
-## How Voice Search Results Are Selected
+## Speaking a query and asking a device
 
-Voice assistants pull answers from a limited set of sources:
+Google's John Mueller drew the useful distinction in a 2019 video transcribed by Search Engine Roundtable. Speaking into the search box is a normal web search, logged like any typed one. Asking Google Assistant a question that it answers aloud from a snippet of your page was not logged in Search Console at all.[^1]
 
-- **Featured snippets (Position 0)** -- Google Assistant reads the featured snippet for approximately 40% of voice queries
-- **Knowledge Graph** -- Direct answers from Google's entity database
-- **Local pack results** -- "Near me" queries trigger Google Maps data
-- **Top organic result** -- When no featured snippet exists, the first organic result is used
+The devices have changed since. Gemini replaced Google Assistant on Android phones during September 2026, according to 9to5Google, which reported no change to Assistant on smart speakers and displays at that point.[^5] Owners of Nest speakers and displays in the US have been able to opt in to Gemini since October 2025.[^7] We found no Google documentation on how a website gets chosen for a spoken Gemini answer.
 
-This means voice search optimization is essentially **featured snippet optimization plus local SEO**.
+## You cannot measure it
 
-## Targeting Voice Search Keywords
+The Search Console API offers types for web, image, video, news, Google News, Discover, and searches made with a camera or an uploaded image. None is for voice.[^2] Reporting on image-based searches arrived in September 2026,[^8] so Google does add types, but it has not added this one. Filtering for queries that begin with "how" or "what" finds questions, which people type too.
 
-### Identify Conversational Queries
+That is a reason to distrust the statistics in circulation, such as the share of searches made by voice or the average length of a spoken query. Site owners cannot check them, and Google's reports do not supply them.
 
-Voice queries follow natural speech patterns. Transform your keyword research:
+## Speakable markup is for news only
 
-| Typed Search | Voice Equivalent |
-|-------------|-----------------|
-| best pizza NYC | What is the best pizza place near me in New York? |
-| running shoes size 10 | Where can I buy size 10 running shoes? |
-| weather tomorrow | What will the weather be like tomorrow? |
-| python list sort | How do I sort a list in Python? |
+`speakable` marks the parts of an article that suit reading aloud. It is narrow: it is in beta, serves topical news questions on smart speakers, and works for English-language publishers and US users with Google Home devices set to English. Google suggests 20 to 30 seconds of speech per section.[^4]
 
-### Question Keyword Research
+A shop, clinic or software company gains nothing from it. If you publish US news in English, try it on a few articles. You may have no way to see the outcome: the only statement we found is the 2019 one, that answers read out by Assistant were not logged in Search Console.[^1]
 
-Use these sources to find voice-friendly queries:
+## What is still worth doing
 
-- **Google Search Console** -- Filter queries starting with "how," "what," "where," "when," "why," "can," "does"
-- **People Also Ask** -- Each PAA expansion reveals additional voice-friendly questions
-- **AnswerThePublic** -- Visualizes question-based queries around any seed keyword
-- **AlsoAsked.com** -- Maps PAA relationships to find clusters of related questions
-
-```sql
--- Search Console query analysis for voice patterns
-SELECT query, clicks, impressions, position
-FROM search_analytics
-WHERE query REGEXP '^(how|what|where|when|why|who|can|does|is|are) '
-  AND impressions > 50
-ORDER BY impressions DESC;
-```
-
-## Content Optimization for Voice
-
-### Write for Featured Snippets
-
-Voice assistants need concise, direct answers. Structure your content with:
-
-**Paragraph snippets (40-50 words):**
-```markdown
-## What Is Core Web Vitals?
-
-Core Web Vitals are three Google metrics that measure real user
-experience: Largest Contentful Paint (loading speed), Interaction
-to Next Paint (responsiveness), and Cumulative Layout Shift
-(visual stability). Sites meeting all three thresholds receive
-a ranking boost in Google Search.
-```
-
-**List snippets (3-8 items):**
-```markdown
-## How to Improve Page Speed
-
-1. Compress images to WebP format
-2. Enable browser caching with 1-year expiry
-3. Minify CSS and JavaScript files
-4. Defer non-critical JavaScript loading
-5. Use a CDN for static assets
-```
-
-**Table snippets:**
-```markdown
-| Metric | Good | Needs Work | Poor |
-|--------|------|-----------|------|
-| LCP | ≤ 2.5s | 2.5-4s | > 4s |
-| INP | ≤ 200ms | 200-500ms | > 500ms |
-| CLS | ≤ 0.1 | 0.1-0.25 | > 0.25 |
-```
-
-### Speakable Structured Data
-
-Google supports the `Speakable` schema type for marking content sections that are especially suited for text-to-speech:
-
-```html
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "WebPage",
-  "name": "Core Web Vitals Guide",
-  "speakable": {
-    "@type": "SpeakableSpecification",
-    "cssSelector": [".answer-summary", ".key-takeaway"]
-  }
-}
-</script>
-```
-
-This tells Google which sections of your page make good spoken answers.
-
-## Local Voice Search Optimization
-
-Over 58% of voice searches have local intent ("near me," "open now," "closest"). Optimize for local voice queries:
-
-### Google Business Profile
-
-- Complete every field including business description, categories, and attributes
-- Keep hours accurate -- voice queries like "is [business] open right now?" pull from this data
-- Respond to all reviews -- engagement signals influence local ranking
-
-### Local Schema Markup
-
-```html
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "LocalBusiness",
-  "name": "Example Coffee",
-  "address": {
-    "@type": "PostalAddress",
-    "streetAddress": "123 Main St",
-    "addressLocality": "Portland",
-    "addressRegion": "OR",
-    "postalCode": "97201"
-  },
-  "openingHoursSpecification": [
-    {
-      "@type": "OpeningHoursSpecification",
-      "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday"],
-      "opens": "06:00",
-      "closes": "19:00"
-    }
-  ],
-  "telephone": "+1-503-555-0100"
-}
-</script>
-```
-
-## Technical Requirements
-
-Voice search results load fast. Google's data shows:
-
-- **Average voice result page load time: 4.6 seconds** (52% faster than average web page)
-- **HTTPS is near-universal** -- 70.4% of voice search results are HTTPS
-- **Domain authority matters** -- Average Ahrefs Domain Rating of voice search results is 76.8
-
-### Performance Checklist
-
-- Page speed under 3 seconds on mobile (LCP target: under 2.5s)
-- HTTPS enabled with valid certificate
-- Mobile-responsive design (100% of voice searches on mobile devices)
-- Compressed images, deferred JavaScript, cached static assets
-
-## Measuring Voice Search Traffic
-
-Voice searches are not explicitly labeled in analytics. Use these proxy indicators:
-
-- **Long-tail query growth** -- Track queries with 5+ words in Search Console
-- **Question query impressions** -- Monitor impressions for queries starting with interrogative words
-- **Featured snippet appearances** -- Track Position 0 wins using Search Console position data
-- **"Near me" query performance** -- Filter Search Console for local intent queries
-
-There is no separate "voice search" report in any analytics tool. The best approach is optimizing for featured snippets and long-tail conversational queries, which benefits both voice and traditional search.
+- **Answer the question near the top.** An answer read aloud has to stand alone in a sentence or two. You cannot mark a page as a featured snippet, though; Google's systems decide.[^3]
+- **Keep local details right.** "Which pharmacy is open near me" is a natural thing to say aloud, and a wrong phone number or closing time costs you the visit. See [local search](doc:concepts/seo/local-seo-gmb-optimization).
+- **Do not write in an artificial "conversational" style.** For its AI answers, Google says no special way of writing is needed. The page has to be indexed and eligible to appear with a snippet, and the site must be included in generative AI features in Search Console.[^6]

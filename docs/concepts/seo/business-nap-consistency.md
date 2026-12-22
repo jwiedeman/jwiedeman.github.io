@@ -2,74 +2,108 @@
 title: "Name, address and phone consistency"
 group: "Local"
 order: 3
-summary: Ensure your business name, address, and phone number are consistent across 50+ directories, citations, and data aggregators to strengthen local search.
-status: imported
+summary: "How much matching business details matter for local rankings, which listings to fix first, and how to mark the details up on your site."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://whitespark.ca/local-search-ranking-factors/
+    quotes:
+      - "None of the experts have special access to the internal workings of Google’s local search algorithm."
+      - "15 HTML NAP Matching GBP NAP"
+      - "28 Consistency of Citations on Primary Search Engines (Google Maps, Bing Maps, Apple Maps)"
+      - "63 Consistency of Citations on Key Sites (Yellowpages, Yelp, D&B, CityGrid)"
+      - "85 Consistency of Citations on Data Aggregators (Infogroup, Localeze, Foursquare/Factual)"
+      - "123 Consistency of Citations on Other Citation Sources"
+      - "3 of the top 5 AI Search visibility factors are citation factors"
+      - "citation building and cleanup services"
+      - "118 NAP in Schema/JSON-LD on GBP Landing Page URL"
+  - url: https://whitespark.ca/guides/ultimate-guide-to-recovering-from-gbp-suspension/
+    quotes:
+      - "the number then no longer matches what is published on the company’s website or its listings on other platforms"
+  - url: https://whitespark.ca/blog/google-my-business-duplicates/
+    quotes:
+      - "Some GMB listings are created automatically as Google detects unintended variations in business information"
+  - url: https://developers.google.com/search/docs/appearance/structured-data/local-business
+    quotes:
+      - "Define each local business location as a LocalBusiness type."
+      - "Be sure to include the country code and area code in the phone number."
+      - "Use the most specific LocalBusiness sub-type possible"
+      - "This property is only recommended for sites that capture reviews about other local businesses"
+  - url: https://developers.google.com/my-business/reference/businessinformation/rest/v1/accounts.locations
+    quotes:
+      - "The different phone numbers that customers can use to get in touch with the business."
+      - "Up to two phone numbers (mobile or landline, no fax) at which your business can be called, in addition to your primary phone number."
+      - "as used consistently on your storefront, website, and stationery"
+  - url: https://developers.google.com/search/docs/appearance/establish-business-details
+    quotes:
+      - "If you have waited at least one week since your marked-up page was last crawled by Google"
+  - url: https://www.semrush.com/blog/merge-google-business-profiles
+    quotes:
+      - "can interfere with the merge"
 ---
 
-## What NAP Consistency Means for Rankings
+Your name, address and phone number (NAP) should be right wherever customers look. Above all, your website and your Google Business Profile should agree. Beyond the main platforms, the ranking benefit gets small quickly.
 
-NAP stands for Name, Address, and Phone number. NAP consistency means these three data points are identical across every online mention of your business: your website, Google Business Profile, social media profiles, directory listings, data aggregators, and any other citation source. Google uses NAP consistency as a trust signal when determining local search rankings. Inconsistent NAP data tells Google it cannot confidently associate all those listings with a single verified business entity.
+The reason to care is first a practical one. A wrong number loses calls, and an old address sends people to a locked door.
 
-Research from Moz's Local Search Ranking Factors consistently places NAP consistency among the top 5 signals for Local Pack rankings.
+## How much it affects ranking
 
-## How Inconsistencies Happen
+Google publishes no such factor. In Whitespark's 2026 survey, specialists scored how much each item matters for map results. They have no inside knowledge, and Whitespark sells listing cleanup, so read the ranks as informed opinion:[^1]
 
-NAP inconsistencies accumulate over time through business moves that leave old addresses on forgotten directory listings, phone number changes that are not propagated to all citations, abbreviation differences (Street vs St., Suite vs Ste., LLC vs L.L.C.), past employees creating profiles on platforms the business no longer monitors, and data aggregator errors propagating incorrect information to hundreds of downstream sites.
+| Where the details should match | Rank among map factors |
+|---|---|
+| Your website and your Google profile | 15 |
+| Google, Bing and Apple maps | 28 |
+| Large directories such as Yelp and Yellow Pages | 63 |
+| Data suppliers such as Foursquare | 85 |
+| All other listings | 123 |
 
-Even a single character difference counts as an inconsistency. "123 Main Street, Suite 200" and "123 Main St. Ste. 200" are technically different to citation-matching algorithms.
+So do not pay to correct 50 minor directories in the hope of better rankings. The survey gives listings more weight for visibility in AI search, where three of the top five factors concern them.[^1]
 
-## The NAP Audit Process
+We found no evidence that "Street" against "St." costs rankings. Semrush says such a difference can get in the way when you [merge duplicate profiles](doc:concepts/seo/google-my-business-issues#merge-or-remove-a-duplicate),[^7] so copy the address exactly for that. Elsewhere, fix facts that are wrong before spelling variants.
 
-### Step 1: Define Your Canonical NAP
+Mismatches do cause two known problems. Whitespark reports that editing the phone number on a Google profile can lead to suspension when the website still shows the old one.[^2] It also says that Google sometimes creates a second profile by itself after finding variations of a business's details.[^3]
 
-Establish one official version of your business name, address, and phone number. Write it down exactly as it should appear everywhere:
+## Fix listings in this order
 
-- **Name**: Your legal business name (no keywords, no abbreviations unless that is your official name)
-- **Address**: Full street address with consistent formatting. Choose one style and use it everywhere.
-- **Phone**: Local number with area code. Use the same format everywhere (e.g., (555) 123-4567)
+1. Write down one version of the name, address and main number. The name is the one on your sign and stationery, which is also Google's rule for profiles.[^5]
+2. Correct your own website: footer, contact page and markup.
+3. Correct Google, then Bing and Apple.
+4. Correct the directories that appear when you search for your own name and phone number. Customers see those.
+5. Search for your old number and old address, and update or close what turns up.
 
-### Step 2: Audit Existing Citations
+That order is for cleaning up old errors. When you move or change numbers, start with the website and end with the Google profile. [Google Business Profile problems](doc:concepts/seo/google-my-business-issues#edit-without-setting-off-a-check) explains why.
 
-Scan every known listing for your business. Tools that automate this process include BrightLocal (Citation Tracker), Whitespark (Local Citation Finder), Moz Local (Listing Score), and Semrush (Listing Management). These tools crawl 50-80+ directories and flag inconsistencies against your canonical NAP.
+Call tracking numbers need not break this. A Google profile can hold more than one number,[^5] so the permanent line can stay listed next to a tracking one. On your website, keep the permanent number in the HTML if a script swaps it for visitors.
 
-### Step 3: Prioritize Corrections
+## Mark up the details on your own site
 
-Fix citations in this order based on authority and visibility:
+`LocalBusiness` markup states the same facts in a form that machines read. The survey ranks it low for map results, at 118.[^1] Google wants one `LocalBusiness` for each location, the most specific subtype that fits, and a phone number with country and area code.[^4]
 
-1. **Google Business Profile** - your most important listing
-2. **Apple Maps and Bing Places** - high authority, feed other sources
-3. **Data aggregators** (Data Axle, Neustar Localeze, Foursquare) - these distribute data to hundreds of smaller directories
-4. **Major directories** (Yelp, Yellow Pages, BBB, Facebook)
-5. **Industry-specific directories** relevant to your business
-6. **Remaining citations** found during the audit
-
-### Step 4: Claim and Correct
-
-For each incorrect listing, claim the profile if unclaimed, update the NAP to match your canonical version, and verify the update was saved and is displaying correctly. Some directories take 2-8 weeks to reflect changes.
-
-## Website NAP Best Practices
-
-Your website is the canonical source. Place your full NAP in the footer of every page so it is consistently available site-wide. Mark it up with LocalBusiness schema:
-
-```json
+```html
+<script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "LocalBusiness",
-  "name": "Your Business Name",
+  "@type": "Dentist",
+  "name": "Example Dental",
+  "url": "https://www.example.com/portland",
+  "telephone": "+1-503-555-0100",
   "address": {
     "@type": "PostalAddress",
-    "streetAddress": "123 Main Street, Suite 200",
-    "addressLocality": "Phoenix",
-    "addressRegion": "AZ",
-    "postalCode": "85001",
+    "streetAddress": "100 Example Street, Suite 2",
+    "addressLocality": "Portland",
+    "addressRegion": "OR",
+    "postalCode": "97201",
     "addressCountry": "US"
   },
-  "telephone": "+1-555-123-4567"
+  "openingHoursSpecification": {
+    "@type": "OpeningHoursSpecification",
+    "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday"],
+    "opens": "08:00",
+    "closes": "17:00"
+  }
 }
+</script>
 ```
 
-Use the `tel:` link format for your phone number so mobile users can tap to call and Google can parse it unambiguously.
-
-## Ongoing Monitoring
-
-NAP consistency is not a one-time fix. Run a full citation audit quarterly. Set up Google Alerts for your business name to catch new mentions. Re-audit after any address change, phone number change, or rebrand. Track your citation accuracy score over time. A score above 90% across major directories is the target benchmark.
+Leave out ratings. Google recommends them here only for sites that review other businesses.[^4] If a Google knowledge panel still shows old details a week after Google last crawled the corrected page, use the Feedback link on the panel.[^6]

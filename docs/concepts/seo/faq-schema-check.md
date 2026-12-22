@@ -2,74 +2,60 @@
 title: "FAQ markup"
 group: "Structured data"
 order: 5
-summary: Build correct FAQPage JSON-LD structured data, avoid common validation errors, and monitor FAQ rich result eligibility in Google Search Console.
-status: imported
+summary: "Google stopped showing FAQ rich results on May 7, 2026. What to do with the FAQPage markup you have, and with reports that used it."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/updates
+    quotes:
+      - "This feature will no longer appear in Google Search starting May 7, 2026."
+      - "Removed documentation for the FAQ rich result feature."
+  - url: https://developers.google.com/search/blog/2023/08/howto-faq-changes
+    quotes:
+      - "rich results will only be shown for well-known, authoritative government and health websites"
+      - "Structured data that's not being used does not cause problems for Search, but also has no visible effects in Google Search."
+  - url: https://www.searchenginejournal.com/google-drops-faq-rich-results-from-search/574429/
+    quotes:
+      - "We will be dropping the FAQ search appearance, rich result report, and support in the Rich results test in June 2026."
+      - "support for the FAQ rich result in the Search Console API will be removed in August 2026"
+  - url: https://developers.google.com/search/docs/appearance/structured-data/qapage
+    quotes:
+      - "An FAQ page written by the site itself with no way for users to submit alternative answers"
+      - "Users must be able to submit answers to the question."
+  - url: https://developers.google.com/search/docs/fundamentals/ai-optimization-guide
+    quotes:
+      - "Structured data isn't required for generative AI search, and there's no special schema.org markup you need to add."
+  - url: https://schema.org/FAQPage
+    quotes:
+      - "presenting one or more \"Frequently asked questions\""
+  - url: https://developers.google.com/search/docs/appearance/structured-data/sd-policies
+    quotes:
+      - "it can result in a manual action"
 ---
 
-## What FAQ Schema Does for Your Search Presence
+FAQ markup no longer does anything visible in Google Search. The expandable questions under a listing stopped appearing for every site on May 7, 2026, and Google removed its documentation for the feature that June.[^1] Most sites had lost them in August 2023, when Google limited the feature to well-known government and health sites.[^2]
 
-FAQ schema (FAQPage structured data) tells Google that a page contains a list of questions and answers. When rendered as a rich result, FAQ markup expands your search listing with collapsible question-and-answer pairs directly in the SERP. This can increase your listing height by 2-3x compared to a standard snippet, dramatically improving click-through rates.
+Do not add `FAQPage` markup to win space in Google results. A tool, theme or plugin that still promises this is out of date.
 
-Google's guidelines restrict FAQ schema to pages where the questions and answers are visible on the page itself. You cannot use FAQ markup for pages where users submit questions (use QAPage instead), for a single question-and-answer pair (use the Q&A type), or for content not actually visible on the page.
+## What to do with markup you already have
 
-## Correct JSON-LD Implementation
+Leave it or remove it; neither changes your Google results. Google's position when it cut the feature back was that unused structured data causes no problems and has no visible effect.[^2] Take it out when it costs you work, for example when it is a second copy of the text that editors must keep in step.
 
-Place this in a `<script type="application/ld+json">` tag in the page's `<head>` or `<body>`:
+`FAQPage` is still a schema.org type,[^6] and other services may read it. Ask for evidence before you pay for that. For Google's own AI features, Google says structured data is not required and there is no special markup to add.[^5]
 
-```json
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "What is the return policy for online orders?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Online orders can be returned within 30 days of delivery for a full refund. Items must be unworn and in original packaging. Initiate returns through your account dashboard or contact support at 1-800-555-0100."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "How long does standard shipping take?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Standard shipping takes 5-7 business days within the continental US. Express shipping (2-3 business days) and overnight options are available at checkout for an additional fee."
-      }
-    }
-  ]
-}
-```
+Keep the questions and answers themselves if visitors use them. Only the search feature ended.
 
-Key requirements: the `@type` must be `FAQPage` at the top level. Each question uses the `Question` type with `name` (the question text) and `acceptedAnswer` containing an `Answer` type with `text`. The `text` field supports limited HTML: `<a>`, `<b>`, `<br>`, `<ol>`, `<ul>`, `<li>`, `<p>`, `<h2>`-`<h6>`.
+## Do not switch to Q&A markup
 
-## Common Validation Errors
+`QAPage` still has a rich result, but it is for pages where users can submit answers to a question. Google names an FAQ written by the site itself as an invalid use.[^4] Changing the type to get the space back breaks the rules, and [structured data](doc:concepts/seo/structured-data) that misdescribes a page can bring a manual action.[^7]
 
-### Missing Required Fields
+## Fix reports that relied on it
 
-The most frequent error is omitting `acceptedAnswer` or using `suggestedAnswer` instead. Google only renders rich results from `acceptedAnswer`.
+Google's notice, as quoted by Search Engine Journal, set the end of reporting in two steps:[^3]
 
-### Content Mismatch
+| When | What was to go |
+|---|---|
+| June 2026 | The FAQ filter and rich result report in Search Console, and support in the Rich Results Test |
+| August 2026 | FAQ rich results in the Search Console API |
 
-If your FAQ schema contains questions or answers not visible on the page, Google will flag it as a structured data spam issue in the Manual Actions report. Ensure a 1:1 match between your markup and on-page content.
-
-### Nested or Duplicate Schemas
-
-Do not nest FAQPage inside other schema types or include multiple FAQPage schemas on the same page. One FAQPage per page, at the top level.
-
-### Using FAQ Schema on Every Page
-
-Google has been reducing FAQ rich result eligibility. As of late 2023, FAQ rich results only appear for well-known, authoritative government and health websites for many query types. For commercial sites, FAQ schema may still improve Google's understanding of your content even without a visible rich result.
-
-## Validation Process
-
-1. **Test before deploying**: Paste your markup into Google's Rich Results Test tool
-2. **Check for warnings**: Warnings do not block rich results but should be addressed
-3. **Monitor in GSC**: After deployment, check Search Console > Enhancements > FAQ to see impression and error counts
-4. **Validate page rendering**: Ensure Google can see the FAQ content by using URL Inspection > View Tested Page
-
-## Performance Tracking
-
-In Google Search Console, filter the Performance report by Search Appearance > "FAQ rich results" to isolate the impact. Compare CTR for pages with FAQ rich results against those without. A well-implemented FAQ schema typically lifts CTR by 15-30% when the rich result renders.
-
-Track the FAQ enhancement report in GSC weekly. If valid items drop suddenly, a template change likely broke the markup. Act within 24 hours because Google deactivates rich results for pages with schema errors almost immediately.
+A script that still asks the API for this search appearance should drop it. When you compare click-through rates across May 2026, treat pages that had the rich result as a separate group: their listing got shorter, so a fall need not mean that the page got worse.

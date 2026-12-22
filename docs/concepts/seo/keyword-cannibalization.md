@@ -2,57 +2,83 @@
 title: "Keyword cannibalization"
 group: "Content"
 order: 6
-summary: Detect pages competing for the same keyword, consolidate rankings, and recover lost organic traffic with a step-by-step cannibalization audit.
-status: imported
+terms: ["keyword cannibalization"]
+summary: "Two of your pages appearing for one search is not a fault in itself. How to tell when it is, and whether to merge, redirect or leave them."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.searchenginejournal.com/google-answers-seo-question-about-keyword-cannibalization/556472/
+    quotes:
+      - "If you have 3 different pages appearing in the same search result, that doesn't seem problematic to me"
+      - "Reduce unnecessary duplication and spend your energy on a fantastic page, sure."
+      - "pages aren't duplicates just because they happen to appear in the same search results page"
+  - url: https://developers.google.com/search/docs/appearance/ranking-systems-guide
+    quotes:
+      - "we generally won't show more than two web page listings from the same site in our top results"
+      - "we may still show more than two listings in cases where our systems determine it's especially relevant to do so"
+      - "Site diversity generally treats subdomains as part of a root domain."
+      - "In such cases, our systems show only the most relevant results to avoid unhelpful duplication."
+  - url: https://developers.google.com/webmaster-tools/v1/searchanalytics/query
+    quotes:
+      - "Zero or more dimensions to group results by."
+      - "Valid range is 1–25,000; Default is 1,000"
+      - "If you group or filter by page, you cannot aggregate by property."
+  - url: https://developers.google.com/search/blog/2022/10/performance-data-deep-dive
+    quotes:
+      - "Anonymized queries are those that aren't issued by more than a few dozen users over a two-to-three month period."
+      - "omitted from the tables"
+      - "is 50,000 rows per day per site per search type"
+  - url: https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls
+    quotes:
+      - "Redirects: A strong signal that the target of the redirect should become canonical."
+      - "duplicate or very similar pages"
+      - "because it will completely block the page from Search"
+      - "helps search engines to be able to consolidate the signals they have for the individual URLs (such as links to them) into a single, preferred URL"
 ---
 
-## What Is Keyword Cannibalization
+Keyword cannibalization is the idea that two pages on your site hurt each other by targeting the same search. We found no such penalty in Google's documentation. Asked about it, Google's John Mueller said that three of your pages in one search result does not look like a problem just because it is more than one, and that pages are not duplicates merely because they appear together, as reported by Search Engine Journal.[^1]
 
-Keyword cannibalization occurs when two or more pages on the same domain target the same primary keyword, forcing Google to choose between them. Instead of one strong page ranking well, both pages split authority, backlinks, and click-through rate. The result is weaker rankings for both.
+What can be real is plain duplication: two pages doing one job, each half as good as a single page would be. Mueller's advice was to cut unnecessary duplication and put the effort into one excellent page.[^1]
 
-This is one of the most common -- and most overlooked -- causes of stalled organic growth on sites with 50+ pages.
+## What Google does with several pages from one site
 
-## How to Detect Cannibalization
+Google's site diversity system generally shows no more than two listings from a site in the top results, with exceptions where more are especially relevant. Subdomains usually count as the same site. A separate system leaves out results that are very similar to each other.[^2] So a third page on the same subject may never be shown next to the other two, which makes it wasted work, not a penalty.
 
-### Google Search Console Method
+## Find the pairs
 
-Open GSC, navigate to Performance, and filter by a single query. Switch to the Pages tab. If more than one URL appears with meaningful impressions for the same query, you have cannibalization. Pay special attention to queries where the ranking URL fluctuates between pages across different date ranges -- this "URL flipping" is a strong signal.
+List the queries that return more than one of your pages. The Search Console API can group by query and page together:[^3]
 
-### Screaming Frog Method
+```json
+{
+  "startDate": "2026-09-01",
+  "endDate": "2026-11-30",
+  "dimensions": ["query", "page"],
+  "rowLimit": 25000
+}
+```
 
-Crawl your site and export all title tags and H1s. Sort alphabetically and look for near-duplicate titles. Then cross-reference with GSC data to confirm whether those pages compete for the same queries.
+Send it to the `searchAnalytics/query` method, then keep the queries that have two or more pages with a meaningful number of impressions. We have not run this sample against a live property.
 
-### Ahrefs / Semrush Method
+Two limits to know about. Rare queries are left out for privacy, and API exports stop at 50,000 rows a day per site and search type.[^4] Each request returns 25,000 at most,[^3] so use `startRow` to fetch the rest. Also, grouping by page changes how the numbers are added up,[^3] so the totals will not match a report by query alone.
 
-In Ahrefs, use Site Explorer and go to Organic Keywords. Filter for your domain and sort by keyword. Look for the same keyword appearing with multiple URLs. In Semrush, the Cannibalization Report under Position Tracking automates this detection and flags severity.
+Expect a long list, mostly harmless. Your brand name will return many pages, and should.
 
-## Severity Assessment Framework
+## Decide what each pair needs
 
-Not all cannibalization requires action. Use this priority matrix:
+Open both pages and ask whether one visitor would want both.
 
-- **Critical**: Two pages ranking positions 4-15 for a keyword with 1,000+ monthly searches. Consolidation could push one page into the top 3.
-- **High**: URL flipping detected in GSC -- Google cannot decide which page to rank. Traffic is volatile week over week.
-- **Medium**: Two pages rank but one clearly dominates (position 3 vs position 45). The weaker page is wasting crawl budget.
-- **Low**: Two pages target overlapping long-tail variants but serve different intent. May not need action.
+| What you find | What to do |
+|---|---|
+| Different needs: a guide and a product page | Leave them. Link each to the other |
+| Same need, both worth something | Merge the best of both into one URL and permanently redirect the other |
+| Same need, one is worthless | Redirect it to the good page |
+| Near-identical pages that must both exist, such as print or campaign versions | [Canonical tag](doc:concepts/seo/canonical-issues) on the copy |
+| The wrong one ranks | Improve the right one, and link to it from the other with words that say what it is |
 
-## Resolution Strategies
+A redirect is a strong signal that the target should be the canonical page. Canonicalization is meant for duplicate or very similar pages, where it combines signals such as links.[^5] It is the wrong tool for two different articles on one subject. Google also advises against using `noindex` to pick between duplicates, because it removes the page from search completely.[^5]
 
-### 301 Redirect and Consolidate
+## Before you merge
 
-When two pages cover the same topic with no unique value in either, pick the stronger one (more backlinks, better engagement metrics) and 301 redirect the other. Merge any unique content from the weaker page into the surviving one before redirecting.
+A merge can lose traffic. Export the queries for both pages first and make sure the combined page still answers all of them. If each page earns clicks from different searches, they were not competing, and the best choice is to do nothing.
 
-### Differentiate Intent
-
-If both pages have value but overlap on keywords, rewrite one to target a different search intent. For example, keep the comparison page targeting "best project management tools" and rewrite the other to target "how to choose project management software."
-
-### Canonical Tags
-
-Use `rel="canonical"` when you need both pages to exist (such as filtered category pages in ecommerce) but want to consolidate ranking signals to one version.
-
-### Internal Linking Restructure
-
-Ensure all internal links for the target keyword point to your preferred URL. Audit anchor text across the site using Screaming Frog's internal link analysis. Inconsistent internal linking is one of the most common causes of cannibalization.
-
-## Monitoring After Fixes
-
-After resolving cannibalization, track the consolidated URL in GSC for 4-6 weeks. Expect a temporary ranking dip in the first 1-2 weeks as Google reprocesses. Set up a Semrush Position Tracking project with cannibalization alerts enabled so you catch new instances before they cause damage.
+To avoid making new pairs, plan by [what searchers want](doc:concepts/seo/search-intent-matching) and not by phrase.

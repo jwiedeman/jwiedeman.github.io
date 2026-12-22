@@ -2,70 +2,98 @@
 title: "Brand and non-brand traffic"
 group: "Measuring"
 order: 4
-summary: Separate branded and non-branded search traffic in GSC and GA4 to accurately measure SEO growth, diagnose ranking issues, and report real impact.
-status: imported
+summary: "Split searches for your name from all the others, with Search Console's branded filter, a regular expression or the API, and know what each one leaves out."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/blog/2025/11/search-console-branded-filter
+    quotes:
+      - "Update on March 11, 2026: The branded queries filter is now available to all eligible sites."
+      - "You can apply this filter across all search types (web, image, video, and news)"
+      - "It is determined by an internal, AI-assisted system."
+      - "It includes your website brand name in all languages, typos"
+      - "queries that don't include the brand name but refer to a unique product or service of the site"
+      - "is NOT based on a regular expression method"
+      - "some queries may occasionally be misidentified"
+      - "This is only available for top level properties"
+      - "This is only available for sites with a sufficient volume of queries and impressions"
+      - "Branded queries typically lead to higher-ranking pages from your site and result in higher click-through rates"
+      - "it has no effect on how Google Search ranking works"
+  - url: https://developers.google.com/webmaster-tools/v1/searchanalytics/query
+    quotes:
+      - "Data is available starting February 21, 2026, and only for top-level properties with sufficient query and impression volume"
+      - "Filtering or grouping by \"brandedClassification\" can't be combined with a \"query\" filter in the same request."
+      - "RE2 syntax regular expression that must not be matched"
+  - url: https://developers.google.com/search/blog/2021/06/regex-negative-match
+    quotes:
+      - "the Performance report filter supports both matching and not matching regex filters"
+      - "appears after picking the \"Custom (regex)\" option in the filter selector"
+      - "willow tree|wilow tree|willowtree|willowtee"
+  - url: https://developers.google.com/search/blog/2022/10/performance-data-deep-dive
+    quotes:
+      - "Anonymized queries are those that aren't issued by more than a few dozen users over a two-to-three month period."
+      - "The anonymized queries are omitted whenever a filter is applied"
+  - url: https://developers.google.com/search/docs/monitor-debug/identify-google-search-traffic
+    quotes:
+      - "The Referer header doesn't include the search query that the user entered."
+  - url: https://developers.google.com/search/blog/2026/11/search-analytics-api-update
+    quotes:
+      - "For other properties, the response won't include any rows."
 ---
 
-## Why This Segmentation Is Critical
+A branded search already had you in mind. A non-branded one did not. Advertising, press and word of mouth move the first; pages and rankings mostly move the second. In a single total, a busy campaign can hide a fall in rankings, so report them apart.
 
-Brand traffic consists of searches containing your company name, product names, or domain. Non-brand traffic comes from generic queries ("best CRM software," "how to track website analytics") where users are not specifically looking for you. Mixing these two segments produces misleading SEO reports.
+## Use the branded filter first
 
-A site could show 30% organic traffic growth while non-brand traffic is actually declining 15% -- the brand traffic surge from a marketing campaign masks the SEO problem. Separating these segments is the foundation of honest SEO reporting.
+The Performance report for search results in Search Console has a filter with two views, **Branded** and **Non-branded**. Since 11 March 2026 it has been open to all eligible sites, and it works for web, image, video and news results.[^1]
 
-## How to Segment in Google Search Console
+Google sorts the queries with an AI-assisted system, not a word list. It includes misspellings, your name in other languages, and queries that name only a product or service unique to you. It makes some mistakes, and it has no effect on ranking.[^1]
 
-### Manual Regex Method
+If you cannot see the filter, there are two likely reasons:[^1]
 
-In GSC Performance, click "New" filter and select "Query." Use the Regex option with a pattern like:
+- The property is a subdomain or a folder. Only top-level properties have it.
+- The site has too few queries and impressions.
 
+The filter works from Google's classification, not from a list you can edit. If your brand is an ordinary word, or you count a reseller's product as non-brand, make your own rule.
+
+## Write your own rule
+
+In the query filter, choose **Custom (regex)**. A second menu switches between matching and not matching.[^3] List the variants with `|` between them, as in Google's example:
+
+```text
+willow tree|wilow tree|willowtree|willowtee
 ```
-your brand|yourbrand|your-brand|yourdomain
+
+Look through the matches before you trust it. A short name also matches inside longer words. Keep the expression with your reports and use the same one every month, because a changed rule looks like changed traffic.
+
+## The two halves do not add up to the total
+
+Search Console hides queries that no more than a few dozen people made over two to three months. Their clicks are in the chart total, but vanish as soon as you filter by query.[^4] So with a regular expression, "matching" plus "not matching" comes to less than the unfiltered figure.
+
+Do not label the difference non-brand. It is unknown. Show three lines: brand, non-brand and hidden.
+
+## Pull it from the API
+
+The Search Analytics API has a `brandedClassification` dimension with the values `BRANDED` and `NON_BRANDED`. Its data starts on 21 February 2026, and it cannot be combined with a `query` filter in one request.[^2] A property that is not eligible gets no rows back, which is easy to mistake for no traffic.[^6]
+
+```json
+{
+  "startDate": "2026-11-01",
+  "endDate": "2026-11-30",
+  "dimensions": ["date", "brandedClassification"]
+}
 ```
 
-Include all common misspellings, abbreviations, and product names. Apply this filter to see brand queries only. Then create a second view with the same pattern as an exclusion filter to isolate non-brand queries.
+We have not run this request against a live property. For earlier dates, use `includingRegex` and `excludingRegex` on `query`.[^2]
 
-### Export and Segment Method
+## Why analytics cannot do this
 
-For more precise analysis, export the full query report from GSC. In a spreadsheet, flag each query as brand or non-brand using a formula that checks against your brand term list. This produces a clean dataset for trend analysis and reporting.
+The search query is not passed to your site when someone clicks,[^5] so no analytics tool can tell a branded visit from another. Splitting by landing page is a rough stand-in: most visits to the home page may be branded, but not all of them.
 
-## How to Segment in Google Analytics 4
+## Read the split
 
-GA4 does not natively separate brand from non-brand organic traffic. Use one of these approaches:
+- **Brand falls, non-brand holds.** Look at advertising, press and season before you look at the site.
+- **Non-brand falls, brand holds.** Follow the steps for [ranking drops](doc:concepts/seo/historical-ranking-fluctuations).
+- **Click-through rate changes but neither half does.** The mix moved. Branded queries usually get more clicks per impression,[^1] so a growing non-brand share lowers the site average even when nothing is wrong. See [click-through rate](doc:concepts/seo/organic-click-through-rate-ctr).
 
-### GSC Integration + Looker Studio
-
-Connect GSC and GA4 to Looker Studio. Create a calculated field that classifies queries as brand or non-brand based on a regex match. This gives you the query-level intent data from GSC combined with the behavioral data from GA4.
-
-### Landing Page Proxy Method
-
-Identify landing pages that primarily receive brand traffic (homepage, branded product pages, login pages) versus pages that primarily receive non-brand traffic (blog posts, category pages, guides). Segment GA4 reports by landing page groups as a proxy for brand vs non-brand intent. This is less precise but works without GSC data.
-
-## What Healthy Ratios Look Like
-
-The ideal brand-to-non-brand ratio depends on your business maturity and SEO investment:
-
-- **New or small sites**: 70-80% brand, 20-30% non-brand. Most traffic comes from people who already know you.
-- **Growing SEO programs**: 50-60% brand, 40-50% non-brand. Content marketing is generating discovery traffic.
-- **Mature SEO programs**: 30-40% brand, 60-70% non-brand. The site captures significant demand from users who have never heard of the brand.
-
-If non-brand traffic is below 20% on a site with an active content strategy, the SEO program is underperforming.
-
-## Diagnosing Issues by Segment
-
-### Brand Traffic Drops
-
-Brand traffic declines usually signal marketing or brand-level problems, not SEO issues. Check for: reduced ad spend or PR activity, competitor brand bidding in paid search, negative press, or seasonal patterns. Verify that your homepage and key branded pages still rank position 1 for brand terms.
-
-### Non-Brand Traffic Drops
-
-Non-brand declines indicate SEO-specific problems. Investigate: algorithm updates (cross-reference with known Google update dates), lost rankings for key non-brand keywords, new competitors entering the SERP, content decay on your top-performing pages, or technical issues affecting crawling and indexing.
-
-### Brand Traffic Growing While Non-Brand Stalls
-
-This pattern suggests your marketing is working but your SEO strategy needs adjustment. Review content quality, topical authority coverage, and backlink acquisition for non-brand-focused pages.
-
-## Reporting Brand vs Non-Brand to Stakeholders
-
-Present both segments in every monthly SEO report. Use separate trend lines on the same chart so growth patterns are visible. Calculate the non-brand share percentage monthly and track it as a KPI. Leadership cares most about non-brand growth because it represents new audience acquisition -- traffic from people who would not have found you without strong SEO.
-
-Set quarterly targets for non-brand traffic growth. A healthy, actively publishing site should target 10-20% quarter-over-quarter non-brand traffic increases.
+There is no healthy ratio to aim for. It depends on how well known you are and how much you publish.

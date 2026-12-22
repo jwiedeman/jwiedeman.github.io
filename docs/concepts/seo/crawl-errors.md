@@ -2,155 +2,96 @@
 title: "Crawl errors"
 group: "Crawling and indexing"
 order: 14
-summary: Understanding and fixing website crawl errors that prevent search engines from indexing your content.
-status: imported
+summary: "Which failed fetches need action, how fast each kind costs you pages, and how to trace one to its cause."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/crawling/docs/troubleshooting/dns-network-errors
+    quotes:
+      - "Google treats network timeouts, connection reset, and DNS errors similarly to 5xx server errors."
+      - "already indexed URLs that are unreachable will be removed from Google's index within days"
+      - "Make sure that Google IP addresses are not blocked by any firewall rule."
+      - "both UDP and TCP requests are allowed"
+  - url: https://developers.google.com/crawling/docs/troubleshooting/http-status-codes
+    quotes:
+      - "already indexed URLs are preserved in the index, but eventually dropped"
+      - "Google decreases the crawl rate for the site."
+      - "URLs that are already indexed and return a 4xx status code are removed from the index"
+  - url: https://developers.google.com/search/docs/crawling-indexing/troubleshoot-crawling-errors
+    quotes:
+      - "is expected and won't trigger a manual action or harm your site's overall indexing or ranking"
+      - "You might see 404 errors in Search Console for URLs that never existed on your site"
+      - "crawlers check robots.txt at every redirect hop, so if a destination URL is blocked, the original URL is also considered blocked"
+      - "Googlebot can't crawl as many URLs from your site as it discovered"
+      - "returning 503 or 429 for more than 2 days will cause Google to drop those URLs from the index"
+      - "your page references many resources that can't be loaded"
+      - "Googlebot will retry these URLs for about 2 days"
+      - "Search Console doesn't provide a crawl history for your site that can be filtered by URL or path"
+  - url: https://developers.google.com/search/blog/2020/11/search-console-crawl-stats-report
+    quotes:
+      - "check your site's general availability to Google in the last 90 days"
+      - "broken down by response, file type of the fetched URL"
+  - url: https://developers.google.com/search/docs/monitor-debug/search-console-start
+    quotes:
+      - "shows which pages have errors, warnings, or are excluded from Search"
+  - url: https://developers.google.com/crawling/docs/crawlers-fetchers/verify-google-requests
+    quotes:
+      - "Run a reverse DNS lookup on the accessing IP address from your logs"
+      - "Run a forward DNS lookup on the domain name retrieved in step 1"
+      - "This is useful if you're concerned that spammers"
+  - url: https://developers.google.com/crawling/docs/crawlers-fetchers/reduce-crawl-rate
+    quotes:
+      - "return a 500, 503, or 429 HTTP response status code instead of 200"
+      - "It reduces your site's crawl rate across the whole hostname"
+      - "longer than 1-2 days"
+      - "You cannot request an increase in crawl rate"
+  - url: https://developers.google.com/search/blog/2023/11/sc-crawl-limiter-byebye
+    quotes:
+      - "The crawl rate limiter tool in Search Console is being deprecated on Jan 8th, 2024."
+  - url: https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec
+    quotes:
+      - "Google generally stops crawling the site until the issue is resolved"
+      - "Google's crawlers generally don't fall back to a cached copy of the robots.txt file"
 ---
 
-## What This Means
+A crawl error is a failed attempt by a search engine to fetch an address. Errors that affect the whole host come first, because they can remove healthy pages within days. A list of 404s, the most visible kind, is often the least urgent. For what each status code does, see [HTTP status codes](doc:concepts/seo/http-status-codes).
 
-Crawl errors occur when search engine bots (like Googlebot) cannot access pages on your website. This prevents those pages from being indexed and appearing in search results.
+## Order of urgency
 
-**Impact:**
-- Pages not indexed in search engines
-- Lost organic traffic
-- Broken user experience
-- Wasted crawl budget
+1. **DNS failures, timeouts and dropped connections.** Google treats them like server errors: crawling slows at once, and pages it cannot reach leave the index within days.[^1]
+2. **robots.txt cannot be reached.** With a DNS or network fault, Google generally stops crawling the site and does not fall back on its saved copy.[^9] See [when the file fails to load](doc:concepts/seo/robots-txt#when-the-file-fails-to-load).
+3. **5xx and 429.** Crawling slows for the site. Pages stay indexed for a while and are then dropped.[^2]
+4. **401 and 403 on public pages.** Google removes such pages from the index, as it does with a 404.[^2] The cause is often a firewall or bot filter that blocks Googlebot while letting your browser through.
+5. **[Redirect loops and long chains](doc:concepts/seo/redirect-chains).**
+6. **404s.** Pages that are gone should return 404. Google says this is expected and does not harm the rest of the site, and that it also reports addresses that never existed.[^3]
 
-## Types of Crawl Errors
+Act on a 404 only if the page was removed by mistake, has moved, or still gets visits or links. Links on your own site that point to it are a separate repair: [broken links](doc:concepts/seo/broken-links).
 
-### Server Errors (5xx)
-- 500 Internal Server Error
-- 502 Bad Gateway
-- 503 Service Unavailable
+## Where to look
 
-### Not Found Errors (4xx)
-- 404 Not Found
-- 410 Gone
-- 403 Forbidden
+**Search Console's Crawl Stats report** answers "is it the whole host?". It shows availability over the last 90 days and splits requests by response and file type.[^4]
 
-### Redirect Errors
-- Redirect chains (too many redirects)
-- Redirect loops
-- Broken redirects
+**The Page indexing report** answers "which pages?". It shows which addresses have errors or are left out of search.[^5]
 
-### Robots.txt Issues
-- Blocking important pages
-- Malformed robots.txt
-- Overly restrictive rules
+**Server logs** answer "what happened to this page?". Search Console has no crawl history you can filter by address.[^3] Logs have a blind spot, though: if DNS failed or the CDN refused the request, your own server never saw it. Check the CDN's log as well.
 
-## How to Diagnose
+Anyone can put "Googlebot" in a user agent, so confirm the visitor before drawing conclusions. Look up the host name for the IP address, check that it belongs to Google, then look up that name and see that it returns the same address.[^6]
 
-### 1. Google Search Console
-
-1. Go to Search Console > Indexing > Pages
-2. Check "Not indexed" section
-3. Review crawl errors under each category
-4. Click into specific issues for affected URLs
-
-### 2. Crawl Your Site
-
-Use crawling tools:
-- [Screaming Frog SEO Spider](https://www.screamingfrog.co.uk/)
-- [Sitebulb](https://sitebulb.com/)
-- [Ahrefs Site Audit](https://ahrefs.com/)
-
-### 3. Server Log Analysis
-
-Check server logs for:
-- 4xx and 5xx response codes
-- Googlebot requests
-- Error patterns
-
-## General Fixes
-
-### Fix 1: 404 Not Found Errors
-
-**Identify source:**
-1. Find pages linking to 404 URLs
-2. Check if URL changed or page deleted
-3. Review external links pointing to missing pages
-
-**Solutions:**
-- Redirect to relevant existing page (301 redirect)
-- Restore the missing content
-- Update internal links
-- Request external sites update their links
-- If intentionally removed, return 410 (Gone)
-
-### Fix 2: Server Errors (5xx)
-
-**Common causes:**
-- Server overload
-- Database connection issues
-- Plugin/application errors
-- Hosting problems
-
-**Solutions:**
-- Review server error logs
-- Increase server resources
-- Fix application bugs
-- Optimize database queries
-- Consider better hosting
-
-### Fix 3: Redirect Issues
-
-**Redirect chains:**
-A → B → C → D (bad)
-A → D (good)
-
-**Solutions:**
-- Update redirects to point directly to final URL
-- Maximum 1-2 redirects per chain
-- Remove redirect loops
-- Audit redirects regularly
-
-### Fix 4: Robots.txt Problems
-
-**Check robots.txt:**
-```
-https://yoursite.com/robots.txt
+```bash
+host 66.249.66.1
+host crawl-66-249-66-1.googlebot.com
 ```
 
-**Common issues:**
-```robots
-# Too restrictive - blocks everything
-User-agent: *
-Disallow: /
+## Errors with a hidden cause
 
-# Blocking important directories
-Disallow: /products/
-Disallow: /blog/
-```
+**The page works for you and fails for Google.** Compare a live test in URL Inspection with your browser. Look for country blocks, bot challenges and firewall rules that catch Google's IP ranges. DNS servers must accept queries over both UDP and TCP.[^1]
 
-**Solution:**
-- Allow important pages to be crawled
-- Only block admin/private areas
-- Test with Google's robots.txt tester
+**"Blocked by robots.txt" on a page you allow.** Google checks robots.txt at each step of a redirect. If the final address is blocked, the first is reported as blocked.[^3]
 
-### Fix 5: Soft 404s
+**"Hostload exceeded" in URL Inspection.** Google has more addresses to fetch than your server can take.[^3] Reduce the surplus addresses or add capacity.
 
-Pages returning 200 but with "not found" content.
+**Soft 404 on a real page.** Google saw an error page or an empty one behind a 200. The cause can be scripts and other files it could not load,[^3] so check the rendered page, not the source.
 
-**Detection:**
-- Google Search Console flags these
-- Crawlers identify thin/duplicate "not found" content
+## When crawling itself causes the errors
 
-**Solution:**
-- Return proper 404 status code
-- Or provide valuable content on the page
-
-## Prevention
-
-- Monitor Search Console weekly
-- Set up alerts for crawl errors
-- Test redirects after site changes
-- Audit links during site migrations
-- Use proper status codes
-
-## Verification
-
-After fixes:
-1. Request re-crawl in Search Console
-2. Use "URL Inspection" tool
-3. Monitor error count trending down
-4. Check pages returning to index
+If Googlebot is overloading the server, return 500, 503 or 429 for a short time, a day or two at most. It lowers crawling on the whole host, including pages that work.[^7] Google retries for about two days, and addresses that keep failing after that risk being dropped.[^3] The setting in Search Console that used to limit the rate was retired in January 2024.[^8] You can file a request for less crawling, but not for more.[^7]

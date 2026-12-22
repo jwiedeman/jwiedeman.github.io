@@ -2,96 +2,97 @@
 title: "HTTP status codes"
 group: "Crawling and indexing"
 order: 15
-summary: Understand how HTTP status codes affect search engine crawling and indexing.
-status: imported
+summary: "What Google does with each status code, which pairs are interchangeable, and which code to send in common situations."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/crawling/docs/troubleshooting/http-status-codes
+    quotes:
+      - "For Google Search, an HTTP 2xx (success) status code doesn't guarantee indexing."
+      - "Google systems use the redirect as a strong signal that the redirect target should be processed"
+      - "weak signal that the redirect target should be processed"
+      - "Equivalent to 302."
+      - "Equivalent to 301."
+      - "All 4xx errors, except 429, are treated the same"
+      - "the indexing pipeline removes the URL from the index if it was previously indexed"
+      - "it's considered a server error"
+      - "Any content Google receives from URLs that return a 4xx status code is ignored"
+      - "Any content Google receives from URLs that return a 5xx status code is ignored"
+      - "but eventually dropped"
+      - "Once the server starts responding with a 2xx status code, Google gradually increases the crawl rate for the site."
+      - "an empty page or an error message, Search Console will show a soft 404 error"
+      - "the status code has no effect on indexing"
+      - "Google wasn't able to receive any content"
+  - url: https://www.rfc-editor.org/rfc/rfc9110.html
+    quotes:
+      - "a user agent MAY change the request method from POST to GET for the subsequent request"
+      - "the user agent MUST NOT change the request method if it performs an automatic redirection to that URI"
+      - "this condition is likely to be permanent"
+      - "If this behavior is undesired, the 308 (Permanent Redirect) status code can be used instead."
+  - url: https://developers.google.com/search/docs/crawling-indexing/troubleshoot-crawling-errors
+    quotes:
+      - "Returning a 410 status code generally leads to less frequent crawling (for indexing, Google treats 404 and 410 status codes the same)"
+      - "Redirecting nonexistent URLs to an unrelated page (such as your home page)"
+      - "Google treats these as soft 404 errors"
+      - "returning 503 or 429 for more than 2 days will cause Google to drop those URLs from the index"
+  - url: https://developers.google.com/search/blog/2023/02/dont-404-my-yum
+    quotes:
+      - "All 4xx HTTP status codes (again, except 429) will cause your content to be removed from Google Search."
+  - url: https://developers.google.com/crawling/docs/crawlers-fetchers/reduce-crawl-rate
+    quotes:
+      - "you can also include a Retry-After HTTP header"
+      - "encounters a significant number of URLs with 500, 503, or 429 HTTP response status codes"
+      - "It reduces your site's crawl rate across the whole hostname"
+  - url: https://developers.google.com/crawling/docs/crawl-budget
+    quotes:
+      - "If a page hasn't changed since Google last crawled it, returning a 304 code tells Google to reuse the cached version"
 ---
 
-HTTP status codes tell search engines how to treat each URL they encounter. Using the wrong status code can waste crawl budget, leak link equity, or cause content to disappear from search results. Getting status codes right is one of the most impactful technical SEO fundamentals.
+The status code is read before the page. Google ignores the content of any address that answers with a 4xx or 5xx, however good the page looks in a browser. It treats many codes as the same, so the choice between families matters more than the exact number.[^1]
 
-## Status Codes That Matter for SEO
+## What Google does with each
 
-### 200 OK
+| Code | Effect in Google Search[^1] |
+|---|---|
+| 200 | The content may be indexed. No guarantee |
+| 204 | No content received, so nothing to index |
+| 301, 308 | Follows. Strong signal that the target should replace the old address |
+| 302, 307 | Follows. Weak signal for the target |
+| 304 | Content unchanged since the last visit. No effect on indexing |
+| 400, 401, 403, 404, 410 and other 4xx except 429 | Treated as "does not exist". Removed from the index if it was there |
+| 429 | Counted as a server error, not a 4xx |
+| 500, 502, 503 | Crawling slows. Indexed pages are kept for a time, then dropped |
 
-The standard success response. Googlebot indexes the content and attributes link equity to the URL. Every page you want indexed must return 200.
+## Pairs people ask about
 
-### 301 Moved Permanently
+**301 or 308, 302 or 307.** The same to Google.[^1] They differ for forms and APIs: a browser may turn a POST into a GET after a 301 or 302, but not after a 307, and 308 is the version of 301 that keeps the method.[^2] Use 308 or 307 when an address that receives submitted data moves.
 
-Signals that a URL has permanently moved to a new location. Google transfers approximately 100% of link equity to the destination URL and eventually replaces the old URL in its index:
+**404 or 410.** The same for indexing. A 410 generally leads Google to check back less often.[^3] It also tells other clients that the removal is likely to be permanent.[^2] Worth it if your system can send it easily, not worth a project.
 
-```nginx
-# Nginx 301 redirect
-location /old-page {
-  return 301 /new-page;
-}
-```
+**403 or 429 for limiting bots.** Not the same at all. A 403 makes Google remove the pages; a 429 makes it slow down.[^4] Check what your CDN or firewall sends when it throttles.
 
-Use 301 for domain migrations, URL restructuring, and consolidating duplicate content.
+## Which code to send
 
-### 302 Found (Temporary Redirect)
+| Situation | Send |
+|---|---|
+| Page moved for good | 301 or 308 to the new address, in [one step](doc:concepts/seo/redirect-chains) |
+| Page removed, close replacement exists | 301 to the replacement |
+| Page removed, no replacement | 404 or 410. Not a redirect to the home page, which Google treats as a soft 404[^3] |
+| Planned maintenance | 503 for every page, with a `Retry-After` header[^5] |
+| Page not changed since the last visit | 304 with no body, which saves transfer[^6] |
 
-Tells Google the redirect is temporary and the original URL should remain in the index. Google does not transfer link equity as reliably with 302s. Common mistake: using 302 when you mean 301. If the move is permanent, always use 301.
+Keep maintenance short. After more than two days of 503 or 429, Google drops the addresses.[^3] And do not serve the "back soon" page with a 200, since Google may index it in place of the real one.
 
-### 304 Not Modified
-
-Indicates the page has not changed since the last crawl. Googlebot uses `If-Modified-Since` and `If-None-Match` headers to check. Returning 304 when content has not changed saves crawl budget and server resources.
-
-### 404 Not Found
-
-The URL does not exist. Google will eventually remove 404 pages from its index. A few 404s are normal, but large-scale 404 errors (hundreds or thousands) can indicate broken site migrations or structural problems.
-
-### 410 Gone
-
-Explicitly tells Google the page has been intentionally removed and will not return. Google deindexes 410 pages faster than 404 pages. Use 410 for content you have deliberately deleted:
-
-```nginx
-# Return 410 for permanently removed content
-location /discontinued-product {
-  return 410;
-}
-```
-
-### 500 Internal Server Error
-
-Indicates a server-side failure. If Googlebot encounters 500 errors persistently, it reduces crawl rate and may temporarily deindex affected pages. Monitor 500 errors aggressively -- they are emergencies for SEO.
-
-### 503 Service Unavailable
-
-Tells Googlebot the server is temporarily down (maintenance, overload). Include a `Retry-After` header so Googlebot knows when to come back:
-
-```
-HTTP/1.1 503 Service Unavailable
-Retry-After: 3600
-```
-
-Use 503 during planned maintenance. Never use 200 with a "down for maintenance" page -- that replaces your real content in the index.
+A significant number of 503s slows crawling of the whole host, not only the pages that send them,[^5] and the rate recovers gradually after the errors stop.[^1]
 
 ## Soft 404s
 
-A soft 404 occurs when a page returns 200 OK but displays "page not found" content. Google detects these and flags them in Search Console. They waste crawl budget because Googlebot keeps recrawling them expecting real content.
+A soft 404 is a page that says "not found", or says nothing, while returning 200. Google detects many and reports them in Search Console.[^1] Common sources are empty search and category pages, product pages for deleted items, and single-page apps whose server answers 200 for every path. For the last, [JavaScript and search](doc:concepts/seo/javascript-seo) covers the options.
 
-Fix soft 404s by returning actual 404 or 410 status codes for missing pages. Check your CMS for empty category pages, expired products, or paginated pages with no results.
+## Check what is really sent
 
-## Redirect Chains and Loops
-
-A redirect chain is when URL A redirects to B, which redirects to C, which redirects to D. Each hop adds latency and leaks link equity. Google follows up to 10 redirects but recommends a maximum of 1:
-
-```
-# Bad: redirect chain
-/old → /temporary → /new → /final (3 hops, equity loss)
-
-# Good: direct redirect
-/old → /final (1 hop, maximum equity transfer)
+```bash
+curl -sI https://www.example.com/old-page
 ```
 
-Audit your redirects quarterly. Tools like Screaming Frog identify chains by crawling your site and following each redirect to its final destination.
-
-## Crawl Budget Impact
-
-Every URL Googlebot requests consumes crawl budget. Non-200 responses (especially redirect chains, soft 404s, and 500 errors) waste that budget on pages that provide no value. For large sites (100K+ pages), clean status codes directly affect how quickly new and updated content gets indexed.
-
-## Monitoring Status Codes
-
-- **Search Console Coverage report** -- groups pages by indexing status and flags errors
-- **Server access logs** -- filter for Googlebot user agent and monitor status code distribution
-- **Screaming Frog or Sitebulb** -- crawl your site and generate a status code report
-- **Real-time alerting** -- set up alerts for 500 error spikes to catch server issues before they affect indexing
+This asks for headers only, and a few servers answer such requests differently. If the result looks odd, repeat it with a normal request: `curl -s -o /dev/null -w "%{http_code}\n" <address>`. robots.txt has [rules of its own](doc:concepts/seo/robots-txt#when-the-file-fails-to-load) for these codes.

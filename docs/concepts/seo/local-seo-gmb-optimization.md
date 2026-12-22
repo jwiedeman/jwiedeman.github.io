@@ -2,65 +2,88 @@
 title: "Local search"
 group: "Local"
 order: 1
-summary: Rank higher in local search results and Google Maps with proven GBP optimization tactics, citation building, review strategies, and local content signals.
-status: imported
+summary: "What decides who appears in Google's map results, which parts of it you can change, and which popular local SEO chores do little."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.searchenginejournal.com/ranking-factors/relevance-distance-prominence/
+    quotes:
+      - "Local results are based primarily on relevance, distance, and prominence."
+      - "More reviews and positive ratings can improve your business's local ranking."
+  - url: https://whitespark.ca/local-search-ranking-factors/
+    quotes:
+      - "47 of the best and the brightest local search experts are invited to complete"
+      - "None of the experts have special access to the internal workings of Google’s local search algorithm."
+      - "weighing and scoring 187 factors"
+      - "1 Primary GBP Category"
+      - "2 Proximity of Address to the Point of Search (Searcher-Business Distance)"
+      - "3 Keywords in GBP Business Title"
+      - "4 Physical Address in City of Search"
+      - "5 Business is Open at Time of Search (Business Hours)"
+      - "6 High Numerical Google Ratings (e.g. 4-5)"
+      - "Presence of Geo-tagged Photos"
+      - "these are the factors that most of the contributors think don’t impact rankings much at all"
+      - "2 Incorrect Primary Category"
+      - "Follower Count on Social Profiles"
+      - "Participation in Adwords, Adwords Express"
+      - "do NOT list your hours other than what they actually are for any brick and mortar businesses"
+  - url: https://developers.google.com/my-business/reference/businessinformation/rest/v1/accounts.locations
+    quotes:
+      - "make sure that you use as few categories as possible to describe your overall core business"
+      - "Location name should reflect your business's real-world name"
+      - "If possible, use a URL that represents this individual business location"
+  - url: https://www.ftc.gov/business-guidance/resources/consumer-reviews-testimonials-rule-questions-answers
+    quotes:
+      - "The rule does not contain a specific prohibition against such conduct. But this practice could violate the FTC Act."
+  - url: https://business.google.com/us/business-profile/
+    quotes:
+      - "Take control of how your free Business Profile appears on Google Search and Maps."
+  - url: https://developers.google.com/search/docs/fundamentals/ai-optimization-guide
+    quotes:
+      - "help your products and services to be visible in both AI responses and other Google Search results"
+  - url: https://www.brightlocal.com/research/google-local-algorithm/
+    quotes:
+      - "Google Business Profile (GBP) (formerly Google My Business)"
+  - url: https://www.seroundtable.com/google-business-profile-review-policies-updated-40962.html
+    quotes:
+      - "in exchange for posting any review or revision or removal of a negative review"
+      - "Discourage or prohibit negative reviews, or selectively solicit positive reviews from customers"
+      - "merchants should not require or pressure users to leave ratings or write reviews while on the premises"
 ---
 
-## How Local Search Rankings Work
+Google ranks local results mainly by relevance, distance and prominence, according to its Business Profile help as quoted by Search Engine Journal.[^1] You cannot change how far a searcher is from your door. That leaves two jobs: describe the business precisely, and become better known.
 
-Local SEO determines which businesses appear in the Local Pack (the map with 3 listings), Google Maps results, and localized organic results. Google uses three primary ranking factors for local results: relevance (how well your profile matches the query), distance (proximity to the searcher), and prominence (how well-known and trusted your business is online).
+The base for both is a Google Business Profile, the free listing on Search and Maps[^5] that was called Google My Business.[^7] Google also points to it as a way into its AI answers.[^6]
 
-You cannot control distance, but you can maximize relevance and prominence through systematic optimization.
+## Where the effort pays
 
-## Google Business Profile Optimization
+Google does not publish weights. The best substitute is opinion: Whitespark, which sells local SEO services, surveys specialists, and 47 were invited for the 2026 edition. None has inside knowledge of the algorithm.[^2] Their top six for the map results:[^2]
 
-### Profile Completeness
+| Rank | Factor | Can you change it? |
+|---|---|---|
+| 1 | Primary category | Yes, today |
+| 2 | Distance to the searcher | No |
+| 3 | Keywords in the business name | Only by really being called that |
+| 4 | An address in the city searched | No, short of moving |
+| 5 | Being open at the time of the search | Only through your real hours |
+| 6 | High Google ratings | Slowly |
 
-Google confirms that complete profiles are 2.7x more likely to be considered reputable. Fill in every available field:
+Much of the list is fixed by where you are. A shop on the edge of town will not lead the map for searches made downtown, and no agency can promise that it will. Judge progress from several points around town and not from your own desk.
 
-- **Business name**: Exact legal name only. No keyword stuffing.
-- **Primary category**: The most specific match to your core service (e.g., "Pediatric Dentist" not "Dentist")
-- **Secondary categories**: Add up to 9 that represent real services you offer at this location
-- **Service areas**: Define your geographic radius if you serve customers at their location
-- **Attributes**: Complete all applicable attributes (wheelchair accessible, free Wi-Fi, outdoor seating, etc.)
-- **Products/Services**: Add individual items with descriptions and pricing
-- **Business description**: Use all 750 characters. Mention your city, primary service, and differentiators.
+## Set up the profile
 
-### Photos and Visual Content
+1. **Choose the primary category first.** Take the most specific one that describes the main business. The same survey puts a wrong primary category second among negative factors.[^2]
+2. **Add few extra categories.** Google asks for as few as possible to describe the core business.[^3] They say what the business is, not everything it sells.
+3. **Use the real name.** It should match your sign, website and stationery.[^3] Added keywords may lift you for a while, and they are a [known cause of suspension](doc:concepts/seo/google-my-business-issues).
+4. **Keep hours true, including holidays.** Whitespark's author warns any business with a door customers might walk up to not to list longer hours just to rank, and says Google's guidelines forbid it.[^2]
+5. **Link to the page for that location** and not the home page, if you have more than one.[^3] The page should carry the same [name, address and phone](doc:concepts/seo/business-nap-consistency).
 
-Upload at minimum: 3 exterior photos (different angles and times of day), 3 interior photos, 3 team photos, and 3 photos of your products or work. Geo-tag images with your business coordinates before uploading. Businesses with 100+ photos get 520% more calls than those with fewer than 10, according to BrightLocal research.
+## Ask for reviews without breaking rules
 
-### Google Posts
+Google's help, in the same quotation, says more reviews and positive ratings can improve local ranking.[^1] Ask every customer, soon after the job, with a direct link.
 
-Publish weekly GBP Posts to signal activity. Post types include Updates (general news), Events (with dates), Offers (with redemption details), and Products. Posts expire after 7 days for Updates and after the event/offer date for time-bound types. Include a call-to-action button on every post.
+Do not ask only the happy ones, and do not offer a discount or gift for a review. Google's policy, as quoted by Search Engine Roundtable, bans both, and also says not to press people for a review while they are on the premises.[^8] In the United States, the FTC adds that asking only happy customers could violate the FTC Act, although its review rule has no specific ban.[^4] [Review markup](doc:concepts/seo/review-snippet-validation) covers the rest of that law, and explains why stars about your own business never show on your own pages.
 
-## Local Citation Building
+## What to skip
 
-Citations are mentions of your business name, address, and phone number (NAP) across the web. Focus on these tiers:
-
-**Tier 1 (Must-have)**: Google Business Profile, Apple Maps, Bing Places, Yelp, Facebook Business, Better Business Bureau
-
-**Tier 2 (Industry-specific)**: Healthgrades (medical), Avvo (legal), Houzz (home services), TripAdvisor (hospitality), OpenTable (restaurants)
-
-**Tier 3 (Aggregators)**: Data Axle (formerly Infogroup), Neustar Localeze, Foursquare. These feed hundreds of downstream directories automatically.
-
-Ensure 100% NAP consistency across all citations. Even small differences like "St." vs "Street" or "Suite 100" vs "#100" can dilute your local authority.
-
-## Local Content Strategy
-
-Create location-specific landing pages for each area you serve. Each page should include the city/neighborhood name in the title tag and H1, a unique 800+ word description of services specific to that area, an embedded Google Map centered on that service area, local testimonials from customers in that area, and relevant local schema markup (LocalBusiness type).
-
-Avoid creating thin doorway pages that only swap city names. Google's Doorway Page algorithm penalizes this pattern.
-
-## Review Strategy
-
-Implement a systematic review generation process:
-
-1. **Timing**: Request reviews within 24 hours of service completion when satisfaction is highest
-2. **Method**: Send a direct link via SMS or email (SMS has 3-5x higher completion rates)
-3. **Volume target**: Aim for 5-10 new reviews per month per location, consistently
-4. **Response**: Reply to every review within 48 hours. For negative reviews, acknowledge the concern, apologize, and offer to resolve offline.
-
-## Key Local SEO Metrics
-
-Track monthly: Local Pack rankings for your top 20 keywords, GBP profile views and actions (calls, directions, website clicks), review count and average rating, citation accuracy score (use BrightLocal or Whitespark to audit), and organic traffic to location pages.
+Adding coordinates to photo files came last of 187 factors in the survey. Follower counts and running Google Ads came just above it.[^2] Pages for dozens of towns that differ only in the place name are a poor use of time too. They risk being treated as [thin content](doc:concepts/seo/thin-content).

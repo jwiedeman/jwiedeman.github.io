@@ -2,182 +2,99 @@
 title: "Site search"
 group: "Site health"
 order: 3
-summary: Configure internal site search to boost engagement, reduce bounce rates, and feed SEO content strategy.
-status: imported
+summary: "Keep your site's own search results out of Google: why, whether to use robots.txt or noindex, and what to do about category pages."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://traffic.libsyn.com/secure/search-off-the-record/Search_Off_the_Record_episode_113_transcript.pdf
+    quotes:
+      - "it's still something that I think just purely for technical reasons makes sense"
+      - "Nowadays, we don't have that listed in the search policies"
+      - "Google basically finding an infinite number of URLs on your website"
+      - "try to recognize common CMSs that don't have their search results pages blocked"
+      - "we might flag that as hacked"
+      - "robots.txt and say everything in search is blocked"
+      - "With a noindex, though, we would still crawl the page."
+      - "you avoid this potential state of a robotted URL being shown in search"
+      - "I think it's very unlikely that if someone searches for something where you actually have content that we would show a robotted URL"
+      - "that way you're not blocking things like search-for-cheese.php"
+      - "I would try to have one rule that covers everything."
+      - "using the removal tool will hide them in search, which is maybe okay, but it won't prevent crawl"
+      - "then we will reduce crawling overall"
+      - "you could do a better job if you just created a real category page"
+      - "Blogger does this"
+      - "category pages in general are very valuable"
+      - "especially search pages tend to be something that are not cached"
+  - url: https://search-off-the-record.libsyn.com/should-you-block-your-search-result-pages-transcript
+    quotes:
+      - "Jul 30, 2026"
+  - url: https://developers.google.com/search/docs/crawling-indexing/block-indexing
+    quotes:
+      - "For the noindex rule to be effective, the page or resource must not be blocked by a robots.txt file"
+  - url: https://developers.google.com/search/blog/2024/10/sitelinks-search-box
+    quotes:
+      - "we'll be removing this visual element starting on November 21, 2024"
+      - "Unsupported structured data like this won't cause issues in Search"
+      - "site names also uses a variation of WebSite structured data, which continues to be supported"
+  - url: https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec
+    quotes:
+      - "Matches any path that starts with /fish."
+      - "Only one group is valid for a particular crawler."
+      - "the group with the most specific user agent"
+  - url: https://developer.wordpress.org/reference/functions/wp_robots_noindex_search/
+    quotes:
+      - "Adds noindex to the robots meta tag if a search is being performed."
+      - "5.7.0 Introduced."
+  - url: https://raw.githubusercontent.com/WordPress/wordpress-develop/trunk/src/wp-includes/default-filters.php
+    quotes:
+      - "add_filter( 'wp_robots', 'wp_robots_noindex_search' );"
 ---
 
-Internal site search is both a UX feature and an SEO intelligence tool. Users who search convert at 2-3x the rate of non-searchers, and search query data reveals exactly what your audience wants. Yet most sites treat search as an afterthought with a basic text box that produces poor results.
+Block your internal search results from Google, with one rule, before anyone abuses them. Google's rules no longer demand it, but John Mueller of Google still recommended it on the company's podcast in July 2026.[^1][^2]
 
-## Choosing a Search Engine
+## What goes wrong if they stay open
 
-Your search solution directly impacts result quality and SEO compatibility:
+**Endless addresses.** Any word typed into a search box can become a page. Filters and sort orders multiply them, and Google may try to crawl the lot. Search pages are often not cached, so each request also costs your database a lookup.[^1]
 
-| Solution | Best For | Indexing | Typo Tolerance | Price |
-|----------|----------|---------|---------------|-------|
-| Algolia | Ecommerce, SaaS docs | Real-time | Excellent | $1+ per 1K requests |
-| Elasticsearch | Large catalogs, custom ranking | Near real-time | Configurable | Self-hosted or Elastic Cloud |
-| Typesense | Budget-friendly alternative | Real-time | Good | Open source + hosted option |
-| Meilisearch | Small-medium sites | Real-time | Good | Open source |
-| Google Programmable Search | Minimal effort sites | Follows Google index | Google-level | Free (with ads) / $100/yr |
+**Spam under your name.** Spammers look for sites with open search pages and link to them by the thousand, with a drug name and a phone number as the search term. If your page repeats the term in its heading, that text can appear in Google under your domain. Google may then flag the site as hacked, although nobody broke in.[^1]
 
-### Search Quality Benchmarks
+## robots.txt or noindex
 
-A well-configured internal search should meet these thresholds:
+| | `robots.txt` | `noindex` |
+|---|---|---|
+| Stops crawling | Yes | No. Google still has to fetch the page[^1] |
+| Keeps the address out of results | Not fully. A blocked address can appear, though rarely[^1] | Yes |
+| Choose it when | The site is large, or search is slow | Search pages are already in Google |
 
-- **Zero-result rate:** Below 5% of total searches
-- **Click-through on first result:** Above 30%
-- **Search refinement rate:** Below 20% (users should not need to re-search)
-- **Average results per query:** 5-20 (too many is as bad as too few)
+Do not use both at once. If robots.txt blocks a page, Google never sees its `noindex`.[^3] To clear out pages that are already indexed, serve `noindex` first, wait until they are gone, and then add the block if you need it.
 
-## SEO Configuration for Search Pages
+Mueller's advice for robots.txt is one rule that covers every search address, but no broader, so that a page such as `search-for-cheese.php` stays open.[^1] For a site whose searches look like `/search?q=shoes`:
 
-### Preventing Crawl Bloat
-
-Internal search generates a unique URL for every query. Without controls, this creates an unbounded number of thin pages:
-
-```html
-<!-- Add to all search result pages -->
-<meta name="robots" content="noindex, follow" />
-```
-
-```
-# robots.txt
+```text
 User-agent: *
-Disallow: /search
-Disallow: /*?q=
-Disallow: /*?query=
-Disallow: /*?s=
+Disallow: /search?
 ```
 
-### Canonical Strategy
+A rule matches every path that starts with it.[^5] If your searches look like `/search/shoes`, use `Disallow: /search/` instead.
 
-All search result pages should canonicalize to the search landing page (without a query parameter):
+If your robots.txt already has a group for `Googlebot`, add the rule there too, because Google follows only the group that names it most specifically.[^5]
 
-```html
-<!-- URL: /search?q=running+shoes -->
-<link rel="canonical" href="https://example.com/search" />
-```
+WordPress is a special case. Since version 5.7 it can mark its search pages `noindex`,[^6] and does so by default.[^7] A robots.txt block on top would hide that tag, so on a small WordPress site you can leave things as they are.
 
-This prevents any search URL from competing with your actual category and product pages in the index.
+## Two fixes that do not work
 
-## Tracking Search for SEO Intelligence
+The removal tool in Search Console hides pages from results but does not stop the crawling. Answering search addresses with a 500 error is worse: Google takes it as a sign that the server is failing and crawls the whole site less.[^1]
 
-### GA4 Site Search Tracking
+## Check that you are not blocking categories
 
-Configure GA4 to capture internal search events:
+Some systems build category or tag pages out of search results; Blogger is one. Those pages are valuable to Google, so look at your category links before you block a pattern.[^1] If they contain `/search`, leave that part open.
 
-```javascript
-// Automatic detection (if URL contains query parameter)
-// GA4 Admin > Data Streams > Enhanced Measurement > Site Search > ON
-// Set query parameters: q, query, s, search, keyword
+If a certain search deserves to rank, build a real category page for it. Mueller's view is that this beats opening up a search page, since you can add context.[^1]
 
-// Manual event tracking for AJAX-based search
-function trackSearch(query, resultCount) {
-  gtag('event', 'search', {
-    search_term: query,
-    search_results: resultCount
-  });
-}
-```
+## The search box in Google's results is gone
 
-### Search Query Reports to Build
+Google stopped showing the sitelinks search box in November 2024. The `SearchAction` markup for it does no harm, but it no longer produces anything in Google. Do not delete the whole `WebSite` block along with it, because Google still uses that type for site names.[^4]
 
-Pull these reports monthly from GA4:
+## Use what people type
 
-**1. Top search queries by volume:**
-Identify the most-searched terms. If your top queries do not match your top navigation categories, your IA needs work.
-
-**2. Zero-result queries:**
-Every zero-result query is a content gap or synonym problem. See the zero-result page optimization guide for remediation.
-
-**3. Search-to-conversion paths:**
-Which search queries lead to purchases? These are your highest-intent keywords and should inform your SEO content calendar.
-
-**4. Search exit rate:**
-If users search and then immediately leave, your search results are failing them. This is a UX and content problem.
-
-## Search UX Best Practices That Impact SEO
-
-### Autocomplete and Suggestions
-
-Autocomplete reduces zero-result queries by guiding users toward searchable terms:
-
-```javascript
-// Algolia InstantSearch autocomplete example
-const searchClient = algoliasearch('APP_ID', 'SEARCH_KEY');
-
-autocomplete({
-  container: '#search-box',
-  placeholder: 'Search products...',
-  getSources({ query }) {
-    return [{
-      sourceId: 'products',
-      getItems() {
-        return getAlgoliaResults({
-          searchClient,
-          queries: [{
-            indexName: 'products',
-            query,
-            params: { hitsPerPage: 5 }
-          }]
-        });
-      },
-      templates: {
-        item({ item }) {
-          return `<a href="${item.url}">${item.name}</a>`;
-        }
-      }
-    }];
-  }
-});
-```
-
-### Search Results Page Structure
-
-Organize search results to maximize engagement:
-
-- **Categorized results** -- Group by type: Products, Articles, FAQ, Pages
-- **Faceted filters** -- Let users narrow results by category, price, date
-- **Featured results** -- Pin high-priority pages for specific queries (e.g., "returns" always shows the return policy page first)
-- **Related searches** -- Suggest related queries when results are limited
-
-### Sitelinks Search Box in SERPs
-
-Google may display a search box directly in your SERP listing. Enable this with structured data:
-
-```html
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  "url": "https://example.com",
-  "potentialAction": {
-    "@type": "SearchAction",
-    "target": {
-      "@type": "EntryPoint",
-      "urlTemplate": "https://example.com/search?q={search_term_string}"
-    },
-    "query-input": "required name=search_term_string"
-  }
-}
-</script>
-```
-
-This structured data does not guarantee a sitelinks search box, but it enables Google to display one when it determines your site qualifies.
-
-## Performance Requirements
-
-Search functionality must be fast:
-
-- **Autocomplete response:** Under 100ms (perceived as instant)
-- **Full search results:** Under 500ms from submit to first result displayed
-- **Search index freshness:** New products should appear in search within 5 minutes of publishing
-- **Mobile search UX:** Search box accessible without scrolling, results formatted for touch interaction
-
-## Common Mistakes
-
-- **Using database LIKE queries for search** -- Full-text search engines (Elasticsearch, Algolia) produce dramatically better results than SQL `LIKE '%term%'`
-- **No synonym handling** -- Users search "TV" but your catalog says "television." Configure synonyms for common variations.
-- **Ignoring mobile search UX** -- 60%+ of searches happen on mobile. Test with a phone.
-- **Not tracking failed searches** -- Every untracked zero-result query is a missed insight opportunity
-- **Allowing search URLs to be indexed** -- This creates thousands of thin pages that dilute site quality
+Searches on your site are requests in the visitor's own words. In [GA4](doc:google-analytics/reference/events#enhanced-measurement) and [Matomo](doc:matomo/setup/track-events#site-search) they can be recorded without code if the term is in the address. People also [type personal data into search boxes](doc:concepts/consent-and-privacy/pii-exposure), so filter that first. Searches that find nothing are the most useful ones: see [empty search results](doc:concepts/seo/zero-search-results-page).

@@ -2,71 +2,92 @@
 title: "Indexing anomalies"
 group: "Crawling and indexing"
 order: 19
-summary: Identify sudden drops in indexed pages, phantom deindexing, and crawl budget waste using GSC data, log analysis, and site audit tools.
-status: imported
+summary: "How to tell a real drop in indexed pages from a fault in Google's reporting, and how to narrow down a real one."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.seroundtable.com/google-search-console-page-indexing-report-delayed-41571.html
+    quotes:
+      - "It is stuck at June 11, 2026, for me, and has not been updated in 14 days."
+      - "It is stuck again for two weeks"
+      - "as you can see, the data is flat between each update"
+  - url: https://www.seroundtable.com/google-confirmed-indexing-reporting-bug-from-yesterday-42051.html
+    quotes:
+      - "it was a reporting bug only and is now resolved"
+      - "called it a \"short blip.\""
+      - "Homepages of sites are showing up as \"Crawled, not indexed\" but are definitely indexed."
+      - "pulled in the data from the Search Console API at a bad time"
+      - "September 9, 2026"
+  - url: https://www.seroundtable.com/google-search-console-indexing-report-missing-data-42073.html
+    quotes:
+      - "We don't back-fill indexing data."
+  - url: https://status.search.google.com/summary
+    quotes:
+      - "This page provides status information on the services that are part of Google Search."
+      - "History of incidents reported by product"
+  - url: https://developers.google.com/search/docs/monitor-debug/debugging-search-traffic-drops
+    quotes:
+      - "a misplaced noindex tag, which would depend on Google crawling the page, meaning there would be a slower drop in traffic"
+      - "The drop might be related to a change in the data processing or a logging error."
+      - "If the drop only affects a group of pages, use the URL inspection tool"
+  - url: https://developers.google.com/search/docs/monitor-debug/search-operators/all-search-site
+    quotes:
+      - "The site: operator doesn't necessarily return all the URLs that are indexed"
+  - url: https://developers.google.com/webmaster-tools/limits
+    quotes:
+      - "Per-site quota (calls querying the same site): 2000 QPD 600 QPM"
+  - url: https://developers.google.com/webmaster-tools/v1/urlInspection.index/UrlInspectionResult
+    quotes:
+      - "Could Google find and index the page."
+      - "The URL of the page that Google selected as canonical."
+      - "Last time this URL was crawled by Google using the primary crawler."
+  - url: https://developers.google.com/crawling/docs/troubleshooting/dns-network-errors
+    quotes:
+      - "already indexed URLs that are unreachable will be removed from Google's index within days"
+  - url: https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl
+    quotes:
+      - "Crawling can take anywhere from a few days to a few weeks."
 ---
 
-## What Counts as an Indexing Anomaly
+When the count of indexed pages jumps or falls, first find out whether the index changed or only the report. In 2026 the report was wrong often enough that this check comes before any work on the site.
 
-An indexing anomaly is any unexpected change in how Google discovers, crawls, or indexes your pages. This includes sudden drops in indexed page counts, pages appearing in the index that should not be there, important pages disappearing without explanation, or a widening gap between pages submitted in your sitemap and pages actually indexed.
+## Rule out a reporting fault
 
-These anomalies rarely fix themselves. Each one represents either a technical regression, a policy change from Google, or a configuration error that is actively degrading your organic visibility.
+Search Engine Roundtable, a trade news site, recorded these problems with Search Console's Page indexing report in 2026:
 
-## Common Anomaly Patterns
+- From June 11 it stopped updating for weeks, then stalled again in July. When it caught up, the days in between showed flat, repeated numbers.[^1]
+- In September it briefly showed indexed pages, home pages among them, as "Crawled - currently not indexed". John Mueller of Google called it a "short blip".[^2]
+- Three days later the June days vanished from the chart. Mueller thought the June delay the likely cause, and said Google does not fill in missing indexing data afterwards.[^3]
 
-### Sudden Index Drop (More Than 10% in 7 Days)
+So a cliff or a flat stretch in the chart may be an artifact. Before you act:
 
-Check the GSC Pages report for the date the drop began. Cross-reference with deployment logs. The most frequent causes: a robots.txt change that blocked critical sections, a noindex meta tag deployed to production templates, a canonical tag loop introduced during a CMS migration, or a server configuration change that started returning 5xx errors to Googlebot.
+1. Read the "last updated" date on the report.
+2. Look at clicks and impressions for the pages said to be missing. Pages that still get impressions are indexed.
+3. Inspect three or four of those pages in URL Inspection.
+4. Check the [Google Search Status Dashboard](https://status.search.google.com/summary), which lists incidents in crawling, indexing, ranking and serving.[^4] Search Console's Data anomalies page covers reporting errors.[^5]
 
-### Slow Index Erosion (Gradual Decline Over Weeks)
+Do not use a `site:` search as a count. It does not return every indexed address.[^6]
 
-Harder to detect because it flies under alert thresholds. Usually caused by thin content pages accumulating noindex signals from Google's quality algorithms, internal links being removed during redesigns, or crawl budget being consumed by parameter URLs and faceted navigation.
+## Read the shape of a real drop
 
-### Index Bloat (More Pages Indexed Than Expected)
+| Shape | Likely cause |
+|---|---|
+| Whole site, within days | Server, DNS or firewall. Google removes unreachable pages within days[^9] |
+| One folder or template, over weeks | A `noindex` or wrong canonical released with a template. Pages drop out one at a time, as Google recrawls them[^5] |
+| Slow decline spread over old, thin pages | Google is choosing not to keep them. See [thin content](doc:concepts/seo/thin-content) |
+| Sudden rise | A new filter, calendar or search page creating addresses, or a hack. See [index bloat](doc:concepts/seo/index-bloat) |
+| Indexed count steady, traffic down | Not an indexing problem. Compare the date with the ranking updates on the dashboard |
 
-Run a `site:yourdomain.com` search and compare the result count against your known page count. If Google shows 50,000 pages but you only have 5,000 content pages, you have an index bloat problem. Common sources: search result pages being indexed, session ID parameters creating infinite URL variations, or paginated archives without proper canonicalization.
+The second row is the easiest to miss. The release that caused it may be weeks old by the time the chart bends, so go back through releases from before the drop, not the day of it.
 
-## Diagnostic Process
+## Track a fixed set of pages yourself
 
-1. **Establish your baseline**: Export your sitemap URL count and compare against GSC's "Valid" page count weekly
-2. **Check the Pages report timeline**: Look for step-function changes that correlate with deployments
-3. **Analyze crawl stats**: GSC > Settings > Crawl stats shows requests per day, response codes, and crawl time
-4. **Inspect server logs**: Filter for Googlebot and look for status code distribution changes
-5. **Run a full-site crawl**: Use Screaming Frog or Sitebulb to compare your crawlable pages against what GSC reports
+Your own record helps settle whether the index or the report changed. The URL Inspection API gives the state of one address per call. It allows 2,000 calls a day and 600 a minute for each site,[^7] so on a large site check a fixed sample from each template instead of everything.
 
-## Using the URL Inspection API at Scale
+Store these fields daily:[^8] `coverageState` (could Google find and index it), `googleCanonical`, `lastCrawlTime`, `indexingState` and `pageFetchState`. When a template's sample turns, compare `lastCrawlTime` with your release dates. That often identifies the change.
 
-For sites with thousands of pages, manual inspection is impractical. Use the URL Inspection API to batch-check indexing status:
+The API can be wrong together with the report. During the September fault, an SEO who pulled data at the wrong moment got the false status too.[^2] Run a surprising result again the next day before you raise an alarm.
 
-```bash
-# Check indexing status for URLs from your sitemap
-curl -X POST "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect" \
-  -H "Authorization: Bearer $ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "inspectionUrl": "https://example.com/page",
-    "siteUrl": "https://example.com/"
-  }'
-```
+## After the fix
 
-Key fields to monitor in the response: `indexStatusResult.coverageState` (should be "Submitted and indexed"), `indexStatusResult.robotsTxtState`, and `indexStatusResult.indexingState`.
-
-## Recovery Playbook
-
-| Anomaly | First Action | Expected Recovery Time |
-|---|---|---|
-| Mass deindexing | Check robots.txt and noindex tags | 1-4 weeks after fix |
-| Index bloat | Add noindex to junk URLs, update robots.txt | 2-8 weeks for removal |
-| Crawl rate drop | Check server response times, verify Googlebot access | 1-2 weeks |
-| Canonical confusion | Audit and fix canonical tags across templates | 2-6 weeks |
-
-## Monitoring Setup
-
-Track these metrics weekly at minimum:
-
-- **Indexed page count** from GSC Pages report (Valid status)
-- **Crawl requests per day** from GSC Crawl Stats
-- **Sitemap submission ratio**: submitted URLs vs. indexed URLs (target above 85%)
-- **Average response time to Googlebot** from crawl stats (keep under 500ms)
-
-Set up alerts for any metric that deviates more than 15% from its 30-day rolling average.
+Request indexing for a few key pages by hand, and submit a sitemap for the rest. Recrawling takes from a few days to a few weeks.[^10] If the count has not moved after a month, go back to the [stage that failed](doc:concepts/seo/crawlability-indexability#find-the-stage-that-failed): the first fix may have been for the wrong one.

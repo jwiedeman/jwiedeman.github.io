@@ -3,446 +3,94 @@ title: "Duplicate content"
 group: "Crawling and indexing"
 order: 8
 terms: ["duplicate content"]
-summary: Diagnose and fix duplicate content issues that dilute search rankings and confuse search engines
-status: imported
+summary: "Why there is no penalty for ordinary duplicates, what they do cost, and what to do about copies on your own site and on other people's."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/fundamentals/seo-starter-guide
+    quotes:
+      - "It's inefficient, but it's not something that will cause a manual action. Copying others' content, however, is a different story."
+      - "Having duplicate content on your site is not a violation of our spam policies"
+      - "search engines can generally figure this out for you on their own most of the time"
+  - url: https://developers.google.com/search/docs/crawling-indexing/canonicalization
+    quotes:
+      - "it clusters them together"
+      - "duplicates are crawled less frequently"
+      - "Different language versions of a single page are considered duplicates only if the primary content is in the same language"
+      - "Accidental variants: for example, the demo version of the site is accidentally left"
+  - url: https://blogs.bing.com/webmaster/December-2025/Does-Duplicate-Content-Hurt-SEO-and-AI-Search-Visibility
+    quotes:
+      - "Duplicate content doesn't trigger search penalties on its own"
+      - "Ask partners to add a canonical tag pointing to your original URL when agreements allow"
+      - "LLMs group near-duplicate URLs into a single cluster and then choose one page to represent the set"
+      - "the model may select a version that is outdated"
+      - "signals such as clicks, links, impressions, and engagement are often diluted"
+      - "Staging or archive pages that are publicly accessible"
+      - "too many pages with identical titles"
+  - url: https://developers.google.com/search/docs/crawling-indexing/canonicalization-troubleshooting
+    quotes:
+      - "The canonical link element is not recommended for those who want to avoid duplication by syndication partners"
+      - "The most effective solution is for partners to block indexing of your content."
+      - "filing a request under the Digital Millennium Copyright Act"
+      - "Pages will generally split out faster if the difference between the new content and the other clustered pages is clear and significant."
+      - "you won't be able to see any of the traffic for your duplicate page"
+  - url: https://developers.google.com/search/blog/2022/03/url-parameters-tool-deprecated
+    quotes:
+      - "we're deprecating the URL Parameters tool in 1 month"
+      - "Google's crawlers will learn how to deal with URL parameters automatically"
+  - url: https://developers.google.com/search/docs/specialty/ecommerce/pagination-and-incremental-page-loading
+    quotes:
+      - "Google no longer uses these tags"
+  - url: https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls
+    quotes:
+      - "Don't use the robots.txt file for canonicalization purposes."
 ---
 
-## What This Means
+Duplicate content is the same or nearly the same content at more than one address. On your own site it brings no penalty. Google calls it inefficient but not a cause for manual action; copying other people's content is a different matter.[^1] Bing says the same about penalties.[^3]
 
-Duplicate content occurs when identical or substantially similar content appears on multiple URLs, either within your own website (internal duplication) or across different websites (external duplication). Search engines struggle to determine which version to index and rank, leading to diluted SEO value and potentially lower rankings.
+## What duplicates cost
 
-### Types of Duplicate Content
+Google groups pages whose main content matches, picks one as canonical, and crawls the others less often.[^2] The cost is loss of control: the version shown may not be the one you would have chosen. If the chosen page is on a site you do not own, you cannot see the traffic at all.[^4]
 
-**Internal Duplication:**
-- Same content on multiple URLs on your site
-- HTTP vs HTTPS versions
-- WWW vs non-WWW versions
-- Trailing slash vs non-trailing slash
-- URL parameters creating duplicate pages
-- Print versions of pages
-- Mobile vs desktop versions (if separate URLs)
+Bing sees a second cost: clicks and links are split among the copies, which weakens each of them. Its team also says language models group near-duplicates in the same way and pick one page to represent the set, which may be an outdated one.[^3]
 
-**External Duplication:**
-- Your content copied to other websites (scraped)
-- Syndicated content without proper attribution
-- Product descriptions copied from manufacturers
-- Press releases on multiple sites
+## Find copies you did not mean to make
 
-**Technical Duplication:**
-- Session IDs in URLs
-- Tracking parameters (utm_, etc.)
-- Faceted navigation creating URL variations
-- Pagination without proper handling
-- Case-sensitive URLs treated as different pages
-
-### Impact on Your Business
-
-**Search Rankings:**
-- Search engines don't know which version to rank
-- Ranking power is diluted across duplicate URLs
-- Original content may not rank if others outrank you
-- Can trigger Google filters or penalties (in extreme cases)
-
-**Crawl Budget:**
-- Search engines waste time crawling duplicates
-- Less time spent on unique, valuable pages
-- Important pages may not get crawled
-- Slower indexing of new content
-
-**Link Equity:**
-- Backlinks split across duplicate URLs
-- Individual URLs have less ranking power
-- Link value is diluted instead of consolidated
-- Harder to build strong page authority
-
-**User Experience:**
-- Confusing to find same content on multiple URLs
-- Inconsistent URLs make sharing difficult
-- May encounter outdated versions
-- Reduced trust in website quality
-
-## How to Diagnose
-
-### Method 1: Google Search Console
-
-1. Log into [Google Search Console](https://search.google.com/search-console)
-2. Navigate to "Coverage" report
-3. Look for:
-   - "Duplicate without user-selected canonical"
-   - "Duplicate, Google chose different canonical than user"
-   - Multiple versions of same page indexed
-4. Review "Page Indexing" report for duplicates
-5. Check "Sitemaps" for URLs submitted vs indexed
-
-**What to Look For:**
-- Pages flagged as duplicates
-- Canonical tag conflicts
-- Multiple versions of homepage indexed
-- Parameter-based duplicates
-
-### Method 2: Site: Search Operator
-
-1. Google: `site:yourwebsite.com "exact page title"`
-2. Review how many results appear
-3. Check if multiple URLs have same content
-4. Look for HTTP/HTTPS and WWW variations
-
-**What to Look For:**
-- Multiple results for same title
-- Different URLs with identical content
-- Protocol variations (http/https)
-- Subdomain variations (www/non-www)
-
-### Method 3: Screaming Frog SEO Spider
-
-1. Download [Screaming Frog](https://www.screamingfrog.co.uk/seo-spider/)
-2. Crawl your website
-3. Navigate to "Content" → "Duplicate" tab
-4. Review:
-   - Duplicate pages (exact match)
-   - Near duplicates (similar content)
-   - Duplicate titles
-   - Duplicate meta descriptions
-
-**What to Look For:**
-- Pages with 100% content similarity
-- Pages with >90% similarity (near duplicates)
-- Duplicate title tags
-- URL patterns creating duplicates
-
-### Method 4: Copyscape or Similar Tools
-
-1. Visit [Copyscape](https://www.copyscape.com/)
-2. Enter your page URL
-3. Search for duplicate content online
-4. Review results for:
-   - External sites with your content
-   - How much content is duplicated
-   - Whether proper attribution exists
-
-**What to Look For:**
-- Content scrapers copying your pages
-- Syndicated content without canonical
-- Competitor sites with your content
-- Product descriptions on multiple sites
-
-### Method 5: Check URL Variations
-
-**Manually test common duplicates:**
+Request variants of one address and see which answer 200 instead of redirecting:
 
 ```bash
-# Test these URL variations for your homepage:
-https://www.example.com
-https://example.com
-http://www.example.com
-http://example.com
-https://www.example.com/
-https://www.example.com/index.html
-https://www.example.com/index.php
-https://www.example.com/?
+for u in http://example.com/shoes https://example.com/shoes \
+         https://www.example.com/shoes https://www.example.com/shoes/ \
+         https://www.example.com/Shoes "https://www.example.com/shoes?ref=x"; do
+  curl -s -o /dev/null -w "%{http_code} %{redirect_url} $u\n" "$u"
+done
 ```
 
-**What to Look For:**
-- Multiple variations loading successfully
-- 200 OK status on all variations
-- No redirects to preferred version
-- Different URLs serving same content
+Look as well for staging copies open to crawlers, a cause both Google[^2] and Bing name. Bing Webmaster Tools can flag large numbers of identical titles under Recommendations.[^3]
 
-## General Fixes
+## Pick the fix by who needs the copy
 
-### Fix 1: Set Preferred Domain with Canonical Tags
+| Situation | Fix |
+|---|---|
+| Nobody needs the second address (HTTP, `www`, trailing slash, old path) | Permanent [redirect](doc:concepts/seo/redirect-chains) |
+| Visitors need it (sorting, tracking parameters, print view) | [Canonical tag](doc:concepts/seo/canonical-issues) to the main version |
+| Filters create thousands of combinations | [Faceted navigation](doc:concepts/seo/faceted-navigation-seo) |
+| Same language, different countries | [hreflang](doc:concepts/seo/hreflang-issues). Real translations are not duplicates; pages where only the header and footer are translated are[^2] |
+| Several thin pages on one subject | Merge them into one and redirect the rest |
+| Staging site | Password |
 
-**Tell search engines which version is the original:**
+Do not use robots.txt for this.[^7] Google cannot read a blocked copy, so it cannot tell that it is one.
 
-1. **Add canonical tag to all pages:**
-   ```html
-   <head>
-     <link rel="canonical" href="https://www.example.com/page/">
-   </head>
-   ```
+Two old remedies are gone. Google retired Search Console's URL Parameters tool in 2022 and handles parameters by itself.[^5] It also no longer uses `rel="next"` and `rel="prev"`.[^6]
 
-2. **Point all duplicate versions to canonical:**
-   ```html
-   <!-- On https://example.com/page/ -->
-   <!-- On http://www.example.com/page/ -->
-   <!-- On http://example.com/page/ -->
-   <link rel="canonical" href="https://www.example.com/page/">
-   ```
+## Copies on other sites
 
-3. **Self-referencing canonical on preferred version:**
-   ```html
-   <!-- On https://www.example.com/page/ -->
-   <link rel="canonical" href="https://www.example.com/page/">
-   ```
+**Partners who republish your articles.** The two engines disagree. Bing advises a canonical tag on the partner's copy pointing to your original.[^3] Google does not recommend that, because the partner's page is often very different, and says the partner should block the copy from being indexed.[^4] A `noindex` on the partner's copy satisfies Google's advice, so agree on it in the contract before the first article goes out.
 
-4. **Canonical for URL parameters:**
-   ```html
-   <!-- On https://www.example.com/page/?utm_source=email -->
-   <link rel="canonical" href="https://www.example.com/page/">
-   ```
+**Manufacturer descriptions.** If a shop's product page has the same text as every other seller's, a tag cannot help. Add what the others lack: measurements, photos, answers to questions customers ask.
 
-### Fix 2: Implement 301 Redirects
+**Copies made without permission.** Ask the site's host to remove them, or file a copyright removal request with Google.[^4]
 
-**Permanently redirect duplicates to preferred version:**
+## After the fix
 
-1. **Redirect HTTP to HTTPS:**
-   ```nginx
-   # Nginx
-   server {
-       listen 80;
-       server_name example.com www.example.com;
-       return 301 https://www.example.com$request_uri;
-   }
-   ```
-
-   ```apache
-   # Apache .htaccess
-   RewriteEngine On
-   RewriteCond %{HTTPS} off
-   RewriteRule ^(.*)$ https://www.example.com/$1 [L,R=301]
-   ```
-
-2. **Redirect non-WWW to WWW (or vice versa):**
-   ```nginx
-   # Nginx - non-WWW to WWW
-   server {
-       listen 443 ssl;
-       server_name example.com;
-       return 301 https://www.example.com$request_uri;
-   }
-   ```
-
-   ```apache
-   # Apache .htaccess - non-WWW to WWW
-   RewriteEngine On
-   RewriteCond %{HTTP_HOST} ^example\.com [NC]
-   RewriteRule ^(.*)$ https://www.example.com/$1 [L,R=301]
-   ```
-
-3. **Redirect trailing slash inconsistencies:**
-   ```nginx
-   # Nginx - add trailing slash
-   rewrite ^([^.]*[^/])$ $1/ permanent;
-   ```
-
-4. **Redirect old URLs to new URLs:**
-   ```apache
-   # Apache .htaccess
-   Redirect 301 /old-page.html https://www.example.com/new-page/
-   Redirect 301 /old-category/ https://www.example.com/new-category/
-   ```
-
-### Fix 3: Use URL Parameters Tool in Search Console
-
-**Tell Google how to handle parameters:**
-
-1. Log into Google Search Console
-2. Navigate to legacy "Crawl" → "URL Parameters"
-3. Add parameters and specify behavior:
-   - **Passive** - Doesn't change page content (e.g., utm_source)
-   - **Active** - Changes content (e.g., color, size)
-4. For passive parameters: Select "No: Doesn't change page content"
-5. For active parameters: Specify representative URL
-
-**Common parameters:**
-- `utm_*` - Passive (tracking)
-- `sessionid` - Passive (tracking)
-- `sort` - Active (changes content)
-- `page` - Active (pagination)
-- `color`, `size` - Active (filters)
-
-### Fix 4: Implement Rel="Next" and Rel="Prev" for Pagination
-
-**Handle paginated content properly:**
-
-1. **On paginated series:**
-   ```html
-   <!-- Page 1 (https://example.com/blog/) -->
-   <head>
-     <link rel="canonical" href="https://example.com/blog/">
-     <link rel="next" href="https://example.com/blog/page/2/">
-   </head>
-
-   <!-- Page 2 (https://example.com/blog/page/2/) -->
-   <head>
-     <link rel="canonical" href="https://example.com/blog/page/2/">
-     <link rel="prev" href="https://example.com/blog/">
-     <link rel="next" href="https://example.com/blog/page/3/">
-   </head>
-
-   <!-- Page 3 (https://example.com/blog/page/3/) -->
-   <head>
-     <link rel="canonical" href="https://example.com/blog/page/3/">
-     <link rel="prev" href="https://example.com/blog/page/2/">
-   </head>
-   ```
-
-2. **Or use "View All" page approach:**
-   ```html
-   <!-- On paginated pages -->
-   <link rel="canonical" href="https://example.com/blog/all/">
-   ```
-
-### Fix 5: Fix Faceted Navigation
-
-**E-commerce and filtered pages:**
-
-1. **Use canonical tags for filtered URLs:**
-   ```html
-   <!-- https://example.com/shoes?color=red&size=10 -->
-   <link rel="canonical" href="https://example.com/shoes/">
-   ```
-
-2. **Or use noindex for filter combinations:**
-   ```html
-   <!-- On filtered pages -->
-   <meta name="robots" content="noindex, follow">
-   ```
-
-3. **Use clean URLs for important filters:**
-   ```html
-   <!-- Instead of: /shoes?color=red -->
-   <!-- Use: /shoes/red/ -->
-   <link rel="canonical" href="https://example.com/shoes/red/">
-   ```
-
-4. **AJAX-based filters (don't change URL):**
-   ```javascript
-   // Filter content without changing URL
-   // No duplicate URL created
-   ```
-
-### Fix 6: Handle Print and Mobile Versions
-
-**Separate print/mobile URLs:**
-
-1. **Print versions:**
-   ```html
-   <!-- On print version page -->
-   <link rel="canonical" href="https://example.com/article/">
-
-   <!-- Or use CSS print styles instead of separate URL -->
-   <style>
-     @media print {
-       /* Print styles */
-     }
-   </style>
-   ```
-
-2. **Mobile versions (if using separate m. subdomain):**
-   ```html
-   <!-- On desktop version (www.example.com) -->
-   <link rel="alternate" media="only screen and (max-width: 640px)"
-         href="https://m.example.com/page/">
-
-   <!-- On mobile version (m.example.com) -->
-   <link rel="canonical" href="https://www.example.com/page/">
-   ```
-
-3. **Preferred approach: Responsive design (no separate URLs):**
-   ```html
-   <!-- Single URL serves both desktop and mobile -->
-   <!-- No duplicate content issue -->
-   ```
-
-### Fix 7: Handle Syndicated Content
-
-**When publishing content on multiple sites:**
-
-1. **Add canonical tag on syndicated versions:**
-   ```html
-   <!-- On partner site publishing your content -->
-   <link rel="canonical" href="https://www.yoursite.com/original-article/">
-   ```
-
-2. **Wait before syndicating:**
-   - Publish on your site first
-   - Wait 1-2 weeks for indexing
-   - Then syndicate to other sites
-   - Include canonical tag or "originally published" link
-
-3. **Add attribution:**
-   ```html
-   <p>Originally published on
-      <a href="https://www.yoursite.com/article/">YourSite.com</a>
-   </p>
-   ```
-
-4. **Use excerpt or modified version:**
-   - Don't publish 100% duplicate
-   - Syndicate excerpt with link to full article
-   - Or create unique version for syndication
-
-## Verification
-
-After implementing fixes:
-
-1. **Check redirects:**
-   ```bash
-   curl -I https://example.com
-   curl -I http://example.com
-   curl -I http://www.example.com
-   # All should 301 redirect to preferred version
-   ```
-
-2. **Verify canonical tags:**
-   - View source on all pages
-   - Confirm canonical tag present
-   - Verify pointing to correct URL
-   - Check consistency across site
-
-3. **Google Search Console:**
-   - Wait 2-4 weeks for re-crawling
-   - Check "Coverage" report
-   - Verify duplicate warnings reduced
-   - Monitor indexed pages count
-
-4. **Site: search test:**
-   - Google: `site:yourwebsite.com "page title"`
-   - Should see only one result
-   - Verify preferred version appears
-   - Check other versions redirect
-
-5. **Screaming Frog re-crawl:**
-   - Run new crawl
-   - Check duplicates tab
-   - Verify duplicates eliminated
-   - Confirm redirects in place
-
-## Common Mistakes
-
-1. **No canonical tags** - Letting search engines guess
-2. **Inconsistent canonical tags** - Different tags on same content
-3. **Canonical to non-canonical URL** - Self-referencing wrong version
-4. **No 301 redirects** - Relying only on canonical (use both)
-5. **Ignoring URL parameters** - Creating unlimited duplicates
-6. **Multiple domains with same content** - Splitting authority
-7. **Not handling WWW vs non-WWW** - Common duplicate source
-8. **HTTP and HTTPS both accessible** - Protocol duplication
-9. **Trailing slash inconsistencies** - Both versions accessible
-10. **Syndicating without canonical** - External duplicates hurting SEO
-
-## Duplicate Content Checklist
-
-**Technical Setup:**
-- [ ] Preferred domain set (WWW or non-WWW)
-- [ ] HTTPS enforced site-wide
-- [ ] 301 redirects from non-preferred versions
-- [ ] Canonical tags on all pages
-- [ ] Self-referencing canonical on originals
-- [ ] URL parameters handled properly
-
-**Content Management:**
-- [ ] No identical content on multiple URLs
-- [ ] Pagination handled with rel="next"/"prev"
-- [ ] Filtered/faceted navigation uses canonical
-- [ ] Print versions point to canonical
-- [ ] Mobile versions handled (or responsive design)
-- [ ] Syndicated content has canonical attribution
-
-**Monitoring:**
-- [ ] Google Search Console checked for duplicates
-- [ ] Regular site: searches performed
-- [ ] Screaming Frog crawls for duplicates
-- [ ] External duplicate content monitored
-- [ ] New content checked for duplication
+Pages wrongly grouped as duplicates separate faster when the difference between them is clear and significant.[^4] Changing a few words in the introduction is unlikely to be enough.

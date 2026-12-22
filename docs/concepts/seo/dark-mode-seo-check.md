@@ -2,174 +2,59 @@
 title: "Dark mode"
 group: "Site health"
 order: 10
-summary: Check dark mode implementations for hidden text, contrast failures, and rendering issues that affect Googlebot.
-status: imported
+summary: "Dark mode does not affect ranking. The parts that touch search are your logo, swapped images and text that exists in only one theme."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.searchenginejournal.com/googles-john-mueller-speaks-on-seo-for-dark-mode-websites/331261/
+    quotes:
+      - "With regards to SEO that's absolutely not a problem."
+      - "October 20, 2019"
+      - "I don't think dark mode would be a ranking factor."
+      - "the way you implement things in CSS doesn't affect how we would pick things up for indexing"
+  - url: https://developers.google.com/search/docs/essentials/spam-policies
+    quotes:
+      - "placing content on a page in a way solely to manipulate search engines and not to be easily viewable by human visitors"
+      - "Using white text on a white background"
+  - url: https://developers.google.com/search/docs/appearance/structured-data/organization
+    quotes:
+      - "Make sure the image looks how you intend it to look on a purely white background"
+  - url: https://developers.google.com/search/docs/appearance/google-images
+    quotes:
+      - "Google can find images in src attribute of <img> element (even when it's a child of other elements, such as the <picture> element)."
+      - "Google doesn't index CSS images."
+  - url: https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme
+    quotes:
+      - "Indicates that user has notified that they prefer an interface that has a light theme, or has not expressed an active preference."
+      - "A user indicates their preference through an operating system setting (e.g., light or dark mode) or a user agent setting."
+  - url: https://developers.google.com/search/docs/crawling-indexing/javascript/fix-search-javascript
+    quotes:
+      - "To test how Google crawls and renders a URL, use the Rich Results Test or the URL Inspection Tool in Search Console."
 ---
 
-Dark mode implementations introduce SEO risks that are invisible during standard audits. If your dark mode uses CSS that hides text from crawlers, creates contrast violations that fail accessibility checks, or renders differently for Googlebot than for users, your rankings and user experience both suffer.
+Adding dark mode does not help or harm your position in Google. John Mueller of Google called it "absolutely not a problem" for SEO in an October 2019 hangout, as reported by Search Engine Journal, and did not think it would be a ranking factor.[^1]
 
-## How Dark Mode Can Affect SEO
+## It is not hidden text
 
-### Hidden Text Risk
+A common worry is that text which matches its background in one theme will count as spam. White text on a white background is indeed one of Google's examples, but the policy covers content placed solely to manipulate search engines.[^2] A color mistake in one theme has no such purpose. It is still a page some visitors cannot read, so check [contrast](doc:concepts/accessibility/color-contrast) in both themes.
 
-Google has penalized hidden text since its earliest algorithm updates. Dark mode can accidentally create hidden text scenarios:
+## What to check for search
 
-- **White text on white background in light mode** -- If dark mode CSS sets `color: white` and light mode does not override it, text becomes invisible to users in light mode but visible to Googlebot (which typically renders light mode).
-- **CSS `display: none` toggling** -- Some implementations hide entire sections in one mode and show them in another. Googlebot sees all CSS states but indexes based on the default render.
-- **Opacity and visibility tricks** -- Setting `opacity: 0` or `visibility: hidden` for theme-specific content can trigger spam filters.
+**The logo.** A white logo made for a dark header vanishes on a white page. Google asks that the `logo` in your Organization markup look right on a purely white background.[^3] Point the markup at the dark-on-light version, whatever the site header shows.
 
-### Googlebot Rendering Behavior
-
-Googlebot renders pages using Chrome's rendering engine. Key behaviors for dark mode:
-
-- Googlebot does **not** send `prefers-color-scheme: dark` by default
-- It renders the light mode version of your page
-- If your dark mode is the default (no light mode fallback), Googlebot may see an unstyled or poorly styled page
-- Dynamic theme switching via JavaScript is executed, but the initial render state is what gets indexed
-
-## Auditing Dark Mode Implementation
-
-### Step 1: Check CSS Architecture
-
-The correct approach uses `prefers-color-scheme` media queries with proper fallbacks:
-
-```css
-/* Base styles (light mode - this is what Googlebot sees) */
-:root {
-  --bg-color: #ffffff;
-  --text-color: #1a1a1a;
-  --link-color: #0066cc;
-}
-
-/* Dark mode override */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg-color: #1a1a1a;
-    --text-color: #e0e0e0;
-    --link-color: #66b3ff;
-  }
-}
-
-body {
-  background-color: var(--bg-color);
-  color: var(--text-color);
-}
-
-a {
-  color: var(--link-color);
-}
-```
-
-### Step 2: Verify Text Visibility in Both Modes
-
-Use Chrome DevTools to simulate both modes and check for hidden text:
-
-1. Open DevTools > Rendering panel (Ctrl+Shift+P, type "rendering")
-2. Set "Emulate CSS media feature prefers-color-scheme" to `light`
-3. Inspect all text elements for sufficient contrast
-4. Switch to `dark` and repeat
-5. Compare the DOM -- ensure no elements are hidden in one mode but visible in the other
-
-### Step 3: Contrast Ratio Validation
-
-WCAG 2.1 requires minimum contrast ratios in both modes:
-
-| Element | AA Minimum | AAA Minimum |
-|---------|-----------|-------------|
-| Normal text (< 18px) | 4.5:1 | 7:1 |
-| Large text (>= 18px or 14px bold) | 3:1 | 4.5:1 |
-| UI components and graphics | 3:1 | 3:1 |
-
-Common dark mode contrast failures:
-
-- Gray text on dark gray backgrounds (e.g., `#666` on `#222` = 3.2:1, fails AA)
-- Muted link colors that do not stand out from body text
-- Placeholder text in form inputs becoming unreadable
-- Image alt text overlays with insufficient contrast against dark backgrounds
-
-```javascript
-// Automated contrast checking with axe-core
-const axe = require('axe-core');
-
-// Run accessibility audit on dark mode
-async function auditDarkMode(page) {
-  // Enable dark mode
-  await page.emulateMediaFeatures([
-    { name: 'prefers-color-scheme', value: 'dark' }
-  ]);
-
-  const results = await page.evaluate(async () => {
-    return await axe.run(document, {
-      runOnly: ['color-contrast']
-    });
-  });
-
-  return results.violations;
-}
-```
-
-## Image and Media Considerations
-
-### Dark Mode Image Variants
-
-Some images look wrong in dark mode (e.g., screenshots with white backgrounds, logos with no transparency). Use the `<picture>` element for mode-specific images:
+**Images that change with the theme.** Google finds images through the `src` of the `<img>`, including inside `<picture>`, and does not index CSS background images.[^4] Put the version you want in image search in `src`, and offer the dark one as a `<source>`:
 
 ```html
 <picture>
-  <source srcset="/images/logo-dark.svg" media="(prefers-color-scheme: dark)" />
-  <img src="/images/logo-light.svg" alt="Company Logo" width="200" height="50" />
+  <source srcset="/chart-dark.png" media="(prefers-color-scheme: dark)">
+  <img src="/chart-light.png" alt="Monthly orders, January to June" width="800" height="450">
 </picture>
 ```
 
-Googlebot will see the light mode image (the `<img>` fallback), which is the correct behavior for indexing.
+The `media` query follows the setting of the operating system or browser,[^5] not a theme switch on your own site. If you offer a switch, a script has to change the image too.
 
-### SVG Fill Colors
+**Text that exists in only one theme.** Swap colors with CSS and keep a single copy of the text. If a script loads different content per theme, a crawler may see only one version.
 
-Inline SVGs that use hardcoded colors break in dark mode:
+## Which theme does Googlebot see?
 
-```css
-/* Make SVGs adapt to dark mode */
-svg {
-  fill: var(--text-color);  /* Uses CSS variable instead of hardcoded color */
-}
-```
-
-## Structured Data Rendering
-
-Verify that structured data outputs correctly regardless of color scheme. Schema markup should never change based on dark/light mode. If your JSON-LD is generated dynamically, ensure the theme state does not affect the output:
-
-```javascript
-// WRONG: Theme-dependent schema
-const schema = {
-  "@type": "Product",
-  "image": isDarkMode ? darkImage : lightImage  // Googlebot gets light version
-};
-
-// CORRECT: Always use the canonical (light mode) image in schema
-const schema = {
-  "@type": "Product",
-  "image": "https://example.com/product-standard.jpg"
-};
-```
-
-## Testing Checklist
-
-- [ ] Light mode renders correctly as the default (what Googlebot sees)
-- [ ] No text is hidden in light mode that is visible in dark mode
-- [ ] All text passes WCAG AA contrast ratio (4.5:1) in both modes
-- [ ] Links are visually distinguishable from body text in both modes
-- [ ] Images have appropriate variants or display acceptably in both modes
-- [ ] Form inputs, buttons, and interactive elements are visible in both modes
-- [ ] Structured data is identical regardless of color scheme
-- [ ] Google Search Console URL Inspection shows correct rendering
-- [ ] Lighthouse accessibility score passes in both modes
-- [ ] No `display:none` or `visibility:hidden` used for theme switching on text content
-
-## Performance Impact
-
-Dark mode CSS should add minimal overhead:
-
-- CSS custom properties (variables) with media queries add less than 1KB to stylesheet
-- Avoid loading two complete stylesheets -- use variables, not separate dark/light CSS files
-- Dark mode images should be lazy-loaded and only fetched when dark mode is active
-- Test that dark mode toggle JavaScript does not block the main thread (target: under 10ms execution)
+Google does not say, in any page we found. By definition, `prefers-color-scheme: light` also matches a visitor who has expressed no preference,[^5] so light is the likely case for a crawler. Make the light theme complete, and if you need to know for a certain page, look at how Google renders it in Search Console's URL Inspection tool.[^6]

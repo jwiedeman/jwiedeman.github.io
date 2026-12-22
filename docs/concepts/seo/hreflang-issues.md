@@ -3,529 +3,131 @@ title: "hreflang"
 group: "Crawling and indexing"
 order: 7
 terms: ["hreflang"]
-summary: Diagnose and fix international SEO and hreflang tag implementation issues that cause wrong language or regional pages to appear in search results
-status: imported
+summary: "The rules for hreflang tags, the mistakes that make Google ignore them, and how to check them now that Search Console does not."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/specialty/international/localized-versions
+    quotes:
+      - "Each language version must list itself as well as all other language versions."
+      - "Alternate URLs must be fully-qualified, including the transport method (http/https)"
+      - "Alternate URLs do not need to be in the same domain."
+      - "If two pages don't both point to each other, the tags will be ignored."
+      - "hreflang or the HTML lang attribute to detect the language of a"
+      - "page; instead, we use algorithms to determine the language."
+      - "The three methods are equivalent from Google's perspective"
+      - "This is useful for non-HTML files (like PDFs)."
+      - "in ISO 639-1 format"
+      - "in ISO 3166-1 Alpha 2"
+      - "such as es-419, aren't supported"
+      - "You can't specify the country code by itself."
+      - "en-GB: English language content, for users in the UK"
+      - "be is the Belarusian language code"
+      - "using EU, UN, or UK"
+      - "part of the annotation"
+      - "zh-Hans: Chinese (Simplified)"
+      - "The hreflang value is case-insensitive"
+      - "value is used when no other language/region matches the"
+      - "count towards the URL limit for sitemaps."
+      - "generic English (en) page for searchers in the US, UK, and all other English-speaking"
+      - "you can omit some languages on some pages; Google will still process the ones that point to each other"
+  - url: https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls
+    quotes:
+      - "make sure to specify a canonical page in the same language, or the best possible"
+  - url: https://developers.google.com/search/docs/crawling-indexing/valid-page-metadata
+    quotes:
+      - "Once Google detects one of these invalid elements, it assumes the end of"
+      - "rendering it invalid are"
+  - url: https://www.seroundtable.com/google-search-console-international-targeting-too-gone-34133.html
+    quotes:
+      - "Sep 22, 2022"
+      - "Google will continue to support and use hreflang tags on your pages."
+      - "the international targeting tool in Search Console will be deprecated after September 22"
+  - url: https://www.seroundtable.com/bing-hreflang-weak-signal-30099.html
+    quotes:
+      - "Sep 11, 2020"
+      - "hreflang is indeed a far weaker signal than content-language at Bing"
+      - "We are able to figure language(s) and markets from links and who is visiting your web sites."
+  - url: https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap
+    quotes:
+      - "All supported formats limit a single sitemap to 50MB (uncompressed) or 50,000"
 ---
 
-## What This Means
+`hreflang` tells Google which pages are versions of each other for different languages or countries, so that it can show each searcher the right one. It does not tell Google what language a page is in. Google works that out from the text.[^1] To choose domains and folders for each market, start with the [international audit](doc:concepts/seo/international-seo-audit).
 
-Hreflang is an HTML attribute that tells search engines which language and regional version of a page to show users based on their location and language preferences. When implemented incorrectly or not at all, users see the wrong language version in search results, leading to poor user experience, high bounce rates, and lost international traffic.
+## The tags
 
-### What Hreflang Does
-
-**Language and Regional Targeting:**
-- Tells Google which language a page is in
-- Specifies regional variations (en-US vs en-GB)
-- Prevents duplicate content issues between versions
-- Helps serve correct version to users
-
-**Common Use Cases:**
-- Multiple language versions of same content
-- Regional variations (US vs UK English)
-- Country-specific content with same language
-- E-commerce sites with regional pricing
-- Multinational businesses with localized sites
-
-### Hreflang Format
+Every version carries the same full set, including a line for itself:[^1]
 
 ```html
-<link rel="alternate" hreflang="en-us" href="https://example.com/us/">
-<link rel="alternate" hreflang="en-gb" href="https://example.com/uk/">
-<link rel="alternate" hreflang="es" href="https://example.com/es/">
-<link rel="alternate" hreflang="x-default" href="https://example.com/">
+<link rel="alternate" hreflang="en" href="https://example.com/page">
+<link rel="alternate" hreflang="en-GB" href="https://example.com/uk/page">
+<link rel="alternate" hreflang="de" href="https://example.de/seite">
+<link rel="alternate" hreflang="x-default" href="https://example.com/choose">
 ```
 
-**Components:**
-- `hreflang="en-us"` - Language code (ISO 639-1) + optional country code (ISO 3166-1)
-- `href` - Full URL of alternate version
-- `x-default` - Default/fallback version
+- Addresses must be complete, with `https://`. They may be on different domains.[^1]
+- `x-default` is the fallback for people whose language you do not cover. It suits a language selector page best.[^1]
+- With several regional versions of one language, also offer one for the language alone, such as `en`. It may be one of the regional pages.[^1]
 
-### Impact on Your Business
+## Codes
 
-**Search Visibility:**
-- Users see wrong language in search results
-- High bounce rates when language doesn't match
-- Google may not index all language versions
-- Duplicate content issues between regions
+The first part is a language (ISO 639-1), and the optional second part a country (ISO 3166-1 alpha-2).[^1]
 
-**User Experience:**
-- Spanish speakers see English pages
-- UK users see US pricing in dollars
-- German users land on French pages
-- Frustration leads to site abandonment
+| Wrong | Right | Reason |
+|---|---|---|
+| `en-UK` | `en-GB` | The country code of the United Kingdom is GB. Google ignores the `UK` part[^1] |
+| `be` for Belgium | `nl-BE`, `fr-BE`, `de-BE` | A country cannot stand alone. `be` means Belarusian[^1] |
+| `es-419` for Latin America | `es`, or one tag per country | Region codes outside the ISO list are not supported[^1] |
 
-**International Traffic:**
-- Lost opportunities in target markets
-- Reduced conversions from international users
-- Wasted translation and localization investment
-- Competitors capture your international audience
+For Chinese, `zh-Hans` and `zh-Hant` name the script. Upper or lower case makes no difference.[^1]
 
-**Technical Issues:**
-- Conflicting signals confuse search engines
-- Pages compete against each other
-- Incorrect canonical tags
-- Regional pages not indexed
+## Why Google ignores the tags
 
-## How to Diagnose
+**No return link.** If two pages do not both point to each other, the tags are ignored.[^1] This is the usual result of adding a market to new pages only. The loss is limited to the pairs that do not match: Google still uses those that do.[^1]
 
-### Method 1: Google Search Console
+**The canonical tag points to another language.** A German page whose canonical is the English page is asking not to be shown. Google asks for a canonical in the same language.[^2] Normally each version is its own canonical.
 
-1. Log into [Google Search Console](https://search.google.com/search-console)
-2. Navigate to "Settings" → "International Targeting"
-3. Check for hreflang errors:
-   - "No return tags"
-   - "Incorrect hreflang values"
-   - "Multiple pages for same language"
-4. Review "Coverage" report for indexing issues
-5. Check each language version separately (if using separate properties)
+**The tags are not in the head.** An `<iframe>` or `<img>` inside the `<head>` makes Google assume that the head has ended, and everything after it is skipped.[^3] Snippets pasted into the head are the place to look. Put the hreflang tags above them.
 
-**What to Look For:**
-- Hreflang errors in International Targeting
-- Return tag errors (page A links to B, but B doesn't link to A)
-- Incorrect language codes
-- Missing x-default
+**The addresses redirect or fail.** List the final address of each version, not one that redirects by country. An address that redirects or returns an error has no tags of its own to point back with.
 
-### Method 2: Hreflang Checker Tools
+## Head, header or sitemap
 
-**Use specialized validation tools:**
+Google treats all three methods as equal and sees no benefit in using more than one.[^1]
 
-1. **Ahrefs Hreflang Tags Testing Tool:**
-   - Visit [Ahrefs Hreflang Checker](https://ahrefs.com/hreflang-tags-testing-tool)
-   - Enter your URL
-   - Check for errors and warnings
+- **HTML head:** the simplest, but 30 versions add 30 lines to every page.
+- **HTTP `Link` header:** for PDFs and other files that are not HTML.[^1]
+- **Sitemap:** one file to maintain, and no weight on the pages. Each version needs its own `<url>` entry that lists all versions. These lines do not count toward the limit of 50,000 addresses,[^1] but they do fill up the limit of 50 MB per file.[^6]
 
-2. **Merkle Hreflang Tag Testing Tool:**
-   - Visit [Merkle Tool](https://technicalseo.com/tools/hreflang/)
-   - Enter URL
-   - Review hreflang implementation
+## Check the return links
 
-3. **Screaming Frog Hreflang Validation:**
-   - Crawl site with Screaming Frog
-   - Navigate to "Hreflang" tab
-   - Review errors and warnings
+Search Console used to report errors in its International Targeting report. Google retired that report in September 2022 and said it would go on supporting the tags.[^4] You now need a crawler or a script.
 
-**What to Look For:**
-- Missing return tags
-- Incorrect language codes
-- Self-referencing errors
-- URL mismatches (HTTP vs HTTPS)
+This one tests one page and all the versions it lists. It needs Node.js 18 or later, and we ran it against live multilingual sites in December 2026. It reads quoted tags in the HTML only, not headers or sitemaps.
 
-### Method 3: Manual Page Source Check
-
-1. Visit a page with hreflang tags
-2. Right-click → "View Page Source"
-3. Look in `<head>` section for:
-   ```html
-   <link rel="alternate" hreflang="..." href="...">
-   ```
-
-**What to Look For:**
-- Hreflang tags present
-- All language versions listed
-- Self-referential tag included
-- Correct URLs (absolute, not relative)
-- Valid language codes
-- x-default specified
-
-### Method 4: International Search Testing
-
-1. Use VPN or Google Search with country parameter
-2. Search for your brand/keywords
-3. Check which version appears:
-   ```
-   google.com → Should show en-US version
-   google.co.uk → Should show en-GB version
-   google.fr → Should show fr version
-   google.de → Should show de version
-   ```
-
-**What to Look For:**
-- Wrong language version appearing
-- Duplicate pages from different regions
-- Missing regional versions
-- Incorrect meta descriptions showing
-
-### Method 5: Sitemap Validation
-
-If using XML sitemap method:
-
-1. Review your sitemap XML
-2. Check for xhtml:link elements
-3. Validate structure:
-   ```xml
-   <url>
-     <loc>https://example.com/en-us/page/</loc>
-     <xhtml:link rel="alternate" hreflang="en-gb" href="https://example.com/en-gb/page/"/>
-     <xhtml:link rel="alternate" hreflang="es" href="https://example.com/es/page/"/>
-   </url>
-   ```
-
-**What to Look For:**
-- All versions cross-referenced
-- Correct xmlns declaration
-- Matching URLs
-- Complete reciprocal links
-
-## General Fixes
-
-### Fix 1: Implement Hreflang Tags Correctly
-
-**Add hreflang in HTML `<head>`:**
-
-1. **Basic implementation:**
-   ```html
-   <head>
-     <!-- On https://example.com/en-us/page/ -->
-     <link rel="alternate" hreflang="en-us" href="https://example.com/en-us/page/">
-     <link rel="alternate" hreflang="en-gb" href="https://example.com/en-gb/page/">
-     <link rel="alternate" hreflang="fr" href="https://example.com/fr/page/">
-     <link rel="alternate" hreflang="de" href="https://example.com/de/page/">
-     <link rel="alternate" hreflang="x-default" href="https://example.com/en-us/page/">
-   </head>
-   ```
-
-2. **Self-referential requirement:**
-   ```html
-   <!-- IMPORTANT: Page must reference itself -->
-   <!-- On en-US version: -->
-   <link rel="alternate" hreflang="en-us" href="https://example.com/en-us/page/">
-   <!-- Self-reference ^^^ -->
-
-   <!-- On en-GB version: -->
-   <link rel="alternate" hreflang="en-gb" href="https://example.com/en-gb/page/">
-   <!-- Self-reference ^^^ -->
-   ```
-
-3. **Bidirectional linking:**
-   ```html
-   <!-- On Page A (en-US), must link to Page B (en-GB) -->
-   <link rel="alternate" hreflang="en-gb" href="https://example.com/en-gb/page/">
-
-   <!-- On Page B (en-GB), must link back to Page A (en-US) -->
-   <link rel="alternate" hreflang="en-us" href="https://example.com/en-us/page/">
-   ```
-
-### Fix 2: Use Correct Language and Country Codes
-
-**Follow ISO standards:**
-
-1. **Language-only codes (ISO 639-1):**
-   ```html
-   <!-- Just language, no country -->
-   <link rel="alternate" hreflang="en" href="https://example.com/en/">
-   <link rel="alternate" hreflang="es" href="https://example.com/es/">
-   <link rel="alternate" hreflang="fr" href="https://example.com/fr/">
-   <link rel="alternate" hreflang="de" href="https://example.com/de/">
-   ```
-
-2. **Language + country codes (ISO 639-1 + ISO 3166-1):**
-   ```html
-   <!-- Language-country combinations -->
-   <link rel="alternate" hreflang="en-us" href="https://example.com/us/">
-   <link rel="alternate" hreflang="en-gb" href="https://example.com/uk/">
-   <link rel="alternate" hreflang="en-ca" href="https://example.com/ca/">
-   <link rel="alternate" hreflang="en-au" href="https://example.com/au/">
-   <link rel="alternate" hreflang="es-es" href="https://example.com/es/">
-   <link rel="alternate" hreflang="es-mx" href="https://example.com/mx/">
-   ```
-
-3. **Common language codes:**
-   ```
-   en = English
-   es = Spanish
-   fr = French
-   de = German
-   it = Italian
-   pt = Portuguese
-   nl = Dutch
-   ja = Japanese
-   zh = Chinese
-   ko = Korean
-   ar = Arabic
-   ru = Russian
-   ```
-
-4. **Common country codes:**
-   ```
-   us = United States
-   gb = United Kingdom (not 'uk')
-   ca = Canada
-   au = Australia
-   de = Germany
-   fr = France
-   es = Spain
-   mx = Mexico
-   br = Brazil
-   jp = Japan
-   cn = China
-   ```
-
-### Fix 3: Implement x-default for Fallback
-
-**Add default version for unmatched languages:**
-
-```html
-<!-- x-default shows when no language/region match -->
-<link rel="alternate" hreflang="en-us" href="https://example.com/en-us/">
-<link rel="alternate" hreflang="en-gb" href="https://example.com/en-gb/">
-<link rel="alternate" hreflang="es" href="https://example.com/es/">
-<link rel="alternate" hreflang="x-default" href="https://example.com/">
-
-<!-- x-default typically points to:
-     - Homepage with language selector
-     - Most common language version
-     - International/global version
--->
-```
-
-**When to use x-default:**
-- User's language not available
-- No regional match
-- Showing language selection page
-- Fallback for crawler
-
-### Fix 4: Use Absolute URLs
-
-**Always use full URLs, not relative:**
-
-```html
-<!-- Bad - relative URLs -->
-<link rel="alternate" hreflang="en-us" href="/en-us/page/">
-<link rel="alternate" hreflang="en-gb" href="/en-gb/page/">
-
-<!-- Good - absolute URLs -->
-<link rel="alternate" hreflang="en-us" href="https://example.com/en-us/page/">
-<link rel="alternate" hreflang="en-gb" href="https://example.com/en-gb/page/">
-
-<!-- Good - different domains -->
-<link rel="alternate" hreflang="en-us" href="https://example.com/">
-<link rel="alternate" hreflang="en-gb" href="https://example.co.uk/">
-<link rel="alternate" hreflang="de" href="https://example.de/">
-```
-
-### Fix 5: Implement via HTTP Headers (Alternative Method)
-
-**For non-HTML content (PDFs, etc.):**
-
-```
-HTTP/1.1 200 OK
-Content-Type: application/pdf
-Link: <https://example.com/en-us/document.pdf>; rel="alternate"; hreflang="en-us",
-      <https://example.com/en-gb/document.pdf>; rel="alternate"; hreflang="en-gb",
-      <https://example.com/de/document.pdf>; rel="alternate"; hreflang="de",
-      <https://example.com/document.pdf>; rel="alternate"; hreflang="x-default"
-```
-
-**Server configuration:**
-
-```nginx
-# Nginx
-location /document.pdf {
-    add_header Link '<https://example.com/en-us/document.pdf>; rel="alternate"; hreflang="en-us"';
-    add_header Link '<https://example.com/en-gb/document.pdf>; rel="alternate"; hreflang="en-gb"';
+```js
+// node hreflang-check.mjs https://example.com/en/page
+const start = process.argv[2];
+const read = async (url) => {
+  const res = await fetch(url, { redirect: 'manual' });
+  if (res.status !== 200) return { status: res.status, urls: [] };
+  const links = (await res.text()).match(/<link\b[^>]*>/gi) ?? [];
+  const attr = (tag, name) => tag.match(new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)["']`, 'i'))?.[1].replaceAll('&amp;', '&');
+  const urls = links.filter((t) => attr(t, 'hreflang') && attr(t, 'href')).map((t) => new URL(attr(t, 'href'), url).href);
+  return { status: 200, urls };
+};
+const first = await read(start);
+if (!first.urls.includes(new URL(start).href)) console.log('page does not list itself');
+for (const url of new Set(first.urls)) {
+  const page = await read(url);
+  const ok = page.urls.includes(new URL(start).href);
+  console.log(page.status !== 200 ? page.status : ok ? 'ok' : 'NO RETURN LINK', url);
 }
 ```
 
-### Fix 6: Implement via XML Sitemap (Alternative Method)
+A number in place of "ok" is a status code: that version redirects, is missing, or refuses scripts. Use the exact address from the tags as your starting point.
 
-**For sites with many pages:**
+## Other search engines
 
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml">
-
-  <!-- English US version -->
-  <url>
-    <loc>https://example.com/en-us/page/</loc>
-    <xhtml:link rel="alternate" hreflang="en-us" href="https://example.com/en-us/page/"/>
-    <xhtml:link rel="alternate" hreflang="en-gb" href="https://example.com/en-gb/page/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://example.com/de/page/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://example.com/en-us/page/"/>
-  </url>
-
-  <!-- English GB version -->
-  <url>
-    <loc>https://example.com/en-gb/page/</loc>
-    <xhtml:link rel="alternate" hreflang="en-us" href="https://example.com/en-us/page/"/>
-    <xhtml:link rel="alternate" hreflang="en-gb" href="https://example.com/en-gb/page/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://example.com/de/page/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://example.com/en-us/page/"/>
-  </url>
-
-  <!-- German version -->
-  <url>
-    <loc>https://example.com/de/page/</loc>
-    <xhtml:link rel="alternate" hreflang="en-us" href="https://example.com/en-us/page/"/>
-    <xhtml:link rel="alternate" hreflang="en-gb" href="https://example.com/en-gb/page/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://example.com/de/page/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://example.com/en-us/page/"/>
-  </url>
-
-</urlset>
-```
-
-**Important notes:**
-- All versions must list all versions
-- Include xmlns:xhtml declaration
-- Must be bidirectional
-- Same rules as HTML implementation
-
-### Fix 7: Fix Common Hreflang Errors
-
-**Resolve typical implementation mistakes:**
-
-1. **Missing return tags:**
-   ```html
-   <!-- Page A links to Page B -->
-   <!-- On example.com/en-us/ -->
-   <link rel="alternate" hreflang="en-gb" href="https://example.com/en-gb/">
-
-   <!-- Page B MUST link back to Page A -->
-   <!-- On example.com/en-gb/ -->
-   <link rel="alternate" hreflang="en-us" href="https://example.com/en-us/">
-   ```
-
-2. **Missing self-referential tag:**
-   ```html
-   <!-- Page must reference itself -->
-   <!-- On example.com/en-us/ -->
-   <link rel="alternate" hreflang="en-us" href="https://example.com/en-us/">
-   <!-- This self-reference is REQUIRED -->
-   ```
-
-3. **URL mismatch (HTTP vs HTTPS):**
-   ```html
-   <!-- Bad - mixed protocols -->
-   <link rel="alternate" hreflang="en-us" href="http://example.com/en-us/">
-   <link rel="alternate" hreflang="en-gb" href="https://example.com/en-gb/">
-
-   <!-- Good - consistent HTTPS -->
-   <link rel="alternate" hreflang="en-us" href="https://example.com/en-us/">
-   <link rel="alternate" hreflang="en-gb" href="https://example.com/en-gb/">
-   ```
-
-4. **Wrong canonical tag:**
-   ```html
-   <!-- Bad - canonical conflicts with hreflang -->
-   <!-- On en-GB page -->
-   <link rel="canonical" href="https://example.com/en-us/">
-   <link rel="alternate" hreflang="en-gb" href="https://example.com/en-gb/">
-
-   <!-- Good - canonical matches self-referencing hreflang -->
-   <link rel="canonical" href="https://example.com/en-gb/">
-   <link rel="alternate" hreflang="en-gb" href="https://example.com/en-gb/">
-   ```
-
-5. **Invalid language codes:**
-   ```html
-   <!-- Bad - invalid codes -->
-   <link rel="alternate" hreflang="en" href="https://example.com/english/">
-   <link rel="alternate" hreflang="uk" href="https://example.com/ukraine/">
-
-   <!-- Good - valid ISO codes -->
-   <link rel="alternate" hreflang="en" href="https://example.com/en/">
-   <link rel="alternate" hreflang="en-gb" href="https://example.com/uk/">
-   <!-- Note: 'gb' for Great Britain, 'uk' is for Ukraine -->
-   ```
-
-### Fix 8: Coordinate with Canonical Tags
-
-**Ensure canonical and hreflang work together:**
-
-```html
-<!-- Each language version should be canonical to itself -->
-
-<!-- On en-US page -->
-<link rel="canonical" href="https://example.com/en-us/page/">
-<link rel="alternate" hreflang="en-us" href="https://example.com/en-us/page/">
-<link rel="alternate" hreflang="en-gb" href="https://example.com/en-gb/page/">
-
-<!-- On en-GB page -->
-<link rel="canonical" href="https://example.com/en-gb/page/">
-<link rel="alternate" hreflang="en-us" href="https://example.com/en-us/page/">
-<link rel="alternate" hreflang="en-gb" href="https://example.com/en-gb/page/">
-```
-
-**Never:**
-- Point all language versions to one canonical
-- Conflict hreflang with canonical
-- Use canonical to consolidate languages
-
-## Verification
-
-After implementing hreflang:
-
-1. **Hreflang validation tools:**
-   - Test with Ahrefs Hreflang Checker
-   - Use Merkle Technical SEO Tool
-   - Validate with Screaming Frog
-   - Check for errors and warnings
-
-2. **Google Search Console:**
-   - Wait 2-4 weeks for crawling
-   - Check "International Targeting"
-   - Verify errors resolved
-   - Monitor coverage reports
-
-3. **Manual testing:**
-   - View page source
-   - Confirm tags present
-   - Verify all versions listed
-   - Check bidirectional links
-
-4. **International search testing:**
-   - Use VPN to test different countries
-   - Search for your pages
-   - Verify correct version appears
-   - Check SERP snippets
-
-5. **Analytics monitoring:**
-   - Track international traffic
-   - Monitor bounce rates by country
-   - Check language engagement
-   - Review conversion by region
-
-## Common Mistakes
-
-1. **Missing return tags** - Not bidirectional
-2. **No self-referential tag** - Page doesn't reference itself
-3. **Using relative URLs** - Must be absolute
-4. **Wrong country code** - Using 'uk' instead of 'gb'
-5. **Mixing with canonical incorrectly** - Conflicting signals
-6. **Only on homepage** - Need on all equivalent pages
-7. **Using for different content** - Only for translations/regional equivalents
-8. **Missing x-default** - No fallback specified
-9. **Using wrong language codes** - Not following ISO standards
-10. **Forgetting to update** - New languages not added
-
-## Hreflang Implementation Checklist
-
-**Setup:**
-- [ ] Identified all language/region versions
-- [ ] Chosen implementation method (HTML, Sitemap, HTTP)
-- [ ] Verified all pages have equivalents
-- [ ] Decided on x-default version
-
-**Technical Implementation:**
-- [ ] All versions reference all other versions
-- [ ] Self-referential tags included
-- [ ] Bidirectional linking implemented
-- [ ] Absolute URLs used
-- [ ] Valid language codes (ISO 639-1)
-- [ ] Valid country codes (ISO 3166-1)
-- [ ] x-default specified
-
-**Coordination:**
-- [ ] Canonical tags not conflicting
-- [ ] Each version canonical to itself
-- [ ] No duplicate content issues
-- [ ] Consistent URL structure
-- [ ] HTTPS used consistently
-
-**Validation:**
-- [ ] Tested with hreflang checkers
-- [ ] No errors in Search Console
-- [ ] Manual source code verification
-- [ ] International search tested
-- [ ] Analytics tracking setup
+Fabrice Canel of Bing called `hreflang` a far weaker signal there than `content-language`, according to a Search Engine Roundtable report on his 2020 tweets. He added that Bing works out languages and markets from links and from who visits.[^5] The `lang` attribute on the page serves browsers and screen readers: see [page language](doc:concepts/accessibility/language-attribute).

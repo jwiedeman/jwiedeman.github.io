@@ -1,122 +1,78 @@
 ---
-title: "CSS rendering"
+title: "CSS and search"
 group: "Crawling and indexing"
 order: 18
-summary: Resolve CSS problems that block rendering, hide content from search engines, and inflate page load times.
-status: imported
+summary: "Which CSS choices hide text or images from Google, which do not, and how to check what it rendered."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics
+    quotes:
+      - "Google also uses the rendered HTML to index the page."
+      - "WRS may ignore caching headers. This may lead WRS to use outdated JavaScript or CSS resources."
+  - url: https://developers.google.com/search/docs/crawling-indexing/robots/intro
+    quotes:
+      - "or style files, if you think that pages loaded without these resources won't"
+      - "or else Google won't do a good job of analyzing pages that depend on"
+  - url: https://developers.google.com/search/docs/fundamentals/get-started-developers
+    quotes:
+      - "is not part of the DOM and Google Search ignores it at the moment"
+      - "It's fine to use the content property for decorative content"
+  - url: https://developers.google.com/search/docs/appearance/google-images
+    quotes:
+      - "Google doesn't index CSS images."
+  - url: https://developers.google.com/search/docs/essentials/spam-policies
+    quotes:
+      - "Using CSS to position text off-screen"
+      - "Setting the font size or opacity to 0"
+      - "Accordion or tabbed content that toggle between hiding and showing additional content"
+      - "Text that's only accessible to screen readers and is intended to improve the experience"
+  - url: https://www.seroundtable.com/google-not-visible-content-33630.html
+    quotes:
+      - "Gary Illyes of Google said Google no longer assigns less importance to content or items that are not visible on the page"
+      - "It just has to be in the HTML."
+      - "Or in the immediate JavaScript."
+  - url: https://developers.google.com/search/docs/crawling-indexing/mobile/mobile-sites-mobile-first-indexing
+    quotes:
+      - "Instead of removing"
+      - "content, consider moving content into accordions or tabs to save space."
+  - url: https://www.seroundtable.com/googlebot-9000px-high-viewport-24727.html
+    quotes:
+      - "Googlebot renders with a very tall viewport, which skews some CSS (often images)."
+  - url: https://developers.google.com/search/docs/crawling-indexing/javascript/fix-search-javascript
+    quotes:
+      - "To test how Google crawls and renders a URL, use the Rich Results Test or the URL Inspection Tool in Search Console."
+      - "You can see loaded resources, JavaScript console output and exceptions, rendered DOM, and more information."
 ---
 
-CSS directly affects how search engines evaluate your page. Render-blocking stylesheets delay First Contentful Paint. Hidden content via CSS may be devalued or ignored by Google. Large unoptimized CSS files increase page weight and slow down every performance metric. Getting CSS right is foundational to both UX and SEO.
+Google indexes a page from its rendered HTML.[^1] CSS that only changes how that HTML looks is rarely a search problem. It becomes one when the stylesheet holds the content, when Google cannot fetch the stylesheet, or when hiding is used to deceive.
 
-## Render-Blocking CSS
+## Content that exists only in the stylesheet
 
-Browsers cannot render any content until they have downloaded and parsed all CSS in the `<head>`. A single large stylesheet blocks the entire page from painting:
+**Text in `::before` and `::after`.** Google ignores text set with the CSS `content` property, because it is not part of the page's DOM. Decoration is fine.[^3] Watch for prices, units, "New" labels and list numbers added this way.
 
-```html
-<!-- This blocks rendering until the full 250KB file downloads and parses -->
-<link rel="stylesheet" href="/styles/main.css">
-```
+**Background images.** Google does not index images set in CSS.[^4] A product photo or chart that should appear in [image search](doc:concepts/seo/image-seo) needs an `<img>` element.
 
-### Extracting Critical CSS
+## Text hidden behind tabs and accordions
 
-Inline the CSS needed for above-the-fold content directly in the HTML, then load the rest asynchronously:
+Old advice said collapsed text counts for less. Gary Illyes of Google has said this is no longer so, as reported by Search Engine Roundtable: the text only has to be in the HTML, or in script that runs without fetching more data.[^6] For mobile layouts, Google itself suggests moving content into accordions or tabs instead of removing it.[^7]
 
-```html
-<head>
-  <!-- Critical CSS inlined: renders immediately -->
-  <style>
-    header { display: flex; height: 64px; background: #1a1a2e; }
-    .hero { min-height: 400px; display: grid; place-items: center; }
-    h1 { font-size: 2.5rem; color: #fff; }
-  </style>
+The condition is that the text is already there. A tab that fetches its text only after a click is a different problem, covered in [JavaScript and search](doc:concepts/seo/javascript-seo#content-google-never-sees).
 
-  <!-- Non-critical CSS loaded asynchronously -->
-  <link rel="preload" href="/styles/main.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="/styles/main.css"></noscript>
-</head>
-```
+Hiding text to manipulate rankings is spam. Google's examples include text moved off-screen with CSS and text with a font size or opacity of 0. Accordions, tabs, sliders, tooltips and text for screen readers are listed as acceptable.[^5] So the usual "visually hidden" class for screen readers is safe when it does that job, and risky when it holds a paragraph of keywords.
 
-Tools like `critical` (npm package) automate the extraction of above-the-fold CSS from your pages.
+## Stylesheets Google cannot fetch, or fetches old
 
-## CSS and Hidden Content
+Blocking style files in robots.txt is only safe if the page works without them. Google says it will not do a good job of analyzing pages that depend on blocked files.[^2] Look for old rules that block a theme, plugin or build folder.
 
-Google may devalue content hidden with CSS because it assumes hidden content is less important to users. Be careful with these patterns:
+Google's renderer may also ignore cache headers and use an outdated stylesheet.[^1] After a redesign, that can mean new HTML drawn with old CSS. Put a hash of the content in the file name, such as `main.2bb85551.css`, so that every change has a new address.
 
-### `display: none` on Indexable Content
+## Full-height sections look wrong in Google's screenshot
 
-Content set to `display: none` is still crawled by Googlebot, but Google may give it lower weight in ranking calculations. Avoid hiding primary page content this way:
+Google renders pages in a very tall window. John Mueller of Google described this in a 2017 tweet, reported by Search Engine Roundtable, and suggested a height of 9,000 pixels to imitate it.[^8] A hero section set to `100vh` stretches to fill such a window, so a screenshot may show little else. The text below it is still in the HTML that Google indexes. A `max-height` on the section stops the stretching.
 
-```css
-/* Risky for SEO: primary content hidden by default */
-.product-description { display: none; }
+## Check a page
 
-/* Acceptable: hiding UI elements like mobile menus */
-.mobile-nav { display: none; }
-@media (max-width: 768px) { .mobile-nav { display: block; } }
-```
+Run the address through URL Inspection in Search Console, or the Rich Results Test for a site you do not control. Both show the rendered DOM and the resources that loaded.[^9] Search the rendered HTML for a sentence from each tab, and for any text you suspect comes from CSS. Judge by the HTML and not by the screenshot.
 
-### Accordion and Tab Content
-
-Content inside collapsed accordions or inactive tabs is crawled but may receive reduced ranking weight. For important content, ensure it is visible by default on page load, or use progressive disclosure where the content is in the DOM but expanded via CSS:
-
-```css
-/* Better: content visible, just not expanded visually */
-.accordion-content {
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 0.3s;
-}
-.accordion-content.open { max-height: 500px; }
-```
-
-## CSS File Size Optimization
-
-### Remove Unused CSS
-
-The average website ships 60-70% unused CSS. Use Chrome DevTools Coverage tab (Ctrl+Shift+P, type "coverage") to identify exactly which rules are used on each page:
-
-```bash
-# PurgeCSS removes unused styles at build time
-npx purgecss --css styles.css --content index.html --output cleaned.css
-```
-
-### Minification
-
-Minified CSS removes whitespace, comments, and redundant declarations. This typically reduces file size by 15-25%:
-
-```bash
-# Clean-CSS via CLI
-npx clean-css-cli -o styles.min.css styles.css
-
-# Or use cssnano in PostCSS
-npx postcss styles.css --use cssnano -o styles.min.css
-```
-
-## CSS That Causes Layout Shift
-
-Certain CSS patterns directly increase CLS:
-
-- **Missing font-size on web font declarations** -- text reflows when the web font loads with different metrics
-- **Images without aspect-ratio or dimensions** -- the browser cannot reserve space
-- **Viewport-dependent styles that recalculate on load** -- 100vh on mobile triggers shifts when the address bar hides
-
-```css
-/* Prevent CLS from viewport height on mobile */
-.hero {
-  min-height: 100svh; /* Use small viewport height */
-}
-```
-
-## CSS and Core Web Vitals Impact
-
-| CSS Issue | Affected Metric |
-|-----------|----------------|
-| Render-blocking stylesheets | FCP, LCP |
-| Large CSS file size | FCP, LCP (via download time) |
-| Missing image dimensions | CLS |
-| Font swap without size-adjust | CLS |
-| Complex selectors forcing layout recalculation | INP |
-
-## Auditing CSS Health
-
-Run Lighthouse and check the "Eliminate render-blocking resources" and "Reduce unused CSS" opportunities. Use the Chrome DevTools Performance tab to verify that CSS parsing does not appear as a long task in the flame chart. Target total CSS under 50KB compressed for optimal loading performance.
+A slow stylesheet is a speed problem. See [render-blocking resources](doc:concepts/web-performance/render-blocking-resources) and [CSS optimization](doc:concepts/web-performance/css-optimization).

@@ -2,127 +2,66 @@
 title: "Accessibility and search"
 group: "Site health"
 order: 9
-summary: Audit your site against WCAG 2.2 standards to fix accessibility issues that hurt search rankings.
-status: imported
+summary: "Which accessibility fixes also change what Google can read, and which have no known effect on ranking."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.searchenginejournal.com/google-accessibility-not-a-direct-ranking-factor/443784/
+    quotes:
+      - "it's not something that we would pick up and use as a direct ranking factor when it comes to search"
+      - "Featured Image: Screenshot from YouTube.com/GoogleSearchCentral, March 2022."
+  - url: https://developers.google.com/search/docs/appearance/google-images
+    quotes:
+      - "Google uses alt text along with computer vision algorithms and the contents of the page to understand the subject matter of the image."
+  - url: https://developers.google.com/search/docs/crawling-indexing/links-crawlable
+    quotes:
+      - "Google can only crawl your link if it's an <a> HTML element"
+      - "For images as links, Google uses the alt attribute of the img element as anchor text"
+      - "This text tells people and Google something about the page you're linking to."
+  - url: https://developers.google.com/search/docs/fundamentals/seo-starter-guide
+    quotes:
+      - "Having your headings in semantic order is fantastic for screen readers, but from Google Search perspective, it doesn't matter if you're using them out of order."
+      - "including the words inside the <title> element"
+  - url: https://developers.google.com/search/docs/specialty/international/managing-multi-regional-sites
+    quotes:
+      - "We don't use any code-level language information such as lang attributes, or the URL."
+  - url: https://github.com/GoogleChrome/lighthouse/releases/tag/v12.0.0
+    quotes:
+      - "reflect the priorities of Google search in 2024"
+      - "The tap-targets audit is no longer a priority for SEO and has been replaced with the target-size audit in accessibility."
+  - url: https://developers.google.com/search/docs/essentials/spam-policies
+    quotes:
+      - "Text that's only accessible to screen readers and is intended to improve the experience for those using screen readers"
+  - url: https://developers.google.com/search/docs/fundamentals/ai-optimization-guide
+    quotes:
+      - "While it's not required to have perfectly semantic HTML"
+      - "inspecting the DOM structure, and interpreting the accessibility tree"
+  - url: https://developer.mozilla.org/en-US/docs/Glossary/Accessibility_tree
+    quotes:
+      - "to provide a representation that can be understood by assistive technologies, such as screen readers"
 ---
 
-Accessibility and SEO share the same foundation: making content understandable to machines and humans alike. Screen readers parse the same semantic HTML that search engine crawlers depend on. Sites that fail WCAG standards consistently underperform in organic search because they lack the structural clarity Google needs to index content accurately.
+Accessibility is not a direct ranking factor. Google's John Mueller said so in March 2022, as reported by Search Engine Journal, and left open that it might change.[^1] A few fixes do help search, because they give Google text or links it could not read before. Do the rest for the people who need them, and do not promise a client better rankings.
 
-## WCAG Levels and SEO Impact
+## Which fixes reach search
 
-WCAG 2.2 defines three conformance levels. For SEO purposes, Level AA is the practical target:
+| Fix | For search |
+|---|---|
+| [Alt text](doc:concepts/accessibility/missing-alt-text) | Helps. Google uses it to understand the image[^2] |
+| Alt text on an image that is a link | Helps. It serves as the link's anchor text[^3] |
+| Real `<a href>` links in place of clickable `div`s | Helps. Google can generally crawl only those[^3] |
+| [Link text that names its destination](doc:concepts/accessibility/link-purpose) | Helps. It tells Google about the page being linked to[^3] |
+| [A `<title>` on every page](doc:concepts/accessibility/document-title) | Helps. It is one source for the title shown in results[^4] |
+| [Headings in the right order](doc:concepts/accessibility/heading-structure) | Makes no difference to Google[^4] |
+| [The `lang` attribute](doc:concepts/accessibility/language-attribute) | Not used. Google reads the language from the visible text[^5] |
+| [Larger tap targets](doc:concepts/accessibility/touch-target-size) | No effect documented. Lighthouse dropped its tap target check from the SEO category in 2024 and put a target size check under accessibility[^6] |
 
-| Level | Requirement | SEO Relevance |
-|-------|-------------|---------------|
-| A | Basic accessibility (alt text, form labels) | Critical - missing alt text means missing image SEO |
-| AA | Enhanced usability (contrast, resize, navigation) | High - covers most ranking-relevant accessibility signals |
-| AAA | Maximum accessibility (sign language, reading level) | Low direct SEO impact but valuable for engagement |
+This is not the order of urgency for people. A form without labels or a menu that cannot be reached by keyboard may lock someone out, whatever it does for search.
 
-### Issues That Hurt Both Accessibility and Rankings
+## Hidden text for screen readers is allowed
 
-- **Missing alt text**: Images without alt attributes are invisible to both screen readers and image search indexing
-- **Empty heading tags**: `<h2></h2>` breaks document outline for crawlers and assistive technology
-- **Missing language attribute**: Without `<html lang="en">`, search engines may misclassify page language
-- **Broken skip navigation**: Poor landmark structure makes crawling less efficient
-- **Low color contrast**: Text below 4.5:1 contrast ratio correlates with higher bounce rates
+A "skip to content" link or a visually hidden label is not hidden-text spam. Google's spam policy names text meant only for screen readers as an accepted use.[^7] The exception depends on purpose, so do not fill those labels with keywords.
 
-## Running an Automated Audit
+## AI search does not need perfect markup
 
-### axe-core (Industry Standard)
-
-axe-core catches approximately 57% of WCAG violations automatically. Run it in the browser or integrate into CI:
-
-```javascript
-// Browser console quick audit
-const script = document.createElement('script');
-script.src = 'https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.9.1/axe.min.js';
-script.onload = () => {
-  axe.run().then(results => {
-    console.log(`Violations: ${results.violations.length}`);
-    console.log(`Passes: ${results.passes.length}`);
-    results.violations.forEach(v => {
-      console.log(`[${v.impact}] ${v.id}: ${v.description} (${v.nodes.length} instances)`);
-    });
-  });
-};
-document.head.appendChild(script);
-```
-
-### Lighthouse Accessibility Score
-
-Lighthouse runs a subset of axe-core rules and scores on a 0-100 scale:
-
-| Score | Rating | Action Required |
-|-------|--------|-----------------|
-| 90-100 | Good | Monitor and maintain |
-| 70-89 | Needs work | Fix critical and serious issues |
-| 50-69 | Poor | Prioritize remediation sprint |
-| < 50 | Failing | Immediate intervention needed |
-
-### CI Pipeline Integration
-
-```yaml
-# GitHub Actions accessibility gate
-- name: Run accessibility audit
-  run: |
-    npm install @axe-core/cli
-    npx axe https://localhost:3000 \
-      --tags wcag2a,wcag2aa \
-      --exit  # Non-zero exit on violations
-```
-
-## Priority Fix Order
-
-Address violations by impact level. axe-core categorizes issues into four severity tiers:
-
-### Critical (Fix Immediately)
-- Images missing alt attributes
-- Form inputs without associated labels
-- Empty buttons or links
-- Missing document language
-
-### Serious (Fix This Sprint)
-- Heading hierarchy skips (h1 to h3 with no h2)
-- Color contrast below 4.5:1 for normal text
-- Missing ARIA labels on interactive elements
-- Keyboard traps in modal dialogs
-
-### Moderate (Fix This Quarter)
-- Missing landmark regions (main, nav, footer)
-- Links without discernible text
-- Tables without proper headers
-- Redundant ARIA roles on semantic elements
-
-### Minor (Track and Address)
-- Tabindex values greater than 0
-- Missing skip-to-content links
-- Non-descriptive link text ("click here")
-
-## Semantic HTML Fixes That Serve Both Goals
-
-```html
-<!-- BAD: Div soup hurts crawlers and screen readers -->
-<div class="nav">
-  <div class="nav-item">Home</div>
-</div>
-<div class="content">
-  <div class="title">Page Title</div>
-</div>
-
-<!-- GOOD: Semantic HTML serves both audiences -->
-<nav aria-label="Main navigation">
-  <a href="/">Home</a>
-</nav>
-<main>
-  <h1>Page Title</h1>
-</main>
-```
-
-## Monitoring Accessibility Over Time
-
-- Run axe-core audits against your top 50 landing pages monthly
-- Track violation counts by impact level in a spreadsheet or dashboard
-- Set a Lighthouse accessibility score floor of 85 as a deployment gate
-- Use Google Search Console's Page Experience report to monitor the correlation between accessibility fixes and ranking improvements
-
-Sites that achieve WCAG 2.2 AA conformance typically see 10-20% improvements in time-on-page and a measurable reduction in bounce rate, both of which feed back into improved search rankings.
+Google says its generative AI features do not require perfectly semantic HTML. It also notes that browser agents, which act on a site for a user, may read the accessibility tree.[^8] Browsers build that tree for screen readers and other assistive technology,[^9] so a button with no name is a problem for both.

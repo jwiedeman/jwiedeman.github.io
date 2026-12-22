@@ -2,100 +2,82 @@
 title: "Orphan pages"
 group: "Links"
 order: 3
-summary: Detect pages with zero internal links that search engines cannot discover.
-status: imported
+summary: "How to find pages that no internal link leads to, by comparing a crawl with the URLs you already know, and what to do with each."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/crawling-indexing/links-crawlable
+    quotes:
+      - "Every page you care about should have a link from at least one other page on your site."
+  - url: https://developers.google.com/search/docs/crawling-indexing/sitemaps/overview
+    quotes:
+      - "it doesn't guarantee that all the items in your sitemap will be crawled and indexed"
+      - "on large sites it's more difficult to make sure that every page is linked by at least one other page on the site"
+  - url: https://developers.google.com/search/docs/specialty/ecommerce/help-google-understand-your-ecommerce-site-structure
+    quotes:
+      - "As a general rule, the more links a page has to it within a site, the higher the relative importance of the page to other pages on your site."
+  - url: https://support.sitebulb.com/en/articles/9866351-how-to-find-orphan-pages-on-your-website
+    quotes:
+      - "They will only appear in your audit if you connect other crawl sources, such as XML Sitemaps or Google Analytics."
+      - "although they are also not inherently bad"
+  - url: https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes
+    quotes:
+      - "Use your content management system, which can typically provide a straightforward way to get a listing of all URLs that host content."
+      - "Check your server logs or analytics software for the URLs that get the most traffic"
+  - url: https://ahrefs.com/blog/orphan-pages/
+    quotes:
+      - "Orphan pages may also be intentional, as with promotional and paid advertising landing pages"
+      - "If you have orphan pages not included in sitemaps and without backlinks, Ahrefs won't be able to find them."
 ---
 
-An orphan page is a page that exists on your site but has no internal links pointing to it. Search engines discover pages primarily by following links. If no link leads to a page, crawlers either never find it or deprioritize it because the lack of internal links signals that the page is unimportant.
+An orphan page exists on your site, but no other page of the site links to it. A crawler cannot show you one, because crawlers move by following links. You find orphans by comparing the pages a crawl reached with a list of pages from somewhere else.
 
-## Why Orphan Pages Are an SEO Problem
+A sitemap does not solve the problem. It can tell Google that the page exists, without a guarantee that it will be crawled or indexed.[^2] The page also misses the signal that internal links give, since Google treats pages with more of them as more important within the site.[^3] Its advice is that every page you care about should have at least one.[^1]
 
-- **No crawl path**: Googlebot cannot discover a page it cannot reach through links. XML sitemaps help with discovery, but without internal link equity the page still ranks poorly.
-- **Zero internal PageRank**: A page with no inlinks receives no link equity from the rest of the site. Even strong content will underperform without internal link support.
-- **Wasted content investment**: If you published a page worth ranking, every day it sits orphaned is a day of lost organic traffic.
+## Find them
 
-### How Orphan Pages Happen
+Collect known URLs from as many of these as you can, because each misses something:
 
-- CMS redesigns that break navigation without redirecting or relinking old content
-- Deleted category pages that were the only link to child content
-- URL migrations without updated internal links
-- Content published and never linked from any other page
-- JavaScript-rendered navigation that Googlebot cannot parse
+| Source | Misses |
+|---|---|
+| Export from the CMS or database | Static files and pages made by other systems |
+| XML sitemap | Whatever the sitemap leaves out |
+| Analytics landing pages | Pages that nobody visits |
+| Server logs | Pages that nobody, and no bot, requested in the period |
 
-## Detecting Orphan Pages
+Google recommends the CMS and server logs for the similar job of listing URLs before a site move.[^5]
 
-### Method 1: Compare Crawl vs. Analytics
+Then crawl the site from the home page, following links only, and export the addresses. With both lists as plain text, one URL per line:
 
-Pages that receive organic traffic but are not found by your crawler are linked externally but orphaned internally:
-
-1. **Crawl the site** with Screaming Frog and export all discovered URLs
-2. **Export all landing pages** from Google Analytics or Search Console
-3. **Diff the two lists**: URLs in analytics but not in the crawl are orphaned from internal navigation
-
-```python
-import pandas as pd
-
-crawled = set(pd.read_csv('screaming_frog_urls.csv')['Address'])
-analytics = set(pd.read_csv('ga4_landing_pages.csv')['Landing Page'])
-
-orphans = analytics - crawled
-print(f"Orphan pages found: {len(orphans)}")
-for url in sorted(orphans):
-    print(f"  {url}")
+```sh
+grep -o '<loc>[^<]*' sitemap.xml | sed 's/<loc>//' | sort -u > known.txt
+sort -u crawled.txt > linked.txt
+comm -23 known.txt linked.txt
 ```
 
-### Method 2: Screaming Frog Crawl + Sitemap
+The last line prints the known URLs that the crawl never reached. The first line needs a sitemap of pages, not a sitemap index, and it leaves `&amp;` in addresses as it is. Save the crawl export with Unix line endings, or no line will match.
 
-1. Upload your XML sitemap URLs to Screaming Frog
-2. Run a crawl with "Crawl linked pages" enabled
-3. Navigate to **Sitemaps > Orphan URLs** tab
-4. These are pages in your sitemap that no internal link reaches
+Site audit tools do the same comparison, and have the same limit. Sitebulb reports orphans only if you connect another source, such as sitemaps or Google Analytics.[^4] Ahrefs says that it cannot find those that are in no sitemap and have no backlinks.[^6]
 
-### Method 3: Server Log Analysis
+## Rule out false alarms
 
-Parse server logs to find pages that Googlebot requests but your crawler did not discover:
+Before fixing anything, open a few of the results. A long list often means that the comparison is wrong:
 
-```bash
-# Extract Googlebot-requested URLs from access logs
-zgrep "Googlebot" access.log* | awk '{print $7}' | sort -u > googlebot_urls.txt
-```
+- The lists differ in `http`, `www`, letter case or a trailing slash.
+- The crawl stopped at a page limit, or was blocked by robots.txt.
+- The menu or the "Load more" button works only with JavaScript, and the crawler did not run it. The pages are linked for people, but [the links may not be crawlable](doc:concepts/seo/internal-linking).
 
-Compare this list against your crawl results. Pages Googlebot found through external links or the sitemap but that have zero inlinks need attention.
+## Decide page by page
 
-## Fixing Orphan Pages
+| The page | Do |
+|---|---|
+| Is useful and current | Link to it from its category and from related pages |
+| Repeats another page | Redirect it to the better one |
+| Is obsolete, with no replacement | Delete it and return 404 or 410 |
+| Is a landing page for ads or email | Leave it. Add `noindex` if it should not appear in search |
 
-### Step 1: Triage
+Being an orphan is not a fault in itself. Campaign pages are often unlinked on purpose.[^6]
 
-Not every orphan page deserves rescue. Categorize each orphan:
+## Stop new ones
 
-| Category | Action |
-|----------|--------|
-| High-value content, still relevant | Add internal links |
-| Outdated content, no traffic | 301 redirect to relevant page or remove |
-| Duplicate of another page | Canonical to the primary version |
-| Test/staging pages accidentally live | Noindex or delete |
-
-### Step 2: Add Internal Links
-
-For pages worth keeping, add contextual internal links from related content:
-
-- **Body copy links**: The most valuable type. Link from within paragraph text on topically related pages.
-- **Related articles sections**: Add a "Related" or "See also" block to pages within the same topic cluster.
-- **Navigation or footer links**: For cornerstone content that should be accessible from every page.
-- **Hub pages**: Create a topic hub that links to all related content, including previously orphaned pages.
-
-### Step 3: Validate
-
-After adding links, re-crawl with Screaming Frog and confirm:
-- The previously orphaned page now appears in the crawl
-- Crawl depth is 3 or less
-- The page has at least 2-3 inlinks from topically relevant pages
-
-## Preventing Future Orphans
-
-- **Content publishing checklist**: Every new page must have at least 2 internal links from existing content before going live
-- **Link audits on redesign**: Before launching a site redesign, map all internal link paths and verify every indexed URL has at least one inlink in the new structure
-- **Monthly Screaming Frog + sitemap orphan check**: Automate this as part of your regular SEO monitoring
-- **CMS guardrails**: Some CMS platforms allow you to flag pages with zero inlinks in the editorial workflow
-
-Orphan page recovery is one of the highest-ROI SEO activities. You already have the content. Linking it costs minutes. The traffic uplift from reintroducing orphaned pages to the internal link graph is often visible within 2-4 weeks.
+Orphans appear when a menu is redesigned, a category is deleted, or an old article drops off the last page of a list. Large sites find it hard to keep every page linked.[^2] Make the template do the work, so that publishing a page puts it in a category list with [pagination](doc:concepts/seo/pagination-seo) that reaches the oldest entry. Rerun the comparison after each redesign.
