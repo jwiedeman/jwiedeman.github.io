@@ -29,6 +29,15 @@ export function toText(html) {
     .trim();
 }
 
+const cacheFile = (url) => join(CACHE, createHash('sha1').update(url).digest('hex') + '.txt');
+export function isCached(url) {
+  try {
+    return !process.env.FRESH && Date.now() - statSync(cacheFile(url)).mtimeMs < WEEK;
+  } catch {
+    return false;
+  }
+}
+
 /** Compare words, not typography: case, spacing, quote marks, dashes and Markdown marks are ignored. */
 export const normalize = (s) =>
   s.normalize('NFKC').toLowerCase().replace(/[\u2018\u2019\u201c\u201d'"`*_\\]/g, '').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[\u200b-\u200d\ufeff\u00ad]/g, '').replace(/\s+/g, '');
@@ -63,13 +72,15 @@ function readWithCurl(url, file, timeout) {
 }
 
 /** { status, text } or { status: 0, error }. Failures are never cached. */
-export async function readSource(url, { timeout = 12000 } = {}) {
-  const file = join(CACHE, createHash('sha1').update(url).digest('hex') + '.txt');
-  if (!process.env.FRESH) {
-    try {
-      if (Date.now() - statSync(file).mtimeMs < WEEK) return { status: 200, text: readFileSync(file, 'utf8'), cached: true };
-    } catch { /* not cached */ }
-  }
+export async function readSource(url, options) {
+  const r = await load(url, options);
+  // Markdown sources can hold notes in HTML comments that no reader of the published page sees. Code blocks show theirs.
+  return /\.mdx?([?#]|$)/i.test(url) ? { ...r, text: r.text.split(/(^[ \t]*```[\s\S]*?^[ \t]*```)/m).map((part, i) => (i % 2 ? part : part.replace(/<!--[\s\S]*?-->/g, ' '))).join('') } : r;
+}
+
+async function load(url, { timeout = 12000 } = {}) {
+  const file = cacheFile(url);
+  if (isCached(url)) return { status: 200, text: readFileSync(file, 'utf8'), cached: true };
   // A host that said "too many requests" is left alone for a while, by every process that shares this cache.
   const cooling = join(CACHE, `cooldown-${new URL(url).host.replace(/[^a-z0-9.-]/gi, '_')}`);
   try {
