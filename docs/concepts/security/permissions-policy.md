@@ -33,10 +33,10 @@ sources:
   - url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy/browsing-topics
     quotes:
       - "Chrome decided to withdraw certain Privacy Sandbox features including the topics API"
-  - url: https://groups.google.com/a/chromium.org/g/blink-dev/c/4K2RRt6VYCQ
+  - url: https://developer.chrome.com/release-notes/153?hl=en
     quotes:
-      - "the permission policy will have no effect and its removal is not considered a breaking change"
-      - "Deprecate the browser API surface in M144 and remove in M150."
+      - "Deprecate and remove Attribution Reporting API"
+      - "The Attribution Reporting API is a privacy-preserving web API designed to measure ad conversions without third-party cookies"
 ---
 
 `Permissions-Policy` is a response header that switches browser features off for your page and for anything embedded in it.[^1] It limits what a third-party script or frame can ask for: with the camera off, no tag can prompt your visitors for it.
@@ -63,4 +63,4 @@ For a frame, two settings must agree. The header sets the widest group of origin
 
 ## Remove the Privacy Sandbox entries
 
-Many copied headers contain `browsing-topics=()` or `attribution-reporting=()`. Chrome has withdrawn the Topics API,[^7] and planned to remove Attribution Reporting in version 150, after which its policy has no effect.[^8] These entries no longer protect anybody. They also do not stop ordinary tracking with cookies, which this header never covered.
+Many copied headers contain `browsing-topics=()` or `attribution-reporting=()`. Chrome has withdrawn the Topics API,[^7] and the notes for version 153 (September 2026) list the removal of Attribution Reporting.[^8] These entries no longer protect anybody. They also do not stop ordinary tracking with cookies, which this header never covered.
