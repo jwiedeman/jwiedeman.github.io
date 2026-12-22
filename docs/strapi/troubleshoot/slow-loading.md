@@ -58,6 +58,7 @@ sources:
   - url: https://strapi.io/blog/running-strapi-self-hosted-vs-strapi-cloud
     quotes:
       - 'Free plan projects scale to zero after a period of inactivity, with cold starts up to a minute when traffic returns.'
+      - 'Paid plans disable scale-to-zero, so response times stay consistent.'
 order: 3
 ---
 
@@ -69,7 +70,7 @@ Build pages ahead of time, or cache them in the front end, and let a [webhook](d
 
 It matters most on Strapi Cloud:
 
-- **The Starter plan sleeps when idle.** Pro and Business stay on.[^1] The first visitor after a quiet spell waits for the server to start. We found no published figure for Starter. For its former Free plan, Strapi spoke of up to a minute.[^13] Test yours after an idle night.
+- **The Starter plan sleeps when idle,** according to the price list, while Pro and Business stay on.[^1] An older Strapi article, written for the previous plans, says that paid plans do not sleep.[^13] If the price list is right, the first visitor after a quiet spell waits for the server to start. We found no published figure for Starter. For its former Free plan, Strapi spoke of up to a minute.[^13] Test yours after an idle night.
 - **API responses are not cached by default.** The Cloud CDN keeps one only if your code sets a `Cache-Control` header on it.[^2] Cloud has no cache for database queries either.[^3]
 - **Every call is counted.** Starter includes 100,000 a month, and more cost $1.50 per 25,000.[^1]
 
