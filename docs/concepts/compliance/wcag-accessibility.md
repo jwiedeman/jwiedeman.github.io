@@ -6,6 +6,7 @@ terms: ["WCAG"]
 summary: "Which version and level of the web accessibility standard to meet, what counts as conforming, and what WCAG 2.2 added."
 status: proven
 checked: 2026-12-22
+recheck: 2027-01-22
 sources:
   - url: https://www.w3.org/WAI/standards-guidelines/wcag/
     quotes:

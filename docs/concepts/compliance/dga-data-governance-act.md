@@ -2,149 +2,82 @@
 title: "Data Governance Act (EU)"
 group: "Email, calls and content"
 order: 9
-summary: EU Data Governance Act rules for data intermediaries, public sector data reuse, and data altruism organizations.
-status: imported
+terms: ["Data Governance Act"]
+summary: "The EU law on data marketplaces, reuse of protected public data and data altruism, and why most websites can ignore it."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: http://publications.europa.eu/resource/cellar/b3c148c3-e2d6-11ec-a534-01aa75ed71a1.0006.03/DOC_1
+    quotes:
+      - "conditions for the re-use, within the Union, of certain categories of data held by public sector bodies"
+      - "a notification and supervisory framework for the provision of data intermediation services"
+      - "a framework for voluntary registration of entities which collect and process data made available for altruistic purposes"
+      - "It shall apply from 24 September 2023."
+      - "which aims to establish commercial relationships for the purposes of data sharing between an undetermined number of data subjects and data holders on the one hand and data users on the other"
+      - "without establishing a commercial relationship between data holders and data users"
+      - "that are used by multiple legal persons in a closed group"
+      - "shall not use the data for which it provides data intermediation services for purposes other than to put them at the disposal of data users and shall provide data intermediation services through a separate legal person"
+      - "shall not be dependent upon whether the data holder or data user uses other services provided by the same data intermediation services provider"
+      - "shall submit a notification to the competent authority for data intermediation services"
+      - "shall designate a legal representative in one of the Member States in which those services are offered"
+      - "the data intermediation services provider may start the activity subject to the conditions laid down in this Chapter"
+      - "provide data subjects with tools to both give and withdraw consent"
+      - "the data intermediation services provider shall maintain a log record of the data intermediation activity"
+      - "This Regulation does not create any obligation on public sector bodies to allow the re-use of data"
+      - "The duration of an exclusive right to re-use data shall not exceed 12 months."
+      - "operate on a not-for-profit basis"
+      - "Member States shall lay down the rules on penalties applicable to infringements"
+      - "shall comply with the obligations set out in Chapter III by 24 September 2025"
+  - url: https://digital-strategy.ec.europa.eu/en/policies/data-intermediary-services
+    quotes:
+      - "This page maintains a public register of all data intermediation services providers offering their services in the European Union."
+      - "Any data and metadata acquired can be used only to improve the data intermediation service."
+      - "they cannot directly use the data that they intermediate for financial profit"
+  - url: https://digital-strategy.ec.europa.eu/en/policies/data-governance-act-explained
+    quotes:
+      - "so-called data intermediaries, such as data marketplaces"
+      - "A public sector body will have up to 2 months to take a decision on a reuse request."
+      - "The Commission created the European register for protected data held by the public sector (ERPD)"
+      - "and wherever personal data is concerned, the General Data Protection Regulation (GDPR) applies"
+  - url: https://oeil.europarl.europa.eu/oeil/en/procedure-file?reference=2025/0360(COD)
+    quotes:
+      - "Repealing Regulation 2022/868"
+      - "Awaiting committee decision"
+  - url: https://www.cuatrecasas.com/en/global/intellectual-property/art/digital-omnibus-eu-council-establishes-position
+    quotes:
+      - "integrate the Data Governance Act, the Open Data Directive, and the Regulation on the free flow of non-personal data into the Data Act"
 ---
 
-## What the DGA Regulates
+Most websites have nothing to do under Regulation (EU) 2022/868. Collecting your own visitors' data, sending it to an analytics vendor or running ads is the [GDPR](doc:concepts/compliance/gdpr)'s subject, not this act's. The Data Governance Act, which has applied since 24 September 2023, covers three narrower things: services that broker data between others, reuse of protected data held by public bodies, and a voluntary register for "data altruism" organizations.[^1]
 
-The Data Governance Act (Regulation EU 2022/868) establishes EU-wide rules for how data can be shared, reused, and intermediated. Unlike GDPR (which protects personal data from misuse), the DGA *encourages* data sharing — but under transparent, fair, and secure conditions.
+## Do you run a data intermediary?
 
-| Aspect | Detail |
-|--------|--------|
-| Full name | Regulation (EU) 2022/868 — Data Governance Act |
-| Adopted | June 23, 2022 |
-| Fully applicable | September 24, 2023 |
-| Enforced by | European Commission + National Data Governance Authorities per member state |
-| Penalties | Up to €20M or 4% of global annual revenue (aligned with GDPR levels) |
+This is the part that can catch a private company. A data intermediation service sets up commercial relationships for sharing data between an open-ended number of people or companies that hold data and those who want to use it.[^1] The Commission's example is a data marketplace.[^3] A public EU register names the providers that have notified.[^2]
 
-## Who Must Comply
+These are outside the definition:[^1]
 
-The DGA applies to three categories of organizations:
+- a business that collects data, adds substantial value and licenses the result, without connecting holders and users to each other
+- a service used only by one data holder, or by a closed group such as a supplier network
 
-**1. Public sector bodies** making protected data available for reuse (government agencies, statistical offices, research institutions holding non-personal datasets like geospatial data, environmental data, transport data, or economic statistics).
+So a classic data broker or enrichment vendor is generally not an intermediary. It still answers to the GDPR for personal data.
 
-**2. Data intermediaries** — platforms that facilitate data sharing between businesses or between businesses and individuals. This includes data marketplaces, data exchanges, and personal data management services. If your platform connects data holders with data users without controlling the data itself, you're likely a data intermediary under the DGA.
+## What an intermediary must do
 
-**3. Data altruism organizations** — entities that collect and process data voluntarily donated by individuals or companies for purposes of general interest (scientific research, public health, combating climate change, improving public services).
+You notify the national authority before you start, and may begin once the notification is in. A provider outside the EU that offers the service there must appoint a legal representative.[^1] The main conditions in Article 12 are:[^1]
 
-### Website Operator Relevance
+- Do not use the data for anything except passing it to users, and run the service in a separate legal entity.
+- Do not tie prices or terms to whether the customer buys your other services.
+- If you collect consent from individuals, give them tools to withdraw it as well.
+- Keep a log of the activity.
 
-Most website operators are **not directly regulated** by the DGA unless they:
+The first condition rules out the usual business model of selling or building products on the data that passes through. Intermediaries may charge for the service, and may use what they collect about its use only to improve it.[^2] Services that already existed on 23 June 2022 had until 24 September 2025 to comply.[^1]
 
-- Operate a data marketplace or data exchange platform.
-- Act as an intermediary matching data providers with data consumers.
-- Collect voluntarily shared data for research or public interest purposes.
-- Are a public sector body making datasets available for reuse.
+Penalties are set by each country.[^1] There is no EU-wide cap of the kind the GDPR has.
 
-However, the DGA indirectly affects website operators who use EU data-sharing services, integrate with data intermediary platforms, or build products that consume public sector open data. Understanding the DGA is important for:
+## Using protected public data
 
-- **Analytics platforms** that aggregate and resell user behavior data — this may constitute data intermediation.
-- **Ad tech companies** that facilitate data exchange between publishers and advertisers.
-- **SaaS platforms** that offer data export/sharing features between customers.
-- **Research platforms** that collect user-contributed data for public interest analysis.
+The act sets conditions for reusing public-sector data that cannot be published openly, such as data covered by privacy or trade secrets. It does not oblige any public body to release it. Exclusive deals are mostly banned, and where allowed they last at most 12 months.[^1] Public bodies have up to two months to decide on a request, and a European register lists what is available.[^3]
 
-## Key Requirements
+## It may be folded into another law
 
-### Data Intermediary Registration
-
-Organizations acting as data-sharing intermediaries must:
-
-1. **Register** with the national Data Governance Authority before providing services.
-2. **Operate neutrally** — intermediaries cannot use the shared data for their own purposes (no competing with their customers using their data).
-3. **Maintain transparency** — publish clear terms for data sharing, including pricing, access conditions, and security measures.
-4. **Separate data services** from other business activities — if a company provides data intermediation alongside other services, the intermediation must be structurally and legally separated.
-
-**Compliance timeline:** Intermediaries that existed before September 24, 2023, had 18 months to register. New intermediaries must register before starting operations.
-
-### Public Sector Data Reuse
-
-Public bodies that make protected data available for reuse must:
-
-- Ensure data is accessed in a **secure processing environment** — not simply published as open data.
-- Apply **technical safeguards** (anonymization, pseudonymization, access controls, differential privacy) before making data available.
-- Treat all reuse requests **non-discriminatorily** — no preferential access for specific companies.
-- Limit **exclusive arrangements** to a maximum of 12 months (with narrow exceptions for essential services).
-- Prohibit **cross-border data transfers** outside the EU unless adequate protections are verified.
-
-### Data Altruism Framework
-
-Organizations collecting voluntarily donated data for general interest must:
-
-- Register as a **Recognized Data Altruism Organization** with their national authority.
-- Maintain a **data altruism rulebook** specifying purposes, processing activities, and safeguards.
-- Provide **transparent reporting** on how donated data was used.
-- Ensure donors can **withdraw consent** and request deletion of their contributed data.
-
-The European Commission published a **European Data Altruism Consent Form** — a standardized consent mechanism that organizations can use to collect data donations in a GDPR-compliant way.
-
-## Technical Implementation for Data Platforms
-
-If your platform facilitates data sharing or operates as an intermediary, these are the technical requirements:
-
-### Access Controls and Audit Trails
-
-```
-Required capabilities:
-├── User authentication for all data access requests
-├── Role-based access control (data holder, data user, admin)
-├── Complete audit trail of:
-│   ├── Who accessed what data
-│   ├── When access occurred
-│   ├── What purpose was stated
-│   └── Whether data was downloaded, viewed, or processed in-place
-├── Automated data access expiration
-└── Secure processing environment (if handling protected public data)
-```
-
-### Data Protection Measures
-
-For any personal data involved in sharing arrangements:
-
-- **GDPR alignment is mandatory** — the DGA does not replace or weaken GDPR. All personal data processing must have a valid GDPR legal basis.
-- **Anonymization or pseudonymization** must be applied before sharing personal data through intermediary platforms.
-- **Consent management** — if data is shared based on consent, the intermediary must verify that valid consent was obtained by the data holder.
-- **Data minimization** — only share the minimum data necessary for the stated purpose.
-
-### Cross-Border Transfer Controls
-
-Data shared through DGA-regulated services must not be transferred outside the EU/EEA unless:
-
-- The recipient country has an EU adequacy decision.
-- Standard Contractual Clauses or Binding Corporate Rules are in place.
-- The data has been fully anonymized (no longer personal data).
-
-This affects analytics platforms that process EU data in non-EU infrastructure — ensure your data processing stays within EU boundaries or has proper transfer mechanisms.
-
-## Interaction with Other EU Regulations
-
-| Regulation | Relationship with DGA |
-|-----------|----------------------|
-| GDPR | DGA builds on GDPR — personal data sharing requires GDPR-compliant basis |
-| EU Data Act (2024) | Extends data access rights beyond what DGA covers (IoT data, B2B data sharing) |
-| Digital Services Act | DSA governs content moderation; DGA governs data sharing — complementary |
-| Digital Markets Act | DMA targets gatekeeper platforms; DGA enables data portability between platforms |
-| AI Act | AI training data shared under DGA must comply with AI Act transparency requirements |
-
-## Enforcement and Penalties
-
-**National enforcement:** Each EU member state designates a national Data Governance Authority responsible for registering intermediaries, monitoring compliance, and handling complaints.
-
-**Penalties for non-compliance:**
-- Fines up to €20 million or 4% of global annual revenue (whichever is higher).
-- Suspension or revocation of data intermediary registration.
-- Prohibition from operating data-sharing services in the EU.
-
-**Current enforcement status (as of early 2025):** The DGA is still in early enforcement stages. No major fines have been issued, but the European Commission is actively monitoring compliance, particularly among large data intermediary platforms. First significant enforcement actions are expected in 2025–2026 as national authorities build capacity.
-
-## Compliance Checklist for Data Platforms
-
-- [ ] Determine if your platform constitutes a data intermediary under Article 10 (facilitating data sharing between parties).
-- [ ] If yes, register with your national Data Governance Authority before providing services.
-- [ ] Ensure structural separation between intermediation services and other business activities.
-- [ ] Implement audit trails for all data access and sharing activities.
-- [ ] Verify that all personal data sharing has a valid GDPR legal basis.
-- [ ] Apply anonymization or pseudonymization before making data available for reuse.
-- [ ] Implement cross-border transfer controls to prevent unauthorized data exports outside the EU.
-- [ ] Publish transparent terms of service covering pricing, access conditions, and security measures.
-- [ ] Designate a contact point for the national Data Governance Authority.
+The Commission's Digital Omnibus proposal would repeal this act[^4] and move its content into the Data Act.[^5] Parliament's file still showed the proposal awaiting a committee decision when this page was checked.[^4] If you are planning an intermediary service, follow that file before you design around Article 12.

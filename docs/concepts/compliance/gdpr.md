@@ -6,6 +6,7 @@ terms: ["GDPR"]
 summary: "When the EU's data protection regulation applies to a website, and what it demands of analytics, advertising tags and forms."
 status: proven
 checked: 2026-12-22
+recheck: 2027-02-15
 sources:
   - url: https://gdpr-info.eu/art-3-gdpr/
     quotes:
@@ -35,9 +36,11 @@ sources:
       - "Processing shall be lawful only if and to the extent that at least one of the following applies"
       - "the data subject has given consent to the processing of his or her personal data for one or more specific purposes"
       - "except where such interests are overridden by the interests or fundamental rights and freedoms of the data subject"
-  - url: https://www.cnil.fr/en/sheet-ndeg16-use-analytics-your-websites-and-applications
+  - url: https://www.cnil.fr/fr/cookies-solutions-pour-la-mesure-daudience
     quotes:
-      - "Using cookies, they are subject to the rule of consent, except in one particular case."
+      - "peuvent être exemptés de consentement sous certaines conditions"
+      - "pour le compte exclusif de l'éditeur"
+      - "servir à produire des données statistiques anonymes uniquement"
       - "this section is relative to the ePrivacy directive and may be subject to national variation"
       - "Most large audience measurement offerings do not fall within the scope of the exemption, regardless of their configuration."
   - url: https://gdpr-info.eu/recitals/no-32/
@@ -144,7 +147,7 @@ The definition of personal data names online identifiers (Article 4).[^4] Recita
 
 Processing needs one of six legal bases in Article 6. The two that come up for marketing are consent, and legitimate interests that are not overridden by the person's own.[^7]
 
-Legitimate interests do not get you past the cookie banner. Storing or reading a cookie falls under a separate law, the [ePrivacy Directive](doc:concepts/compliance/eprivacy-directive), and the French regulator says audience measurement cookies need consent apart from one narrow exemption. It adds that most large analytics products do not qualify however they are configured, and that national rules vary.[^8]
+Legitimate interests do not get you past the cookie banner. Storing or reading a cookie falls under a separate law, the [ePrivacy Directive](doc:concepts/compliance/eprivacy-directive), and the French regulator exempts audience measurement cookies from consent only under conditions, among them that they serve the site's publisher alone and produce only anonymous statistics.[^8] [CNIL guidelines](doc:concepts/compliance/cnil-guidelines) has the full list.
 
 Consent has conditions that decide how a [cookie banner](doc:concepts/consent-and-privacy/cookie-consent) must work:
 

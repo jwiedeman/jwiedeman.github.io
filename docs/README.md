@@ -68,6 +68,7 @@ sources:
     quotes:
       - "exact words from that page that prove the claim"
 order: 2                   # optional position on the shelf
+recheck: 2027-01-01        # optional: a known date when the page goes stale (a law starts, a price ends). check.mjs warns from then on
 ---
 ```
 

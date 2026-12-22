@@ -2,327 +2,133 @@
 title: "Texas TDPSA"
 group: "Privacy: United States"
 order: 9
-summary: Texas Data Privacy and Security Act applies to all businesses with no revenue threshold.
-status: imported
+terms: ["TDPSA"]
+summary: "Texas's privacy law has no minimum number of consumers. Who it covers, the exact notices it makes you post, and when a browser opt-out signal must be honored."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://texas.public.law/statutes/tex._bus._and_com._code_section_541.002
+    quotes:
+      - "conducts business in this state or produces a product or service consumed by residents of this state"
+      - "processes or engages in the sale of personal data"
+      - "is not a small business as defined by the United States Small Business Administration, except to the extent that Section 541.107"
+      - "a nonprofit organization"
+      - "an institution of higher education"
+      - "a financial institution or data subject to Title V, Gramm-Leach-Bliley Act"
+      - "a covered entity or business associate governed by the privacy, security, and breach notification rules"
+      - "an electric utility, a power generation company, or a retail electric provider"
+      - "eff. July 1, 2024"
+  - url: https://texas.public.law/statutes/tex._bus._and_com._code_section_541.107
+    quotes:
+      - "may not engage in the sale of personal data that is sensitive data without receiving prior consent from the consumer"
+      - "A person who violates this section is subject to the penalty under Section 541.155"
+  - url: https://www.sba.gov/federal-contracting/contracting-guide/size-standards
+    quotes:
+      - "Size standards vary by industry and are generally based on the number of employees or the amount of annual receipts the business has."
+      - "the maximum size that a business — and its affiliates — can be"
+  - url: https://texas.public.law/statutes/tex._bus._and_com._code_section_541.102
+    quotes:
+      - "NOTICE: We may sell your sensitive personal data."
+      - "NOTICE: We may sell your biometric personal data."
+      - "must be posted in the same location and in the same manner as the privacy notice"
+  - url: https://texas.public.law/statutes/tex._bus._and_com._code_section_541.001
+    quotes:
+      - "the sharing, disclosing, or transferring of personal data for monetary or other valuable consideration by the controller to a third party"
+      - "personal data collected from a known child; or"
+      - "precise geolocation data."
+      - "personal data revealing racial or ethnic origin, religious beliefs, mental or physical health diagnosis"
+      - "accuracy within a radius of 1,750 feet"
+  - url: https://texas.public.law/statutes/tex._bus._and_com._code_section_541.055
+    quotes:
+      - "shall establish two or more secure and reliable methods"
+      - "is only required to provide an e-mail address for the submission of requests"
+      - "an Internet browser setting or extension, or a global setting on an electronic device"
+      - "the controller does not possess the ability to process the request"
+      - "the controller does not process similar or identical requests the controller receives from consumers for the purpose of complying with similar or identical laws or regulations of another state"
+      - "that the consumer is a resident of this state"
+      - "does not communicate the request to the controller in a clear and unambiguous manner"
+  - url: https://texas.public.law/statutes/tex._bus._and_com._code_section_541.103
+    quotes:
+      - "shall clearly and conspicuously disclose that process and the manner in which a consumer may exercise the right to opt out of that process"
+  - url: https://texas.public.law/statutes/tex._bus._and_com._code_section_541.154
+    quotes:
+      - "not later than the 30th day before bringing the action"
+      - "provided supportive documentation to show how the privacy violation was cured"
+      - "within the 30-day period, the person cures the identified violation"
+      - "the person provides the attorney general a written statement"
+      - "made changes to internal policies, if necessary"
+  - url: https://texas.public.law/statutes/tex._bus._and_com._code_section_541.155
+    quotes:
+      - "or who breaches a written statement provided to the attorney general under that section"
+      - "a civil penalty in an amount not to exceed $7,500 for each violation"
+  - url: https://www.texasattorneygeneral.gov/news/releases/attorney-general-ken-paxton-sues-allstate-and-arity-unlawfully-collecting-using-and-selling-over-45
+    quotes:
+      - "through secretly embedded software in mobile apps"
+      - "This is the first enforcement action ever filed by a State Attorney General to enforce a comprehensive data privacy law."
+      - "Allstate never provided notice or obtained Texans’ consent to collect or sell their sensitive data."
+  - url: https://www.texasattorneygeneral.gov/consumer-protection/file-consumer-complaint/consumer-privacy-rights/texas-data-privacy-and-security-act
+    quotes:
+      - "The Texas Attorney General has exclusive authority to enforce the Act"
+      - "The Act does not provide a private right of action."
+      - "no later than 45 days after receiving the request"
+      - "Companies that operate exclusively online and have a direct relationship with a consumer are required only to provide an email address"
+      - "processing for purposes of profiling when profiling presents certain"
+      - "Processing sensitive data without first obtaining a consumer’s consent"
+      - "including processing for purposes of targeted advertising; the sale of personal data"
+  - url: https://www.hklaw.com/en/insights/publications/2026/02/privacy-and-cybersecurity-legislation-in-texas
+    quotes:
+      - "Effective January 1, 2026, the Texas Responsible Artificial Intelligence Governance Act"
+      - "to clarify that processors must assist controllers in adhering to security requirements"
+      - "these responsibilities extend to data collected, stored and processed by AI systems"
+  - url: https://sll.texas.gov/spotlight/2024/07/texas-data-privacy-and-security-act
+    quotes:
+      - "Section 541.055(e), will go into effect January 1, 2025."
+  - url: https://www.mlex.com/mlex/data-privacy-security/articles/2539160/arity-allstate-seek-sanctions-against-texas-in-first-suit-over-state-privacy-law
+    quotes:
+      - "Allstate and Arity are seeking sanctions against the Texas attorney general"
+      - "October 16, 2026"
 ---
 
-## Overview
+The Texas Data Privacy and Security Act (Business and Commerce Code ch. 541) has no minimum number of consumers. If you do business in Texas, or Texans use your product, and you handle personal data, you are covered unless you are exempt or a small business. It has applied since July 1, 2024.[^1]
 
-The Texas Data Privacy and Security Act (TDPSA) is significant as it applies to the second most populous U.S. state and uniquely has **no revenue threshold**, potentially affecting small businesses that process sufficient consumer data.
+## Who is covered
 
-### Full Name and Description
+The size test is borrowed from the U.S. Small Business Administration.[^1] Its limits vary by industry, are usually set in employees or annual receipts, and count your affiliates.[^3] A company can be small in one line of business and not in another, so look up the limit for your own industry code and keep a note of the result.
 
-**Texas Data Privacy and Security Act (TDPSA)**: Also known as HB 4, the TDPSA was signed into law on June 18, 2023, and becomes effective July 1, 2024. It provides comprehensive data protection rights to Texas consumers while establishing obligations for businesses processing their personal data.
+A small business still has one duty: get consent before selling sensitive data. Breaking it carries the same penalty as for a large company.[^2]
 
-### Enforcement Date
+Whole organizations are exempt if they are nonprofits, colleges, financial institutions under the Gramm-Leach-Bliley Act, organizations covered by HIPAA, or electric utilities and retail electric providers.[^1] That is wider than in [Oregon](doc:concepts/compliance/oregon-ocpa) or [Delaware](doc:concepts/compliance/delaware-dpdpa), where most nonprofits are covered.
 
-- **Effective Date**: July 1, 2024
-- **Cure Period**: 30 days (no sunset provision currently specified)
+## Notices with fixed wording
 
-### Governing Body
+If you sell sensitive data, the site must show this sentence, in the same place and the same way as the privacy notice (§ 541.102):[^4]
 
-- **Texas Attorney General**: Exclusive enforcement authority
-- **Consumer Protection Division**: Primary enforcement unit
-- **No Private Right of Action**: Consumers cannot sue directly
+> NOTICE: We may sell your sensitive personal data.
 
-### Primary Purpose
+If you sell biometric data:[^4]
 
-The TDPSA aims to:
-- Extend comprehensive privacy protections to Texas's 30+ million residents
-- Establish clear data processing and consent requirements
-- Require data protection assessments for high-risk processing
-- Create accountability for businesses handling Texan consumer data
+> NOTICE: We may sell your biometric personal data.
 
----
+These apply more often than they seem to. A sale is any sharing with a third party for money or other valuable consideration, and sensitive data includes health diagnoses, data collected from a known child, and location accurate to within 1,750 feet.[^5] An app that passes GPS location to an advertising SDK in return for something of value may need the first notice. For any company that is not a small business, collecting sensitive data needs consent whether or not it is sold.[^11]
 
-## Applicability
+If you sell any personal data or use it for targeted advertising, say so clearly and explain how to opt out (§ 541.103).[^7]
 
-### Who Needs to Comply?
+## Browser opt-out signals
 
-The TDPSA applies to persons that:
+People can opt out through a browser setting, an extension or a device setting. This part of the law took effect later than the rest, on January 1, 2025.[^13] The duty to honor the request has exceptions. You may decline if it is not clear and unambiguous, if you cannot verify with commercially reasonable effort that the person lives in Texas, if you have no ability to process the request, or if you do not process similar requests under another state's law (§ 541.055(e)).[^6]
 
-1. **Conduct business in Texas** or produce products/services consumed by Texas residents, AND
-2. **Process or engage in the sale of personal data**, AND
-3. Are **not a "small business"** as defined by the U.S. Small Business Administration
+In practice the last exception rarely helps. A site that already honors Global Privacy Control for [California](doc:concepts/compliance/ccpa-cpra) processes similar requests. Honoring the signal for everyone is simpler than defending an exception.
 
-UNLESS the person is a small business AND:
-- Sells sensitive personal data, OR
-- Does not comply with federal small business data security requirements
+## Handling requests
 
-### No Revenue Threshold - Key Difference
+Offer at least two ways to submit a request. A company that operates only online and deals directly with the consumer may offer just an email address.[^6][^11] Answer within 45 days. Targeted advertising, sales, sensitive data and risky profiling also need a data protection assessment.[^11]
 
-Unlike California ($25M), Utah ($25M), and others, Texas has **no explicit revenue threshold**. The small business exemption references SBA definitions, which vary by industry (typically based on employee count or revenue depending on NAICS code).
+## Enforcement
 
-### Key Exemptions
+Only the attorney general can enforce the law; individuals cannot sue.[^11] The state must give 30 days' written notice, and cannot sue if you fix the problem in that time and send a written statement with documents that show how, including any policy changes needed (§ 541.154).[^8] The section sets no end date for this, unlike the cure periods that have run out in other states. The penalty is up to $7,500 per violation, and breaking your written statement is itself penalized.[^9]
 
-**Entity-Level Exemptions:**
-- State agencies and political subdivisions
-- Financial institutions subject to GLBA
-- HIPAA-covered entities
-- Nonprofit organizations
-- Higher education institutions
-- Electric utilities (with specific provisions)
+In January 2025 Texas sued Allstate and its subsidiary Arity over tracking software built into other companies' mobile apps. The state called it the first suit by any attorney general under a comprehensive privacy law. It alleges that sensitive location data was collected and sold without notice or consent.[^10] The case was still being fought in October 2026, when the defendants asked for sanctions against the state.[^14] The lesson for app owners is that the SDKs you embed are where the state looked.
 
-**Data-Level Exemptions:**
-- Employee and B2B data (processing in employment/commercial context)
-- Data subject to HIPAA, GLBA, FCRA, DPPA
-- Data processed for public health, safety, or life protection
-- Data processed for legal claims or professional services
+Since January 1, 2026, an amendment makes clear that vendors' duty to help with security covers data handled by AI systems, according to the law firm Holland & Knight.[^12]
 
----
-
-## What the TDPSA Governs
-
-### Types of Data Covered
-
-**Personal Data** - Information linked or reasonably linkable to an identified or identifiable individual.
-
-**Sensitive Data** (requires opt-in consent):
-- Racial or ethnic origin
-- Religious beliefs
-- Mental or physical health diagnosis
-- Sexual orientation
-- Citizenship or immigration status
-- Genetic data processed for identification
-- Biometric data processed for identification
-- Personal data of a known child
-- Precise geolocation data
-
-### Consumer Rights Under TDPSA
-
-Texas residents have five core rights:
-
-1. **Right to Access**: Confirm whether a controller processes their data and access it
-2. **Right to Correct**: Request correction of inaccurate personal data
-3. **Right to Delete**: Request deletion of personal data
-4. **Right to Portability**: Obtain data in a portable, usable format
-5. **Right to Opt-Out**: Decline:
-   - Sale of personal data
-   - Targeted advertising
-   - Profiling for decisions producing legal or similarly significant effects
-
-### Definition of "Sale"
-
-Texas defines "sale" broadly as exchange of personal data for monetary **or other valuable consideration**. This may capture data sharing arrangements that don't involve direct payment.
-
----
-
-## Compliance Requirements
-
-### Key Obligations for Controllers
-
-**1. Privacy Notice Requirements**
-
-Controllers must provide reasonably accessible privacy notices that include:
-- Categories of personal data processed
-- Purpose of processing
-- How to exercise consumer rights
-- Categories of data shared with third parties
-- Categories of third parties receiving data
-- Description of opt-out procedures
-
-**2. Data Minimization**
-
-- Limit collection to what is adequate, relevant, and reasonably necessary
-- Process only for disclosed purposes or compatible purposes
-- Do not process for incompatible purposes without consent
-
-**3. Security Requirements**
-
-- Implement reasonable administrative, technical, and physical security practices
-- Practices must be appropriate to volume and sensitivity of data
-
-**4. Consumer Request Handling**
-
-| Requirement | Timeframe |
-|-------------|-----------|
-| Initial Response | 45 days |
-| Extension (reasonably necessary) | Additional 45 days |
-| Notice of Extension | Within initial 45 days |
-| Cost | Free (1 request per year guaranteed) |
-
-**5. Appeals Process**
-
-Controllers must:
-- Establish an internal appeals mechanism
-- Inform consumers how to submit appeals
-- Respond to appeals within 60 days
-- Provide explanation for denials
-- Inform consumers how to file complaints with AG
-
-### Data Protection Assessments
-
-**Required for:**
-- Processing for targeted advertising
-- Sale of personal data
-- Processing for profiling with significant effects
-- Processing sensitive data
-- Any processing with heightened risk of harm
-
-**Assessment must include:**
-- Benefits of processing to controller, consumer, and public
-- Potential risks to consumers
-- Whether risks are mitigated by safeguards
-- Consideration of de-identification and consumer expectations
-
-### Controller-Processor Contracts
-
-Data processing agreements must specify:
-- Clear instructions for processing
-- Nature and purpose of processing
-- Type of data being processed
-- Duration of processing
-- Rights and obligations of each party
-
----
-
-## Small Business Provisions
-
-### The SBA Definition Complication
-
-Texas's use of SBA definitions for "small business" creates complexity:
-
-| Industry | SBA Small Business Standard |
-|----------|----------------------------|
-| Retail | < $8M - $41.5M (varies) |
-| Professional Services | < $8M - $41.5M (varies) |
-| Software Publishers | < $41.5M annual revenue |
-| Data Processing | < $35M annual revenue |
-| Web Publishers | < $1000 employees |
-
-Check the [SBA Size Standards Table](https://www.sba.gov/document/support-table-size-standards) for your specific NAICS code.
-
-### Small Business Obligations
-
-Even small businesses must comply if they:
-- Sell sensitive personal data to third parties
-- Fail to comply with FTC data security guidelines
-
-### Implications
-
-A small business selling email lists or providing data to advertising partners may lose its exemption, even without meeting traditional revenue thresholds.
-
----
-
-## Consequences of Non-Compliance
-
-### Enforcement Process
-
-1. **Notice of Violation**: AG provides written notice of alleged violation
-2. **Cure Period**: 30 days to cure the violation
-3. **Enforcement**: Civil action if not cured
-
-### Penalties and Fines
-
-- **Up to $7,500 per violation**
-- **Civil penalties** for intentional violations
-- **Attorney fees and investigative costs**
-- **Injunctive relief** available
-
-### Cure Period
-
-Texas provides a 30-day cure period with no specified sunset date, making it similar to Utah's permanent cure approach.
-
----
-
-## Why the TDPSA Exists
-
-### Historical Background
-
-- **2023 Legislative Session**: Texas legislature passes HB 4
-- **June 18, 2023**: Governor Abbott signs TDPSA into law
-- **July 1, 2024**: TDPSA takes effect
-
-### Scale and Impact
-
-Texas is the second most populous state (29+ million residents), making the TDPSA one of the most impactful state privacy laws by population covered. Combined with no revenue threshold, this significantly expands the universe of affected businesses.
-
-### Distinctive Features
-
-1. **No explicit revenue threshold**: Unlike most states
-2. **SBA small business definition**: Industry-specific exemptions
-3. **Sensitive data sale exception**: Small businesses lose exemption if selling sensitive data
-4. **60-day appeal response**: Extended timeline
-5. **Large population coverage**: 29+ million residents
-
----
-
-## Implementation & Best Practices
-
-### How to Become Compliant
-
-**Step 1: Exemption Analysis**
-- Determine your NAICS code
-- Check SBA size standards for your industry
-- Verify you don't sell sensitive data (which removes small business exemption)
-- Document exemption determination if applicable
-
-**Step 2: Data Mapping**
-- Inventory personal data from Texas consumers
-- Identify sensitive data categories
-- Map processing purposes
-- Document third-party sharing
-
-**Step 3: Privacy Notice Development**
-- Create comprehensive privacy notice with all required disclosures
-- Include clear opt-out procedures
-- Describe consumer rights and how to exercise them
-
-**Step 4: Consumer Rights Infrastructure**
-- Build request intake mechanisms
-- Implement 45-day response workflow
-- Create 60-day appeals process
-- Train staff on procedures
-
-**Step 5: Data Protection Assessments**
-- Identify processing activities requiring DPAs
-- Conduct assessments weighing benefits vs. risks
-- Document mitigation strategies
-- Maintain records for AG review
-
-**Step 6: Processor Agreements**
-- Update contracts with data processors
-- Include required terms
-- Establish processor oversight procedures
-
-### Special Considerations for Small Businesses
-
-If you're near SBA thresholds:
-- Monitor revenue/employee count against industry standards
-- Avoid selling sensitive data to maintain exemption
-- Implement basic FTC-recommended security practices
-- Document compliance with federal small business security requirements
-
-### Ongoing Compliance Maintenance
-
-- **Annual DPA Reviews**: Update risk assessments
-- **Consumer Request Tracking**: Monitor response times and outcomes
-- **Privacy Notice Updates**: Reflect processing changes
-- **SBA Threshold Monitoring**: Verify continued small business status
-- **Staff Training**: Keep team current on requirements
-
----
-
-## Additional Resources
-
-### Official Documentation
-
-- [Texas Data Privacy and Security Act (HB 4)](https://capitol.texas.gov/BillLookup/History.aspx?LegSess=88R&Bill=HB4)
-- [Texas Attorney General Consumer Protection](https://www.texasattorneygeneral.gov/consumer-protection)
-- [SBA Size Standards](https://www.sba.gov/document/support-table-size-standards)
-
-### Industry Guidance
-
-- IAPP Texas Privacy Law Analysis
-- Small Business Privacy Compliance Guide
-- Multi-State Privacy Law Comparison
-
----
-
-## Conclusion
-
-The Texas Data Privacy and Security Act is notable for its combination of broad population coverage and lack of explicit revenue thresholds. The reliance on SBA small business definitions creates complexity, as exemption status varies by industry.
-
-Organizations should carefully analyze their industry classification and ensure they don't inadvertently lose small business exemption by selling sensitive data. For larger businesses, the TDPSA largely mirrors the Virginia model with data protection assessments and standard consumer rights frameworks.
-
-With 29+ million Texas residents covered, this law significantly expands the reach of comprehensive U.S. state privacy regulation.
+Other states differ; see the [state law comparison](doc:concepts/compliance/state-privacy-law-comparison).

@@ -6,6 +6,7 @@ terms: ["CCPA", "CPRA"]
 summary: "Who California's privacy law covers, why ad and analytics tags count as selling or sharing data, and what changes on January 1, 2027."
 status: proven
 checked: 2026-12-22
+recheck: 2027-01-01
 sources:
   - url: https://oag.ca.gov/privacy/ccpa
     quotes:

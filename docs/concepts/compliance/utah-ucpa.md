@@ -2,294 +2,81 @@
 title: "Utah UCPA"
 group: "Privacy: United States"
 order: 10
-summary: Utah Consumer Privacy Act with the highest $25M revenue threshold, no private right of action, and opt-out-only model.
-status: imported
+terms: ["UCPA","Utah Consumer Privacy Act"]
+summary: "Who Utah's privacy law covers, how opt-out replaces consent for sensitive data, and what the 2026 and 2027 changes add."
+status: proven
+checked: 2026-12-22
+recheck: 2027-01-01
+sources:
+  - url: https://commerce.utah.gov/wp-content/uploads/2023/12/UCPA-BUSINESSES-FACT-SHEET.pdf
+    quotes:
+      - "has an annual revenue of $25,000,000 or more; and"
+      - "controls or processes personal data of 100,000 or more consumers"
+      - "derives over 50% of the entity’s gross revenue from the sale of personal data and controls or processes personal data of 25,000 or more consumers"
+      - "Businesses may not process a consumer’s sensitive data without first providing the consumer with clear notice and an opportunity to opt out"
+      - "the business must inform the consumer about how a consumer may opt out"
+      - "act on a consumer’s request within 45 days"
+      - "Effective 12/31/23"
+  - url: https://commerce.utah.gov/wp-content/uploads/2024/01/UCPA-FOR-CONSUMERS.pdf
+    quotes:
+      - "confirm whether a business is processing their personal data"
+      - "request that the personal data that they provided to a business be deleted"
+  - url: https://practiceguides.chambers.com/practice-guides/data-protection-privacy-2026/usa-utah/trends-and-developments
+    quotes:
+      - "If it is not met, the statute does not apply, regardless of consumer volume."
+      - "Utah defines “sale” narrowly as the exchange of personal data for monetary consideration."
+      - "The right of correction, effective 1 July 2026"
+      - "provide written notice and a 30-day opportunity to cure"
+      - "Civil penalties may reach USD7,500 per violation for uncured violations."
+      - "The Attorney General has exclusive authority to bring enforcement actions."
+      - "The Utah Division of Consumer Protection investigates complaints and refers matters to the Attorney General."
+      - "Utah provides no private right of action under the Utah Consumer Privacy Act"
+      - "Exemptions apply to governmental entities, institutions of higher education, non-profit organisations"
+  - url: https://fpf.org/wp-content/uploads/2026/12/FPF-Comprehensive-Privacy-Law-Report-3ed-Supplement.pdf
+    quotes:
+      - "HB 357 expanded the UCPA to apply to any manufacturer of motor vehicles that are sold or leased in Utah"
+      - "require motor vehicle manufacturers to implement new in-vehicle privacy controls"
+  - url: https://fpf.org/wp-content/uploads/2025/07/FPF-Effective-Dates-Chart-v1.7.pdf
+    quotes:
+      - "January 1, 2027 for 2026 amendment"
+      - "July 1, 2026 for 2025 amendment"
+      - "Right to Cure? Opt-Out Signals?"
+  - url: https://commerce.utah.gov/2025/06/30/utah-sues-snapchat-for-unleashing-experimental-ai-technology-on-young-users-while-misrepresenting-the-safety-of-the-platform-2/
+    quotes:
+      - "First-of-its-Kind Lawsuit Under Utah Consumer Privacy Act"
+      - "failing to provide users or their parents with an opportunity to opt out of sharing sensitive data, such as biometric and geolocation information"
 ---
 
-## Overview
+Utah's Consumer Privacy Act is one of the lightest state privacy laws. It reaches only companies with at least $25 million in annual revenue, and it runs on opt-outs: even sensitive data needs notice and a chance to refuse, not consent.[^1] A site that already meets [Colorado's](doc:concepts/compliance/colorado-cpa) or [California's](doc:concepts/compliance/ccpa-cpra) rules has little left to do here.
 
-The Utah Consumer Privacy Act (UCPA) is considered the most business-friendly comprehensive state privacy law in the United States. It provides consumer rights while maintaining streamlined compliance requirements and focusing on practical business implementation.
+The statute is Utah Code § 13-61-101 and following, in force since December 31, 2023.[^1] The legislature's site could not be read by our tools, so this page relies on the state's own fact sheets and, where it says so, on lawyers and policy groups.
 
-### Full Name and Description
+## Who is covered
 
-**Utah Consumer Privacy Act (UCPA)**: Signed into law on March 24, 2022, and effective December 31, 2023, the UCPA establishes consumer data rights for Utah residents while providing clear, predictable compliance obligations for businesses.
+You must do business in Utah or target its residents, have annual revenue of $25 million or more, and also meet one of these:[^1]
 
-### Enforcement Date
+- handle the personal data of 100,000 or more Utah consumers
+- earn over half of gross revenue from selling personal data, and handle the data of 25,000 or more
 
-- **Effective Date**: December 31, 2023
-- **Cure Period**: 30 days (no sunset provision)
+Below $25 million the law does not apply, however many visitors you have. Government bodies, colleges and nonprofits are exempt. Both points come from the Chambers practice guide for Utah.[^3]
 
-### Governing Body
+## What the site must do
 
-- **Utah Attorney General**: Exclusive enforcement authority
-- **Utah Division of Consumer Protection**: May investigate and refer violations
-- **No Private Right of Action**: Consumers cannot sue directly
+1. **Say how to opt out** if you sell personal data or use it for targeted advertising.[^1] According to Chambers, a sale means an exchange for money only.[^3] Retargeting is still covered, because the targeted advertising opt-out is separate.
+2. **Give notice before using sensitive data,** and a chance to refuse.[^1]
+3. **Answer requests within 45 days.**[^1]
 
-### Primary Purpose
+Utah does not require you to honor browser opt-out signals, according to the Future of Privacy Forum's tracker.[^5]
 
-The UCPA aims to:
-- Provide Utah consumers control over their personal data
-- Create a balanced, business-friendly regulatory framework
-- Establish clear obligations without excessive regulatory burden
-- Maintain a permanent cure period for good-faith compliance efforts
+Deletion is narrower than elsewhere. The state describes it as deleting data the person provided to you.[^2] Data bought from a broker is outside that description, though [Virginia](doc:concepts/compliance/virginia-vcdpa) and others include it.
 
----
+## What changed
 
-## Applicability
+- **July 1, 2026:** people can ask you to correct their data.[^3] The state's consumer fact sheet was written earlier and leaves this right out.[^2]
+- **January 1, 2027:**[^5] the law extends to any maker of motor vehicles sold or leased in Utah that collects personal data through the vehicle. Those makers must also build privacy controls into the car.[^4]
 
-### Who Needs to Comply?
+## Enforcement
 
-The UCPA applies to controllers and processors that:
+The Division of Consumer Protection takes complaints and passes cases to the Attorney General, who alone can sue. The Attorney General must first give written notice and 30 days to fix the problem. After that the penalty is up to $7,500 per violation. Individuals cannot sue under this law. This too is Chambers' account.[^3]
 
-1. **Conduct business in Utah** OR target products/services to Utah consumers, AND
-2. **Have annual revenue of $25,000,000 or more**, AND
-3. Meet one of the following thresholds:
-   - Control or process personal data of **100,000+ Utah consumers** per year, OR
-   - Derive over **50% of gross revenue from the sale of personal data** AND control or process data of **25,000+ Utah consumers**
-
-### Key Differences in Thresholds
-
-Utah is the **only** comprehensive state privacy law that includes a **revenue floor** ($25M). This exempts many small and medium businesses from compliance.
-
-### Key Exemptions
-
-**Entity-Level Exemptions:**
-- Government entities
-- Third parties under government contract (limited scope)
-- Financial institutions subject to GLBA
-- HIPAA-covered entities
-- Nonprofit organizations
-- Higher education institutions
-- Tribes
-
-**Data-Level Exemptions:**
-- Employment data
-- B2B contact information
-- Data subject to HIPAA, GLBA, FCRA, FERPA, COPPA, DPPA
-- Publicly available information
-- De-identified or aggregated consumer information
-
----
-
-## What the UCPA Governs
-
-### Types of Data Covered
-
-**Personal Data** - Information that is linked or reasonably linkable to an identified or identifiable individual.
-
-**Sensitive Data** (requires opt-in consent):
-- Racial or ethnic origin
-- Religious beliefs
-- Sexual orientation
-- Citizenship or immigration status
-- Medical history, mental health, or physical health condition
-- Genetic data
-- Biometric data
-- Specific geolocation data
-
-Note: Utah does **not** classify data from known children as a separate sensitive data category (unlike other states).
-
-### Consumer Rights Under UCPA
-
-Utah residents have four core rights (notably fewer than other states):
-
-1. **Right to Access**: Confirm whether a controller processes their personal data and access that data
-2. **Right to Delete**: Request deletion of personal data they provided to the controller
-3. **Right to Portability**: Obtain a copy of data in a portable format
-4. **Right to Opt-Out**: Decline:
-   - Sale of personal data
-   - Targeted advertising
-
-### Key Omission: No Right to Correct
-
-Unlike California, Virginia, Colorado, and Connecticut, Utah does **not** grant consumers a right to correct inaccurate personal data. This reduces compliance burden for businesses.
-
----
-
-## Compliance Requirements
-
-### Key Obligations for Controllers
-
-**1. Privacy Notice Requirements**
-
-Controllers must provide a privacy notice that includes:
-- Categories of personal data processed
-- Purposes for processing personal data
-- How consumers may exercise rights
-- Categories of personal data shared with third parties
-- Categories of third parties with whom data is shared
-- How to submit a complaint to the AG or Division of Consumer Protection
-
-**2. Purpose Limitation**
-
-- Process personal data only for purposes reasonably necessary and compatible with disclosed purposes
-- Provide consumers with notice before processing data for purposes not initially disclosed
-
-**3. Security Requirements**
-
-- Establish, implement, and maintain reasonable security practices
-- Security should be appropriate to the volume and sensitivity of personal data
-
-**4. Consumer Request Handling**
-
-| Requirement | Timeframe |
-|-------------|-----------|
-| Initial Response | 45 days |
-| Extension (if reasonably necessary) | Additional 45 days |
-| Notice of Extension | Required |
-
-**5. Opt-In Consent for Sensitive Data**
-
-Controllers must obtain consent before processing sensitive data. Consent must be:
-- Clear and conspicuous
-- A clear affirmative act
-- Specific to the sensitive data processing
-
-### What Utah Does NOT Require
-
-The UCPA is notable for what it **doesn't** require:
-
-- **No Right to Correct**: Unlike other states
-- **No Data Protection Assessments**: Unlike Virginia, Colorado, Connecticut
-- **No Universal Opt-Out Recognition**: Unlike Colorado
-- **No Appeals Process**: Unlike Colorado, Connecticut
-- **Permanent Cure Period**: Unlike other states where cure periods sunset
-
----
-
-## Consequences of Non-Compliance
-
-### Enforcement Process
-
-1. **Referral**: Division of Consumer Protection may investigate and refer to AG
-2. **Notice of Violation**: AG provides written notice of alleged violation
-3. **Cure Period**: Controller has **30 days** to cure (permanent, no sunset)
-4. **Enforcement**: Civil action if violation not cured within 30 days
-
-### Penalties and Fines
-
-- **Up to $7,500 per violation**
-- **Investigative costs** may be recovered
-- **Reasonable attorney fees** may be awarded
-- **Injunctive relief** available
-
-### The Permanent Cure Period Advantage
-
-Utah's cure period has no expiration date, unlike:
-- Virginia: Cure period sunsets January 1, 2025
-- Colorado: Cure period sunsets January 1, 2025
-- Connecticut: Cure period sunsets December 31, 2024
-
-This provides ongoing protection for businesses making good-faith compliance efforts.
-
----
-
-## Why the UCPA Exists
-
-### Historical Background
-
-- **2022 Legislative Session**: Utah legislature drafts business-friendly privacy bill
-- **March 24, 2022**: Governor Cox signs UCPA into law
-- **December 31, 2023**: UCPA takes effect
-
-### Design Philosophy
-
-Utah explicitly designed the UCPA to be business-friendly:
-- **Higher thresholds**: $25M revenue floor excludes small businesses
-- **Fewer consumer rights**: No correction right, no appeals process
-- **No data protection assessments**: Reduces compliance burden
-- **Permanent cure period**: Provides ongoing compliance flexibility
-
-### Comparison with Other State Laws
-
-| Feature | UCPA | VCDPA | CPA | CTDPA | CCPA/CPRA |
-|---------|------|-------|-----|-------|-----------|
-| Revenue Threshold | $25M | None | None | None | $25M |
-| Right to Correct | No | Yes | Yes | Yes | Yes |
-| DPA Required | No | Yes | Yes | Yes | Yes |
-| Appeals Process | No | No | Yes | Yes | No |
-| Cure Period | Permanent | Until 2025 | Until 2025 | Until 2024 | None |
-| Universal Opt-Out | No | No | Yes | No | Yes (CPRA) |
-
----
-
-## Implementation & Best Practices
-
-### How to Become Compliant
-
-**Step 1: Threshold Assessment**
-
-First, determine if you meet all three requirements:
-- Annual revenue ≥ $25 million
-- Conduct business in Utah or target Utah consumers
-- Process data of 100K+ Utah consumers OR (25K+ consumers AND 50%+ revenue from data sales)
-
-If you don't meet all three, you're exempt.
-
-**Step 2: Data Inventory**
-- Identify all personal data from Utah consumers
-- Classify sensitive data categories
-- Document processing purposes
-- Map third-party data sharing
-
-**Step 3: Privacy Notice**
-- Create or update privacy notice with required disclosures
-- Include clear instructions for exercising rights
-- Provide contact information for AG and Division of Consumer Protection
-
-**Step 4: Consumer Rights Infrastructure**
-- Implement request intake mechanism
-- Create 45-day response workflow
-- Train staff on handling procedures
-- Document all requests and responses
-
-**Step 5: Opt-Out Mechanisms**
-- Provide opt-out for sale of personal data
-- Provide opt-out for targeted advertising
-- Ensure mechanisms are easy to use and accessible
-
-**Step 6: Sensitive Data Consent**
-- Identify all sensitive data processing
-- Implement opt-in consent mechanisms
-- Maintain consent records
-
-### Simplified Compliance Compared to Other States
-
-Because Utah doesn't require:
-- Data Protection Assessments
-- Right to Correct infrastructure
-- Appeals processes
-- Universal opt-out recognition
-
-Compliance is generally simpler and less resource-intensive than other states.
-
-### Ongoing Compliance Maintenance
-
-- **Annual Privacy Notice Review**: Ensure accuracy
-- **Consumer Request Tracking**: Monitor response times
-- **Vendor Agreements**: Verify processor compliance
-- **Security Practice Updates**: Maintain reasonable protections
-
----
-
-## Additional Resources
-
-### Official Documentation
-
-- [Utah Consumer Privacy Act (SB 227)](https://le.utah.gov/~2022/bills/static/SB0227.html)
-- [Utah Attorney General's Office](https://attorneygeneral.utah.gov/)
-- [Utah Division of Consumer Protection](https://consumerprotection.utah.gov/)
-
-### Comparison Resources
-
-- State Privacy Law Threshold Comparison
-- Utah vs. California Privacy Law Analysis
-- Business-Friendly Privacy Compliance Frameworks
-
----
-
-## Conclusion
-
-The Utah Consumer Privacy Act represents the most business-friendly approach to comprehensive state privacy legislation. With its $25 million revenue threshold, permanent cure period, reduced consumer rights scope, and absence of data protection assessment requirements, Utah has created a framework that prioritizes practical compliance over expansive regulation.
-
-Organizations already compliant with other state privacy laws will find Utah requirements to be a subset of their existing obligations. Those subject only to Utah law benefit from streamlined compliance with fewer procedural requirements.
+The state announced its first case under the law in June 2025, against Snap. It alleges that Snapchat did not tell people how it collects and uses data, and gave users and parents no chance to opt out of sharing sensitive data such as biometrics and location.[^6]

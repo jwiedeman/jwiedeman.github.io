@@ -60,6 +60,7 @@ for (const p of pages.values()) {
       for (const q of s.quotes) if (String(q).length < 12 || String(q).length > 300) errors.push(`${where}: source ${i + 1} quote must be 12 to 300 characters`);
     });
   }
+  if (p.recheck && new Date(p.recheck) <= new Date()) warnings.push(`${where}: recheck was due ${new Date(p.recheck).toISOString().slice(0, 10)}`);
   const depth = p.rel.split('/').length;
   const shelved = books.get(p.book).kind === 'concept' ? depth === 1 : depth === 2 && shelfIds.has(p.shelf);
   if (p.rel !== 'index' && !shelved) errors.push(`${where}: must sit directly on one shelf (${[...shelfIds].join(', ')})`);
