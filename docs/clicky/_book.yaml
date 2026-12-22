@@ -8,24 +8,21 @@ facts:
   pro_price:
     value: "$9.99 a month"
     source: https://clicky.com/help/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   free_limits:
     value: "1 site and 3,000 daily page views"
     source: https://clicky.com/help/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   trial:
     value: "21 days"
     source: https://clicky.com/help/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   free_history:
     value: "30 days"
     source: https://clicky.com/help/faq/common/storage
-    checked: 2026-12-16
+    checked: 2026-12-22
   session_history:
     value: "6 months"
     source: https://clicky.com/help/faq/common/storage
-    checked: 2026-12-16
-  tracking_host:
-    value: "static.getclicky.com"
-    source: https://clicky.com/help/faq/setup/tracking-code
-    checked: 2026-12-16
+    checked: 2026-12-22
+

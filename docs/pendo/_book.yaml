@@ -2,30 +2,29 @@ name: Pendo
 category: analytics
 status: active
 owner: Pendo.io, Inc.
-launched: 2013
-summary: Product analytics and in-app guidance for software teams. Every page load and click is recorded, Pages and Features are tagged afterwards, and guides are shown to chosen visitors and accounts.
+summary: Product analytics and in-app guidance for software teams. Page loads and clicks are recorded from installation, Pages and Features are tagged afterwards, and guides are shown to chosen visitors and accounts.
 facts:
   free_mau:
     value: "500 monthly active users"
     source: https://www.pendo.io/pricing/
-    checked: 2026-12-16
+    checked: 2026-12-22
   raw_retention:
     value: "7 years (84 months)"
     source: https://support.pendo.io/hc/en-us/articles/360051268732-Subscription-data-retention
-    checked: 2026-12-16
+    checked: 2026-12-22
   install_path:
     value: "Settings → Subscription settings → Applications → your app → Install Settings"
     source: https://support.pendo.io/hc/en-us/articles/17606624107931-Install-Pendo-on-a-multi-page-web-application
-    checked: 2026-12-16
+    checked: 2026-12-22
   users_path:
     value: "Settings → Users and teams"
     source: https://support.pendo.io/hc/en-us/articles/24952279040027-Manage-internal-users
-    checked: 2026-12-16
+    checked: 2026-12-22
   track_event_limit:
     value: "5,000 named Track Events per app"
     source: https://support.pendo.io/hc/en-us/articles/360032294151-Track-Events
-    checked: 2026-12-16
+    checked: 2026-12-22
   track_properties_limit:
     value: "512 bytes"
     source: https://support.pendo.io/hc/en-us/articles/360032294291-Configure-Track-Events
-    checked: 2026-12-16
+    checked: 2026-12-22

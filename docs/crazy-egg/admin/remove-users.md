@@ -1,21 +1,39 @@
 ---
 title: Remove a user
-summary: Admins remove team members on the Manage Team page; Crazy Egg's help center does not publish the click-by-click steps, so check shared links and site access as well.
-status: reviewed
-checked: 2026-12-16
+summary: Admins remove people from the Manage Team page; Crazy Egg does not publish the exact clicks, so afterward check the public links the person shared and pause any that should stop.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://support.crazyegg.com/knowledge-base/team-member-permissions/
-  - https://support.crazyegg.com/knowledge-base/adding-team-members/
-  - https://support.crazyegg.com/knowledge-base/how-do-i-manage-my-shared-links/
+  - url: https://support.crazyegg.com/knowledge-base/team-member-permissions/
+    quotes:
+      - "They can also add and remove other Team Members."
+  - url: https://support.crazyegg.com/knowledge-base/providing-member-level-team-members-access-to-a-new-site/
+    quotes:
+      - "Now, click on My Account – Manage Team along the left-hand side (blue menu)."
+      - "Find your teammate’s name (the requestor for this change) and select the dropdown under Access Level column."
+      - "Click on the pencil icon to the far right-hand side."
+  - url: https://support.crazyegg.com/knowledge-base/how-do-i-manage-my-shared-links/
+    quotes:
+      - "Only Admin team members will have access to this area."
+      - "Select Manage Sharing."
+      - "You’ll be able to see which team member created the shared links, how many times the links have been viewed"
+      - "To generate a new URL share link or pause the existing sharing link, hover over the white space to the far right of the page link name."
+  - url: https://support.crazyegg.com/knowledge-base/sharing-user-recordings/
+    quotes:
+      - "you’ll learn how to share a recording by sending a public Share Link"
+  - url: https://support.crazyegg.com/knowledge-base/how-do-i-change-the-account-owners-email-address/
+    quotes:
+      - "Share your account password with them so they can log in."
 order: 3
 ---
 
-Only Admins can remove team members, from the same **Account – Manage Team** page in [[fact:crazy-egg#team_path]] where people are added. Crazy Egg's help articles describe adding people and their permissions but not the removal steps themselves, so we cannot give exact button names; ask Crazy Egg support if the option is not obvious.
+Only Admins can remove people.[^1] Open **My Account → Manage Team** and find the person's row. Crazy Egg documents the **Access Level** dropdown and the pencil icon on that row,[^2] but we found no article that shows the removal step. If you cannot see it, lower the person to Read-Only on one site and ask Crazy Egg support to remove them.
 
-When someone leaves:
+## Check what they leave behind
 
-1. Remove them from the team, or lower them to Read-Only on fewer sites if they still need to look.
-2. Open **My Account → Manage Sharing**. It lists every shared link, who created it and how often it was viewed. Pause any link the person shared that should no longer work; links are viewable by anyone who has them.
+1. Open **My Account → Manage Sharing**, which only Admins can see. It lists every shared link, who made it and how often it was viewed.[^3]
+2. Hover at the far right of a link's row to pause it or give it a new URL.[^3] Share links are public,[^4] and we found nothing that says they stop when the person who made them is removed.
 3. If you use single sign-on, remove them in your identity provider too.
+4. If they ever owned the account, change its password. Crazy Egg's documented way to hand over ownership is to change the email address and share the password with the new owner.[^5]
 
 To delete visitors' data rather than a teammate, see [Delete data](doc:crazy-egg/admin/delete-data).

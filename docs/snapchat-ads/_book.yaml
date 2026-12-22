@@ -11,20 +11,20 @@ facts:
   capi_endpoint:
     value: "https://tr.snapchat.com/v3/{PIXEL_ID}/events"
     source: https://developers.snap.com/api/marketing-api/Conversions-API/UsingTheAPI
-    checked: 2026-12-16
+    checked: 2026-12-22
   capi_batch_limit:
     value: "2,000 events per request"
     source: https://developers.snap.com/api/marketing-api/Conversions-API/GetStarted
-    checked: 2026-12-16
+    checked: 2026-12-22
   dedup_window:
     value: "48 hours"
     source: https://developers.snap.com/api/marketing-api/Conversions-API/Deduplication
-    checked: 2026-12-16
+    checked: 2026-12-22
   token_path:
     value: "Ads Manager → menu → Business Details → Conversions API Tokens → Generate Token"
     source: https://developers.snap.com/api/marketing-api/Conversions-API/GetStarted
-    checked: 2026-12-16
+    checked: 2026-12-22
   default_windows:
-    value: "28-day swipe and 1-day view"
+    value: "28 days after a swipe, 2 days after an engaged view (5 seconds or longer) and 1 day after a shorter view"
     source: https://developers.snap.com/api/marketing-api/Ads-API/measurement
-    checked: 2026-12-16
+    checked: 2026-12-22

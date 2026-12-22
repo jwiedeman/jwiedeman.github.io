@@ -1,38 +1,74 @@
 ---
 title: Add a user
-summary: On a self-hosted instance an Admin creates the account under Admin → Users; people then reach shared websites by joining a team with its access code, or by being added as a member, and get a team role.
-status: reviewed
-checked: 2026-12-16
+summary: On a self-hosted instance an Admin creates the account, then the person joins a team with its access code. On Umami Cloud you can email an invitation from the team's Members page.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://umami.is/docs/add-a-team
-  - https://umami.is/docs/join-a-team
-  - https://umami.is/docs/manage-a-team
-  - https://umami.is/docs/cloud
-  - https://github.com/umami-software/umami/tree/master/src/app/(main)/admin
-  - https://github.com/umami-software/umami/blob/master/public/intl/messages/en-US.json
-  - https://github.com/umami-software/umami/blob/master/src/app/api/teams/join/route.ts
+  - url: https://github.com/umami-software/umami/blob/v3.5.1/src/app/(main)/admin/users/UserAddForm.tsx
+    quotes:
+      - "minLength: { value: 8, message: t(messages.minPasswordLength, { n: '8' }) },"
+      - "<ListItem id={ROLES.viewOnly} data-test=\"dropdown-item-viewOnly\">"
+      - "label={t(labels.username)}"
+  - url: https://github.com/umami-software/umami/blob/v3.5.1/src/permissions/user.ts
+    quotes:
+      - "export async function canCreateUser({ user }: Auth) { return user?.isAdmin ?? false; }"
+  - url: https://github.com/umami-software/umami/blob/v3.5.1/public/intl/messages/en-US.json
+    quotes:
+      - '"create-user": "Create user"'
+      - '"add-member": "Add member"'
+  - url: https://umami.is/docs/join-a-team
+    quotes:
+      - "The first panel will show the team's access code."
+      - "Navigate to Teams and click on the Join team button."
+      - "Enter the Access code you received from the team owner and click the Join button."
+  - url: https://github.com/umami-software/umami/blob/v3.5.1/src/app/api/teams/join/route.ts
+    quotes:
+      - "const user = await createTeamUser(auth.user.id, team.id, ROLES.teamMember);"
+  - url: https://github.com/umami-software/umami/blob/v3.5.1/src/app/(main)/teams/%5BteamId%5D/TeamSettings.tsx
+    quotes:
+      - "{isAdmin && <TeamsMemberAddButton teamId={teamId} />}"
+      - "const isAdmin = pathname.includes('/admin');"
+  - url: https://umami.is/docs/cloud/teams
+    quotes:
+      - "From the team, navigate to Members and click on the Invite user button."
+      - "The user will receive an email with a link and instructions to join the team."
+      - "Teams is available starting at the Pro plan."
+      - "On the Pro plan, each team can have up to 10 members, including the owner."
+  - url: https://umami.is/docs/manage-a-team
+    quotes:
+      - "Umami allows you to transfer a website between your account and a team that you own."
+      - "Navigate to the Transfer website section and click the Transfer button."
+      - "click on the Edit button to update the member's role"
+  - url: https://umami.is/docs/enable-share-url
+    quotes:
+      - "By default your website's metrics are private. When you want to share insights, you can generate a public Share URL for specific views."
+      - "Navigate to the Share section and click on the Add button."
+      - "When you create a Share URL, you can choose exactly which views are visible."
+  - url: https://umami.is/docs/two-factor-authentication
+    quotes:
+      - "Admin > Users > (a user)"
+      - "Admin > Teams > (a team) > Settings"
+  - url: https://github.com/umami-software/umami/blob/v3.5.1/src/app/(main)/teams/TeamMemberAddForm.tsx
+    quotes:
+      - "const roles = [ROLES.teamManager, ROLES.teamMember, ROLES.teamViewOnly];"
 order: 3
 ---
 
-Access to someone else's websites always goes through a team. Put the websites in a team first: from a website's settings, **Transfer website** moves it from your account into a team you own.
+People see someone else's websites through a team, so the website has to be in one. To move it, click **Edit** on the website and use **Transfer website**.[^8]
 
-## 1. Give the person an account
+## Self-hosted
 
-**Self-hosted.** An Admin creates accounts: open the **Admin** area, then **Users → Create user**, set a username, password and account [role](doc:umami/admin/roles), and pass the login on. Use **View only** for people who should only read reports.
+1. As an Admin, open **Admin → Users**[^10] and click **Create user**.[^3] Only Admins can.[^2]
+2. Set a username, a password of at least eight characters and the account [role](doc:umami/admin/roles).[^1] Pass the login on yourself. **View only** suits people who read reports; it also overrides any higher team role.
+3. Open the team and copy the access code from the first panel. The person goes to **Teams → Join team** and enters it.[^4]
+4. They arrive as **Team member**,[^5] which lets them edit and delete the team's websites. Lower that with **Edit** in the members table if they should only look.[^8]
 
-**Umami Cloud.** People sign up for their own account at cloud.umami.is. Teams need the Pro plan or higher.
+An Admin can skip the code: open the team under **Admin → Teams**[^10] and click **Add member**,[^3] where you also pick the team role.[^11] The button appears only there, not in the team's normal settings.[^6]
 
-## 2. Get them into the team
+## Umami Cloud
 
-Either way works:
-
-- **Access code.** Open **Settings → Teams**, click the team, and copy the access code from the first panel. The person goes to **Teams → Join team** and enters it. They join as **Team member**; change the role afterwards if needed.
-- **Add member.** In the team's members table, use **Add member** to add an existing user directly.
-
-## 3. Set the role
-
-In the team's members table, click **Edit** next to the person and choose Team owner, Team manager, Team member or Team view only. Umami's docs say only the Team owner can edit or remove members.
+Teams start at the Pro plan, with up to 10 members per team including the owner.[^7] Open the team, go to **Members** and click **Invite user**. The person gets an email with a link. The access code works too.[^7]
 
 ## Share without an account
 
-To show one website's dashboard to someone without an account, enable its share URL in the website settings. Anyone with the link can view it, so do not use it for data you would not publish.
+For someone who only needs to look at one site, open the website's settings, go to **Share** and click **Add**. You choose which views the link shows.[^9] Anyone who has the link can open it, so leave out views such as Revenue or Sessions unless you would publish them.

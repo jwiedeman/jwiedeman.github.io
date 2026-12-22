@@ -1,62 +1,101 @@
 ---
-title: Install the pixel
-summary: Create a Snap Pixel in Ads Manager, add its base code to every page once, and pass hashed email or phone in the init call to improve matching.
-status: reviewed
-checked: 2026-12-16
+title: "Install the pixel"
+summary: "Create a Snap Pixel in Events Manager, add its base code to every page once, replace or remove the email placeholder, and check it with Test Events."
+status: proven
+checked: 2026-12-22
 sources:
-  - https://developers.snap.com/api/marketing-api/Ads-API/snap-pixel
-  - https://developers.snap.com/api/marketing-api/Conversions-API/Parameters
-  - https://docs.tealium.com/client-side-tags/snap-pixel-tag/
-  - https://c15t.com/docs/integrations/snapchat-pixel
+  - url: https://forbusiness.snapchat.com/advertising/snap-pixel
+    quotes:
+      - "Go to Events Manager."
+      - "Click New Event Source and then click Web."
+      - "If you’ve never created a pixel, select Create New Pixel, name it, and click Confirm."
+      - "Click Pixel Setup Tool as your event setup method."
+      - "Copy the Snap Pixel code provided and add it to your website’s header section."
+      - "you can use the Snap Pixel Helper to check whether your Pixel is firing correctly on your page"
+      - "Simply go to Events Manager and click \"Test Events\" to get started."
+      - "shows how well your pixel setup matches events to Snapchat Accounts"
+  - url: https://developers.snap.com/api/marketing-api/Ads-API/snap-pixel
+    quotes:
+      - "if(e.snaptr)return;"
+      - "'https://sc-static.net/scevent.min.js');"
+      - "'user_email': '__INSERT_USER_EMAIL__'"
+      - "snaptr('track', 'PAGE_VIEW');"
+  - url: https://docs.tealium.com/client-side-tags/snap-pixel-tag/
+    quotes:
+      - "User Email and Phone Number are converted to SHA256 within the Snap Pixel SDK before being passed to Snap's server."
+      - "Only digits with country code, area code, and number."
+      - "SHA256 hash of lowercase and whitespace-removed email address."
+      - "SHA256 hash of lowercase and whitespace-removed phone number."
+  - url: https://github.com/Snapchat/snapchat-google-tag-manager/blob/main/README.MD
+    quotes:
+      - "which allows you to serve the Snap Pixel script from your own first-party domain"
+      - "You must also update the template's Script Injection permissions"
+      - "a PURCHASE request reaches `tr.snapchat.com`"
+  - url: https://github.com/Snapchat/snapchat-google-tag-manager/blob/main/template.tpl
+    quotes:
+      - "Init data applies to every later event for the pixel on the page"
+      - "// Pixel JS is already on the page, so there is nothing to load."
+      - "Warning: without an Event Type, event_tag remains a default for this pixel for the rest of the page"
 order: 1
 ---
 
-Snap's step-by-step pixel guide is in its Business Help Center, which we could not read because it needs a browser to render. This page uses Snap's developer documentation and two integration guides that wrap the pixel; check the code Ads Manager gives you against it.
-
 ## 1. Create the pixel
 
-Create the Snap Pixel in Ads Manager for your ad account. Each pixel belongs to an Organization and is linked to ad accounts; the Marketing API lists the pixels for an ad account or an Organization. Copy the pixel ID.
+These steps are Snap's.[^1]
+
+1. In Ads Manager, open **Events Manager**.
+2. Click **New Event Source**, then **Web**.
+3. If you have no pixel yet, choose **Create New Pixel**, name it and click **Confirm**.
+4. For your own code, choose **Pixel Setup Tool** and copy the pixel code. Otherwise you need only the pixel ID.
 
 ## 2. Add the base code
 
-Use exactly one method:
+Use exactly one method: your shop platform's Snapchat app, a tag manager template, or the code itself in the `<head>` of every page. The code looks like this:[^2]
 
-- **Your shop or site platform has a Snapchat setting or app.** Use it, and do not add code as well.
-- **A tag manager.** Most have a Snap Pixel template. Load it on all pages.
-- **Code on the page.** Copy the base code from Ads Manager and paste it into the `<head>` of every page.
+```html
+<script type="text/javascript">
+(function(e,t,n){if(e.snaptr)return;var a=e.snaptr=function()
+{a.handleRequest?a.handleRequest.apply(a,arguments):a.queue.push(arguments)};
+a.queue=[];var s='script';r=t.createElement(s);r.async=!0;
+r.src=n;var u=t.getElementsByTagName(s)[0];
+u.parentNode.insertBefore(r,u);})(window,document,
+'https://sc-static.net/scevent.min.js');
 
-The base code loads `https://sc-static.net/scevent.min.js`, defines a queue named `snaptr`, then calls:
-
-```js
 snaptr('init', 'PIXEL_ID', {
-  user_email: 'person@example.com'   // optional; hashed by the pixel before sending
+  user_email: 'person@example.com'
 });
+
 snaptr('track', 'PAGE_VIEW');
+</script>
 ```
 
-This shows the two calls only, not the full snippet, and was not run against a live pixel. Leave the `PAGE_VIEW` line in; it is one of the events dynamic ads rely on.
+This is the snippet Snap's API returns for a pixel, with our own example values. We did not run it against a live pixel.
+
+Snap's copy arrives with `'user_email': '__INSERT_USER_EMAIL__'`.[^2] Fill it with the signed-in visitor's email or delete the line. Left alone, it passes Snap a placeholder instead of an address.
+
+The code does not protect you from installing it twice. The first line skips loading the script again, but `init` and `track` below it still run, so a second copy sends a second `PAGE_VIEW`.
 
 ## Pass customer details
 
-The third argument to `init` improves matching. Send only what the visitor gave you and agreed to share.
+The third argument to `init` helps Snap match visitors to accounts. Send only what the visitor gave you and [agreed to share](doc:snapchat-ads/setup/consent). The formats come from Tealium's integration guide, because Snap's own page cannot be read without a browser.[^3]
 
 | Key | Value |
 |---|---|
 | `user_email` | Plain email; the pixel hashes it with SHA-256 |
-| `user_phone_number` | Digits with country code, such as `12125551212` |
-| `user_hashed_email` | SHA-256 of the trimmed, lowercased email |
-| `user_hashed_phone_number` | SHA-256 of the normalized phone number |
+| `user_phone_number` | Digits only, with country code, such as `12125551212`; the pixel hashes it |
+| `user_hashed_email` | SHA-256 of the lowercased email without spaces |
+| `user_hashed_phone_number` | SHA-256 of the phone number, spaces removed |
 
-These names come from the Tealium integration guide, which cites Snap's help article.
+## If you use Snap's Google Tag Manager template
+
+- **Values in the initialization table stick.** They apply to every later event for that pixel on the page. That includes an `event_tag` entered in the table of a tag with no event type.[^5]
+- **The template loads the script only if `snaptr` does not exist yet.**[^5] If other code defines the function but its script was blocked, the template assumes all is well and nothing is sent.
+- **Serving the script from your own domain needs a permission change.** Snap's Conversions API Gateway allows it, but you must add your domain to the template's script injection permission or the tag fails.[^4]
 
 ## 3. Check it
 
-Visit your site with ad blockers off, then open the pixel in Ads Manager's Events Manager and look for the page view. It can take some minutes to appear. Browser developer tools should show a request to Snap after the page loads.
+1. With ad blockers off, use Snap's Pixel Helper extension for Chrome, or **Test Events** in Events Manager.[^1]
+2. In the browser's developer tools, look for `scevent.min.js` from `sc-static.net` and an event request to `tr.snapchat.com`.[^4] A [Content Security Policy](doc:concepts/security/csp-violations) must allow both.
+3. Later, look at the Event Quality Score, which rates how well your events match Snapchat accounts.[^1]
 
-## The cookie
-
-The pixel stores a first-party cookie named `_scid` on your domain. Send its value with server events as `sc_cookie1`; see [click IDs and cookies](doc:snapchat-ads/setup/click-ids).
-
-## Next
-
-[Add events](doc:snapchat-ads/setup/track-events), then the [Conversions API](doc:snapchat-ads/setup/server-side).
+Next, [add events](doc:snapchat-ads/setup/track-events), then the [Conversions API](doc:snapchat-ads/setup/server-side).

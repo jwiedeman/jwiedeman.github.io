@@ -3,7 +3,7 @@ autolink: false
 category: tag-management
 status: active
 owner: Twilio
-launched: 2011
+launched: 2012
 aliases:
   - Twilio Segment
 summary: A customer data pipeline from Twilio. You record events once, and Segment copies them to your analytics, advertising and email tools and to your data warehouse.
@@ -11,64 +11,64 @@ facts:
   write_key_path:
     value: "Connections → Sources → your source → Settings → API Keys"
     source: https://www.twilio.com/docs/segment/connections/find-writekey
-    checked: 2026-12-16
+    checked: 2026-12-22
   debugger_path:
     value: "Connections → Sources → your source → Debugger"
     source: https://www.twilio.com/docs/segment/connections/sources/debugger
-    checked: 2026-12-16
+    checked: 2026-12-22
   access_path:
     value: "Workspace settings → Access management"
     source: https://www.twilio.com/docs/segment/segment-app/iam/membership
-    checked: 2026-12-16
+    checked: 2026-12-22
   usage_path:
     value: "Settings → Usage and Billing → Usage"
     source: https://www.twilio.com/docs/segment/guides/usage-and-billing/mtus-and-throughput
-    checked: 2026-12-16
+    checked: 2026-12-22
   retention_path:
     value: "Privacy → Settings → Data Retention"
     source: https://www.twilio.com/docs/segment/privacy/data-retention-policy
-    checked: 2026-12-16
+    checked: 2026-12-22
   free_mtus:
     value: "1,000"
     source: https://www.twilio.com/en-us/products/connections/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   team_mtus:
     value: "10,000"
     source: https://www.twilio.com/en-us/products/connections/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   team_price:
     value: "$120 a month"
     source: https://www.twilio.com/en-us/products/connections/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   event_size:
     value: "32 KB"
     source: https://www.twilio.com/docs/segment/connections/sources/catalog/libraries/server/http-api
-    checked: 2026-12-16
+    checked: 2026-12-22
   batch_size:
     value: "500 KB"
     source: https://www.twilio.com/docs/segment/connections/sources/catalog/libraries/server/http-api
-    checked: 2026-12-16
+    checked: 2026-12-22
   rate_limit:
     value: "1,000 events a second"
     source: https://www.twilio.com/docs/segment/connections/rate-limits
-    checked: 2026-12-16
+    checked: 2026-12-22
   dedup_window:
     value: "about 24 hours"
     source: https://www.twilio.com/docs/segment/guides/duplicate-data
-    checked: 2026-12-16
+    checked: 2026-12-22
   seats:
     value: "10 on Free and Team, unlimited on Business"
     source: https://www.twilio.com/en-us/products/connections/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   free_sources:
     value: "2"
     source: https://www.twilio.com/en-us/products/connections/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   deletion_path:
     value: "Privacy → Deletion and Suppression"
     source: https://www.twilio.com/docs/segment/privacy/user-deletion-and-suppression
-    checked: 2026-12-16
+    checked: 2026-12-22
   monthly_regulations:
     value: "110,000 users a calendar month"
     source: https://www.twilio.com/docs/segment/privacy/user-deletion-and-suppression
-    checked: 2026-12-16
+    checked: 2026-12-22

@@ -1,57 +1,101 @@
 ---
 title: Common problems
-summary: Outbrain pixel and conversion faults by symptom, with cause and fix, including Pixel Tracker error messages, zero EU conversions, missing values and S2S postbacks that never register.
-status: reviewed
-checked: 2026-12-16
+summary: Outbrain pixel, conversion and billing faults by symptom, with cause and fix, including Pixel Tracker errors, zero EU conversions, conversions stuck on Pending and missing postbacks.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://www.outbrain.com/help/advertisers/troubleshoot-pixel-installation/
-  - https://www.outbrain.com/help/advertisers/not-receiving-conversions/
-  - https://www.outbrain.com/help/advertisers/create-conversions-using-the-outbrain-pixel/
-  - https://www.outbrain.com/help/advertisers/onboarding-an-iab-compliant-cmp-for-advertisers/
-  - https://www.outbrain.com/help/advertisers/server2server-integrations/
-  - https://www.outbrain.com/help/advertisers/pricing-billing-model/
+  - url: https://www.outbrain.com/help/advertisers/troubleshoot-pixel-installation/
+    quotes:
+      - "This error means that a pixel does not exist on the page."
+      - "Check your source code to make sure you have removed any duplications of the same pixel."
+      - "If you alter the code to recognize a different command, the \"Command Not Recognized\" error will appear."
+      - "This error will appear if you did not assign a currency to your order value."
+      - "Currency Not Recognized"
+      - "search for \"tr.outbrain\""
+  - url: https://www.outbrain.com/help/advertisers/onboarding-an-iab-compliant-cmp-for-advertisers/
+    quotes:
+      - "the Outbrain pixel will not collect conversion data or set cookies on devices of users who have denied or not explicitly provided consent"
+      - "Outbrain must receive consent for all eleven data collection purposes"
+      - "the Outbrain pixel does not currently fire during the checkout flow on Shopify websites"
+  - url: https://www.outbrain.com/help/advertisers/create-conversions-using-the-outbrain-pixel/
+    quotes:
+      - "make sure the name of the conversion precisely matches"
+      - "It is recommended to not include https or HTTP"
+      - "the conversion status will change to \"Pending\" until a conversion matching the new name/URL is triggered"
+      - "the dynamic value will be the one that will be reported"
+      - "Testing the pixel will not register a conversion in the dashboard."
+  - url: https://www.outbrain.com/help/advertisers/outbrain-pixel-gtm/
+    quotes:
+      - "Creating and implementing Event-based conversions will require setting up a corresponding tag and trigger"
+  - url: https://www.outbrain.com/help/advertisers/dynamic-values/
+    quotes:
+      - "always need to send the actual value as eg. '4.99' and not '4,99'"
+  - url: https://www.outbrain.com/help/advertisers/server2server-integrations/
+    quotes:
+      - "Make sure to leave the key \"ob_click_id\" and \"name\" as is"
+      - "The request for the pixel should be a GET request."
+      - "Event names are case-sensitive."
+  - url: https://www.outbrain.com/help/advertisers/what-are-outbrains-best-practices-for-naming-conversion-events/
+    quotes:
+      - "you cannot name the event AccountCreated within the Amplify dashboard"
+  - url: https://www.outbrain.com/help/advertisers/offline-conversions/
+    quotes:
+      - "Subject of the email should be your Amplify Marketer ID"
+      - "make sure to add a 0 in front of the time value (e.g. 09:00, as opposed to 9:00)"
+      - "needs to appear as a full value in your report"
+  - url: https://www.outbrain.com/help/advertisers/common-finance-errors/
+    quotes:
+      - "Hover over the Finance Error message under the Delivery column on your dashboard to see the disable reason."
+      - "The credit card on file is expired."
+      - "There is a problem with the credit card on file."
+      - "The tax registration number provided isn't valid."
+  - url: https://www.outbrain.com/help/advertisers/pricing-billing-model/
+    quotes:
+      - "you may be charged up to 20% more than your budget"
 ---
 
 ## Pixel Tracker errors
 
+Outbrain's Pixel Tracker browser extension shows these messages:[^1]
+
 | Message | Cause | Fix |
 |---|---|---|
 | Pixel Not Found | No pixel on the page | [Install it](doc:outbrain/setup/install) in the shared head |
-| Multiple Pixels Found | The same pixel twice, often a plugin plus GTM | Remove one |
-| Command Not Recognized | The event code was changed from `obApi('track', ...)` | Restore `'track'` |
+| Multiple Pixels Found | The same pixel twice, for example a plugin and a tag manager | Remove one |
+| Command Not Recognized | The first argument of `obApi` is not `'track'` | Put it back |
 | Order Value Without a Currency | `orderValue` sent alone | Add `currency` |
-| Currency Not Recognized | Unsupported code | Use one of [[fact:outbrain#currencies]] |
+| Currency Not Recognized | The code is not on Outbrain's list | Use one of the [supported codes](doc:outbrain/setup/track-events#send-an-event) |
 
-To test without the extension, filter the network panel for `tr.outbrain`; a 200 or 304 response means it fired.
+## No conversions from the EU or UK
 
-## No conversions from Europe or the UK
+The pixel found no consent signal it supports, or the visitor did not agree to all eleven purposes.[^2] Your banner may work for every other tag and still fail here, for example because Outbrain (vendor 164) is missing from its vendor list. See [consent](doc:outbrain/setup/consent).
 
-No supported consent signal, Outbrain (vendor 164) missing from the consent tool, or a visitor who did not accept all purposes. See [consent](doc:outbrain/setup/consent).
+## Pixel is active but a conversion stays on Pending
 
-## Pixel active, conversion still Pending
+- The name in Amplify and the name in the code differ.[^3]
+- The URL setting includes `https://`, or text that the page's address does not contain.[^3]
+- Someone edited the URL or name. That puts the status back to Pending until the new version fires.[^3]
+- Amplify installed the pixel in Google Tag Manager for you. That covers URL-based conversions, so an event-based one still needs its own tag and trigger.[^4]
 
-- The rule name does not match the event name in the code, exactly and in the same case.
-- The URL rule includes `https://` or a part of the address the page does not have.
-- No Outbrain visitor has converted yet. Only conversions from Outbrain traffic count.
-- Pixel set up through Amplify's GTM connection, which supports URL rules only; event rules need their own GTM tag.
+## The test worked but the dashboard shows nothing
 
-## Wrong or missing order values
+Tests never appear as conversions. Only someone who arrived from an Outbrain ad and then converted is counted.[^3]
 
-Decimals with a comma (`4,99`), no `currency`, or a fixed value expected while the page sends a different dynamic one (the dynamic value wins).
+## Shopify shows no purchases
 
-## S2S conversions missing
+Outbrain's consent article says the pixel does not fire in Shopify's checkout.[^2] Use the [Shopify app](doc:outbrain/setup/install#shopify) instead of code in the theme.
 
-- `{{ob_click_id}}` was altered, or a redirect dropped `OutbrainClickId` before your server stored it.
-- The postback uses different key names. `ob_click_id` and `name` are fixed.
-- The `name` value differs in case from the rule.
-- The request is not a GET.
+## Wrong order values
 
-Outbrain support does not debug S2S setups, so log your postbacks and their responses.
+A comma as the decimal sign (`4,99`) is the wrong format.[^5] If the report ignores the fixed value you typed into Amplify, the page is sending its own, which wins.[^3]
 
-## Spend above budget
+## Postbacks or imports missing
 
-Clicks on ads served before the cap or pause are still charged, up to about 20% over.
+- The keys must be exactly `ob_click_id` and `name`, sent as a GET request, and the name's capitals must match.[^6]
+- An underscore in an incoming name is read as a space. `Account_Created` does not match a conversion called `AccountCreated`.[^7]
+- A redirect removed the click ID before your server stored it.
+- In an imported file, the full `dicbo` value is needed, hours need two digits (`09:00`), and the email's subject must be your marketer ID.[^8]
 
-## Account suddenly disabled
+## Account disabled or spend above budget
 
-A card charge failed. Update the payment method in **Payments**.
+Hover over **Finance Error** in the **Delivery** column to see why an account was disabled.[^9] Common causes are an expired or failing card and an invalid tax number. Spend up to 20% over a budget is normal and is charged.[^10] [Pricing and billing](doc:outbrain/admin/plans) covers both.

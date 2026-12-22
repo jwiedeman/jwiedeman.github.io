@@ -8,25 +8,13 @@ summary: The ad platform of X, formerly Twitter, measured with the X Pixel on yo
 facts:
   events_manager_path:
     value: "ads.x.com → Tools → Events Manager"
-    source: https://docs.x.com/x-ads-api/measurement/web-conversions
-    checked: 2026-12-16
+    source: https://docs.x.com/x-ads-api/measurement/gtm-server-side
+    checked: 2026-12-22
   access_path:
     value: "ads.x.com → account name (top right) → Edit access to account"
     source: https://help.x.com/en/business-and-advertising/multi-user-login-faq
     checked: 2026-12-16
-  capi_endpoint:
-    value: "https://ads-api.x.com/12/measurement/conversions/PIXEL_ID"
-    source: https://docs.x.com/x-ads-api/measurement/gtm-server-side
-    checked: 2026-12-16
-  default_engagement_window:
-    value: "30 days"
-    source: https://business.x.com/en/help/campaign-setup/create-website-conversions-campaign
-    checked: 2026-12-16
-  default_view_window:
-    value: "1 day"
-    source: https://business.x.com/en/help/campaign-setup/create-website-conversions-campaign
-    checked: 2026-12-16
   capi_rate_limit:
     value: "60,000 events per ad account per 15 minutes"
     source: https://docs.x.com/x-ads-api/measurement/web-conversions
-    checked: 2026-12-16
+    checked: 2026-12-22

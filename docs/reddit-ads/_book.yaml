@@ -8,28 +8,24 @@ facts:
   users_path:
     value: "Ads Manager → Business → Users"
     source: https://business.reddithelp.com/articles/Knowledge/Add-users-to-a-Reddit-Ads-account
-    checked: 2026-12-16
+    checked: 2026-12-22
   pixels_path:
-    value: "Business Manager → Assets → Pixels"
+    value: "Business → Assets → Pixels"
     source: https://business.reddithelp.com/articles/Knowledge/pixel-sharing
-    checked: 2026-12-16
-  capi_endpoint:
-    value: "https://ads-api.reddit.com/api/v3/pixels/PIXEL_ID/conversion_events"
-    source: https://ads-api.reddit.com/docs/v3/guides/programs/capi/migration
-    checked: 2026-12-16
+    checked: 2026-12-22
   capi_max_age:
     value: "7 days"
     source: https://ads-api.reddit.com/docs/v3/guides/programs/capi/direct-integration
-    checked: 2026-12-16
+    checked: 2026-12-22
   dedup_send_within:
     value: "2 days"
     source: https://business.reddithelp.com/articles/Knowledge/event-deduplication
-    checked: 2026-12-16
+    checked: 2026-12-22
   default_attribution:
     value: "28-day click, 1-day view"
     source: https://business.reddithelp.com/articles/Knowledge/Web-Attribution-Overview
-    checked: 2026-12-16
+    checked: 2026-12-22
   custom_events_visible:
     value: "20 most recent"
     source: https://business.reddithelp.com/articles/Knowledge/supported-conversion-events
-    checked: 2026-12-16
+    checked: 2026-12-22

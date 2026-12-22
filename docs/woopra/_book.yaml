@@ -3,33 +3,34 @@ category: analytics
 status: active
 owner: Appier
 launched: 2008
+aliases: [AIRIS]
 summary: A customer journey analytics tool, owned by Appier since 2022, that records every visit and event on a person's profile and can act on them with triggers; plans start at $999 a month.
 facts:
   pro_price:
     value: "$999 a month"
     source: https://www.woopra.com/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   pro_events:
     value: "5 million events a month"
     source: https://www.woopra.com/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   pro_retention:
     value: "24 months"
     source: https://www.woopra.com/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   pro_seats:
     value: "50"
     source: https://www.woopra.com/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   users_path:
     value: "Configure → Users → New User"
     source: https://docs.woopra.com/docs/users-and-group
-    checked: 2026-12-16
+    checked: 2026-12-22
   groups_path:
     value: "Configure → Groups"
     source: https://docs.woopra.com/docs/users-and-group
-    checked: 2026-12-16
+    checked: 2026-12-22
   track_endpoint:
     value: "https://www.woopra.com/track/ce"
     source: https://docs.woopra.com/reference/track-ce
-    checked: 2026-12-16
+    checked: 2026-12-22

@@ -1,43 +1,81 @@
 ---
 title: MediaMath
-summary: MediaMath is a self-serve demand-side platform for programmatic ad buying; it collapsed into bankruptcy in June 2023 and has been sold again since April 2024 as "MediaMath by Infillion".
-status: reviewed
-checked: 2026-12-16
+summary: MediaMath is a demand-side platform for programmatic ad buying. It went bankrupt in June 2023, and Infillion has sold it again since April 2024 as part of its own ad platform.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://apidocs.mediamath.com/
-  - https://infillion.com/products/dsp/
-  - https://newswire.com/view/content/next-generation-mediamath-launches-with-new-tools-and-capabilities-22311509
-  - https://www.adexchanger.com/platforms/infillion-is-gearing-up-to-relaunch-mediamath-next-year/
-  - https://marketingdive.com/news/mediamath-files-bankruptcy-dsp-programmatic/686006
-  - https://infillion.com/blog/looking-for-a-successor-to-xandr-mediamath-is-engineered-for-whats-next/
+  - url: https://apidocs.mediamath.com/guides/mobile-pixel-sdk
+    quotes:
+      - 'TerminalOne Advertiser ID (value from &mt_adid= of a JS pixel from a website)'
+      - 'HTTP call to MediaMath’s MathTag servers'
+      - 'https://pixel.mathtag.com/event/mob'
+  - url: https://infillion.com/products/dsp/
+    quotes:
+      - 'Composable DSP for API-First, AI-Driven Media Buying'
+      - 'premium, brand-safe inventory across video, CTV, audio, display, and digital out-of-home'
+      - 'Activate through REST APIs, the Infillion Agent Connector, or direct UI access'
+      - 'Run managed, self-serve, or agentic'
+  - url: https://www.adexchanger.com/platforms/mediamath-files-for-bankruptcy/
+    quotes:
+      - 'MediaMath filed for Chapter 11 bankruptcy protection and not Chapter 7'
+      - 'As of June 30, access to the platform will no longer be available.'
+  - url: https://adexchanger.com/programmatic/infillion-confirms-that-its-buying-mediamaths-assets
+    quotes:
+      - "$22 million cash bid for MediaMath's DSP and DMP assets was approved in a Delaware bankruptcy court"
+      - 'MediaMath, which filed for Chapter 11 protection on June 30'
+  - url: https://www.adexchanger.com/platforms/infillion-is-gearing-up-to-relaunch-mediamath-next-year/
+    quotes:
+      - 'Infillion announced it has officially closed its acquisition of MediaMath'
+  - url: https://newswire.com/view/content/next-generation-mediamath-launches-with-new-tools-and-capabilities-22311509
+    quotes:
+      - "now available for advertisers within Infillion's end-to-end platform"
+      - 'NEW YORK, NY, April 29, 2024'
+  - url: https://infillion.com/
+    quotes:
+      - 'Backed by industry-leading technologies including MediaMath, TrueX, InStadium, Gimbal and now Catalina.'
+  - url: https://www.mediamath.com/
+    quotes:
+      - 'Composable DSP for API-First, AI-Driven Media Buying - Infillion'
+  - url: https://apidocs.mediamath.com/guides/mcp/tool-reference
+    quotes:
+      - 'attribution.merit_pixels accepts 1–10 weighted entries'
+      - 'Creates a new campaign under a specified advertiser.'
+      - 'Searches agencies with filters for organization, data sharing, MFA posture, and status.'
+  - url: https://apidocs.mediamath.com/guides/mcp/overview
+    quotes:
+      - 'Status: Closed Beta — Access is available to select clients.'
+      - 'enabling AI systems to interact directly with the MediaMath platform through the Model Context Protocol (MCP) open standard'
+  - url: https://apidocs.mediamath.com/apis/log-level-data-service
+    quotes:
+      - "stores each organization's data into a separate buckets using Amazon S3"
+      - 'Updated 3x/day with a 365 day look back window'
 ---
 
-MediaMath is a demand-side platform (DSP): software that agencies and advertisers use to bid for ad impressions across many exchanges at once, in display, video, audio, connected TV and out-of-home. Its platform was long known as **TerminalOne** (T1) and its tracking pixels as **MathTags**, served from `mathtag.com`.
+MediaMath is a demand-side platform (DSP): software that bids for ad space across many exchanges at once. It covers video, connected TV, audio, display and digital out-of-home.[^2] Older material calls the platform **TerminalOne** and its tracking pixels **MathTags**, served from `mathtag.com`. Parts of the current documentation still do.[^1]
 
-## Status
+## One name, two companies
 
-On June 30, 2023 MediaMath filed for Chapter 11 bankruptcy in Delaware and cut off platform access the same day. Campaigns stopped, and customers moved to other DSPs. In August 2023 the court approved the sale of its DSP and data platform to **Infillion**, a video and location ad company, for about $22 million; the sale closed in September 2023. Infillion relaunched the DSP on April 29, 2024 as part of its own platform, and now sells it as "MediaMath by Infillion" or simply the Infillion DSP.
+The first MediaMath filed for bankruptcy on June 30, 2023[^4] and cut off platform access the same day.[^3] A Delaware court approved the sale of the DSP and data platform to **Infillion** for $22 million,[^4] the purchase closed that September,[^5] and the product came back on April 29, 2024 inside Infillion's platform.[^6] The [timeline](doc:mediamath/history/timeline) has the details.
 
-So the name, the API (`api.mediamath.com`) and the pixel domains survive, but the company behind them, the contracts, the support desk and much of the documentation changed. Material dated before mid-2023, including most third-party guides, describes the old company.
+The name is now fading. `mediamath.com` forwards to a page that sells the "Infillion" DSP,[^8] and Infillion lists MediaMath as one of the technologies behind its platform.[^7] The API, the pixel domains and the developer documentation still say MediaMath. Treat guides written before mid-2023 as describing the old company: contracts, support and consent status have all changed.
 
 ## How it works
 
-1. Your organization holds agencies, which hold advertisers, campaigns and strategies. See [roles and structure](doc:mediamath/admin/roles).
-2. You place **event pixels** on your site or app. They build audiences and record conversions. See [install](doc:mediamath/setup/install).
-3. Each campaign names one or more **merit pixels** as its conversion goal, with post-click and post-view windows. See [conversions](doc:mediamath/setup/track-events).
-4. Strategies set targeting, inventory and bidding; MediaMath bids in real time and reports results.
+1. An organization holds agencies, agencies hold advertisers, and campaigns sit under an advertiser.[^9] See [roles and structure](doc:mediamath/admin/roles).
+2. You put [event pixels](doc:mediamath/setup/install) on your site or app, or send the same events [from a server](doc:mediamath/setup/server-side).
+3. Each campaign names up to ten of those pixels as **merit pixels**, the ones that count as [conversions](doc:mediamath/setup/track-events).[^9]
+4. Strategies inside the campaign do the targeting and bidding.
 
-## What it costs
+You can run it through the interface, through the API, or have Infillion manage it.[^2] The Infillion Agent Connector, which lets an AI assistant run campaigns over MCP, is documented as a closed beta for selected clients.[^10]
 
-Pricing is negotiated with Infillion and not published. We could not confirm the current fee structure.
+Raw impression, event and conversion logs are available in Amazon S3, refreshed three times a day, with a year of history.[^11] That is worth asking for at the start, because it is also your way out if you change platform.
 
-## Who it suits
+## Cost
 
-- Agencies and in-house trading desks that want to run programmatic buying themselves, especially through the API.
-- Teams leaving Microsoft's Xandr DSP, which Infillion has targeted since Microsoft announced Xandr's wind-down.
+We found no public price list. Ask for the platform fee, data fees and any charge for log files in writing.
 
-## When to use something else
+## When to choose something else
 
-- **You want ads without a trading team.** A DSP needs people who manage bids, inventory and data daily. Managed services or self-serve ad networks are simpler.
-- **You need long-term vendor certainty.** The 2023 collapse cut off customers overnight. Keep your audiences, pixels and reporting portable.
-- **You buy in the EU under TCF.** MediaMath is not in the current (TCF v2.2) IAB Global Vendor List. See [consent](doc:mediamath/setup/consent).
+- **Nobody on your team trades media.** A DSP needs someone looking after bids, inventory and data. Buy it as a managed service, or use a simpler ad network.
+- **You cannot absorb a sudden stop.** Customers lost access within a day in 2023. That was a different owner, but keep your audience data and reports exportable with any DSP.
+- **You rely on the IAB consent framework in Europe.** MediaMath is no longer on its vendor list. See [consent](doc:mediamath/setup/consent).

@@ -1,28 +1,53 @@
 ---
 title: Add a user
-summary: In a dashboard's access settings click Invite Member and enter email addresses; invitees create or use a Pirsch account and accept, join as read-only members, and can be raised to admin. Teams on Plus cover many dashboards at once.
-status: reviewed
-checked: 2026-12-16
+summary: "In a dashboard's access settings click Invite Member and enter email addresses. New members can only view until you make them admin. A Plus team covers many dashboards at once."
+status: proven
+checked: 2026-12-22
 sources:
-  - https://docs.pirsch.io/advanced/access
-  - https://docs.pirsch.io/advanced/teams
+  - url: https://docs.pirsch.io/advanced/access
+    quotes:
+      - "Click Invite Member to add new members to your website and enter all email addresses you would like to invite."
+      - "The invited members will have to create an account for Pirsch if they don't already have one and accept the invitation."
+      - "they will be able to view all statistics without modifing settings"
+      - "Including destructive actions."
+      - "you must add them to both separately"
+  - url: https://docs.pirsch.io/advanced/embedding
+    quotes:
+      - "create an access link on the Access settings page"
+  - url: https://docs.pirsch.io/advanced/teams
+    quotes:
+      - "They can be accessed from the user menu in the top right corner."
+      - "Each member has a role, which can be either Owner (you), Administrator, or Viewer."
+      - "are automatically added to your team when they sign up"
+      - "Only direct invitations to dashboards are themed and will use the custom domain if configured."
+      - "are a Pirsch Plus feature"
+  - url: https://pirsch.io/pricing
+    quotes:
+      - "Unlimited Members"
+  - url: https://docs.pirsch.io/changelog
+    quotes:
+      - "added block list for auto-join feature in organizations to exclude common email providers"
 order: 3
 ---
 
 ## One dashboard
 
-1. Open the dashboard's settings and go to the access section.
-2. Click **Invite Member** and enter one or more email addresses.
-3. Each person creates a Pirsch account if they have none, and accepts the invitation.
+1. Open the dashboard's **Access** settings page.[^2]
+2. Click **Invite Member** and enter one or more email addresses.[^1]
+3. Each person accepts the invitation, after creating a Pirsch account if they have none.[^1]
 
-New members can view all statistics but not change settings. To let someone change settings, change their role to admin. Pirsch warns that admin access includes destructive actions, such as deleting data.
+New members can see all statistics but change nothing. Raise the role to admin for someone who has to change settings, and only then: an admin can use every feature, including destructive ones.[^1] Members are unlimited on every plan,[^4] so there is no reason to share a login.
 
-Access is per dashboard: repeat this on each dashboard the person needs. Direct dashboard invitations use your theme and custom domain if you have configured them.
+Access belongs to one dashboard. Repeat the invitation on each dashboard the person needs.[^1]
 
-## Many dashboards (Pirsch Plus)
+## Many dashboards
 
-Open **Teams** from the user menu in the top right, create a team, add dashboards to it, and invite members as Administrator or Viewer. Members need their own Pirsch account; team pages are not white-labeled. To skip invitations for your own staff, add an **auto-join domain** so anyone signing up with an `@yourcompany.com` address joins automatically.
+Teams need the Plus plan. Open them from the user menu in the top right corner, group the dashboards in a team, and give each member the Administrator or Viewer [role](doc:pirsch/admin/roles).[^3]
 
-## Clients who only read
+To skip invitations for your own staff, add an auto-join domain: people who sign up with an email address at that domain join the team by themselves.[^3] Common email providers are blocked as auto-join domains.[^5]
 
-An **access link** shows the dashboard to anyone holding it, without an account, and can be deleted on its own later. See [Roles](doc:pirsch/admin/roles).
+If you resell Pirsch under your own brand, invite clients to the dashboard and not to a team. Only dashboard invitations carry your theme and custom domain.[^3]
+
+## People who only read
+
+An [access link](doc:pirsch/admin/roles#without-a-login) opens the dashboard without an account.

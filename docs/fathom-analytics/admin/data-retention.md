@@ -1,42 +1,105 @@
 ---
 title: Data retention and removal
-summary: Fathom keeps history while your subscription is active, deletes it within 60 days after the subscription ends or at once if you delete the account, and lets Editors hide unwanted past visits with reversible data removals.
-status: reviewed
-checked: 2026-12-16
+summary: Fathom keeps reports for as long as you subscribe and deletes them within 60 days after the subscription ends, or at once if you delete the site or account; unwanted visits can be hidden from past reports and put back.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://usefathom.com/docs/troubleshooting/hashes-salts
-  - https://usefathom.com/docs/account/close
-  - https://usefathom.com/docs/features/data-removals
-  - https://usefathom.com/docs/features/exporting
-  - https://usefathom.com/docs/events/overview
+  - url: https://usefathom.com/pricing
+    quotes:
+      - "Unlimited data retention"
+  - url: https://usefathom.com/docs/troubleshooting/hashes-salts
+    quotes:
+      - "Your historical analytics remains available while your subscription is active"
+      - "It does not delete previously stored analytics records."
+  - url: https://usefathom.com/docs/account/close
+    quotes:
+      - "Once your subscription ends, we will queue up the deletion of your sites and analytics data. This can take up to 60 days."
+      - "If you return and resubscribe during that 60-day period, your sites and data will be reinstated."
+      - "Deleting your account is instant and permanent."
+      - "going to Settings, then Account, and clicking the Delete your account link at the bottom of the page"
+      - "Payment history in Stripe (for our tax compliance)"
+  - url: https://usefathom.com/docs/account/add-delete
+    quotes:
+      - "Deleting it means you delete all the data for that site (and all the events) instantly. We cannot recover this data"
+      - "Click More, then Manage"
+      - "Click the Delete site button"
+      - "There is no Wipe button in the dashboard, and the API wipe endpoints return 410 Gone."
+  - url: https://usefathom.com/legal/dpa
+    quotes:
+      - "we do not process, including storing, any personal data we process on your behalf, for longer than 24 hours"
+      - "This is limited to IP address and User-Agent."
+      - "provide reasonable assistance with your obligations pursuant to GDPR article 32 to 36 and for the fulfilment of your obligation to respond to requests for exercising the data subject's rights"
+  - url: https://usefathom.com/data
+    quotes:
+      - "Visitor signatures are stored with event records; those records are not automatically erased when the salt changes at midnight."
+      - "Detected bot traffic is stored separately from ordinary analytics. These records include an IP address"
+      - "The ordinary analytics event record does not include dedicated raw-IP or raw-user-agent fields."
+      - "avoid putting personal information in URLs or tracking values"
+  - url: https://usefathom.com/docs/features/data-removals
+    quotes:
+      - "Open Settings and pick your site. Under More, open Manage and click Data removals."
+      - "Click Create data removal."
+      - "We then remove that visitor's whole day within your date range"
+      - "Removed visits disappear from your dashboard, exports, email reports and the API, and their pageviews no longer count towards your usage."
+      - "Removed visits are hidden, not deleted. To put them back, open Data removals in your site's Manage settings and click Undo"
+      - "Only the site owner (or a team admin or editor) can remove data."
+  - url: https://usefathom.com/docs/features/data-removals
+    quotes:
+      - "Data imported from Google Analytics or Gauges can't be removed"
+      - "Two filters can't be used: Referrer Source and AI Source."
+      - "One removal at a time."
+      - "Each account can start up to 30 removals or undos a day."
+      - "A visitor's day runs from midnight to midnight UTC"
+  - url: https://usefathom.com/docs/features/exporting
+    quotes:
+      - "go to Settings, click on the site name you wish to export data for, and then click More, then Exports in the site menu"
+      - "Select whether you want to export Pageviews or Events data."
+      - "You can also export all your data by selecting \"All Time\"."
+      - "Choose how you want your data aggregated"
+  - url: https://usefathom.com/docs/events/overview
+    quotes:
+      - "Event deletion is under maintenance. You cannot delete an event or its data from the dashboard right now."
+      - "If you need historical event data removed, contact us."
+  - url: https://usefathom.com/docs/features/campaigns
+    quotes:
+      - "We don't allow personal data in UTM or URL parameters"
+      - "can risk having your account deleted"
 order: 5
 ---
 
 ## How long data is kept
 
-Fathom keeps your historical analytics while the subscription is active; it publishes no fixed time limit. The daily salt rotation changes signatures for new visits but does not delete stored records. Retention of personal data is described in Fathom's data processing agreement.
+Reports are kept without a time limit[^1] while the subscription is active.[^2] Fathom documents no way to shorten that. They end in one of three ways:
 
-| Event | What happens to the data |
+| What you do | What happens |
 |---|---|
-| You cancel | Access to the end of the paid period; then sites and data are queued for deletion, taking [[fact:fathom-analytics#deletion_after_cancel]]. Resubscribe in that window to get them back |
-| You delete the account (**Settings → Account → Delete your account**) | Immediate and permanent, with no grace period. Payment history stays with Stripe for tax records |
+| Cancel the subscription | Sites and data are queued for deletion, which takes [[fact:fathom-analytics#deletion_after_cancel]]. Resubscribe within that time and they come back[^3] |
+| Delete the account, at the bottom of **Settings → Account** | Everything goes at once, for good. Only the payment history at Stripe is kept, for tax[^3] |
+| Delete a site, in its **More → Manage** settings | All its page views and events go at once and cannot be recovered[^4] |
 
-Export first: **Settings → your site → More → Exports** produces CSVs of page views, events or imported data, grouped by hour, day, week, month or year, for any range up to all time.
+A site cannot be emptied and kept. The wipe feature is gone, so a fresh start means deleting the site, making a new one and changing the Site ID in your script.[^4]
+
+## Export before you leave
+
+In **Settings**, click the site, then **More → Exports**. Choose page views or events, set the range to **All Time**, and get a CSV.[^9] The rows are totals per hour, day, week, month or year,[^9] not individual visits, so another tool cannot rebuild visitors from them.
 
 ## Remove unwanted visits
 
-Test traffic, a staging site that used the live Site ID, or spam can be taken out of past data:
+Test traffic, a staging site that used the live Site ID, or spam can be taken out of past reports. An Editor, an Admin or the Owner can do it:[^7]
 
-1. **Settings → your site → More → Manage → Data removals → Create data removal.**
-2. Choose the date range and filter the dashboard down to the visits to remove. A visitor is removed for the whole day if they match.
-3. Review the counts, name the removal, and confirm.
+1. In the site's settings, open **More → Manage → Data removals** and click **Create data removal**.
+2. Choose the dates and filter the dashboard down to the visits to remove.
+3. Check the counts in the review. A visitor who matches loses the whole day, including pages your filter did not name.
+4. Confirm.
 
-Removed visits disappear from the dashboard, exports, email reports and API, and no longer count toward usage. They are hidden, not deleted, so **Undo** brings them back. Limits: one removal at a time, 30 removals or undos a day per account, and imported Google Analytics data cannot be removed. The Referrer Source and AI Source filters cannot be used. To stop the same traffic in future, add a firewall rule.
+The visits leave the dashboard, exports, email reports and API, and stop counting toward your usage. They are hidden, not deleted, and **Undo** brings them back.[^7] So this is no answer to a legal demand for erasure.
 
-## Events
+Removals run one at a time, with 30 removals or undos a day per account. Days run on UTC. Imported Google Analytics data cannot be removed, and the Referrer Source and AI Source filters do not work here.[^8] A removal only cleans the past, so also [block the source](doc:fathom-analytics/setup/consent#exclude-your-own-visits).
 
-Event deletion is under maintenance at the time of writing. To have historical event data removed, contact Fathom; to stop collecting a name, block it in the site's Firewall Events list.
+Deleting an event is "under maintenance". Ask Fathom support to remove its history.[^10]
 
 ## Requests from individuals
 
-Fathom does not document a way to look up one visitor. With signatures that change daily and differ per site, and no user ID, there is normally nothing to search by. For access or erasure requests, describe the processing using Fathom's DPA, and ask Fathom support if you need more.
+Fathom's agreement says it holds personal data, meaning the IP address and user agent, for no longer than 24 hours.[^5] Its technical description adds two things worth knowing. The visitor signature stays with each stored event after the salt changes, and records of detected bots include an IP address.[^6]
+
+Page view records have no field for the raw IP address or user agent,[^6] and [the signature changes daily](doc:fathom-analytics#how-it-counts-people), so there is normally nothing to search by when a person asks for their data. The exception is what your site sends itself: page addresses, referrers and campaign parameters can carry personal data into the records.[^6] Fathom forbids personal data in URL and UTM parameters, and can delete an account over it.[^11] The agreement commits Fathom to give reasonable help with such requests.[^5]

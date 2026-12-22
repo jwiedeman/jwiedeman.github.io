@@ -1,57 +1,106 @@
 ---
 title: Conversion tracking
-summary: Choose how conversions reach Adobe Advertising, through Analytics events, an EF ID feed from your own systems, or Adobe's conversion tags, and use transaction IDs to stop the same order counting twice.
-status: reviewed
-checked: 2026-12-16
+summary: "Choose how conversions reach Adobe Advertising, through Analytics, an EF ID feed, Adobe's tags or the ad networks, and send a transaction ID so orders are neither doubled nor dropped."
+status: proven
+checked: 2026-12-22
 sources:
-  - https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/conversion-tracking-about.md
-  - https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/conversion-tracking-advertising.md
-  - https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/conversion-tracking-analytics.md
-  - https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/format-conversion-tag-jsv3.md
-  - https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/faqs-conversion-page-view-tracking-tags.md
-  - https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/feed-efid.md
-  - https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/feed-transaction-id.md
-  - https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/tracking-about.md
-  - https://github.com/AdobeDocs/advertising.en/blob/main/help/integrations/analytics/prerequisites.md
-  - https://github.com/AdobeDocs/advertising.en/blob/main/help/integrations/analytics/javascript.md
+  - url: https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/conversion-tracking-about.md
+    quotes:
+      - "automatically import their [!DNL Analytics] standard and custom events to Adobe Advertising for reporting and optimization"
+      - "[!DNL Safari] allows only a seven-day conversion lookback, which is reset on repeat site visits during the lookback window."
+      - "[!DNL Safari] blocks all conversion tracking using this method."
+      - "Conversions can be tracked for up to 180 days (per Adobe Advertising) or according to the limits of the advertiser's system."
+      - "No code changes or tags are required for the site."
+      - "Online and offline conversions can be sent in one feed."
+      - "The feed isn't automated."
+      - "[!DNL Google] typically doesn't track offline data."
+      - "creates and implements a [!DNL ChatGPT Ads] pixel"
+  - url: https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/microsoft-conversion-data.md
+    quotes:
+      - "automatically syncs all conversions tracked by your [[!DNL Microsoft Advertising] universal event tracking (UET) tags]"
+      - "Adobe Advertising attribution isn't factored in because click event-level data isn't available"
+  - url: https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/google-conversion-data.md
+    quotes:
+      - "Conversion data isn't available for [!DNL Google Display Network], [!DNL Gmail], [!DNL Mobile App], and [!DNL YouTube] ads."
+      - "Adobe Advertising attribution isn't factored in because click event-level data isn't available"
+  - url: https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/conversion-tracking-analytics.md
+    quotes:
+      - "is changed to match the advertiser's click lookback window for Adobe Advertising"
+      - "Time zones in the Search, Social, & Commerce advertiser account, the [!DNL Analytics] report suites, and the ad network accounts must match."
+  - url: https://github.com/AdobeDocs/advertising.en/blob/main/help/integrations/analytics/analytics-data-in-advertising.md
+    quotes:
+      - "[!DNL Analytics] passes conversion metrics to Adobe Advertising daily."
+      - "[!DNL Analytics] passes data to Adobe Advertising hourly."
+      - "The default integration doesn't support sending calculated metrics or other dimensions"
+  - url: https://github.com/AdobeDocs/advertising.en/blob/main/help/integrations/analytics/conversion-metrics-from-evars.md
+    quotes:
+      - "by funneling [!DNL eVar]- and [!DNL prop]-level data into an event"
+      - "Contact your Adobe Account Team to sync the new metric into Adobe Advertising."
+  - url: https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/conversion-tracking-advertising.md
+    quotes:
+      - "If the user doesn't have a valid cookie, then Adobe Advertising doesn't report the conversion."
+      - "Use image tags only when the company has a policy against using JavaScript tags."
+  - url: https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/goals/conversions/conversion-tag-generate.md
+    quotes:
+      - "In the main menu, click **[!UICONTROL Goals] > [!UICONTROL Conversions]**"
+      - "Click the **[!UICONTROL Other Networks]** tab."
+      - "*[!UICONTROL v2]* (the default) or *[!UICONTROL v3]*"
+      - "each metric is initially excluded from portfolio objectives, reports, and views until you explicitly make them available"
+      - "The transaction ID can't contain ampersand symbols"
+  - url: https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/faqs-conversion-page-view-tracking-tags.md
+    quotes:
+      - "All new implementations use JavaScript Version 3."
+  - url: https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/format-conversion-tag-jsv3.md
+    quotes:
+      - "uses the transaction ID to eliminate duplicate transactions with the same transaction ID and property value"
+      - "then Search, Social, & Commerce still generates one based on transaction time"
+  - url: https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/faqs-tracking.md
+    quotes:
+      - "Subsequent transactions are considered duplicates of the previous one if they share a tracking ID for the same keyword, ad, or placement; and the same value for a specific conversion metric."
 order: 2
 ---
 
 ## The options
 
-| Method | How conversions arrive | Adobe recommends | Main weakness |
-|---|---|---|---|
-| **Adobe Analytics** | Analytics standard and custom events, sent hourly, keyed by EF ID | Yes | Safari limits the lookback to seven days, reset on each visit |
-| **EF ID feed** | You store the `ef_id` from the landing URL with each order and upload a daily file of conversions | Yes | You must capture and send the feed. Conversions up to 180 days after the click |
-| **First-party pixel** | ID service plus conversion mapping tag plus JavaScript v3 tag | No | Seven-day Safari lookback |
-| **Legacy pixel** | Image or JavaScript tag relying on Adobe's third-party cookie | No | Safari blocks it entirely |
-| **Transaction ID feed** | Pixel captures a transaction ID; you send offline outcomes for those IDs | No | Not automated; IDs missed where the pixel is blocked |
-| **Google conversions** | Imported from Google Ads with a `GGL_` prefix | | No offline data; Microsoft conversions not included |
+| Method | Main weakness | Adobe recommends[^1] |
+|---|---|---|
+| **Adobe Analytics** events | Safari allows seven days, counted again from each visit | Yes |
+| **EF ID feed** from your own systems | You must capture the ID and send a daily file. Covers up to 180 days after the click | Yes |
+| **First-party Adobe tag** | The same seven days in Safari | No |
+| **Older Adobe pixel** | Safari blocks it completely | No |
+| **Transaction ID feed** | Not automated, and needs a pixel to fire first | No |
+| **Google conversions** | Usually no offline sales | No |
 
-Search, Social, & Commerce can also use ChatGPT Ads conversions, through that network's own pixel.
+Microsoft Advertising conversions also sync by themselves, from its UET tag.[^2] Conversions from either ad network arrive with that network's own attribution, so Adobe's windows and models do not apply to them.[^2][^3] Google's exclude Display Network, Gmail, app and YouTube ads.[^3] ChatGPT Ads conversions need a separate ChatGPT Ads pixel.[^1]
 
 ## With Adobe Analytics
 
-Your implementation team chooses which Analytics events Adobe Advertising receives, sets the `ef_id` variable's expiration to your click lookback window, and adds the `ef_id` token to click-tracking URLs. After that, every event the report suite records flows to Adobe Advertising each hour along with page views, visits and time spent. Only events go across: Analytics segments, calculated metrics and eVars are not used for bidding.
+Adobe's implementation team sets which events are sent, and sets the EF ID variable in Analytics to match your click lookback window. Set the same time zone in Adobe Advertising, the report suite and the ad network accounts, or the numbers will not agree.[^4]
+
+Expect a delay of up to a day. Adobe's help says data passes hourly, but also says that conversion metrics pass daily.[^5]
+
+Calculated metrics and eVars are not sent.[^5] To bid on something held in an eVar, have a processing rule in Analytics turn it into a success event, then ask Adobe to sync that event.[^6]
 
 ## With an EF ID feed
 
-1. Your team turns on **EF Redirect** with redirect type **Token** and **Auto Upload** for the accounts or campaigns. Switching redirect type later means regenerating every tracking URL.
-2. Your site reads `ef_id` from the landing URL and stores it unchanged, case included, with the visitor's session and then the order.
-3. You upload a file of EF ID, transaction date, metrics and ideally a transaction ID to the location Adobe gives you.
-4. Adobe matches each row to the click. Rows that match nothing are reported as orphan transactions.
+This method covers offline sales, needs no tag on your site, and is not affected by limits on third-party cookies.[^1] The steps and the file format are in [conversion feeds](doc:adobe-advertising/setup/server-side).
 
-This needs no tags and is unaffected by browser cookie rules, and it can carry offline sales.
+## With Adobe's tags
 
-## With Adobe Advertising tags
+The tag records a conversion only if the browser still has the Adobe Advertising cookie from the click.[^7] For Safari and Firefox you also need the [conversion mapping tag](doc:adobe-advertising/setup/install#without-adobe-analytics) on your landing pages.
 
-Generate a tag per set of conversion metrics in Search, Social, & Commerce (or through the Adobe Advertising extension in Tags). JavaScript v3 is the current version; image tags are only for sites that forbid JavaScript. The tag reports properties named `ev_<name>`, for example `ev_registration=1` or `ev_revenue=59.98`, and a transaction ID in `ev_transid`. The tag records a conversion only if the browser still has the Adobe Advertising cookie from the click; the conversion mapping tag on landing pages keeps that link alive in Safari and Firefox.
+1. In Search, Social, & Commerce, open **Goals → Conversions → Other Networks** and click **Conversion Tag**.[^8]
+2. Choose JavaScript, and change **JS Version** to v3. The form defaults to v2,[^8] although Adobe says all new sites use v3.[^9] Image tags are only for sites that forbid JavaScript.[^7]
+3. Leave **Include unique transaction IDs** on, add your metrics and generate the tag.
+4. Put it on the page that confirms the conversion, and fill in the real values.
+5. Make the new metric available. Until you do, it is left out of reports and portfolio objectives.[^8]
 
-## Stop duplicate conversions
+## Stop duplicate and missing orders
 
-- **Tags:** include `ev_transid` with your real order ID ("Include unique transaction IDs" when generating the tag). Adobe discards repeats with the same transaction ID and property value.
-- **Feeds:** include a transaction ID per row.
-- **Analytics:** deduplication happens in Analytics with `purchaseID` and event serialization before events are sent. See [Adobe Analytics ecommerce](doc:adobe-analytics/setup/ecommerce#stop-duplicate-orders).
-- **Two methods at once:** Adobe's documentation describes no deduplication between methods. If the same order arrives through Analytics and through a tag, use only one of them as the conversion metric in portfolio objectives.
+Always send your order ID as `ev_transid`. Adobe drops a repeat with the same transaction ID and value, such as a reloaded thank-you page.[^10] The ID cannot contain `&`.[^8]
 
-How credit is split between clicks and impressions is covered in [attribution](doc:adobe-advertising/setup/attribution).
+Leaving it out can lose real orders as well as double them. Adobe's FAQ says that without an ID, two transactions from the same keyword or ad with the same value count as one.[^11] So two customers who came from the same ad and bought the same $20 item could become a single sale. Another page says Adobe makes up an ID from the time instead.[^10] Sending your own avoids the question.
+
+With Analytics, duplicates have to be stopped before the data leaves Analytics: see [stop duplicate orders](doc:adobe-analytics/setup/ecommerce#stop-duplicate-orders).
+
+We found nothing in Adobe's help about removing duplicates between methods. If one order arrives through both Analytics and a tag, use only one of the two metrics in your portfolio objective.

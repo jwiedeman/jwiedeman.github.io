@@ -1,38 +1,90 @@
 ---
 title: Server-side events
-summary: The v2 server API creates users and events from your backend, attached to a live session or standing alone; events count against a monthly quota of 500,000 on paid plans and 5,000 on the free plan.
-status: reviewed
-checked: 2026-12-16
+summary: The v2 server API creates users and events from your backend, tied to a session or not; paid plans include 500,000 server events a month and the free plan 5,000.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://help.fullstory.com/hc/en-us/articles/7403241175191
-  - https://developer.fullstory.com/server/getting-started/
-  - https://developer.fullstory.com/server/events/create-events/
-  - https://developer.fullstory.com/overview/limits/
-  - https://help.fullstory.com/hc/en-us/articles/360020624654
+  - url: https://help.fullstory.com/hc/en-us/articles/7403241175191
+    quotes:
+      - "Business, Advanced and Enterprise plan types will include 500,000 server side events per month."
+      - "Fullstory Free plans include 5,000 server side events per month."
+      - "In-session events will appear in the event stream within session playback"
+      - "Out-of-session events do not appear in session playback but can be used to enrich your analysis throughout Fullstory."
+      - "Additional server events requests are available to purchase for Enterprise & Advanced plans only."
+  - url: https://developer.fullstory.com/server/getting-started/
+    quotes:
+      - "All API requests use the api.fullstory.com domain. They are automatically routed to the correct data center"
+      - "POST /v2/users and POST /v2/users/batch"
+      - "POST /v2/events and POST /v2/events/batch"
+      - "it is actually required that you omit these suffixes for all custom properties"
+      - "that value is immutable and any attempt to update the existing value will result in an error"
+      - "Unlike the V1 API, a 404 error will not be returned if you send user data that hasn't already been captured in a session."
+      - "Some features that will remain in the V1 API: Segment Export Privacy Settings Get User Events"
+  - url: https://developer.fullstory.com/server/events/introduction/
+    quotes:
+      - "If you have a Fullstory session.id, set the session.id and don't set any other user or session properties."
+      - "set user.uid and set session.use_most_recent to be true"
+      - "Fullstory will create a new user to associate with that event"
+      - "it will not affect your server event quota"
+      - "provide only one form of identification. Otherwise, the request will fail and you'll receive a 400 error"
+      - "including events that would have been linked to sessions and not counted against your server event quota"
+  - url: https://developer.fullstory.com/server/events/create-events/
+    quotes:
+      - "the request is rejected with a 400 response and code: session_page_limit_exceeded"
+      - "sessions at/beyond the limit are ignored for targeting"
+      - "large numbers of events intended for the same session should be sent together as closely as possible"
+  - url: https://developer.fullstory.com/overview/limits/
+    quotes:
+      - "When a rate limit is hit a Retry-After header will be included with the response."
+      - "exceeding your plan's server event quota (code: quota_exceeded)"
+      - "Retrying these immediately will not help"
+  - url: https://help.fullstory.com/hc/en-us/articles/360020624654
+    quotes:
+      - "Server event overages are available for Enterprise plans only."
+  - url: https://developer.fullstory.com/server/authentication/
+    quotes:
+      - "Navigate to Settings > Integrations > API Keys."
+      - "Standard — Send data into Fullstory (events, users)"
+      - "Authorization: Basic {YOUR_API_KEY}"
+  - url: https://developer.fullstory.com/server/idempotent-requests/
+    quotes:
+      - "All create requests accept idempotency keys."
+      - "will be eligible for reuse after 24 hours"
 order: 8
 ---
 
-Use the server API for what the browser never sees: payment gateway responses, back-office changes, store purchases, CRM or support events. All calls go to `https://api.fullstory.com` with an API key, and are routed to your account's US or EU data center.
+Use the server API for what the browser never sees, such as a payment gateway's answer, a store purchase or a change in your CRM.
 
-| Endpoint | Does |
+Create a key at **Settings → Integrations → API Keys**. A Standard key is enough to send data.[^7] Every call goes to `https://api.fullstory.com`, and Fullstory routes it to your US or EU data center.[^2]
+
+| Endpoint | Creates |
 |---|---|
-| `POST /v2/events`, `POST /v2/events/batch` | Create one event, or import many |
-| `POST /v2/users`, `POST /v2/users/batch` | Create or update users, including people never seen in a session |
-| `GET`, `DELETE /v2/users` | Find or [delete](doc:fullstory/admin/delete-data) a user |
+| `POST /v2/events`, `/v2/events/batch` | One event, or many |
+| `POST /v2/users`, `/v2/users/batch` | Users, or updates to them |
 
-## In a session or outside it
+You can create users who have never had a session, which version 1 refused.[^2] Send an `Idempotency-Key` header on create calls, so that a retry within 24 hours does not make a duplicate.[^8]
 
-An event tied to a session, either named explicitly or by asking for the user's most recent session, appears in that session's replay timeline. One with no session is still searchable and usable in metrics and segments, but does not show in replay. Send events for one session close together in time: a session that collects too many over a long period hits an internal limit and further events for it are rejected with `session_page_limit_exceeded`.
+## Tie an event to a session
 
-## Quotas
+| You have | Set | Result |
+|---|---|---|
+| The session ID from the browser | `session.id` only | Shows in that replay |
+| Only the user | `user.uid` and `session.use_most_recent: true` | Fullstory tries to match a recent session |
+| The user, and no session wanted | `user.uid` only | Counts in analysis, not in any replay |
+| Nothing | Neither | Fullstory makes a new nameless user for the event |
 
-| Plan | Server events per month |
-|---|---|
-| Business, Advanced, Enterprise | 500,000 |
-| Free | 5,000 |
+Send one kind of identification only; mixing them fails with a 400 error.[^3] Events outside a session never appear in a replay.[^1]
 
-Enterprise and Advanced plans can buy more. When the quota runs out, the API answers `429` with `quota_exceeded` and no `Retry-After`; retrying will not help until the cycle resets. Ordinary rate limits also return `429`, with a `Retry-After` header giving the seconds to wait.
+Send a session's events close together. One that collects many over a long time reaches an internal limit. After that, events sent with its `session.id` are refused with `session_page_limit_exceeded`, and `use_most_recent` skips the session.[^4]
+
+## Quota
+
+Business, Advanced and Enterprise include 500,000 server events a month and the free plan 5,000.[^1] An event attached to an existing session does not use the quota. But Fullstory checks the quota before it knows whether an event has a session, so once you reach it **every** server event is refused.[^3]
+
+The refusal is a `429` with the code `quota_exceeded` and no `Retry-After` header; retrying does not help. An ordinary rate limit is also a `429`, but it does say how many seconds to wait.[^5] Make your code tell the two apart.
+
+Fullstory's pages disagree on who can buy more: one says Enterprise and Advanced,[^1] another only Enterprise.[^6]
 
 ## Moving from v1
 
-v1 endpoints that set user properties and events are being replaced by the v2 endpoints above. v2 drops type suffixes on property names (`plan_str` becomes `plan`), and a uid once set through the server API cannot be changed.
+Leave the type suffixes off property names (`plan_str` becomes `plan`); v2 requires it. A uid cannot be changed once it is set.[^2] Some features, such as reading a user's events and Segment Export, are still in v1 only.[^2]

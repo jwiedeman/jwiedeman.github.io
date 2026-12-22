@@ -1,29 +1,59 @@
 ---
 title: Remove a user
-summary: An Owner or Admin opens Team settings → General (or the site's People section for a guest), clicks the person's role and chooses Remove member; their account stays, but they lose access to that team's sites.
-status: reviewed
-checked: 2026-12-16
+summary: An Owner or Admin opens Team settings → General and clicks the trash icon next to the member; a guest is removed from the site's People section instead. API keys the person made stop reaching the team's sites.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://plausible.io/docs/users-roles
-  - https://plausible.io/docs/transfer-account-ownership
+  - url: https://plausible.io/docs/users-roles
+    quotes:
+      - "Click the trash icon next to the name of the person you'd like to remove and confirm"
+      - "you need to be an owner or an admin of a team to remove team members"
+      - "Click on the current role next to the name of the person you'd like to remove"
+      - "Click Remove member"
+      - "Click Leave next to the site and confirm"
+      - "Click on Guest sites in the left-hand sidebar."
+      - "Click on the Leave team button."
+      - "Only owners can grant the Owner role or change another owner's role."
+  - url: https://plausible.io/docs/sites-api
+    quotes:
+      - "If the key owner leaves or is removed from the team, the key can no longer access that team's sites."
+      - "The API key role restrictions are the same for Stats API and Sites API keys."
+  - url: https://plausible.io/docs/transfer-account-ownership
+    quotes:
+      - "Reset the password using the account email address"
+      - "Change the account email address to one you control"
+      - "Transfer individual sites out to another Plausible account"
+      - "Resetting the password does not disable two-factor authentication (2FA)."
+      - "We'll ask you to verify ownership before making any changes."
+      - "You will need to start a new subscription there, and we can cancel the old one."
 order: 4
 ---
 
+## Before you remove anyone
+
+Find out whether they created an API key. A key stops working for the team's sites as soon as its owner leaves or is removed,[^2] so a report or integration built on it fails that day. Create a replacement key under someone who is staying and swap it in first.
+
 ## A team member
 
+You need to be an Owner or Admin.[^1]
+
 1. Open [[fact:plausible#team_settings_path]] for the right team.
-2. Click the person's current role.
-3. Click **Remove member**.
+2. Click the trash icon next to the person's name and confirm.[^1]
 
 ## A guest
 
 1. Open the site's settings, then **People**.
-2. Click the guest's current role and choose **Remove member**.
+2. Click the guest's current role and choose **Remove member**.[^1]
 
-Guests can also leave a site themselves from **Account settings → Guest sites**, and members can leave a team with **Leave team** in Team settings.
+A guest was invited to one site at a time, so repeat this on every site they were given.
 
-Removing someone only takes away access to this team's sites. Their Plausible account, and any other teams they belong to, are not touched. API keys are personal and scoped to a team; Plausible does not document what happens to a removed member's keys, so move integrations to a key of your own before you remove the person who set them up.
+People can also leave by themselves: guests from **Account settings → Guest sites**, members with **Leave team** in Team settings.[^1]
 
 ## When an Owner leaves
 
-Before they go, have them make someone else an Owner. If the only Owner has left and your organization still controls their email address, reset the password, sign in, and change the account email or transfer the sites. Otherwise contact Plausible support, which verifies ownership before changing anything. A password reset does not switch off two-factor authentication. Check the Billing role as well, so invoices keep reaching someone.
+Before they go, have them make someone else an Owner, because nobody but an Owner can.[^1]
+
+If the only Owner has already left, it depends on the mailbox:[^3]
+
+- **You still control their email address.** Reset the password, sign in, then change the account email or transfer the sites. The reset does not switch off two-factor authentication, so you also need a code or a recovery code.
+- **You do not.** Contact Plausible support. They verify ownership, then can move the sites to your account, where you start a new subscription.

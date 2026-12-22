@@ -1,29 +1,50 @@
 ---
 title: Roles
-summary: Fullstory has five roles, Guest, Explorer, Standard, Architect and Admin; which you can use depends on the plan, and only Guests do not take a paid seat.
-status: reviewed
-checked: 2026-12-16
+summary: Fullstory has five roles, Guest, Explorer, Standard, Architect and Admin; Explorer and Architect depend on the plan, and Guests do not take a seat.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://help.fullstory.com/hc/en-us/articles/360020624774
-  - https://help.fullstory.com/hc/en-us/articles/4420350193687
-  - https://help.fullstory.com/hc/en-us/articles/360044349073
+  - url: https://help.fullstory.com/hc/en-us/articles/360020624774
+    quotes:
+      - "Your Fullstory plan determines which user roles are available for your teammates."
+      - "without taking up a seat on the Fullstory account"
+      - "They cannot access the main Fullstory UI"
+      - "they cannot save their analyses or add them to the account's library"
+      - "view all settings but cannot modify settings or use Data Export if enabled"
+      - "standard users can create new events and modify events they've created"
+      - "Architects have admin-like access to"
+      - "Admins have full access to view and modify all settings in Fullstory"
+      - "The Umbrella Manager role can't be assigned through SAML role mapping or SCIM."
+      - "For Enterprise Plans, you can also add on an Umbrella Account"
+  - url: https://help.fullstory.com/hc/en-us/articles/360052021773
+    quotes:
+      - "Administrators may delete keys for all users. Standard and Architect users may only delete their own keys."
+      - "Architect — View, export, and delete user data."
+      - "changing the permission level of a user does not affect any API keys"
+      - "Architect role is only available on Enterprise plans."
 order: 2
 ---
 
 | Role | Can do | Plans |
 |---|---|---|
-| **Guest** | Watch sessions sent to them by share link, with user details and notes. No access to the main app. No seat used | Advanced, Business, Free, Enterprise |
-| **Explorer** | Search, watch sessions, view and build analyses, but not save them | Enterprise |
-| **Standard** | Also save segments, metrics and other analyses, and create events; view but not change settings; no Data Export | Advanced, Business, Free, Enterprise |
-| **Architect** | Standard, plus Data Export, data management (elements, pages, events, properties), integrations, webhooks and API keys | Enterprise, Anywhere |
-| **Admin** | Everything, including users, privacy rules, data capture settings and deleting users' data | All |
+| **Guest** | Watch sessions sent to them by share link, with user details and notes. No access to the main app. Takes no seat | Free, Business, Advanced, Enterprise |
+| **Explorer** | Search, watch sessions and build analyses, but not save them | Enterprise |
+| **Standard** | Also save segments, metrics and other analyses, and create events. Sees all settings but cannot change them. No Data Export | Free, Business, Advanced, Enterprise |
+| **Architect** | Standard, plus Data Export, integrations, webhooks and data management (elements, pages, events, properties) | Enterprise, Anywhere |
+| **Admin** | Everything, including inviting people and changing privacy and data capture settings | All |
 
-Give most people Standard, or Explorer on Enterprise if they only watch. Keep Admin small, because Admins control [privacy rules](doc:fullstory/setup/masking) and can delete data.
+The table follows Fullstory's own role comparison.[^1] On Free, Business and Advanced there is nothing between Standard and Admin, so anyone who manages integrations or data definitions there has to be an Admin.[^1]
 
-## Things to know
+Keep that group small. Admins control the [privacy rules](doc:fullstory/setup/masking), and a wrong one can expose data.
 
-- **API keys follow roles.** Architects can create Architect and Standard keys and see only their own. Deleting a user's data through the API needs an Admin key.
-- **Objects outlive people.** Dashboards, segments and metrics made by someone who leaves stay in the account. Only Admins, Architects and umbrella managers can change or delete them.
-- **Single sign-on** with just-in-time or SCIM provisioning is available on Enterprise and Anywhere plans. With SCIM, your identity provider can set roles.
+## API keys have their own levels
 
-How to [add someone](doc:fullstory/admin/add-users) and [remove someone](doc:fullstory/admin/remove-users).
+A key is Standard, Architect or Admin, and a person can create keys up to their own role.[^2] Three consequences are easy to miss:
+
+- An Architect key can view, export **and delete** users' data.[^2] Give an integration that only sends events a Standard key.
+- Changing a person's role does not change the keys they already made.[^2]
+- Only Admins can see and delete other people's keys.[^2]
+
+## Umbrella managers
+
+Enterprise customers with several accounts can add an umbrella account. Its managers are Admins everywhere, and also create accounts and allocate sessions between them. The role cannot be assigned through SAML or SCIM.[^1]

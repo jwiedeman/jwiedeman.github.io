@@ -3,45 +3,45 @@ category: advertising
 status: active
 owner: Microsoft
 aliases: [Bing Ads, Microsoft adCenter, Microsoft Ads]
-summary: Microsoft's self-serve ad platform for search ads on Bing and partner sites and for the Microsoft Audience Network, measured with the UET tag.
+summary: Microsoft's self-serve ad platform for search ads on Bing and partner sites and for audience ads on sites such as MSN and Outlook.com, measured with the UET tag.
 facts:
   uet_path:
-    value: "Conversions → UET tag"
+    value: "Conversions → UET"
     source: https://learn.microsoft.com/en-us/advertising/msa-help/hlp_ba_proc_uetv2addtag
-    checked: 2026-12-16
+    checked: 2026-12-22
   goals_path:
     value: "Conversions → Conversion goals"
     source: https://learn.microsoft.com/en-us/advertising/msa-help/hlp_ba_conc_uetv2customevent
-    checked: 2026-12-16
+    checked: 2026-12-22
   users_path:
     value: "Settings → User management"
     source: https://learn.microsoft.com/en-us/advertising/msa-help/hlp_ba_conc_ssuserroles
-    checked: 2026-12-16
+    checked: 2026-12-22
   auto_tagging_path:
     value: "Campaigns → Settings → Account level options"
     source: https://learn.microsoft.com/en-us/advertising/msa-help/hlp_ba_proc_microsoftclickid
-    checked: 2026-12-16
+    checked: 2026-12-22
   offline_path:
-    value: "Conversions → Offline conversions"
+    value: "Conversions → Offline uploads"
     source: https://learn.microsoft.com/en-us/advertising/msa-help/hlp_ba_conc_uetv2offlineconversion
-    checked: 2026-12-16
+    checked: 2026-12-22
   click_window_max:
     value: "90 days"
     source: https://learn.microsoft.com/en-us/advertising/campaign-management-service/conversiongoal?view=bingads-13
-    checked: 2026-12-16
+    checked: 2026-12-22
   view_window_max:
     value: "30 days"
     source: https://learn.microsoft.com/en-us/advertising/campaign-management-service/conversiongoal?view=bingads-13
-    checked: 2026-12-16
+    checked: 2026-12-22
   msclkid_cookie_lifetime:
     value: "90 days"
     source: https://learn.microsoft.com/en-us/advertising/msa-help/hlp_ba_conc_uet_faq
-    checked: 2026-12-16
+    checked: 2026-12-22
   uet_data_retention:
     value: "390 days"
     source: https://learn.microsoft.com/en-us/advertising/msa-help/hlp_ba_conc_uet_faq
-    checked: 2026-12-16
-  users_per_account:
+    checked: 2026-12-22
+  users_per_manager_account:
     value: "15"
-    source: https://learn.microsoft.com/en-us/advertising/msa-help/hlp_ba_conc_ssuserroles
-    checked: 2026-12-16
+    source: https://learn.microsoft.com/en-us/advertising/msa-help/hlp_ba_conc_aboutaccts
+    checked: 2026-12-22

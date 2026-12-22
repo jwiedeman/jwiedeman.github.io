@@ -1,53 +1,105 @@
 ---
 title: Track events
-summary: Fire twq('event') with the event ID from Events Manager when a conversion happens, adding value, currency, products, a conversion_id for deduplication and optional email or phone for matching.
-status: reviewed
-checked: 2026-12-16
+summary: Create the event in Events Manager, then call twq('event') with its ID when the conversion happens, with value, currency, products and a conversion_id for deduplication.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://help.x.com/en/business-and-advertising/conversion-tracking-for-websites
-  - https://docs.tealium.com/client-side-tags/x-pixel-tag/
-  - https://docs.x.com/x-ads-api/measurement/gtm-server-side
-  - https://docs.x.com/x-ads-api/measurement/web-conversions
+  - url: https://github.com/xdevplatform/x-pixel-samples/blob/main/nextjs-store/README.md
+    quotes:
+      - "The purchase sets `conversion_id` to the order ID"
+      - "The pixel hashes the email and phone number before sending them."
+      - "Then create four events in Events Manager (content view, add to cart, checkout initiated, and purchase)"
+      - "Event IDs look like `tw-abc12-def34`."
+  - url: https://github.com/xdevplatform/x-pixel-samples/blob/main/nextjs-store/app/order/%5Bid%5D/page.tsx
+    quotes:
+      - "conversion_id: saved.id,"
+      - "email_address: saved.email,"
+      - "phone_number: saved.phone,"
+      - "claimPurchaseTracking(saved.id)"
+  - url: https://docs.tealium.com/client-side-tags/x-pixel-tag/
+    quotes:
+      - "Currency denoted using the ISO 4217 code."
+      - "Text that was searched for on your website"
+      - "X click ID that can be included with any request"
+      - "Status of a sign up or subscription"
+      - "ID associated with a group of product variants."
+  - url: https://docs.x.com/x-ads-api/measurement/gtm-server-side
+    quotes:
+      - "Event ID in Events Manager is the conversion type (for example a Purchase event). It is not the per-occurrence deduplication key."
+      - "Plain values are trimmed, lowercased, and hashed"
+      - "You do not need deduplication if Pixel and Conversion API send different events."
+  - url: https://static.ads-twitter.com/uwt.js
+    quotes:
+      - 'o={first_name:s,last_name:s}'
+      - 't.hashParameter=function(e){return"string"==typeof e&&l(e)?e.toLowerCase():r.default(e).toString()}'
+      - 't.logError=function(e){}'
+  - url: https://docs.x.com/x-ads-api/analytics
+    quotes:
+      - "Number of conversions of type ADD TO WISHLIST"
+      - "Number of conversions of type LANDING PAGE VIEWS"
+      - "Number of conversions of type SUBSCRIPTIONS"
+      - "Number of conversions of type DOWNLOAD"
+      - "Number of conversions of type CUSTOM"
+  - url: https://docs.tealium.com/server-side-connectors/x-conversions-connector/
+    quotes:
+      - "X provides a 30 minute window for deduplication. Other event types, such as Purchase and Lead, are not deduplicated."
+  - url: https://docs.x.com/x-ads-api/measurement/web-conversions
+    quotes:
+      - "Inside the X pixel event source, select Add events on the right side"
+      - "ensure to use the deduplication key in both Pixel code snippet and Conversion API request (as conversion_id)"
+      - "The phone number should be passed in using E164 Standard"
+  - url: https://github.com/xdevplatform/x-pixel-samples/blob/main/nextjs-store/lib/pixel-contents.ts
+    quotes:
+      - "content_price: product.price,"
+      - "content_type: PRODUCT_CATEGORY,"
+      - "num_items: quantity,"
 order: 2
 ---
 
-Unlike most pixels, X does not use event names in code. Each conversion is created in Events Manager first and gets an ID; the page sends that ID.
+X's event call carries an ID, not a name such as "purchase". You create each conversion in Events Manager first, and it gets an ID such as `tw-abc12-def34`.[^1] The page sends that ID.
+
+1. Open [[fact:x-ads#events_manager_path]] and select your X Pixel.
+2. Click **Add events** and create the event.[^8]
+3. Copy its ID into the call below. A store needs a separate event, with its own ID, for each step it wants to count.
 
 ## The call
 
-Not run by us. Parameter names are those X's Conversion API and the Tealium X Pixel integration document.
+The parameters follow X's sample store.[^2] [^9] We did not run this against a live account.
 
 ```js
-twq('event', 'tw-xxxxx-yyyyy', {
+twq('event', 'tw-abc12-def34', {
   value: 25.00,
   currency: 'USD',
-  conversion_id: 'ORDER-10001',          // deduplication key
-  email_address: 'person@example.com',   // optional, for matching
-  phone_number: '+15551234567',          // optional, E.164
+  conversion_id: 'ORDER-10001',
+  email_address: 'person@example.com',
+  phone_number: '+15551234567',
   contents: [
-    { content_id: 'SKU-123', content_name: 'Tee shirt', content_price: 12.5, num_items: 2 }
+    { content_id: 'SKU-123', content_name: 'Tee shirt', content_type: 'Shirts', content_price: 12.5, num_items: 2 }
   ]
 });
 ```
 
-| Parameter | Use |
-|---|---|
-| `value`, `currency` | Order value and its ISO 4217 code |
-| `conversion_id` | Your unique ID for this occurrence. Must match the Conversion API's `conversion_id` if both send it |
-| `contents` | Products: `content_id`, `content_name`, `content_type`, `content_price`, `num_items`, `content_group_id` |
-| `email_address`, `phone_number` | Matching identifiers |
-| `twclid` | The click ID, if you have it stored |
-| `search_string`, `description`, `status` | Search term, free text, sign-up or subscription status |
+Tealium's guide to the pixel lists these further parameters: `search_string` for a search term, `status` for a sign-up or subscription, `content_group_id` for a set of product variants, `twclid` for a click ID you stored yourself, `external_id` and `description`. It says `currency` is an ISO 4217 code.[^3]
 
-## Event types
+## Normalize email and phone first
 
-X's docs do not publish one list of web event types that we could read. Its Google Tag Manager guide maps these common conversions: purchase, add to cart, checkout initiated, lead, sign up, search, content view, added payment info and page view. Events Manager shows the full set when you create an event.
+The pixel hashes email and phone before sending them.[^1] It trims and lowercases names, but it hashes the email exactly as you pass it.[^5] ` Person@Example.com` and `person@example.com` therefore give different hashes. X's own server tag does trim and lowercase,[^4] so the same buyer can end up with two hashes. Trim and lowercase the email yourself, and pass the phone number in E.164 form, such as `+15551234567`, which is what the Conversion API expects.[^8]
 
 ## Event ID and conversion ID
 
-They are easy to confuse:
+- The **event ID** names the kind of conversion. Every purchase has the same one.
+- The **conversion ID** names one occurrence, such as order 10001.[^4]
 
-- The **event ID** (`tw-xxxxx-yyyyy`) names the kind of conversion, such as "Purchase". It is the same for every purchase.
-- The **conversion ID** names one occurrence, such as order 10001. It is what X uses to drop duplicates between the pixel and the server.
+If the pixel and the [Conversion API](doc:x-ads/setup/server-side#deduplication) both report a purchase, both must send the same pair.[^8] If they report different events, you need no conversion ID for this.[^4]
 
-If you send the same conversion from browser and server, both must use the same event ID and the same conversion ID. See [Conversion API](doc:x-ads/setup/server-side#deduplication).
+## Do not count a reload as a sale
+
+Tealium says X ignores repeat page views within 30 minutes but does not do this for other types, such as purchases and leads.[^7] A buyer who reloads the thank-you page can then be counted again. X's sample store guards against it by marking the order as tracked before it sends the event.[^2] Do the same, and send the order number as `conversion_id`.
+
+## Event types
+
+X's reporting API counts web conversions under these types: purchase, sign up, site visit, download, custom, add to cart, checkout initiated, content view, payment info addition, add to wishlist, search, landing page view and subscription.[^6] Events Manager shows what you can choose for your account.
+
+## Mistakes are silent
+
+The pixel discards its own errors: the function that should log them is empty.[^5] A malformed call leaves nothing in the browser console, so check with X Pixel Helper or the network panel. See [events do not fire](doc:x-ads/troubleshoot/common-problems#events-do-not-fire).

@@ -1,36 +1,79 @@
 ---
 title: Add and remove users
-summary: A Global Admin opens Management, User Management, clicks Create User, sets a role and per-app permissions or a group; access is reviewed and removed from the same screen.
-status: reviewed
-checked: 2026-12-16
+summary: A global administrator opens Manage, Users & Groups in Countly 27, or Management, User Management in the classic version, creates the user and grants apps, features or a group.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://support.countly.com/hc/en-us/articles/16102537607068-User-Management
-  - https://countly.com/learn/product-analytics-access
+  - url: https://support.countly.com/api/v2/help_center/en-us/articles/30251740108572.json
+    quotes:
+      - "The page lives under Manage, in the General section, and it is admin only."
+      - "Open Manage, then Users &amp; Groups, and press Create user."
+      - "Fill in the identity half: full name, username, email, and a password."
+      - "In Access, choose Global administrator only when they genuinely need everything. Otherwise choose Custom permissions and groups."
+      - "add projects to Admin of for full control, or build a permission set for feature-level access"
+      - "Go on to Review, which shows the result, and press Create user."
+      - "Creating a user emails them an invite link"
+      - "You cannot save a user with no access at all."
+      - "Open the Groups tab and press Create group."
+      - "Press Add members and pick the people."
+      - "it only appears when the groups plugin is enabled on the server"
+      - "If the row carries an SSO badge, the account was provisioned by an identity provider."
+      - "The group ID is generated from the name, and it is permanent"
+      - "Deleting is permanent and revokes their dashboard access outright."
+      - "To take access away without deleting the account, remove the grant that gives it"
+      - "you cannot delete your own account"
+      - "open the row's action menu and choose Reset failed logins"
+      - "Never means they have not signed in successfully even once"
+      - "Locked means the account is disabled outright and cannot authenticate at all."
+  - url: https://support.countly.com/api/v2/help_center/en-us/articles/16102537607068.json
+    quotes:
+      - "In order to add a user, you must be the global admin."
+      - "you will find the following View by default."
+      - "Also, make sure Restrict Access is enabled."
+      - "Fill in the details here and click"
+      - "This option allows users who exceed the maximum number of failed login attempts"
+      - "When you use AD or Okta integrations in Countly Enterprise, user and group management is completely hidden"
+  - url: https://countly.com/learn/product-analytics-access
+    quotes:
+      - "Review on every move, not once a year."
+  - url: https://github.com/Countly/countly-server/blob/master/plugins/plugins.default.json
+    quotes:
+      - '["mobile","web","desktop","plugins","density","locale","browser","sources","views","logger"'
+      - '"compliance-hub","alerts","onboarding","consolidate","remote-config","hooks","dashboards","sdk","data-manager","guides"]'
 order: 3
 ---
 
-Only a **Global Admin** can add people.
+Only a **global administrator** can add people.[^2]
 
-1. Make sure **Restrict Access** is on, under **Management → Feature Management**.
-2. Open [[fact:countly#users_path]] and click **+ Create User**.
-3. Enter the person's details and credentials.
-4. Under **Role**, tick Global Administrator only if they will run the server. Otherwise choose the apps and the features they get, with create, read, update and delete for each. Use **+ Add Additional User Permission Set** for different rights on other apps.
-5. Optionally add them to a group, then click **Create User**.
+## In Countly 27
 
-Seats are free, so there is no reason to share logins.
+1. Open [[fact:countly#users_path]] and press **Create user**.
+2. Enter full name, username, email and a password.
+3. Under **Access**, choose **Global administrator** only for people who run the server. Otherwise choose **Custom permissions and groups**.
+4. Pick groups, add apps to **Admin of** for full control, or build a permission set for single features.
+5. Check the result under **Review**, then press **Create user**.[^1]
 
-## Groups
+Countly emails an invite link, so you do not need to send the password yourself. An account with no access at all cannot be saved.[^1] If someone says the invite never came, look at **Last login**: "Never" means they have not signed in once.[^1]
 
-Under the **Groups** tab, **+ Create Group** sets the apps and feature rights once for a team. Add people to it when you create or edit them. One group per team keeps access in one place.
+## In Lite and the classic version
 
-## Change or review access
+1. Under **Management → Feature Management**, make sure **Restrict Access** is on, if your server has it. The guide asks for it,[^2] but it is not among the plugins that ship with Lite.[^4]
+2. Open [[fact:countly#users_path_classic]] and click **+ Create User**.
+3. Enter the details, and either tick **Global Administrator** or choose the apps and rights. **+ Add Additional User Permission Set** gives different rights on other apps.
+4. Click **Create User**.[^2]
 
-Click the person in the Users table to edit their role, rights and groups. The review lists each permission with the grant behind it, so you can tell whether to edit their own rights or take them out of a group. A project's details card lists its global admins, admins and users.
+## Use a group for a team
+
+The **Groups** tab exists only on servers with the groups plugin,[^1] which Lite does not ship.[^4] Press **Create group**, set the rights once, save, then open the group and press **Add members**.[^1] The group's ID is made from its name and can never be changed, so name it well first.[^1] A group [only adds rights](doc:countly/admin/roles#groups-only-add).
 
 ## Remove someone
 
-Open the person's menu in the Users table. The menu's actions depend on your role; Global Admins can also clear failed logins for a locked-out user. Countly's page does not name the delete action, so we have not given it here.
+Open the person's row menu and delete the account. This is permanent and ends their dashboard access at once.[^1] You cannot delete your own account; another global administrator has to.[^1]
 
-When people move teams, remove the old grants as well as adding new ones; Countly's own guidance is to review access on every move and every quarter.
+To take away part of someone's access, edit the account or remove them from the group that grants it.[^1] Countly advises a review each time somebody changes teams, not once a year.[^3]
 
-With Active Directory, LDAP or Okta connected, add and remove people in the directory instead.
+With Active Directory or Okta connected, add and remove people in the directory. According to the classic guide, Countly then hides its user screens.[^2] In Countly 27, such accounts carry an **SSO** badge.[^1]
+
+## Someone cannot sign in
+
+**Blocked** means too many failed attempts. Choose **Reset failed logins** in the row menu. **Locked** means an administrator disabled the account; edit the account to undo it.[^1]

@@ -12,64 +12,60 @@ facts:
   latest_version:
     value: "6.0.1, released December 16, 2026"
     source: https://github.com/matomo-org/matomo/releases/tag/6.0.1
-    checked: 2026-12-16
+    checked: 2026-12-22
   requirements:
     value: "PHP 8.1 or newer, and MySQL 8.0 or newer or MariaDB 10.6 or newer (Matomo 6)"
     source: https://matomo.org/changelog/matomo-6-0-0/
-    checked: 2026-12-16
-  cloud_entry_price:
-    value: "€22 (US$26) a month before tax for 50,000 hits"
-    source: https://matomo.org/pricing/
-    checked: 2026-12-16
+    checked: 2026-12-22
   cloud_trial:
     value: "21 days, no card needed"
     source: https://matomo.org/start-free-analytics-trial/
-    checked: 2026-12-16
+    checked: 2026-12-22
   cloud_raw_retention:
     value: "24 months"
     source: https://matomo.org/pricing/
-    checked: 2026-12-16
+    checked: 2026-12-22
   cloud_data_location:
     value: "Frankfurt, Germany"
     source: https://matomo.org/pricing/
-    checked: 2026-12-16
+    checked: 2026-12-22
   users_path:
     value: "Administration → System → Users"
     source: https://matomo.org/faq/general/manage-users
-    checked: 2026-12-16
+    checked: 2026-12-22
   tracking_code_path:
     value: "Administration → Websites → Tracking Code"
-    source: https://developer.matomo.org/guides/tracking-javascript-guide
-    checked: 2026-12-16
+    source: https://matomo.org/faq/how-to/faq_23654/
+    checked: 2026-12-22
   websites_path:
     value: "Administration → Websites → Manage"
     source: https://matomo.org/faq/how-to/faq_23654/
-    checked: 2026-12-16
+    checked: 2026-12-22
   anonymize_path:
     value: "Administration → Privacy → Anonymize data"
     source: https://matomo.org/faq/general/configure-data-retention/
-    checked: 2026-12-16
+    checked: 2026-12-22
   gdpr_tools_path:
     value: "Administration → Privacy → GDPR Tools"
     source: https://matomo.org/faq/new-to-piwik/how-to-exercise-user-rights-in-matomo/
-    checked: 2026-12-16
+    checked: 2026-12-22
   compliance_path:
     value: "Administration → Privacy → Compliance"
     source: https://matomo.org/blog/2026/04/gpdr-cnil-compliance-single-click-feature-new/
-    checked: 2026-12-16
+    checked: 2026-12-22
   visitor_cookie:
     value: "13 months"
     source: https://matomo.org/faq/general/faq_146/
-    checked: 2026-12-16
+    checked: 2026-12-22
   session_timeout:
     value: "30 minutes"
-    source: https://github.com/matomo-org/matomo/blob/6.x-dev/config/global.ini.php
-    checked: 2026-12-16
+    source: https://github.com/matomo-org/matomo/blob/6.0.1/config/global.ini.php
+    checked: 2026-12-22
   standard_row_limit:
     value: "500 rows"
     source: https://matomo.org/faq/how-to/faq_54/
-    checked: 2026-12-16
+    checked: 2026-12-22
   invite_expiry:
     value: "7 days"
     source: https://matomo.org/faq/general/manage-users
-    checked: 2026-12-16
+    checked: 2026-12-22

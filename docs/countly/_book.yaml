@@ -3,25 +3,25 @@ category: analytics
 status: active
 owner: Countly Ltd
 launched: 2012
-summary: Product analytics for mobile, web and desktop apps that you can self-host; the core is free and open source (Countly Lite), with a hosted Flex plan from $175 a month and a self-hosted Enterprise edition.
+summary: Product analytics for mobile, web and desktop apps that you can self-host. The core is free and open source (Countly Lite), with a hosted Flex plan from $175 a month and a self-hosted Enterprise edition.
 facts:
   flex_price:
     value: "$175 a month"
     source: https://countly.com/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   users_path:
+    value: "Manage → Users & Groups"
+    source: https://support.countly.com/hc/en-us/articles/30251740108572-Users-Groups
+    checked: 2026-12-22
+  users_path_classic:
     value: "Management → User Management"
     source: https://support.countly.com/hc/en-us/articles/16102537607068-User-Management
-    checked: 2026-12-16
+    checked: 2026-12-22
   compliance_path:
     value: "Manage → Compliance Hub"
     source: https://support.countly.com/hc/en-us/articles/30339638678556-Compliance-Hub
-    checked: 2026-12-16
-  sdk_cdn:
-    value: "https://cdn.jsdelivr.net/npm/countly-sdk-web@latest/lib/countly.min.js"
-    source: https://support.countly.com/hc/en-us/articles/360037441932-Web-analytics-JavaScript
-    checked: 2026-12-16
+    checked: 2026-12-22
   lite_license:
     value: "AGPLv3 with a modified Section 7"
     source: https://support.countly.com/hc/en-us/articles/360037501312-Countly-Licensing-FAQ
-    checked: 2026-12-16
+    checked: 2026-12-22

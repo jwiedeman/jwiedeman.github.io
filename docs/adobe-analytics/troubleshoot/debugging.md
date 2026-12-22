@@ -1,50 +1,107 @@
 ---
 title: Debugging
-summary: Find the request (/b/ss/ for AppMeasurement, the Edge Network interact call for the Web SDK), read its parameters, then use Edge Trace or Assurance to see what Analytics did with it.
-status: reviewed
-checked: 2026-12-16
+summary: Find the request (/b/ss/ for AppMeasurement, /ee/ for the Web SDK), read its parameters, then use Edge Trace or Assurance to see what Analytics did with it.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/validate/debugging.md
-  - https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/js/troubleshooting.md
-  - https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/aep-edge/hit-types.md
-  - https://github.com/AdobeDocs/analytics.en/blob/main/help/technotes/latency.md
-  - https://github.com/AdobeDocs/analytics.en/blob/main/help/technotes/processing-order.md
-  - https://developer.adobe.com/analytics-collection-apis/methods/data-insertion/variable-reference
+  - url: https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/validate/debugging.md
+    quotes:
+      - "Capture network requests](https://experienceleague.adobe.com/en/docs/experience-platform/collection/debugging/inspect-requests#web) and filter for `/b/ss/`"
+      - "identify and decode these requests for you"
+      - "eVar1 appears as `v1` and prop1 appears as `c1`"
+      - "The path segment after `/b/ss/` lists the report suite IDs that receive the hit"
+      - "When a request is too long, AppMeasurement sends it with HTTP `POST`"
+      - "include the `pe` parameter and do not increment page views"
+      - "With the default response type, a request can return success even when the hit is dropped"
+      - "A `302` response on a new visitor's first request is expected"
+      - "Developer tools can label these requests as canceled even when the browser sent them"
+      - "confirm that the tag embed code is inside the page's `<head>` element"
+      - "open the library's URL directly to confirm that the file loads"
+      - "Debugger does not recognize requests sent from within an iframe"
+      - "so you do not see a `/b/ss/` request"
+      - "then expand `mappedQueryParams` and the report suite ID beneath it"
+      - "appear as context data with the `c.a.x.` prefix"
+      - "These events use the vendor `com.adobe.analytics.hitdebugger`"
+      - "The Analytics Events view in Assurance"
+      - "Complete data typically appears in reports about two hours after collection. Some data, such as timestamped hits, can take longer"
+      - "Processing rules, VISTA rules, bot rules, and other processing steps can change or exclude values after collection"
+  - url: https://developer.adobe.com/analytics-collection-apis/methods/data-insertion/variable-reference
+    quotes:
+      - "The shorthand query parameter gn is also valid"
+      - "The type of link. Defaults to a custom link when a link name is present"
+      - "lnk_o: Custom link"
+      - "AQE=1 marks the end, confirming that the request was not truncated"
+  - url: https://developer.adobe.com/analytics-collection-apis/methods/data-insertion/troubleshooting
+    quotes:
+      - "With the default /1/ response type, a GET request returns 200 OK and a GIF even when the hit is dropped"
+  - url: https://github.com/AdobeDocs/experience-platform.en/blob/main/help/collection/debugging/logging.md
+    quotes:
+      - "Add `alloy_debug=true` to the page URL, then load the page"
+      - "alloy(\"setDebug\", { enabled: true });"
+      - "_satellite.setDebug(true)"
+  - url: https://github.com/AdobeDocs/experience-platform.en/blob/main/help/collection/debugging/inspect-requests.md
+    quotes:
+      - "if your implementation changes [`edgeBasePath`]"
+      - "The datastream ID that the request used"
+      - "Used when Web SDK sends an event with `sendBeacon`"
+  - url: https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/aep-edge/hit-types.md
+    quotes:
+      - "no `xdm.web.webInteraction.type` and no `xdm.web.webPageDetails.name` and no `xdm.web.webPageDetails.URL` | drops the payload and ignores the data"
+      - "`xdm.eventType = web.webpagedetails.pageViews` | considers payload a **page view**"
+  - url: https://github.com/AdobeDocs/experience-platform.en/blob/main/help/debugger/edge-trace.md
+    quotes:
+      - "In the left navigation, select **[!UICONTROL Logs]**, then select the **[!UICONTROL Edge]** tab"
+      - "You are signed in to Debugger with an Adobe account in the organization that owns the datastream"
+      - "select the outgoing link icon at the top of the **[!UICONTROL Edge]** tab while Edge Trace is connected"
+  - url: https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/validate/hash-collisions.md
+    quotes:
+      - "If you view a report over time and see an unexpected spike, it is possible that multiple unique values for that variable use the same hash"
+  - url: https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/js/troubleshooting.md
+    quotes:
+      - "Curly quotes cannot be used in JavaScript"
+      - "`s.eVar1 = 'Value'` is valid, while `eVar1 = 'Value'` is not"
+      - "`s.eVar1 = 'Value'` is valid, while `s.evar1 = 'Value'` is not"
+      - "If you define a variable more than once in your implementation, only the latest value is used"
+      - "Make sure that variable values do not contain whitespace before or after the desired value"
 order: 1
 ---
 
-The tools: the browser's network panel, the **Adobe Experience Platform Debugger** browser extension (decodes Adobe requests and can switch a site's tag library), **Edge Trace** in that Debugger for Web SDK traffic, and **Assurance** for apps and for seeing processed values.
+You need the browser's network panel and, for a decoded view, the **Adobe Experience Platform Debugger** extension. For Web SDK traffic use its **Edge Trace**, and for apps use **Assurance**.
 
 ## AppMeasurement and the Analytics extension
 
-1. In the network panel, filter for `/b/ss/`. One request is one hit.
-2. Read the path: the part after `/b/ss/` is the report suite list. Make sure a development page is not sending to production.
-3. Read the parameters. Variables use short names: `v1` is eVar1, `c1` prop1, `pageName` or `gn` the page name, `events`, `products`, `pe` and `pev2` the link type and name. A request with `pe` is a link hit and does not count a page view. Long requests are sent as `POST`, with the variables in the body.
-4. Check the response. A `2xx` only means the server received it; a dropped hit can still return success. A `302` on a new visitor's first hit is normal. Requests sent by `sendBeacon` (exit links, or everything when `useBeacon` is on) may show as canceled in developer tools even though they were sent.
+1. In the network panel, filter for `/b/ss/`. The part of the path after it lists the report suites that receive the hit.[^1] Make sure a development page is not sending to production.
+2. Read the parameters. They use short names: `v1` is eVar1, `c1` is prop1,[^1] `pageName` or `gn` is the page name, and `pe` and `pev2` are the link type and name.[^2] The [full list](doc:adobe-analytics/reference/variables) is in the reference. Long requests are sent as `POST`, with the variables in the body.[^1]
+3. Look for `pe`. A request that has it is a link hit and does not count as a page view.[^1]
+4. Do not trust the response. A GET request returns `200` and an image even when Adobe drops the hit.[^3] A `302` on a new visitor's first request is normal. Exit links, and any hit sent with `useBeacon`, may show as canceled although the browser sent them.[^1]
 
-No `/b/ss/` request at all? Look for JavaScript errors, check that the tag embed code is in the `<head>` and its library is published to the environment you are on, open the AppMeasurement file URL directly, and disable ad blockers. The Debugger does not see requests from inside iframes; use developer tools there.
+If there is no `/b/ss/` request, check the console for JavaScript errors, check that the embed code is in the `<head>` and the library is published to the environment you are testing, open the AppMeasurement file's URL directly, and turn off ad blockers. The Debugger does not see requests from inside iframes; use developer tools there.[^1] To see whether a tag rule ran at all, type `_satellite.setDebug(true)` in the console.[^4]
 
 ## Web SDK
 
-1. There is no `/b/ss/` call. Find the Edge Network request (path contains `/ee/` and `interact` or `collect`) and check that its `configId` is the datastream with the Analytics service and the report suites you expect.
-2. Check the payload is a page view or a link: it needs `web.webPageDetails.name` or `URL`, or a `web.webInteraction.type` with a name or URL. Anything else is silently dropped by Analytics.
-3. Start **Edge Trace** in the Debugger and repeat the action. Find the **Analytics Automatic Mapping** row and expand `mappedQueryParams`: these are the same parameter names as above. Unmapped XDM fields show as context data with a `c.a.x.` prefix.
-4. In the Assurance session Edge Trace opens, search for `hitdebugger` events. They show values after Analytics processing, such as the ECID (`mcvisId`) and the final `pageName`.
+1. There is no `/b/ss/` request.[^1] Filter for `/ee/`, unless your site changes `edgeBasePath`. The `configId` parameter is the datastream; check that it is the one you expect. The path ends in `interact`, or `collect` when the event was sent with `sendBeacon`.[^5]
+2. Check that the payload counts as a page view or a link. With no page name, no page URL and no `web.webInteraction.type`, Analytics drops it. An `eventType` of `web.webpagedetails.pageViews` also makes a page view.[^6]
+3. Open the Debugger, choose **Logs → Edge**, and repeat the action. You must be signed in with the organization that owns the datastream.[^7] In the row that starts **Analytics Automatic Mapping**, expand `mappedQueryParams`: these are the short names from above. XDM fields that map to no variable appear as context data starting `c.a.x.`.[^1]
+4. Open the same trace in Assurance with the link icon at the top of the **Edge** tab,[^7] and search for `hitdebugger`. Those events show values after Analytics processing.[^1]
 
-Turn on Web SDK logging with `alloy("setDebug", { enabled: true })`, or by adding `alloy_debug=true` to the page URL.
+For console logging, run `alloy("setDebug", { enabled: true })` or add `alloy_debug=true` to the page URL.[^4]
 
 ## Mobile apps
 
-Connect a device to an **Assurance** session and open the **Adobe Analytics Events** view. With the Edge Network extension, also turn on **Analytics Edge View**.
+Connect the device to an Assurance session and open the Analytics Events view. With the Edge Network or Edge Bridge extension, also turn on **Analytics Edge View**.[^1]
 
 ## The request is right, the report is not
 
-- **Wait.** Reports are complete about two hours after collection, longer for timestamped hits.
-- **Check processing.** Processing rules, VISTA rules, bot rules and IP exclusions can change or remove a hit after it arrives. The [processing order](doc:adobe-analytics/setup/processing-rules#where-they-run) shows where.
+- **Wait.** Reports are complete [[fact:adobe-analytics#latency]] after collection, later for timestamped hits.[^1]
+- **Check processing.** Processing rules, VISTA rules and bot rules can change or remove a hit after it arrives.[^1] The [processing order](doc:adobe-analytics/setup/processing-rules#where-they-run) shows where.
 - **Check the report suite** in the project panel.
-- **Check allocation and expiration.** A value you sent may be credited to an earlier one, or expire before the event. See [props and eVars](doc:adobe-analytics/setup/props-and-evars).
-- **Strange one-off values** in a dimension can be hash collisions, which Adobe documents for very high-cardinality variables.
+- **Check allocation and expiration.** A value you sent may lose credit to an earlier one, or expire before the event. See [props and eVars](doc:adobe-analytics/setup/props-and-evars).
+- **Suspect a hash collision** if one value spikes for no reason. In a dimension with many unique values, two values can share an internal ID.[^8]
 
-## Code mistakes Adobe sees most
+## Code mistakes Adobe documents
 
-Mismatched or curly quotes, a missing `s.` prefix (`eVar1 = "x"` sets nothing), wrong capitalization (`s.eVar1` works, `s.evar1` does not; `event1` and `Event1` differ), the same variable set twice with different values, and stray white space in values.
+- Curly quotes, usually from pasting code out of a document or email.
+- A missing `s.` prefix: `eVar1 = "x"` sets nothing.
+- Wrong capitals: `s.eVar1` works, `s.evar1` does not.
+- The same variable set twice. Only the last value is sent.
+- White space around a value, which creates two rows that look identical in reports.[^9]
