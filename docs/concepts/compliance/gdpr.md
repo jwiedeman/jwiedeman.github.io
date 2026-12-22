@@ -41,8 +41,6 @@ sources:
       - "peuvent être exemptés de consentement sous certaines conditions"
       - "pour le compte exclusif de l'éditeur"
       - "servir à produire des données statistiques anonymes uniquement"
-      - "this section is relative to the ePrivacy directive and may be subject to national variation"
-      - "Most large audience measurement offerings do not fall within the scope of the exemption, regardless of their configuration."
   - url: https://gdpr-info.eu/recitals/no-32/
     quotes:
       - "Silence, pre-ticked boxes or inactivity should not therefore constitute consent."
