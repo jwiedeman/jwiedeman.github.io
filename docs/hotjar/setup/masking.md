@@ -1,44 +1,71 @@
 ---
 title: Masking
 summary: Hotjar hides typed input, long numbers and email addresses by default; you add data-hj-suppress to hide other content and data-hj-allow to reveal safe input fields.
-status: reviewed
-checked: 2026-12-16
+status: proven
+checked: 2026-12-22
 sources:
-  - https://help.hotjar.com/hc/en-us/articles/36819956605329
-  - https://help.hotjar.com/hc/en-us/articles/36820034730641
-  - https://help.hotjar.com/hc/en-us/articles/36819965976977
-  - https://help.hotjar.com/hc/en-us/articles/36819988791313
-  - https://help.hotjar.com/hc/en-us/articles/36819965075473
-  - https://help.hotjar.com/hc/en-us/articles/46691014447761
+  - url: https://script.hotjar.com/modules.3b00393d397cfe9dd0bd.js
+    quotes:
+      - "return N(Math.max(1,e.length+p()))"
+      - 'password:function(){return N()},number:function(){return N(16,"1")}'
+      - "return new Date(2839968e5).toISOString().substring(0,t)"
+      - 'INPUT:{attrs:["value","placeholder"]},TEXTAREA:{attrs:["value","placeholder"]}'
+      - "f=/([+(]{0,2}\\d[-_ ()/]{0,4}){9,}/"
+      - "hj.settings.anonymize_digits&&t&&t.length&&(t=t.replace(l,R)),t=t.replace(g"
+      - "hj.settings.anonymize_emails&&(t=t.replace(d,R))"
+      - 'void 0!==e.attributes["data-hj-suppress"]'
+      - 'e.className.indexOf("data-hj-suppress")>-1'
+      - 'for(;e&&!y(e);){if(W(e))return!0;e=v(e)}return!1'
+      - "static/app/img/suppressed.png"
+      - 'hj.settings.recording_capture_keystrokes&&(e.attributes&&void 0!==e.attributes["data-hj-whitelist"]'
+      - 'var r="TEXTAREA"===e.tagName||"INPUT"===e.tagName&&!L(e);return r&&B(e)'
+      - 'o=["password","email","hidden"]'
+      - 's=["address","address1","address2"'
+      - 'e.replace(/[\s_-]+/g,"").toLocaleLowerCase()})).some((function(e){return s.indexOf(e)>-1}))'
+      - 'r=["button","reset","submit"]'
+      - 'pageInfo:{url:e,urlMD5'
+      - 'if(c.f.get()||hj.settings.suppress_all)return!0;if(hj.settings.suppress_text)return'
+      - '"tracked-features",{tag:{feature:"data-hj-allow"},extraTags:{inputType:e.attributes.type}}),G(e)):r||z(e)'
+      - 'INPUT_CHOICE_CHANGE,{value:r,selector:n'
+      - 'r=t.is(":checked")'
+      - "F=[U,q,function(e){return m(C(e))},function(e){return j(C(e))}]"
+  - url: https://documentation.consenter.eu/tools-configuration/hotjar
+    quotes:
+      - "Organisation Settings → Site Settings → Data suppression"
+      - "masked client-side in the visitor's browser before any session data is transmitted"
+      - "all images and videos masked client-side before transmission"
+      - "keystroke data, numeric sequences, and email address patterns are automatically suppressed"
+      - "country of origin suppressed; no location data stored"
+  - url: https://docs.contentsquare.com/en/web/personal-data-handling/
+    quotes:
+      - "are never collected — they are replaced by bullets before the HTML is sent"
 order: 3
 ---
 
-Hotjar calls masking **suppression**. It happens in the visitor's browser before anything is sent, so suppressed content never reaches Hotjar. The other side of that: changing a setting does not clean up sessions already recorded. Set masking up before real visitors arrive.
+Hotjar calls masking **suppression**. It happens in the visitor's browser before anything is sent.[^2] Sessions recorded before you change a setting were sent under the old one, so set masking up before real visitors arrive.
 
 ## What is hidden without any work
 
-| Content | Shown in recordings as |
+Read from Hotjar's script:[^1]
+
+| Content | Sent to Hotjar as |
 |---|---|
-| Anything typed into text fields | `***` (random length) |
-| Number fields | `111` |
-| Date fields | `01/01/1979` |
-| Input placeholders | `***` |
-| Numbers of [[fact:hotjar#digit_mask]], with or without separators | Always hidden, cannot be turned off |
-| Numbers and email addresses in page text | Hidden by default, can be turned off |
+| Text typed into fields, and placeholders | Asterisks |
+| Password fields | 16 asterisks |
+| Number fields | A row of sixteen `1`s |
+| Date fields | 1 January 1979 |
+| Numbers of [[fact:hotjar#digit_mask]] in page text, even with spaces, hyphens, brackets or slashes between | Asterisks, whatever your settings |
+| Other numbers, and email addresses, in page text | Asterisks while those settings are on, as they are by default[^2] |
+
+Masked words keep their approximate length: each becomes a run of asterisks one shorter or one longer than the original.[^1] Where the length itself gives something away, hide the whole area another way.
 
 ## Site-wide settings
 
-Open the site's settings (gear icon in [[fact:hotjar#sites_page]]) and go to **Data suppression**. You need the Admin permission.
-
-- **Location information**: drop the visitor's country.
-- **On-page content**: hide all text, images and video, for the whole site or for chosen pages. Images become hatched boxes of the same size.
-- **On-page text**: hide all text.
-- **On-page numeric text** and **On-page email addresses**: on by default.
-- **Suppress keystroke data on allowed input fields**: on by default. It overrides `data-hj-allow` until you untick it.
+They are under **Organisation Settings → Site Settings → Data suppression**. You can drop the visitor's country, hide all text, or hide all text, images and videos.[^2]
 
 ## Hide one element
 
-Add `data-hj-suppress` to the element, as an attribute or a class. It hides the element's text and images and everything inside it.
+Add `data-hj-suppress` to the element, as an attribute or a class. It covers everything inside the element too, except what is typed into an input you have [allowed](#reveal-an-input-field). Images are replaced by a placeholder of the same size.[^1]
 
 ```html
 <div data-hj-suppress>
@@ -47,17 +74,24 @@ Add `data-hj-suppress` to the element, as an attribute or a class. It hides the 
 </div>
 ```
 
-This markup follows Hotjar's examples and was not tested against a live site. Inline `<svg>` elements cannot be suppressed. An SVG used as an image source can.
+This sample was not tested against a live site.
 
 ## Reveal an input field
 
-Search boxes and quantity fields are often harmless and useful to see. Add `data-hj-allow` to each field, then untick **Suppress keystroke data on allowed input fields**. The attribute only works on `<input>` and `<textarea>`, and only on the element it is on; putting it on a parent does nothing.
+Search boxes and quantity fields are often harmless and useful to see. Two things are needed: `data-hj-allow` on the field itself, and keystroke capture switched on for the site. The attribute works only on `<input>` and `<textarea>`; on a parent element it does nothing. The older `data-hj-whitelist` still works. If the site hides all text, that setting wins and the field stays hidden.[^1]
 
-Some fields stay hidden whatever you do: type `password` or `email`, fields whose `name` or `id` looks personal (for example `email`, `phone`, `address`, `zip`, `dob`, `cc`, `cvv`, `ssn`), and anything that looks like an email address or a long number.
+Some fields stay hidden whatever you do:[^1]
+
+- Fields of type `password`, `email` or `hidden`.
+- Fields whose content looks like an email address or a number of 9 or more digits.
+- Fields whose `name` or `id` is on a built-in list, such as `email`, `phone`, `address`, `zip`, `dob`, `cc`, `cvv` or `ssn`.
+
+Do not lean on that list. It needs an exact match once spaces, hyphens and underscores are removed: `first_name` is caught, `customer_phone` is not. It only matters for fields you have allowed, so allow them one at a time.
 
 ## What masking does not cover
 
-- **URLs.** Hotjar records page addresses. Personal data in a path or query string is captured.
-- **Events and user attributes** you send yourself. Hotjar rejects email addresses and long numbers in events, but other values are your responsibility.
+- **URLs.** The script records the page address as it is.[^1] Personal data in a path or query string is captured, so keep it out of URLs.
+- **Checkboxes and radio buttons.** Whether each one is ticked is sent, along with a selector that identifies it.[^1]
+- **User attributes** you send yourself.
 
-Accounts that move to Contentsquare keep their suppression settings and `data-hj-suppress` attributes. Contentsquare does not record keystrokes at all, even on allowed fields.
+After a move to Contentsquare, allowed fields go dark: its tag never collects form field values.[^3]

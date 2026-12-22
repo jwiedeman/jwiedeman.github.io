@@ -1,37 +1,69 @@
 ---
 title: Plans and pricing
-summary: Heap is priced by monthly sessions; Free covers 10,000 sessions and six months of history, and Growth, Pro and Premier prices are quoted, not published.
-status: reviewed
-checked: 2026-12-16
+summary: Heap charges by monthly sessions. Free covers 10,000 sessions with six months of history; Growth is estimated after you install, and Pro and Premier are quoted by sales.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://www.heap.io/pricing
-  - https://help.heap.io/hc/en-us/articles/37271837236113-Data-history
-  - https://help.heap.io/hc/en-us/articles/37271985221137-Autocaptured-Data
+  - url: https://www.heap.io/pricing
+    quotes:
+      - "Up to 10k monthly sessions"
+      - "6 months data history"
+      - "12 months data history"
+      - "Sign up and install the free snippet to get an estimate!"
+      - "Unlimited users & reports"
+      - "Custom Session Pricing"
+      - "1 Year (Add-on Additional Years)"
+      - "3 (Add-on More)"
+      - "Projects & Environments"
+      - "2 environments included with Pro (with option to add more), unlimited with Premier"
+      - "Session Replay as add-on"
+      - "Add-on for Pro, included with Premier"
+      - "Extend your analysis capabilities out to 3 years."
+      - "Region specific storage"
+      - "On web, a session ends after 30 minutes of pageview inactivity from the user."
+      - "On mobile, a session ends after 5 minutes of inactivity, regardless of whether the app's background or foreground state."
+      - "Once you exceed your plan's monthly limit, you'll receive an email asking you to upgrade to the appropriate tier. You'll need to do this before you can view your data again."
+      - "we won't drop or throttle your data!"
+      - "Advanced user permissions"
+      - "Core analytics charts"
+      - "Chart customization • CSV exports"
+      - "Email support"
+      - "Account analytics"
+      - "Report alerts"
+      - "Data warehouse integration"
+      - "Custom User Permissions"
+      - "PremierContact Us Audit Logs Show tooltip"
+      - "PremierContact Us SCIM Show tooltip"
+      - "User Privacy API"
+  - url: https://www.heap.io/platform/security
+    quotes:
+      - "all customers have access to SSO"
 order: 1
 ---
 
-Heap charges by **sessions** per month, not by events or users. Autocapture therefore does not change the bill; traffic does.
+Heap charges by **sessions** per month. The number of events does not matter, so [autocapture](doc:heap/setup/track-events) does not raise the bill; traffic does. No plan shows a price in dollars.[^1]
 
-| Plan | Sessions | History | Projects | Notes |
+| Plan | Sessions | History | Projects | Worth knowing |
 |---|---|---|---|---|
-| **Free** | Up to [[fact:heap#free_sessions]] | 6 months | 1 | |
-| **Growth** | Estimated after you install | 12 months | 1 | Unlimited users and reports |
-| **Pro** | Custom | 12 months, up to 36 with add-on | 3 | Add-ons for more projects, replay, Heap Connect, Activate |
-| **Premier** | Custom | 12 months, up to 36 with add-on | Unlimited | Heap Connect and Activate included |
+| **Free** | Up to [[fact:heap#free_sessions]] | 6 months | 1 | Core charts |
+| **Growth** | Estimated once the snippet is installed | 12 months | 1 | Unlimited users and reports, CSV export, email support |
+| **Pro** | Quoted | 1 year, more as an add-on | 3, more as an add-on | Account analytics, report alerts |
+| **Premier** | Quoted | 1 year, more as an add-on | Unlimited | Warehouse sync, custom permissions, SCIM, audit logs, region-specific storage |
 
-From Heap's pricing page in December 2026; no plan shows a price, and the page lists Pro's project allowance inconsistently (three in the table, two environments in the add-ons). Confirm with sales.
+Single sign-on is included on every plan, Free too.[^2] So is the [User Deletion API](doc:heap/admin/data-retention#delete-one-person), which the pricing table calls the User Privacy API.[^1]
 
-Heap adds one month to each history figure so you can always compare whole calendar months.
+Heap's pricing page contradicts itself on Pro: the comparison table gives three "Projects & Environments", while the "Projects" add-on says two environments are included.[^1] Get the number in writing.
 
-## Add-ons
+## What costs extra
 
-- **Experience Analytics:** session replay, heatmaps and error analysis (Pro, Premier).
-- **Heap Connect:** sync data to your warehouse (Pro add-on, Premier included).
-- **Heap Activate** (Pro add-on, Premier included).
-- **Data history:** up to two 12-month units on Pro or Premier, for 36 months plus one.
+- **Experience Analytics** (session replay, heatmaps, error analysis): an add-on on both Pro and Premier, and not offered below them.[^1]
+- **Heap Connect** (warehouse sync) and **Heap Activate** (sending data to engagement tools): add-ons on Pro, included in Premier.[^1]
+- **Data history:** extends Pro and Premier to at most three years.[^1]
 
-## A session
+## If you go over the limit
 
-On the web a session ends after [[fact:heap#session_timeout]]. Long tabs left open, bots and test traffic all create sessions, so exclude internal traffic and bots.
+Heap keeps collecting. It does not drop or throttle data, but you cannot view your data again until you move to a higher tier.[^1] A traffic spike on Free can therefore lock you out of your reports at the moment you want them.
 
-Billing is managed by Admins, under Account → Manage.
+## What counts as a session
+
+A session is one user's period of activity, however many events it holds. It ends after [[fact:heap#session_timeout]].[^1] Someone reading one long page for 40 minutes and then moving on counts twice. Ask sales whether sessions in a development [environment](doc:heap/admin/account-structure) count toward the total; the pricing page does not say.

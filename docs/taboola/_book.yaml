@@ -9,28 +9,28 @@ facts:
   platform_url:
     value: ads.realizeperformance.com
     source: https://realize.com/help/en/articles/10740703-taboola-ads-to-realize-what-s-new
-    checked: 2026-12-16
+    checked: 2026-12-22
   tracking_setup_path:
     value: "Tracking → Account Tracking Setup"
-    source: https://developers.taboola.com/pixel/docs/add-the-base-pixel-manually
-    checked: 2026-12-16
+    source: https://developers.taboola.com/content.json#pixel/docs/add-the-base-pixel-manually
+    checked: 2026-12-22
   click_window:
     value: "1 to 30 days, default 30"
-    source: https://developers.taboola.com/pixel/docs/attribution-models
-    checked: 2026-12-16
+    source: https://developers.taboola.com/content.json#pixel/docs/defining-conversions
+    checked: 2026-12-22
   view_window:
     value: "1 to 24 hours, default 24"
     source: https://realize.com/help/en/articles/3878110-defining-and-creating-conversions
-    checked: 2026-12-16
+    checked: 2026-12-22
   click_id_param:
     value: tblci
-    source: https://developers.taboola.com/pixel/docs/s2s-manual-integration
-    checked: 2026-12-16
+    source: https://developers.taboola.com/content.json#pixel/docs/s2s-manual-integration
+    checked: 2026-12-22
   postback_url:
     value: "https://trc.taboola.com/actions-handler/log/3/s2s-action"
-    source: https://developers.taboola.com/pixel/docs/the-postback-url
-    checked: 2026-12-16
+    source: https://developers.taboola.com/content.json#pixel/docs/the-postback-url
+    checked: 2026-12-22
   currencies:
     value: "AUD, BRL, CAD, CNY, EUR, GBP, HKD, ILS, INR, JPY, KRW, MXN, NZD, RUB, SGD, THB, TRY, USD, ZAR"
-    source: https://developers.taboola.com/pixel/docs/the-postback-url
-    checked: 2026-12-16
+    source: https://developers.taboola.com/content.json#pixel/docs/the-postback-url
+    checked: 2026-12-22

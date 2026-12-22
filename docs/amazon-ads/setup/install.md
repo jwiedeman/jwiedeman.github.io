@@ -1,34 +1,77 @@
 ---
 title: Install the Amazon Ad Tag
 summary: Create the account's one Amazon Ad Tag in Ads data manager, put its base code in the head of every page or deploy Amazon's Google Tag Manager template, and check it with the Ad Tag Helper extension.
-status: reviewed
-checked: 2026-12-16
+status: proven
+checked: 2026-12-22
 sources:
-  - https://advertising.amazon.com/API/docs/en-us/guides/ads-data-manager/data-sources/amazon-ad-tag/how-amazon-ad-tag-works
-  - https://advertising.amazon.com/API/docs/en-us/guides/ads-data-manager/data-sources/amazon-ad-tag/set-up-the-tag
-  - https://advertising.amazon.com/API/docs/en-us/guides/ads-data-manager/data-sources/amazon-ad-tag/validate-and-share
-  - https://github.com/amzn/ads-pao-amznjs-gtm-template
-  - https://advertising.amazon.com/API/docs/en-us/guides/ads-data-manager/faq
-  - https://ppc.land/north-america-no-longer-has-amazon-ad-tag-setup-to-itself/
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/data-sources/amazon-ad-tag/how-amazon-ad-tag-works.md
+    quotes:
+      - "is a JavaScript pixel that captures website events and streams them to Amazon Ads Data Manager"
+      - "Terms are accepted per user, so a colleague's acceptance on the same account does not cover you."
+      - "create the tag at the manager account, because data sharing is only available there"
+      - "Your default country setting, which determines the regional consent rules applied to incoming records."
+      - "You can create ad tags through Ads data manager for advertising accounts in NA, EU and FE."
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/data-sources/amazon-ad-tag/set-up-the-tag.md
+    quotes:
+      - "In the navigation side menu select Data and events > Data manager, select Sources, and on the Amazon Ad Tag card select Create Ad Tag. You can create one tag per account"
+      - "Leave Include base code selected."
+      - "If a page already has the base code for this tag, do not add it twice"
+      - "an empty dataset with zero destinations is the expected state immediately after setup"
+      - "as high in the <head> as possible so it loads before any user interaction"
+      - "Creates a placeholder function that queues calls made before the library finishes loading"
+      - "Fires the initial PageView event on every page load"
+      - "go to Templates > Tag Templates > Search gallery"
+      - "Search for Amazon Advertising Tag for a client-side install, or Amazon Advertising Tag - Server Side for a server-side install"
+      - "Use the Amazon Ad tag template in the Tealium library."
+      - "Contact your Ensighten or Adobe tag manager representative to implement it"
+  - url: https://raw.githubusercontent.com/amzn/ads-pao-amznjs-gtm-template/main/README.md
+    quotes:
+      - "NA — North America, South America, Japan, and Australia"
+      - "If ad_storage or ad_user_data consent is denied, the tag will not fire."
+      - "If no consent mode is configured in the container, the tag fires as usual with no behavior change."
+      - "automatically reads event name and attributes (value, currency, brand, category, productId, user data) from the"
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/data-sources/amazon-ad-tag/validate-and-share.md
+    quotes:
+      - "The extension is disabled in incognito mode by default."
+      - "flags any site still running the deprecated Simple Pixel"
+      - "that you receive a 200 response from https://s.amazon-adsystem.com"
+      - "A number on the icon shows how many ad tag events have fired."
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/faq.md
+    quotes:
+      - "Events without a country code are rejected server-side."
+      - "Allow up to 24 hours for events to appear in the dashboard."
+  - url: https://ppc.land/north-america-no-longer-has-amazon-ad-tag-setup-to-itself/
+    quotes:
+      - "European and Far East accounts built theirs in Events Manager, a separate area of the campaign console."
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/data-sources/amazon-ad-tag/country-code-and-consent.md
+    quotes:
+      - "Load the Amazon Consent library (amzn-consent.js) before the AAT script (amzn.js)"
+  - url: https://c.amazon-adsystem.com/aat/amzn.js
+    quotes:
+      - "MEASUREMENT_TOKEN_FULLY_ENABLED_REGIONS:[NA,FE]"
+      - "MEASUREMENT_TOKEN_FETCH_COUNTRY_HEADER:https://c.amazon-adsystem.com/aat/amzn.js"
+      - "NA:https://s.amazon-adsystem.com/iu3,EU:https://aax-eu.amazon-adsystem.com/s/iu3,FE:https://aax-fe.amazon-adsystem.com/s/iu3"
+      - "CSP blocked fetch → setting region to UNKNOWN for GDPR safety"
 order: 1
 ---
 
-The Amazon Ad Tag (AAT) is a JavaScript library, `amzn.js`, that sends events from your site to Amazon. Each account gets [[fact:amazon-ads#tags_per_account]] tag. Creating it also creates an event dataset in Ads data manager to receive the data.
+The Amazon Ad Tag (AAT) is a script, `amzn.js`, that sends events from your site to Amazon Ads data manager.[^1] Each account gets [[fact:amazon-ads#tags_per_account]] tag.[^2] Creating it also creates the dataset that receives its events.
 
 ## Before you start
 
-- **Decide where the tag lives.** A tag in a standalone advertiser account is usable only there. If the data must reach several advertiser accounts, create it in a manager account, because only manager accounts can share datasets.
-- **Accept the data terms.** Each user accepts them separately; a colleague's acceptance does not cover you.
-- **Check the account's default country.** It decides which regional consent rules apply to incoming events.
-
-Since November 2026 Ads data manager creates tags for accounts in all three regions (NA, EU, FE). Before that, EU and FE advertisers used Events Manager in the old campaign manager.
+- **Decide which account owns it.** If several advertiser accounts need the data, create the tag in the manager account. Only that kind can share.[^1] See [account structure](doc:amazon-ads/admin/account-structure).
+- **Accept the data terms yourself.** Acceptance is per user, so a colleague's does not cover you.[^1]
+- **Check the account's default country.** It sets which regional consent rules apply to incoming records.[^1]
 
 ## 1. Create the tag
 
-1. In the side menu, open [[fact:amazon-ads#tag_path]].
-2. Name the tag and add a description if you want one.
-3. Leave **Include base code** selected, pick the events the page captures, and copy the generated code.
-4. Click **Create ad tag**. The tag ID appears, and the dataset shows in the **Datasets** list straight away with no events. An empty dataset is normal at this point.
+1. In the side menu, open [[fact:amazon-ads#tag_path]].[^2]
+2. Name it, leave **Include base code** selected, and pick the events the page captures.[^2]
+3. Copy the generated code and select **Create ad tag**.
+
+The new dataset is empty until events arrive. That is normal.[^2]
+
+All three regions (NA, EU and FE) can now do this.[^1] Until November 2026, accounts in Europe and the Far East used Events Manager instead, according to PPC Land, so older instructions may send you there.[^6]
 
 ## 2. Add the base code
 
@@ -36,9 +79,9 @@ Use one of these, not both.
 
 ### A. Code on the page
 
-Put the base code as high in `<head>` as you can, on every page where an event can happen. It loads `amzn.js`, queues calls made before the library arrives, registers your tag ID and sends a `PageView`. Do not add it twice to the same page.
+Put the base code as high in `<head>` as you can, on every page where an event can happen, and only once per page.[^2] It queues events until `amzn.js` has loaded, and sends a `PageView` on every load.[^2]
 
-This is the shape Amazon publishes. Copy yours from the console rather than this one; we have not run it.
+This is the shape Amazon publishes. Copy yours from the console rather than this one, which we have not run.
 
 ```html
 <script>
@@ -55,36 +98,30 @@ amzn("trackEvent", "PageView");
 </script>
 ```
 
-`setRegion` takes `NA` or `EU`. Amazon's GTM template maps NA to North America, South America, Japan and Australia; we could not confirm a separate value for other Far East accounts.
+Three things around it matter:
 
-For EEA and UK visitors, the consent library must load first. See [consent](doc:amazon-ads/setup/consent).
+- **Consent and country.** Amazon's consent library has to load before this code.[^7] Without a country code Amazon throws the events away.[^5] Set up [consent and country code](doc:amazon-ads/setup/consent) in the same release.
+- **Region.** Keep the `setRegion` value from your own code. Amazon's sample shows only `NA`; the script also accepts `EU` and `FE`.[^8]
+- **Content Security Policy.** Allow `c.amazon-adsystem.com` for connections as well as scripts. The tag fetches from it to learn the visitor's country, and if that is blocked it treats the visitor as European to be safe.[^8] Events go to a host for the region: `s.amazon-adsystem.com` (NA), `aax-eu.amazon-adsystem.com` (EU) or `aax-fe.amazon-adsystem.com` (FE).[^8] Visitors the tag places in Europe use the EU host even if your code says `NA`, so allow both.
 
 ### B. Google Tag Manager
 
-Amazon publishes two templates in the Community Template Gallery:
+1. Open **Templates → Tag Templates → Search Gallery**, find **Amazon Advertising Tag** by amzn and add it.[^2]
+2. Create a tag from it and enter the tag ID and region. `NA` there covers the Americas, Japan and Australia; the other choice is `EU`.[^3]
+3. Choose **Manual** to map fields yourself, or **Automatic (GA4)** to read the event name, value, currency and product from a GA4 ecommerce data layer.[^3]
+4. Fill in the **Amazon Consent** section. See [consent in Google Tag Manager](doc:amazon-ads/setup/consent#in-google-tag-manager).
+5. Trigger it on All Pages for `PageView` and on your own triggers for the rest.
 
-| Template | Runs |
-|---|---|
-| **Amazon Advertising Tag** | In the browser |
-| **Amazon Advertising Tag - Server Side** | In a server container, which forwards events to Amazon |
+The template does not fire while GTM consent mode denies `ad_storage` or `ad_user_data`. If the container has no consent mode at all, it fires for everyone.[^3]
 
-1. In GTM, open **Templates → Tag Templates → Search Gallery**, find **Amazon Advertising Tag** by amzn, and add it.
-2. Create a tag from it. Enter the tag ID and the region.
-3. Choose **Manual** mode to map each field yourself, or **Automatic (GA4)** to read the event name, value, currency, items and `transaction_id` from a GA4 ecommerce data layer.
-4. Trigger it on All Pages for `PageView`, and on your own triggers for other events. Preview, then publish.
-
-The template respects GTM consent mode: if `ad_storage` or `ad_user_data` is denied, it does not fire. With no consent mode set up in the container, it fires as normal.
-
-Amazon also lists Tealium and Tag Commander templates, and says the tag works in Ensighten and Adobe's tag manager through those vendors' support teams.
+There is also a [server-side template](doc:amazon-ads/setup/server-side#server-side-gtm). Tealium has its own template. For Ensighten and Adobe, Amazon sends you to your representative there.[^2]
 
 ## 3. Check it
 
-1. Install the **Amazon Ad Tag Helper** Chrome extension and pin it. It is off in incognito windows unless you enable it in `chrome://extensions`.
-2. Browse your site. The icon counts events; click it to see each event, its attributes, warnings and errors. It also flags pages still running the old Simple Pixel.
-3. In the browser's Network tab, filter by your tag ID and confirm a 200 response from `s.amazon-adsystem.com`.
+1. Install the **Amazon Ad Tag Helper** extension for Chrome. It is off in incognito windows until you allow it.[^4]
+2. Browse the site. The number on the icon counts events, and the panel shows each one's attributes and errors. It also flags pages that still carry the retired Simple Pixel.[^4]
+3. In the browser's Network tab, filter by your tag ID and look for a 200 response from `s.amazon-adsystem.com`,[^4] or from the EU or FE host above.
 
-Events can take up to 24 hours to appear in the dataset. If the Helper shows them and the dataset stays empty, the usual cause is a missing country code. See [common problems](doc:amazon-ads/troubleshoot/common-problems).
+Allow up to 24 hours for events to appear in Amazon.[^5] If the Helper sees them and the dataset stays empty, go to [common problems](doc:amazon-ads/troubleshoot/common-problems#events-fire-but-the-dataset-is-empty).
 
-## Next
-
-The tag now sends page views. To count anything as a conversion, [send events and create conversion definitions](doc:amazon-ads/setup/track-events).
+The tag now records page views. Nothing counts as a conversion until you [create conversion definitions](doc:amazon-ads/setup/track-events#turn-events-into-conversions).

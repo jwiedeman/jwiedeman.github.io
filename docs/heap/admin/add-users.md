@@ -26,7 +26,7 @@ In Teammates, click the person and choose a new role or adjust permissions in th
 
 ## With SCIM
 
-If SSO with SCIM is on, the **Add Teammates** button is gone. Add and remove people in your identity provider (Okta, OneLogin and others).
+SCIM is included only in Premier, according to the [pricing table](doc:heap/admin/plans). If SSO with SCIM is on, the **Add Teammates** button is gone. Add and remove people in your identity provider (Okta, OneLogin and others).
 
 ## Give access to projects
 

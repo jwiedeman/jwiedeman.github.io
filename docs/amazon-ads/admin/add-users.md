@@ -1,41 +1,60 @@
 ---
 title: Add, change and remove users
-summary: An Admin invites people by the email of their Amazon login and picks Viewer, Editor, Admin or custom permissions; agencies are better linked through a manager account than invited one by one.
-status: reviewed
-checked: 2026-12-16
+summary: An Admin invites people under Administration, Account access and settings, and picks a role or custom permissions; agencies are better linked through a manager account than invited one by one.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://advertising.amazon.com/API/docs/en-us/guides/account-management/permissions
-  - https://advertising.amazon.com/library/guides/advertiser-account
-  - https://advertising.amazon.com/API/docs/en-us/mcp/skills/skills-library/user-invitations
-  - https://advertising.amazon.com/API/docs/en-us/mcp/skills/skills-library/user-permissions
-  - https://advertising.amazon.com/API/docs/en-us/guides/account-management/authorization/manager-accounts
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/knowledge-hub/hands-on-workshops/events-api-workshop/overview.md
+    quotes:
+      - "Administration → Account access and settings → invite user → Custom → Event Manager → Edit"
+      - "Manager-account-level invites offer only coarse roles with no Custom option."
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/account-management/permissions.md
+    quotes:
+      - "plus the ability to change payment settings and add or remove users"
+      - "to invite another user account to the advertising account and determine the permission level of that user account"
+      - "For seller accounts, admin users can manage granular permissions in Seller Central after inviting another user."
+      - "Requests will receive a 401 Unauthorized response if the authorizing account does not have the required permissions."
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/amazon-attribution/get-started.md
+    quotes:
+      - "Advertiser invites you to their ad console account via the email address"
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/mcp/skills/skills-library/user-invitations.md
+    quotes:
+      - "listing pending invitations, checking invitation status, revoking or resending invitations, and redeeming invitations"
+      - "Invitations are scoped to a single account per request."
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/mcp/skills/skills-library/user-permissions.md
+    quotes:
+      - "viewing and updating granular permissions, checking role assignments (Admin, Editor, Viewer), and removing user access"
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/account-management/authorization/refresh-tokens.md
+    quotes:
+      - "refresh tokens issued on or after July 30, 2026 expire 365 days from the date of advertiser consent"
+      - "Refresh tokens issued before July 30, 2026 do not have a fixed expiration"
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/account-setup-and-data-sharing.md
+    quotes:
+      - "In the Amazon Ads console, go to Account access and settings."
+      - "Requests to link an account you do not administer must be approved by an admin of that account."
 order: 3
 ---
 
-You must be an Admin on the account.
+You need to be an [Admin](doc:amazon-ads/admin/roles) on the account.[^2]
 
-1. Open the account's user management screen. Amazon's guides call this area **Access and settings**; we could not confirm the exact label in the 2026 Amazon Ads Agent interface.
-2. Choose to invite a user.
-3. Enter the email address the person uses to sign in to Amazon.
-4. Pick [Viewer, Editor or Admin](doc:amazon-ads/admin/roles), or set custom permissions.
-5. Send the invitation. The person must accept it before access starts. Pending invitations can be resent or revoked.
+1. Go to **Administration → Account access and settings** and choose to invite a user.[^1]
+2. Enter the person's email address.[^3]
+3. Pick Viewer, Editor or Admin, or choose **Custom** and set each area.[^1][^5]
+4. Send the invitation. It stays pending until the person accepts it, and you can resend or revoke it meanwhile.[^4]
 
-Sellers: invite the user in Amazon Ads, then set their detailed permissions in Seller Central.
+Invite on the advertiser account if you need custom permissions. An invitation to a manager account offers only the broad roles.[^1] For seller accounts, set the details in Seller Central after inviting.[^2]
 
-You can invite at the manager account level, which covers every linked advertiser, or on one advertiser account.
+We could not see the 2026 console ourselves, so button names inside that screen may differ slightly.
 
-## Change a role
+## Change or remove someone
 
-Open the same screen, select the person and change the role or permissions. The change applies to the console and to any API app that person authorized.
+Roles and permissions are edited, and access removed, for each person on each account.[^5] Make sure a second Admin exists before you remove or downgrade one.
 
-## Remove a user
+Removing people promptly matters more here than in most ad platforms, because API connections depend on them. An API call succeeds or fails on the permissions of the person who authorized the app,[^2] which has two effects:
 
-Select the person and remove their access. Do this the day someone leaves: an API refresh token they created keeps working with their permissions until their access is removed.
-
-Before removing or downgrading an Admin, make sure someone else is an Admin.
+- Removing the person who connected your reporting tool or conversion feed stops that connection. Have someone else authorize it first.
+- A forgotten connection can outlive the job. Refresh tokens issued before 30 July 2026 have no fixed expiry. Newer ones last 365 days from consent, so somebody has to approve them again every year.[^6]
 
 ## Agencies
 
-Link the agency's manager account to your advertiser account and choose Editor or Viewer for it. The agency then manages its own staff, and you remove the whole agency by unlinking it. Inviting agency staff one by one leaves you to remove each person later.
-
-These steps can also be done through the Amazon Ads API and its MCP server, which have tools to invite, list, update and remove users.
+Link the agency's manager account to your advertiser account under **Account access and settings → Account links**.[^7] The agency manages its own staff, and unlinking it removes all of them at once. Your Admin has to approve a link the agency requests.[^7]

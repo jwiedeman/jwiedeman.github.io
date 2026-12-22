@@ -1,35 +1,61 @@
 ---
 title: Roles
-summary: Amazon Ads has three standard roles, Viewer, Editor and Admin, plus custom per-area permissions; only an Admin can add users or change payment settings.
-status: reviewed
-checked: 2026-12-16
+summary: Amazon Ads has three standard roles, Viewer, Editor and Admin, plus custom permissions per area; only an Admin can add users or change payment settings.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://advertising.amazon.com/API/docs/en-us/guides/account-management/permissions
-  - https://advertising.amazon.com/API/docs/en-us/guides/account-management/authorization/manager-accounts
-  - https://advertising.amazon.com/resources/whats-new/custom-access-controls
-  - https://advertising.amazon.com/library/guides/advertiser-account
-  - https://advertising.amazon.com/API/docs/en-us/guides/events/events
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/account-management/permissions.md
+    quotes:
+      - "grants ability to view content and existing campaigns"
+      - "grants viewer privileges plus the ability to change content, create new ads, create portfolios, and manage existing campaigns"
+      - "grants editor privileges plus the ability to change payment settings and add or remove users"
+      - "By default, the creator of a sponsored ads account has Admin permissions."
+      - "For seller accounts, admin users can manage granular permissions in Seller Central after inviting another user."
+      - "Requests will receive a 401 Unauthorized response if the authorizing account does not have the required permissions."
+      - "Permissions for payment settings and user management do not affect the behavior of the API."
+      - "Alternatively, admin users can choose to grant granular permissions to a given user across six permission fields."
+  - url: https://advertising.amazon.com/library/guides/advertiser-account
+    quotes:
+      - "You can assign standardized roles (admin, editor, viewer) or create custom application-level permissions for specific team members."
+      - "permissions across both Amazon DSP and sponsored ads applications"
+  - url: https://advertising.amazon.com/resources/whats-new/custom-access-controls
+    quotes:
+      - "billing access for finance teams, Stores builder access for creative agencies"
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/knowledge-hub/hands-on-workshops/events-api-workshop/overview.md
+    quotes:
+      - "Grant it at the advertiser level, not the manager account level."
+      - "The API user needs Event Manager = Edit"
+      - "The advertiser must accept the Events API terms themselves, in their own Amazon Ads account. It cannot be delegated to a partner."
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/account-management/authorization/manager-accounts.md
+    quotes:
+      - "can choose in the console whether to enable Editor or Viewer permissions for the manager account"
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/account-management/account-linking/overview.md
+    quotes:
+      - "The advertiser decides whether to approve and chooses the permission to grant."
+      - "Global Account with Sponsored Ads only | Yes, except for seller accounts | Yes | Yes | No"
 order: 2
 ---
 
-| Role | Can do | Give it to |
+| Role | Can do[^1] | Give it to |
 |---|---|---|
-| **Viewer** | See campaigns, content and reports | Analysts, finance, clients watching an agency |
-| **Editor** | Also create and change campaigns, ads and portfolios | People who run campaigns |
+| **Viewer** | See content and campaigns | Analysts, clients watching an agency |
+| **Editor** | Also create ads and portfolios, and change campaigns | People who run campaigns |
 | **Admin** | Also change payment settings and add or remove users | Two or three owners |
 
-The person who creates an account is its Admin. Roles apply across sponsored ads and display, video and audio in the same account.
+Whoever creates a sponsored ads account is its Admin.[^1] In a merged [advertiser account](doc:amazon-ads/admin/account-structure), the same roles cover sponsored ads and display, video and audio.[^2]
 
 ## Custom permissions
 
-Instead of a role, an Admin can set View or View and Edit for each area separately. The areas include campaign manager, advertising reports, Stores builder and billing. Typical uses are billing only for a finance team and Stores builder only for a creative agency. Events Manager has its own permission: anyone sending Events API data needs **View and Edit** on it.
+An Admin can grant areas one by one instead of a role.[^1] The usual reasons are billing only for a finance team and Stores builder only for a creative agency.[^3]
 
-Seller accounts set these permissions in Seller Central after the user is invited.
+For seller accounts, you invite the person first and then set the detailed permissions in Seller Central.[^1]
 
-## Manager account access
+## The permission developers miss
 
-A manager account linked to an advertiser gets Editor or Viewer, chosen by the advertiser. Its users inherit that level. A Viewer manager account can read data and run reports; edits through the API are refused.
+Sending conversions through the [Events API](doc:amazon-ads/setup/server-side) needs **Event Manager** set to **Edit**, granted on the advertiser account and not on the manager account above it.[^4] The advertiser must also accept the Events API terms in person. An agency or data platform cannot do it for them.[^4]
 
-## The API follows the role
+## Manager accounts and the API
 
-An API app acts with the permissions of the user who authorized it. If that user is a Viewer, write calls return `401 Unauthorized`. Payment and user-management permissions do not affect the API.
+When a manager account is linked to someone else's sponsored ads account, the owner of that account decides whether it gets Editor or Viewer.[^5] Admin is possible too, except on seller accounts.[^6]
+
+An API app can do what the person who authorized it can do. If that person lacks the permission, the call returns `401 Unauthorized`. Payment and user-management permissions make no difference in the API.[^1]

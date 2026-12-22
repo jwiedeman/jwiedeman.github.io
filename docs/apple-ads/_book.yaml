@@ -5,38 +5,37 @@ owner: Apple
 launched: 2016
 aliases:
   - Apple Search Ads
-  - Search Ads
-summary: Apple's ad platform for the App Store, Apple Maps and Apple News. App installs are attributed by Apple itself through the AdServices attribution API and AdAttributionKit; there is no pixel.
+summary: Apple's ad platform for the App Store, Apple Maps, Apple News and sports on Apple TV. App installs are attributed inside the app through the AdServices attribution API and AdAttributionKit, not with a website tag.
 facts:
   user_path:
     value: "your name (upper right) → Account Settings → User Management"
     source: https://ads.apple.com/app-store/help/get-started/0011-invite-users-to-your-account
-    checked: 2026-12-16
+    checked: 2026-12-22
   api_path:
     value: "Account Settings → API"
     source: https://ads.apple.com/app-store/help/campaigns/0022-use-the-apple-ads-platform-api
-    checked: 2026-12-16
+    checked: 2026-12-22
   tap_window:
     value: "30 days"
-    source: https://developer.apple.com/documentation/adservices/aaattribution/attributiontoken()
-    checked: 2026-12-16
+    source: https://developer.apple.com/tutorials/data/documentation/adservices/aaattribution/attributiontoken().json
+    checked: 2026-12-22
   view_window:
     value: "24 hours"
-    source: https://developer.apple.com/documentation/adservices/aaattribution/attributiontoken()
-    checked: 2026-12-16
+    source: https://developer.apple.com/tutorials/data/documentation/adservices/aaattribution/attributiontoken().json
+    checked: 2026-12-22
   token_ttl:
     value: "24 hours"
-    source: https://developer.apple.com/documentation/adservices/aaattribution/attributiontoken()
-    checked: 2026-12-16
+    source: https://developer.apple.com/tutorials/data/documentation/adservices/aaattribution/attributiontoken().json
+    checked: 2026-12-22
   adservices_retention:
     value: "21 days"
     source: https://ads.apple.com/app-store/help/attribution/0094-ad-attribution-overview
-    checked: 2026-12-16
+    checked: 2026-12-22
   cm_api_sunset:
     value: "January 26, 2027"
-    source: https://developer.apple.com/documentation/apple_ads/apple-search-ads-campaign-management-api-5
-    checked: 2026-12-16
+    source: https://developer.apple.com/tutorials/data/documentation/apple_ads/apple-search-ads-campaign-management-api-5.json
+    checked: 2026-12-22
   basic_budget_cap:
     value: "$10,000 (U.S.) per app per month"
     source: https://ads.apple.com/app-store/help/apple-ads-basic/0001-compare-apple-ads-solutions
-    checked: 2026-12-16
+    checked: 2026-12-22

@@ -1,35 +1,76 @@
 ---
 title: Event labels
-summary: The fixed labels Quora's Event Pixel and Conversion API accept, which behave identically and exist so you can pick one to optimize for.
-status: reviewed
-checked: 2026-12-16
+summary: The fixed event names Quora defines for its pixel and Conversion API, the two events the pixel sends by itself, and how to read a pixel request.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://quoraadsupport.zendesk.com/hc/en-us/articles/360029101832-Standard-Events
-  - https://quoraadsupport.zendesk.com/hc/en-us/articles/360021726591-What-is-a-Standard-Event-and-when-should-I-use-it
-  - https://quoraadsupport.zendesk.com/hc/en-us/articles/46220613643789-How-Quora-counts-conversions
-  - https://quoraadsupport.zendesk.com/hc/en-us/articles/360027248791-How-do-I-install-the-Quora-pixel-using-Google-Tag-Manager
-  - https://github.com/segmentio/action-destinations/tree/main/packages/destination-actions/src/destinations/quora
+  - url: https://github.com/quora/quora-capi-tag/blob/main/README.md
+    quotes:
+      - "`Generic`, `ViewContent`, `AppInstall`, `Purchase`, `GenerateLead`, `CompleteRegistration`, `AddPaymentInfo`, `AddToCart`, `AddToWishlist`, `InitiateCheckout`, `Search`"
+      - "Inherited events that do not map to one of these fall back to `Generic`"
+  - url: https://business.quora.com/resources/quora-pixel-explained
+    quotes:
+      - "you can choose from 9 pre-set labels (ex. Generic, Purchase, etc.)"
+      - "Do not install Event Pixels (ex. \"Generic\") on every page of your website"
+  - url: https://a.quora.com/qevents.js
+    quotes:
+      - 'e.quoraPixelHelper("track","ViewContent")'
+      - '"ViewContent"!=t||e!=this.lastViewContentUrl'
+      - 'window.addEventListener("pagehide"'
+      - 'this._getMetadata("DwellTime"'
+      - 'c={j:1,u:e,tag:t,ts:(new Date).getTime()}'
+      - 'n!==undefined&&(c.v=n),this.email!==undefined&&(c.em=this.email)'
+      - 'a!==undefined&&(c.evid=a);var u=s();return u&&(c[v]=u)'
+      - 'return"https://q.quora.com/_/ad/"'
+      - 'if("string"!=typeof t)throw new Error("Quora Pixel Error: The second argument passed to qp is invalid.")'
+  - url: https://github.com/segmentio/action-destinations/blob/main/packages/destination-actions/src/destinations/quora/trackConversion/constants.ts
+    quotes:
+      - "The ten standard Quora conversion types"
+  - url: https://www.twilio.com/docs/segment/connections/destinations/catalog/quora-actions.md
+    quotes:
+      - "This destination is maintained by Quora"
 order: 1
 ---
 
-Quora's help center speaks of nine Event Pixel labels and names them in prose. The code names below come from Segment's open-source Quora Conversion API integration, which lists ten, including the app install event.
+These are the names Quora lists for its own Conversion API tag.[^1] Names are written exactly as shown, with no spaces. Segment's integration, which Quora maintains,[^5] lists ten and leaves out `ViewContent`,[^4] so send a test before you rely on that one through the API.
 
-| Label | Code name | Typical use |
-|---|---|---|
-| Generic | `Generic` | Anything without a closer label |
-| Purchase | `Purchase` | Completed order |
-| Generate Lead | `GenerateLead` | Form submitted |
-| Complete Registration | `CompleteRegistration` | Account created |
-| Add Payment Info | `AddPaymentInfo` | Payment details entered |
-| Add to Cart | `AddToCart` | Item added to cart |
-| Add to Wishlist | `AddToWishlist` | Item added to wishlist |
-| Initiate Checkout | `InitiateCheckout` | Checkout started |
-| Search | `Search` | Site search |
-| App Install | `AppInstall` | App installed (Conversion API and mobile measurement partners) |
+| Name | Typical use |
+|---|---|
+| `Generic` | Anything without a closer name |
+| `ViewContent` | Page or product view |
+| `Search` | Site search |
+| `AddToCart` | Item added to cart |
+| `AddToWishlist` | Item saved |
+| `InitiateCheckout` | Checkout started |
+| `AddPaymentInfo` | Payment details entered |
+| `Purchase` | Completed order |
+| `GenerateLead` | Form submitted |
+| `CompleteRegistration` | Account created |
+| `AppInstall` | App installed |
 
-## How Quora treats them
+Ads Manager offers nine preset labels for Event Pixels;[^2] the public guide does not list them all. The pixel script does not check names; it only requires text.[^3] A typo such as `purchase` or `Lead` is therefore sent without an error in the console.
 
-- All labels work the same way; none carries special parameters.
-- Labels cannot be renamed. Use a [Custom Event](doc:quora-ads/setup/track-events#add-a-custom-event) if you need your own name.
-- `Generic` is not part of the Base Pixel; it fires only where you place it.
-- The Base Pixel itself records page views, which Quora's conversion article treats as an upper-funnel event.
+`Generic` is a conversion label, not a page view. Quora warns against putting an Event Pixel such as `Generic` on every page.[^2]
+
+## Events the pixel sends by itself
+
+The script sends two events you did not write:[^3]
+
+- **`ViewContent`** when the browser's history changes to a different URL. See [single-page sites](doc:quora-ads/setup/install#single-page-sites).
+- **`DwellTime`**, the time spent, when the page is hidden, left or loses focus.
+
+They are expected in the network tab and are not a sign of a double install.
+
+## Read a pixel request
+
+Each event is an image request to `https://q.quora.com/_/ad/<pixel ID>/pixel`, with these parameters among others:[^3]
+
+| Parameter | Holds |
+|---|---|
+| `tag` | Event name |
+| `u` | Page URL |
+| `ts` | Time, in milliseconds |
+| `v` | Conversion value, if you passed one |
+| `evid` | Event ID, if you passed one |
+| `em` | Hashed email, if [Advanced Match](doc:quora-ads/setup/consent#advanced-match) is on |
+| `qclid` | Click ID, if the pixel stored one when the visitor arrived from an ad |

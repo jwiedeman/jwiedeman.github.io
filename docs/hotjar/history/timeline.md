@@ -1,30 +1,54 @@
 ---
 title: Timeline
-summary: Hotjar started in Malta in 2014, was bought by Contentsquare in 2021, merged into the Contentsquare group in 2025, and from 2026 stopped taking new accounts and moved existing ones to Contentsquare.
-status: reviewed
-checked: 2026-12-16
+summary: Hotjar was founded in 2014, bought by Contentsquare in 2021 and merged into it in 2025; since August 2026 existing accounts have been getting notice of a move to Contentsquare, and new ones can no longer be created.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://contentsquare.com/press/contentsquare-acquires-hotjar/
-  - https://help.hotjar.com/hc/en-us/articles/36820006299921
-  - https://help.hotjar.com/hc/en-us/articles/36819964438545
-  - https://help.hotjar.com/hc/en-us/articles/46691014447761
-  - https://contentsquare.com/hotjar/
+  - url: https://contentsquare.com/press/contentsquare-acquires-hotjar/
+    quotes:
+      - "Founded in 2014, it has always been a fully remote/distributed company."
+      - "David Darmanin"
+      - "Wednesday, September 1, 2021"
+      - "will continue to operate independently for the foreseeable future"
+  - url: https://groups.google.com/a/thatmuch.fr/g/marathon/c/Fqrlb68a5Kk
+    quotes:
+      - "as of July 1, 2025, Hotjar’s business has been fully transferred to Contentsquare"
+      - "your Agreements with Hotjar have been transferred to Content Square SAS"
+      - "Contentsquare is now the data controller for your account data instead of Hotjar."
+  - url: https://www.responsly.com/blog/hotjar-surveys-alternative/
+    quotes:
+      - "since August 26, 2026 existing accounts have been getting 30-day notices before they switch to the Contentsquare Growth plan"
+      - "Transferred to Contentsquare, where surveys are called Voice of Customer (VoC)"
+      - "Only the Account Owner can opt out."
+      - "New Hotjar accounts can no longer be created, hotjar.com redirects to Contentsquare"
+      - "October 4th 2026"
+  - url: https://contentsquare.com/hotjar/
+    quotes:
+      - "It's no longer possible to create a new account on Hotjar."
+  - url: https://humblytics.com/blog/hotjar-pricing
+    quotes:
+      - "Basic, Plus, Business and Scale, priced in daily session counts, was the Hotjar model"
+  - url: https://script.hotjar.com/modules.3b00393d397cfe9dd0bd.js
+    quotes:
+      - 'POLL_DONE:new h({key:"_hjDonePolls"'
+      - '"Poll #"+n.id+" has matched."'
+      - "t.tagRecording=function(e){h(e)},t.trigger=function(e){l(e)}"
+      - "t.event=function(e){l(e),h([[e[0]]])}"
 ---
 
 | Date | What happened |
 |---|---|
-| 2014 | Hotjar is founded by a team led by David Darmanin, working remotely from the start |
-| 1 September 2021 | Contentsquare announces it has acquired Hotjar and says the two will run independently "for the foreseeable future" |
-| 17 September 2024 | The separate Feedback tool is folded into Surveys as "button surveys" |
-| 1 July 2025 | Hotjar Ltd (Malta) merges into the Contentsquare group. Invoices now come from Contentsquare companies; nothing changes on customers' sites |
-| 26 August 2026 | Contentsquare starts moving Hotjar accounts onto its platform, with a 30-day trial and an opt-out for the Account Owner |
-| By December 2026 | hotjar.com redirects to Contentsquare, and Contentsquare states that new Hotjar accounts can no longer be created |
+| 2014 | Hotjar is founded, with David Darmanin as founder, and works remotely from the start[^1] |
+| 1 September 2021 | Contentsquare announces the acquisition and says the two companies will operate independently "for the foreseeable future"[^1] |
+| 1 July 2025 | Hotjar's business is fully transferred to Contentsquare. Customer agreements pass to Content Square SAS, which becomes data controller for account data, according to the notice Hotjar sent to account owners and billing contacts[^2] |
+| 26 August 2026 | Contentsquare starts giving existing accounts 30 days' notice of a switch to its own platform, by third-party accounts of its FAQ. The Account Owner can opt out[^3] |
+| By 4 October 2026 | hotjar.com redirects to Contentsquare,[^3] whose page says new Hotjar accounts cannot be created[^4] |
 
-We could not find the date on which Hotjar sign-ups closed, or a published end date for accounts that opted out of the move.
+We could not find the date on which sign-ups closed, or a published end date for accounts that opted out of the move.
 
 ## Names you may meet
 
-- **Observe** was the plan family for recordings and heatmaps, **Ask** for surveys and feedback, and **Engage** for recruited user interviews. Plans were tiered Basic, Plus, Business and Scale.
-- **Polls** is the old name for surveys, and still shows in cookie names and debug logs.
-- **Triggers** and **tags** were the older JavaScript calls replaced by [events](doc:hotjar/setup/track-events).
-- In Contentsquare, surveys are called **Voice of Customer** and recordings **Session Replay**.
+- **Basic, Plus, Business and Scale** were the plan tiers, priced by daily sessions.[^5]
+- **Polls** is what the script still calls surveys, in cookie names such as `_hjDonePolls` and in debug messages.[^6]
+- **Triggers** and **tags** were separate JavaScript calls. Both still run, and an [event](doc:hotjar/setup/track-events) now does the work of both.[^6]
+- **Voice of Customer** is Contentsquare's name for surveys.[^3]

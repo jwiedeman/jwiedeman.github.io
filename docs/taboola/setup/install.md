@@ -1,41 +1,93 @@
 ---
 title: Install the pixel
-summary: Put the Taboola base pixel, which sends page_view with your numeric account ID and loads tfa.js, in the head of every page, by plugin, by Tag Manager template or by hand.
-status: reviewed
-checked: 2026-12-16
+summary: Put the base pixel, which sends page_view with your numeric account ID and loads tfa.js, on every page through a Shopify or WordPress plugin, Google Tag Manager or a script in the head.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://developers.taboola.com/pixel/docs/pixel-overview
-  - https://developers.taboola.com/pixel/docs/add-the-base-pixel-manually
-  - https://developers.taboola.com/pixel/docs/add-the-base-pixel-to-an-spa
-  - https://developers.taboola.com/pixel/docs/verification-network-traffic
-  - https://developers.taboola.com/pixel/docs/network-pixel
-  - https://realize.com/help/en/articles/6248618-realize-tracking-set-up-overview
-  - https://realize.com/help/en/articles/8890419-implementing-the-taboola-pixel-using-google-tag-manager
-  - https://realize.com/help/en/articles/5660606-taboola-image-pixel
+  - url: https://developers.taboola.com/content.json#pixel/docs/pixel-overview
+    quotes:
+      - "for Shopify stores)"
+      - "for WooCommerce stores)"
+      - "(For WordPress sites that are not running WooCommerce)"
+      - "if you already have GTM installed)"
+      - "are triggered when a given URL is loaded"
+  - url: https://developers.taboola.com/content.json#pixel/docs/add-the-base-pixel-manually
+    quotes:
+      - "//cdn.taboola.com/libtrc/unip/"
+      - "Add the base pixel to the"
+      - "</code> on the screen (<em>top, left</em>)"
+      - "you must create conversions under your"
+  - url: https://realize.com/help/en/articles/6248618-realize-tracking-set-up-overview
+    quotes:
+      - "click on the Account Tracking Setup button at the top right"
+      - "it may take a few hours post install before this status is updated"
+      - "Your pixel hasn't sent events for more than 7 consecutive days"
+      - "Your pixel hasn’t sent events for more than 48 hours but less than 7 days"
+      - "it means that either there is something wrong with the trigger or Realize has never received events from your pixel"
+  - url: https://developers.taboola.com/content.json#pixel/docs/add-the-base-pixel-via-realize
+    quotes:
+      - "will set up the relevant tag in"
+      - "account with <strong>publish</strong> permissions"
+  - url: https://developers.taboola.com/content.json#pixel/docs/add-the-base-pixel-in-gtm
+    quotes:
+      - "template, unless instructed by"
+      - "you still need to <em>publish</em> them"
+  - url: https://realize.com/help/en/articles/8890419-implementing-the-taboola-pixel-using-google-tag-manager
+    quotes:
+      - "select Once per Page under the tag firing options"
+      - "select All Pages for firing"
+  - url: https://developers.taboola.com/content.json#pixel/docs/add-the-base-pixel-to-an-spa
+    quotes:
+      - "Since this is not the case for an SPA (Single Page Application), additional work is required"
+      - "make sure to incude the hash fragment"
+  - url: https://developers.taboola.com/content.json#pixel/docs/taboola-image-pixel
+    quotes:
+      - "if you are unable to place Javascript tag across your sites"
+      - "Remember it can only be an event based conversion"
+  - url: https://developers.taboola.com/content.json#pixel/docs/verification-network-traffic
+    quotes:
+      - "box. Then <em>reload the page</em> to capture all traffic"
+      - "unip?en=complete_registration..."
+  - url: https://developers.taboola.com/content.json#pixel/docs/verification-chrome-extension
+    quotes:
+      - ">Chrome Web Store</a>"
+  - url: https://developers.taboola.com/content.json#pixel/docs/testing-tool
+    quotes:
+      - "Disable all ad blockers for the page that you are testing"
+      - "make sure to consent to cookies"
+      - "Enter the URL of the page that you want to test"
+      - "As each event is triggered, it will appear in the"
 order: 1
 ---
 
-The base pixel runs on every page load. It sends a `page_view` event and loads Taboola's script, `tfa.js`. It is enough for URL-based conversions and audiences; other conversions also need [event calls](doc:taboola/setup/track-events).
+The base pixel runs on every page, sends a `page_view` event and loads Taboola's script, `tfa.js`. It is enough for URL-based conversions;[^1] [other conversions](doc:taboola/setup/track-events) may need event calls too.
 
-Start in Realize at [[fact:taboola#tracking_setup_path]], which offers each method:
+Start in Realize at [[fact:taboola#tracking_setup_path]] (the button is at the top right of **Tracking**)[^3] and pick one method:[^1]
 
 | Your site | Method |
 |---|---|
-| Shopify | Taboola Pixel app for Shopify |
-| WooCommerce | Taboola's WooCommerce integration |
-| Other WordPress | Taboola's WordPress plugin |
-| Google Tag Manager | The **Taboola Pixel** community template |
-| Anything else | Paste the code by hand |
+| Shopify | Taboola Pixel app |
+| WooCommerce | Taboola Pixel for WooCommerce plugin |
+| Other WordPress | Taboola Pixel plugin |
+| Has Google Tag Manager | Taboola Pixel template |
+| Anything else | Code by hand |
 
-Use one. Two base pixels with the same ID double every page view.
+## Find the account ID
 
-## Find your account ID
+Select the account at the top left of Realize, open **Tracking** and copy the numeric ID at the top left. Use the account that will own the conversions. For network-wide conversions, select the network account instead.[^2] [Accounts and access](doc:taboola/admin/roles#what-a-network-shares) explains what that changes.
 
-The pixel needs your numeric account ID. In Realize, select the account at top left, open **Tracking**, and copy the ID shown at the top. Make sure it is the account that will own the conversions. If you manage several accounts under a network, decide first whether to use one network pixel or a pixel per account; see [roles and account structure](doc:taboola/admin/roles).
+## Google Tag Manager
+
+Realize can create the tag for you: choose **Google Tag Manager** in the setup screen and sign in with a Google account that has publish rights on the container.[^4] To do it yourself:
+
+1. In **Templates → Search Gallery**, add **Taboola Pixel**. Leave the similar **E-Commerce Taboola** template alone unless Taboola tells you to use it.[^5]
+2. Create a tag of that type, enter the account ID and choose **Base Pixel**.
+3. Under **Advanced Settings**, set the firing option to **Once per Page**, and trigger it on **All Pages**.[^6]
+4. Submit and publish. Saving alone changes nothing on the site.[^5]
 
 ## Paste it by hand
 
-Put this in the `<head>` of every page, with `<account_id>` replaced in both places:
+Put this in the `<head>` of every page and replace `<account_id>` in both places:[^2]
 
 ```html
 <!-- Taboola Pixel Code -->
@@ -54,33 +106,27 @@ Put this in the `<head>` of every page, with `<account_id>` replaced in both pla
 <!-- End of Taboola Pixel Code -->
 ```
 
-This is Taboola's published code; we have not run it. Realize shows a prefilled copy under **Account Tracking Setup → Manually**.
-
-## Google Tag Manager
-
-1. In **Templates**, search the gallery for **Taboola Pixel** and add it.
-2. Create a tag of that type, enter the account ID and choose **Base Pixel**.
-3. Under **Advanced Settings → Tag firing options**, choose **Once per page**. Trigger on **All Pages**.
-4. Preview, then submit and publish.
+This is Taboola's published code; we have not run it. Realize has a copy with your ID filled in under **Account Tracking Setup → Manually**.[^2]
 
 ## Single-page apps
 
-The base pixel only sees real page loads. On each route change, send another page view with the new URL:
+The base pixel sees only real page loads. On each route change, send another page view with the new address, including the hash if your routes use one:[^7]
 
 ```js
 _tfa.push({notify: 'event', name: 'page_view', 'item-url': window.location.href, id: <account_id>});
 ```
 
-Taboola's sample, not run. Include the hash if your app routes by hash.
+Taboola's sample, not run by us.
 
-## No JavaScript allowed
+## Where scripts are not allowed
 
-Where scripts cannot run, Realize can generate an image-tag version of the base pixel and of event pixels: **Account Tracking Setup → Manually**, then the image pixel option below the script.
+Realize also generates an image tag: **Account Tracking Setup → Manually → Continue**, then the drop-down below the script. Image conversions work only for event-based rules.[^8]
 
 ## Check it
 
-- **Tracking** in Realize shows **Pixel – Active** once events arrive. It can take a few hours; Taboola's GTM guide says about 20 minutes. **No Recent Activity** means nothing for 48 hours, **No Activity** nothing for 7 days, **Waiting for Pixel** or **Not Installed** nothing ever.
-- Realize's **Tracking Test Tool** and the Taboola Pixel Helper Chrome extension show events live.
-- In the browser's network panel, filter for `tfa.js` (the script) and `unip?` (the events). The `en` parameter carries the event name.
+Turn off ad blockers and accept the cookie banner first.[^11]
 
-Test with ad blockers off and cookies accepted. Taboola's testing guide warns that Safari and private windows block the third-party cookies it uses for matching.
+- In Realize, open **Tracking → Conversions → Test Events**, enter the page's address and follow the link or QR code. Each event appears as it fires, with errors marked.[^11]
+- In the browser's network panel, filter for `tfa.js` (the script) and `unip?` (the events). The event name is in the `en` parameter.[^9]
+- The **Taboola Pixel Helper** Chrome extension lists the events on a page.[^10]
+- **Tracking** in Realize shows a status, which can take a few hours to change. **Active** means events within 48 hours, **No Recent Activity** none for 48 hours, **No Activity** none for more than 7 days. **Waiting for Pixel** or **Not Installed** means Realize has never received one, or the trigger is wrong.[^3]

@@ -11,6 +11,9 @@ sources:
   - https://help.hotjar.com/hc/en-us/articles/36819964544913
   - https://help.hotjar.com/hc/en-us/articles/36819988791313
   - https://help.hotjar.com/hc/en-us/articles/36819973371409
+  - https://help.hotjar.com/hc/en-us/articles/36819957176721
+  - https://script.hotjar.com/modules.3b00393d397cfe9dd0bd.js
+  - https://static.hotjar.com/c/hotjar-14.js?sv=6
 order: 1
 ---
 
@@ -20,7 +23,11 @@ Start most checks by opening the page with `?hjDebug=1` and reading the browser 
 
 | Cause | Fix |
 |---|---|
-| Code missing, or the wrong site's code | Compare the `hjid` in the page source with the site ID |
+| Code missing, or the wrong site's code | Compare the `hjid` in the page source with the site ID, or use **View tracking code → Verify installation** in the site list |
+| Two copies of the code | The console says `Multiple Hotjar tracking codes were detected on this page`. Remove one |
+| This visit was sampled out | The debug console says `Included in session/CC sample? false`. [Force it in](doc:hotjar/setup/install#4-check-it) or try a new session |
+| An automated or headless browser | Hotjar refuses user agents containing words such as `bot` or `headless` and logs `Hotjar not launching due to suspicious userAgent`. Test in a normal browser |
+| AMP page, native app, or a host that forbids custom JavaScript | Hotjar cannot run there |
 | Content Security Policy blocks the script or WebSocket | Look for CSP errors in the console; add the [allowances](doc:hotjar/setup/install#3-allow-it-through-your-content-security-policy) |
 | Session capture is switched off | Turn it on in the site's settings |
 | Page is plain HTTP, including `http://localhost` | Test on HTTPS |
@@ -58,7 +65,7 @@ When both `html` and `body` have `overflow-x: hidden`, browsers do not report sc
 
 ## Survey does not appear
 
-In debug mode, `POLL: Poll #… has matched` means targeting worked; `POLL: Poll was already submitted` means this browser already answered. Deleting the `_hjDonePolls` cookie, which records answered surveys, should let it show again. If the survey uses an event and a user attribute, the `identify` call must come first.
+In debug mode, `POLL: Poll #… has matched` means targeting worked; `POLL: Poll was already submitted` means this browser already answered. To see it again, delete both the `_hjDonePolls` cookie and the local storage item of the same name; the script restores one from the other. If the survey uses an event and a user attribute, the `identify` call must come first.
 
 ## Text shows as asterisks
 

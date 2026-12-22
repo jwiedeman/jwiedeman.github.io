@@ -1,31 +1,83 @@
 ---
 title: Install the Spotify Pixel
-summary: Create a Spotify Pixel dataset under Events, paste the generated base code before </head> on every page (or in a GTM Custom HTML tag on All Pages), allow its domains in your CSP, and check Events within about 20 minutes.
-status: reviewed
-checked: 2026-12-16
+summary: 'Create a pixel in Ads Manager, put its base code on every page (directly or in a GTM Custom HTML tag), allow two Spotify domains in your CSP, and check for events after about 20 minutes.'
+status: proven
+checked: 2026-12-22
 sources:
-  - https://adshelp.spotify.com/s/article/Creating-a-Spotify-Pixel-US?language=en_US
-  - https://adshelp.spotify.com/s/article/Install-and-Verify-the-Spotify-Pixel-US?language=en_US
-  - https://adshelp.spotify.com/HelpCenter/s/article/Sample-Pixel-Implementation-Guide-US
-  - https://adshelp.spotify.com/s/article/Installing-the-Spotify-Pixel-with-Google-Tag-Manager-US?language=en_US
-  - https://adshelp.spotify.com/s/article/Spotify-Pixel-FAQs-US?language=en_US
-  - https://help.adanalytics.spotify.com/migration/spotify-pixel-and-your-csp
+  - url: https://developer.spotify.com/documentation/ads-api/guides
+    quotes:
+      - 'go to Events → Connect Data Source → Conversions API'
+  - url: https://ads.spotify.com/en-US/news-and-insights/introducing-spotify-ads-manager/
+    quotes:
+      - 'meaning you can now create pixels and reports directly on the platform'
+  - url: https://developer.spotify.com/documentation/ads-api/reference/v3.0/createPixelInBusiness
+    quotes:
+      - 'Create a new pixel.'
+      - 'The URL you would like to track. Only HTTP and HTTPS schemes are allowed.'
+  - url: https://help.adanalytics.spotify.com/claim-and-generate-the-spotify-pixel
+    quotes:
+      - 'We recommend the main Page View script be installed on at least 3 pages of your website, though best practice would be to have the pixel placed site-wide across the domain'
+      - 'is required to start tracking activity on your website'
+  - url: https://help.adanalytics.spotify.com/how-does-the-alias-id-event-work
+    quotes:
+      - 'e.src = ''https://pixel.byspotify.com/ping.min.js'';'
+      - 'w.spdt(''conf'', { key: ''5a1c965e567a45f7832cc5ba7a37faf7'' });'
+  - url: https://pixel.byspotify.com/ping.min.js
+    quotes:
+      - 't.on("conf",n),t.on("CONF",n)'
+      - 'experiment:null,autoView:!0'
+      - 'l&&(h("pushState"),h("replaceState"))'
+      - '{url:o,referrer:f(),trigger_source:"auto"}'
+      - 'fetch("https://pixels.spotify.com/v1/ingest"'
+      - '="https://pixels.spotify.com/v1/config"'
+      - 'Pixel SDK loaded more than once; ignoring the duplicate.'
+      - 'pixel already configured.'
+  - url: https://help.adanalytics.spotify.com/installing-the-spotify-pixel-with-google-tag-manager
+    quotes:
+      - 'Select the ''Custom HTML'' tag type'
+      - 'you will need to include the full event script before doing so'
+      - 'Select the trigger to be “all page views”'
+  - url: https://help.adanalytics.spotify.com/troubleshooting-your-spotify-pixel-implementation
+    quotes:
+      - 'ensure that you have your pixel either installed within the tag manager or directly onto the site, not both'
+  - url: https://help.adanalytics.spotify.com/migration/spotify-pixel-and-your-csp
+    quotes:
+      - 'script-src ''unsafe-inline'' https://pixel.byspotify.com;'
+      - 'connect-src https://evnt.byspotify.com;'
+  - url: https://help.adanalytics.spotify.com/testing-pixel-events-1
+    quotes:
+      - 'It can take up to 20 minutes for results to be reflected.'
+  - url: https://help.adanalytics.spotify.com/verify-the-spotify-pixel
+    quotes:
+      - 'if your website typically receives 10,000 visits per day, but your graph shows 5,000 per day, then the pixel may not have been installed site-wide'
+  - url: https://help.adanalytics.spotify.com/add-a-spotify-pixel-to-ads-manager
+    quotes:
+      - 'If you’ve already created and installed a Spotify Pixel via Ad Analytics'
+      - 'the Spotify team will need up to two (2) business days to process the request'
+      - 'Paste your Ads Manager ad account number in the open field'
+      - 'Pixel in Ad Studio tab'
+  - url: https://help.adanalytics.spotify.com/migration/technical-pixel-docs
+    quotes:
+      - 'connect-src https://pixels.spotify.com;'
+  - url: https://help.feature.fm/articles/47261775847181-How-to-Set-Up-the-Spotify-Pixel-and-Conversions-API
+    quotes:
+      - 'Navigate to Connect data source.'
+      - 'Select Spotify Pixel and Conversions API.'
+  - url: https://help.adanalytics.spotify.com/ads-manager-frequently-asked-questions
+    quotes:
+      - 'pixels from Ad Analytics can only be added to one unique Ads Manager ad account'
 order: 1
 ---
 
-## 1. Create the dataset
+## 1. Create the pixel
 
-1. In Spotify Ads Manager, open the menu at the top left and choose **Events**.
-2. Click **Connect data source** and choose **Spotify Pixel**. Choose **Spotify Pixel and Conversions API** instead if you will also send server events, so the two are deduplicated.
-3. Name the dataset and enter your site's domain, such as `www.example.com`.
-4. Choose which ad accounts can use it. You can change this later.
-5. Click **Create**, then pick the events and parameters you want. Ads Manager generates the code, and **Copy link** shares the instructions with a developer.
+Pixels are created in Spotify Ads Manager.[^2] Data sources are connected under **[[fact:spotify-ads#events_path]]**. Spotify's developer guide gives that path for the Conversions API.[^1] A music marketing tool, Feature.fm, documents the same path with a combined choice, **Spotify Pixel and Conversions API**.[^14] You will need a name and your site's address.[^3] Developers can create one with `POST /businesses/{business_id}/pixels` in the Ads API.[^3]
+
+If you already have a pixel from Spotify Ad Analytics, connect it instead of adding a second one. In Ad Analytics open **Manage**, click the pixel ID, open the **Pixel in Ad Studio** tab and paste your ad account number. Spotify allows up to two business days for the request.[^12] Such a pixel can be added to only one ad account.[^15]
 
 ## 2. Add the base code
 
-Paste the generated code just before `</head>` on every page. **Page View** is required; Spotify says to have it on at least three pages so it can confirm the pixel works, and more pages mean more visits it can link to ads.
-
-The generated code looks like this:
+Use the code generated for your own pixel and put it in the `<head>` of every page. The page view is required, and Spotify wants it on at least three pages, preferably the whole site.[^4] It looks like this:
 
 ```html
 <script>
@@ -44,39 +96,36 @@ The generated code looks like this:
 </script>
 ```
 
-From Spotify's sample guide, which it marks as beta and as an example only. Not run by us. Use the code from your own dataset.
+This is the pattern Spotify publishes in its own help center.[^5] We have not run it.
 
-If visitors in your markets must consent first, add the [consent call](doc:spotify-ads/setup/consent) before `conf`.
+If visitors must consent first, add the [consent call](doc:spotify-ads/setup/consent) before `conf`.
+
+### Single-page apps
+
+Do not add a `view` call to your router. After `conf`, the script watches `pushState`, `replaceState`, back and forward, and hash changes, and sends a page view each time the address changes. A call of your own would count each page twice. To send the views yourself, turn this off with `spdt('conf', { key: 'YOUR_PIXEL_KEY', autoView: false })`. We read this from the code of version 2.6.1; Spotify's readable help pages do not mention it.[^6]
 
 ## Or use Google Tag Manager
 
-Spotify does not offer a client-side gallery template for the pixel; use Custom HTML.
+1. Add a new tag of type **Custom HTML**.
+2. Paste the whole page view script, pixel key included.
+3. Set the trigger to all page views. Save and publish.
+4. For each other event, add a separate Custom HTML tag with that event's full script and its own trigger.[^7]
 
-1. **Tags → New → Custom HTML**. Paste the complete Page View script from Ads Manager.
-2. Trigger: **All Pages**. Save and publish.
-3. For each other event, a separate Custom HTML tag with that event's script and its own trigger, such as the order confirmation page for Purchase.
-
-Install the pixel in GTM **or** on the page, never both; double installation is a common cause of bad data.
+Install the pixel in the tag manager or on the page, never both.[^8] The script ignores a second copy of itself and a second `conf`, but the second `view` still counts.[^6]
 
 ## Content Security Policy
-
-Spotify's FAQ lists:
 
 ```text
 script-src 'unsafe-inline' https://pixel.byspotify.com;
 connect-src https://pixels.spotify.com;
 ```
 
-The older Spotify Ad Analytics help center names `https://evnt.byspotify.com` for `connect-src` instead. Until Spotify reconciles the two, allow both.
+The script sends events to `pixels.spotify.com` and reads the pixel's settings from there,[^6] and Spotify's technical page gives the same two lines.[^13] Another Spotify help page still names `https://evnt.byspotify.com` for `connect-src`,[^9] an address that does not appear in the current script. A policy copied from that page lets the pixel load but blocks every event. `'unsafe-inline'` is for the snippet itself; a nonce or hash is the safer way to allow it.
 
 ## 3. Check it
 
-Events can take up to 20 minutes to appear.
+Events can take up to 20 minutes to show.[^10] To see one at once, open the browser's network panel and look for a request to `pixels.spotify.com/v1/ingest`.[^6]
 
-1. In Ads Manager, open **Events** and select the dataset.
-2. The **Event activity** graph shows whether anything arrives; the table shows each event type and when it was last received, over the last 24 hours or 14 days.
-3. Compare the daily Page View count with your own analytics. A much lower number means pages without the pixel.
-
-To check a page by hand, open the developer tools and search the page for `spdt`. That finds code on the page, not code loaded by a tag manager.
+Then compare a full day of page views with your own analytics. About half the expected number suggests the pixel is missing from part of the site.[^11]
 
 Next, [add conversion events](doc:spotify-ads/setup/track-events).

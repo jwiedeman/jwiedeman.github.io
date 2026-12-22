@@ -1,37 +1,84 @@
 ---
 title: Click ID and cookies
-summary: Every Taboola ad click adds tblci to the landing URL, and the pixel uses the t_gid cookie on taboola.com and t_pt_gid on your own domain, each kept for one year.
-status: reviewed
-checked: 2026-12-16
+summary: Every ad click adds tblci to the landing URL; the pixel keeps it in local storage and sets a one-year user ID cookie, t_gid on taboola.com and t_pt_gid on your domain.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://developers.taboola.com/pixel/docs/s2s-manual-integration
-  - https://developers.taboola.com/pixel/docs/url-params-for-tracking
-  - https://developers.taboola.com/pixel/docs/testing-tool
-  - https://www.taboola.com/policies/cookie-policy
-  - https://www.taboola.com/policies/privacy-policy
+  - url: https://developers.taboola.com/content.json#pixel/docs/s2s-manual-integration
+    quotes:
+      - "appends the following to <em>all</em> ad URLs"
+      - "tblci={click_id}"
+      - "A truncated (or otherwise corrupted) value will be ignored"
+  - url: https://developers.taboola.com/content.json#pixel/docs/testing-tool
+    quotes:
+      - "is not being modified or stripped by your website or any intermediate systems"
+      - "If your funnel involves multiple domains, ensure the Click ID parameter is correctly passed between them"
+      - "is essential for conversion tracking in cookieless environments (e.g. Safari, iOS)"
+      - "Used for retargeting and maximizing conversion match rates"
+  - url: https://realize.com/help/en/articles/3878091-creating-and-adding-url-parameters-for-tracking
+    quotes:
+      - "Realize’s default URL parameter is “utm_source=taboola&utm_medium=referral”"
+      - "You should not add a question mark or an ampersand in the beginning of the tracking code"
+      - "URL parameters cannot be added at both the individual URL level AND campaign level"
+      - "you can edit them without sending your items back to our policy review again"
+      - "the item will go into our policy review process"
+      - "{site} - The publisher site or application name"
+      - "{campaign_item_id} - A unique Realize item ID"
+      - "The CPC value is encrypted"
+  - url: https://www.taboola.com/policies/cookie-policy
+    quotes:
+      - "Taboola Advertiser Pixel"
+      - "Publisher's Domain"
+      - "Holds the last Taboola click id."
+      - "taboola global:tblci"
+      - "Advertiser Domain 1 year"
+      - "Creates a temporary session ID to avoid the display of duplicate recommendations on the page"
+      - "Used for attribution purposes to identify the referring website"
+  - url: https://www.taboola.com/policies/privacy-policy
+    quotes:
+      - "for at most thirteen (13) months from the User’s last interaction with our Services"
+      - "We keep opt-out information for longer than this period"
 ---
 
 ## `tblci`
 
-Realize appends `tblci={click_id}` to every ad's landing URL. It identifies one click and is what [S2S conversions](doc:taboola/setup/server-side) and [deduplication](doc:taboola/use/attribution#duplicate-conversions) rely on. Redirects and link shorteners that drop query strings break both. It will also show in analytics reports that use the full URL; exclude it there.
+Realize appends `tblci={click_id}` to the landing URL of every ad. A shortened or altered value is ignored.[^1] Redirects and link shorteners that drop the query string therefore lose the click, and if the visitor moves to another of your domains you have to pass the parameter on.[^2]
 
-You can add your own parameters in the campaign or ad **Tracking** field using Taboola macros, for example `utm_source=taboola&utm_medium=referral&utm_content={site}`. Common macros include `{site}`, `{site_id}`, `{site_domain}`, `{campaign_id}`, `{campaign_name}`, `{title}`, `{thumbnail}`, `{platform}` and `{click_id}`.
+The click ID matters most in Safari and on iOS, where the cookie is often blocked. Retargeting still depends on the cookie.[^2]
 
-## Cookies and storage
+`tblci` differs on every click, so exclude it from page URLs in your analytics or one page becomes thousands of rows.
 
-From Taboola's cookie policy, the ones that matter to advertisers:
+## Your own URL parameters
 
-| Name | Where | Lasts | Purpose |
+A new campaign starts with `utm_source=taboola&utm_medium=referral` in its tracking code. Add to it there, without a leading `?` or `&`. Set each parameter on the campaign or on the ad, not both. Changing the campaign's code does not send ads back through policy review; changing an approved ad's URL does.[^3]
+
+Realize fills these macros when the ad is served:[^3]
+
+| Macro | Gives |
+|---|---|
+| `{site}`, `{site_id}`, `{site_domain}` | Where the ad appeared |
+| `{campaign_id}`, `{campaign_name}` | The campaign |
+| `{campaign_item_id}`, `{title}`, `{thumbnail}` | The ad |
+| `{platform}` | `Desktop`, `Mobile` or `Tablet` |
+| `{timestamp}` | When the ad was served |
+| `{cpc}` | The bid, encrypted; decrypting it takes a script described in a guide from your account manager |
+
+## What the pixel stores
+
+From the advertiser pixel section of Taboola's cookie policy:[^4]
+
+| Name | Where | Lasts | Holds |
 |---|---|---|---|
-| `t_gid` | taboola.com (third-party) | 1 year | User ID for attribution, reporting and targeting |
-| `t_pid` | taboola.com, partitioned | 1 year | The same, in browsers that partition cookies |
-| `t_pt_gid` | your domain (first-party) | 1 year | The same ID stored on your site |
-| `trc_cookie_storage` | your domain | 1 year | User ID for attribution and reporting |
-| `taboola global:user-id`, `taboola global:last-external-referrer` | local storage on your domain | until cleared | User ID and referring site for attribution |
-| `taboola_session_id` | trc.taboola.com | session | Session ID |
+| `t_gid` | Cookie, taboola.com | 1 year | User ID |
+| `t_pt_gid` | Cookie, your domain | 1 year | User ID |
+| `taboola_session_id` | Cookie, trc.taboola.com | Session | Session ID |
+| `dataDome` | Cookie, trc.taboola.com | 1 year | Bot and invalid traffic check |
+| `receive-cookie-deprecation` | Cookie, taboola.com | 1 year | Whether the browser is dropping cookies |
+| `taboola global:user-id` | Local storage, your domain | Until cleared | User ID |
+| `taboola global:tblci` | Local storage, your domain | Until cleared | The last click ID |
+| `taboola global:last-external-referrer` | Local storage, your domain | Until cleared | The site the visitor came from |
+| `taboola global:local-storage-keys` | Local storage, your domain | Until cleared | Which entries Taboola wrote |
 
-Taboola's own testing guide says Safari, iOS and private windows often block the third-party cookie, which lowers match rates for audiences and conversions.
+The same policy lists more names for sites that show Taboola's ads. One of them, `trc_cookie_storage`, is set on the publisher's own domain and is not on the pixel's list.[^4]
 
-## Retention
-
-Taboola's privacy policy says data collected to serve ads is kept for at most 13 months after a user's last interaction, then de-identified or aggregated. Opt-out records are kept longer.
+Taboola keeps data collected to serve ads for at most 13 months after a person's last interaction, then removes the identifiers or aggregates it. It keeps opt-out records longer.[^5]

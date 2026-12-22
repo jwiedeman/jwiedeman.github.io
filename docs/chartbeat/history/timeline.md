@@ -1,31 +1,49 @@
 ---
 title: Timeline
-summary: Chartbeat started inside the New York studio Betaworks in 2009, became independent in 2010, was bought by Cuadrilla Capital in 2022, and has since bought Tubular Labs, Lineup Systems and FatTail.
-status: reviewed
-checked: 2026-12-16
+summary: Chartbeat launched in April 2009 inside the New York studio Betaworks, became independent in 2010, was bought by Cuadrilla Capital in 2022, and has since bought Tubular Labs, Lineup Systems and FatTail.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://techcrunch.com/2010/08/31/chartbeat-3-million
-  - https://www.fortune.com/2016/02/29/chartbeat-ceo-resigns
-  - https://www.axios.com/2022/07/25/chartbeat-sale-cuadrilla-capital
-  - https://prnewswire.com/news-releases/cuadrilla-capital-backed-chartbeat-acquires-lineup-systems-and-tubular-labs-301761113.html
-  - https://www.prnewswire.com/news-releases/cuadrilla-capital-backed-chartbeat-acquires-fattail-302396029.html
-  - https://help.chartbeat.com/hc/en-us/articles/1260801576430
-  - https://help.chartbeat.com/hc/en-us/articles/4404408150171-June-2022-Change-in-scope-of-Chartbeat-s-first-party-cookies-on-customer-websites
-  - https://help.chartbeat.com/hc/en-us/articles/5176921482267-April-2022-Expanding-the-number-of-viewable-months-in-Historical-Dashboards
-  - https://help.chartbeat.com/hc/en-us/articles/45757319248155-Plans-products-features-2025-and-later
+  - url: https://techcrunch.com/2010/08/31/chartbeat-3-million
+    quotes:
+      - "since its launch in April, 2009"
+      - "All of this was done so far with 5 employees, led by general manager Tony Haile."
+      - "the betaworks-incubated company has gained an impressive roster of investors in a $3 million Series A financing"
+      - "Chartbeat will be spun off as its own separate company"
+      - "August 31, 2010"
+  - url: https://www.fortune.com/2016/02/29/chartbeat-ceo-resigns
+    quotes:
+      - "announced on Monday morning that he has decided to resign as chief executive"
+      - "he recommended to the board of directors that COO John Saroff replace him"
+      - "New York-based incubator and venture fund Betaworks in 2009"
+      - "the board has agreed to make Saroff the company’s new CEO"
+      - "February 29, 2016"
+      - "spun off from Betaworks as an independent company in 2010"
+  - url: https://www.prnewswire.com/news-releases/cuadrilla-capital-acquires-chartbeat-301592140.html
+    quotes:
+      - "July 25, 2022 /PRNewswire/"
+      - "today announced that it has acquired Chartbeat, Inc."
+      - "Financial terms were not disclosed."
+  - url: https://prnewswire.com/news-releases/cuadrilla-capital-backed-chartbeat-acquires-lineup-systems-and-tubular-labs-301761113.html
+    quotes:
+      - "March 2, 2023 /PRNewswire/"
+      - "an advertising & subscription revenue management software platform, and Tubular Labs"
+  - url: https://www.prnewswire.com/news-releases/cuadrilla-capital-backed-chartbeat-acquires-fattail-302396029.html
+    quotes:
+      - "March 10, 2025 /PRNewswire/"
+      - "an advertising revenue management software platform"
+  - url: https://chartbeat.com
+    quotes:
+      - "Chartbeat is part of Chartbeat, Inc., an AI-powered platform that combines the power of FatTail, Lineup, Tubular, and Chartbeat."
 ---
 
 | Date | Event |
 |---|---|
-| 2009 | Chartbeat is built inside Betaworks, a New York startup studio, as a real-time analytics tool |
-| August 2010 | Raises a $3 million Series A as an independent company, led by general manager Tony Haile |
-| February 2016 | Tony Haile steps down as chief executive |
-| February 2021 | Chartbeat retires its Akamai-hosted copy of the tracking script; sites still using it lose data |
-| Fall 2021 | Historical data migration; sites without Advanced Queries lose earlier 2021 history |
-| April 2022 | Historical dashboard extended from 3 to 12 months |
-| June 2022 | Cookies move from the subdomain to the root domain |
-| July 2022 | Private equity firm Cuadrilla Capital buys Chartbeat |
-| March 2023 | Chartbeat buys Tubular Labs and Lineup Systems |
-| 2025 | Chartbeat buys FatTail and repackages its plans into performance suites |
+| April 2009 | Chartbeat launches inside Betaworks in New York[^1][^2] |
+| August 2010 | Raises a $3 million Series A, with five employees led by general manager Tony Haile.[^1] It is spun off from Betaworks as its own company the same year[^2] |
+| February 2016 | Haile resigns as chief executive; John Saroff, the chief operating officer, replaces him[^2] |
+| July 2022 | The investment firm Cuadrilla Capital buys Chartbeat for an undisclosed sum[^3] |
+| March 2023 | Chartbeat buys Lineup Systems (advertising and subscription sales software) and Tubular Labs (social video measurement)[^4] |
+| March 2025 | Chartbeat buys FatTail (advertising sales software)[^5] |
 
-The product name, script and domains have not changed. Chartbeat now describes itself as a broader media operations software company, but the analytics product this book covers is still sold as Chartbeat.
+The name now covers two things: Chartbeat, Inc., the group of four products, and Chartbeat, the analytics product this book is about.[^6]
