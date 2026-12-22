@@ -1,312 +1,144 @@
 ---
 title: Common problems
-summary: Common issues and solutions for DatoCMS-powered websites including performance optimization and tracking problems.
-status: imported
+summary: Records that do not show, queries that fail with status 200, rate limits, blank previews, and what suspends a whole DatoCMS project.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.datocms.com/docs/general-concepts/draft-published
+    quotes:
+      - "If you make a change to a published record, its status will be become Updated."
+      - "a published record cannot link to an unpublished draft"
+  - url: https://www.datocms.com/docs/content-delivery-api/api-endpoints
+    quotes:
+      - "If no environment is specified, the primary environment is used."
+      - "If you want to make sure that no invalid record is ever returned"
+      - "X-Exclude-Invalid: true"
+  - url: https://www.datocms.com/docs/content-delivery-api/pagination
+    quotes:
+      - "Default limit: 20 records"
+      - "Maximum limit: 500 records"
+      - "executeQueryWithAutoPagination"
+  - url: https://www.datocms.com/docs/content-delivery-api/localization
+    quotes:
+      - "by default it will be returned in the project default locale"
+      - "You can also specify a list of fallback locales"
+  - url: https://www.datocms.com/docs/general-concepts/deployment
+    quotes:
+      - "The job of building and deploying your website is not performed directly by DatoCMS"
+      - "you can use what we call build triggers"
+  - url: https://www.datocms.com/docs/next-js/using-cache-tags
+    quotes:
+      - "a Next.js cache entry can hold at most 128 cache tags"
+      - "DatoCMS can emit up to 500 cache tags per query"
+      - "This is a silent failure mode"
+      - "between every Next.js query (giving it a unique query ID) and the DatoCMS cache tags that affect it"
+  - url: https://www.datocms.com/docs/content-delivery-api/errors
+    quotes:
+      - "GraphQL query errors will still return a HTTP 200 OK"
+      - "The API token is missing, invalid or not allowed to read the environment, or the project or environment can't be used right now."
+      - "You also get this error when you set the environment both in the URL and in the X-Environment header."
+      - "The project has exceeded the monthly limits of a plan with hard limits."
+      - "This error occurs when attempting to access a site that has been deactivated."
+      - "Requests served from the cache never count towards the rate limit."
+      - "Wait for the number of seconds in X-RateLimit-Reset, then retry."
+      - 'use the "Playground" in your project'
+  - url: https://www.datocms.com/docs/content-delivery-api/technical-limits
+    quotes:
+      - "40 requests/second per API token"
+      - "1000 requests/min per API token"
+      - "shared between all your API tokens"
+      - "it does not account for concurrency (parallel Next.js build workers"
+  - url: https://www.datocms.com/docs/content-delivery-api/authentication
+    quotes:
+      - "If an API token can only access specific models, any other field will be completely hidden from the GraphQL schema and response"
+      - "On projects created before January 8, 2024"
+      - "have not explicitly activated the"
+  - url: https://www.datocms.com/docs/next-js/setting-up-next-js-draft-mode
+    quotes:
+      - "Browsers block the default __prerender_bypass cookie in that context."
+  - url: https://www.datocms.com/docs/visual-editing
+    quotes:
+      - "This can break things like CSS layouts where you use field values like left or right"
+      - "use the stripStega() utility"
+  - url: https://www.datocms.com/docs/content-delivery-api/seo-and-favicon
+    quotes:
+      - "A robots noindex tag will be added if either global SEO Preferences or the \"SEO and Social\" field have a"
+  - url: https://www.datocms.com/docs/plans-pricing-and-billing/free-developer-plan-limits-and-deactivations
+    quotes:
+      - "all of its projects will be suspended for the remainder of the calendar month"
+      - "The project owner has not logged in for 12 months (365 days), resulting in project and account deletion"
+      - "These emails are sent only to the account owner on file"
+      - "+30 days later: All projects are deactivated (not deleted yet)."
+      - "+62 days later: Account and all of its projects are deleted."
+      - "The login must be from the account owner, not any of the collaborators inside a project."
+      - "restore access to a deactivated project is to upgrade the owner's account to any paid plan"
+  - url: https://www.datocms.com/docs/plans-pricing-and-billing/payment-failures-and-billing-notifications
+    quotes:
+      - "automatically retry the payment 4 times over the next 21 days"
+      - "Failed overage payments will not cause project deactivation."
+  - url: https://www.datocms.com/docs/content-modelling/data-migration
+    quotes:
+      - "the existing articles (including those already published) suddenly become invalid"
+      - "this field will be immediately added/eliminated in all record versions of that model"
+  - url: https://www.datocms.com/docs/content-delivery-api/complexity
+    quotes:
+      - "an additional cost of 1,000,000 is added for each type of block model defined in the filter"
+      - "10,000,000 by default"
+  - url: https://www.datocms.com/docs/content-delivery-api/your-first-request
+    quotes:
+      - "because the GraphQL response contains an errors array"
+      - "the client throws an ApiError exception"
 order: 1
 ---
 
-Find solutions to common issues with DatoCMS-powered websites, from performance optimization to tracking implementation problems.
-
-## Common Issue Categories
+Run the failing query in the project's API playground first.[^7] If the answer is right there, the fault is in your front end, its cache or its token. If not, it is in the record or the query.
 
-### Performance Issues
+## A record does not show on the site
 
-Performance problems can significantly impact user experience and SEO rankings.
+- **It was edited but not published again.** The record then has the status Updated, and the site keeps the older published version.[^1]
+- **Publishing failed because of a link.** A published record cannot link to a draft. Publish the linked record first, or change the link field's validation to publish both.[^1]
+- **The site reads another environment.** Without a header, requests go to the primary one.[^2]
+- **It is record number 21.** A list returns 20 records unless you ask for more with `first`, and never more than 500. DatoCMS's JavaScript client has `executeQueryWithAutoPagination` for longer lists.[^3]
+- **The language is missing.** A query without `locale` returns the project's default language. Add `fallbackLocales` if some records are not translated.[^4]
+- **The model changed.** A new required field makes existing records invalid, published ones too.[^15] The new field is added to them at once, and they still arrive without a value in it, unless the request sends `X-Exclude-Invalid: true`, which drops them.[^2]
+- **The site was not rebuilt.** DatoCMS does not build your site. A static site needs a build trigger.[^5]
 
-**[Largest Contentful Paint (LCP)](doc:datocms/troubleshoot/slow-loading)**
-- Slow Imgix image loading
-- GraphQL query performance
-- Framework-specific rendering delays
-- **Target**: Under 2.5 seconds
+## Next.js keeps showing old content
 
-**[Cumulative Layout Shift (CLS)](doc:datocms/troubleshoot/layout-shift)**
-- Images without dimensions from DatoCMS
-- Dynamic content shifting
-- Font loading issues
-- **Target**: Under 0.1
+If you put DatoCMS's cache tags straight on a Next.js cache entry, some updates never arrive. Next.js keeps at most 128 tags per entry and drops the rest without an error, while DatoCMS can send up to 500 for one query. Store a table that maps each query's ID to its DatoCMS tags, and use the query ID as the Next.js tag.[^6]
 
-**First Input Delay (FID) / INP**
-- JavaScript bundle size
-- Framework hydration delays
-- Third-party script blocking
+## The query fails
 
-### Tracking Issues
+A wrong query still returns status 200. The body has an `errors` array instead of data, so code that checks only the status shows an empty page.[^7] Check for `errors` and stop the build when there are any. DatoCMS's JavaScript client does this for you: it throws an `ApiError`.[^17]
 
-Problems with analytics and conversion tracking implementation.
+| Status | Cause |
+|---|---|
+| 200 with `errors` | Something wrong in the query, often a field that does not exist[^7] |
+| 401 | The token is wrong or may not read that environment, or the project is deactivated, for example over an unpaid bill[^7] |
+| 404 or 422 `INVALID_ENVIRONMENT` | The environment does not exist, or it is set in both the address and the header[^7] |
+| 429 | Too many uncached requests[^7] |
+| 509 | A free project used up its month[^7] |
 
-**[Events Not Firing](doc:datocms/troubleshoot/events-not-firing)**
-- GA4 events not tracked
-- GTM data layer issues
-- Meta Pixel not loading
-- Missing DatoCMS metadata
+If a field exists in the playground but not for your site, compare the tokens. Models that a token's role cannot read are removed from its schema. Projects created before January 8, 2024 can behave differently, unless someone turned on the "Improved GraphQL Security" update.[^9]
 
-**Data Layer Problems**
-- Incorrect DatoCMS data structure
-- Missing content fields
-- Type mismatches
-- Preview mode contamination
+The message "Query has complexity of X" means the query is over the limit, 10,000,000 by default. Filtering inside blocks gets there fastest, at 1,000,000 for each block type in the filter.[^16]
 
-**Cross-Domain Tracking**
-- Multi-locale tracking issues
-- Subdomain configuration
-- Referrer tracking problems
+## Builds stop with error 429
 
-### Content Issues
+Uncached requests are limited to 40 a second and 1,000 a minute for each token. A project can also have only 40 running at once, across all its tokens. The official client retries for you, but it does not know about other build workers running in parallel.[^8] Lower the number of workers, or fetch lists in one query rather than one query per page. Cached answers do not count toward the rate limit.[^7]
 
-DatoCMS-specific content delivery problems.
-
-**GraphQL Query Errors**
-- Query syntax errors
-- Missing fields
-- Rate limiting
-- API token issues
-
-**Image Loading Problems**
-- Imgix transformation errors
-- Responsive images not working
-- Blur placeholders failing
-- WebP format issues
-
-**Preview Mode Issues**
-- Preview not showing latest content
-- Preview contaminating analytics
-- Authentication failures
-- Real-time updates not working
-
-### Build and Deployment
-
-Framework build and deployment issues.
-
-**Next.js Build Failures**
-- Static generation errors
-- Image optimization failures
-- GraphQL query errors at build time
-- Environment variable issues
-
-**Gatsby Build Problems**
-- gatsby-source-datocms errors
-- Out of memory errors
-- GraphQL schema conflicts
-- Image processing failures
-
-**ISR Issues**
-- Revalidation not working
-- Stale content served
-- On-demand revalidation failures
-
-## Quick Diagnostic Tools
-
-### Check DatoCMS API Status
-
-```bash
-# Test API connectivity
-curl -X POST https://graphql.datocms.com/ \
-  -H "Authorization: Bearer YOUR_API_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"query": "{ _allContentTypesMeta { count } }"}'
-```
-
-### Verify Image Optimization
-
-Test Imgix image URLs:
-
-```
-https://www.datocms-assets.com/YOUR_PROJECT/image.jpg?w=800&auto=format
-```
-
-### Debug GraphQL Queries
-
-Use DatoCMS GraphQL Explorer:
-1. Go to DatoCMS Dashboard
-2. Settings → API Explorer
-3. Test your queries interactively
-
-### Check Performance Scores
-
-Tools to diagnose performance:
-- [PageSpeed Insights](https://pagespeed.web.dev/)
-- [WebPageTest](https://www.webpagetest.org/)
-- Chrome DevTools Lighthouse
-- [GTmetrix](https://gtmetrix.com/)
-
-### Verify Tracking
-
-Debug tracking implementation:
-- **GA4**: Use DebugView in Google Analytics
-- **GTM**: Enable Preview mode
-- **Meta Pixel**: Install Meta Pixel Helper extension
-- **Console**: Check `window.dataLayer` or `window.fbq`
-
-## Framework-Specific Issues
-
-### Next.js
-
-Common Next.js + DatoCMS issues:
-
-**Build Errors**
-```typescript
-// Issue: GraphQL query fails at build time
-// Solution: Add error handling
-export async function getStaticProps() {
-  try {
-    const data = await fetchDatoCMSContent()
-    return { props: { data } }
-  } catch (error) {
-    console.error('DatoCMS fetch error:', error)
-    return { notFound: true }
-  }
-}
-```
-
-**Image Optimization**
-```typescript
-// Issue: Images from DatoCMS not optimizing
-// Solution: Configure image loader
-// next.config.js
-module.exports = {
-  images: {
-    loader: 'custom',
-    loaderFile: './lib/datocms-image-loader.ts',
-  },
-}
-```
-
-### Gatsby
-
-**Source Plugin Errors**
-```bash
-# Issue: gatsby-source-datocms failing
-# Solution: Clear cache and rebuild
-gatsby clean && gatsby build
-```
-
-**Memory Issues**
-```javascript
-// gatsby-config.js
-module.exports = {
-  plugins: [
-    {
-      resolve: 'gatsby-source-datocms',
-      options: {
-        apiToken: process.env.DATOCMS_API_TOKEN,
-        previewMode: false,
-        disableLiveReload: true, // Reduce memory usage
-      },
-    },
-  ],
-}
-```
-
-## Environment-Specific Debugging
-
-### Development
-
-Enable verbose logging:
-
-```typescript
-// lib/datocms.ts
-export async function fetchDatoCMS(query: string) {
-  if (process.env.NODE_ENV === 'development') {
-    console.log('DatoCMS Query:', query)
-  }
-
-  const response = await fetch('https://graphql.datocms.com/', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${process.env.DATOCMS_API_TOKEN}`,
-    },
-    body: JSON.stringify({ query }),
-  })
-
-  const data = await response.json()
-
-  if (process.env.NODE_ENV === 'development') {
-    console.log('DatoCMS Response:', data)
-  }
-
-  return data
-}
-```
-
-### Production
-
-Monitor errors:
-
-```typescript
-// Implement error tracking
-export async function fetchDatoCMSWithTracking(query: string) {
-  try {
-    return await fetchDatoCMS(query)
-  } catch (error) {
-    // Send to error tracking service
-    if (typeof window !== 'undefined' && window.gtag) {
-      window.gtag('event', 'exception', {
-        description: 'DatoCMS API Error',
-        fatal: false,
-      })
-    }
-    throw error
-  }
-}
-```
-
-## Getting Help
-
-### DatoCMS Support
-
-- **Documentation**: [datocms.com/docs](https://www.datocms.com/docs)
-- **Community**: [DatoCMS Community](https://community.datocms.com/)
-- **Support**: support@datocms.com
-- **Status Page**: [status.datocms.com](https://status.datocms.com/)
-
-### Framework Support
-
-- **Next.js**: [nextjs.org/docs](https://nextjs.org/docs)
-- **Gatsby**: [gatsbyjs.com/docs](https://www.gatsbyjs.com/docs/)
-- **React**: [react.dev](https://react.dev/)
-
-### Analytics Support
-
-- **GA4**: [Google Analytics Help](https://support.google.com/analytics)
-- **GTM**: [Tag Manager Help](https://support.google.com/tagmanager)
-- **Meta**: [Meta Business Help](https://www.facebook.com/business/help)
-
-## Troubleshooting Guides
-
-### By Topic
-
-- **[LCP Optimization](doc:datocms/troubleshoot/slow-loading)** - Fix slow loading
-- **[CLS Fixes](doc:datocms/troubleshoot/layout-shift)** - Prevent layout shifts
-- **[Tracking Issues](doc:datocms/troubleshoot/events-not-firing)** - Debug analytics
-
-### By Issue Type
-
-**Performance**
-- Slow GraphQL queries → [LCP Guide](doc:datocms/troubleshoot/slow-loading)
-- Layout shifts → [CLS Guide](doc:datocms/troubleshoot/layout-shift)
-- Large bundles → Optimize dependencies and code splitting
-
-**Tracking**
-- Missing events → [Events Guide](doc:datocms/troubleshoot/events-not-firing)
-- Wrong data → Check data layer configuration
-- Privacy issues → Implement consent management
-
-**Content**
-- Query errors → Check API Explorer
-- Missing images → Verify asset uploads
-- Preview issues → Check authentication
-
-## Prevention Best Practices
-
-1. **Testing**: Test in development before production deploy
-2. **Monitoring**: Set up performance monitoring (Core Web Vitals)
-3. **Error Tracking**: Implement error logging (Sentry, LogRocket)
-4. **Validation**: Validate GraphQL queries before deployment
-5. **Fallbacks**: Implement graceful error handling
-
-## Related Resources
-
-- [DatoCMS Status](https://status.datocms.com/)
-- [GraphQL API Reference](https://www.datocms.com/docs/content-delivery-api/api-reference)
-- [Imgix Documentation](https://docs.imgix.com/)
-- [Next.js Troubleshooting](https://nextjs.org/docs/messages)
+## Previews
+
+- **Blank preview:** your site refuses to be framed. [Allow both DatoCMS addresses](doc:datocms/setup/add-scripts#security-headers).
+- **Preview shows published content:** the browser blocked the draft cookie inside the iframe.[^10] [Set the cookie again](doc:datocms/setup/add-scripts#switch-tags-off-in-draft-mode) with cross-site attributes.
+- **Layout or logic breaks only in preview:** visual editing adds invisible characters to text, so `value === 'left'` is false. Pass the value through `stripStega()` from `@datocms/content-link` before you compare it or use it as a class name.[^11]
+
+## The site is not indexed
+
+DatoCMS adds a `robots noindex` tag to `_seoMetaTags` if it is switched on either in the record's SEO field or in the global SEO preferences.[^12] Check the global one first. It affects every page that prints those tags.
+
+## The whole project stopped
+
+- **Free plan, limit reached.** All projects in the account are suspended until the next month. Upgrading ends the suspension.[^13]
+- **Free plan, owner inactive.** After a year without a login by the owner, DatoCMS sends a warning. Thirty days later it switches off all the account's projects, and about a month after that it deletes them. The warnings go to the owner only, and collaborators signing in does not count.[^13] This catches sites that an agency set up and handed over.
+- **Paid plan, payment failed.** DatoCMS tries four more times in 21 days, then deactivates the project. A failed charge for extra usage does not do this.[^14]

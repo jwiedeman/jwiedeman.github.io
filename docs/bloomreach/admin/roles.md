@@ -1,101 +1,122 @@
 ---
 title: Roles and permissions
-summary: Bloomreach Experience Manager (brXM) role and permission architecture -- CMS security domains, repository roles, and analytics access control.
-status: imported
+summary: What the default author, editor, webmaster and admin groups can do, which userrole opens which feature, and how to limit a group to one folder.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.content.bloomreach.com/content/user-management/users-and-roles
+    quotes:
+      - 'Request publication of documents and experience pages'
+      - 'Publish documents and experience pages directly'
+      - 'Create channels (if blueprints are configured)'
+      - 'Modify page templates in a channel'
+      - 'Publish channel'
+      - 'Modify system configuration (through the Console)'
+  - url: https://docs.content.bloomreach.com/about/for-architects/security-architecture/userroles
+    quotes:
+      - 'Implies all standard userroles required for a default webmaster user or group.'
+      - 'xm.cms.user xm.dashboard.user xm.channel.webmaster xm.project.editor xm.targeting.editor'
+      - 'xm.cms.user xm.dashboard.user xm.content.editor xm.channel.viewer xm.project.editor'
+      - 'The xm.report.user userrole is not automatically included in any default xm.default-user.* userroles or groups.'
+      - 'Experience Manager: xm.channel.user'
+      - 'Content Audiences: xm.targeting.user'
+      - 'Allows administration of users and groups; implies xm.security.viewer.'
+      - 'xm.console.user xm.repository.admin xm.security.user-admin xm.security.application-admin'
+      - 'xm.cms.user xm.dashboard.user xm.content.admin xm.channel.admin xm.project.admin xm.targeting.editor xm.form.user xm.repository.admin xm.security.user-admin xm.security.application-admin'
+      - 'Document Types: xm.system.admin'
+      - 'Projects: xm.project.user'
+      - 'Allows unlocking content locked by another user through the admin role; implies xm.content.editor.'
+  - url: https://docs.content.bloomreach.com/about/for-architects/security-architecture/groups
+    quotes:
+      - 'Members can edit HST configuration and configure channels.'
+      - 'Members have CMS administrative privileges.'
+      - 'Every logged-in user is automatically a member of this group.'
+  - url: https://docs.content.bloomreach.com/about/for-architects/security-architecture/default-author---editor-setup
+    quotes:
+      - 'Authors cannot publish documents or take them offline.'
+      - 'Both can create folders, create new documents, move, rename, and copy documents.'
+      - 'In earlier versions, authors had more restricted permissions'
+      - 'Editors cannot modify channels by default.'
+  - url: https://docs.content.bloomreach.com/about/security/authorization-use-cases/grant-access-to-one-channel
+    quotes:
+      - 'Assigning these default user roles to the French groups would grant access to non-French documents'
+      - 'required for writing to asset and gallery documents'
+  - url: https://docs.content.bloomreach.com/about/security/core-security/custom-author---editor-setup
+    quotes:
+      - 'Use the existing userroles and create custom groups that do not have the global xm.default-user.author or xm.default-user.editor roles.'
+      - 'If not, new deployments may remove custom domains, domain rules, or auth roles.'
+      - 'reconcile them into the bootstrap configuration before the next deployment'
+      - 'hipposys:value: /content/documents/subfolder'
+  - url: https://docs.content.bloomreach.com/about/security/core-security/configure-the-unlock-document-for-non-admin-users
+    quotes:
+      - 'By default, only administrators can unlock documents.'
+      - 'Granting the unlock privilege also grants publish and unpublish privileges.'
+      - 'This approach makes the user an admin for all content, but does not grant access to Setup applications.'
+  - url: https://docs.content.bloomreach.com/about/security/core-security/potentially-destructive-configuration
+    quotes:
+      - 'any members or user roles added at runtime are not overwritten'
 order: 3
 ---
 
-Bloomreach Experience Manager (brXM, formerly Hippo CMS) uses a JCR repository-based permission model with security domains, roles, and groups for fine-grained content and configuration access.
+brXM starts with five groups that people can be put in:[^3]
 
-## Role Architecture
+| Group | Can do | Cannot do |
+|---|---|---|
+| `author` | Create and edit documents, images and folders; ask for publication[^1] | Publish or take offline[^4] |
+| `editor` | All of that, and publish directly[^1] | Change a channel[^4] |
+| `webmaster` | Create and publish channels, change their pages and templates[^1] | Edit documents: its userroles include none for content[^2] |
+| `cms-admin` | Manage users and groups, and administer all content, channels and projects[^2] | [Open the Console](doc:bloomreach/admin/access-overview#three-doors-three-rights) or Document Types[^2] |
+| `admin` | Everything, including the Console[^1] | |
 
-brXM separates roles into two layers: CMS roles (authoring interface access) and repository roles (JCR node-level permissions).
+Somebody who writes articles and also arranges pages needs both `editor` and `webmaster`. Everyone who logs in is also in `everybody`, which you do not manage.[^3]
 
-### Built-in CMS Roles
+Authors can rename and move documents, not only write them. Before version 14 they had fewer rights,[^4] so review who is in the group after upgrading from an old version.
 
-| Role | Content Authoring | Channel Manager | Publish | Admin Console | Configure Channels |
-|------|:-----------------:|:---------------:|:-------:|:-------------:|:------------------:|
-| **admin** | Yes | Yes | Yes | Yes | Yes |
-| **editor** | Yes | Yes | Yes | No | No |
-| **author** | Yes | No | No | No | No |
-| **webmaster** | No | Yes | No | No | Yes |
+## Userroles that open a feature
 
-### Security Domains
+Give one of these to a person or group when a single feature is missing:[^2]
 
-Permissions are organized into security domains that map repository paths to roles:
+| Feature | Userrole |
+|---|---|
+| Experience manager | `xm.channel.user` |
+| Projects | `xm.project.user` |
+| Content Reports, which no default group has | `xm.report.user` |
+| Audiences | `xm.targeting.user` |
+| Manage users and groups | `xm.security.user-admin` |
+| Document Types | `xm.system.admin` |
 
-```yaml
-# Security domain structure in /hippo:configuration/hippo:security/hippo:domains/
-content-domain:
-  folder-read:
-    match: /content/documents/**
-    role: readonly
-  folder-write:
-    match: /content/documents/myproject/**
-    role: readwrite
-admin-domain:
-  config-access:
-    match: /hippo:configuration/**
-    role: admin
-```
+The ones that end in `.user` show the menu item. Seeing or changing what is behind it may need more.
 
-## Permission Matrix
+`xm.system.admin` is far more than access to Document Types. It includes the Console, all rights in the repository, and the management of users and security.[^2] Give it only to somebody you would put in `admin`.
 
-| Permission | admin | editor | author | webmaster |
-|-----------|:-----:|:------:|:------:|:---------:|
-| Read content | Yes | Yes | Yes | No |
-| Create documents | Yes | Yes | Yes | No |
-| Edit documents | Yes | Yes | Yes | No |
-| Publish/unpublish | Yes | Yes | No | No |
-| Delete documents | Yes | Yes | No | No |
-| Manage channels | Yes | Yes | No | Yes |
-| Admin console access | Yes | No | No | No |
-| Manage users/groups | Yes | No | No | No |
-| Repository configuration | Yes | No | No | No |
+`xm.content.admin` lets a person release a document that a colleague left locked,[^2] which otherwise only administrators can do. It is a large grant for a small job: it makes them administrator of all content, including publishing.[^7]
 
-## Creating Custom Roles
+## Limit a group to one folder
 
-Define custom roles in the repository configuration or via the Admin Console at **Admin > Security > Roles**:
+Do not start from the `author` or `editor` group. Their userroles cover all content, and adding a narrower rule does not take that away.[^5] Instead:
+
+1. Create a group with only the userroles that open the applications, such as `xm.cms.user`, `xm.dashboard.user` and `xm.content.user`.[^6]
+2. Add a security domain that selects the folder and gives the group a role there. This is Bloomreach's pattern, for `/hippo:configuration/hippo:domains`:[^6]
 
 ```yaml
-# Custom analytics-manager role definition
-definitions:
-  config:
-    /hippo:configuration/hippo:security/hippo:roles/analytics-manager:
-      jcr:primaryType: hipposys:role
+/content-subfolder:
+  jcr:primaryType: hipposys:domain
+  /content-domain:
+    jcr:primaryType: hipposys:domainrule
+    /content-and-descendants:
+      jcr:primaryType: hipposys:facetrule
+      hipposys:equals: true
+      hipposys:facet: jcr:path
+      hipposys:type: Reference
+      hipposys:value: /content/documents/subfolder
+  /editor:
+    jcr:primaryType: hipposys:authrole
+    hipposys:groups: [news-editors]
+    hipposys:role: editor
 ```
 
-## Analytics-Relevant Permissions
+3. Cover images and assets too. They live in other folders (`/content/gallery` and `/content/assets`), and uploading there also needs a `readwrite` role.[^5] Forget this and the group can write articles but not add pictures.
 
-Analytics scripts in brXM are managed through HST page components (requires webmaster/admin), Freemarker templates (requires repository access), or Channel Manager head contributions:
+## Keep changes after a deployment
 
-```ftl
-<#-- base-layout.ftl: Add analytics before </head> -->
-<head>
-  <@hst.headContributions categoryExcludes="htmlBodyEnd" xhtml=true/>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-XXXXXXXXXX');
-  </script>
-</head>
-```
-
-## REST API Access
-
-```bash
-# List users via the REST API
-curl -u admin:admin "http://localhost:8080/cms/ws/users/" -H "Accept: application/json"
-```
-
-API tokens inherit the permissions of the authenticated user.
-
-## Best Practices
-
-1. Use security domains to limit content access per project or department
-2. Never grant admin role for analytics-only tasks -- use webmaster for template access
-3. Create a dedicated analytics-manager security domain for tracking configuration
-4. Use groups rather than assigning roles directly to individual users
-5. Audit the security configuration node periodically for stale role assignments
+Security domains count as project configuration. If you add one only on the live server, the next deployment may remove it.[^6] Have a developer add the same change to the project. For groups defined in the project, the members and userroles need the `system` category in the YAML, so that a release does not overwrite people added since.[^8]

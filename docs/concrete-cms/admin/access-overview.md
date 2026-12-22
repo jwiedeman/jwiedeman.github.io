@@ -1,85 +1,69 @@
 ---
 title: How access works
-summary: Manage users, groups, and page-level permissions in Concrete CMS (formerly Concrete5).
-status: imported
+summary: Rights go to groups, nested groups pass them down, and the admin account made at installation ignores all of them.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/concretecms/concretecms/blob/9.5.8/concrete/src/Package/StartingPointPackage.php
+    quotes:
+      - 'The guest group represents unregistered visitors to your site.'
+      - 'The registered users group represents all user accounts.'
+      - '->setName(tc(''GroupName'', ''Administrators''))'
+      - '$dashboard->assignPermissions($g3, [''view_page'']);'
+      - '$superuser = UserInfo::addSuperUser('
+  - url: https://github.com/concretecms/concretecms/blob/9.5.8/concrete/src/Permission/Access/Entity/GroupEntity.php
+    quotes:
+      - 'foreach($group->getParentGroups() as $parentGroup) { $ingids[] = $parentGroup->getGroupID(); }'
+  - url: https://documentation.concretecms.org/9-x/user-guide/permissions/advanced-permissions
+    quotes:
+      - 'Regardless of how permissions are set, the "admin" superuser will always have access'
+      - 'It is a special user, not simply a user in your Administrators group - members of the Administrators group can be locked out, while admin cannot.'
+  - url: https://github.com/concretecms/concretecms/blob/9.5.8/concrete/src/Application/Service/Dashboard.php
+    quotes:
+      - '$c = Page::getByPath(''/dashboard'', ''ACTIVE'');'
+      - '$this->canRead = $cp->canViewPage();'
+  - url: https://github.com/concretecms/concretecms/blob/9.5.8/concrete/controllers/single_page/dashboard/system/seo/codes.php
+    quotes:
+      - 'if (!$this->token->validate(''update_tracking_code''))'
+  - url: https://github.com/concretecms/concretecms/blob/9.5.8/concrete/config/install/base/permissions.xml
+    quotes:
+      - 'handle="access_user_search" name="Access User Search"'
+      - 'handle="install_packages" name="Install Packages"'
+      - 'handle="access_sitemap" name="Access Sitemap"'
+  - url: https://github.com/concretecms/concretecms/blob/9.5.8/concrete/config/install/base/single_pages/dashboard.xml
+    quotes:
+      - 'name="User Groups" path="/dashboard/users/groups"'
+  - url: https://github.com/concretecms/concretecms/blob/9.5.8/concrete/src/User/User.php
+    quotes:
+      - 'now we populate also with guest information, since presumably logged-in users'
+      - '$ug[GUEST_GROUP_ID] = GUEST_GROUP_ID;'
 order: 1
 ---
 
-Concrete CMS (formerly Concrete5) uses a group-based permission system where users are assigned to groups, and groups are granted access to specific pages, file areas, and administrative functions. The platform supports two permission modes: Simple and Advanced.
+Accounts belong to groups, and groups hold the rights. A new site has three groups:[^1]
 
-## Permission model overview
+| Group | Who is in it |
+|---|---|
+| Guest | Visitors who are not logged in |
+| Registered Users | Every account |
+| Administrators | People you put there |
 
-Concrete CMS has two permission modes, configured under **System & Settings > Permissions & Access**:
+Concrete counts logged-in users as members of Guest too,[^8] so a right given to Guest is a right for everyone.
 
-- **Simple Permissions** -- Users are assigned to groups, and each group gets one of three page-level access types: View, Edit, or Admin. Suitable for small teams.
-- **Advanced Permissions** -- Enables granular control over individual pages, blocks, file folders, and system tasks. Permissions can be assigned to groups or individual users at any level of the content tree.
+There is no ready-made group for editors. Make your own under **Dashboard → Members → User Groups**,[^7] then give it rights as described in [roles and permissions](doc:concrete-cms/admin/roles).
 
-Most production sites should use Advanced Permissions for proper access control.
+## Nested groups
 
-## Built-in user groups
+A right given to a group also covers the groups below it.[^2] If "Writers" sits under "Editors", writers can do everything editors can. To avoid that, keep the groups side by side.
 
-Concrete CMS ships with these default groups:
+## The admin account
 
-- **Administrators** -- Full access to all CMS functionality including Dashboard, system configuration, user management, and file management. Members can access **Dashboard > System & Settings** and all administrative areas.
-- **Site Editors** -- Can edit page content in-context using the toolbar, add blocks, and manage pages they have permission to access. Cannot access system settings or user management.
-- **Guest** -- Represents unauthenticated visitors. Used to control what anonymous users can see.
-- **Registered Users** -- Any logged-in user. Used as a baseline for authenticated access without specific editorial privileges.
+The account created at installation[^1] is not an ordinary administrator. It passes every permission check. Members of the Administrators group can be locked out by a bad setting, and `admin` cannot.[^3]
 
-You can create custom groups under **Dashboard > Members > Groups > Add Group**.
+Keep it for repairs. Store its password safely, give each person their own account in Administrators, and make sure `admin` does not belong to someone who might leave.
 
-## Admin UI paths
+## Who can open the dashboard
 
-User and group management is located in the Dashboard:
+The dashboard is a set of pages, and entering it takes the View right on them.[^4] A new site gives that to Administrators only.[^1]
 
-- **Users** -- **Dashboard > Members > User Search** (`/dashboard/users/search`). Add, edit, deactivate, or delete user accounts.
-- **Groups** -- **Dashboard > Members > Groups** (`/dashboard/users/groups`). Create, edit, and nest groups.
-- **Permissions (Simple)** -- Set per-page via the page properties panel under the **Permissions** tab in the sitemap.
-- **Permissions (Advanced)** -- Per-page at **Page Settings > Permissions**, per-area and per-block via the in-context editor, system-wide at **Dashboard > System & Settings > Permissions & Access**.
-- **Task Permissions (Advanced)** -- Under **Dashboard > System & Settings > Permissions & Access > Task Permissions**, control who can: access the dashboard, install packages, edit user accounts, use the sitemap, manage file manager, send email, etc.
-
-## Adding a new user
-
-1. Go to **Dashboard > Members > User Search > Add User**
-2. Enter username, email, and password
-3. Assign the user to one or more groups
-4. Optionally set the user as validated/active immediately
-5. Save -- the user can log in at `/login`
-
-Concrete CMS also supports **public registration** (configurable under **Dashboard > System & Settings > Login & Registration**) where visitors self-register and are placed into the Registered Users group.
-
-## API and programmatic access
-
-Concrete CMS provides a REST API (v2, enabled as a package/feature):
-
-- API endpoints are documented at `/ccm/api/v1/doc` when enabled
-- Authentication uses OAuth 2.0 with API integrations configured under **Dashboard > System & Settings > API Integrations**
-- Each API integration (client) is created with a name, redirect URI, and client credentials
-- API clients inherit the permissions of the authenticated user -- there are no separate API-level scopes
-- For server-to-server integration, use the client credentials grant type
-
-Legacy versions use a simpler API approach with token-based authentication.
-
-## Analytics and tracking permissions
-
-Installing analytics on a Concrete CMS site involves different permission levels:
-
-- **Header/Footer code injection** -- Managed under **Dashboard > System & Settings > SEO & Statistics > Tracking Codes**. Requires Administrator group or a custom group with Task Permission for "Access the dashboard" and "Manage SEO & Statistics."
-- **Google Analytics** -- Concrete CMS has a built-in GA integration under **Dashboard > System & Settings > SEO & Statistics > Analytics**. Requires admin-level access.
-- **Theme template editing** -- For custom data layer implementation or advanced tag placement, edit theme files via **Dashboard > Pages & Themes > Themes** or directly on the filesystem. Requires developer/admin access.
-- **Built-in statistics** -- Page view counts are tracked natively and visible under **Dashboard > Reports > Statistics**. Any user with dashboard access and report viewing permissions can see this data.
-- **Block-level tracking** -- In Advanced Permissions mode, custom blocks can be restricted by group, which affects which analytics-related blocks (e.g., custom tracking snippets) appear on pages.
-
-A Site Editor can manage page content but cannot add tracking scripts. Analytics installation requires Administrator access or specific task permissions for SEO & Statistics.
-
-## Security features
-
-- Concrete CMS supports **LDAP/Active Directory** integration for enterprise SSO (via community packages or custom code)
-- Password requirements are configured under **Dashboard > System & Settings > Login & Registration > Password Requirements**
-- IP-based login throttling is built in to prevent brute-force attacks
-- Session settings (timeout, cookie configuration) are under **Dashboard > System & Settings > Basics > Session**
-- User activity is partially logged -- page edits are tracked in version history, but there is no comprehensive admin audit log by default
-
-## Sub-pages in this section
-
-- [Roles and Permissions](doc:concrete-cms/admin/roles) -- Advanced permissions configuration, task permissions reference, and group nesting strategies
-- [Adding and Removing Users](doc:concrete-cms/admin/add-users) -- User creation, group assignment, deactivation, and account cleanup procedures
+Some actions need a separate right as well: opening the user search, the sitemap, or installing packages.[^6] **Tracking Codes** has none. Its save action checks only the form token,[^5] so whoever can open that page can add a script to every public page. Treat the View right on it as you would the right to edit the theme.

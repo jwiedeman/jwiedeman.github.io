@@ -3,4 +3,20 @@ category: headless-cms
 status: active
 owner: Monospace Inc.
 summary: A backend that puts an API and an editing app on top of a SQL database.
-facts: {}
+facts:
+  policies_path:
+    value: Settings → Access Policies
+    source: https://directus.com/docs/guides/security/best-practices
+    checked: 2026-12-22
+  roles_path:
+    value: Settings → User Roles
+    source: https://directus.com/docs/guides/security/best-practices
+    checked: 2026-12-22
+  license_path:
+    value: Settings → License
+    source: https://directus.com/docs/licensing/overview
+    checked: 2026-12-22
+  core_limits:
+    value: 3 seats, 25 collections and 5 flows
+    source: https://directus.com/pricing
+    checked: 2026-12-22

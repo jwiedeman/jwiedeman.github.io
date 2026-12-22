@@ -1,69 +1,59 @@
 ---
 title: How access works
-summary: Understand Carrd's single-owner account model, site sharing limitations, and how to manage analytics access on Carrd sites.
-status: imported
+summary: Access is given per site. The owner can share a site at three levels or transfer it, and should protect the account's login.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://carrd.com/docs/sites/sharing-access-to-a-site
+    quotes:
+      - "Requires Pro Lite or higher"
+      - "Admin and Editor access can be shared with anyone - even those on the free \"Basic\" plan. Only the owner of the site is required to be on a Pro plan"
+  - url: https://carrd.com/docs/sites/transferring
+    quotes:
+      - "Requires Pro Lite or higher"
+      - "In the sidebar, click Transfer."
+      - "The email must be linked to an active Carrd account with access to the plan features needed by the site (if any)."
+      - "if the site uses Form elements, the account must be on Pro Standard or higher"
+      - "The user must now either accept your transfer request to complete the transfer, or deny it to cancel the transfer."
+      - "the user must have a free site slot to accept the transfer"
+      - "if you only want to transfer a copy of the site, be sure to clone it first"
+  - url: https://carrd.com/docs/account/enabling-two-factor-authentication
+    quotes:
+      - "Click Security."
+      - "Under Two-Factor Authentication, click Enable"
+      - "any other app that supports TOTP authentication"
+      - "click Backup Codes to view and print your two-factor authentication backup codes"
+  - url: https://carrd.com/docs/general/terms
+    quotes:
+      - "are fully responsible for any and all activities that occur under your password or account"
+      - "If you have insufficient funds in your account balance to perform an automatic renewal and you do not have a saved payment method"
+      - "your account will, after a short grace period, be automatically downgraded to the free Basic plan and your sites will lose access to any Pro features they may be using"
+  - url: https://carrd.com/docs/account/deleting-your-account
+    quotes:
+      - "will be permanently deleted in two weeks"
+      - "you can do so at any time by simply logging into the account before this date"
 order: 1
 ---
 
-Carrd is a single-page website builder designed for simplicity. Unlike most platforms, Carrd has no multi-user or team collaboration features. Each Carrd account is owned by one person, and there is no way to invite collaborators, assign roles, or share admin access to individual sites.
+A Carrd site belongs to one account. The owner can share that site with other people, one site at a time, from Pro Lite up. Admins and Editors can be on the free plan.[^1] So there is no need to pass around a password.
 
-## Permission model overview
+- [What each access level can do](doc:carrd/admin/roles)
+- [Invite someone, or end their access](doc:carrd/admin/add-users)
 
-Carrd uses a **single-owner model** with no role-based access control. One email address owns the account, and that account controls all sites within it. There are no team workspaces, shared projects, or permission levels.
+## Share or transfer
 
-This means user management on Carrd is fundamentally about account-level credential management rather than role assignment.
+Share a site when you keep paying for it and others only work on it. Transfer it when it should become someone else's, for example when an agency hands a finished site to a client.
 
-## Account types and capabilities
+To transfer, open the **Dashboard**, go to **Sites**, click the site's **Manage** icon, then **Transfer**, and enter the new owner's email. You need Pro Lite or higher. The new owner must accept, must have a free site slot, and must be on a plan that covers every feature the site uses.[^2] A site with a form needs Pro Standard on the receiving side,[^2] so have the client upgrade first. If you want to keep a copy, clone the site before you send it.[^2]
 
-Carrd has two account tiers, but neither supports multiple users:
+Whoever owns the site is the one whose plan matters. If an automatic renewal finds too little account balance and no saved payment method, the account drops to Basic after a short grace period and its sites lose their Pro features.[^4] For client work, put the site in the client's own account so that it does not depend on your payment.
 
-- **Free** -- Up to 3 sites, limited features. Single owner. No custom domains, no custom code injection.
-- **Pro** ($19/year for Pro Standard, higher tiers for Plus and Max) -- Custom domains, forms, widgets, and custom code injection. Still single owner. Pro tiers differ in the number of sites allowed (10, 25, or 100).
+## Protect the owner's login
 
-There is no "team" or "agency" plan. If multiple people need to manage Carrd sites, each person must have their own Carrd account.
+The owner is responsible for everything done under the account's password.[^4] Turn on two-factor authentication: click the **Account** avatar, then **Security**, then **Enable**. It works with any app that makes TOTP codes. Then click **Backup Codes** on the same page and print them.[^3]
 
-## Workarounds for team access
+If you have been sharing a login, move those people to site sharing and then change the password.
 
-Since Carrd has no native multi-user support, teams typically handle shared access through:
+## Deleting an account
 
-- **Shared credentials** -- Multiple people log in with the same email/password. This is the only way to share full site editing access. Use a password manager with shared vaults to manage this securely.
-- **Site transfers** -- Carrd allows transferring a site to a different Carrd account. Go to the site's settings and use the transfer option. This moves ownership entirely rather than sharing it.
-- **Export/import** -- Pro users can export site data and import it into another account, though this creates a copy rather than maintaining a shared source of truth.
-
-For agencies managing client sites, the typical pattern is to build the site under the agency's Pro account and transfer it to the client's account upon delivery.
-
-## Managing the account
-
-Account settings are accessed by clicking the profile icon in the top-right of the Carrd dashboard:
-
-- **Email and password** -- Updated under account settings. Changing the email requires verification.
-- **Connected accounts** -- Carrd supports Google and Twitter/X login. These are linked under account settings.
-- **Subscription management** -- Pro plan billing is managed under the account settings page.
-- **Delete account** -- Permanently removes the account and all sites. There is no undo.
-
-## Analytics and tracking on Carrd
-
-Carrd's approach to analytics is limited by its simplicity:
-
-Analytics, advertising pixels and custom code all need Pro Standard or higher. The settings are per site, under the site's **Manage → Analytics** screen. See [Add scripts and tags](doc:carrd/setup/add-scripts).
-
-- **Form tracking** -- Carrd Pro forms can submit to external services (Mailchimp, Google Sheets, custom webhooks). Configure under the form element's settings.
-
-Since there is only one user per account, there is no distinction between who can view analytics and who can install tracking. The account owner has full control over everything.
-
-## Security considerations
-
-- Carrd does not support two-factor authentication -- strong, unique passwords are essential
-- There is no session management or device visibility feature
-- No API is available -- all management is through the web UI only
-- No audit log or activity history exists
-- If sharing credentials, ensure the password is changed when a team member's access should be revoked
-
-## When Carrd is not enough
-
-If your project requires multi-user editing, role-based permissions, or team collaboration, Carrd is not the right platform. Consider alternatives that support team features natively, such as Webflow (team workspaces), WordPress (roles and capabilities), or a headless CMS like Contentful (organization-level RBAC).
-
-## Sub-pages in this section
-
-- [Roles and Permissions](doc:carrd/admin/roles) -- Account capabilities breakdown and Pro tier comparison
-- [Adding and Removing Users](doc:carrd/admin/add-users) -- Credential sharing practices, site transfers, and account handoff procedures
+Deletion removes the account and all its sites after two weeks. Logging in before then cancels the request,[^5] so stay logged out if you mean it. Transfer any site that must survive first.

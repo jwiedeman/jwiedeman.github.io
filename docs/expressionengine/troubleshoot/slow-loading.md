@@ -1,164 +1,139 @@
 ---
 title: Slow loading (LCP)
-summary: Speed up ExpressionEngine LCP by enabling tag caching, optimizing channel entry queries, and compressing template-loaded images.
-status: imported
+summary: "Find the slow template tags, trim what they fetch, then cache. Also check the page cache limit, which does not work the way the setting suggests."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.expressionengine.com/latest/optimization/caching.html
+    quotes:
+      - "Refresh indicates the time, in minutes, between cache refreshes."
+      - "By default, the caches are created separately for each URI."
+      - "Dynamic Page Caching will supersede Tag Caching."
+      - "By default, ExpressionEngine uses a file-based caching driver"
+      - "ExpressionEngine also supports database, Memcached, and Redis caching drivers."
+      - "Updating a Template (clears all caches)"
+      - "Because ExpressionEngine requires some scripting and a few database queries in order to manage core resources, we can’t achieve 100% static pages"
+  - url: https://docs.expressionengine.com/latest/control-panel/settings/debug-output.html
+    quotes:
+      - "Super Admins will see benchmark results, SQL queries, and submitted form data displayed at the bottom of the browser window."
+      - "Settings > Debugging & Output"
+      - "There is an internal limit of 1000 regardless of your preference."
+      - "Cacheable URIs"
+  - url: https://docs.expressionengine.com/latest/channels/entries.html
+    quotes:
+      - "The limit will default to 100 entries if a value is not specified."
+      - "The channel tag is designed to fetch a lot of information by default: Categories, channel fields, member data, etc."
+      - 'disable="categories|custom_fields|member_data|pagination"'
+      - "If you disable custom_fields, that includes relationships."
+  - url: https://docs.expressionengine.com/latest/templates/partials.html
+    quotes:
+      - "using a separate set of queries and using full page-parsing resources for each embedded template"
+  - url: https://docs.expressionengine.com/latest/control-panel/template-manager.html
+    quotes:
+      - "this specifies how long (in minutes) the Template cache should active"
+      - "This determines whether or not Template Caching is enabled for the Template."
+  - url: https://github.com/ExpressionEngine/ExpressionEngine/blob/7.6.0/system/ee/legacy/libraries/Template.php
+    quotes:
+      - "// Run garbage collection about 10% of the time"
+      - "// Default max $max = 1000;"
+      - "ee()->config->item('max_caches') > 1000 ) { $max = ee()->config->item('max_caches'); }"
+      - "// Clear page cache if we have too many"
+      - "ee()->cache->get_adapter() == 'file'"
+  - url: https://docs.expressionengine.com/latest/optimization/handling-extreme-traffic.html
+    quotes:
+      - "There are a few optional tracking features of ExpressionEngine that will update tables on every page load."
+      - "These trackers are not enabled by default"
+      - "it is recommended that you use either the Memcached or Redis caching driver instead of the file driver, especially on high-traffic sites"
+  - url: https://docs.expressionengine.com/latest/control-panel/settings/hit-tracking.html
+    quotes:
+      - "Settings > Tracking"
+      - "hits to your templates will be tracked in your database on each page load"
+  - url: https://docs.expressionengine.com/latest/fieldtypes/file.html
+    quotes:
+      - "Convert the image to WEBP format."
+      - "Certain image manipulations can be processing-intensive and even cause timeouts."
+      - "Convert the image to AVIF format."
+  - url: https://docs.expressionengine.com/latest/add-ons/http-header.html
+    quotes:
+      - "The plugin can only be used in templates that are not being cached."
+  - url: https://github.com/ExpressionEngine/ExpressionEngine/blob/7.6.0/system/ee/ExpressionEngine/Addons/file/ft.file.php
+    quotes:
+      - "$destination_exists = $data['filesystem']->exists($destination_path);"
+      - "if (!$destination_exists) {"
+  - url: https://github.com/ExpressionEngine/ExpressionEngine/blob/7.6.0/system/ee/legacy/libraries/Image_lib.php
+    quotes:
+      - "if (! function_exists('imageavif')) {"
 order: 3
 ---
 
-## What is LCP?
+If the server takes long to answer, the cause is usually a template that asks the database for too much. If it answers quickly and the main image is late, go to [images](#send-smaller-images). [Largest Contentful Paint](doc:concepts/web-performance/lcp) shows how to tell the two apart.
 
-Largest Contentful Paint measures when the largest content element becomes visible. Google recommends LCP under 2.5 seconds. ExpressionEngine (EE) uses a tag-based template language with MySQL-backed channels, so LCP depends on tag caching, channel entry query efficiency, and template parsing speed.
+## Find the slow part
 
-## ExpressionEngine-Specific LCP Causes
+Turn on **Enable debugging?** under **Settings → Debugging & Output**. Super Admins then see timings and every SQL query at the bottom of the page.[^2] Super Admins usually [skip the cache](doc:expressionengine/troubleshoot/common-problems#you-see-the-change-and-visitors-do-not), so this shows the uncached cost. Turn it off afterwards.
 
-- **Template tag parsing overhead** -- EE parses every `{exp:...}` tag on every uncached request, each potentially triggering database queries
-- **Channel entry queries without caching** -- `{exp:channel:entries}` runs SQL queries that can be slow with large datasets and complex relationships
-- **File field images unoptimized** -- EE's File Manager serves original uploads without automatic resizing or format conversion
-- **Add-on script bloat** -- third-party add-ons (Wygwam, Channel Images, BrilliantRetail) inject CSS/JS globally
-- **No HTTP cache by default** -- EE does not set Cache-Control headers without explicit configuration
+## Fetch less
 
-## Fixes
-
-### 1. Enable EE Tag Caching
-
-EE supports per-tag caching to skip database queries for frequently-used channel entries:
+The channel entries tag loads categories, custom fields and member data whether you print them or not. It returns up to 100 entries if you set no limit. Set both:[^3]
 
 ```html
-{!-- Cache the hero banner for 1 hour (3600 seconds) --}
-{exp:channel:entries channel="homepage" limit="1" cache="yes" refresh="3600"}
-  <img
-    src="{hero_image}"
-    width="1920" height="600"
-    alt="{title}"
-    loading="eager"
-    fetchpriority="high"
-  >
+{exp:channel:entries channel="news" limit="10" disable="categories|custom_fields|member_data|pagination"}
+  <a href="{title_permalink='news/article'}">{title}</a>
 {/exp:channel:entries}
 ```
 
-Enable template caching at **Admin > System Settings > Template Settings**:
+Take `custom_fields` out of the list if you print any custom field. That brings relationships back too, so add `relationships` if you do not need them.[^3]
 
-```
-Template caching: Enabled
-Cache refresh interval: 3600
-```
+Embedded templates cost more than partials, because each one is parsed separately with its own queries.[^4] An embed inside an entries loop repeats that for every entry.
 
-For full-page caching, use EE's static page caching or a Varnish/Nginx proxy:
+## Cache a whole template
 
-```php
-// In system/user/config/config.php
-$config['new_posts_clear_caches'] = 'yes';
-$config['cache_driver'] = 'file'; // or 'redis' if available
-```
+Open the template's **Settings** tab, turn on **Enable Caching?** and set a **Refresh Interval** in minutes.[^5] Each address gets its own copy. ExpressionEngine still runs some code and a few queries for each request, so this is not the same as a static page.[^1]
 
-### 2. Optimize Channel Entry Queries
+Do this only where everyone may see the same page. [Member details can leak](doc:expressionengine/troubleshoot/common-problems#a-page-shows-another-members-name) from a cached template.
 
-Reduce database query time by limiting fields and using search_id caching:
+## Cache one tag
+
+When part of the page has to stay fresh, cache the slow tag and leave the template uncached:
 
 ```html
-{!-- BAD: Fetches all fields for all entries --}
-{exp:channel:entries channel="blog"}
-  {title} {body} {hero_image}
-{/exp:channel:entries}
-
-{!-- GOOD: Limit fields, paginate, and cache --}
-{exp:channel:entries
-  channel="blog"
-  limit="10"
-  disable="categories|member_data|pagination"
-  cache="yes"
-  refresh="1800"
-}
-  <article>
-    <h2>{title}</h2>
-    <img src="{blog_thumbnail}" width="400" height="225" alt="{title}" loading="lazy">
-    <p>{blog_excerpt}</p>
-  </article>
-{/exp:channel:entries}
+{exp:channel:entries channel="news" limit="10" cache="yes" refresh="30" cache_prefix="global"}
 ```
 
-The `disable` parameter is critical -- it prevents EE from running extra queries for data you do not use.
+`refresh` is in minutes, not seconds. Without `cache_prefix`, a list in the footer is saved again for each address. With it, all pages share one copy, so use it only for a tag whose output does not depend on the page. When the template itself is cached, tag caching adds nothing.[^1]
 
-### 3. Optimize Image Fields
+## The page cache limit
 
-EE's File field serves originals. Use CE Image or a custom image manipulation add-on:
+**Cacheable URIs** under **Settings → Debugging & Output** is meant to limit the number of saved pages, and the documentation gives 1,000 as the maximum.[^2] The 7.6.0 code does something else:
+
+- A number up to 1,000 is ignored, and the limit is 1,000.
+- A higher number is used as entered.
+- An empty field or 0 makes the limit zero, so the cache is thrown away again and again.
+
+The check runs on about one request in ten. When there are too many files, it deletes the whole page cache, not only the oldest part.[^6] A site with several thousand addresses can lose its cache all day, especially when crawlers visit. Enter a number above your page count. This applies only to the file driver. We found it by reading the code and did not test it on a live site.
+
+## Change where the cache is kept
+
+The default driver writes files. The same settings page offers database, Memcached and Redis.[^1] The vendor recommends Memcached or Redis for busy sites.[^7]
+
+Saving a template in the control panel clears all caches.[^1] The next visitors wait while pages are built again, so avoid template edits at peak hours.
+
+## Turn off counters you do not use
+
+Template hits, entry views and online users can each write to the database on every page load. They are off by default.[^7] Look under **Settings → Tracking**,[^8] and turn off any whose numbers no template prints.
+
+## Send smaller images
+
+A plain file field prints the original upload. Add a modifier to get a smaller file in a modern format:
 
 ```html
-{!-- Using CE Image add-on for responsive images --}
-{exp:ce_img:pair src="{hero_image}" width="1920" quality="80" }
-  <img
-    src="{made}"
-    srcset="{exp:ce_img:single src='{hero_image}' width='640' quality='80'} 640w,
-            {exp:ce_img:single src='{hero_image}' width='1024' quality='80'} 1024w,
-            {made} 1920w"
-    sizes="100vw"
-    width="1920" height="600"
-    alt="{title}"
-    loading="eager"
-  >
-{/exp:ce_img:pair}
+{hero_image:webp width="1600"}
+  <img src="{url}" width="{width}" height="{height}" alt="" fetchpriority="high">
+{/hero_image:webp}
 ```
 
-If not using an add-on, optimize images before upload and use manual srcset:
+`:avif` works the same way if the server's image library supports that format.[^9][^12] The first visitor waits while the image is made, and later requests reuse the file.[^11] The vendor warns that this work can cause timeouts, so for a gallery let the upload directory create the sizes at upload.[^9]
 
-```html
-<img
-  src="{hero_image}"
-  width="1920" height="600"
-  alt="{title}"
-  loading="eager"
-  fetchpriority="high"
-  style="aspect-ratio: 1920/600; width: 100%; height: auto; object-fit: cover;"
->
-```
+## Browser cache headers
 
-### 4. Defer Add-On Scripts
-
-Audit active add-ons at **Add-Ons > Extensions** and remove unused ones. For essential add-ons:
-
-```html
-{!-- Move add-on scripts to bottom of template and defer --}
-{!-- In your layout template, before </body> --}
-{exp:channel:entries channel="page" limit="1"}
-  {if segment_1 == "contact"}
-    <script defer src="/themes/third_party/formbuilder/js/form.js"></script>
-  {/if}
-{/exp:channel:entries}
-```
-
-### 5. Set HTTP Cache Headers
-
-Add caching headers in your `.htaccess` or via EE template:
-
-```html
-{!-- At the top of your template group --}
-{exp:http_header
-  content_type="text/html"
-  cache_control="public, max-age=3600"
-}
-```
-
-```apache
-# .htaccess
-<IfModule mod_expires.c>
-  ExpiresActive On
-  ExpiresByType image/jpeg "access plus 1 year"
-  ExpiresByType image/webp "access plus 1 year"
-  ExpiresByType text/css "access plus 1 month"
-  ExpiresByType application/javascript "access plus 1 month"
-</IfModule>
-```
-
-## Measuring LCP on ExpressionEngine
-
-1. **EE Debug Output** -- enable at **Admin > System Settings > Output and Debugging** to see query counts and template parse times
-2. **Template Debugger** -- shows time spent on each tag, helping identify slow `{exp:...}` calls
-3. **PageSpeed Insights** -- test homepage, blog listing pages, and individual entries
-4. **TTFB check** -- if TTFB exceeds 600ms, focus on tag caching and query optimization before frontend work
-
-## Analytics Script Impact
-
-EE analytics are typically added via Wygwam content or template partials:
-- Place GTM/GA scripts in a layout partial that loads at the bottom of the page with `async`
-- If using an EE analytics add-on, verify it outputs async scripts
-- Avoid inline tracking in channel entry templates -- use a single global analytics partial
+The HTTP Header plugin can set `Cache-Control` from a template, but it does not work in a template that is cached.[^10] Set the header on the web server or CDN instead.

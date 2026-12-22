@@ -1,151 +1,68 @@
 ---
 title: Slow loading (LCP)
-summary: Reduce Blogger LCP by compressing post images, trimming XML template widgets, and deferring third-party gadget scripts.
-status: imported
-order: 3
+summary: "The two image settings Blogger offers, how to resize theme images, and what third-party themes add."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://markhorwrites.blogspot.com/2023/09/blogger-lazy-load-images-webp-image-serving.html
+    quotes:
+      - "Inside the posts setting, you will see both options just below the image lightbox."
+      - "Right now there is no official announcement from the Blogger community or developers."
+      - "WebP image serving is all about serving post images using WebP."
+  - url: https://sdavidprincespace.blogspot.com/2023/11/how-to-implement-lazy-load-images-on.html
+    quotes:
+      - "Blogger automatically adds the loading=\"lazy\" attribute to all tags within the post/page content."
+      - "only targets and affect only images in posts"
+  - url: https://template-data.blogspot.com/2017/05/featuredimage.html
+    quotes:
+      - "Resizes the given image url to the given width (and crops it to the given ratio, if present)."
+      - "the image will not be stretched/upscaled"
+      - "Produces a srcset attribute for the given image"
+      - "This can be problematic when the requested size is larger than the image"
+  - url: https://template-data.blogspot.com/p/snippets.html
+    quotes:
+      - "The responsiveImage includable helps to easily produce a responsive image tag, using the img tag, and the srcset attribute."
+      - "imageSizes: [32, 64, 128, 256]"
+      - "This example features in the Contempo theme's Blog markup."
+  - url: https://blogger.googleblog.com/2017/03/share-your-unique-style-with-new.html
+    quotes:
+      - "Each one has been built to automatically adjust to any screen and load quickly"
+  - url: https://template-data.blogspot.com/p/bif.html
+    quotes:
+      - "cond - Boolean expression for whether the b:if tag's descendants should be rendered."
+  - url: https://bloggerbasics101.blogspot.com/2018/11/blogger-resizeimage-operator.html
+    quotes:
+      - "URLs for images hosted by Google through Blogger"
+order: 2
 ---
 
-## What is LCP?
+Google runs the servers, so there is nothing to tune there. What you control is the theme, the gadgets and the images. For what LCP measures and how to find the element, see [Largest Contentful Paint](doc:concepts/web-performance/lcp).
 
-Largest Contentful Paint measures when the largest content element becomes visible. Google recommends LCP under 2.5 seconds. Blogger's LCP is constrained by Google's shared hosting infrastructure, the XML template engine, and widget/gadget script loading.
+## Two settings for post images
 
-## Blogger-Specific LCP Causes
+In **Settings**, under **Posts**, just below the image lightbox option, there are two switches: **WebP image serving** and **Lazy load images**.[^1] They appeared in 2023 without an official announcement,[^1] so what follows comes from bloggers who tried them.
 
-Blogger is fully hosted by Google with no server-side control. LCP problems come from:
+Turn WebP serving on. It affects post images.[^1]
 
-- **Unresized uploaded images** -- Blogger stores original uploads; the XML template must request resized versions via URL parameters
-- **Widget/gadget bloat** -- each gadget (Popular Posts, Blog Archive, Labels) loads its own JS and CSS synchronously
-- **XML template render-blocking** -- Blogger's template engine inlines large CSS blocks and loads `widgets.js` synchronously
-- **Third-party themes** -- downloaded themes from sites like BTemplates or Flavor often bundle unoptimized CSS and JS
-- **Google-hosted shared infrastructure** -- no CDN configuration or server tuning available
+Lazy loading needs a check. It adds `loading="lazy"` to the images in the post,[^2] and that can include the large picture at the top, which [should never be lazy](doc:concepts/web-performance/lazy-loading#keep-it-off-the-first-screen). When we read the source of four blogs on December 22, 2026, the first post image was lazy on three of them. If your posts open with a large image, switch the editor to HTML view and write `loading="eager"` on that one image. In one published post we read, the first image had that attribute and the next was lazy, so the setting seems to leave it alone. Check the page source after you publish.
 
-## Fixes
+Images in the theme and in gadgets are not covered by the setting.[^2] Add `loading='lazy'` to those yourself if they sit low on the page.
 
-### 1. Optimize Image URLs with Size Parameters
+## Ask for the right size in the theme
 
-Blogger's image CDN (`blogger.googleusercontent.com`) supports on-the-fly resizing via URL parameters. Use this instead of serving full-size uploads:
-
-```html
-<!-- BAD: Full-size original image -->
-<img src="https://blogger.googleusercontent.com/img/abc123/s0/photo.jpg">
-
-<!-- GOOD: Request 800px wide version -->
-<img src="https://blogger.googleusercontent.com/img/abc123/w800/photo.jpg"
-     width="800" height="450" alt="Post image" loading="eager">
-```
-
-In your Blogger XML template, modify the post image output:
+A theme can print a full-size photo as a small thumbnail. Two operators in the theme language fix that.[^3] They work on images hosted by Google, including those uploaded to Blogger:[^7]
 
 ```xml
-<!-- In your Blogger XML template, replace image rendering -->
-<b:if cond='data:post.featuredImage'>
-  <img expr:src='data:post.featuredImage.isYouTube
-    ? data:post.featuredImage.youtubeUrl
-    : resizeImage(data:post.featuredImage, 800, &quot;800:450&quot;)'
-    width='800' height='450'
-    expr:alt='data:post.title'
-    loading='eager'/>
-</b:if>
+<img alt=''
+     expr:src='resizeImage(data:post.featuredImage, 800, "16:9")'
+     expr:srcset='sourceSet(data:post.featuredImage, [400, 800, 1200], "16:9")'
+     sizes='(max-width: 800px) 100vw, 800px'/>
 ```
 
-The `resizeImage` function is Blogger's built-in template function that appends the correct size parameters.
+This sample was not run on a live blog. It belongs inside the loop that prints posts. The ratio is optional and crops the picture. Neither operator enlarges a small image, so do not list widths in `sourceSet` that are larger than your pictures: the browser then scales them wrongly.[^3] Newer themes such as Contempo do this through a ready-made block called `responsiveImage`, whose `imageSizes` you can edit.[^4]
 
-### 2. Remove Unused Widgets
+## Third-party themes and gadgets
 
-Every Blogger widget loads its own JavaScript. Audit your layout at **Layout > Edit**:
+Google built its 2017 themes to load quickly.[^5] Themes from other sites can add jQuery, icon fonts, sliders and web fonts to the head. To see what yours costs, make a second blog with the same posts and a Google theme, hide it from search engines, and test the same post on both. Do not make it private, or outside speed tests cannot open it. If the gap is large, changing the theme is less work than repairing it.
 
-Common heavy widgets to remove or replace:
-- **Popular Posts** -- makes additional API calls; replace with static HTML links
-- **Blog Archive** -- loads expandable tree widget JS
-- **Profile widget** -- loads Google+ legacy scripts
-- **Follow by Email** -- loads FeedBurner scripts (often broken since FeedBurner deprecation)
-
-To remove a widget from the template XML directly:
-
-```xml
-<!-- Find and remove unused widget sections like: -->
-<b:widget id='PopularPosts1' locked='false' title='Popular Posts' type='PopularPosts'>
-  <!-- Delete entire widget block -->
-</b:widget>
-```
-
-### 3. Defer Template JavaScript
-
-Blogger injects `widgets.js` synchronously. While you cannot remove it, you can defer your own scripts and reduce the JS competition:
-
-```xml
-<!-- In your Blogger template <head> section -->
-<!-- Move all custom JS to bottom of body and add defer -->
-<b:if cond='data:blog.pageType == &quot;item&quot;'>
-  <script defer='defer' src='https://yourcdn.com/post-enhancements.js'/>
-</b:if>
-
-<!-- Lazy-load comment system -->
-<script>
-//<![CDATA[
-document.addEventListener('DOMContentLoaded', function() {
-  var observer = new IntersectionObserver(function(entries) {
-    if (entries[0].isIntersecting) {
-      // Load Disqus or other comment system only when scrolled to
-      var d = document.createElement('script');
-      d.src = '//yoursite.disqus.com/embed.js';
-      document.body.appendChild(d);
-      observer.disconnect();
-    }
-  });
-  var commentSection = document.getElementById('comments');
-  if (commentSection) observer.observe(commentSection);
-});
-//]]>
-</script>
-```
-
-### 4. Inline Critical CSS and Async the Rest
-
-Blogger templates often include large CSS blocks. Split them:
-
-```xml
-<!-- Inline only critical above-fold CSS -->
-<b:skin><![CDATA[
-  /* CRITICAL ONLY: header, hero, first post card */
-  .header-wrapper { display: flex; align-items: center; height: 60px; }
-  .post-outer:first-child .post-thumbnail { width: 100%; aspect-ratio: 16/9; }
-  body { font-family: system-ui, sans-serif; margin: 0; }
-]]></b:skin>
-
-<!-- Load remaining CSS asynchronously -->
-<link rel='preload' href='https://yourcdn.com/full-theme.css' as='style'
-      onload='this.onload=null;this.rel=&quot;stylesheet&quot;'/>
-```
-
-### 5. Preload Featured Image on Post Pages
-
-```xml
-<!-- Add to template <head> for post pages -->
-<b:if cond='data:blog.pageType == &quot;item&quot;'>
-  <b:if cond='data:post.featuredImage'>
-    <link rel='preload' as='image'
-          expr:href='resizeImage(data:post.featuredImage, 1200, &quot;16:9&quot;)'/>
-  </b:if>
-</b:if>
-```
-
-## Measuring LCP on Blogger
-
-- **PageSpeed Insights** -- the primary tool since you have no server access
-- **Chrome DevTools Lighthouse** -- test individual post pages, not just the homepage
-- **Test key page types**: homepage (typically shows post list), individual post pages (show featured image + content), and label/archive pages
-
-Blogger has no built-in performance monitoring. Use Google Search Console's Core Web Vitals report for field data across your published posts.
-
-## Analytics Script Impact
-
-Blogger's built-in "Stats" tracking is lightweight. The main LCP risk comes from:
-- **Google AdSense** -- `adsbygoogle.js` is render-blocking and adds ~200ms to LCP; no way to defer it if you want ads
-- **Third-party analytics** (added manually to template) -- always use `async` attribute
-- **Social sharing widgets** -- AddThis, ShareThis load heavy JS bundles; use native share links instead
-
-```xml
-<!-- GOOD: async analytics in Blogger template -->
-<script async='async' src='https://www.googletagmanager.com/gtag/js?id=G-XXXXXX'/>
-```
+Then go through **Layout** and remove gadgets nobody uses, above all those that load scripts from another site. If a script is needed only on posts, move it from the gadget to the theme and wrap it in a [`b:if` condition](doc:blogger/setup/add-scripts#some-pages-only), so the home page does not pay for it.[^6]

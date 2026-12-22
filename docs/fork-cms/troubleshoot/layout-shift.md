@@ -1,127 +1,72 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize Fork CMS layouts by sizing images in Twig theme templates, preloading web fonts, and reserving widget position containers.
-status: imported
+summary: "Fork's templates print images without a width and height, and the media slider collapses from a column of pictures to one."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Frontend/Themes/Fork/Modules/Blog/Layout/Templates/Index.html.twig
+    quotes:
+      - '<img itemprop="image" class="img-responsive" src="{{ FRONTEND_FILES_URL }}/Blog/images/source/{{ item.image }}" alt="{{ item.title }}" />'
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Frontend/Modules/MediaLibrary/Layout/Widgets/Slider.html.twig
+    quotes:
+      - "{% for mediaItem in mediaItems %} <div itemprop=\"associatedMedia\""
+      - "<img itemprop=\"thumbnail\" class=\"img-responsive\" src=\"{{ (mediaItem.getWebPath('media_library_slider_pano')) }}\" alt=\"{{ mediaItem.title }}\" />"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Frontend/Modules/MediaLibrary/Js/Slider.js
+    quotes:
+      - "autoplay: multipleItems, adaptiveHeight: true,"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Frontend/Themes/Fork/Core/Layout/Templates/Head.html.twig
+    quotes:
+      - '<link href="https://fonts.googleapis.com/css?family=Courgette|Roboto:300,400,500,700,900" rel="stylesheet">'
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Frontend/Themes/Fork/Core/Layout/Sass/components/_privacy_dialog.scss
+    quotes:
+      - "#privacyConsentDialog { position: fixed;"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/app/config/config.yml
+    quotes:
+      - "media_library_slider_pano:"
+      - "scale: { dim : [1600, 600] }"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Frontend/Core/Engine/TwigTemplate.php
+    quotes:
+      - "$this->themePath . '/Modules', $this->themePath, FRONTEND_MODULES_PATH,"
 order: 4
 ---
 
-## What is CLS?
+What [layout shift](doc:concepts/web-performance/cls) is and how to measure it is covered on its own page. In Fork, look at two places first.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. Fork CMS generates CLS from unsized media library images, dynamically-rendered module widgets (blog, FAQ, search), and theme font loading.
+## Images without dimensions
 
-## Fork CMS-Specific CLS Causes
+The blog templates and the media library widgets print `<img>` tags with no `width` or `height`.[^1][^2] The browser cannot reserve space, so the text jumps when the picture arrives. Fork does not pass the size of a blog image to the template, so you have to reserve the space in your theme.
 
-- **Media library images without dimensions** -- Fork CMS outputs images from the media manager without explicit `width`/`height` attributes
-- **Module widget positions** -- modules placed in widget positions (sidebar, footer) load their content dynamically and shift surrounding elements
-- **Blog module listings** -- variable-length post excerpts and optional featured images create inconsistent card heights
-- **FAQ accordion rendering** -- FAQ module items animate open/closed, shifting content below
-- **Theme font loading** -- Fork CMS themes load web fonts via CSS files without `font-display: swap`
-
-## Fixes
-
-### 1. Add Image Dimensions in Templates
-
-Override Fork's image rendering in your theme:
+Copy the template from `src/Frontend/Modules/<Module>/Layout/` to the same place under `Modules/` in your theme. Fork looks in the theme first.[^7] Then give the image a box of fixed proportions:
 
 ```twig
-{# In your theme's Twig templates #}
-{% if post.image %}
-  <div class="post-image" style="aspect-ratio: 16/9; overflow: hidden; background: #f0f0f0;">
-    <img
-      src="{{ FRONTEND_FILES_URL }}/{{ post.image }}"
-      width="800" height="450"
-      alt="{{ post.title }}"
-      loading="lazy"
-      style="width: 100%; height: 100%; object-fit: cover;"
-    >
-  </div>
-{% else %}
-  <div class="post-image-placeholder" style="aspect-ratio: 16/9; background: #f0f0f0;"></div>
-{% endif %}
-```
-
-### 2. Reserve Space for Widget Positions
-
-Fork CMS uses named positions for module widgets. Set minimum heights:
-
-```css
-/* Widget position containment */
-.position-sidebar { min-height: 300px; contain: layout; }
-.position-footer { min-height: 200px; contain: layout; }
-
-/* Individual widget modules */
-.widget-blog-recent { min-height: 250px; contain: layout; }
-.widget-blog-categories { min-height: 150px; contain: layout; }
-.widget-search { min-height: 60px; contain: layout; }
-.widget-faq { min-height: 200px; contain: layout; }
-```
-
-### 3. Stabilize Blog Listings
-
-```css
-/* Consistent blog post card heights */
-.blog-list .post-item {
-  min-height: 200px;
-  contain: layout;
-}
-
-/* Fixed-height excerpts prevent variable card sizes */
-.post-excerpt {
-  max-height: 4.5em;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-}
-```
-
-### 4. Fix FAQ Accordion CLS
-
-```css
-/* Prevent FAQ items from shifting content below */
-.faq-container {
-  contain: layout;
-}
-
-/* Use max-height transition instead of height:auto */
-.faq-answer {
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 0.3s ease;
-}
-
-.faq-answer.open {
-  max-height: 500px; /* Large enough for any answer */
-}
-```
-
-### 5. Preload Theme Fonts
-
-```twig
-{# In base layout <head> #}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" href="{{ THEME_URL }}/fonts/custom.woff2" as="font" type="font/woff2" crossorigin>
+<img class="img-responsive blog-image"
+     src="{{ FRONTEND_FILES_URL }}/Blog/images/source/{{ item.image }}"
+     alt="{{ item.title }}" />
 ```
 
 ```css
-@font-face {
-  font-family: 'CustomFont';
-  src: url('fonts/custom.woff2') format('woff2');
-  font-display: swap;
-  size-adjust: 103%;
-}
+.blog-image { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 ```
 
-## Measuring CLS on Fork CMS
+Choose the proportions your editors really upload, because anything else is cropped. [Clear the cache](doc:fork-cms/troubleshoot/common-problems#template-changes-do-not-show) afterwards.
 
-1. **Chrome DevTools Performance tab** -- record and filter for layout shifts
-2. **Test widget-heavy pages** -- pages with sidebar widgets and footer modules have the most CLS risk
-3. **Test blog listings vs. single posts** -- different CLS profiles
-4. **Mobile testing** -- Fork CMS responsive layouts often reflow differently on mobile
+## The media library slider
 
-## Analytics Script Impact
+This can be the largest shift on the site. The template prints all the images one under the other.[^2] Only when the script at the bottom of the page runs do they collapse into a single slide, and everything below moves up.
 
-- Fork CMS's analytics module is lightweight and server-side -- minimal CLS impact
-- Cookie consent implementations should use `position: fixed` overlays
-- If adding third-party analytics via custom code, use `async`/`defer`
+It then goes on. The slider starts by itself, and it changes its height to fit each slide.[^3] Images are scaled to fit within 1600 by 600 pixels and keep their own proportions,[^6] so mixed shapes make the page below move with every slide.
+
+Hide all but the first slide until the script has run, and fix the height:
+
+```css
+.widget-media-library-slider .widget-body:not(.slick-initialized) > div + div { display: none; }
+.widget-media-library-slider img { width: 100%; aspect-ratio: 8 / 3; object-fit: cover; }
+```
+
+We wrote these rules from the source of 5.12.3 and have not run them on a live site. Uploading images that all have the same shape helps in any case.
+
+## What is not the cause
+
+The default theme's privacy dialog floats over the page[^5] and moves nothing. A custom theme may do it differently.
+
+The default theme loads two Google fonts,[^4] which can shift text when they replace the fallback. See [font loading](doc:concepts/web-performance/font-loading).

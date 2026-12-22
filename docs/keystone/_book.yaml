@@ -6,5 +6,9 @@ owner: Thinkmill
 aliases:
   - KeystoneJS
   - Keystone 6
-summary: Open-source headless CMS and GraphQL API framework for Node.js, configured entirely in TypeScript.
-facts: {}
+summary: Open-source headless CMS and GraphQL API framework for Node.js, configured in TypeScript and hosted by you.
+facts:
+  core_version:
+    value: 9.0.0
+    source: https://registry.npmjs.org/@keystone-6/core
+    checked: 2026-12-22

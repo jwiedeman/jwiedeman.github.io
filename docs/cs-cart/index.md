@@ -1,201 +1,95 @@
 ---
 title: CS-Cart
-summary: Self-hosted PHP store platform, with a Multi-Vendor edition for running a marketplace.
-status: imported
+summary: Licensed PHP store software for your own server, sold as Store Builder for one seller and Multi-Vendor for marketplaces.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.cs-cart.com/latest/developer_guide/core/scalability.html
+    quotes:
+      - "CS-Cart is a monolithic PHP application."
+      - "extensibility through modules, hooks, controllers, templates, and service classes"
+      - "CS-Cart does not perform automatic configuration or orchestration of distributed infrastructure."
+  - url: https://www.practicalecommerce.com/Cart-of-the-Week-CS-Cart
+    quotes:
+      - "The first version was released in 2005"
+  - url: https://docs.cs-cart.com/latest/user_guide/cs-cart_product_list/products.html
+    quotes:
+      - "CS-Cart Multi-Vendor Standard subscription 1-year subscription for CS-Cart Multivendor Standard, includes 365 days of Customer Care Standard, 1 month of free hosting and CDN from Scalesta $725 per year"
+      - "$1,449 per year"
+      - "$3,599 per year"
+      - "Lifetime license, includes 90 days of Customer Care Plus and 1 year of free updates, 1 month of free hosting and CDN from Scalesta $3,590 one-time payment"
+      - "Lifetime license, includes 180 days of Customer Care Ultimate, 1 year access to mobile application code, 1 year of free updates"
+      - "Lifetime license, includes 12 months of Customer Care Ultimate, 5 years access to updates"
+      - "$19,990 one-time payment"
+      - "Lifetime license, includes 30 days of Customer Care Standard and 1 year of free updates, 1 month of free hosting and CDN from Scalesta $1,490 one-time payment"
+      - "Lifetime license, includes 60 days of Customer Care Standard and 1 year of free updates, 1 month of free hosting and CDN from Scalesta $3,590 one-time payment"
+      - "Lifetime license, includes 6 months of Customer Care Ultimate and 5 years of free update, 1 month of free hosting and CDN from Scalesta $7,990 one-time payment"
+  - url: https://docs.cs-cart.com/latest/user_guide/users/vendors/workflow.html
+    quotes:
+      - "By default, all the money from orders in Multi-Vendor goes to the marketplace owner."
+      - "The order is then automatically split into multiple orders"
+      - "A commission from every order of a vendor who uses the plan."
+      - "the transfer itself isn't performed through Multi-Vendor"
+      - "These payment methods automatically distribute money from orders between the marketplace and the vendors"
+      - "all vendors whose products are being bought in one order must be able to receive payments via the chosen payment method"
+  - url: https://docs.cs-cart.com/latest/user_guide/users/vendors/index.html
+    quotes:
+      - "Every vendor has its own administration area"
+  - url: https://docs.cs-cart.com/latest/designer_guide/templates.html
+    quotes:
+      - "CS-Cart uses the Smarty 4 template engine."
+  - url: https://docs.cs-cart.com/latest/user_guide/look_and_feel/layouts/layout_pages/layout_page_attributes.html
+    quotes:
+      - "[controller_name].[mode_name]"
+      - "index.php?dispatch=checkout.cart points to the cart contents page"
+  - url: https://docs.cs-cart.com/latest/user_guide/look_and_feel/layouts/blocks/index.html
+    quotes:
+      - "Just everything that can appear on the storefront is created using blocks."
+  - url: https://docs.cs-cart.com/latest/history/4191.html
+    quotes:
+      - "It is the default theme and will eventually become the main one."
+  - url: https://docs.cs-cart.com/latest/install/system_requirements.html
+    quotes:
+      - "PHP version 7.4.0 or higher."
+      - "PHP 8.4 and 8.5 are supported starting with CS-Cart/Multi-Vendor 4.22.1."
+      - "Use a virtual or dedicated private server instead of a shared hosting"
+  - url: https://docs.cs-cart.com/latest/history/index.html
+    quotes:
+      - "4.22.1 (November 17, 2026)"
+  - url: https://docs.cs-cart.com/latest/user_guide/stores/index.html
+    quotes:
+      - "Store Builder Ultimate and Multi-Vendor Ultimate allow you to manage multiple storefronts with one administration panel."
 ---
 
-CS-Cart is licensed store software written in PHP that you install on your own server. It comes as a single-seller store and as **Multi-Vendor**, for marketplaces where several sellers list products. It has been developed since 2005.
+CS-Cart is store software written in PHP that you install on a server you control.[^1] The first version came out in 2005.[^2] There are two products: **Store Builder**, for one seller, and **Multi-Vendor**, for a marketplace.
 
-Multi-Vendor is the main reason to choose it: seller accounts, commissions and payouts come with the product. For an ordinary store, a hosted platform is less work.
+Multi-Vendor is the main reason to choose it. Each vendor gets its own admin area.[^5] By default, a cart with several vendors' products is paid once and then split into one order per vendor. Vendor plans can charge a commission on every order. Paying the vendors is the part to look at closely: all the money goes to the marketplace owner, who sends it on outside the software. Built-in add-ons for PayPal and Stripe Connect can divide it at payment, but only if every vendor in the order can receive money that way.[^4]
 
-How it works:
+For an ordinary store, a hosted platform is less work. Here the server, the caching and the upgrades are your job.
 
-- **Smarty templates** (`.tpl` files) in `design/themes` print the storefront.
-- The **layout editor** arranges blocks on each page type.
-- **Add-ons** extend it. They attach to template hooks and PHP hooks, so core files stay unchanged. Google Analytics and Facebook pixel add-ons are included.
-- Each page has a `dispatch` value, such as `products.view` or `checkout.checkout`, that names the controller and action.
+## How it is built
 
-For outside code, see [Add scripts and tags](doc:cs-cart/setup/add-scripts). The bundled [Google Analytics](doc:cs-cart/with/google-analytics) and [pixel](doc:cs-cart/with/meta-ads) add-ons cover only part of the buying journey.
+- **Templates** are Smarty files.[^6] Since version 4.19.1 the default theme is Nova.[^9]
+- **Blocks** make up everything on the storefront,[^8] and are arranged on layout pages.
+- **`dispatch`** names the controller and mode behind a page, such as `checkout.cart`.[^7] Layout pages and add-ons use it to decide where they apply.
+- **Add-ons** change behavior through hooks,[^1] so you can customize without editing the core. [Add scripts and tags](doc:cs-cart/setup/add-scripts) uses the same method.
 
-## Data Layer Setup
+The current release is 4.22.1, from November 17, 2026.[^11] CS-Cart needs PHP 7.4 or newer, and PHP 8.4 and 8.5 work from 4.22.1. The makers recommend a virtual or dedicated server over shared hosting.[^10]
 
-Build the data layer from CS-Cart's Smarty template variables. Product, category, and cart data is available in the template context:
+## What it costs
 
-### Product Page
+These are the list prices in CS-Cart's documentation.[^3] Hosting and paid add-ons come on top.
 
-```smarty
-{* design/themes/your_theme/templates/views/products/view.tpl *}
-{if $product}
-{literal}
-<script>
-  window.dataLayer = window.dataLayer || [];
-  dataLayer.push({
-    'event': 'view_item',
-    'ecommerce': {
-      'items': [{
-        'item_id': '{/literal}{$product.product_code}{literal}',
-        'item_name': '{/literal}{$product.product|escape:"javascript"}{literal}',
-        'price': {/literal}{$product.price}{literal},
-        'item_brand': '{/literal}{$product.header_features.brand.value|default:""}{literal}',
-        'item_category': '{/literal}{$product.main_category_name|escape:"javascript"|default:""}{literal}'
-      }]
-    }
-  });
-</script>
-{/literal}
-{/if}
-```
-
-### Category Page
-
-```smarty
-{* design/themes/your_theme/templates/views/categories/view.tpl *}
-{if $category}
-{literal}
-<script>
-  window.dataLayer = window.dataLayer || [];
-  var items = [];
-  {/literal}
-  {foreach from=$products item=product name=products}
-    items.push({lbrace}
-      'item_id': '{$product.product_code}',
-      'item_name': '{$product.product|escape:"javascript"}',
-      'price': {$product.price},
-      'item_list_name': '{$category.category|escape:"javascript"}',
-      'index': {$smarty.foreach.products.index}
-    {rbrace});
-  {/foreach}
-  {literal}
-  dataLayer.push({
-    'event': 'view_item_list',
-    'ecommerce': {
-      'item_list_name': '{/literal}{$category.category|escape:"javascript"}{literal}',
-      'items': items
-    }
-  });
-</script>
-{/literal}
-{/if}
-```
-
-## Ecommerce Event Tracking
-
-### Add to Cart
-
-CS-Cart uses AJAX for add-to-cart actions. Hook into the cart update via a PHP hook:
-
-```php
-// app/addons/my_analytics/func.php
-function fn_my_analytics_add_to_cart(&$cart, $product_data, $auth) {
-    foreach ($product_data as $key => $item) {
-        $product = fn_get_product_data($item['product_id'], $auth);
-        Tygh\Registry::set('runtime.analytics_events.' . $key, [
-            'event' => 'add_to_cart',
-            'item_id' => $product['product_code'],
-            'item_name' => $product['product'],
-            'price' => $product['price'],
-            'quantity' => $item['amount'],
-        ]);
-    }
-}
-```
-
-Then output queued events in the template:
-
-```smarty
-{* In mainbox.tpl or a hook template *}
-{if $runtime.analytics_events}
-{literal}<script>
-  window.dataLayer = window.dataLayer || [];
-{/literal}
-{foreach from=$runtime.analytics_events item=evt}
-  dataLayer.push({lbrace}
-    'event': '{$evt.event}',
-    'ecommerce': {lbrace}
-      'items': [{lbrace}
-        'item_id': '{$evt.item_id}',
-        'item_name': '{$evt.item_name|escape:"javascript"}',
-        'price': {$evt.price},
-        'quantity': {$evt.quantity}
-      {rbrace}]
-    {rbrace}
-  {rbrace});
-{/foreach}
-{literal}</script>{/literal}
-{/if}
-```
-
-### Purchase Event
-
-Track completed orders on the order confirmation page:
-
-```php
-// Hook: checkout_place_order (in func.php)
-function fn_my_analytics_checkout_place_order(&$cart, &$auth, $action, &$order_id) {
-    if ($order_id) {
-        $order = fn_get_order_info($order_id);
-        $items = [];
-        foreach ($order['products'] as $p) {
-            $items[] = [
-                'item_id' => $p['product_code'],
-                'item_name' => $p['product'],
-                'price' => $p['price'],
-                'quantity' => $p['amount'],
-            ];
-        }
-
-        $_SESSION['analytics_purchase'] = [
-            'transaction_id' => $order_id,
-            'value' => $order['total'],
-            'currency' => $order['secondary_currency'] ?? 'USD',
-            'tax' => $order['tax_subtotal'],
-            'shipping' => $order['shipping_cost'],
-            'items' => $items,
-        ];
-    }
-}
-```
-
-## Multi-Vendor Analytics
-
-CS-Cart Multi-Vendor adds vendor data to every product and order. Include vendor attribution in the data layer for marketplace analytics:
-
-```smarty
-{if $product.company_id}
-{literal}<script>
-  window.dataLayer = window.dataLayer || [];
-  dataLayer.push({
-    'vendor_id': '{/literal}{$product.company_id}{literal}',
-    'vendor_name': '{/literal}{$product.company_name|escape:"javascript"}{literal}'
-  });
-</script>{/literal}
-{/if}
-```
-
-For order confirmation, loop through order items and include vendor data per item to track marketplace commission and vendor performance:
-
-```php
-// In the purchase event handler
-foreach ($order['products'] as $p) {
-    $items[] = [
-        'item_id' => $p['product_code'],
-        'item_name' => $p['product'],
-        'price' => $p['price'],
-        'quantity' => $p['amount'],
-        'item_brand' => fn_get_company_name($p['company_id']), // vendor name
-    ];
-}
-```
-
-## Common Errors
-
-| Error | Cause | Fix |
+| Edition | Price | Updates included |
 |---|---|---|
-| Smarty delimiters break JavaScript | `{` and `}` parsed as Smarty tags | Wrap JS in `{literal}...{/literal}` or use `{lbrace}`/`{rbrace}` |
-| Product data empty in template | Accessing variables outside the correct template scope | Check which dispatch renders the template; product data is only in `products.view` |
-| Add-on hooks not firing | Hook function name does not follow naming convention | Function must be `fn_{addon_id}_{hook_name}` exactly |
-| Purchase event fires twice | Order confirmation page reloaded or back button pressed | Store a processed flag in the session and check before pushing |
-| Multi-vendor data missing | Standard CS-Cart edition does not include vendor fields | Vendor data is only available in CS-Cart Multi-Vendor edition |
-| Cached pages show stale data layer | CS-Cart full-page cache serves old template output | Disable caching on analytics-critical pages or use client-side API calls |
-| Theme update overwrites templates | Custom templates in the theme directory replaced | Use template hooks or add-on templates that override without modifying core files |
-| AJAX cart updates not tracked | Server-side hook fires but page does not refresh to show the script | Use JavaScript to listen for AJAX cart responses and push events client-side |
+| Store Builder Plus | $1,490 once | 1 year |
+| Store Builder Ultimate | $3,590 once | 1 year |
+| Store Builder Unlim | $7,990 once | 5 years |
+| Multi-Vendor Standard | $725 a year | |
+| Multi-Vendor Plus | $1,449 a year, or $3,590 once | 1 year with the one-time license |
+| Multi-Vendor Ultimate | $3,599 a year, or $7,990 once | 1 year with the one-time license |
+| Multi-Vendor Unlim | $19,990 once | 5 years |
+
+"Lifetime" covers the license, not the updates.[^3] Budget for more update time as well.
+
+Two features depend on the edition. Running several storefronts from one admin panel is documented for the Ultimate editions.[^12] Full-page caching has its own limit, described under [slow loading](doc:cs-cart/troubleshoot/slow-loading#cache-whole-pages).

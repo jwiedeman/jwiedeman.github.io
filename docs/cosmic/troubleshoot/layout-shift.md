@@ -1,134 +1,68 @@
 ---
-title: Layout shift (CLS)
-summary: Stabilize Cosmic JS layouts by reserving space for API-fetched objects, sizing media bucket images, and preloading frontend fonts.
-status: imported
+title: Layout shift
+summary: Cosmic leaves image dimensions out of normal object responses. Ask for width and height, or set the shape yourself.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.cosmicjs.com/docs/api/objects
+    quotes:
+      - "This is handy for getting media size, dimensions, alt text, metadata, etc."
+      - "Available only on the Cosmic JavaScript SDK."
+      - ".options({ media: { props: 'alt_text,width,height' } })"
+  - url: https://www.cosmicjs.com/docs/api/media
+    quotes:
+      - "Image width in pixels. Available for images only."
+      - "Image height in pixels. Available for images only."
+  - url: https://raw.githubusercontent.com/cosmicjs/cosmic-sdk-js/main/src/utils/addFullMedia.ts
+    quotes:
+      - "return Promise.all(response.map((item) => processItem(item)));"
+      - "name: { $in: filenames },"
+  - url: https://docs.imgix.com/apis/rendering/size/fit
+    quotes:
+      - "Resizes the image to fit within the width and height boundaries without cropping or distorting the image."
+      - "The default value is clip."
+  - url: https://www.cosmicjs.com/docs/api/rich-text
+    quotes:
+      - "It stores markdown prose interleaved with {{shortcode}} tokens"
+      - "you provide a React component per Object type"
 order: 4
 ---
 
-## What is CLS?
+The shift comes from your front end, but Cosmic has a part in one common cause: an image field in an object gives you addresses and no size, unless you ask.[^1] Without a width and height, the browser cannot save space for the picture. [CLS](doc:concepts/web-performance/cls) covers the causes that are the same everywhere, such as fonts and banners.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. Cosmic is a headless CMS, so CLS originates from your frontend -- specifically how you handle async content loading, image rendering, and component hydration.
+## Ask for the dimensions
 
-## Cosmic-Specific CLS Causes
+Cosmic stores the width and height of every image.[^2] The JavaScript SDK adds them to the response when you ask. The REST API has no such option.[^1]
 
-- **Loading state to content swap** -- client-side fetching shows a spinner/skeleton then replaces with API data, causing layout shifts
-- **Imgix images without dimensions** -- Cosmic's Imgix URLs do not embed width/height metadata; your frontend must supply them
-- **Dynamic component rendering** -- pages built from Cosmic Object metafields render components at unknown heights
-- **Rich text content variability** -- Cosmic's Markdown/HTML content fields produce varying-height output
-- **Third-party embeds in content** -- videos, tweets, and widgets embedded in Cosmic content render without reserved space
+```js
+const { object: post } = await cosmic.objects
+  .findOne({ type: 'posts', slug: 'hello-world' })
+  .props(['title', 'slug', 'metadata'])
+  .options({ media: { props: 'alt_text,width,height' } });
 
-## Fixes
-
-### 1. Eliminate Loading State CLS with SSG/SSR
-
-```jsx
-// CAUSES CLS: Client-side fetch
-function Page() {
-  const [data, setData] = useState(null);
-  useEffect(() => {
-    cosmic.objects.findOne({ type: 'pages', slug: 'home' })
-      .then(({ object }) => setData(object));
-  }, []);
-  if (!data) return <Skeleton />; // CLS when replaced
-  return <PageContent data={data} />;
-}
-
-// NO CLS: Server-side fetch (Next.js)
-export async function getStaticProps() {
-  const { object } = await cosmic.objects.findOne({ type: 'pages', slug: 'home' });
-  return { props: { page: object }, revalidate: 60 };
-}
-function Page({ page }) {
-  return <PageContent data={page} />; // Rendered immediately, no shift
-}
+const image = post.metadata.image;
+// image.imgix_url, image.width, image.height, image.alt_text
 ```
 
-### 2. Set Dimensions on Cosmic Imgix Images
+Put both numbers on the `<img>` tag and let CSS scale it with `height: auto`. The numbers describe the original file. That is fine after a resize by width alone, because the shape stays the same.
 
-Cosmic's Imgix URLs support dimension extraction. Use the `fm=json` parameter to get metadata, or set known dimensions:
+If you call the REST API directly, query the media endpoint for the file names and match the results yourself. The SDK does the same thing behind the scenes.[^3]
 
-```jsx
-function CosmicImage({ url, alt, width = 800, aspectRatio = '16/9', eager = false }) {
-  if (!url) return null;
-  const optimized = `${url}?w=${width}&q=80&auto=format,compress`;
-  const height = Math.round(width * (9/16));
+## Lists of cards
 
-  return (
-    <div style={{ aspectRatio, overflow: 'hidden', background: '#f0f0f0' }}>
-      <img
-        src={optimized}
-        alt={alt || ''}
-        width={width}
-        height={height}
-        loading={eager ? 'eager' : 'lazy'}
-        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-      />
-    </div>
-  );
-}
+On a list, the SDK makes one extra request for each object that has media.[^3] For cards, it is cheaper to pick one shape and crop everything to it:
+
+```html
+<img src="https://imgix.cosmicjs.com/FILE_NAME.jpg?w=600&h=400&fit=crop&auto=format,compress"
+     width="600" height="400" alt="">
 ```
 
-### 3. Stabilize Dynamic Page Components
+Keep `fit=crop`. The default, `clip`, fits the image inside the box without cropping,[^4] so a tall photo comes back narrower than 600 pixels and the numbers on the tag are wrong.
 
-Cosmic Object Types define pages with multiple metafields. Set minimum heights per component:
+## Images and embeds inside rich text
 
-```jsx
-const COMPONENT_HEIGHTS = {
-  hero: 500,
-  feature_grid: 400,
-  testimonials: 300,
-  cta: 200,
-  content_block: 150,
-};
+A rich text field is markdown with block tokens,[^5] and a markdown image has no place for a width or height. If editors put pictures in the text, set a size when you render them, or give editors a media field or an embedded object instead. For an embedded object you supply the component that draws it,[^5] so you control the space it takes.
 
-function DynamicSection({ section }) {
-  const minHeight = COMPONENT_HEIGHTS[section.type] || 100;
-  return (
-    <section style={{ minHeight, contain: 'layout' }}>
-      <SectionRenderer section={section} />
-    </section>
-  );
-}
-```
+## Content that loads late
 
-### 4. Process Rich Text Embeds
-
-Cosmic's Markdown/HTML fields can contain iframes. Post-process to add dimensions:
-
-```javascript
-function processCosmicContent(html) {
-  if (!html) return '';
-  // Wrap iframes in aspect-ratio containers
-  html = html.replace(
-    /<iframe([^>]*)>/g,
-    '<div style="aspect-ratio:16/9;contain:layout;"><iframe$1 style="width:100%;height:100%;border:0;">'
-  );
-  html = html.replace(/<\/iframe>/g, '</iframe></div>');
-  return html;
-}
-```
-
-### 5. Preload Fonts
-
-```css
-@font-face {
-  font-family: 'BodyFont';
-  src: url('/fonts/body.woff2') format('woff2');
-  font-display: swap;
-  size-adjust: 103%;
-}
-```
-
-## Measuring CLS on Cosmic
-
-1. **Chrome DevTools Performance tab** -- record page load and look for layout-shift entries during content hydration
-2. **Compare SSG vs CSR** -- switching from client-side fetch to static generation should eliminate most CLS
-3. **Test pages with different content density** -- pages with many images or embeds expose CLS that simpler pages hide
-4. **Web Vitals RUM** -- deploy real-user monitoring since lab tests may miss CLS from lazy-loaded components
-
-## Analytics Script Impact
-
-Cosmic is headless, so analytics CLS depends on your frontend:
-- Use framework-specific deferred loading for analytics scripts
-- Consent banners must use `position: fixed` overlay
-- A/B testing tools that swap DOM content cause CLS; prefer server-side testing via Cosmic's API-based content variants
+If the page fetches from Cosmic in the browser, everything below the placeholder moves when the answer arrives. Fetch on the server or at build time, as described under [slow loading](doc:cosmic/troubleshoot/slow-loading).

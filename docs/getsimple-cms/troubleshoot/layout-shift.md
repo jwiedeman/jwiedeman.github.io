@@ -1,151 +1,52 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize GetSimple CMS layouts by sizing images in PHP templates, preloading theme fonts, and constraining plugin-injected content.
-status: imported
+summary: Bundled themes load a late web font or a logo without a height, and the admin toolbar moves the page only for you. Measure while signed out.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/plugins/simplepress/css/frontend.css
+    quotes:
+      - 'body.sp-has-frontend-bar{padding-top:32px!important}'
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/plugins/simplepress.php
+    quotes:
+      - "add_action('theme-footer', 'wp_simple_frontend_bar_render');"
+      - 'if (!sp_is_authenticated()) { return false; }'
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/theme/ResponsiveCE/header.inc.php
+    quotes:
+      - 'style="width:60px;">'
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/theme/ResponsiveCE/functions.php
+    quotes:
+      - "$logo = 'https://avatars.githubusercontent.com/u/119761508?v=4';"
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/theme/Innovation/header.inc.php
+    quotes:
+      - "<link href='//fonts.googleapis.com/css?family=Yanone+Kaffeesatz' rel='stylesheet' type='text/css'>"
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/theme/ResponsiveCE/css/pico.min.css
+    quotes:
+      - 'img{max-width:100%;height:auto;border-style:none}'
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/plugins/massiveAdmin.php
+    quotes:
+      - 'if ($checkTurnOn == ''on'') {'
 order: 4
 ---
 
-## What is CLS?
+[Cumulative Layout Shift](doc:concepts/web-performance/cls) explains the metric. GetSimple adds little to a page by itself, so shifts come from the theme and from what you put in it. This was checked on 3.3.16 and on Community Edition (CE) 3.3.23.1.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. GetSimple is an ultra-lightweight flat-file CMS, so CLS comes from theme template issues (unsized images, font loading) and plugin-injected content rather than complex server-side rendering.
+## Measure while signed out
 
-## GetSimple-Specific CLS Causes
+The SimplePress plugin in CE adds a toolbar to the public site for anyone who is signed in, unless you switch it off. It is added at the end of the page[^2] and pushes everything down by 32 pixels.[^1] Massive Admin has a toolbar too, off until you turn it on.[^7] Visitors see neither. Test in a private window before you change anything.
 
-- **Images without dimensions** -- GetSimple's WYSIWYG editor (CKEditor) does not always save `width`/`height` on images in page content
-- **Plugin-injected elements** -- plugins that add cookie banners, notification bars, or sidebar widgets inject content after initial render
-- **Theme font loading** -- themes using Google Fonts via `@import` cause FOUT and text reflow
-- **Gallery plugin rendering** -- gallery plugins inject grid layouts that resize as images load
-- **No responsive image handling** -- uploaded images serve at original size without `srcset` or adaptive sizing
+## The logo in ResponsiveCE
 
-## Fixes
+This theme prints the logo with a width of 60 pixels and no height,[^3] and the default image comes from GitHub's servers.[^4] The header grows when it arrives.
 
-### 1. Fix Images in Theme Templates
+In `functions.php`, set `$logo` to a file of your own. In `header.inc.php`, replace `style="width:60px;"` with the size, for example `width="60" height="60"`. Do it in [a copy of the theme](doc:getsimple-cms/setup/add-scripts#in-the-theme).
 
-Add dimensions to images rendered by the theme:
+## The font in Innovation
 
-```php
-<!-- In template.php -->
-<?php if (get_page_meta_image()): ?>
-  <div class="page-hero" style="aspect-ratio: 16/9; overflow: hidden;">
-    <img
-      src="<?php get_page_meta_image(); ?>"
-      width="1200" height="675"
-      alt="<?php get_page_clean_title(); ?>"
-      style="width: 100%; height: 100%; object-fit: cover;"
-    >
-  </div>
-<?php endif; ?>
-```
+Innovation, a bundled theme of 3.3.16, loads the narrow font Yanone Kaffeesatz from Google.[^5] Text set in it changes width when the font arrives, and lines can break in new places. [Host the font and match the fallback](doc:concepts/web-performance/font-loading), or remove the line and use a system font.
 
-For WYSIWYG content images, add CSS rules:
+## Images in pages and components
 
-```css
-/* Fix unsized images in page content */
-.content img {
-  max-width: 100%;
-  height: auto;
-}
+Give every image a `width` and a `height`. The theme's CSS must also contain `img { max-width: 100%; height: auto; }`, or large images are stretched or run off small screens. ResponsiveCE has it.[^6] Innovation and Cardinal, the two themes of 3.3.16, do not, so add it to `style.css`.
 
-.content img:not([width]) {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  object-fit: cover;
-}
-```
-
-### 2. Constrain Plugin Output
-
-Reserve space for plugin-injected content:
-
-```css
-/* Cookie consent -- must overlay, not push */
-.cookie-notice,
-.gs-cookie-bar {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 9999;
-}
-
-/* Sidebar plugin widgets */
-.sidebar .plugin-widget {
-  min-height: 100px;
-  contain: layout;
-}
-
-/* Gallery plugin output */
-.gs-gallery {
-  min-height: 400px;
-  contain: layout;
-}
-
-.gs-gallery img {
-  aspect-ratio: 1 / 1;
-  width: 100%;
-  height: auto;
-  object-fit: cover;
-}
-```
-
-### 3. Fix Font Loading
-
-Move font loading from CSS `@import` to HTML with preconnect:
-
-```php
-<!-- In template.php <head> -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
-```
-
-```css
-/* Fallback font metrics */
-@font-face {
-  font-family: 'Open Sans Fallback';
-  src: local('Arial');
-  size-adjust: 105%;
-}
-
-body { font-family: 'Open Sans', 'Open Sans Fallback', Arial, sans-serif; }
-```
-
-### 4. Handle Embedded Content
-
-If pages contain iframes or embeds via the WYSIWYG editor:
-
-```css
-/* Responsive iframe containment */
-.content iframe {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  height: auto;
-  border: 0;
-}
-
-/* Generic embed wrapper */
-.embed-wrapper {
-  position: relative;
-  aspect-ratio: 16 / 9;
-}
-
-.embed-wrapper iframe {
-  position: absolute;
-  top: 0; left: 0;
-  width: 100%; height: 100%;
-}
-```
-
-## Measuring CLS on GetSimple
-
-1. **Chrome DevTools Performance tab** -- record page load and filter for layout-shift entries
-2. **PageSpeed Insights** -- test your homepage and a few content pages
-3. **Test with plugins disabled** -- deactivate plugins one by one to find CLS sources
-4. **Mobile testing** -- GetSimple themes are often desktop-first with mobile CSS that introduces additional CLS
-
-## Analytics Script Impact
-
-- GetSimple has no built-in analytics -- all tracking is manually added to theme templates
-- Ensure any analytics scripts use `async`/`defer` and do not inject visible elements
-- Ad scripts should be placed in `min-height` containers
-- Avoid heatmap tools that inject feedback buttons without fixed positioning
+A banner or cookie bar from a [component or script](doc:getsimple-cms/setup/add-scripts) should lie over the page, not above it in the flow.

@@ -1,166 +1,99 @@
 ---
 title: Add and remove users
-summary: How to add, remove, and manage users on Acquia Cloud Platform and Drupal — team invitations, Drupal accounts, and offboarding procedures.
-status: imported
+summary: Invite people to a team, not to the whole account. When someone leaves, deal with Acquia, SSH keys, Pipelines and Drupal separately.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.acquia.com/acquia-cloud-platform/managing-team-members
+    quotes:
+      - 'Acquia Support cannot add, remove, or modify user accounts on your behalf'
+      - 'The user must accept the invitation.'
+      - 'You can resend or cancel any pending invitations'
+      - 'new user invitations consume one seat from your license count'
+      - 'have any kind of autoresponder enabled'
+      - 'Cloud Platform removes the team member from that team.'
+      - 'Do not remove the Agent bot account.'
+      - 'select Remove member'
+      - 'Owners and Administrators can invite members to any team in the organization.'
+      - 'as a user with the Owner or Administrator role'
+      - 'select Edit roles'
+  - url: https://docs.acquia.com/acquia-cloud-platform/working-roles-and-permissions
+    quotes:
+      - 'A user can have different roles on different teams.'
+  - url: https://docs.acquia.com/acquia-cloud-platform/adding-public-key-acquia-profile
+    quotes:
+      - 'Acquia supports only RSA user keys.'
+      - 'Your SSH public key must be at least 4,096 bits in size.'
+      - 'delay of approximately one minute'
+      - 'Click Add SSH Key.'
+  - url: https://docs.acquia.com/acquia-cloud-platform/known-issues-cloud-platform
+    quotes:
+      - 'The submitted SSH public key is already associated with another Cloud Platform user account.'
+  - url: https://docs.acquia.com/acquia-cloud-platform/best-practices-team-member-departures
+    quotes:
+      - 'remove the employee from all teams'
+      - 'performs jobs with the credentials of the user who first performs a Pipelines job for that subscription'
+      - 'your Pipelines jobs may fail'
+      - 'Change any administrative passwords to which the employee had access'
+      - 'Review IP allowlists on firewalls'
+      - 'a departing individual may commit code allowing continued access'
+      - 'Click Users and SSH Keys.'
+      - 'Acquia does not recommend deleting accounts as that can lead to data loss in Drupal.'
+  - url: https://docs.acquia.com/acquia-cloud-platform/managing-user-access-federated-authentication
+    quotes:
+      - 'delete all outstanding invitations'
+  - url: https://docs.acquia.com/source-cms/inviting-users
+    quotes:
+      - 'Click Invite Users to add a user.'
+  - url: https://docs.acquia.com/acquia-cloud-platform/working-teams
+    quotes:
+      - 'a Team lead or an Administrator can add users to a team or remove users from a team'
+  - url: https://www.openssh.com/txt/release-9.5
+    quotes:
+      - 'ssh-keygen(1): generate Ed25519 keys by default.'
 order: 2
 ---
 
-Acquia user management spans two layers: the Acquia Cloud Platform (infrastructure access) and the Drupal application (CMS access). Both must be managed for proper onboarding and offboarding.
+These steps give access to the hosting. An editor who only works on pages needs a [Drupal account](doc:drupal/admin/add-users) instead. [How access works](doc:acquia/admin/access-overview) explains the split.
 
-## Adding Users to Acquia Cloud
+Acquia Support will not add or remove people for you.[^1] By default a Team Lead can invite people to their team, and Owners and Administrators can invite to any team.[^1]
 
-### Via the Cloud UI
+## Invite someone
 
-1. Log in to [Acquia Cloud](https://cloud.acquia.com)
-2. Navigate to **Organization > Teams**
-3. Select the team (or create one with **Add Team**)
-4. Click **Add Member**
-5. Enter the user's email address
-6. Select the team role: **Admin**, **Senior Developer**, or **Developer**
-7. Click **Add to Team**
+1. Sign in to Cloud Platform and select **Manage**, then your organization.
+2. Open **Team Management → Members** and click **Invite member**.
+3. If you are an Owner or Administrator, choose **Team Member**. The other choice, **Administrator**, gives full control of the whole organization.
+4. Enter the email address, choose the team, and choose one or more roles.
+5. Click **Invite**. The person gets an email and has to accept.[^1]
 
-The user receives an email invitation and must create an Acquia account if they do not already have one.
+An invitation that has not been accepted can be sent again or canceled from the same area. If you use Code Studio, each new invitation takes one of your paid seats.[^1]
 
-### Via the Acquia Cloud API
+Do not invite a shared mailbox with an automatic reply. Acquia warns that it can answer support tickets in an endless loop.[^1]
 
-```bash
-# Add a user to a team via API
-curl -X POST "https://cloud.acquia.com/api/teams/{team_uuid}/members" \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "newuser@company.com",
-    "roles": ["senior_developer"]
-  }'
-```
+On Source CMS the button is **Invite Users**, on the **Users** tab of the Sites Dashboard.[^7]
 
-## Adding Users to Drupal (CMS Layer)
+## Let a developer connect with SSH
 
-### Via the Drupal Admin UI
+Each person adds their own key in their account settings, under **SSH Keys → Add SSH Key**. It must be an RSA key of at least 4,096 bits. Allow about a minute before the first connection.[^3] An Ed25519 key, which `ssh-keygen` has created by default since OpenSSH 9.5,[^9] will not work. Use `ssh-keygen -t rsa -b 4096`.
 
-1. Navigate to **People > Add User** (`/admin/people/create`)
-2. Fill in username, email, and password
-3. Select roles (e.g., Content Editor, Analytics Manager)
-4. Check **Notify user of new account** to send a welcome email
-5. Click **Create new account**
+"Error: Key already in use" means the key belongs to another Acquia account.[^4] Make a new key for this one. Whether the key opens production depends on [the role](doc:acquia/admin/roles).
 
-### Via Drush CLI
+## Change or remove access
 
-```bash
-# Create a new Drupal user with a specific role
-drush user:create jsmith --mail="jsmith@company.com" --password="temppass123"
-drush user:role:add "content_editor" jsmith
+- To change a role, use **Edit roles** next to the person on the **Members** tab.[^1] Roles are per team, so check each team they are in.[^2]
+- To remove someone from one team, click **Remove** on that team's line.[^1]
+- To remove someone from several teams at once, use **Remove member** on the organization's card.[^1]
 
-# Create user and send password reset email
-drush user:create jsmith --mail="jsmith@company.com"
-drush user:password jsmith --password=""
-drush user:login --name=jsmith  # generates one-time login link
-```
+Acquia's removal steps ask for an Owner or Administrator.[^1] Its page on teams says a Team Lead can remove people too.[^8]
 
-## Removing Users
+If you see an account named like `bot<id>@acquia.com`, leave it. It belongs to Acquia AI, which stops working properly without it. It has no access to your applications until an administrator gives it some.[^1]
 
-### From Acquia Cloud
+## When someone leaves
 
-1. Navigate to **Organization > Teams**
-2. Find the team containing the user
-3. Click the user's name, then **Remove from Team**
-4. Repeat for all teams the user belongs to
-
-To remove from the organization entirely:
-
-```bash
-# Remove user from organization via API
-curl -X DELETE "https://cloud.acquia.com/api/organizations/{org_uuid}/members/{member_uuid}" \
-  -H "Authorization: Bearer $TOKEN"
-```
-
-### From Drupal
-
-1. Navigate to **People** (`/admin/people`)
-2. Find the user (use the search/filter)
-3. Select the user's checkbox
-4. Choose **Block the selected user accounts** from the Action dropdown
-5. Click **Apply to selected items**
-
-Blocking is preferred over deletion since it preserves content attribution. To fully delete:
-
-```bash
-# Block a user in Drush (preserves content)
-drush user:block jsmith
-
-# Cancel/delete a user (reassigns content to anonymous)
-drush user:cancel --reassign-content jsmith
-
-# Cancel and delete all their content
-drush user:cancel --delete-content jsmith
-```
-
-## Bulk User Management
-
-### Bulk Import via Drush Script
-
-```bash
-#!/bin/bash
-# bulk-create-users.sh - Create users from a CSV file
-# CSV format: username,email,role
-while IFS=',' read -r username email role; do
-  drush user:create "$username" --mail="$email"
-  drush user:role:add "$role" "$username"
-  echo "Created $username ($email) with role $role"
-done < users.csv
-```
-
-### Bulk Operations in Drupal UI
-
-Navigate to **People** (`/admin/people`), select multiple users via checkboxes, and apply bulk actions:
-
-- Block/unblock selected accounts
-- Add/remove roles
-- Cancel selected accounts
-
-## SSO and LDAP Integration
-
-### Acquia Cloud SSO
-
-Acquia supports SAML 2.0 SSO for Cloud Platform access:
-
-1. Navigate to **Organization > Security Settings**
-2. Enable **SAML Single Sign-On**
-3. Enter your IdP metadata URL (Azure AD, Okta, etc.)
-4. Map IdP attributes to Acquia roles
-5. Optionally enforce SSO-only login
-
-### Drupal LDAP/SSO Modules
-
-For Drupal CMS-level SSO, install the appropriate module:
-
-```bash
-# Install SAML authentication module
-composer require drupal/samlauth
-drush en samlauth -y
-
-# Or for LDAP
-composer require drupal/ldap
-drush en ldap_authentication ldap_servers -y
-```
-
-Configure at **Configuration > People > SAML Authentication** (`/admin/config/people/saml`).
-
-## Onboarding Checklist
-
-| Step | Acquia Cloud | Drupal CMS |
-|------|:------------:|:----------:|
-| Create account | Invite via team | Create at `/admin/people/create` |
-| Assign role | Set team role | Assign Drupal role |
-| Set up 2FA | Required for Cloud | Optional (module-dependent) |
-| Grant environment access | Add to appropriate team | N/A (app-level) |
-| Configure SSH keys | **Profile > SSH Keys** | N/A |
-
-## Offboarding Checklist
-
-1. Remove from all Acquia Cloud teams
-2. Block (do not delete) the Drupal account to preserve content attribution
-3. Revoke any API tokens the user created (**Profile > API Tokens** -- user must do this, or an admin revokes org-level access)
-4. Remove SSH keys from Acquia Cloud profile
-5. If SSO is configured, disable the user in your IdP -- Acquia login is automatically blocked
-6. Audit content last edited by the user for any pending drafts
+1. If they are the Owner, [transfer ownership](doc:acquia/admin/access-overview#keep-the-owner-current) first.
+2. Check Pipelines. It runs with the credentials of whoever ran the first job, so builds may fail once that person is gone.[^5] Have someone else's credentials in place before you remove them.
+3. Remove them from every team,[^5] and cancel invitations still open in their name.[^6]
+4. Open the environment's **Users and SSH Keys** page and look for entries that belong to them.[^5]
+5. Change passwords they knew, such as shared administrator logins.[^5]
+6. Block their account in Drupal, which Acquia does not do for you. Do not delete it, because that can remove content.[^5]
+7. Look at their IP addresses in firewall and `.htaccess` allowlists, and, if they left on bad terms, at the code they committed recently.[^5]

@@ -1,180 +1,102 @@
 ---
 title: Slow loading (LCP)
-summary: Improve ButterCMS LCP by optimizing API response payloads, using CDN-hosted image transforms, and prerendering headless frontend pages.
-status: imported
+summary: Resize ButterCMS images in the URL path, because ?w= does nothing, and fetch on the server with levels=1 and exclude_body for lists.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://buttercms.com/docs/api/image-api/image-transformations
+    quotes:
+      - "Add transformation tasks before the file ID:"
+      - "Combine multiple transformations with forward slashes:"
+      - "Modern browsers, highest compression"
+  - url: https://www.filestack.com/docs/api/processing/
+    quotes:
+      - "do not enlarge if the dimensions of the provided image are already less than the specified width or height"
+  - url: https://buttercms.com/docs/build-your-app/performance/cdn-global-delivery
+    quotes:
+      - "PNG/JPEG images are converted to WebP at upload time when the result is smaller (a one-time server-side step, not per-request browser detection)"
+      - "Initial requests fetch content from the API and populate edge caches"
+      - "Subsequent requests serve from the nearest location"
+  - url: https://buttercms.com/docs/create-content/media-management/automatic-image-compression-webp
+    quotes:
+      - "ButterCMS uses content negotiation to serve the best format"
+  - url: https://buttercms.com/docs/support/troubleshooting/common-errors-solutions
+    quotes:
+      - "https://cdn.buttercms.com/YOUR_IMAGE_ID?w=800"
+  - url: https://nextjs.org/docs/app/api-reference/components/image
+    quotes:
+      - "The default image optimization loader will write optimized images to disk"
+      - "to configure every instance of next/image in your application"
+      - 'In most cases, use loading="eager" for an above-the-fold image to disable lazy loading.'
+  - url: https://buttercms.com/docs/core-concepts/field-types/media-field
+    quotes:
+      - "function HeroImage({ image }) {"
+      - 'loading="lazy"'
+  - url: https://buttercms.com/docs/build-your-app/performance/query-optimization
+    quotes:
+      - "Always use levels=1 for list operations"
+      - "parameter drops the"
+      - "ButterCMS has a 10MB response size limit."
+      - "Reference fields return complete object data"
+      - "levels=2 covers most page display scenarios"
+  - url: https://buttercms.com/docs/api/concepts/authentication-api-tokens
+    quotes:
+      - "Preflight requests add latency and count toward your API limits."
 order: 3
 ---
 
-## What is LCP?
+If the server answers slowly, look at the API calls. If it answers quickly and the main picture is late, look at the images. [LCP](doc:concepts/web-performance/lcp) shows how to tell the two apart.
 
-Largest Contentful Paint measures when the largest content element becomes visible. Google recommends LCP under 2.5 seconds. ButterCMS is a headless CMS, so LCP depends on your frontend framework's rendering strategy, API response times, and how you handle ButterCMS image assets.
+## Ask for a smaller image
 
-## ButterCMS-Specific LCP Causes
+A media field returns the address of the full-size picture. To resize it, put tasks in the path, before the file ID, with a slash between them:[^1]
 
-- **Client-side API fetching** -- if your frontend fetches ButterCMS content in the browser (e.g., `useEffect` in React), LCP waits for: JS download + parse + API call + render
-- **Unoptimized ButterCMS images** -- ButterCMS hosts images on its CDN but serves originals by default unless you use URL-based transforms
-- **Large API payloads** -- requesting full page content including all fields and nested references when only a few fields are needed
-- **Frontend framework hydration** -- React/Vue/Angular SPA hydration adds 500-2000ms before any content is interactive, delaying LCP
-- **No static generation** -- using client-side rendering instead of SSG/SSR for content that rarely changes
+```
+https://cdn.buttercms.com/resize=width:1200,fit:max/quality=value:80/output=format:webp/FILE_ID
+```
 
-## Fixes
+**Do not use `?w=1200`.** One of Butter's support pages shows that form.[^5] When we tried it on 22 December 2026, the CDN ignored it and sent the original file.
 
-### 1. Use SSG or SSR Instead of Client-Side Fetching
+Add `fit:max`, which stops small pictures from being enlarged.[^2] Without it, a 1440-pixel test image that we requested at 4000 pixels came back at 4000 pixels, and more than three times the original in bytes.
 
-The biggest LCP improvement for any headless CMS. Fetch content at build time or server-side:
+Choose the format yourself. Butter's pages disagree on this: one says that WebP conversion happens once, at upload, and only when the result is smaller,[^3] and another that each browser gets the best format.[^4] In our test the same file came back whatever the browser said it accepted. `output=format:avif` is available too and compresses further.[^1] Put it in a `<picture>` element with a fallback.
 
-```javascript
-// Next.js with ButterCMS -- use getStaticProps for SSG
-import Butter from 'buttercms';
-const butter = Butter(process.env.BUTTERCMS_API_TOKEN);
+## Use Butter's resizing in Next.js
 
-export async function getStaticProps() {
-  const resp = await butter.page.retrieve('*', 'homepage');
-  return {
-    props: { page: resp.data.data },
-    revalidate: 60, // ISR: regenerate every 60 seconds
-  };
-}
+By default `next/image` downloads the picture and resizes it on your own server.[^6] A loader sends the browser straight to Butter's CDN:
 
-// For dynamic pages like blog posts
-export async function getStaticPaths() {
-  const resp = await butter.post.list({ page_size: 100 });
-  return {
-    paths: resp.data.data.map((post) => ({
-      params: { slug: post.slug },
-    })),
-    fallback: 'blocking', // SSR on first visit for new posts
-  };
+```js
+// butter-image-loader.js
+'use client';
+
+export default function butterLoader({ src, width, quality }) {
+  const match = src.match(/^https:\/\/cdn\.buttercms\.com\/(?:.*\/)?([^/?#]+)/);
+  if (!match) return src;
+  return `https://cdn.buttercms.com/resize=width:${width},fit:max/quality=value:${quality || 75}/output=format:webp/${match[1]}`;
 }
 ```
 
-For non-Next.js frameworks (Gatsby, Nuxt, Astro), use their equivalent static data fetching.
-
-### 2. Use ButterCMS Image Transforms
-
-ButterCMS images are served via a CDN that supports URL-based transforms. Use these instead of serving originals:
-
-```javascript
-// ButterCMS image URL transform helper
-function optimizeButterImage(url, { width = 800, quality = 80, format = 'webp' } = {}) {
-  if (!url) return '';
-  // ButterCMS uses Filestack CDN for images
-  // Append transform parameters
-  const separator = url.includes('?') ? '&' : '?';
-  return `${url}${separator}w=${width}&q=${quality}&auto=format`;
-}
-
-// In your React component
-function HeroSection({ page }) {
-  const heroImage = page.fields.hero_image;
-  return (
-    <img
-      src={optimizeButterImage(heroImage, { width: 1920 })}
-      srcSet={`
-        ${optimizeButterImage(heroImage, { width: 640 })} 640w,
-        ${optimizeButterImage(heroImage, { width: 1024 })} 1024w,
-        ${optimizeButterImage(heroImage, { width: 1920 })} 1920w
-      `}
-      sizes="100vw"
-      width="1920"
-      height="600"
-      alt={page.fields.hero_alt || ''}
-      loading="eager"
-      fetchPriority="high"
-    />
-  );
-}
+```js
+// next.config.js
+module.exports = {
+  images: { loader: 'custom', loaderFile: './butter-image-loader.js' },
+};
 ```
 
-### 3. Reduce API Payload Size
+`loaderFile` applies to every `next/image` on the site.[^6] Pictures from elsewhere then go out unresized. If you have many, pass the function in the `loader` prop of the Butter images instead. We checked the addresses it builds against Butter's CDN, but did not run it in a Next.js project.
 
-ButterCMS API requests can return large payloads with nested content. Request only what you need:
+## Do not lazy-load the main image
 
-```javascript
-// BAD: Fetch entire page with all fields
-const resp = await butter.page.retrieve('*', 'homepage');
+Butter's sample code includes a `HeroImage` component with `loading="lazy"`.[^7] If you copied it, the main picture on your landing pages starts late. Use `loading="eager"` for the picture at the top.[^6]
 
-// GOOD: Fetch specific fields only
-const resp = await butter.page.retrieve('*', 'homepage', {
-  fields: 'hero_image,hero_title,hero_subtitle,seo_title,seo_description',
-});
+## Fetch on the server, and ask for less
 
-// For blog post listings -- don't fetch full body content
-const resp = await butter.post.list({
-  page_size: 10,
-  exclude_body: true, // Skip full post content in listings
-  fields: 'slug,title,featured_image,summary,published',
-});
-```
+A page that calls Butter from the visitor's browser shows nothing until the script has loaded and the API has answered. Fetch on the server or during the build. If you must call from the browser, pass the token in the address and add no headers. An extra header makes the browser send a second request first, which takes time and counts toward your limit.[^9]
 
-### 4. Preload LCP Image
+Butter keeps API answers on a CDN. The first request after a change is slower, because it goes to the origin.[^3] A cache in your own application hides that from visitors, and also [saves API calls](doc:buttercms/troubleshoot/common-problems#the-api-allowance-runs-out-early).
 
-Add preload hints in your document head:
+Then cut the response down:
 
-```jsx
-// Next.js _document.js or layout component
-import Head from 'next/head';
-
-function PageHead({ heroImageUrl }) {
-  return (
-    <Head>
-      {heroImageUrl && (
-        <>
-          <link rel="preconnect" href="https://cdn.buttercms.com" />
-          <link
-            rel="preload"
-            as="image"
-            href={optimizeButterImage(heroImageUrl, { width: 1920 })}
-            type="image/webp"
-          />
-        </>
-      )}
-    </Head>
-  );
-}
-```
-
-### 5. Implement Stale-While-Revalidate Caching
-
-For SSR deployments, cache API responses:
-
-```javascript
-// Simple in-memory cache for ButterCMS API responses
-const cache = new Map();
-const CACHE_TTL = 300000; // 5 minutes
-
-async function getCachedPage(slug) {
-  const cached = cache.get(slug);
-  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-    return cached.data;
-  }
-
-  const resp = await butter.page.retrieve('*', slug);
-  cache.set(slug, { data: resp.data.data, timestamp: Date.now() });
-  return resp.data.data;
-}
-```
-
-## Measuring LCP on ButterCMS
-
-1. **Separate API time from render time** -- use Chrome DevTools Network tab to see ButterCMS API response times (should be under 200ms from CDN)
-2. **Compare SSG vs. SSR vs. CSR** -- test the same page with each rendering strategy to quantify the difference
-3. **ButterCMS Dashboard** -- check API usage and response times under Settings > API
-4. **Key pages to test**: homepage (typically the heaviest with multiple page fields), blog listing (many image thumbnails), individual blog posts (featured image is usually LCP)
-
-## Analytics Script Impact
-
-Since ButterCMS is headless, analytics integration depends on your frontend:
-- **Next.js with `next/script`** -- use `strategy="afterInteractive"` for analytics to avoid blocking LCP
-- **React SPA** -- load analytics after hydration, not in the initial bundle
-- **Static sites** -- place analytics scripts with `async`/`defer` attributes
-
-```jsx
-// Next.js analytics loading pattern
-import Script from 'next/script';
-
-<Script
-  src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXX"
-  strategy="afterInteractive"
-/>
-```
+- For a list of posts, add `exclude_body=true`. Otherwise every article comes with its full text.[^8]
+- For a list of pages, add `levels=1`. The default of 2 returns the full content of everything each page refers to.[^8]
+- A response cannot be larger than 10 MB.[^8] If you are anywhere near that, ask for fewer items at a time.

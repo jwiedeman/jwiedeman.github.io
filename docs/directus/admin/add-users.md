@@ -1,351 +1,105 @@
 ---
 title: Add and remove users
-summary: Step-by-step guide to Directus user management. Create and invite users via the Admin App, REST API, or CLI.
-status: imported
+summary: Invite people from the User Directory, check the role the form picked for you, and suspend rather than delete when someone leaves.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://raw.githubusercontent.com/directus/directus/main/app/src/lang/translations/en-US.yaml
+    quotes:
+      - "user_directory: User Directory"
+      - "invite_users: Invite Users"
+      - "create_user: Create User"
+  - url: https://raw.githubusercontent.com/directus/directus/main/app/src/views/private/components/users-invite.vue
+    quotes:
+      - "sort: 'name',"
+      - "roleSelected.value = roles.value[0]?.value;"
+  - url: https://directus.com/docs/guides/auth/creating-users
+    quotes:
+      - "Once invited, the user will be created with the provided email address and a status of invited."
+      - "An email service must be configured to send invites."
+      - "The user registration feature is disabled by default."
+      - "To log in with an email and password they must be set on the user item."
+      - "add an invite_url property"
+  - url: https://directus.com/docs/configuration/security-limits
+    quotes:
+      - "The duration that the invite token is valid. 7d"
+      - "The duration that an access token is valid. 15m"
+      - "List of URLs that can be used as invite_url in the /users/invite endpoint."
+  - url: https://directus.com/docs/configuration/email
+    quotes:
+      - "What to use to send emails. One of sendmail , smtp , mailgun , ses , mailtrap . sendmail"
+  - url: https://raw.githubusercontent.com/directus/directus/main/api/src/services/users.ts
+    quotes:
+      - "new Url(env.PUBLIC_URL).addPath('admin', 'accept-invite')"
+      - "// Send invite for new and already invited users"
+      - "if (data['status'] !== undefined && data['status'] !== 'active') { await this.clearUserSessions(keys);"
+      - "await this.knex('directus_versions').update({ user_updated: null }).whereIn('user_updated', keys);"
+      - "await validateRemainingAdminUsers({ excludeUsers: keys }"
+  - url: https://directus.com/docs/licensing/overview
+    quotes:
+      - "You can send invitations even after reaching your seat limit. However, you cannot activate a user beyond the limit."
+      - "A seat is consumed by each active Studio user ."
+  - url: https://raw.githubusercontent.com/directus/directus/main/api/src/utils/get-accountability-for-token.ts
+    quotes:
+      - "'directus_users.token': token, status: 'active',"
+      - "const payload = verifyAccessJWT(token, getSecret());"
+  - url: https://directus.com/docs/guides/auth/access-control
+    quotes:
+      - "Only the active state is able to authenticate"
+      - "Suspended : a User that has been temporarily disabled."
+  - url: https://raw.githubusercontent.com/directus/directus/main/api/src/cli/index.ts
+    quotes:
+      - ".command('passwd') .description('Set user password')"
+  - url: https://directus.com/docs/self-hosting/hardened-images
+    quotes:
+      - "docker compose exec directus node /directus/cli.js users passwd --email admin@example.com --password new-password"
+  - url: https://raw.githubusercontent.com/directus/directus/main/api/src/cli/commands/users/passwd.ts
+    quotes:
+      - "await service.knex('directus_users').update({ password: passwordHashed }).where({ id: user.id });"
 order: 2
 ---
 
-Comprehensive guide to managing user accounts in Directus through the Admin App, API, and command line interface.
+Users are managed in the **User Directory**, where you can invite people by email or create them yourself.[^1] What they can do comes from their role and policies, so [set those up first](doc:directus/admin/roles).
 
-## Adding Users via Admin App
+## Invite someone
 
-### Method 1: Create User Directly
+1. Open the **User Directory** and click **Invite Users**.[^1]
+2. Enter one or more email addresses.
+3. **Check the role.** The form sorts roles by name and picks the first one for you.[^2] If you have a role called "Administrator", that may well be it.
+4. Send the invitation.
 
-1. **Navigate to Users Module**
-   - Open Directus Admin at `/admin`
-   - Click **User Directory** in sidebar
-   - Or navigate to **Settings** → **Access Control** → **Users**
+The person appears at once with the status `invited`, and sets a password when they accept.[^3] The link works for seven days unless `USER_INVITE_TOKEN_TTL` says otherwise.[^4] If it has expired, invite the same address again. Directus sends a new email to anyone who is still `invited`.[^6]
 
-2. **Create New User**
-   - Click **Create Item** (+) button
-   - Fill in required fields:
-     - **Email** - Required, must be unique
-     - **Password** - Set initial password
-     - **First Name** / **Last Name** - Optional
-     - **Title** - Optional job title
-     - **Description** - Optional bio
-     - **Avatar** - Optional profile image
-     - **Role** - Required, select user role
-     - **Status** - Active, Invited, Draft, Suspended, Archived
+## If the invitation fails
 
-3. **Assign Role**
-   - Select from existing roles
-   - Role determines permissions
+| Symptom | Cause |
+|---|---|
+| No email arrives | Directus needs a working mail service.[^3] The default transport is `sendmail`,[^5] so set `EMAIL_TRANSPORT` and its settings if the server has none |
+| The link points to the wrong address | It is built from `PUBLIC_URL`[^6] |
+| The person cannot be activated | You are at the seat limit. Invitations still go out, but the account cannot become active[^7] |
+| The API rejects your own `invite_url` | Add the address to `USER_INVITE_URL_ALLOW_LIST`[^4] |
 
-4. **Click Save**
+Without email, choose **Create User** and set an email address, a password and a role. Both email and password must be filled in before the person can log in that way.[^3]
 
-### Method 2: Invite User via Email
+Letting people register themselves is off by default.[^3] If you turn it on for a website's visitors, give the registration role no App Access. Otherwise each visitor takes a seat.
 
-1. **Create User with "Invited" Status**
-   - Set **Status** to **Invited**
-   - Enter **Email**
-   - Optionally set **Role**
+## Remove someone
 
-2. **Send Invitation**
-   - User receives email with activation link
-   - User sets their own password
-   - User account activates upon completion
+Set the status to **Suspended**. Only active users can log in,[^9] and only active Studio users take a seat.[^7] The change also ends their sessions[^6] and stops their static token.[^8]
 
-## Adding Users via API
+One gap remains. In the current source code, a short-lived access token is checked by its signature, not against the user's status.[^8] An app that already holds one can probably keep using it until it expires, 15 minutes by default.[^4]
 
-### Create User via REST API
+Deleting is harder to undo. It clears the person's name from records such as the last editor of a content version.[^6] Before you delete, check whether an integration uses that person's token. Directus refuses to delete the last administrator.[^6]
+
+On Directus Cloud, also remove the person from the team. That is a [separate account](doc:directus/admin/access-overview).
+
+## Get back in when no admin can log in
+
+On a self-hosted project, set a new password from the server:[^10][^11]
 
 ```bash
-# Create new user
-curl --request POST \
-  --url 'https://your-directus.com/users' \
-  --header 'Authorization: Bearer YOUR_ADMIN_TOKEN' \
-  --header 'Content-Type: application/json' \
-  --data '{
-    "email": "user@example.com",
-    "password": "SecurePassword123!",
-    "first_name": "John",
-    "last_name": "Doe",
-    "role": "ROLE_UUID",
-    "status": "active"
-  }'
+docker compose exec directus node /directus/cli.js users passwd \
+  --email admin@example.com --password 'new-password'
 ```
 
-### Using Directus SDK
-
-```typescript
-import { createDirectus, rest, createUser, authentication } from '@directus/sdk';
-
-const directus = createDirectus('https://your-directus.com')
-  .with(authentication())
-  .with(rest());
-
-// Login as admin
-await directus.login('admin@example.com', 'password');
-
-// Create user
-const newUser = await directus.request(
-  createUser({
-    email: 'user@example.com',
-    password: 'SecurePassword123!',
-    first_name: 'John',
-    last_name: 'Doe',
-    role: 'role-uuid',
-    status: 'active',
-  })
-);
-
-console.log('User created:', newUser.id);
-```
-
-### Invite User via API
-
-```typescript
-import { inviteUser } from '@directus/sdk';
-
-// Send invitation email
-await directus.request(
-  inviteUser('user@example.com', 'role-uuid')
-);
-```
-
-## Adding Users via CLI
-
-```bash
-# Using Directus CLI
-npx directus users create \
-  --email="user@example.com" \
-  --password="SecurePassword123!" \
-  --role="role-uuid"
-```
-
-## User Roles
-
-### Assigning Roles
-
-```typescript
-// Update user role
-import { updateUser } from '@directus/sdk';
-
-await directus.request(
-  updateUser('user-id', {
-    role: 'new-role-uuid',
-  })
-);
-```
-
-### Multiple Roles (Directus 10.5+)
-
-Users can have multiple roles:
-
-```typescript
-await directus.request(
-  updateUser('user-id', {
-    role: 'primary-role-uuid',
-    additional_roles: ['role-uuid-1', 'role-uuid-2'],
-  })
-);
-```
-
-## Editing Users
-
-### Via Admin App
-
-1. Go to **User Directory**
-2. Click user to edit
-3. Modify details
-4. Click **Save**
-
-### Via API
-
-```typescript
-import { updateUser } from '@directus/sdk';
-
-await directus.request(
-  updateUser('user-id', {
-    first_name: 'Jane',
-    last_name: 'Smith',
-    title: 'Content Manager',
-    status: 'active',
-  })
-);
-```
-
-### Reset Password
-
-```typescript
-import { passwordRequest, passwordReset } from '@directus/sdk';
-
-// Request password reset (sends email)
-await directus.request(
-  passwordRequest('user@example.com')
-);
-
-// Reset with token
-await directus.request(
-  passwordReset('reset-token', 'NewPassword123!')
-);
-```
-
-## Removing Users
-
-### Via Admin App
-
-1. **Navigate to User Directory**
-2. **Select User**
-   - Click user to delete
-3. **Delete User**
-   - Click trash icon or **Delete** button
-   - Confirm deletion
-4. **User Permanently Deleted**
-
-### Soft Delete (Archive)
-
-Instead of deleting, archive users:
-
-```typescript
-await directus.request(
-  updateUser('user-id', {
-    status: 'archived',
-  })
-);
-```
-
-### Via API
-
-```typescript
-import { deleteUser } from '@directus/sdk';
-
-// Permanently delete user
-await directus.request(deleteUser('user-id'));
-```
-
-### Bulk User Deletion
-
-```typescript
-import { deleteUsers } from '@directus/sdk';
-
-// Delete multiple users
-await directus.request(
-  deleteUsers(['user-id-1', 'user-id-2', 'user-id-3'])
-);
-```
-
-## User Statuses
-
-### Available Statuses
-
-- **active** - User can login and access system
-- **invited** - User invited but not activated
-- **draft** - User account in draft state
-- **suspended** - User temporarily disabled
-- **archived** - User soft-deleted
-
-### Change Status
-
-```typescript
-// Suspend user
-await directus.request(
-  updateUser('user-id', { status: 'suspended' })
-);
-
-// Reactivate user
-await directus.request(
-  updateUser('user-id', { status: 'active' })
-);
-```
-
-## Bulk User Import
-
-### Import from CSV
-
-```typescript
-import { createUsers } from '@directus/sdk';
-import { parse } from 'csv-parse/sync';
-import fs from 'fs';
-
-const csvContent = fs.readFileSync('users.csv', 'utf-8');
-const records = parse(csvContent, { columns: true });
-
-for (const record of records) {
-  await directus.request(
-    createUser({
-      email: record.email,
-      password: record.password,
-      first_name: record.first_name,
-      last_name: record.last_name,
-      role: record.role_id,
-      status: 'active',
-    })
-  );
-}
-```
-
-## Security Best Practices
-
-### 1. Strong Password Policy
-
-Configure in Directus settings:
-
-```env
-# .env
-AUTH_PASSWORD_POLICY="/^.{8,}$/"  # Minimum 8 characters
-```
-
-### 2. Two-Factor Authentication
-
-Enable 2FA for users:
-
-```typescript
-// Users can enable 2FA in their profile
-// Admins can require 2FA per role
-```
-
-### 3. Regular User Audits
-
-```typescript
-// List inactive users
-const { data: inactiveUsers } = await directus.request(
-  readUsers({
-    filter: {
-      last_access: {
-        _lt: '$NOW(-30d)',  // Not accessed in 30 days
-      },
-    },
-  })
-);
-```
-
-## Troubleshooting
-
-### Cannot Create User
-
-**Checks:**
-1. Admin permissions
-2. Unique email address
-3. Valid role UUID
-4. Password meets policy requirements
-
-### User Cannot Login
-
-**Checks:**
-1. User status is `active`
-2. Correct email and password
-3. Role has appropriate permissions
-4. Account not suspended or archived
-
-### Lost Admin Access
-
-**Recovery**:
-
-```bash
-# Reset admin password via CLI
-npx directus users update admin@example.com --password="NewPassword123!"
-```
-
-## Next Steps
-
-- **[Roles & Permissions](doc:directus/admin/roles)** - Configure user permissions
-- **[Directus Users API](https://docs.directus.io/reference/system/users.html)** - API reference
-- **[Access Control](https://docs.directus.io/configuration/users-roles-permissions.html)** - Security configuration
-
-## Resources
-
-- [Directus Users Documentation](https://docs.directus.io/app/user-directory.html)
-- [Directus SDK](https://docs.directus.io/guides/sdk/getting-started.html)
-- [Authentication](https://docs.directus.io/reference/authentication.html)
+This assumes your Compose service is called `directus`. It changes the password only, so a suspended account stays suspended.[^12]

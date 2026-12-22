@@ -1,247 +1,103 @@
 ---
 title: Kentico Xperience
 summary: A .NET content management and marketing platform that exists as two separate products, the older Xperience 13 and the current Xperience by Kentico.
-status: imported
+status: proven
+checked: 2026-12-22
+recheck: 2027-01-01
+sources:
+  - url: https://www.kentico.com/services/support/support-lifecycle
+    quotes:
+      - 'During this period, we will issue releases only in the form of security hotfixes.'
+      - 'From January 1, 2027: We will cease all support, maintenance, updates, releases, hotfixes, patches, repairs (including security repairs)'
+      - 'End of 2022 for MVC and end of 2023 for Portal Engine'
+  - url: https://docs.kentico.com/documentation/developers-and-admins/installation/support-policy
+    quotes:
+      - 'Refreshes are planned for every month'
+      - 'Each release is supported for at least 12 months from its release date, up to a maximum of 24 months for releases in October.'
+      - 'larger updates that add new features'
+      - 'Kentico always adds fixes and new features as part of the latest release of Xperience by Kentico, even if an issue is reported for an older release.'
+  - url: https://docs.kentico.com/documentation/developers-and-admins/upgrade-to-xperience-by-kentico
+    quotes:
+      - 'sites are no longer used in Xperience by Kentico. Instead, websites are represented by website channels.'
+      - 'the Page API and data structure is completely different'
+      - 'Consists of two separate applications'
+      - 'Both the live site and administration run as a single application'
+      - 'Migrate your data and content from the old project using the Kentico Migration Tool.'
+      - 'Manually transfer any code, customizations, and any unsupported content'
+      - 'customizations of the Kentico Xperience 13 administration UI are incompatible'
+  - url: https://docs.kentico.com/guides/upgrade-to-xbyk/upgrade-from-kx13/adjust-your-code-and-adapt
+    quotes:
+      - 'A few KX13 features have no direct counterpart in Xperience by Kentico at the moment.'
+      - 'both run through integrations'
+      - 'Scoring rules and persona assignment require a custom implementation'
+      - "Custom conversions and test variants from KX13 don't carry over"
+      - 'posts and social campaigns managed from the KX13 administration move to dedicated social tools outside Xperience'
+  - url: https://docs.kentico.com/documentation/developers-and-admins/installation/system-requirements
+    quotes:
+      - 'You can run Xperience on operating systems that support .NET 10, including Windows, macOS, and various Linux distributions.'
+      - "We recommend hosting your projects in Kentico's SaaS"
+      - 'Tools that support ASP.NET Core development with the .NET 10 SDK'
+      - 'Microsoft SQL Server 2019 or newer'
+      - 'We recommend SQL Server 2025.'
+      - 'SQL Server 2019 and 2022 are deprecated, and support for them is planned to be removed in the next major version.'
+      - 'If you want to host your Xperience by Kentico applications in a private cloud environment'
+  - url: https://docs.kentico.com/documentation/developers-and-admins/installation/licenses
+    quotes:
+      - 'Private cloud licenses are available in two license tiers'
+      - 'Standard and Advanced. Activate Xperience by registering your license keys'
+      - 'Your license sets how many standard channels and how many microchannels your project can use.'
+      - 'contains at most 20 items in website and headless channels, or at most 5 emails in email channels'
+  - url: https://docs.kentico.com/documentation/developers-and-admins/digital-marketing-setup/content-personalization
+    quotes:
+      - 'Widget personalization requires the Xperience by Kentico Advanced license tier.'
+      - 'Develop widgets and sections that allow website editors to add the required content.'
+  - url: https://docs.kentico.com/documentation/developers-and-admins/development/content-retrieval/retrieve-headless-content
+    quotes:
+      - 'Features described on this page require the Xperience by Kentico Advanced license tier.'
+  - url: https://docs.kentico.com/documentation/developers-and-admins/configuration/website-channel-management
+    quotes:
+      - 'Open the Channel management application in the Xperience administration.'
+  - url: https://docs.kentico.com/13/managing-users/user-management
+    quotes:
+      - 'Access applications that are restricted to global administrators (typically those that affect the entire system, for example Sites)'
+  - url: https://docs.kentico.com/13/release-notes-xperience-13
+    quotes:
+      - 'The Portal Engine and ASPX template development models for websites are no longer supported.'
+      - 'Web parts can no longer be used to build website pages. They remain in the system as components for administration interface pages.'
 ---
 
-Kentico sells a .NET platform that combines a CMS with marketing features such as contacts, email and personalization. There are two products with nearly the same name:
+Kentico sells a .NET platform that combines a content management system with marketing features such as contacts, forms, email and personalization. Two products have nearly the same name, and advice for one is usually wrong for the other:
 
-| Product | Status |
-|---|---|
-| Kentico Xperience 13 (before that, Kentico CMS or EMS) | Support ends on 31 December 2026. During 2026 it gets security hotfixes only |
-| Xperience by Kentico | The current product, updated monthly. Each release is supported for 12 to 24 months |
-
-Moving from 13 to Xperience by Kentico is a migration to a different product, not an upgrade in place: the content model and much of the API changed.
-
-It suits organizations that already work in .NET and want content and marketing tools from one vendor. Both products need developers.
-
-To add scripts, see [add scripts and tags](doc:kentico/setup/add-scripts).
-
-The examples below use Xperience 13 APIs (`CMS.DocumentEngine`, `IPageDataContextRetriever`, `CMS.Ecommerce`). They do not compile against Xperience by Kentico.
-
-## Data Layer Setup
-
-### Custom TagHelper for Page Context
-
-Create a TagHelper that extracts data from the current Kentico page and renders the data layer automatically:
-
-```csharp
-// TagHelpers/DataLayerTagHelper.cs
-using Microsoft.AspNetCore.Razor.TagHelpers;
-using CMS.DocumentEngine;
-using Kentico.Content.Web.Mvc;
-
-[HtmlTargetElement("analytics-datalayer")]
-public class DataLayerTagHelper : TagHelper
-{
-    private readonly IPageDataContextRetriever _pageContext;
-
-    public DataLayerTagHelper(IPageDataContextRetriever pageContext)
-    {
-        _pageContext = pageContext;
-    }
-
-    public override void Process(TagHelperContext context, TagHelperOutput output)
-    {
-        output.TagName = "script";
-
-        var page = _pageContext.Retrieve<TreeNode>().Page;
-
-        var data = new
-        {
-            page_title = page.DocumentName,
-            page_type = page.ClassName,
-            node_id = page.NodeID,
-            culture = page.DocumentCulture,
-            node_alias_path = page.NodeAliasPath,
-            published = page.IsPublished
-        };
-
-        var json = System.Text.Json.JsonSerializer.Serialize(data);
-        output.Content.SetHtmlContent(
-            $"window.dataLayer=window.dataLayer||[];dataLayer.push({json});"
-        );
-    }
-}
-```
-
-Use it in your layout, above any script that reads the data layer:
-
-```html
-<!-- Views/Shared/_Layout.cshtml -->
-<analytics-datalayer />
-```
-
-### Page Type-Specific Data
-
-For structured page types (e.g., Article, Product), extract custom fields in the page controller and pass them to the view:
-
-```csharp
-// Controllers/ArticleController.cs
-using Kentico.Content.Web.Mvc;
-using Kentico.Content.Web.Mvc.Routing;
-
-[assembly: RegisterPageRoute(Article.CLASS_NAME, typeof(ArticleController))]
-
-public class ArticleController : Controller
-{
-    private readonly IPageDataContextRetriever _pageContext;
-
-    public ArticleController(IPageDataContextRetriever pageContext)
-    {
-        _pageContext = pageContext;
-    }
-
-    public IActionResult Index()
-    {
-        var article = _pageContext.Retrieve<Article>().Page;
-
-        ViewBag.AnalyticsJson = System.Text.Json.JsonSerializer.Serialize(new
-        {
-            content_type = "article",
-            author = article.ArticleAuthor,
-            publish_date = article.DocumentPublishFrom?.ToString("yyyy-MM-dd"),
-            category = article.ArticleCategory
-        });
-
-        return View(article);
-    }
-}
-```
-
-```html
-<!-- Views/Article/Index.cshtml -->
-<script>
-  window.dataLayer = window.dataLayer || [];
-  dataLayer.push(@Html.Raw(ViewBag.AnalyticsJson));
-</script>
-```
-
-## Ecommerce Tracking
-
-Kentico Xperience's E-commerce module provides server-side hooks for cart and checkout events. Track purchases using the order completion event handler:
-
-```csharp
-// EventHandlers/OrderAnalyticsHandler.cs
-using CMS;
-using CMS.Ecommerce;
-using CMS.DataEngine;
-
-[assembly: RegisterModule(typeof(OrderAnalyticsModule))]
-
-public class OrderAnalyticsModule : Module
-{
-    public OrderAnalyticsModule() : base("OrderAnalytics") { }
-
-    protected override void OnInit()
-    {
-        EcommerceEvents.OrderPaid.Execute += OnOrderPaid;
-    }
-
-    private void OnOrderPaid(object sender, OrderPaidEventArgs e)
-    {
-        var order = e.Order;
-        var items = OrderItemInfoProvider
-            .GetOrderItems(order.OrderID)
-            .Select(item => new
-            {
-                item_id = item.OrderItemSKUID.ToString(),
-                item_name = item.OrderItemSKUName,
-                price = item.OrderItemUnitPrice,
-                quantity = item.OrderItemUnitCount
-            })
-            .ToList();
-
-        var analyticsPayload = System.Text.Json.JsonSerializer.Serialize(new
-        {
-            transaction_id = order.OrderID.ToString(),
-            value = order.OrderGrandTotal,
-            currency = order.OrderCurrencyID.ToString(),
-            items
-        });
-
-        // Store in session for retrieval on confirmation page
-        CMS.Helpers.SessionHelper.SetValue(
-            "PurchaseAnalytics", analyticsPayload);
-    }
-}
-```
-
-On the order confirmation view, retrieve and push the stored event:
-
-```html
-<!-- Views/Checkout/Confirmation.cshtml -->
-@{
-    var purchaseJson = CMS.Helpers.SessionHelper
-        .GetValue("PurchaseAnalytics") as string;
-    CMS.Helpers.SessionHelper.Remove("PurchaseAnalytics");
-}
-@if (!string.IsNullOrEmpty(purchaseJson))
-{
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      dataLayer.push({
-        'event': 'purchase',
-        'ecommerce': @Html.Raw(purchaseJson)
-      });
-    </script>
-}
-```
-
-For add-to-cart tracking, subscribe to the `ShoppingCartItemAdded` event:
-
-```csharp
-// In OnInit()
-EcommerceEvents.ShoppingCartItemAdded.Execute += (sender, args) =>
-{
-    var item = args.Item;
-    var eventData = System.Text.Json.JsonSerializer.Serialize(new
-    {
-        item_id = item.SKUID.ToString(),
-        item_name = item.SKU.SKUName,
-        price = item.SKU.SKUPrice,
-        quantity = item.CartItemUnits
-    });
-
-    CMS.Helpers.SessionHelper.SetValue("AddToCartEvent", eventData);
-};
-```
-
-## Marketing Automation Event Tracking
-
-Kentico Xperience includes a marketing automation engine. You can fire custom activities that feed into both Kentico's internal reporting and your external analytics:
-
-```csharp
-// Services/CustomActivityLogger.cs
-using CMS.Activities;
-using CMS.Core;
-
-public class CustomActivityLogger
-{
-    public void LogContentDownload(string documentName, string fileType)
-    {
-        var activityLogger = Service.Resolve<IActivityLogService>();
-
-        activityLogger.Log(new ActivityInitializationData
-        {
-            ActivityType = "content_download",
-            ActivityTitle = $"Downloaded: {documentName}",
-            ActivityValue = fileType
-        });
-    }
-}
-```
-
-Surface these activities in GTM by pushing a corresponding event client-side whenever the activity is logged.
-
-## Common Errors
-
-| Error | Cause | Fix |
+| | Kentico Xperience 13 | Xperience by Kentico |
 |---|---|---|
-| Data layer missing on cached pages | Kentico output cache serves static HTML that includes the baked-in data layer | Use cache dependencies on `TreeNode` or add `VaryByUser`/`VaryByQueryString` to the output cache profile |
-| TagHelper not rendering | TagHelper assembly not registered in `_ViewImports.cshtml` | Add `@addTagHelper *, YourAssemblyName` to `Views/_ViewImports.cshtml` |
-| Purchase event fires on every page | Session value for `PurchaseAnalytics` not cleared after first read | Call `SessionHelper.Remove("PurchaseAnalytics")` immediately after reading the value |
-| E-commerce events not triggering | Event handler module not registered with the `[assembly: RegisterModule]` attribute | Verify the assembly attribute is present and the project builds without errors |
-| Page type fields return null | Retrieve generic `TreeNode` instead of the typed page class | Use `_pageContext.Retrieve<YourPageType>().Page` with the correct generated class |
-| Content tree reorder breaks analytics | `NodeAliasPath` changes when content editors move pages in the tree | Use `NodeGUID` or `NodeID` as the stable page identifier in your data layer instead of the alias path |
-| Custom activity not appearing in reports | Activity type not registered in Kentico admin | Register the custom activity type under **Online marketing > Activity types** in the admin interface |
+| State | Security fixes only in 2026. All support stops after [[fact:kentico#kx13_support_ends]][^1] | Current. New features are planned monthly[^2] |
+| Structure | Two applications, one for the live site and one for the administration[^3] | One application for both[^3] |
+| Websites are called | Sites | Website channels[^3] |
+
+Version 12 is already out of support: since the end of 2022 for MVC sites and the end of 2023 for Portal Engine sites.[^1] Instructions for building pages from web parts are for Portal Engine. Version 13 dropped it and keeps web parts only inside its administration.[^11]
+
+## Tell which one you have
+
+Look at the administration. If website settings are in an application called **Channel management**, it is Xperience by Kentico.[^9] If there is a **Sites** application, it is Xperience 13 or older, but in 13 only global administrators can open it.[^10] If you see neither, ask an administrator to look, since your account may lack the permission.
+
+## Leaving Xperience 13
+
+This is a migration to another product, not an update. Kentico's Migration Tool moves data and content, but code and customizations are moved by hand. The API for pages is completely different, and changes made to the old administration interface do not work in the new one.[^3]
+
+Some features have no direct replacement.[^4] Check these before you agree a budget:
+
+- **Web analytics and A/B testing** now come from outside tools, added with [Kentico's tag package](doc:kentico/setup/add-scripts). Old conversions and test variants do not carry over.[^4]
+- **Personas and lead scoring** need custom code.[^4]
+- **Social posting** moves to a separate tool.[^4]
+
+## What the current product needs
+
+It runs on .NET 10, on Windows, macOS or Linux, with Microsoft SQL Server. Kentico recommends SQL Server 2025. Versions 2019 and 2022 still work, but the next major version is due to drop them. It also recommends its own hosting, but you can run it on yours.[^5] You need developers, because the widgets and sections that editors use are written in code.[^7]
+
+A release is supported for 12 to 24 months, but fixes go only into the newest one.[^2] Plan for regular updates: a bug you report in an older release is fixed only by updating.
+
+If you host it yourself, the license comes in two tiers, Standard and Advanced.[^6] Personalized widgets[^7] and headless delivery[^8] need Advanced. Licenses also limit the number of channels, and count a smaller kind, the microchannel, separately. It holds at most 20 items, or 5 emails if it is an email channel.[^6]
+
+## When to choose something else
+
+It suits organizations that already work in .NET and want content and marketing tools from one supplier. Without a .NET team or agency, every new page layout becomes an outside job. If you only need a blog or a brochure site, a hosted site builder does the job without a developer.

@@ -1,256 +1,108 @@
 ---
 title: Add and remove users
-summary: Adding & Removing Users on GetSimple CMS — setup, configuration, and best practices for GetSimple CMS.
-status: imported
+summary: The Community Edition adds users through its bundled admin plugins. In the original you create an XML file by hand. Changing a password does not sign anyone out.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/admin/setup.php
+    quotes:
+      - "$allowed_admin_plugins = ['massiveAdmin.php', 'simplepress.php'];"
+      - "change_plugin('simplepress.php',false);"
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/plugins/massiveAdmin/lang/en_US.php
+    quotes:
+      - "'CREATENEWUSER' => 'Create New User',"
+      - "'HIDEMENUTITLE' => 'User Manager & Sections',"
+      - "'USERMANAGER' => 'Manage Users',"
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/plugins/simplepress.php
+    quotes:
+      - "['settings-sidebar', wp_i18n('TAB_USERS', 'Users'), 'users', 'users'],"
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/plugins/simplepress/includes/users.php
+    quotes:
+      - "'Password must be at least 8 characters long.'"
+      - "'You cannot delete the account you are currently logged in with!'"
+      - "'The GetSimple CMS login cannot be edited.'"
+      - "wp_i18n('USERS_ADD_NEW', 'Add new')"
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/admin/template/sidebar-settings.php
+    quotes:
+      - "i18n('SIDE_USER_PROFILE');"
+  - url: https://raw.githubusercontent.com/wiki/GetSimpleCMS-CE/GetSimpleCMS-CE/Restore-Lost-Access.md
+    quotes:
+      - 'If somehow your user file was deleted or missing, you can manually add one by creating a new user file.'
+      - '<item><USR>admin</USR><NAME/><PWD>'
+      - 'The password is encrypted as a 40 digit hash using sha1.'
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/admin/inc/template_functions.php
+    quotes:
+      - 'return sha1($p . $logsalt);'
+      - '$logsalt = sha1(GSLOGINSALT);'
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/admin/inc/login_functions.php
+    quotes:
+      - 'if (!passhash_is_current($PASSWD)) { $data->PWD = passhash($password);'
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/admin/inc/cookie_functions.php
+    quotes:
+      - '$saltUSR = sha1($USR.$SALT);'
+      - 'return TRUE; // Cookie proves logged in status.'
+      - 'if(cookie_check()) { create_cookie();'
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/admin/inc/configuration.php
+    quotes:
+      - "$cookie_time = '10800'; // in seconds, 3 hours"
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/admin/inc/common.php
+    quotes:
+      - 'if (file_exists(GSUSERSPATH . $cookie_user_id.''.xml'')) {'
+      - '$SALT = sha1(GSUSECUSTOMSALT);'
+      - "define('GSBACKUSERSPATH', GSROOTPATH. 'backups/users/');"
+  - url: https://cveawg.mitre.org/api/cve/CVE-2026-53952
+    quotes:
+      - 'allows unauthenticated attackers to create a new administrator account'
+      - 'A logic flaw in GetSimple CMS (v3.4.0a and below) and GetSimpleCMS-CE (v3.3.22 and below)'
 order: 2
 ---
 
-GetSimple CMS is a flat-file CMS that stores all data as XML files. User accounts live in the `data/users/` directory, with each user represented by a single XML file named after their username (e.g., `jsmith.xml`). GetSimple is designed as a single-user CMS by default -- multi-user support requires the **Multi User** plugin.
+Each login is one XML file in `data/users/`.[^11] Every account can change the site's code unless a plugin limits it, so read [roles and permissions](doc:getsimple-cms/admin/roles) before you hand one out.
 
-## Single-User Mode (Default)
+## In the Community Edition
 
-Out of the box, GetSimple has exactly one admin user. This account is created during installation and stored in `data/other/user.xml`:
+The installer turns on one of two admin plugins, Massive Admin or SimplePress.[^1] Both manage users.
+
+| Step | Massive Admin[^2] | SimplePress[^3][^4] |
+|---|---|---|
+| Open | **Settings → User Manager & Sections** | **Settings → Users** |
+| Add | **Create New User** | **Add new** |
+| Change or delete | **Manage Users** | **Edit** or **Delete** in the list |
+
+SimplePress asks for a password of at least eight characters. It does not let you change a username later or delete the account you are signed in with.[^4]
+
+Leave dots out of usernames. Massive Admin accepts `jane.doe`, but in our test that user could not sign in, because the login form drops the dot and looks for a different file. A dash works.
+
+## In the original
+
+Version 3.3.16 has no screen for adding users. **Settings → User Profile**[^5] changes only the person signed in. You add a file instead:[^6]
+
+1. Make the password hash. On Linux or macOS:
+
+```sh
+printf '%s' 'a long password' | sha1sum
+```
+
+2. Save this as `data/users/jane.xml`, with your hash. The file name must match `USR`, in lower case.
 
 ```xml
-<!-- data/other/user.xml -->
-<item>
-  <USR>admin</USR>
-  <PWD>$2y$10$hashed_password_here</PWD>
-  <EMAIL>admin@example.com</EMAIL>
-  <HTMLEDITOR>1</HTMLEDITOR>
-  <TIMEZONE>America/Chicago</TIMEZONE>
-  <LANG>en_US</LANG>
-</item>
-```
-
-To change the admin credentials:
-
-1. Log in to the GetSimple admin at `https://your-site.com/admin/`
-2. Click **Settings** in the top navigation
-3. Update the **Username**, **Email**, or **Password** fields
-4. Click **Save Settings**
-
-## Enabling Multi-User Support
-
-To add multiple users, install the **Multi User** plugin:
-
-1. Download the Multi User plugin from the [GetSimple Extend repository](http://get-simple.info/extend/)
-2. Extract and upload to `plugins/` directory
-3. Log in to admin and go to **Plugins**
-4. Click **Activate** next to **Multi User**
-
-Once activated, a new **Users** section appears in the admin navigation.
-
-### Adding a User with Multi User Plugin
-
-1. Go to **Users** in the admin navigation
-2. Click **Add New User**
-3. Fill in:
-   - **Username** (alphanumeric, no spaces)
-   - **Email** address
-   - **Password** (and confirmation)
-   - **Permission Level**:
-     - **Admin** -- Full access to all settings, pages, files, and users
-     - **Editor** -- Can create and edit pages, manage files; no access to settings or user management
-     - **View Only** -- Can view pages in the admin but cannot edit anything
-4. Click **Create User**
-
-Each user gets their own XML file in `data/users/`:
-
-```xml
-<!-- data/users/jsmith.xml -->
-<item>
-  <USR>jsmith</USR>
-  <PWD>$2y$10$hashed_password_here</PWD>
-  <EMAIL>jsmith@example.com</EMAIL>
-  <PERMISSIONS>editor</PERMISSIONS>
-  <HTMLEDITOR>1</HTMLEDITOR>
-  <TIMEZONE>America/Chicago</TIMEZONE>
-  <LANG>en_US</LANG>
-</item>
-```
-
-## Adding Users via the File System
-
-Since GetSimple is flat-file, you can create users by adding XML files directly:
-
-```bash
-# Generate a bcrypt password hash
-HASH=$(php -r "echo password_hash('NewUserPass123', PASSWORD_BCRYPT);")
-
-# Create the user XML file
-cat > data/users/jsmith.xml << XMLEOF
 <?xml version="1.0" encoding="UTF-8"?>
-<item>
-  <USR>jsmith</USR>
-  <PWD>$HASH</PWD>
-  <EMAIL>jsmith@example.com</EMAIL>
-  <PERMISSIONS>editor</PERMISSIONS>
-  <HTMLEDITOR>1</HTMLEDITOR>
-  <TIMEZONE>America/Chicago</TIMEZONE>
-  <LANG>en_US</LANG>
-</item>
-XMLEOF
-
-# Set proper file permissions
-chown www-data:www-data data/users/jsmith.xml
-chmod 644 data/users/jsmith.xml
+<item><USR>jane</USR><NAME/><PWD>your-40-character-hash</PWD><EMAIL>jane@example.com</EMAIL><HTMLEDITOR>1</HTMLEDITOR><TIMEZONE/><LANG>en_US</LANG></item>
 ```
 
-### Bulk User Creation Script
+3. Ask the person to sign in and set a new password at once under **Settings → User Profile**.
 
-```bash
-#!/bin/bash
-# bulk-create-gs-users.sh -- Create multiple GetSimple users from CSV
-# CSV format: username,email,password,role
+If `GSLOGINSALT` is set in `gsconfig.php`, GetSimple adds a salt before it makes the hash,[^7] so a plain hash does not work. The file also works on CE, which replaces the old SHA-1 hash with a stronger one at the first sign-in.[^8] We tested both editions. To reset a lost password, replace the `<PWD>` value in the same way.[^6]
 
-USERS_DIR="data/users"
+## Remove somebody
 
-while IFS=',' read -r username email password role; do
-  if [ -f "$USERS_DIR/$username.xml" ]; then
-    echo "SKIP: $username already exists"
-    continue
-  fi
+Delete the account in the plugin, or delete the file from `data/users/`. Access ends with the person's next click, because GetSimple looks for the file on every request.[^11] Their pages stay.
 
-  HASH=$(php -r "echo password_hash('$password', PASSWORD_BCRYPT);")
+**Changing the password is not enough.** The login cookie is made from the username and a site-wide salt, not the password,[^9] and each admin page renews it for another three hours.[^9][^10] In our test on both editions, a signed-in user kept access after the password changed.
 
-  cat > "$USERS_DIR/$username.xml" << XMLEOF
-<?xml version="1.0" encoding="UTF-8"?>
-<item>
-  <USR>$username</USR>
-  <PWD>$HASH</PWD>
-  <EMAIL>$email</EMAIL>
-  <PERMISSIONS>$role</PERMISSIONS>
-  <HTMLEDITOR>1</HTMLEDITOR>
-  <TIMEZONE>America/Chicago</TIMEZONE>
-  <LANG>en_US</LANG>
-</item>
-XMLEOF
+To sign everybody out, set `GSUSECUSTOMSALT` to a new value in `gsconfig.php`. The cookies are built from that salt.[^11]
 
-  chown www-data:www-data "$USERS_DIR/$username.xml"
-  chmod 644 "$USERS_DIR/$username.xml"
-  echo "ADDED: $username ($role)"
-done < users.csv
-```
+Then check two more places:
 
-## Removing Users
-
-### Removing via the Admin Panel
-
-1. Go to **Users** (requires Multi User plugin)
-2. Click the **Delete** icon next to the user
-3. Confirm the deletion
-
-### Removing via the File System
-
-```bash
-# Back up the user file first
-cp data/users/jsmith.xml data/backups/jsmith.xml.bak
-
-# Delete the user
-rm data/users/jsmith.xml
-
-echo "User jsmith removed"
-```
-
-### What Happens to Their Content
-
-When you remove a GetSimple user:
-
-- **Pages remain intact** -- all page XML files in `data/pages/` are independent of user accounts
-- Page metadata may contain the original author's username, but GetSimple does not display per-page author info by default
-- **Uploaded files** in `data/uploads/` remain untouched
-- **Plugin settings** that reference the user are not automatically cleaned up
-- There is no "deactivate" option unless the Multi User plugin supports it -- deletion is the only built-in removal method
-
-### Deactivation Workaround
-
-Since GetSimple has no built-in deactivation, you can simulate it by mangling the password:
-
-```bash
-# "Deactivate" a user by invalidating their password
-# Prefix the hash with "DISABLED_" so it never matches
-sed -i 's|<PWD>|<PWD>DISABLED_|' data/users/jsmith.xml
-
-# "Reactivate" by removing the prefix
-sed -i 's|<PWD>DISABLED_|<PWD>|' data/users/jsmith.xml
-```
-
-## Security Considerations
-
-GetSimple has minimal built-in security features. Since all data is flat-file, file-system security is critical.
-
-### Protecting User Data Files
-
-```bash
-# Prevent direct HTTP access to data directory
-# .htaccess in data/ directory
-cat > data/.htaccess << 'EOF'
-Deny from all
-EOF
-
-# Or via nginx
-# location /data/ {
-#   deny all;
-#   return 404;
-# }
-
-# Set restrictive permissions on the users directory
-chmod 750 data/users/
-chown -R www-data:www-data data/users/
-```
-
-### Brute-Force Protection
-
-GetSimple does not include login rate limiting. Add it at the server level:
-
-```apache
-# .htaccess in admin/ directory
-<IfModule mod_evasive24.c>
-  DOSPageCount 5
-  DOSPageInterval 10
-  DOSBlockingPeriod 60
-</IfModule>
-```
-
-### Login Logging
-
-GetSimple logs login attempts in `data/other/logs/`:
-
-```bash
-# View recent login attempts
-cat data/other/logs/failedlogins.log
-
-# Monitor in real-time
-tail -f data/other/logs/failedlogins.log
-```
-
-## No LDAP/SSO Support
-
-GetSimple CMS does not support LDAP, SAML, OAuth, or any external authentication provider. All authentication is local via the XML user files. For environments requiring SSO, consider:
-
-- Placing the admin behind a reverse proxy with SSO (Cloudflare Access, Authelia, Keycloak proxy)
-- Using HTTP Basic Auth as an additional layer on the `/admin/` path
-- Restricting admin access by IP address
-
-```nginx
-# Restrict admin to specific IPs + basic auth
-location /admin/ {
-  allow 192.168.1.0/24;
-  allow 10.0.0.0/8;
-  deny all;
-
-  auth_basic "GetSimple Admin";
-  auth_basic_user_file /etc/nginx/.htpasswd;
-}
-```
-
-## Offboarding Checklist
-
-1. **Delete the user XML file** from `data/users/` (or invalidate the password for soft deactivation)
-2. **Review page content** -- Check if any pages reference the departing user in content or metadata
-3. **Check plugin data** -- Some plugins store per-user preferences in `data/other/`
-4. **Rotate the admin password** if the departing user had admin access
-5. **Audit file uploads** -- Review `data/uploads/` for any files the user added
-6. **Back up before changes** -- Copy the entire `data/` directory before making user modifications
-7. **Check server access** -- Remove SSH keys and any IP-based allowlist entries for the departing user
+- Old copies of user files in `backups/users/`.[^11]
+- Files in `data/users/` that nobody recognizes. On 3.3.16 and on CE up to 3.3.22, a leftover `admin/setup.php` lets a stranger create an administrator.[^12]

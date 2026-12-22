@@ -1,159 +1,91 @@
 ---
 title: How access works
-summary: Manage user accounts, groups, and permissions in Grav CMS.
-status: imported
+summary: "Grav 2 checks api.* permissions stored in one file per account. Site logins, API keys and server access are separate doors, each closed in its own place."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://learn.getgrav.org/2/migration/manual-migration
+    quotes:
+      - 'it checks the api.* namespace instead'
+      - 'An account that only grants admin.login will be refused at the admin2 login screen.'
+      - 'The Migrate to Grav 2.0 plugin does this conversion for you automatically'
+  - url: https://github.com/getgrav/grav-plugin-login/blob/3.13.13/README.md
+    quotes:
+      - 'Creates a new user (creates file in `user/accounts/`)'
+      - 'the **frontend site** and **admin plugin** use different sessions'
+      - 'API keys are not affected: they keep working until you revoke them in Admin2 (the user''s page, API Keys).'
+      - 'Users who have any of the listed ACL roles enabled will have access to the page.'
+      - 'one against the username and one against the IP address'
+      - 'The command line is the way in when the lockout is keeping *you* out of the site.'
+  - url: https://learn.getgrav.org/2/api/authentication
+    quotes:
+      - 'API keys are stored as bcrypt hashes on the user account.'
+      - 'Base access to the API'
+  - url: https://learn.getgrav.org/2/api/endpoints/users
+    quotes:
+      - 'An empty list means the key carries the account''s full access.'
+      - 'Only the account owner can enable 2FA on their own account (not admins)'
+      - 'for lost-device recovery'
+  - url: https://github.com/getgrav/grav-plugin-login/blob/3.13.13/login.yaml
+    quotes:
+      - 'max_login_count: 5'
+      - 'max_login_interval: 10'
+  - url: https://learn.getgrav.org/2/security/user-folder-exposure
+    quotes:
+      - 'visitors could download account files, configuration, saved form submissions or whole-site backups'
+      - 'You are on Nginx, Caddy, or another server that does not read .htaccess at all'
+      - 'the rules must be applied on whichever layer actually serves the files'
+  - url: https://learn.getgrav.org/2/api/endpoints/audit
+    quotes:
+      - 'The trail is off by default. Turn it on with plugins.api.audit.enabled; it needs the pdo_sqlite PHP extension.'
+      - 'with who did them, when, from which IP and against what'
+      - 'every route needs a super admin with api.super'
+  - url: https://github.com/getgrav/grav-plugin-migrate-grav/blob/1.0.26/wizard/migrate-wizard.php
+    quotes:
+      - "'login' => ['api.access'],"
+      - 'every mirrored non-super account was locked out of everything'
 order: 1
 ---
 
-Grav is a flat-file CMS with no database. User accounts, groups, and permissions are stored as YAML files in the filesystem. The Admin plugin provides a web-based interface for user management, while advanced configuration requires editing YAML files directly.
+There are four ways into a Grav site. Removing a person from one does not always remove them from the others.
 
-## Permission model overview
+| Way in | Controlled by |
+|---|---|
+| The admin at `/admin` | `api.*` permissions on the account or its groups [^1] |
+| Members-only pages | Rules in the page's frontmatter, matched against the account [^2] |
+| REST API keys | Keys stored on an account [^3] |
+| The server: SSH, SFTP, Git | Your host, outside Grav |
 
-Grav's access control is based on:
+Each account is a file in `user/accounts/`.[^2] Anyone who can write to that folder can make themselves an administrator, so server access outranks every permission in the admin.
 
-- **User accounts** -- YAML files stored in `user/accounts/` (one file per user, e.g., `user/accounts/admin.yaml`)
-- **Groups** -- Defined in `user/config/groups.yaml`. Each group has a set of permissions. Users can belong to multiple groups.
-- **Permissions** -- Dot-notation strings (e.g., `admin.login`, `admin.pages`, `admin.configuration`) that grant access to specific admin features
-- **Access rules** -- Each user or group has an `access` property listing permissions with boolean values
+## Accounts from Grav 1.7
 
-Permissions are additive across group memberships and user-level overrides.
+Grav 1.7 used `admin.*` permissions. The Grav 2 admin checks `api.*` instead, and the vendor's migration guide says an account that only has `admin.login` is refused at the login screen. The migration plugin adds the `api.*` entries.[^1]
 
-## Key permissions
+If you copy account files by hand, you have to add them yourself. The same guide says to repeat every `admin.*` key under `api`,[^1] but that is only enough for a super administrator. The names do not match one to one: `admin.login` becomes `api.access`, and without `api.access` everyone else stays locked out.[^8] Use the names listed under [roles and permissions](doc:grav/admin/roles). A guide that tells you to set `admin.pages` is written for 1.7.
 
-Grav uses a hierarchical dot-notation permission system. The main permissions are:
+## Signing in
 
-- **`site.login`** -- Can log into the frontend (for restricted-access sites)
-- **`admin.login`** -- Can log into the Admin panel at `/admin`
-- **`admin.super`** -- Super admin with full access to everything. Overrides all other permission checks.
-- **`admin.pages`** -- Can manage pages (create, edit, delete, reorder) in the Admin panel
-- **`admin.configuration`** -- Can access the **Configuration** tab (system, site, media, and security settings)
-- **`admin.plugins`** -- Can install, configure, enable, and disable plugins
-- **`admin.themes`** -- Can install, configure, and switch themes
-- **`admin.users`** -- Can manage user accounts (add, edit, delete users)
-- **`admin.statistics`** -- Can view the dashboard statistics panel
-- **`admin.cache`** -- Can clear the Grav cache from the admin panel
-- **`admin.maintenance`** -- Can run maintenance tasks (Grav updates, dependency checks)
-- **`admin.tools`** -- Can access admin tools (direct install, backups)
+Logging in to the admin does not log you in to the public site. The two use different sessions.[^2]
 
-Wildcard access is supported: `admin.*` grants all admin permissions (equivalent to `admin.super` in practice, though `admin.super` is the canonical way).
-
-## User account files
-
-Each user is defined in a YAML file at `user/accounts/{username}.yaml`:
-
-```yaml
-email: editor@example.com
-fullname: Jane Editor
-title: Content Editor
-state: enabled
-access:
-  admin:
-    login: true
-    pages: true
-    statistics: true
-  site:
-    login: true
-```
-
-The `state` field controls whether the account is active (`enabled`) or disabled. The `access` block defines the user's direct permissions.
-
-## Groups
-
-Groups are defined in `user/config/groups.yaml`:
-
-```yaml
-editors:
-  readableName: Content Editors
-  description: Can manage pages and view statistics
-  access:
-    admin:
-      login: true
-      pages: true
-      statistics: true
-    site:
-      login: true
-
-admins:
-  readableName: Administrators
-  access:
-    admin:
-      super: true
-    site:
-      login: true
-```
-
-Users are assigned to groups via their account file:
-
-```yaml
-groups:
-  - editors
-```
-
-## Managing users via the Admin panel
-
-If the Admin plugin is installed (which it is by default), manage users at `/admin`:
-
-**Adding a user:**
-1. Go to **Admin > User Accounts** (accessible to users with `admin.users` permission)
-2. Click **Add** (the plus icon)
-3. Enter username, password, email, full name, and title
-4. Set the account state to **Enabled**
-5. Assign groups and/or set individual permissions under the **Permissions** tab
-6. Save
-
-**Editing a user:**
-1. Go to **Admin > User Accounts**
-2. Click the user
-3. Modify groups, permissions, or account details
-4. Save
-
-**Disabling/removing a user:**
-1. Set the state to **Disabled** to block login while preserving the account
-2. Or delete the account file from `user/accounts/` (there is no delete button in older Admin versions)
-
-## CLI user management
-
-Grav's CLI tool can manage users without the Admin panel:
+Five failed logins block the username for 10 minutes.[^5] The IP address is counted separately and can be blocked too.[^2] If you are the one locked out, clear it from the server:[^2]
 
 ```bash
-# Create a new user interactively
-bin/grav newuser
-
-# Create a user non-interactively
-bin/plugin login new-user --user=editor --password=secret --email=editor@example.com --permissions=b --fullname="Jane Editor" --title="Editor" --state=enabled
+bin/plugin login unlock-user -u jane
 ```
 
-The `--permissions` flag sets access level: `a` for admin, `s` for site, `b` for both.
+Two-factor authentication has to be turned on by each person for their own account. An administrator can only turn it off, for someone who lost their phone.[^4]
 
-## API access
+## API keys
 
-Grav does not have a built-in REST API. For headless or API-based access:
+A key acts as the account it belongs to. Without a list of scopes it has that account's full access,[^4] so a key made by a super administrator can do anything. Create a separate account with few permissions for each integration.
 
-- The **API plugin** (community) adds RESTful endpoints for page data
-- Authentication for API requests uses the same user accounts and permissions
-- For custom integrations, Grav plugins can define routes and authenticate against the user system
-- There are no API tokens or OAuth support in core Grav -- API authentication is session or Basic Auth based
+Signing a user out everywhere does not stop their keys.[^2] [Remove a user](doc:grav/admin/add-users#remove-someone) covers the order to do things in.
 
-## Analytics and tracking permissions
+## Protect the account files
 
-- **Tracking code injection** -- Add Google Analytics, GTM, or other tracking scripts by editing the theme's `base.html.twig` template (in `user/themes/{theme}/templates/`). Requires filesystem access or admin access to edit theme files.
-- **Custom CSS/JS** -- Some themes support custom header/footer code in their settings under **Admin > Themes > [Theme] > Custom**. Requires `admin.themes` permission.
-- **Admin panel analytics** -- The Admin dashboard shows a statistics widget (page views, visitor counts) if the `admin.statistics` permission is granted. This uses built-in tracking that records page views to a YAML data file.
-- **Plugin-based analytics** -- Analytics plugins (Google Analytics, Matomo, etc.) are configured under **Admin > Plugins > [Plugin Name]**. Requires `admin.plugins` permission to install and `admin.configuration` to configure.
+The files hold password hashes, and Grav relies on the web server to refuse requests for them. On Apache the shipped `.htaccess` does this. Nginx and Caddy do not read that file, so the rules must be added to the server configuration. A proxy that serves static files itself needs them too. If they are missing, visitors could download accounts, configuration and backups.[^6]
 
-A user with only `admin.pages` cannot install analytics plugins or modify theme templates. Analytics setup requires either `admin.plugins` + `admin.themes` or direct filesystem access.
+## See who did what
 
-## Security considerations
-
-- Grav stores passwords using bcrypt hashing in the YAML account files
-- The admin panel is accessible at `/admin` by default (not customizable without server-level URL rewriting)
-- There is no built-in SSO, LDAP, or SCIM support
-- Two-factor authentication is available via the **2FA plugin**
-- Rate limiting for login attempts is configurable in the Login plugin settings
-- Since user data is in YAML files, backup the `user/accounts/` directory and `user/config/groups.yaml` as part of site backups
-- There is no built-in admin audit log -- page changes are tracked via Git if the Git Sync plugin is installed
-
-## Sub-pages in this section
-
-- [Roles and Permissions](doc:grav/admin/roles) -- Complete permission reference, group configuration patterns, and recommended access templates
-- [Adding and Removing Users](doc:grav/admin/add-users) -- Admin panel and CLI user creation, group assignment, and account lifecycle management
+The API plugin can log each action with the person, time, address and target. **It is off by default.** Set `audit.enabled: true` in `user/config/plugins/api.yaml`. It needs PHP's `pdo_sqlite` extension, and only super administrators can read the log.[^7] Edits made directly to files do not appear in it, so keep the site in Git if you need that history.

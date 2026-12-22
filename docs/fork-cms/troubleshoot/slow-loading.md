@@ -1,145 +1,103 @@
 ---
 title: Slow loading (LCP)
-summary: Improve Fork CMS LCP by enabling Symfony cache, compressing module images, and deferring non-critical theme JavaScript assets.
-status: imported
+summary: "Header and blog images are sent at the size they were uploaded, and every page is built from scratch. Start with the images."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Frontend/Themes/Fork/Core/Layout/Templates/Base.html.twig
+    quotes:
+      - "style=\"background-image: url('{{ FRONTEND_FILES_URL }}/Pages/images/source/{{ page.data.image }}');\""
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Frontend/Themes/Fork/Modules/Blog/Layout/Templates/Index.html.twig
+    quotes:
+      - 'src="{{ FRONTEND_FILES_URL }}/Blog/images/source/{{ item.image }}"'
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Backend/Core/Engine/FormImage.php
+    quotes:
+      - "$this->moveFile($path . '/source/' . $filename);"
+      - "$this->isAllowedExtension(['jpg', 'jpeg', 'gif', 'png'], BackendLanguage::err('JPGGIFAndPNGOnly'));"
+  - url: https://docs.fork-cms.com/documentation/detail/module-guide/generate-thumbnails-based-on-folder
+    quotes:
+      - "Use 720x as foldername to generate an image where the width will be 720px, the height will be calculated based on the aspect ratio."
+      - "bin/console forkcms:thumbnails:generate --folder=Users/avatars"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Common/EventListener/ResponseSecurer.php
+    quotes:
+      - "'private', 'no-cache',"
+      - "'Cache-Control' => implode(', ', $cacheControl),"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/index.php
+    quotes:
+      - "$response = $kernel->handle($request);"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Frontend/Core/Header/Header.php
+    quotes:
+      - "'privacyConsent' => $this->get(ConsentDialog::class)->getJsData(),"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Frontend/Themes/Fork/Core/Layout/Templates/Head.html.twig
+    quotes:
+      - '<link href="https://fonts.googleapis.com/css?family=Courgette|Roboto:300,400,500,700,900" rel="stylesheet">'
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Common/Core/Header/Minifier.php
+    quotes:
+      - "// don't minify when debug is true"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/.htaccess
+    quotes:
+      - 'ExpiresDefault "access plus 1 month"'
+      - "AddOutputFilterByType DEFLATE text/html"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Console/Thumbnails/GenerateThumbnailsCommand.php
+    quotes:
+      - "$this->folder = $folder; $this->files = $this->findFilesInFolder($folder);"
+      - "return FRONTEND_FILES_PATH . DIRECTORY_SEPARATOR . $folder;"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/ForkCMS/Utility/Thumbnails.php
+    quotes:
+      - '// check if we need to upscale the image to be able to crop it'
+      - '$image = $this->imagine->open($forSourceFile);'
+  - url: https://docs.fork-cms.com/documentation/detail/installation/webservers
+    quotes:
+      - 'gzip_comp_level 6;'
+      - '# Set expires headers for files that don''t change often and are served regularly'
 order: 3
 ---
 
-## What is LCP?
+The [largest element](doc:concepts/web-performance/lcp) on a Fork page is usually a picture, and Fork sends two important kinds at the size they were uploaded: the header image of a page[^1] and blog images.[^2] The upload is stored as it is, in a folder called `source`,[^3] and the default templates point to that folder. A photo straight from a phone goes to every visitor.
 
-Largest Contentful Paint measures when the largest content element becomes visible. Google recommends LCP under 2.5 seconds. Fork CMS is built on Symfony with Twig templates and a MySQL backend. LCP depends on Symfony's cache layer, Twig template rendering, and module asset loading.
+## Get smaller images without a plugin
 
-## Fork CMS-Specific LCP Causes
+Fork makes smaller copies by itself if you give it a folder to put them in. The name of the folder is the size: `720x` means 720 pixels wide with the height to match.[^4]
 
-- **No HTTP cache by default** -- Fork CMS ships without HTTP caching enabled, so every request processes through the full Symfony pipeline
-- **Module asset loading** -- each active module (Blog, FAQ, Mailmotor) injects its own CSS/JS files in the `<head>`
-- **Unoptimized uploads** -- images uploaded via the media library serve at original resolution
-- **Twig template nesting** -- deeply nested `{% include %}` and `{% block %}` calls slow template compilation
-- **Locale/translation overhead** -- multi-language sites run additional database queries per request for translations
+1. Create the folder next to `source`, for example `src/Frontend/Files/Blog/images/900x/`, and let the web server write to it. For header images use `src/Frontend/Files/Pages/images/1600x/`.
+2. Make copies of the images already uploaded:
 
-## Fixes
+   ```bash
+   php bin/console forkcms:thumbnails:generate --folder=src/Frontend/Files/Blog/images --env=prod
+   ```
 
-### 1. Enable HTTP Caching
+   Run it again for `src/Frontend/Files/Pages/images` if you made a folder there. Start it in the root folder of the site and give the whole path. The documentation shows a short one, `--folder=Users/avatars`,[^4] but the code uses what you type as it is, and from the root folder there is no such path.[^11] Without `--folder` the command asks, and then the short path is right.[^11]
 
-Configure Symfony's HTTP cache in Fork CMS:
+3. In your theme, change `/source/` to `/900x/` in the blog templates, and to `/1600x/` in `Base.html.twig` for the header.
+4. [Clear the cache](doc:fork-cms/troubleshoot/common-problems#template-changes-do-not-show).
 
-```yaml
-# app/config/config_prod.yml
-framework:
-    http_cache:
-        enabled: true
-        default_ttl: 3600
-```
+Look at the copies before you do step 3. The code enlarges an image that is smaller than the folder name asks for, and it has no step that turns a photo upright.[^12] A phone photo that relies on its rotation mark can therefore come out sideways. Turn it in an image editor and upload it again.
 
-Or use Varnish in front of Fork CMS:
+New uploads then get a copy in each size folder. Run step 2 before step 3, or old posts lose their pictures. We took these steps from the documentation and source and have not run them on a live site.
 
-```vcl
-# /etc/varnish/default.vcl
-sub vcl_backend_response {
-    if (beresp.http.Cache-Control !~ "private") {
-        set beresp.ttl = 1h;
-    }
-}
-```
+These fields accept JPG, GIF and PNG only,[^3] so for [WebP or AVIF](doc:concepts/web-performance/image-optimization) you need an image service or CDN in front of the site.
 
-### 2. Optimize Image Output in Templates
+## The header image starts late
 
-Override Fork's image templates to include dimensions and responsive attributes:
+The default theme sets the header image as a CSS background.[^1] You cannot give a background the loading priority that an `<img>` can have. If it is your largest element, tell the browser early, in the theme's `Head.html.twig`:
 
 ```twig
-{# In your theme's Twig templates #}
-{% if page.image %}
-  <img
-    src="{{ FRONTEND_FILES_URL }}/{{ page.image }}"
-    width="1200" height="630"
-    alt="{{ page.title }}"
-    loading="eager"
-    fetchpriority="high"
-    style="aspect-ratio: 1200/630; width: 100%; height: auto; object-fit: cover;"
-  >
+{% if page.data.image is defined and page.data.image is not empty %}
+  <link rel="preload" as="image" fetchpriority="high"
+        href="{{ FRONTEND_FILES_URL }}/Pages/images/1600x/{{ page.data.image }}">
 {% endif %}
 ```
 
-Pre-optimize images before upload:
+The address must be the same as in `Base.html.twig`, or the image is loaded twice.
 
-```bash
-# Optimize uploaded images
-find src/Frontend/Files/ -name "*.jpg" -exec mogrify -strip -quality 80 -resize "1920>" {} \;
-```
+## Every page is built again
 
-### 3. Consolidate Module Assets
+Fork has no page cache. Each request runs the whole program,[^6] and the answer goes out marked `private, no-cache`,[^5] so a CDN does not keep it either. If the [server's first response](doc:concepts/web-performance/ttfb) is slow, better hosting and fewer modules on the page are the simple remedies.
 
-Reduce the number of CSS/JS files by combining them in your theme:
+Be careful with forcing a cache in Varnish or a CDN. Fork writes each visitor's [consent choices](doc:fork-cms/setup/add-scripts#consent) into the HTML.[^7] If you share one copy, the next visitor gets somebody else's answer. Pages with forms or a login must stay out of it as well.
 
-```twig
-{# In your base layout template #}
-<head>
-  {# Inline critical CSS #}
-  <style>
-    .header { display: flex; height: 64px; }
-    .hero { width: 100%; aspect-ratio: 16/9; }
-    body { font-family: system-ui, sans-serif; margin: 0; }
-  </style>
+## Smaller things
 
-  {# Preload hero image #}
-  {% if page.image %}
-    <link rel="preload" as="image" href="{{ FRONTEND_FILES_URL }}/{{ page.image }}">
-  {% endif %}
-</head>
-<body>
-  {% block content %}{% endblock %}
-
-  {# Move all JS to bottom #}
-  {{ block('javascript') }}
-  <script defer src="{{ THEME_URL }}/js/theme.bundle.js"></script>
-</body>
-```
-
-### 4. Optimize Database Queries
-
-Fork CMS modules can be query-heavy. Optimize blog and content listing pages:
-
-```php
-// In your module's model, use query caching
-public function getRecentPosts(int $limit = 10): array
-{
-    $cacheKey = 'blog_recent_' . $limit;
-    $cached = $this->cache->get($cacheKey);
-    if ($cached !== null) return $cached;
-
-    $posts = $this->repository->findBy(
-        ['status' => 'active', 'language' => LANGUAGE],
-        ['publish_on' => 'DESC'],
-        $limit
-    );
-
-    $this->cache->set($cacheKey, $posts, 1800);
-    return $posts;
-}
-```
-
-### 5. Add Server-Level Caching
-
-```apache
-# .htaccess
-<IfModule mod_expires.c>
-  ExpiresActive On
-  ExpiresByType image/jpeg "access plus 1 year"
-  ExpiresByType image/webp "access plus 1 year"
-  ExpiresByType text/css "access plus 1 month"
-  ExpiresByType application/javascript "access plus 1 month"
-</IfModule>
-```
-
-## Measuring LCP on Fork CMS
-
-1. **Symfony Profiler** (dev mode) -- shows query count, template render time, and cache status
-2. **PageSpeed Insights** -- test homepage, blog listing, and individual post pages
-3. **TTFB check** -- `curl -w "TTFB: %{time_starttransfer}\n" -o /dev/null -s https://yoursite.com`
-4. **Module audit** -- disable modules one at a time to measure their individual LCP impact
-
-## Analytics Script Impact
-
-Fork CMS has a built-in Google Analytics integration module. Ensure it outputs async scripts:
-- Check **Settings > Modules > Analytics** configuration
-- If adding custom tracking, place it in the theme's footer partial with `async`/`defer`
+- **Fonts.** The default theme loads two Google font families, one in five weights, from a stylesheet in the head.[^8] Remove what you do not use, or [host the fonts yourself](doc:concepts/web-performance/font-loading#google-fonts-or-your-own-server).
+- **Debug mode.** With it on, Fork does not minify CSS and JavaScript.[^9] It also [hides the site from Google](doc:fork-cms/troubleshoot/common-problems#the-site-has-disappeared-from-google).
+- **Nginx.** Compression and a month of browser caching for images, CSS and scripts are set in `.htaccess`,[^10] which only Apache reads. For Nginx, the sample configuration in the documentation has rules for both.[^13] Check that yours does.

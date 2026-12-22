@@ -1,107 +1,83 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize IBM WCM layouts by reserving portlet containers, sizing DAM image components, and preloading DX theme fonts.
-status: imported
+summary: On HCL DX, check portlets that load their content after the page and images saved without a width and height.
+status: proven
+checked: 2026-12-22
+applies_to: HCL Digital Experience 9.5
+sources:
+  - url: https://help.hcl-software.com/digital-experience/9.5/CF240/manage_content/wcm_delivery/deliver_webcontent_on_dx/customizing_content/improving_asynch_render/
+    quotes:
+      - "the portal needs to aggregate all portlets on a page"
+      - "By default, asynchronous web content rendering is disabled for all instances of the Web Content Viewer portlet."
+      - "The Web Content Viewer then dynamically inserts the configured content into the DX page after the content has been completely rendered."
+      - "the Web Content Viewer portlet uses it only while the portal is in View mode"
+      - "The portal does not use asynchronous web content rendering for requests by search crawlers."
+  - url: https://help.hcl-software.com/digital-experience/9.5/CF240/manage_content/wcm_delivery/deliver_webcontent_on_dx/customizing_content/improving_asynch_render/wcm_config_asynch_rendr_cust_load_markup/
+    quotes:
+      - "set the page parameter wcm.custom.asynchronous.rendering.loader. As the value, specify the path to the HTML component."
+      - "All Web Content Viewer portlets on that page then use the custom markup from the HTML component."
+      - "hook.parentNode.innerHTML = xhr.responseText;"
+      - "Create an HCL Web Content Manager HTML component in a Web Content Manager library."
+  - url: https://help.hcl-software.com/digital-experience/9.5/CF240/manage_content/wcm_authoring/authoring_portlet/content_management_artifacts/elements/image_element/wcm_dev_elements_image_props/
+    quotes:
+      - "Set the width of the image (in pixels). Optional."
+      - "Set the height of the image (in pixels). Optional."
+  - url: https://help.hcl-software.com/digital-experience/9.5/CF240/manage_content/wcm_authoring/authoring_portlet/content_management_artifacts/elements/element_designs/wcm_dev_elements_insert_image/
+    quotes:
+      - "You can also define different renditions for different media types"
+      - "The correct image rendition is displayed for different devices at render time."
+  - url: https://help.hcl-software.com/digital-experience/9.5/CF240/build_sites/themes_skins/the_module_framework/themeopt_module_defer/
+    quotes:
+      - "CSS contributions to the head are deferred and then inserted into the <head> element on demand by using the <link> element."
+  - url: https://help.hcl-software.com/digital-experience/9.5/CF240/manage_content/wcm_delivery/deliver_webcontent_on_dx/customizing_content/improving_asynch_render/wcm_config_asynch_rendr_nbl/
+    quotes:
+      - "Select Edit Shared Settings to enter the configuration mode."
+      - "Expand the Advanced Options section if it is not expanded yet."
 order: 4
 ---
 
-## What is CLS?
+[Cumulative Layout Shift](doc:concepts/web-performance/cls) explains the metric and the general fixes. The portal normally gathers all portlets on the server and puts them in the page itself,[^1] so ordinary portlets are not inserted later. Look for the exceptions below, and measure as a visitor, not in edit mode.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. IBM WCM on WebSphere Portal generates CLS from portlet container rendering, dynamic WCM content spots, and theme asset loading.
+## Web content that loads after the page
 
-## IBM WCM-Specific CLS Causes
+A Web Content Viewer can be set to load its content separately. The page arrives with a placeholder, and the content replaces it when it is ready.[^1] Everything below moves if the two differ in height.
 
-- **Portlet container rendering** -- portlets render independently and at different speeds, causing their containers to resize as content arrives
-- **WCM content spot variability** -- content spots render dynamic content of varying heights
-- **DynaCache fragment loading** -- cached fragments load at different times, shifting surrounding portlets
-- **Theme font loading** -- Portal themes load custom fonts that cause FOUT
-- **Banner/notification portlets** -- alert banners injected at the top of the page push all content down
+This is off by default, so someone turned it on for a particular portlet.[^1] Decide whether it still earns its place:
 
-## Fixes
+- **The content is fast or near the top.** Turn it off in the portlet under **Edit Shared Settings > Advanced Options**,[^6] and [cache the content](doc:ibm-web-content-manager/troubleshoot/slow-loading#cache-the-content) instead.
+- **The content is slow and further down.** Keep it, and reserve the space.
 
-### 1. Reserve Space for Portlet Containers
-
-Set minimum heights for portlet containers in your theme CSS:
+The simplest way to reserve space is a rule in the theme for the container around the portlet. The class here is a placeholder for one in your theme:
 
 ```css
-/* Portal layout container sizing */
-.wpthemeCol .component-container { min-height: 200px; contain: layout; }
-.wpthemeBanner .component-container { min-height: 300px; contain: layout; }
-.wpthemeSidebar .component-container { min-height: 150px; contain: layout; }
-
-/* Specific portlet types */
-.wpsPortletBody { contain: layout; }
-.lotusContent { min-height: 100px; }
-```
-
-### 2. Fix WCM Content Spot Sizing
-
-In WCM presentation templates, wrap content in fixed containers:
-
-```html
-<!-- WCM presentation template with reserved space -->
-<div class="wcm-content-area" style="min-height: 400px; contain: layout;">
-  [Component name="main_content"]
-</div>
-
-<div class="wcm-sidebar" style="min-height: 300px; contain: layout;">
-  [Component name="sidebar_content"]
-</div>
-```
-
-### 3. Fix Image Dimensions in WCM Templates
-
-```html
-<!-- In WCM image component or presentation template -->
-<img
-  src="[Component name='article_image' format='url']"
-  width="800" height="450"
-  alt="[Property field='title']"
-  style="aspect-ratio: 800/450; width: 100%; height: auto;"
-  loading="lazy"
-/>
-```
-
-### 4. Handle Alert Banner CLS
-
-```css
-/* Portal alert banners -- use fixed position overlay */
-.portal-alert-banner, .wpthemeAlert {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 9999;
-}
-
-/* Reserve space if using push-down banners */
-body.has-alert { padding-top: 50px; }
-```
-
-### 5. Preload Theme Fonts
-
-```html
-<!-- In Portal theme head.jsp or theme.html -->
-<link rel="preload" href="/portal_dojo/portal_theme/fonts/brand.woff2" as="font" type="font/woff2" crossorigin />
-```
-
-```css
-@font-face {
-  font-family: 'PortalFont';
-  src: url('/portal_dojo/portal_theme/fonts/brand.woff2') format('woff2');
-  font-display: swap;
+.my-news-column {
+  min-height: 420px;
 }
 ```
 
-## Measuring CLS on IBM WCM
+You can also replace the placeholder itself. Create an HTML component from HCL's sample and put its path in the page parameter `wcm.custom.asynchronous.rendering.loader`. It then applies to every Web Content Viewer on that page, so one height has to suit them all. In HCL's sample the content is written into the outer `div`, which means a `min-height` on that `div` stays in place after loading.[^2]
 
-1. **Chrome DevTools Performance tab** -- look for layout shifts during portlet rendering
-2. **Test portal pages with multiple portlets** -- these have the highest CLS
-3. **Test authenticated vs. anonymous** -- authenticated pages may load different portlets with different CLS characteristics
-4. **WebSphere Portal trace** -- enable portlet render timing to identify slow portlets
+A test that identifies itself as a search crawler will not show the shift, because crawlers get the finished page.[^1]
 
-## Analytics Script Impact
+## Images without dimensions
 
-- IBM Digital Analytics loads async by default -- minimal CLS
-- Cookie consent banners should use fixed-position overlays
-- Custom portlet-based analytics widgets should be placed in fixed-height containers
+Width and height are optional fields when an author uploads an image.[^3] Left empty, they give the browser nothing to reserve. Look at the `img` tags in the page source, then fill in both fields for the images your templates use most.
+
+If authors add separate renditions for desktop, tablet and smartphone, the portal picks one at render time.[^4] Keep all of them in the same proportions, or the reserved shape can be wrong on some devices.
+
+Where you cannot rely on authors, fix the shape in the theme's CSS for each place an image appears:
+
+```css
+.my-article-teaser img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+```
+
+`object-fit: cover` crops images of another shape. Without it they are stretched.
+
+## Styles in deferred modules
+
+CSS in a deferred theme module is added to the page only when the module is requested.[^5] If it styles something visitors see straight away, the page is drawn once without it and again with it. Move that module to the normal list in the theme profile.

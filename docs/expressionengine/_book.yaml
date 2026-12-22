@@ -2,7 +2,8 @@ name: ExpressionEngine
 category: cms
 status: active
 owner: Packet Tide
+launched: 2004
 aliases:
   - EE
-summary: "ExpressionEngine is a free, self-hosted PHP content management system with its own template language."
+summary: "ExpressionEngine is an open-source, self-hosted PHP content management system with its own template language."
 facts: {}

@@ -1,314 +1,109 @@
 ---
 title: Add and remove users
-summary: Adding & Removing Users on ExpressionEngine — setup, configuration, and best practices for ExpressionEngine.
-status: imported
+summary: "Create the member under Members and give them a role. To shut someone out, remove their additional roles too, because the old role can stay ticked there."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.expressionengine.com/latest/control-panel/member-manager.html
+    quotes:
+      - "Members > Create"
+      - "Username – The unique username for the user. This is a required field."
+      - "Primary Role – The Role to assign the user to as Primary."
+      - "Additional Roles – other roles to assign to member to extend the scope of permissions."
+      - "permissions are additive"
+  - url: https://docs.expressionengine.com/latest/troubleshooting/control-panel.html
+    quotes:
+      - "you will receive an email with a link that lets you reset your password"
+  - url: https://github.com/ExpressionEngine/ExpressionEngine/blob/7.6.0/system/ee/ExpressionEngine/Controller/Members/Members.php
+    quotes:
+      - "$roles[ee()->input->post('role_id')] = ee()->input->post('role_id');"
+      - "show_error(lang('cannot_delete_super_admin'));"
+      - "show_error(lang('can_not_delete_self'));"
+      - "ee()->db->update('channel_titles', array('author_id' => $heir->getId()));"
+      - "ee()->db->update('files', array('uploaded_by_member_id' => $heir->getId()));"
+  - url: https://github.com/ExpressionEngine/ExpressionEngine/blob/7.6.0/system/ee/legacy/libraries/Auth.php
+    quotes:
+      - "$always_disallowed = array(Member::GUESTS, Member::PENDING);"
+  - url: https://github.com/ExpressionEngine/ExpressionEngine/blob/7.6.0/system/ee/ExpressionEngine/Model/Member/Member.php
+    quotes:
+      - "->filter('role_id', 'IN', $this->getAllRoles()->pluck('role_id'))"
+      - "// kill all sessions for this member except for the current one"
+      - "$ip_address = ee('IpAddress')->anonymize($this->ip_address);"
+      - "if (! $field->getItem('m_field_exclude_from_anon')) {"
+  - url: https://docs.expressionengine.com/latest/control-panel/member-profile.html
+    quotes:
+      - "Members > Profile > Member Roles"
+      - "Members > Profile > Username & Password"
+      - "all personally identifying information is wiped from the system including their IP, username and screen name"
+      - "Channel entry data and comments are preserved"
+      - "Lists every permission the member has based on the Roles assigned."
+      - "You can not change the role for Super Admins."
+  - url: https://github.com/ExpressionEngine/ExpressionEngine/blob/7.6.0/system/ee/language/english/members_lang.php
+    quotes:
+      - "'member_delete_dont_reassign_entries' => 'Delete the member\\'s entries',"
+      - "'member_delete_reassign_entries' => 'Reassign the member\\'s entries to:',"
+      - "'cannot_change_your_group' => 'Super Admins cannot change their role assignment. Please have another Super Admin reassign you.',"
+  - url: https://docs.expressionengine.com/latest/control-panel/settings/members.html
+    quotes:
+      - "Set whether site visitors are allowed to register for accounts."
+      - "Inside the email is a special activation link that the user must visit within two days to activate their account."
+      - "Only roles that don’t have “Security Lock” on can be selected."
+  - url: https://docs.expressionengine.com/latest/control-panel/utilities/member-tools.html
+    quotes:
+      - "Username, Screen Name, and Email are required"
+      - "Tools > Utilities > Member Import"
+      - "Tools > Utilities > File Converter"
+  - url: https://github.com/ExpressionEngine/ExpressionEngine/blob/7.6.0/system/ee/language/english/utilities_lang.php
+    quotes:
+      - "a random encrypted password will be assigned to each imported user"
+  - url: https://github.com/ExpressionEngine/ExpressionEngine/blob/7.6.0/system/ee/ExpressionEngine/Controller/Members/Profile/Roles.php
+    quotes:
+      - "if (ee('Permission')->isSuperAdmin()) { $role_groups = ee('Model')->get('RoleGroup')"
+      - "->filter('is_locked', 'n')"
 order: 2
 ---
 
-ExpressionEngine (EE) stores all members in a MySQL database and manages them through the Control Panel (CP) at `/admin.php` (or your custom CP URL). EE has a rich role-based system with configurable Member Roles (called Member Groups in EE5 and earlier). Members serve as both backend editors and frontend site members.
-
-## Adding Members via the Control Panel
-
-### Creating a New Member
-
-1. Log in to the ExpressionEngine Control Panel
-2. Navigate to **Members > All Members**
-3. Click **New Member** (top right)
-4. Fill in the required fields:
-   - **Username** (alphanumeric, underscores allowed)
-   - **Screen Name** (display name, can contain spaces)
-   - **Email Address** (must be unique)
-   - **Password** (and confirmation)
-5. Select a **Primary Role** from the dropdown:
-   - **Super Admin** -- Unrestricted access to everything
-   - **Admin** -- Full CP access except system-level settings
-   - **Content Editors** -- Create and edit content in assigned channels
-   - **Members** -- Frontend access only (no CP access by default)
-   - Custom roles as configured
-6. Optionally assign additional **Roles** (EE7 supports multiple role assignment)
-7. Click **Save**
-
-### Understanding Member Roles
-
-ExpressionEngine 7 introduced a flexible role system. Manage roles at **Members > Roles**:
-
-| Default Role | CP Access | Typical Use |
-|-------------|-----------|-------------|
-| Super Admin | Full (cannot be restricted) | Site owner, primary developer |
-| Admin | Full with configurable limits | Site managers |
-| Content Editors | Channel entry management | Writers, editors |
-| Members | No CP access | Frontend registered users |
-| Pending | No access | Awaiting activation |
-| Banned | No access | Blocked accounts |
-
-Each role has granular permission toggles:
-
-```
-Members > Roles > [Role Name] > Edit
-
-Permission categories:
-├── Website Access (can view site, can view offline system)
-├── Control Panel Access (can access CP, which sections)
-├── Channel Entries (create, edit own, edit others, delete)
-├── File Manager (upload, edit, delete files)
-├── Template Manager (edit templates, create groups)
-├── Member Management (create, edit, delete, ban members)
-├── Add-on Management (install, configure add-ons)
-└── System Settings (general, content, security settings)
-```
-
-## Adding Members via the CLI
-
-ExpressionEngine 7 includes a CLI tool:
-
-```bash
-# Create a new member via CLI
-php system/ee/eecli.php make:member \
-  --username=jsmith \
-  --screen-name="John Smith" \
-  --email=jsmith@example.com \
-  --password="SecurePass123!" \
-  --role="Content Editors"
-
-# List all members
-php system/ee/eecli.php list:members
-
-# Reset a member's password
-php system/ee/eecli.php reset:password jsmith
-```
-
-### Direct Database Creation
-
-```sql
--- Create a member directly in the database
--- Note: EE uses bcrypt for passwords
-
-INSERT INTO exp_members (
-  username, screen_name, email, password, role_id,
-  join_date, ip_address, total_entries, total_comments
-) VALUES (
-  'jsmith',
-  'John Smith',
-  'jsmith@example.com',
-  -- Generate with: php -r "echo password_hash('Pass123!', PASSWORD_BCRYPT);"
-  '$2y$12$hashed_password_here',
-  (SELECT role_id FROM exp_roles WHERE name = 'Content Editors'),
-  UNIX_TIMESTAMP(),
-  '0.0.0.0',
-  0, 0
-);
-
--- Get the new member_id
-SET @mid = LAST_INSERT_ID();
-
--- Add to the member roles table (EE7 multi-role support)
-INSERT INTO exp_members_roles (member_id, role_id)
-VALUES (@mid, (SELECT role_id FROM exp_roles WHERE name = 'Content Editors'));
-
--- Create the member data row
-INSERT INTO exp_member_data (member_id) VALUES (@mid);
-```
-
-## Registration and Self-Service
-
-EE supports frontend member registration. Configure at **Settings > Members**:
-
-```
-Settings > Members:
-├── Allow new member registrations: Yes/No
-├── Require email activation: Yes/No
-├── Default role for new members: [dropdown]
-├── Require CAPTCHA for registration: Yes/No
-├── Minimum username length: 4
-├── Minimum password length: 8
-├── Password must contain: uppercase, number, special char
-└── Allow multiple roles per member: Yes/No
-```
-
-## Removing and Deactivating Members
-
-### Banning a Member (Recommended for Deactivation)
-
-1. Go to **Members > All Members**
-2. Click the member's username
-3. Change their **Primary Role** to **Banned**
-4. Click **Save**
-
-Banned members cannot log in, access the CP, or use frontend features. Their content and profile remain intact.
-
-### Deleting a Member
-
-1. Go to **Members > All Members**
-2. Check the box next to the member(s) to delete
-3. Click **Bulk Actions > Delete**
-4. EE prompts: **Reassign entries to which member?**
-5. Select a member to inherit all entries, or choose to delete entries
-6. Confirm the deletion
-
-### What Happens to Their Content
-
-When you delete an EE member:
-
-- If you **reassign entries**, all channel entries transfer to the selected member with full metadata preserved
-- If you **delete entries**, all channel entries by that member are permanently removed
-- **Comments** by the member remain but show "Guest" or the original screen name (depending on settings)
-- **Forum posts** (if using Discussion Forum module) are preserved with the original author name
-- **File uploads** remain in the upload directory
-- **Member custom fields** data is deleted
-
-### CLI-Based Removal
-
-```bash
-# Ban a member (set role to Banned)
-php system/ee/eecli.php update:member jsmith --role="Banned"
-
-# Delete a member and reassign entries
-php system/ee/eecli.php delete:member jsmith --reassign-to=admin
-```
-
-### SQL-Based Deactivation
-
-```sql
--- Ban a member
-UPDATE exp_members
-SET role_id = (SELECT role_id FROM exp_roles WHERE name = 'Banned')
-WHERE username = 'jsmith';
-
--- Also update the multi-role table
-DELETE FROM exp_members_roles WHERE member_id = (
-  SELECT member_id FROM exp_members WHERE username = 'jsmith'
-);
-INSERT INTO exp_members_roles (member_id, role_id)
-SELECT member_id, role_id FROM exp_members m
-CROSS JOIN exp_roles r
-WHERE m.username = 'jsmith' AND r.name = 'Banned';
-```
-
-## Bulk User Management
-
-### Export All Members
-
-```sql
--- Export members to CSV
-SELECT m.member_id, m.username, m.screen_name, m.email,
-       r.name AS role, m.join_date, m.last_visit
-FROM exp_members m
-JOIN exp_roles r ON m.role_id = r.role_id
-ORDER BY m.username
-INTO OUTFILE '/tmp/ee_members.csv'
-FIELDS TERMINATED BY ',' ENCLOSED BY '"'
-LINES TERMINATED BY '\n';
-```
-
-### Bulk Import Add-on
-
-EE has a community add-on called **DataGrab** (or **Datagrab**) for bulk member imports:
-
-```bash
-# Using the EE CLI with a custom import command
-php system/ee/eecli.php import:members --file=members.csv --role="Content Editors"
-```
-
-### Bulk Import Script
-
-```php
-<?php
-// bulk-import-members.php -- Run from EE root directory
-
-// Bootstrap EE
-define('SYSPATH', 'system/');
-require SYSPATH . 'ee/EllisLab/ExpressionEngine/Boot/boot.php';
-
-$csv = array_map('str_getcsv', file('import_members.csv'));
-$header = array_shift($csv);
-
-foreach ($csv as $row) {
-    $data = array_combine($header, $row);
-
-    $existing = ee('Model')->get('Member')
-        ->filter('username', $data['username'])
-        ->first();
-
-    if ($existing) {
-        echo "SKIP: {$data['username']}\n";
-        continue;
-    }
-
-    $member = ee('Model')->make('Member');
-    $member->username    = $data['username'];
-    $member->screen_name = $data['screen_name'];
-    $member->email       = $data['email'];
-    $member->password    = password_hash($data['password'], PASSWORD_BCRYPT);
-    $member->role_id     = $data['role_id'];
-    $member->join_date   = time();
-    $member->save();
-
-    echo "ADDED: {$data['username']}\n";
-}
-echo "Import complete.\n";
-```
-
-## LDAP and SSO Integration
-
-### LDAP via Add-on
-
-ExpressionEngine supports LDAP through the **Auth LDAP** add-on:
-
-```php
-// system/user/config/ldap.php
-return [
-    'host'      => 'ldap://ldap.example.com',
-    'port'      => 389,
-    'base_dn'   => 'dc=example,dc=com',
-    'bind_dn'   => 'cn=admin,dc=example,dc=com',
-    'bind_pass' => getenv('LDAP_BIND_PASSWORD'),
-    'filter'    => '(uid={username})',
-    'mapping'   => [
-        'username'    => 'uid',
-        'screen_name' => 'cn',
-        'email'       => 'mail',
-    ],
-    'default_role' => 'Content Editors',
-    'group_mapping' => [
-        'cn=editors,ou=groups' => 'Content Editors',
-        'cn=admins,ou=groups'  => 'Admin',
-    ],
-];
-```
-
-### SAML SSO
-
-For SAML-based SSO (Okta, Azure AD), use the **EE SAML** add-on or implement via the EE extension hook system:
-
-```php
-// system/user/addons/saml_auth/ext.saml_auth.php
-// Extension hook: member_member_login_start
-// Redirects to SAML IdP if not authenticated
-```
-
-## Security Settings
-
-Configure member security at **Settings > Security & Privacy**:
-
-```
-Settings > Security & Privacy:
-├── Password lockout: After X failed attempts
-├── Lockout duration: X minutes
-├── Require secure passwords: Yes
-├── Minimum password length: 12
-├── Password rotation: Every X days
-├── Session type: Cookies only / Cookies + Session ID
-├── CP session timeout: X minutes
-└── Require MFA for CP access: Yes (EE7+)
-```
-
-## Offboarding Checklist
-
-1. **Ban the member** (change role to Banned) to preserve content and audit trail
-2. **Reassign channel entries** if needed, especially for critical content
-3. **Revoke additional roles** -- Remove all secondary role assignments
-4. **Check add-on access** -- Some add-ons store per-member settings or API keys
-5. **Review template access** -- If the member had template editing permissions, audit recent template changes
-6. **Clear their sessions** -- Delete from `exp_sessions` table: `DELETE FROM exp_sessions WHERE member_id = X`
-7. **Update LDAP/SSO** -- Disable the account in your identity provider
-8. **Audit CP log** -- Review **Developer > Logs > CP Log** for recent actions by the member
+A new member who can open the control panel may change what you owe: from the second one on, the site [needs a Pro license](doc:expressionengine/admin/access-overview#the-second-user-needs-a-license).
+
+## Add someone
+
+1. Go to **Members** and create a new member.
+2. Enter a username, email address and password.
+3. Choose the **primary role**. Add further roles only if one is not enough, since their permissions add up.
+4. Save.
+
+You choose the password, and the form offers no invitation email.[^1] Rather than send the password in a message, set a long random one that you do not pass on. Tell the person the control panel address and their username, and have them use "Forgot Password?" on the login page. That sends a link for choosing their own.[^2] It also proves that the site can send email.
+
+## Add many at once
+
+**Tools → Utilities → Member Import** reads an XML file, and **File Converter** in the same menu makes one from a spreadsheet export. Username, screen name and email are required.[^9] If you leave out the password, each person gets a random one and has to reset it.[^10]
+
+## Let people register themselves
+
+This is for public members, not staff. Allow registration under **Settings → Member Settings** and choose a default role there. A role with Security Lock cannot be chosen. With activation by email, the person has two days to click the link.[^8]
+
+## Remove access
+
+Do this as a Super Admin, because other administrators are not shown role groups or locked roles.[^11] Open the member's profile, choose **Member Roles**, and do all of the following:
+
+1. Set the primary role to **Banned** or **Members**.
+2. Clear every other box under additional roles and role groups.
+3. Save, then open **Access Overview** to confirm that no control panel permission is left.[^6]
+
+Step 2 matters. When a member is created, the primary role is also stored among the additional roles.[^3] Permissions come from all of a member's roles, so changing only the primary one can leave the old access in place.[^5] The Banned role does not cancel the others. The password check itself turns away only guests and pending members.[^4] We read this in the 7.6.0 code and did not test it on a live site.
+
+Then set a new password under **Username & Password**, which ends the person's other sessions.[^5] A Super Admin cannot demote their own account, so another one has to do it.[^7]
+
+Also change what the account may have known: server logins, the database password and the store account.
+
+## Delete or anonymize
+
+| | What happens to their entries | Use it when |
+|---|---|---|
+| Remove roles | Nothing changes | Staff leave. This is the safe default |
+| Anonymize | Kept, with the name replaced | Someone asks for their data to be erased but the content must stay |
+| Delete | You choose: reassign them or delete them | The account was a mistake or is spam |
+
+Anonymizing replaces the username and screen name, masks the IP address, and empties custom profile fields unless a field is set to be excluded.[^5] Entries and comments stay.[^6] When you delete a member who has entries, ExpressionEngine asks whether to **reassign** them to another member or **delete** them.[^7] Read that screen before confirming, because the second choice removes published content. Reassigning also moves the person's uploaded files to the new owner.[^3]
+
+You cannot delete yourself or the only Super Admin.[^3]

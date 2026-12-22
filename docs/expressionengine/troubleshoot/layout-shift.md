@@ -1,153 +1,94 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize ExpressionEngine layouts by sizing channel image fields, preloading template fonts, and constraining module tag output.
-status: imported
+summary: "A file field prints only an address, so images have no size unless the template asks for it. Use the field as a tag pair and print its width and height."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.expressionengine.com/latest/fieldtypes/file.html
+    quotes:
+      - "In its most basic form, a File field can be used as a single tag that simply outputs the URL of the file"
+      - "The width of the image (in pixels) if applicable."
+      - "{width:small}"
+      - "In this case the filename will be used to create the alt parameter."
+      - "{news_image wrap=\"image\"}"
+      - "processed image width"
+      - "Keep image ratio (yes/no)"
+      - "The title assigned to the file."
+      - '<img src="{url}" width="{width}" height="{height}" />'
+  - url: https://docs.expressionengine.com/latest/control-panel/file-manager/upload-directories.html
+    quotes:
+      - "Setting both the height and the width to 200 would result in an image that is no higher or wider than 200 pixels."
+      - "The resize type will determine whether the image is constrained (resized) or cropped to the specified dimensions."
+      - "Constrain or Crop"
+  - url: https://docs.expressionengine.com/latest/fieldtypes/rte.html
+    quotes:
+      - "The width of the image, whether it was specified in the style or width HTML attributes"
+      - "everything but the images will be removed from the content"
+  - url: https://docs.expressionengine.com/latest/advanced-usage/front-end/frontend.html
+    quotes:
+      - "By default, edit links are added into the HTML right before where the field tag is called"
+      - "Users must be: a) logged-in on the front-end of the site"
 order: 4
 ---
 
-## What is CLS?
+ExpressionEngine adds no markup to your design, so layout shift comes from the templates. The usual cause is an image without a size. [Cumulative Layout Shift](doc:concepts/web-performance/cls) explains the measurement and the causes that every site shares, such as fonts and ads.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. ExpressionEngine generates CLS from unsized image fields in channel entries, dynamic module tag output, and late-loading add-on widgets.
+## Print the size with the image
 
-## ExpressionEngine-Specific CLS Causes
-
-- **Channel entry images without dimensions** -- File fields and Rich Text (Wygwam) fields output `<img>` tags without `width`/`height`
-- **Dynamic channel entry listings** -- `{exp:channel:entries}` renders variable numbers of entries at variable heights
-- **Add-on widget injection** -- third-party add-ons inject content (forms, sliders, accordions) that changes height after initial render
-- **AJAX-loaded content** -- EE templates using AJAX to load content below-fold inject elements that shift the page
-- **Google Fonts in theme CSS** -- EE themes load web fonts via `@import` causing FOUT
-
-## Fixes
-
-### 1. Add Dimensions to Channel Entry Images
-
-In your channel entry templates, always include `width` and `height`:
+Used as a single tag, a file field gives only the address of the file.[^1] Templates written that way look like this and shift:
 
 ```html
-{exp:channel:entries channel="blog" limit="10"}
-  <article class="post-card">
-    {if blog_thumbnail}
-      <div class="post-image" style="aspect-ratio: 16/9; overflow: hidden;">
-        <img
-          src="{blog_thumbnail}"
-          width="400" height="225"
-          alt="{title}"
-          loading="lazy"
-          style="width: 100%; height: 100%; object-fit: cover;"
-        >
-      </div>
-    {if:else}
-      <div class="post-image-placeholder" style="aspect-ratio: 16/9; background: #e5e5e5;"></div>
-    {/if}
-    <h2><a href="{url_title_path='blog/entry'}">{title}</a></h2>
-  </article>
-{/exp:channel:entries}
+<img src="{news_image}" alt="{title}">
 ```
 
-For Wygwam (rich text) content that contains inline images:
-
-```css
-/* Fix images in Wygwam content output */
-.entry-content img {
-  max-width: 100%;
-  height: auto;
-}
-
-.entry-content img:not([width]) {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  object-fit: cover;
-}
-```
-
-### 2. Stabilize Channel Listing Containers
-
-```css
-/* Consistent heights for entry listings */
-.post-card {
-  min-height: 300px;
-  contain: layout;
-}
-
-/* Calendar/event listings */
-.event-item {
-  min-height: 120px;
-  contain: layout;
-}
-
-/* Search results */
-.search-result {
-  min-height: 100px;
-  contain: layout;
-}
-```
-
-### 3. Handle Add-On Widget Loading
-
-Wrap dynamically-loaded add-on output in reserved containers:
+Use the field as a tag pair, which also knows the dimensions:[^1]
 
 ```html
-{!-- Form add-on --}
-<div class="form-container" style="min-height: 400px; contain: layout;">
-  {exp:freeform:form form="contact"}
-    {!-- form fields --}
-  {/exp:freeform:form}
-</div>
-
-{!-- Slider/carousel add-on --}
-<div class="slider-container" style="min-height: 500px; contain: layout; aspect-ratio: 16/9;">
-  {exp:mx_slider channel="slides" limit="5"}
-    {!-- slide content --}
-  {/exp:mx_slider}
-</div>
+{news_image}
+  <img src="{url}" width="{width}" height="{height}" alt="{title}">
+{/news_image}
 ```
 
-### 4. Preload Fonts
+Inside the pair, `{title}` is the title of the file and not of the entry.[^1] Check that editors give files a useful one.
+
+Then let the image scale without losing its shape:
+
+```css
+img { max-width: 100%; height: auto; }
+```
+
+The shortcut `{news_image wrap="image"}` does not help. It writes an image tag with no size, and uses the file name as the alternative text.[^1]
+
+## Match the size to the version you show
+
+If the upload directory makes smaller versions, ask for the size of the same version. With one called `small`:[^1]
 
 ```html
-{!-- In your layout template <head> --}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+{news_image}
+  <img src="{url:small}" width="{width:small}" height="{height:small}" alt="{title}">
+{/news_image}
 ```
 
-```css
-@font-face {
-  font-family: 'Roboto Fallback';
-  src: local('Arial');
-  size-adjust: 100.4%;
-  ascent-override: 92%;
-}
+Mixing `{url:small}` with a plain `{width}` gives the numbers of the original. If the version is cropped, the browser reserves the wrong shape.
 
-body { font-family: 'Roboto', 'Roboto Fallback', Arial, sans-serif; }
+## Do not type the numbers yourself
+
+`{news_image:resize width="400" height="300"}` does not promise a 400 by 300 image. It keeps the original proportions by default, so a tall photo comes out narrower. Use it as a pair and print the real result:[^1]
+
+```html
+{news_image:resize width="400" height="300"}
+  <img src="{url}" width="{width}" height="{height}" alt="">
+{/news_image:resize}
 ```
 
-### 5. Handle Embed Content in Entries
+For a grid of cards you want one shape for all. In the upload directory's settings, choose **crop** and not **constrain**. Constrain only guarantees that an image is no larger than the numbers you enter.[^2]
 
-```css
-/* Responsive embeds in channel entry content */
-.entry-content iframe {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  height: auto;
-  border: 0;
-}
+## Images inside rich text
 
-.entry-content .twitter-tweet {
-  min-height: 400px;
-  contain: layout;
-}
-```
+The template cannot add a size to an image that an author placed in a rich text field. ExpressionEngine reads width and height from whatever the author's HTML contains.[^3] Look at the page source for `<img` tags without them. Fix the entries, or move important images into a file field.
 
-## Measuring CLS on ExpressionEngine
+## Shifts that only staff see
 
-1. **Chrome DevTools Performance tab** -- look for layout-shift entries during page load
-2. **EE Debug Output** -- enable to see which templates and tags are rendering (helps correlate shifts with specific tags)
-3. **Test pages with variable content** -- blog listings with different post counts, entries with/without images
-4. **Mobile testing** -- EE themes often have responsive layouts with different CLS on mobile
+Front-end editing adds an edit icon before each field for logged-in users who may edit it.[^4] The icons push content around, and visitors never see them. Measure in a private window.
 
-## Analytics Script Impact
-
-- EE analytics are typically in template partials -- ensure they use `async`/`defer`
-- Cookie consent add-ons should use fixed-position overlays
-- Heatmap tools injecting overlay elements should be fixed-positioned
+The samples follow the documentation. Replace `news_image` with the short name of your field.

@@ -1,451 +1,99 @@
 ---
 title: Slow loading (LCP)
-summary: Speed up Grav LCP by enabling flat-file page caching, optimizing Twig template rendering, and compressing media manager images.
-status: imported
+summary: "Grav builds the HTML in PHP on every request, so start with PHP caches and page count, then look at Font Awesome, the main image and the CDN."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://learn.getgrav.org/2/advanced/performance-and-caching
+    quotes:
+      - 'You should run a PHP opcache and usercache (such as APCu) in order to get the best performance out of Grav.'
+      - 'Avoid using network filesystems such as NFS with Grav.'
+      - 'every time you request a Grav URL, Grav uses a highly optimized routing to run through all the files in the user/pages folder'
+      - 'You will just need to manually clear the cache after changes are made.'
+      - 'Core Grav caching for page objects.'
+      - 'Twig caching of template files as PHP classes.'
+  - url: https://github.com/getgrav/grav/blob/2.2.48/system/config/system.yaml
+    quotes:
+      - 'or auto (on for sites with 1,000 pages or more). Needs the PHP pdo_sqlite extension'
+      - 'or the database-yetisql plugin on hosts without it'
+      - 'interval: 2 # Seconds to reuse previous filesystem hash before rechecking (0 = every request)'
+      - 'gzip: false # GZip compress the page output'
+      - 'theme: quark2 # Default theme'
+      - 'lazy: false # Start the session only when the request brings a session cookie'
+      - 'so a proxy or CDN can cache them'
+      - 'expires: 604800 # Page expires time in seconds'
+      - 'clear_images_by_default: false # Processed images survive every cache clear and Grav update'
+      - 'js_pipeline: false'
+      - 'css_pipeline: false # The CSS pipeline is the unification of multiple CSS resources into one file'
+      - 'auto_sizes: false # Automatically add height/width to image'
+  - url: https://github.com/getgrav/grav-theme-quark2/blob/1.1.33/templates/partials/base.html.twig
+    quotes:
+      - "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
+      - 'Preload the critical latin subsets so headings + body text render in-font on first paint'
+      - '{{ assets.css()|raw }}'
+  - url: https://github.com/getgrav/grav-theme-quark2/blob/1.1.33/README.md
+    quotes:
+      - 'true = expect css/fontawesome/all.min.css in the theme; false = load from CDN'
+  - url: https://learn.getgrav.org/2/content/media
+    quotes:
+      - 'automatically creates in-cache copies of the dynamically generated media when necessary'
+      - 'Grav sets the sizes argument mentioned in the posts above to full viewport width by default.'
+      - "{{ page.media['sample-image.jpg'].fetchpriority('high').html('Sample Image')|raw }}"
+      - 'Grav will generate an image for 320, 420, 520, 620, and so on until it reaches its set maximum'
+      - "derivatives(320,1600,300).sizes('(max-width:26em) 100vw, 50vw').html()|raw"
+  - url: https://github.com/getgrav/grav/blob/2.2.48/system/src/Grav/Framework/Session/Session.php
+    quotes:
+      - "'cache_limiter' => 'nocache',"
+  - url: https://www.php.net/manual/en/function.session-cache-limiter.php
+    quotes:
+      - 'limiter to nocache disallows any client/proxy caching'
+  - url: https://github.com/getgrav/grav/blob/2.2.48/system/src/Grav/Common/Page/Medium/ParsedownHtmlTrait.php
+    quotes:
+      - 'public function html($title = null, $alt = null, $class = null, $id = null, $reset = true)'
 order: 3
 ---
 
-Largest Contentful Paint (LCP) measures how quickly the main content of your Grav site loads. Optimize your flat-file CMS for better page load performance.
+Grav caches the parts of a page: the parsed content and the compiled templates.[^1] It still puts them together in PHP for every visitor, so a slow server delays everything after it. Measure the [time to first byte](doc:concepts/web-performance/ttfb) first. If it is good, skip to the theme and images. For what LCP is and how to find the element, see [Largest Contentful Paint](doc:concepts/web-performance/lcp).
 
-## Grav-Specific LCP Issues
+## The server answers slowly
 
-### 1. Slow PHP Processing
+- **Turn on OPcache and APCu.** Grav's own advice puts these first.[^1]
+- **Keep the site on a local disk.** Grav checks the files in `user/pages` for changes, so a network drive such as NFS makes it slow.[^1] By default the result of a check is reused for 2 seconds.[^2]
+- **On a large site, install `pdo_sqlite`.** From 1,000 pages, Grav 2 loads pages one at a time from an index instead of reading one big cache file. It needs that PHP extension, or the `database-yetisql` plugin on hosts that lack it.[^2]
+- **If content only changes when you deploy,** set `cache: check: method: none`. Grav then stops looking for changes, and you must clear the cache after every edit.[^1]
 
-Grav is a flat-file CMS that processes Twig templates and parses markdown on every request.
+## Let a CDN hold the pages
 
-**Problem**: Slow server-side processing delays TTFB (Time to First Byte).
+By default Grav starts a session for every visitor, and its session settings[^6] tell PHP to forbid any caching by browsers and proxies.[^7] A CDN in front of the site then serves images and scripts but fetches every page from PHP.
 
-**Diagnosis**:
-- Check server response time in browser DevTools (Network tab → TTFB)
-- Target: TTFB under 200ms
+Setting `session: lazy: true` starts a session only when something needs it, so a CDN can store pages for anonymous visitors.[^2] Before you turn it on:
 
-#### A. Enable Grav Caching
+- Lower `pages: expires`. It is 7 days,[^2] and visitors' browsers follow it too.
+- Test logins, forms and carts.
+- Check any plugin that decides per visitor what to print. One visitor's page would be shown to all, as happens with [Google Analytics](doc:grav/with/google-analytics#defaults-that-lose-data).
 
-```yaml
-# user/config/system.yaml
-cache:
-  enabled: true
-  check:
-    method: file
-  driver: auto
-  prefix: 'g'
-  purge_at: '0 4 * * *'  # Purge cache daily at 4am
-  clear_at: '0 3 * * *'  # Clear cache daily at 3am
-  clear_images_by_default: true
-  cli_compatibility: false
-  lifetime: 604800  # 7 days
-  gzip: false
-  allow_webserver_gzip: false
-  redis:
-    socket: false
-```
+Compression is off in Grav by default.[^2] Turn it on in the web server or CDN, or set `cache: gzip: true`.
 
-#### B. Enable Twig Caching
+## Quark 2 loads Font Awesome from another site
 
-```yaml
-# user/config/system.yaml
-twig:
-  cache: true
-  debug: false
-  auto_reload: false
-  autoescape: false
-```
+Quark 2, the default theme,[^2] links Font Awesome's stylesheet on cdnjs in the page head.[^3] The browser has to connect to a second server before it can draw the page. If you use few icons, turn Font Awesome off in the theme's settings. Otherwise put the files in `css/fontawesome/` in a [child theme](doc:grav/setup/add-scripts#every-page) and set `fontawesome: local: true`.[^4]
 
-#### C. Enable Asset Pipeline
+The theme's own two main fonts are already served from your site and preloaded.[^3]
 
-```yaml
-# user/config/system.yaml
-assets:
-  css_pipeline: true
-  css_pipeline_include_externals: true
-  css_pipeline_before_excludes: true
-  css_minify: true
-  css_minify_windows: false
-  css_rewrite: true
-  js_pipeline: true
-  js_pipeline_include_externals: true
-  js_pipeline_before_excludes: true
-  js_minify: true
-  enable_asset_timestamp: false
-  collections:
-    jquery: system://assets/jquery/jquery-2.x.min.js
-```
+## The main image
 
-#### D. Use PHP OPcache
-
-```ini
-# php.ini
-opcache.enable=1
-opcache.memory_consumption=128
-opcache.interned_strings_buffer=8
-opcache.max_accelerated_files=10000
-opcache.revalidate_freq=2
-opcache.fast_shutdown=1
-```
-
-#### E. Optimize PHP-FPM
-
-```ini
-# php-fpm pool configuration
-pm = dynamic
-pm.max_children = 50
-pm.start_servers = 5
-pm.min_spare_servers = 5
-pm.max_spare_servers = 35
-```
-
-### 2. Unoptimized Images
-
-Grav's media library doesn't automatically optimize images.
-
-**Problem**: Large images as LCP element.
-
-**Diagnosis**:
-- Run [PageSpeed Insights](https://pagespeed.web.dev/)
-- Look for "Properly size images" warning
-- Check if images are in modern formats (WebP, AVIF)
-
-#### A. Use Grav Image Processing
+Grav does not mark any image as important unless you ask. In the template that prints the hero image:[^5]
 
 ```twig
-{# Resize and optimize images in Twig templates #}
-
-{# Original large image #}
-<img src="{{ page.media['hero.jpg'].url }}" alt="Hero">
-
-{# Optimized with Grav media processing #}
-<img src="{{ page.media['hero.jpg'].resize(1200, 600).quality(85).url }}"
-     alt="Hero"
-     width="1200"
-     height="600">
+{{ page.media['hero.jpg'].derivatives(320,1600,300).sizes('100vw').fetchpriority('high').html(null, 'Alt text')|raw }}
 ```
 
-#### B. Responsive Images
+`derivatives` makes the smaller sizes. `sizes` tells the browser how wide the image is shown, and Grav assumes the full screen width if you leave it out,[^5] so a half-width image downloads too large. In `html()` the title comes first and the alt text second.[^8] We have not run this exact line on a live site.
 
-```twig
-{# Generate responsive srcset #}
+The sizes are created when first needed and then kept.[^5] The first visitor after an upload can wait while PHP makes them, so open the page yourself after publishing. Clearing the cache does not delete them.[^2]
 
-{% set image = page.media['featured.jpg'] %}
+Grav also leaves out image width and height by default. Set `images: cls: auto_sizes: true`[^2] if the page [jumps while loading](doc:concepts/web-performance/cls).
 
-<img src="{{ image.resize(800, 600).url }}"
-     srcset="{{ image.resize(400, 300).url }} 400w,
-             {{ image.resize(800, 600).url }} 800w,
-             {{ image.resize(1200, 900).url }} 1200w"
-     sizes="(max-width: 600px) 400px, (max-width: 1200px) 800px, 1200px"
-     alt="{{ page.title }}"
-     loading="lazy">
-```
+## CSS and JavaScript
 
-#### C. WebP Conversion
-
-```twig
-{# Convert to WebP format #}
-
-<picture>
-    <source srcset="{{ page.media['hero.jpg'].resize(1200, 600).format('webp').url }}" type="image/webp">
-    <img src="{{ page.media['hero.jpg'].resize(1200, 600).url }}"
-         alt="Hero"
-         width="1200"
-         height="600">
-</picture>
-```
-
-#### D. Preload LCP Image
-
-```twig
-{# In templates/partials/head.html.twig #}
-
-{% if page.header.featured_image %}
-    {% set featured = page.media[page.header.featured_image] %}
-    <link rel="preload"
-          as="image"
-          href="{{ featured.resize(1200, 600).url }}"
-          imagesrcset="{{ featured.resize(400, 300).url }} 400w,
-                       {{ featured.resize(800, 600).url }} 800w,
-                       {{ featured.resize(1200, 900).url }} 1200w"
-          imagesizes="100vw">
-{% endif %}
-```
-
-#### E. Image Optimization Plugin
-
-Install and configure the Image Optimization plugin:
-
-```bash
-bin/gpm install image-captions
-```
-
-Or use external services like Cloudinary:
-
-```twig
-{# Upload images to Cloudinary and optimize #}
-<img src="https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_1200/sample.jpg"
-     alt="Optimized Image">
-```
-
-### 3. Render-Blocking Resources
-
-CSS and JavaScript can delay LCP.
-
-**Problem**: Render-blocking stylesheets and scripts.
-
-#### A. Inline Critical CSS
-
-```twig
-{# templates/partials/head.html.twig #}
-
-<style>
-/* Critical above-the-fold CSS */
-body { margin: 0; font-family: sans-serif; }
-.header { background: #333; color: white; padding: 1rem; }
-.hero { min-height: 400px; }
-</style>
-
-{# Load full CSS asynchronously #}
-<link rel="preload" href="{{ theme_url }}/css/style.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="{{ theme_url }}/css/style.css"></noscript>
-```
-
-#### B. Defer Non-Critical JavaScript
-
-```twig
-{# Defer JavaScript #}
-
-{{ assets.js('defer')|raw }}
-
-{# Or manually #}
-<script src="{{ theme_url }}/js/main.js" defer></script>
-```
-
-#### C. Remove Unused CSS/JS
-
-Check what assets are actually used:
-
-```yaml
-# Disable unused Grav plugins
-plugins:
-  breadcrumbs:
-    enabled: false  # If not using
-  related-pages:
-    enabled: false  # If not using
-```
-
-### 4. Slow Server Response (TTFB)
-
-**Problem**: Server takes too long to generate page.
-
-#### A. Enable Static Page Caching
-
-Use a caching plugin or reverse proxy:
-
-```bash
-# Install Cache plugin
-bin/gpm install cache
-```
-
-```yaml
-# user/config/plugins/cache.yaml
-enabled: true
-cache_control: public, max-age=3600
-```
-
-#### B. Use CDN
-
-```twig
-{# Use CDN for assets #}
-
-{% set cdn_url = 'https://cdn.example.com' %}
-
-<link rel="stylesheet" href="{{ cdn_url }}{{ theme_url }}/css/style.css">
-<script src="{{ cdn_url }}{{ theme_url }}/js/main.js"></script>
-```
-
-#### C. Optimize Database (if using DB plugins)
-
-Some plugins use databases. Optimize if applicable:
-
-```sql
--- Optimize database tables
-OPTIMIZE TABLE grav_cache;
-OPTIMIZE TABLE grav_sessions;
-```
-
-### 5. Heavy Twig Template Processing
-
-**Problem**: Complex Twig logic slows page generation.
-
-#### A. Cache Twig Partials
-
-```twig
-{# Cache expensive operations #}
-
-{% cache 3600 %}
-    {# Expensive query or operation #}
-    {% set posts = page.collection({'items':{'@taxonomy':{'category':'news'}}}) %}
-    {% for post in posts.slice(0, 5) %}
-        {{ post.title }}
-    {% endfor %}
-{% endcache %}
-```
-
-#### B. Reduce Collection Queries
-
-```twig
-{# Bad - Multiple queries #}
-{% for category in ['news', 'blog', 'articles'] %}
-    {% set posts = page.find('/blog').collection({'items':{'@taxonomy':{'category': category}}}) %}
-{% endfor %}
-
-{# Good - Single query #}
-{% set allPosts = page.find('/blog').collection() %}
-{% for category in ['news', 'blog', 'articles'] %}
-    {% set posts = allPosts|filter(p => p.taxonomy.category.first == category) %}
-{% endfor %}
-```
-
-#### C. Limit Collection Size
-
-```twig
-{# Limit items processed #}
-
-{% set posts = page.collection({'items':{'@page':{'limit':10}}}) %}
-```
-
-### 6. Third-Party Scripts
-
-**Problem**: External scripts delay LCP.
-
-#### A. Defer Analytics
-
-```twig
-{# Load GA4/GTM after page load #}
-
-<script>
-window.addEventListener('load', function() {
-    // Load GTM or GA4 here
-    (function(w,d,s,l,i){ /* GTM code */ })();
-});
-</script>
-```
-
-#### B. Use Facade Pattern for Heavy Widgets
-
-```html
-<!-- Lazy load YouTube embeds -->
-<div class="youtube-facade" data-video-id="dQw4w9WgXcQ">
-    <img src="https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg" alt="Video">
-    <button class="play-button">Play</button>
-</div>
-
-<script>
-document.querySelectorAll('.youtube-facade').forEach(function(el) {
-    el.addEventListener('click', function() {
-        var iframe = document.createElement('iframe');
-        iframe.src = 'https://www.youtube.com/embed/' + el.dataset.videoId + '?autoplay=1';
-        el.replaceWith(iframe);
-    });
-});
-</script>
-```
-
-### 7. Font Loading
-
-**Problem**: Custom fonts block text rendering.
-
-#### A. Use font-display: swap
-
-```css
-/* user/themes/your-theme/css/custom.css */
-
-@font-face {
-    font-family: 'CustomFont';
-    src: url('../fonts/custom.woff2') format('woff2');
-    font-display: swap;  /* Show fallback immediately */
-    font-weight: 400;
-    font-style: normal;
-}
-```
-
-#### B. Preload Fonts
-
-```twig
-<link rel="preload" href="{{ theme_url }}/fonts/custom.woff2" as="font" type="font/woff2" crossorigin>
-```
-
-#### C. Self-Host Fonts
-
-Don't use Google Fonts CDN - self-host instead:
-
-```bash
-# Download fonts
-mkdir -p user/themes/your-theme/fonts
-# Copy .woff2 files to fonts directory
-```
-
-## Testing & Monitoring
-
-### Test LCP
-
-**Tools:**
-1. [PageSpeed Insights](https://pagespeed.web.dev/)
-2. [WebPageTest](https://www.webpagetest.org/)
-3. Chrome DevTools Lighthouse
-
-**Test Different Pages:**
-- Homepage
-- Blog posts
-- Modular pages
-- Collection pages
-
-### Monitor with RUM
-
-```twig
-{# Real User Monitoring #}
-
-<script>
-new PerformanceObserver(function(list) {
-    var entries = list.getEntries();
-    entries.forEach(function(entry) {
-        if (entry.entryType === 'largest-contentful-paint') {
-            // Send to analytics
-            if (typeof gtag !== 'undefined') {
-                gtag('event', 'lcp', {
-                    'value': Math.round(entry.renderTime || entry.loadTime),
-                    'page_type': '{{ page.template() }}'
-                });
-            }
-        }
-    });
-}).observe({entryTypes: ['largest-contentful-paint']});
-</script>
-```
-
-## Quick Wins Checklist
-
-- [ ] Enable Grav cache (system.yaml)
-- [ ] Enable Twig cache
-- [ ] Enable asset pipeline (CSS/JS minification)
-- [ ] Enable PHP OPcache
-- [ ] Resize images with Grav media processing
-- [ ] Convert images to WebP
-- [ ] Preload LCP image
-- [ ] Inline critical CSS
-- [ ] Defer non-critical JavaScript
-- [ ] Remove unused plugins
-- [ ] Use font-display: swap
-- [ ] Implement CDN for static assets
-
-## When to Hire a Developer
-
-Consider professional help if:
-- LCP consistently over 4 seconds after optimizations
-- Complex custom theme requires refactoring
-- Need custom caching layer implementation
-- Server infrastructure needs optimization
-- Multiple plugins causing conflicts
-
-## Next Steps
-
-- [Fix CLS Issues](doc:nopcommerce/troubleshoot/layout-shift)
-- [Debug Tracking Issues](doc:grav/troubleshoot/events-not-firing)
-- [Grav Performance Documentation](https://learn.getgrav.org/17/advanced/performance-and-caching)
+The pipelines that merge files are off by default.[^2] Turning on `css_pipeline` cuts the number of blocking requests when plugins each add a stylesheet. Be careful with `js_pipeline`, because it also [makes local copies of vendor tags](doc:grav/setup/add-scripts#every-page).

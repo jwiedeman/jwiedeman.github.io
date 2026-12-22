@@ -1,179 +1,58 @@
 ---
 title: Add and remove users
-summary: How to add and remove team members in Carrd.
-status: imported
+summary: Share a site from its Manage screen with Sharing → Add User. End access from Shared Sites → Sharing with Others.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://carrd.com/docs/sites/sharing-access-to-a-site
+    quotes:
+      - "Requires Pro Lite or higher"
+      - "Locate the site you want to share, then click its Manage icon."
+      - "In the sidebar, click Sharing."
+      - "Admin and Editor access can be shared with anyone - even those on the free \"Basic\" plan"
+      - "provided they have access to the plan features used by the template (if any)"
+      - "Choose the level of Access you want to share with the user"
+      - "that user should now have access to the site via their Shared Sites tab or folder"
+      - "an invite to create one will be sent to that email"
+      - "they'll be automatically granted the previously selected level of access to the site"
+  - url: https://carrd.com/docs/sites/canceling-shared-access
+    quotes:
+      - "In the upper right corner, click Sharing with Others."
+      - "Locate the shared site or template and click its Sharing icon."
+      - "Locate the access you want to cancel and click its Cancel icon."
+      - "Confirm that you want to do this by checking the confirmation checkbox."
+      - "Locate the shared site or template and click its Manage icon."
+      - "If you access your shared sites via a folder, click the My Sites tab, click the folders dropdown at the top of the page, then select the Shared folder."
+  - url: https://carrd.com/docs/sites/deleting-a-site
+    quotes:
+      - "If the site is being shared, you may need to cancel all shares before proceeding."
 order: 2
 ---
 
-Guide to managing site access in Carrd, including adding collaborators and controlling who can edit your sites.
+The site's owner needs Pro Lite or higher.[^1] Admins and Editors can be on the free plan. Someone with [Template access](doc:carrd/admin/roles) needs a plan that covers whatever the template uses.[^1]
 
-## Prerequisites
+## Add someone
 
-**To manage collaborators, you must have**:
-- Carrd Pro account or higher
-- Site ownership
-- Collaborator feature enabled on your plan
+1. Open the **Dashboard** and click the **Sites** tab.
+2. Click the site's **Manage** icon.
+3. In the sidebar, click **Sharing**, then **Add User**.
+4. Choose the **Access** level: **Admin**, **Editor** or **Template**.
+5. Enter the person's email and click **Add User**.[^1]
 
-**Plan Limits**:
-- **Free**: No collaborators (owner only)
-- **Pro Lite**: 1 collaborator per site
-- **Pro Standard**: 3 collaborators per site
-- **Pro Plus**: 10 collaborators per site
+If the email belongs to a Carrd account, the site appears under that person's **Shared Sites**. If not, Carrd sends an invitation, and access starts when they create an account through it.[^1] Ask which email they use for Carrd before you invite them, or they may end up with a second account.
 
-## Adding Collaborators to Carrd
+Sharing covers one site. Repeat the steps for each.
 
-### Method 1: Add Site Collaborator
+## Remove someone
 
-**Best for**: Sharing site editing access
+1. On the **Dashboard**, click the **Shared Sites** tab. If you use folders instead, click **My Sites**, open the folders dropdown and choose **Shared**.
+2. In the upper right corner, click **Sharing with Others**.
+3. Click the site's **Sharing** icon to see who has access.
+4. Click the **Cancel** icon next to the person.
+5. Tick the confirmation box and click **Cancel Access**.[^2]
 
-#### Step 1: Access Site Settings
+Then check what they could have left behind: look through the site for **Embed** elements, and on Pro Plus for element events, that you do not recognize. If they ever had the owner's password, change it.
 
-```plaintext
-Dashboard → Select Site → Settings (gear icon) → Collaborators
-```
+To leave a site that someone shared with you, open **Shared Sites**, click the site's **Manage** icon, then **Cancel Access**.[^2]
 
-**Screenshot reference**: `/screenshots/carrd-collaborators.png`
-
-#### Step 2: Add Collaborator
-
-1. **Click "Add Collaborator"**
-2. **Enter email address**: Collaborator's Carrd account email
-3. **Select permissions**:
-   - **Can edit**: Full editing access
-   - **Can view**: Preview only (if available)
-
-**Note**: Collaborator must have existing Carrd account
-
-#### Step 3: Send Invitation
-
-1. **Click "Add"**
-2. **Collaborator notified** via Carrd dashboard
-3. **They accept** invitation
-4. **Gain access** to edit site
-
-### Collaborator Requirements
-
-**Must have**:
-- Existing Carrd account (free or paid)
-- Verified email address
-- Accept invitation
-
-**Access granted**:
-- Edit site content
-- Preview changes
-- Publish site (if permission granted)
-- Cannot delete site
-- Cannot manage billing
-
-See [Roles & Permissions](doc:carrd/admin/roles) for details.
-
-## Managing Existing Collaborators
-
-### View Collaborators
-
-```plaintext
-Site Settings → Collaborators
-```
-
-**Information shown**:
-- Email address
-- Permission level
-- Status (Active/Pending)
-- Date added
-
-### Remove Collaborator
-
-1. **Settings → Collaborators**
-2. **Find collaborator**
-3. **Click "Remove"**
-4. **Confirm removal**
-
-**Effect**: Immediate access revocation
-
-## Removing Collaborators
-
-### Pre-Removal Checklist
-
-- [ ] **Save pending work**: Ensure no unsaved changes
-- [ ] **Notify collaborator**: Professional courtesy
-- [ ] **Document removal**: Note reason and date
-
-### Remove Access
-
-```plaintext
-Site Settings → Collaborators → Remove
-```
-
-**What happens**:
-- Cannot access site editor
-- Removed from dashboard
-- No notification sent
-
-## Special Scenarios
-
-### Owner Transfer
-
-**Carrd doesn't support ownership transfer**
-
-**Workaround**:
-1. Collaborator duplicates site to their account
-2. Original owner deletes if needed
-3. Collaborator becomes new owner
-
-### Emergency Removal
-
-1. Remove collaborator immediately
-2. Change account password
-3. Review recent changes
-4. Restore from backup if needed
-
-## Best Practices
-
-**Adding**:
-- ✓ Use collaborator feature for team work
-- ✓ Verify email before adding
-- ✓ Communicate expectations
-- ✓ Review access regularly
-
-**Removing**:
-- ✓ Remove when project ends
-- ✓ Notify collaborator
-- ✓ Check for pending changes
-- ✓ Update documentation
-
-## Troubleshooting
-
-### Can't Add Collaborator
-
-**Check**:
-- Plan includes collaborators?
-- Reached collaborator limit?
-- Valid Carrd account?
-- Email address correct?
-
-### Collaborator Can't Access
-
-**Verify**:
-- Invitation accepted?
-- Using correct email?
-- Carrd account active?
-- Browser cache cleared?
-
-## Platform Notes
-
-**Carrd limitations**:
-- Simple collaboration (no granular roles)
-- Email-based invitations
-- Collaborators need Carrd accounts
-- Limited permission options
-
-## Next Steps
-
-- [Carrd Roles & Permissions](doc:carrd/admin/roles) - Permission details
-- [Carrd User Management](doc:carrd/admin/access-overview) - Overview
-- [Carrd Help](https://carrd.co/docs)
-
-## Related Resources
-
-- [Carrd Documentation](https://carrd.co/docs)
-- [Carrd Pro Features](https://carrd.co/pro)
+Carrd may refuse to move a shared site to the trash until you cancel every share.[^3]

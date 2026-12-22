@@ -1,162 +1,71 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize eZ Platform layouts by reserving Landing Page block containers, sizing image variations, and preloading Ibexa theme fonts.
-status: imported
-order: 4
+summary: Default image templates already print width and height. Look at custom templates, single-dimension overrides and anything loaded by JavaScript after the page.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://raw.githubusercontent.com/ibexa/core/6.0/src/bundle/Core/Resources/views/content_fields.html.twig
+    quotes:
+      - "height: parameters.height is defined ? parameters.height : (imageAlias ? imageAlias.height : '')"
+      - "width: parameters.width is defined ? parameters.width : (imageAlias ? imageAlias.width : '')"
+  - url: https://doc.ibexa.co/en/6.0/templating/twig_function_reference/image_twig_functions/
+    quotes:
+      - 'returns the selected variation of an image field'
+  - url: https://doc.ibexa.co/en/6.0/infrastructure_and_maintenance/cache/http_cache/content_aware_cache/
+    quotes:
+      - 'Only the content of ESIs responses is returned to the client.'
+  - url: https://doc.ibexa.co/en/6.0/infrastructure_and_maintenance/cache/http_cache/context_aware_cache/
+    quotes:
+      - 'Ajax/JS lookup to "uncached" custom Symfony controllers'
+  - url: https://doc.ibexa.co/en/6.0/infrastructure_and_maintenance/cache/http_cache/reverse_proxy/
+    quotes:
+      - 'you must enable sending Captcha data as a response to an Ajax request'
+  - url: https://doc.ibexa.co/en/6.0/templating/render_content/render_page/
+    quotes:
+      - 'Each block must have the landing-page__block block_{{ block.type }} classes'
+  - url: https://doc.ibexa.co/en/6.0/templating/twig_function_reference/field_twig_functions/
+    quotes:
+      - 'returns the field object'
+order: 3
 ---
 
-## What is CLS?
+The platform's own output is mostly stable. Shifts tend to come from custom templates and from content that JavaScript adds later. For the metric and general fixes, see [CLS](doc:concepts/web-performance/cls).
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. eZ Platform (Ibexa DXP) generates CLS from Landing Page blocks rendering at variable heights, image variations loading with different dimensions, and personalization content swaps.
+## Images
 
-## eZ Platform-Specific CLS Causes
+`ibexa_render_field()` prints the width and height of the chosen variation,[^1] so the browser can reserve the space. Three ways to lose that:
 
-- **Landing Page block height variability** -- blocks render at different heights depending on content type and field values
-- **Image variation size mismatches** -- if the placeholder or initial render uses different dimensions than the final image variation, the layout shifts
-- **eZ Personalization content swaps** -- the personalization engine replaces default content with targeted variants after initial render
-- **ESI (Edge Side Include) blocks** -- eZ Platform uses ESI for dynamic fragments; these load asynchronously and shift surrounding content
-- **Rich text field embeds** -- `<ezembedded>` tags in XML fields render at unknown heights
+**A custom template without dimensions.** `ibexa_field()` returns the image field[^7] and `ibexa_image_alias()` the variation,[^2] which carries its size. Print it:
 
-## Fixes
-
-### 1. Reserve Space for Landing Page Blocks
-
-Set minimum heights per block type in your CSS:
-
-```css
-/* Landing Page block containment */
-.ez-block-hero { min-height: 500px; aspect-ratio: 16/6; contain: layout; }
-.ez-block-contentlist { min-height: 400px; contain: layout; }
-.ez-block-gallery { min-height: 450px; contain: layout; }
-.ez-block-form { min-height: 300px; contain: layout; }
-.ez-block-embed { min-height: 200px; contain: layout; }
-
-/* Generic block containment */
-[data-ez-block-type] {
-  contain: layout;
-}
-```
-
-Or in your block Twig templates:
-
-```twig
-{# templates/blocks/content_list.html.twig #}
-<div class="ez-block-contentlist" style="min-height: 400px; contain: layout;">
-  {% for item in items %}
-    <div class="content-item" style="min-height: 120px;">
-      {{ render_content(item) }}
-    </div>
-  {% endfor %}
-</div>
-```
-
-### 2. Set Image Variation Dimensions
-
-Always output `width` and `height` from the variation metadata:
-
-```twig
-{# Image output with variation dimensions #}
-{% set imageField = ez_field_value(content, 'image') %}
-{% if imageField is not empty %}
-  {% set variation = ez_image_alias(imageField, content.versionInfo, 'hero') %}
-  <img
-    src="{{ variation.uri }}"
-    width="{{ variation.width }}"
-    height="{{ variation.height }}"
-    alt="{{ imageField.alternativeText }}"
-    loading="lazy"
-    style="aspect-ratio: {{ variation.width }} / {{ variation.height }};"
-  >
+```html+twig
+{% set hero = ibexa_image_alias(ibexa_field(content, 'image'), content.versionInfo, 'large') %}
+{% if hero %}
+    <img src="{{ asset(hero.uri) }}" width="{{ hero.width }}" height="{{ hero.height }}" alt="">
 {% endif %}
 ```
 
-For content listings:
+We have not run this sample. Fill in `alt` if the image carries meaning.
 
-```twig
-{# Listing with consistent image slots #}
-{% for content in pager.currentPageResults %}
-  <div class="listing-card" style="min-height: 280px;">
-    <div class="card-image" style="aspect-ratio: 16/9; overflow: hidden; background: #f0f0f0;">
-      {% set img = ez_field_value(content, 'thumbnail') %}
-      {% if img is not empty %}
-        {% set thumb = ez_image_alias(img, content.versionInfo, 'thumbnail') %}
-        <img src="{{ thumb.uri }}" width="{{ thumb.width }}" height="{{ thumb.height }}"
-             loading="lazy" style="width:100%;height:100%;object-fit:cover;">
-      {% endif %}
-    </div>
-    <h3>{{ ez_content_name(content) }}</h3>
-  </div>
-{% endfor %}
-```
+**Only one dimension passed.** If you pass `width` as a parameter but not `height`, the template keeps the variation's height.[^1] The two no longer belong together, so the browser reserves the wrong shape. Pass both or neither.
 
-### 3. Handle ESI Block CLS
+**CSS that sets only a width.** Add `height: auto`, so the image scales in proportion.
 
-eZ Platform uses ESI for dynamic fragments. Reserve space:
+## Personal content
 
-```twig
-{# Wrap ESI fragments in reserved containers #}
-<div class="esi-container" style="min-height: 200px; contain: layout;">
-  {{ render_esi(controller('App\\Controller\\SidebarController::recommendations')) }}
-</div>
-```
+Since pages are shared from the cache, personal parts are often fetched by JavaScript after the page has loaded, which is one of the ways Ibexa recommends.[^4] Greetings, cart counters and account menus then push the rest aside. Give their container a fixed size, and show a neutral state first.
+
+The same goes for Captcha images in forms. Behind Varnish they have to be loaded by Ajax,[^5] so set a height on that field.
+
+## ESI is not the cause
+
+Page Builder blocks often use [ESI](doc:ibexa-dxp/troubleshoot/slow-loading#count-the-esi-fragments), which assembles a page from separate parts. The proxy puts the fragments into the page before it sends it, and the browser gets only the result.[^3] It can make a page slow, but not make it jump.
+
+## Find the block that moves
+
+Ibexa tells developers to give each block the classes `landing-page__block` and `block_` plus its type.[^6] When the browser's performance tools name a shifted element, the nearest such class tells you which block it is in. If its content arrives late, reserve space for that type:
 
 ```css
-/* ESI fragment containers */
-.esi-container {
-  contain: layout;
-  min-height: 100px;
-}
-
-/* User-specific fragments */
-.user-panel-esi { min-height: 60px; }
-.recommendation-esi { min-height: 300px; }
+.block_contentlist { min-height: 20rem; }
 ```
 
-### 4. Handle Personalization CLS
-
-eZ Personalization swaps content client-side. Minimize impact:
-
-```css
-/* Personalization slot containment */
-[data-ez-personalization] {
-  contain: layout;
-  min-height: 200px;
-}
-
-/* Transition instead of instant swap */
-[data-ez-personalization] {
-  transition: opacity 0.2s ease;
-}
-[data-ez-personalization].loading {
-  opacity: 0.5;
-}
-```
-
-### 5. Preload Theme Fonts
-
-```twig
-{# In pagelayout.html.twig <head> #}
-<link rel="preload" href="{{ asset('fonts/brand.woff2') }}" as="font" type="font/woff2" crossorigin>
-```
-
-```css
-@font-face {
-  font-family: 'BrandFont';
-  src: url('/fonts/brand.woff2') format('woff2');
-  font-display: swap;
-  size-adjust: 103%;
-}
-```
-
-## Measuring CLS on eZ Platform
-
-1. **Chrome DevTools Performance tab** -- look for layout-shift entries, especially during ESI fragment loading
-2. **Test Landing Pages** -- these have the most blocks and highest CLS risk
-3. **Test with personalization on/off** -- compare CLS with eZ Personalization active vs. disabled
-4. **Symfony Profiler** -- shows ESI fragment render order and timing
-
-## Analytics Script Impact
-
-- eZ Personalization bundle is the biggest CLS risk from the analytics/personalization side
-- GTM/GA should load via `async` in the pagelayout footer
-- Cookie consent (eZ Privacy Cookie bundle) should use `position: fixed` overlay
+Choose the number from the real height on a phone and on a desktop. A block that is filled on the server does not need this.

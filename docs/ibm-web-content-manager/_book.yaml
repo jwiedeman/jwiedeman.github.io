@@ -10,4 +10,8 @@ aliases:
   - 'HCL DX'
   - 'IBM WebSphere Portal'
 summary: 'The content management part of HCL Digital Experience, a Java portal platform that IBM sold to HCL in 2019.'
-facts: {}
+facts:
+  clear_theme_cache:
+    value: 'Administration > Portal Analysis > Theme Analyzer > Utilities > Control Center > Invalidate Cache'
+    source: https://help.hcl-software.com/digital-experience/9.5/CF240/build_sites/themes_skins/customizing_theme/add_jquery_to_theme/
+    checked: 2026-12-22

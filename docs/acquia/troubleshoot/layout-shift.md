@@ -1,199 +1,73 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize Acquia Drupal layouts by preloading fonts, reserving space for personalization blocks, and optimizing content hub rendering.
-status: imported
+summary: "Most shift on an Acquia site is ordinary Drupal. Two add-ons are worth checking: Sitewide Alert banners and the Wingify testing script."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://git.drupalcode.org/project/sitewide_alert/-/raw/3.1.2/README.md
+    quotes:
+      - 'By default, alerts load via JavaScript after the page loads.'
+      - 'You want to eliminate Cumulative Layout Shift (CLS) when alerts appear'
+      - 'appear until the external cache expires.'
+  - url: https://git.drupalcode.org/project/sitewide_alert/-/raw/3.1.2/src/Form/SitewideAlertConfigForm.php
+    quotes:
+      - 'Render alerts server-side (reduces layout shift) - Experimental'
+      - 'Automatically Update (Refresh) Alerts'
+      - 'the browser will periodically check and display any added, removed, or updated alerts'
+      - 'Adding, editing, or removing an alert will invalidate cached pages site-wide.'
+  - url: https://git.drupalcode.org/project/sitewide_alert/-/raw/3.1.2/config/install/sitewide_alert.settings.yml
+    quotes:
+      - 'refresh_interval: 15'
+      - 'automatic_refresh: true'
+      - 'server_side_render: false'
+  - url: https://git.drupalcode.org/project/acquia_vwo/-/raw/1.1.1/src/Service/Context/PageContext.php
+    quotes:
+      - "hide_element='body'"
+      - 'opacity:0 !important'
+  - url: https://git.drupalcode.org/project/acquia_vwo/-/raw/1.1.1/src/Form/SettingsForm.php
+    quotes:
+      - 'A/B Test Download Timeout'
+      - 'If no settings arrive within this period, your original page will be displayed without tests. Default: 2000 ms.'
+  - url: https://help.wingify.com/hc/en-us/articles/59219044586265-Why-Do-I-Notice-a-Page-Flicker-When-the-Wingify-Test-Page-is-Loading
+    quotes:
+      - 'When the tag manager is set to Asynchronous code, your visitors might see a flicker in the variations loaded.'
+      - 'Ensure that the Wingify code snippet is added to the header of the web page.'
+      - 'If you add large-sized images to the variation, the images may take some time to download on the page.'
+      - 'JS code changes causing the page to flicker'
+  - url: https://docs.acquia.com/service-offerings/acquia-products-and-supporting-software-end-life-schedule
+    quotes:
+      - 'All existing Acquia Personalization customers are advised to begin planning their migration to Conversion Optimization powered by Wingify'
+  - url: https://www.drupal.org/api-d7/node.json?field_project_machine_name=acquia_lift
+    quotes:
+      - 'Acquia Lift has reached End of Life'
+      - 'After Jan 31st 2026, Personalization will no longer be available.'
 order: 4
 ---
 
-## What is CLS?
+Acquia's hosting does not move anything on the page. Images without dimensions, late fonts and content that BigPipe fills in are the usual reasons, and the [Drupal page on layout shift](doc:drupal/troubleshoot/layout-shift) covers them. Check these add-ons too.
 
-Cumulative Layout Shift measures visual stability -- how much visible content moves around during page load. Google recommends CLS under 0.1. Acquia's Drupal-based architecture introduces CLS from dynamic block rendering, Acquia Lift personalization, and Drupal's lazy media handling.
+## Sitewide Alert
 
-## Acquia-Specific CLS Causes
+This Drupal module shows announcement banners across the site. It fetches them with JavaScript after the page has loaded,[^1] so a banner at the top pushes everything below it down.
 
-- **Acquia Lift personalization blocks** -- personalized content swaps in after initial render, pushing other elements around
-- **Drupal's responsive image module** -- images without explicit dimensions in Twig templates cause reflow
-- **Layout Builder sections** -- dynamic sections render at different heights depending on content
-- **Cookie consent banners** -- Acquia's compliance tools (or contrib modules like `eu_cookie_compliance`) inject banners that push page content down
-- **Admin toolbar rendering** -- authenticated users see the Drupal toolbar load after initial paint, shifting the entire page
+You can turn on **Render alerts server-side (reduces layout shift) - Experimental**[^2] at `/admin/config/sitewide_alerts`. The banner is then part of the page. The price is that Varnish stores it with the page, so a new alert may not appear until the stored copies expire or are purged.[^1] Every change to an alert also clears Drupal's stored pages for the whole site.[^2] Do this only if [automatic purging](doc:acquia/troubleshoot/slow-loading#store-pages-longer-and-purge-them) works, and not if the banner is for emergencies.
 
-## Fixes
+If you keep the default, reserve the banner's height in CSS on pages where an alert is running.
 
-### 1. Reserve Space for Acquia Lift Personalization
+While you are there, look at **Automatically Update (Refresh) Alerts**. It is on by default and makes every open page ask the server again every 15 seconds.[^3] Acquia [counts such requests as traffic](doc:acquia/troubleshoot/common-problems#views-do-not-match-analytics).
 
-Acquia Lift replaces content slots with personalized variants after the initial page load. This causes CLS unless you reserve fixed dimensions:
+## Conversion Optimization (Wingify)
 
-```css
-/* Reserve space for Lift personalization slots */
-.acquia-lift-slot,
-[data-lift-slot] {
-  min-height: 300px; /* Match your typical slot content height */
-  contain: layout;   /* Prevent layout recalculation from affecting siblings */
-}
+Acquia's testing tool changes the page in the visitor's browser. If the change comes after the page is visible, the visitor sees the original first and then a jump.
 
-/* Hero personalization slot */
-.hero-personalization-wrapper {
-  min-height: 500px;
-  aspect-ratio: 16 / 9;
-  background: #f5f5f5; /* Placeholder color while content loads */
-}
-```
+The Acquia-Wingify Connect module prevents this by making the whole page invisible until the test is ready.[^4] It waits at most two seconds by default, then shows the original page. The setting is **A/B Test Download Timeout**.[^5] A longer wait means fewer jumps but a longer blank page for people on slow connections, so the default is a reasonable place to stay.
 
-### 2. Fix Image Dimensions in Twig Templates
+If you see jumps anyway, check how the script is loaded. Wingify's list of causes starts with loading it asynchronously through a tag manager and placing it at the end of the page instead of in the header. Test variations that use custom JavaScript or large images can jump too.[^6]
 
-Drupal's image formatter does not always output `width` and `height` attributes. Enforce them in your templates:
+## Old Personalization code
 
-```twig
-{# BAD -- no dimensions, causes CLS #}
-<img src="{{ file_url(node.field_image.entity.fileuri) }}" alt="{{ node.field_image.alt }}">
+Acquia Personalization, earlier called Lift, has been retired,[^8] and Acquia sends its customers to Conversion Optimization.[^7] If your theme still has empty slots or styles for it, remove them. They reserve space for content that will not come.
 
-{# GOOD -- explicit dimensions with aspect-ratio fallback #}
-{% set image = node.field_image.entity %}
-{% if image %}
-  <img
-    src="{{ image.fileuri | image_style('large') }}"
-    width="{{ image.width }}"
-    height="{{ image.height }}"
-    style="aspect-ratio: {{ image.width }} / {{ image.height }};"
-    alt="{{ node.field_image.alt }}"
-    loading="lazy"
-  >
-{% endif %}
-```
+## Test the page visitors get
 
-Or use the responsive image formatter which handles dimensions automatically:
-
-```twig
-{{ content.field_image|merge({'#theme': 'responsive_image', '#responsive_image_style_id': 'hero_responsive'}) }}
-```
-
-### 3. Stabilize Layout Builder Sections
-
-Layout Builder sections can cause CLS when they contain Views or other dynamic content that renders at varying heights:
-
-```css
-/* Set minimum heights for Layout Builder sections with dynamic content */
-.layout--twocol-section .layout__region {
-  min-height: 200px;
-}
-
-/* Prevent empty sections from collapsing */
-.layout-builder__section:empty {
-  min-height: 0;
-  display: none;
-}
-
-/* Contain layout shifts within sections */
-.layout-builder__section {
-  contain: layout style;
-  overflow: hidden;
-}
-```
-
-### 4. Fix Cookie Consent Banner CLS
-
-The `eu_cookie_compliance` module and similar banners commonly push content down. Use a fixed or overlay approach:
-
-```css
-/* Position the consent banner as an overlay, not pushing content */
-.eu-cookie-compliance-banner {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 9999;
-  /* Do NOT use position: relative or static -- they push page content */
-}
-```
-
-Alternatively, reserve space at the top of the page if you want a top-banner approach:
-
-```php
-// In mytheme.theme
-function mytheme_preprocess_html(&$variables) {
-  // Reserve space for cookie banner to prevent CLS
-  if (!\Drupal::service('eu_cookie_compliance.handler')->hasAgreed()) {
-    $variables['attributes']['class'][] = 'cookie-banner-active';
-  }
-}
-```
-
-```css
-html.cookie-banner-active body {
-  padding-top: 60px; /* Height of your cookie banner */
-}
-```
-
-### 5. Preload Fonts to Prevent FOUT Shifts
-
-Drupal themes often load web fonts via `@import` in CSS, which causes a flash of unstyled text (FOUT) and layout shift:
-
-```yaml
-# mytheme.libraries.yml -- preload fonts
-global-styling:
-  header: true
-  css:
-    theme:
-      css/style.css: {}
-  preload:
-    - href: /themes/custom/mytheme/fonts/custom-font.woff2
-      as: font
-      type: font/woff2
-      crossorigin: anonymous
-```
-
-And in your CSS:
-
-```css
-@font-face {
-  font-family: 'CustomFont';
-  src: url('../fonts/custom-font.woff2') format('woff2');
-  font-display: swap; /* Show fallback immediately, swap when loaded */
-  size-adjust: 105%;  /* Minimize shift when swapping -- tune this value */
-}
-```
-
-### 6. Handle Admin Toolbar CLS
-
-For authenticated users, the Drupal toolbar adds ~80px to the top of the page after initial render:
-
-```css
-/* Reserve toolbar space for authenticated users via Drupal's body classes */
-body.toolbar-fixed {
-  padding-top: 79px; /* Default toolbar height */
-}
-
-body.toolbar-fixed.toolbar-tray-open {
-  padding-top: 119px; /* Toolbar + open tray */
-}
-```
-
-These classes are added by Drupal core, but if your theme overrides `page.html.twig` aggressively, you may lose them.
-
-## Measuring CLS on Acquia
-
-1. **Chrome DevTools Performance tab** -- record a page load and filter for "Layout Shift" entries. Each entry shows which elements moved and by how much.
-2. **Web Vitals JavaScript API** -- add to your theme for real-user monitoring:
-
-```javascript
-// Add to your theme's JS for RUM CLS tracking
-new PerformanceObserver((entryList) => {
-  for (const entry of entryList.getEntries()) {
-    if (!entry.hadRecentInput) {
-      console.log('CLS shift:', entry.value, entry.sources);
-    }
-  }
-}).observe({ type: 'layout-shift', buffered: true });
-```
-
-3. **Test personalized vs. non-personalized pages** -- Acquia Lift pages will have higher CLS; test both variants
-4. **Test authenticated vs. anonymous** -- authenticated pages skip Varnish and render the toolbar, changing CLS characteristics
-
-## Analytics Script Impact
-
-Analytics scripts on Acquia/Drupal commonly cause CLS through:
-- **Injected consent managers** that add top-of-page banners
-- **Heatmap tools** (Hotjar, FullStory) that inject overlay elements
-- **A/B testing scripts** (Optimizely, VWO) that modify DOM after initial paint -- this is the biggest CLS risk from analytics
-
-Load A/B testing via server-side integration or Acquia Lift's server-side personalization to avoid client-side CLS.
+Measure signed out, because the Drupal toolbar shifts the page for editors only. If you have just fixed a template, [clear Varnish](doc:acquia/troubleshoot/common-problems#a-change-does-not-show) first, or you will measure the old page.

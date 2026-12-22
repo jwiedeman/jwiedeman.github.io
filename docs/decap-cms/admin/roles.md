@@ -1,510 +1,93 @@
 ---
-title: Roles and permissions
-summary: Configure user roles, permissions, and access control for Netlify CMS and Decap CMS
-status: imported
+title: Roles and limits
+summary: Open-source Decap has no per-person roles. What you can limit depends on the backend; per-collection permissions need a paid Decap Turbo plan.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://decapcms.org/state-of-decap/
+    quotes:
+      - "the CMS can only do what their account is allowed to do in the repository"
+  - url: https://decapcms.org/docs/configuration-options/
+    quotes:
+      - "true allows users to create new items in the collection; defaults to false"
+      - "false prevents users from deleting items in a collection; defaults to true"
+      - "for publish_mode: editorial_workflow only; false hides UI publishing controls for a collection; defaults to true"
+      - "true hides a collection in the CMS UI; defaults to false."
+  - url: https://docs.netlify.com/manage/security/secure-access-to-sites/git-gateway/
+    quotes:
+      - "Roles: limits Gateway access to Identity users assigned a matching role"
+      - "Leaving this field blank will give access to all Identity users on the site."
+      - "Be sure the token is generated for a user with sufficient permission on your linked repository"
+  - url: https://raw.githubusercontent.com/decaporg/decap-cms/main/packages/decap-cms-backend-git-gateway/src/implementation.ts
+    quotes:
+      - "const validRole = intersection(userRoles, this.acceptRoles).length > 0;"
+      - "You don't have sufficient permissions to access Decap CMS"
+  - url: https://docs.netlify.com/manage/security/secure-access-to-sites/identity/manage-existing-users/
+    quotes:
+      - "Roles: not Identity user editable; you can assign one or more roles of your choosing"
+      - "You can edit these fields by selecting Edit settings on an individual Identity user page"
+      - "Role changes take effect on the user's next login or token refresh."
+  - url: https://decapcms.org/docs/turbo-roles-and-members/
+    quotes:
+      - "Custom roles — named roles you define, each collection set to edit, view or none."
+      - "Creating and editing custom roles needs Pro or above"
+      - "Without it every member is on Full access."
+      - "Deleting a custom role puts anyone holding it back on Full access."
+      - "Managing a site — its settings, members, roles, variables and Danger Zone — is owner-only."
+      - "Restrictions are enforced server-side, not just hidden in the UI."
+  - url: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches
+    quotes:
+      - "collaborators can only push changes to a protected branch via a pull request that is approved by the required number of reviewers with write permissions"
+      - "By default, the restrictions of a branch protection rule don't apply to people with admin permissions to the repository"
+  - url: https://decapcms.org/docs/editorial-workflows/
+    quotes:
+      - "By default, saving a post in the CMS interface pushes a commit directly to the publication branch"
+      - "Merges pull request and deletes branch"
+  - url: https://decapcms.org/docs/open-authoring/
+    quotes:
+      - "There is no distinction between users with write access to the repo and users without — all editorial workflow entries are visible from within the CMS and can be published with the CMS."
+  - url: https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/approving-a-pull-request-with-required-reviews
+    quotes:
+      - "Pull request authors cannot approve their own pull requests."
 order: 3
 ---
 
-Netlify CMS (now Decap CMS) doesn't have built-in role management like WordPress or traditional CMSs. Instead, it relies on Git provider permissions and editorial workflow configuration. This guide explains how to implement role-based access control.
+With the `github` and `gitlab` backends, an editor can do in Decap what their account may do in the repository, and nothing more.[^1] Decap adds no finer control per person, so everybody who gets in sees every collection in `config.yml`. The one exception is Decap Turbo.
 
-## Understanding Netlify CMS Permission Model
+## Limits that apply to everyone
 
-### Git-Based Permissions
+These `config.yml` options are set per collection and are the same for every editor:[^2]
 
-Netlify CMS inherits permissions from your Git provider:
+| Option | Effect | Default |
+|---|---|---|
+| `create` | `true` allows new entries, in folder collections | `false` |
+| `delete` | `false` stops entries from being deleted | `true` |
+| `publish` | `false` hides the publishing controls. Editorial workflow only | `true` |
+| `hide` | `true` hides the collection | `false` |
 
-**Repository Permission = CMS Permission**
+They tidy the screen and prevent accidents. They are not security: an editor with push access can still change the same files at the Git host.
 
-| Git Provider | Permission Level | CMS Access | Can Edit | Can Publish |
-|--------------|------------------|------------|----------|-------------|
-| **GitHub** | Read | View only | No | No |
-| **GitHub** | Write | Full access | Yes | Via PR |
-| **GitHub** | Admin | Full access | Yes | Yes (direct merge) |
-| **GitLab** | Guest | No access | No | No |
-| **GitLab** | Reporter | View only | No | No |
-| **GitLab** | Developer | Full access | Yes | Via MR |
-| **GitLab** | Maintainer | Full access | Yes | Yes (direct merge) |
-| **Bitbucket** | Read | View only | No | No |
-| **Bitbucket** | Write | Full access | Yes | Via PR |
-| **Bitbucket** | Admin | Full access | Yes | Yes (direct merge) |
+## Require a review before publishing
 
-### No Database-Level Roles
+`publish_mode: editorial_workflow` adds draft and review stages, but any editor with write access can still press publish, which merges the pull request.[^8] To enforce a second person, protect the branch at the Git host. On GitHub, required reviews mean that changes reach the branch only through an approved pull request.[^7]
 
-Unlike WordPress (Admin, Editor, Author, Contributor), Netlify CMS has no user database:
+- **Turn on the editorial workflow first.** Without it, Decap commits straight to the publishing branch,[^8] which the rule blocks. Saving then fails for everyone the rule covers.
+- **Include administrators.** By default the rule does not apply to people with admin rights.[^7]
+- **Check whose token does the merging.** With Git Gateway it is always the one stored at Netlify,[^3] so if an administrator created it, the rule may stop nobody. That same account also opens the pull requests, and on GitHub authors cannot approve their own.[^10] Create the token from an account that nobody reviews with.
 
-**WordPress Approach:**
-```
-Admin > Editor > Author > Contributor > Subscriber
-```
+## Git Gateway: one role check at the door
 
-**Netlify CMS Approach:**
-```
-Repository permissions + Editorial workflow + Branch protection
-```
+Netlify Identity lets you put any role names on a user, under **Edit settings** on the user's page.[^5] For Decap they do one thing. If you fill in the **Roles** field at **[[fact:decap-cms#git_gateway_path]]**, only users with a matching role get in. If you leave it blank, every Identity user does.[^3] Anyone without the role sees "You don't have sufficient permissions to access Decap CMS".[^4]
 
-## Implementing Role-Based Access
+Past that check, Git Gateway users are all equal: each can see and publish every entry in the workflow.[^9] Names such as `editor` and `reviewer` mean nothing to Decap. A role you add or remove counts from the person's next login or token refresh.[^5]
 
-### Editorial Workflow for Access Control
+There is no `config.yml` setting for this. The list of accepted roles comes from Netlify.
 
-Enable editorial workflow to create a review process:
+## Decap Turbo: permissions per collection
 
-```yaml
-# static/admin/config.yml
-backend:
-  name: github  # or gitlab, bitbucket
-  repo: your-username/your-repo
-  branch: main
+Turbo has two layers.[^6]
 
-publish_mode: editorial_workflow
+- **Organization:** owners manage sites, people and billing. Members only get the sites they are given.
+- **Site:** each member has **Full access** or a custom role that sets every collection to edit, view or none. Turbo's server enforces this, so it holds even if someone gets around the screen.
 
-# Optional settings
-media_folder: "static/uploads"
-public_folder: "/uploads"
-
-collections:
-  - name: "blog"
-    label: "Blog"
-    folder: "content/blog"
-    create: true
-    fields:
-      - {label: "Title", name: "title", widget: "string"}
-      - {label: "Body", name: "body", widget: "markdown"}
-```
-
-### Workflow Stages
-
-**1. Draft**
-- **Who:** Anyone with Write/Developer permission
-- **What:** Create content, save drafts
-- **Git:** No commit yet (stored in browser localStorage or as branch)
-
-**2. In Review**
-- **Who:** Content creators move to review
-- **What:** Creates pull/merge request
-- **Git:** Creates feature branch, opens PR/MR
-
-**3. Ready**
-- **Who:** Reviewers (users with merge permission)
-- **What:** Approve content for publishing
-- **Git:** Approval recorded on PR/MR
-
-**4. Published**
-- **Who:** Users with merge permission
-- **What:** Merge to main branch
-- **Git:** PR/MR merged, triggers build
-
-## Role Patterns
-
-### Pattern 1: Content Creator Role
-
-**Goal:** Users can create/edit but not publish directly.
-
-**1. GitHub Configuration:**
-```
-Repository → Settings → Branches → Branch protection rules
-
-Branch: main
-☑ Require pull request reviews before merging
-  Required approvals: 1
-☑ Restrict who can push to matching branches
-  (Don't include content creators)
-```
-
-**2. Grant Write Access:**
-```
-Repository → Settings → Collaborators → Add people
-Permissions: Write
-```
-
-**3. Editorial Workflow:**
-```yaml
-# config.yml
-publish_mode: editorial_workflow
-```
-
-**Result:**
-- Content creators can edit via CMS
-- Changes create PRs automatically
-- Cannot merge (publish) directly
-- Requires reviewer approval
-
-### Pattern 2: Reviewer Role
-
-**Goal:** Users can review and approve content.
-
-**1. GitHub Configuration:**
-```
-Settings → Branches → Branch protection
-
-☑ Require pull request reviews before merging
-  Required approvals: 1
-
-Reviewers:
-- Add specific users or teams
-```
-
-**2. Grant Write or Admin Access:**
-```
-Collaborators → Add reviewer
-Permissions: Write (can approve) or Admin (can approve and merge)
-```
-
-**3. Review Process:**
-1. Content creator submits to "In Review"
-2. PR created automatically
-3. Reviewer sees notification
-4. Reviewer approves via GitHub/CMS
-5. Reviewer or admin merges to publish
-
-### Pattern 3: Publisher Role
-
-**Goal:** Users can publish content directly without review.
-
-**1. Grant Admin Permission:**
-```
-Repository → Collaborators → Add people
-Permissions: Admin
-```
-
-**2. No Branch Protection (or exempt admins):**
-```
-Settings → Branches → Branch protection
-
-☑ Include administrators
-  (Unchecked - admins can bypass protection)
-```
-
-**3. Direct Publish:**
-```yaml
-# config.yml
-# No editorial_workflow - direct commits to main
-publish_mode: simple  # or omit, defaults to simple
-```
-
-**Result:**
-- Publishers can commit directly to main
-- No PR required
-- Immediate publication
-
-### Pattern 4: Read-Only Role
-
-**Goal:** Users can view content in CMS but not edit.
-
-**1. GitHub Read Permission:**
-```
-Collaborators → Add people
-Permissions: Read
-```
-
-**2. CMS Behavior:**
-- User can log in to CMS
-- Can browse content
-- Cannot edit, save, or publish
-- "Edit" button disabled
-
-**Note:** This is limited functionality. Most read-only users don't need CMS access.
-
-## Collection-Level Permissions
-
-### Restrict Collections by User
-
-While Netlify CMS doesn't have built-in user-based collection filtering, you can implement it:
-
-**Option 1: Separate Repositories**
-```
-blog-repo → Blog editors access this
-docs-repo → Documentation team access this
-```
-
-**Option 2: Git Branches**
-```yaml
-# config.yml for blog editors
-backend:
-  name: github
-  repo: your-org/content
-  branch: blog  # Only edit blog branch
-
-# config.yml for docs team
-backend:
-  name: github
-  repo: your-org/content
-  branch: docs  # Only edit docs branch
-```
-
-**Option 3: Custom CMS Builds**
-
-Build separate CMS instances with different `config.yml`:
-
-```
-/admin/blog/config.yml    → Blog collections only
-/admin/docs/config.yml    → Docs collections only
-```
-
-Deploy at different URLs:
-- `yoursite.com/admin/blog` → Blog team
-- `yoursite.com/admin/docs` → Docs team
-
-## Advanced Permission Patterns
-
-### GitHub Teams
-
-Manage groups of users:
-
-**1. Create Team:**
-```
-Organization → Teams → New team
-Team name: "Content Editors"
-```
-
-**2. Add Team to Repository:**
-```
-Repository → Settings → Collaborators and teams
-Add team: "Content Editors"
-Permissions: Write
-```
-
-**3. Branch Protection with Teams:**
-```
-Settings → Branches → Branch protection
-
-Required approvals: 1
-Restrict who can dismiss reviews:
-  Teams: "Senior Editors"
-```
-
-**Benefits:**
-- Manage multiple users at once
-- Consistent permissions across repos
-- Easy onboarding/offboarding
-
-### GitLab Groups
-
-Similar to GitHub teams:
-
-**1. Create Group:**
-```
-GitLab → Groups → New group
-```
-
-**2. Add Members to Group:**
-```
-Group → Members → Invite
-Role: Developer, Maintainer, etc.
-```
-
-**3. Add Group to Project:**
-```
-Project → Members → Invite group
-Role: Developer
-```
-
-### CODEOWNERS File
-
-Define who must review specific files:
-
-```bash
-# .github/CODEOWNERS
-
-# Blog posts require blog-team approval
-/content/blog/**       @your-org/blog-team
-
-# Documentation requires docs-team approval
-/content/docs/**       @your-org/docs-team
-
-# Site config requires admin approval
-/static/admin/**       @your-org/admins
-```
-
-**Enforcement:**
-```
-Settings → Branches → Branch protection
-
-☑ Require review from Code Owners
-```
-
-## Custom Authentication
-
-### Implementing Custom Roles
-
-For advanced role management beyond Git permissions:
-
-**Option 1: Netlify Identity with Metadata**
-
-```yaml
-# config.yml
-backend:
-  name: git-gateway
-```
-
-**Add user metadata via Netlify API:**
-```javascript
-// Add role metadata to user
-const response = await fetch(`https://api.netlify.com/api/v1/sites/${siteId}/identity/users/${userId}`, {
-  method: 'PUT',
-  headers: {
-    'Authorization': `Bearer ${token}`,
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify({
-    app_metadata: {
-      role: 'editor'  // or 'admin', 'reviewer'
-    }
-  })
-});
-```
-
-**Read role in CMS:**
-```javascript
-// custom-cms-widget.js
-const user = netlifyIdentity.currentUser();
-const role = user.app_metadata.role;
-
-if (role === 'editor') {
-  // Show only specific collections
-}
-```
-
-**Option 2: Custom Backend**
-
-Build custom authentication backend:
-
-```yaml
-# config.yml
-backend:
-  name: custom
-  url: https://your-api.com/netlify-cms-auth
-```
-
-Implement custom backend that:
-1. Authenticates users
-2. Returns user roles
-3. Filters collections based on role
-4. Controls publish permissions
-
-## Permission Troubleshooting
-
-### User Can't Edit
-
-**Symptom:** User logs in but sees read-only interface.
-
-**Checklist:**
-- [ ] User has Write/Developer permission (not Read/Reporter)
-- [ ] Repository permissions synced (may take a few minutes)
-- [ ] User authenticated with correct account
-- [ ] CMS config points to correct repository
-
-**Fix:**
-1. Verify user's Git provider permission
-2. Increase to Write/Developer
-3. User logs out and logs back in to CMS
-
-### User Can Edit But Can't Publish
-
-**Symptom:** User can save drafts but publish fails.
-
-**Causes:**
-- Branch protection enabled
-- User lacks merge permission
-- Editorial workflow misconfigured
-
-**If editorial workflow enabled:**
-- Expected behavior - user should submit for review
-- Reviewer with merge permission must approve
-
-**If direct publish desired:**
-- Grant user Admin permission
-- Or exempt from branch protection
-
-### Changes Not Appearing
-
-**Symptom:** User publishes but changes don't appear on site.
-
-**Checklist:**
-- [ ] PR/MR actually merged
-- [ ] Build triggered after merge
-- [ ] Build succeeded (check Netlify deploy log)
-- [ ] Cache cleared
-
-**Fix:**
-1. Check Netlify → Deploys
-2. Verify merge happened in Git provider
-3. Trigger manual deploy if needed
-
-## Best Practices
-
-### 1. Start with Editorial Workflow
-
-**Always recommend:**
-```yaml
-publish_mode: editorial_workflow
-```
-
-**Benefits:**
-- Preview changes before publish
-- Peer review process
-- Git history of approvals
-- Easy rollback
-
-### 2. Protect Main Branch
-
-**Minimum protection:**
-```
-☑ Require pull request reviews
-☑ Require status checks to pass
-```
-
-### 3. Use Teams/Groups
-
-**Instead of:**
-```
-Individual users: alice, bob, carol, david...
-```
-
-**Use:**
-```
-Teams: content-editors, reviewers, admins
-```
-
-### 4. Audit Regularly
-
-**Monthly review:**
-- Active users
-- Permission levels
-- Unused accounts
-- Team memberships
-
-### 5. Document Your Workflow
-
-Create internal documentation:
-```markdown
-# Content Publishing Workflow
-
-## Roles
-
-**Content Creators** (Write permission)
-- Create drafts
-- Edit content
-- Submit for review
-
-**Reviewers** (Write permission + Code Owner)
-- Review submissions
-- Request changes
-- Approve content
-
-**Publishers** (Admin permission)
-- Merge approved content
-- Emergency hotfixes
-- Configuration changes
-```
-
-## Next Steps
-
-- [Add/Remove Users](doc:decap-cms/admin/add-users) - Manage team members
-- [Configure Editorial Workflow](https://decapcms.org/docs/configuration-options/#publish-mode) - Set up review process
-
-## Related Resources
-
-- [GitHub Branch Protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/defining-the-mergeability-of-pull-requests/about-protected-branches)
-- [GitLab Protected Branches](https://docs.gitlab.com/ee/user/project/protected_branches.html)
-- [Netlify CMS Editorial Workflow](https://decapcms.org/docs/configuration-options/#publish-mode)
-- [CODEOWNERS Documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)
+Custom roles need the Pro plan or higher; on Free and Starter everyone has full access. Be careful when you tidy up: deleting a custom role puts everybody who held it back on full access.[^6]

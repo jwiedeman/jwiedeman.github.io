@@ -1,327 +1,131 @@
 ---
 title: Add and remove users
-summary: Adding & Removing Users on Keystone JS — setup, configuration, and best practices for KeystoneJS.
-status: imported
+summary: Users are items in a list you define. Create them in the Admin UI or with a mutation, and plan for the first account, lost passwords and open sessions yourself.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://keystonejs.com/docs/guides/auth-and-access-control
+    quotes:
+      - 'In your app, Users are just another List that you create and specify fields for'
+      - 'an identity field (e.g username or email address, it should be unique)'
+      - 'or when the person no longer exists'
+  - url: https://keystonejs.com/docs/graphql/overview
+    quotes:
+      - 'createUser(data: UserCreateInput!): User'
+      - 'deleteUser(where: UserWhereUniqueInput!): User'
+  - url: https://keystonejs.com/docs/fields/password
+    quotes:
+      - 'validation.length.min (default: 8)'
+      - 'The default uses bcryptjs and rejects truncated inputs'
+  - url: https://keystonejs.com/docs/guides/migrate-to-8
+    quotes:
+      - 'The default bcrypt KDF now rejects inputs longer than 72 UTF-8 bytes'
+      - 'This pattern is only suitable for development seeding'
+      - 'passwordResetLink'
+      - 'See the magic link example for how you could implement magic link & password reset flows in your own project'
+      - 'initFirstItem'
+  - url: https://raw.githubusercontent.com/keystonejs/keystone/main/packages/create/starter/keystone.ts
+    quotes:
+      - 'WARNING: do not use this in production'
+      - 'Created initial user: admin@example.com'
+  - url: https://keystonejs.com/docs/context/get-context
+    quotes:
+      - 'If you have previously run keystone build or keystone dev, then you can use getContext'
+      - 'does not have an implicit session, nor is it a sudo() context'
+      - 'Running the example requires Node.js 22.18 or newer'
+      - 'You can also use tools like tsx'
+  - url: https://raw.githubusercontent.com/keystonejs/keystone/main/examples/custom-session-invalidation/keystone.ts
+    quotes:
+      - 'data.iat <= Math.floor(user.passwordChangedAt.getTime() / 1000)'
+  - url: https://keystonejs.com/docs/config/auth
+    quotes:
+      - 'maxAge (default: 60 * 60 * 8 (8 hours))'
+      - 'verification also rejects tokens whose iat is older than maxAge'
+      - 'A sign in page at the path /signin will be added to the Admin UI'
+  - url: https://raw.githubusercontent.com/keystonejs/keystone/main/packages/auth/src/session.ts
+    quotes:
+      - "cookie.serialize(cookieName, '', {"
+      - 'await store.delete(sessionId)'
+  - url: https://keystonejs.com/docs/config/lists
+    quotes:
+      - 'Controls whether the create button is available in the Admin UI for this list'
+  - url: https://raw.githubusercontent.com/keystonejs/keystone/main/packages/auth/src/fields/password/index.ts
+    quotes:
+      - 'const min = isRequired ? (validation.length?.min ?? 8) : validation.length?.min'
+  - url: https://keystonejs.com/docs/fields/checkbox
+    quotes:
+      - 'defaultValue (default: false)'
+  - url: https://raw.githubusercontent.com/keystonejs/keystone/main/packages/create/starter/auth.ts
+    quotes:
+      - 'maxAge: 60 * 60 * 24 * 30,'
 order: 2
 ---
 
-Keystone.js manages users as first-class list items in its GraphQL schema. Because Keystone is a headless CMS framework, user management is defined in code through your schema configuration and executed through the Admin UI or GraphQL API.
+A user is an item in a list you define, with at least a unique field to sign in with and a password field.[^1] The examples here assume that list is called `User` and has `email`, `password` and [`role`](doc:keystone/admin/roles).
 
-## How Keystone.js User Management Works
+## Add a user
 
-Unlike traditional CMS platforms with a fixed user model, Keystone lets you define your own `User` list with custom fields, hooks, and access control. The Admin UI at `/admin` provides a visual interface, while the GraphQL API at `/api/graphql` enables programmatic management.
+In the Admin UI, open your user list and create an item, as you would for any content. If the create button is missing, look for `ui.hideCreate` on the list.[^10] Then send the person the address and the password yourself. The sign-in page is at `/signin`.[^8]
 
-**Default user list setup in `keystone.ts`:**
-
-```typescript
-import { list } from '@keystone-6/core';
-import { text, password, checkbox, select, timestamp } from '@keystone-6/core/fields';
-
-export const lists = {
-  User: list({
-    fields: {
-      name: text({ validation: { isRequired: true } }),
-      email: text({
-        validation: { isRequired: true },
-        isIndexed: 'unique',
-      }),
-      password: password({
-        validation: { isRequired: true },
-      }),
-      role: select({
-        type: 'enum',
-        options: [
-          { label: 'Admin', value: 'admin' },
-          { label: 'Editor', value: 'editor' },
-          { label: 'Author', value: 'author' },
-        ],
-        defaultValue: 'author',
-        ui: { displayMode: 'segmented-control' },
-      }),
-      isActive: checkbox({ defaultValue: true }),
-      createdAt: timestamp({ defaultValue: { kind: 'now' } }),
-    },
-    access: {
-      operation: {
-        query: ({ session }) => !!session,
-        create: ({ session }) => session?.data?.role === 'admin',
-        update: ({ session }) => session?.data?.role === 'admin',
-        delete: ({ session }) => session?.data?.role === 'admin',
-      },
-    },
-  }),
-};
-```
-
-## Adding Users via Admin UI
-
-1. Log in to the Keystone Admin UI at `https://your-site.com/admin`
-2. Click **Users** in the left sidebar navigation
-3. Click the **Create User** button in the top-right corner
-4. Fill in the required fields (name, email, password)
-5. Select the appropriate role from the dropdown
-6. Ensure **Is Active** is checked
-7. Click **Create User** to save
-
-The Admin UI validates unique email constraints and password requirements before saving. If your schema includes custom hooks, those execute during creation.
-
-## Adding Users via GraphQL API
-
-Use the `createUser` mutation for programmatic user creation:
+Through the API, use the mutation Keystone generates from the list name:[^2]
 
 ```graphql
-mutation CreateUser {
-  createUser(data: {
-    name: "Jane Developer"
-    email: "jane@example.com"
-    password: "securePassword123!"
-    role: "editor"
-    isActive: true
-  }) {
-    id
-    name
-    email
-    role
-    createdAt
-  }
-}
-```
-
-**Bulk creation with `createUsers`:**
-
-```graphql
-mutation BulkCreateUsers {
-  createUsers(data: [
-    {
-      name: "Dev One"
-      email: "dev1@example.com"
-      password: "tempPass123!"
-      role: "author"
-    },
-    {
-      name: "Dev Two"
-      email: "dev2@example.com"
-      password: "tempPass456!"
-      role: "editor"
-    }
-  ]) {
-    id
-    name
-    email
-    role
-  }
-}
-```
-
-## Adding Users with Seed Scripts
-
-For development or initial deployment, use Keystone's seed functionality:
-
-```typescript
-// seed-users.ts
-import { getContext } from '@keystone-6/core/context';
-import config from './keystone';
-
-async function seedUsers() {
-  const context = getContext(config, PrismaModule);
-  const sudo = context.sudo();
-
-  const users = [
-    { name: 'Admin', email: 'admin@company.com', password: 'AdminPass!1', role: 'admin' },
-    { name: 'Editor', email: 'editor@company.com', password: 'EditorPass!1', role: 'editor' },
-    { name: 'Author', email: 'author@company.com', password: 'AuthorPass!1', role: 'author' },
-  ];
-
-  for (const user of users) {
-    const existing = await sudo.query.User.findOne({
-      where: { email: user.email },
-    });
-    if (!existing) {
-      await sudo.query.User.createOne({ data: user });
-      console.log(`Created user: ${user.email}`);
-    }
-  }
-}
-
-seedUsers();
-```
-
-## Removing and Deactivating Users
-
-### Deactivation (Recommended)
-
-Deactivating preserves content associations and audit trails. Update the `isActive` flag:
-
-```graphql
-mutation DeactivateUser {
-  updateUser(
-    where: { email: "jane@example.com" }
-    data: { isActive: false }
+mutation {
+  createUser(
+    data: { name: "Ana", email: "ana@example.com", password: "a-long-passphrase", role: "editor" }
   ) {
     id
-    name
-    isActive
   }
 }
 ```
 
-Add a session check to block deactivated users from logging in:
+Set `validation: { isRequired: true }` on the password field. The documentation gives a minimum of 8 characters as the default,[^3] but the code applies it only to a required field.[^11] The default hashing refuses anything over 72 bytes, so a very long passphrase fails.[^4]
 
-```typescript
-// keystone.ts
-export default config({
-  session: statelessSessions({
-    secret: process.env.SESSION_SECRET,
-  }),
-  auth: createAuth({
-    listKey: 'User',
-    identityField: 'email',
-    secretField: 'password',
-    sessionData: 'id name email role isActive',
-  }),
-  server: {
-    extendExpressApp: (app, context) => {
-      app.use(async (req, res, next) => {
-        if (req.session?.data && !req.session.data.isActive) {
-          req.session = undefined;
-          return res.redirect('/admin');
-        }
-        next();
-      });
-    },
-  },
+## Create the first admin
+
+Older guides mention an `/init` page and an `initFirstItem` option. Both were removed with version 8.[^4] The starter project now creates `admin@example.com` when the user list is empty and prints a random password to the log. Its comment says not to use that in production,[^5] and the migration guide calls the pattern suitable only for development.[^4] Remove it before you go live.
+
+For production, run a script once. It uses `getContext`, which works after `keystone build`. That context has no session, so it needs `sudo()` to get past the access rules. Run it with Node.js 22.18 or newer and `allowImportingTsExtensions` in `tsconfig.json`, or with `tsx`.[^6] This was not run against a live project:
+
+```ts
+import { getContext } from '@keystone-6/core/context';
+import config from './keystone.ts';
+import * as PrismaModule from './generated/prisma/client.ts';
+
+const { ADMIN_EMAIL: email, ADMIN_PASSWORD: password } = process.env;
+if (!email || !password) throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD');
+
+const context = getContext(config, PrismaModule).sudo();
+await context.db.User.createOne({
+  data: { name: 'Admin', email, password, role: 'admin' },
 });
+await context.prisma.$disconnect();
 ```
 
-### Permanent Deletion
+## Remove a user
 
-**Via Admin UI:** Navigate to the user record, click the three-dot menu, select **Delete**, and confirm.
+Delete the item in the Admin UI, or use `deleteUser(where: { email: "ana@example.com" }) { id }`.[^2] If your `getSession` looks the user up on every request, as the documentation's version does, a deleted user is signed out at the next request.[^1]
 
-**Via GraphQL:**
+To keep the account but shut it, add a checkbox such as `isActive` and refuse the session when it is off. Give it `defaultValue: true`, because a checkbox is off by default[^12] and new users could not sign in:
 
-```graphql
-mutation DeleteUser {
-  deleteUser(where: { email: "jane@example.com" }) {
-    id
-    name
-  }
+```ts
+async getSession({ context }) {
+  const data = await sessionStrategy.get({ context });
+  if (!data) return;
+  const user = await context.sudo().db.User.findOne({ where: { id: data.sub } });
+  return user?.isActive ? { user } : undefined;
 }
 ```
 
-**What happens to their content:** By default, Keystone does not cascade-delete related records. If a `Post` list has a `relationship` field pointing to `User`, the post remains but the author reference becomes null. To enforce cleanup, add a `beforeOperation` hook:
+Protect `isActive` with the same field rule as `role`, or people can switch themselves back on.
 
-```typescript
-Post: list({
-  hooks: {
-    validateDelete: async ({ item, context }) => {
-      // Prevent deletion if user has published posts
-      const posts = await context.query.Post.findMany({
-        where: { author: { id: { equals: item.id } } },
-      });
-      if (posts.length > 0) {
-        throw new Error(`Cannot delete user with ${posts.length} posts. Reassign first.`);
-      }
-    },
-  },
-}),
-```
+## End sessions after a password change
 
-## Bulk User Management
+A new password does not end sessions that are already open. With `jwtSessions`, a session lasts until it expires: 8 hours by default,[^8] but 30 days in the starter project.[^13] Signing out only clears the cookie in that browser, so a copied token keeps working until then.[^9]
 
-### Bulk Delete via GraphQL
+- Keystone's session invalidation example stores the time of the last password change and refuses tokens issued before it.[^7]
+- `storedSessions` keeps sessions in a store you provide. Signing out deletes the entry there.[^9]
 
-```graphql
-mutation BulkDeleteUsers {
-  deleteUsers(where: [
-    { id: "user-id-1" },
-    { id: "user-id-2" },
-    { id: "user-id-3" }
-  ]) {
-    id
-    name
-  }
-}
-```
+## Lost passwords
 
-### Bulk Role Updates
-
-```typescript
-// bulk-role-update.ts
-async function bulkUpdateRoles(context, emails: string[], newRole: string) {
-  const users = await context.query.User.findMany({
-    where: { email: { in: emails } },
-    query: 'id email role',
-  });
-
-  const updates = users.map((user) =>
-    context.query.User.updateOne({
-      where: { id: user.id },
-      data: { role: newRole },
-    })
-  );
-
-  return Promise.all(updates);
-}
-```
-
-## SSO and External Authentication
-
-Keystone supports custom authentication providers through its auth configuration. For enterprise SSO:
-
-**Auth.js (NextAuth) integration:**
-
-```typescript
-// Custom auth provider example with external IdP
-import { createAuth } from '@keystone-6/auth';
-
-const { withAuth } = createAuth({
-  listKey: 'User',
-  identityField: 'email',
-  secretField: 'password',
-  initFirstItem: {
-    fields: ['name', 'email', 'password'],
-    itemData: { role: 'admin' },
-  },
-});
-```
-
-For SAML/OIDC enterprise SSO, Keystone projects typically implement a custom Express middleware or use Passport.js strategies alongside the Keystone session:
-
-```typescript
-import passport from 'passport';
-import { Strategy as SAMLStrategy } from 'passport-saml';
-
-// Configure SAML strategy for enterprise IdP
-passport.use(new SAMLStrategy({
-  entryPoint: 'https://idp.company.com/sso/saml',
-  issuer: 'keystone-cms',
-  cert: process.env.SAML_CERT,
-  callbackUrl: 'https://cms.company.com/auth/saml/callback',
-}, async (profile, done) => {
-  // Find or create user in Keystone
-  const context = getContext(config);
-  let user = await context.sudo().query.User.findOne({
-    where: { email: profile.email },
-  });
-  if (!user) {
-    user = await context.sudo().query.User.createOne({
-      data: {
-        name: profile.displayName,
-        email: profile.email,
-        password: crypto.randomUUID(), // SSO users don't need passwords
-        role: mapSAMLRoleToKeystone(profile.role),
-      },
-    });
-  }
-  done(null, user);
-}));
-```
-
-## Access Audit Checklist
-
-- Review all users in the Admin UI quarterly (filter by `isActive: true`)
-- Query for users with no recent login using a custom `lastLoginAt` field
-- Remove or deactivate departed team members immediately
-- Audit role assignments: run `query { users { email role } }` and review
-- Check that `access` rules on all lists match your security requirements
-- Verify seed scripts do not contain production credentials
+There is no reset flow. The `passwordResetLink` option was removed with version 8.[^4] An admin can type a new password on the user's item, or you build the emails yourself, for which the migration guide points to Keystone's magic link example.[^4]

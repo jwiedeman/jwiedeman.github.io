@@ -1,393 +1,120 @@
 ---
 title: Add and remove users
-summary: Adding & Removing Users on Kentico Kontent — setup, configuration, and best practices for Kenticokontent.
-status: imported
+summary: Invite people from Environment settings → Users. Nobody can be deleted, only deactivated, and the switch there covers one environment.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://kontent.ai/learn/docs/users-roles/users
+    quotes:
+      - "In Environment settings > Users, click Invite users."
+      - "Select a combination of roles and languages for each collection you assign to the user."
+      - "The invitation expires if the new user doesn’t accept the invitation in 5 days."
+      - "If you invite a new user by mistake, you can revoke the invitation."
+      - "you assign the same combination of collections, roles, and languages to all invitees"
+      - "you can invite them to another project within the same subscription, and they’ll count as one active user"
+      - "Deactivating a user in the Environment settings applies to that project's environment only."
+      - "In the Status column of a specific user, toggle the switch to deactivate the user."
+      - "users cannot be removed from a project, only deactivated"
+      - "you’ll be prevented from adding more users"
+  - url: https://kontent.ai/learn/docs/users-roles/permissions
+    quotes:
+      - "The Invite and manage project members permission allows users to: Invite and deactivate users."
+  - url: https://kontent.ai/learn/docs/subscriptions-payments/subscriptions
+    quotes:
+      - "To deactivate a user in all projects, go to your subscription’s Users tab and toggle the user's switch in the Status column."
+      - "An active session expires within 31 days unless the user selects Sign out everywhere."
+      - "Admins can’t end a user’s active session remotely."
+      - "they won’t count towards the limit of users in your subscription plan"
+      - "Disable the user in your identity provider to prevent future SSO sign-ins."
+      - "Current usage includes users you have invited, those still pending, and active users."
+      - "Click your initials in the bottom-left corner. Select Subscriptions."
+  - url: https://kontent.ai/learn/docs/apis/api-keys
+    quotes:
+      - "Project managers can revoke other users’ personal API keys, but cannot see the API key value."
+      - "Management API keys are managed by project managers. Project managers can specify additional users who can view the API key value."
+      - "You suspect unauthorized API key usage, for example, after a user leaves your company."
+      - "you might want to regenerate the shared Delivery API keys"
+      - "the API key is revoked after a few minutes, and you get a new API key immediately"
+      - "In Project settings > API keys"
+  - url: https://kontent.ai/learn/docs/apis/management-api-v2/users
+    quotes:
+      - "The user becomes active in the environment you invite them to and deactivates in other environments."
+      - "If you invite a user as a Project manager, the user gains access to all environments in a given project."
+      - "you need a personal API key with the Invite and manage project members permission"
+      - "https://manage.kontent.ai/v2/projects/{environment_id}/users"
+      - "Manage access to all your projects by activating or deactivating a user."
+  - url: https://kontent.ai/learn/docs/security/single-sign-on
+    quotes:
+      - "make sure it’s available in your subscription plan and contact our support team to help with the setup"
+      - "you can still invite external contributors whose email addresses are different from those of your organization's"
+  - url: https://kontent.ai/learn/docs/environments
+    quotes:
+      - "Users that exist ONLY in the original production environment will NOT appear in the new production environment after the swap."
+      - "you can choose which users to activate by selecting their roles"
 order: 2
 ---
 
-Kentico Kontent (now rebranded as **Kontent.ai**) is a headless CMS with a SaaS dashboard. Team members are managed per-project through the dashboard at `app.kontent.ai` and the Management API. Kontent.ai uses a role-based system with environment-level permissions.
+## Invite someone
 
-## Adding Users via the Dashboard
+You need the **Invite and manage project members** permission.[^2]
 
-### Inviting Team Members
+1. Select the project and the environment.
+2. Open **Environment settings → Users** and click **Invite users**.
+3. Enter the email address.
+4. Choose [roles](doc:kontent-ai/admin/roles) and languages for each collection.
+5. Click **Invite**.
 
-1. Log in to [app.kontent.ai](https://app.kontent.ai)
-2. Select the target project
-3. Click **Project settings** (gear icon in the sidebar)
-4. Navigate to **Users**
-5. Click **Invite user**
-6. Enter the invitee's email address
-7. Select a role for each **environment** (Production, Staging, etc.):
-   - **Project Manager** -- Full access to all content, settings, roles, and environments
-   - **Content Manager** -- Manage all content items, publish, unpublish, and manage assets
-   - **Content Creator** -- Create and edit content items; cannot publish or manage assets
-   - **Reviewer** -- View and comment on content; cannot edit
-   - **Custom roles** (available on higher-tier plans)
-8. Click **Invite**
+The invitation expires after 5 days, and you can send it again or revoke it.[^1] If you enter several addresses, everyone gets the same roles, collections and languages, so invite writers and developers separately.
 
-The invited user receives an email to join the project. They must create a Kontent.ai account or log in with an existing one.
+Someone who works on several projects in one subscription counts as one active user.[^1] The count on the subscription's **Users** tab includes invitations that nobody has accepted yet.[^3] At the plan's limit you cannot invite more people.[^1]
 
-### Environment-Level Permissions
+## Deactivate someone
 
-Kontent.ai assigns roles **per environment**. A single user can have different roles across environments:
+Users cannot be deleted. They stay in the project's history and are only deactivated.[^1] Where you do it decides how much it covers:
 
-```
-User: jsmith@example.com
-├── Production: Reviewer (can only view and comment)
-├── Staging: Content Creator (can edit and create)
-└── Development: Project Manager (full access)
-```
+| Where | Effect |
+|---|---|
+| **Environment settings → Users**, the switch in the **Status** column | That environment only[^1] |
+| Your initials → **Subscriptions** → the subscription → **Users**, the switch in the **Status** column | Every project in the subscription, and the seat is freed[^3] |
 
-This is configured in the invitation dialog or by editing the user's permissions after they join.
+The first one is easy to mistake for the second. A person switched off in production may still be active in staging. When someone leaves the company, a subscription admin should use the second.
 
-### Plan-Based User Limits
+## The person may still be signed in
 
-| Plan | Users per Project |
-|------|------------------|
-| Developer (Free) | 3 |
-| Business | 15 |
-| Premium | 50 |
-| Enterprise | Unlimited |
+With single sign-on, disabling the account at your identity provider only stops new sign-ins. A session that is already open can last up to 31 days, and admins cannot end it remotely. Deactivate the user in Kontent.ai as well, which removes access to the projects, and ask the person to choose **Sign out everywhere** in their profile.[^3]
 
-## Adding Users via the Management API
+## Replace the keys
 
-Kontent.ai provides a comprehensive REST Management API:
+API keys are a separate way in. At **Project settings → API keys**:
+
+- Revoke the person's personal key. Project managers can do this without seeing the key.
+- Replace the shared keys that the person could read. Every Project manager can read the Delivery and Management keys, and so can anyone who was given access to a particular key. A Management key matters more, because it can change content. The old key stops working within minutes of regenerating it, so for a live site create a second key, switch the site over, and then revoke the old one.
+
+Kontent.ai advises replacing keys after someone leaves the company.[^4]
+
+## Environments
+
+When you clone an environment, you choose which roles come along as active users. When you swap a new environment into production, the active and inactive users come from the old production environment, but people who exist only there are missing afterward.[^7] Check the user list after each swap.
+
+## Do it by API
+
+The Management API can invite people and change their roles, with a personal API key from someone who holds the same permission. The address contains the environment ID:[^5]
 
 ```bash
-# Invite a user via the Management API
-curl -X POST "https://manage.kontent.ai/v2/projects/YOUR_PROJECT_ID/users" \
-  -H "Authorization: Bearer YOUR_MANAGEMENT_API_KEY" \
+curl -X POST "https://manage.kontent.ai/v2/projects/$ENVIRONMENT_ID/users" \
+  -H "Authorization: Bearer $PERSONAL_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "email": "jsmith@example.com",
-    "collection_groups": [
-      {
-        "collections": [{"id": "00000000-0000-0000-0000-000000000000"}],
-        "roles": [
-          {
-            "id": "ROLE_ID",
-            "languages": [{"id": "00000000-0000-0000-0000-000000000000"}]
-          }
-        ]
-      }
-    ]
-  }'
-
-# List all users in the project
-curl -s "https://manage.kontent.ai/v2/projects/YOUR_PROJECT_ID/users" \
-  -H "Authorization: Bearer YOUR_MANAGEMENT_API_KEY" | python3 -m json.tool
-
-# Get available roles
-curl -s "https://manage.kontent.ai/v2/projects/YOUR_PROJECT_ID/roles" \
-  -H "Authorization: Bearer YOUR_MANAGEMENT_API_KEY" | python3 -m json.tool
-```
-
-### Using the JavaScript SDK
-
-```javascript
-// Install: npm install @kontent-ai/management-sdk
-
-const { ManagementClient } = require('@kontent-ai/management-sdk');
-
-const client = new ManagementClient({
-  projectId: process.env.KONTENT_PROJECT_ID,
-  apiKey: process.env.KONTENT_MANAGEMENT_API_KEY,
-});
-
-// Invite a user
-async function inviteUser(email, roleId) {
-  const response = await client.inviteUser()
-    .withData({
-      email: email,
-      collection_groups: [
-        {
-          collections: [{ id: '00000000-0000-0000-0000-000000000000' }], // Default collection
-          roles: [
-            {
-              id: roleId,
-              languages: [{ id: '00000000-0000-0000-0000-000000000000' }], // Default language
-            },
-          ],
-        },
-      ],
-    })
-    .toPromise();
-
-  console.log(`Invited: ${email}`, response.data);
-}
-
-// List all users
-async function listUsers() {
-  const response = await client.listUsers().toPromise();
-  response.data.users.forEach(user => {
-    console.log(`${user.email} - ${user.status} - Last active: ${user.last_active_at || 'never'}`);
-  });
-}
-
-// Get all roles
-async function listRoles() {
-  const response = await client.listRoles().toPromise();
-  response.data.roles.forEach(role => {
-    console.log(`${role.name} (${role.id}) - ${role.codename}`);
-  });
-}
-
-listUsers();
-```
-
-### Creating Custom Roles (Business+ Plans)
-
-```bash
-# Create a custom role with specific permissions
-curl -X POST "https://manage.kontent.ai/v2/projects/YOUR_PROJECT_ID/roles" \
-  -H "Authorization: Bearer YOUR_MANAGEMENT_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "Blog Editor",
-    "codename": "blog_editor",
-    "permissions": {
-      "content_item": {
-        "read": true,
-        "create": true,
-        "update": true,
-        "delete": false,
-        "publish": true,
-        "unpublish": false,
-        "archive": true,
-        "create_new_version": true
-      },
-      "asset": {
-        "read": true,
-        "create": true,
-        "update": true,
-        "delete": false
-      },
-      "content_type": {
-        "read": true,
-        "manage": false
-      }
-    }
+    "email": "user@example.com",
+    "collection_groups": [{
+      "collections": [{ "codename": "marketing" }],
+      "roles": [{ "id": "ROLE_ID", "languages": [{ "codename": "en-us" }] }]
+    }]
   }'
 ```
 
-## Removing Users
+We have not run this against a live project. The user becomes active in that environment and inactive in the others, except that a Project manager gets them all.[^5] Deactivating someone across projects is a job for the separate Subscription API.[^5]
 
-### Removing via the Dashboard
+## Single sign-on
 
-1. Go to **Project settings > Users**
-2. Find the user in the list
-3. Click the **three-dot menu** next to their name
-4. Select **Remove from project**
-5. Confirm the removal
-
-### Removing via the Management API
-
-```bash
-# Remove a user from the project
-curl -X DELETE "https://manage.kontent.ai/v2/projects/YOUR_PROJECT_ID/users/USER_ID" \
-  -H "Authorization: Bearer YOUR_MANAGEMENT_API_KEY"
-```
-
-```javascript
-// Remove a user via the SDK
-async function removeUser(userId) {
-  await client.deleteUser()
-    .byUserId(userId)
-    .toPromise();
-  console.log(`Removed user: ${userId}`);
-}
-```
-
-### What Happens to Their Content
-
-When you remove a Kontent.ai user:
-
-- **All content items they created remain intact** -- published, draft, and scheduled items are unaffected
-- Content delivered via the Delivery API continues without interruption
-- The `last_modified_by` field on content items retains the user's reference
-- **Workflow steps** assigned to the user need attention -- items in the removed user's workflow step may need reassignment
-- **Comments** on content items by the removed user are preserved
-- **Assets** uploaded by the user remain in the asset library
-- Their Kontent.ai account continues to exist but loses access to your project
-- The removal is logged in the **Audit Log**
-
-### Checking for Assigned Workflow Items
-
-Before removing a user, check for content items in their workflow steps:
-
-```bash
-# List content items in a specific workflow step
-curl -s "https://deliver.kontent.ai/v2/projects/YOUR_PROJECT_ID/items?system.workflow_step=STEP_ID" \
-  -H "Authorization: Bearer YOUR_DELIVERY_API_KEY" | python3 -m json.tool
-```
-
-## Bulk User Management
-
-### Bulk Invite Script
-
-```javascript
-// bulk-invite.js -- Invite multiple users from a CSV-like array
-const { ManagementClient } = require('@kontent-ai/management-sdk');
-
-const client = new ManagementClient({
-  projectId: process.env.KONTENT_PROJECT_ID,
-  apiKey: process.env.KONTENT_MANAGEMENT_API_KEY,
-});
-
-const invites = [
-  { email: 'alice@example.com', roleId: 'CONTENT_CREATOR_ROLE_ID' },
-  { email: 'bob@example.com', roleId: 'CONTENT_MANAGER_ROLE_ID' },
-  { email: 'carol@example.com', roleId: 'REVIEWER_ROLE_ID' },
-];
-
-async function bulkInvite() {
-  for (const invite of invites) {
-    try {
-      await client.inviteUser().withData({
-        email: invite.email,
-        collection_groups: [{
-          collections: [{ id: '00000000-0000-0000-0000-000000000000' }],
-          roles: [{
-            id: invite.roleId,
-            languages: [{ id: '00000000-0000-0000-0000-000000000000' }],
-          }],
-        }],
-      }).toPromise();
-      console.log(`OK: ${invite.email}`);
-    } catch (err) {
-      console.error(`FAIL: ${invite.email} -- ${err.message}`);
-    }
-    // Respect rate limits (10 requests per second)
-    await new Promise(r => setTimeout(r, 150));
-  }
-}
-
-bulkInvite();
-```
-
-### Audit and Export Users
-
-```python
-#!/usr/bin/env python3
-"""audit_kontent_users.py -- Export all project users to CSV."""
-
-import requests
-import csv
-import sys
-import os
-
-PROJECT_ID = os.environ["KONTENT_PROJECT_ID"]
-API_KEY = os.environ["KONTENT_MANAGEMENT_API_KEY"]
-
-headers = {
-    "Authorization": f"Bearer {API_KEY}",
-    "Content-Type": "application/json",
-}
-
-# Get users
-resp = requests.get(
-    f"https://manage.kontent.ai/v2/projects/{PROJECT_ID}/users",
-    headers=headers,
-)
-resp.raise_for_status()
-users = resp.json()
-
-# Get roles for name lookup
-roles_resp = requests.get(
-    f"https://manage.kontent.ai/v2/projects/{PROJECT_ID}/roles",
-    headers=headers,
-)
-roles = {r["id"]: r["name"] for r in roles_resp.json().get("roles", [])}
-
-writer = csv.writer(sys.stdout)
-writer.writerow(["email", "status", "roles", "last_active"])
-
-for user in users:
-    user_roles = []
-    for cg in user.get("collection_groups", []):
-        for role in cg.get("roles", []):
-            user_roles.append(roles.get(role["id"], role["id"]))
-
-    writer.writerow([
-        user.get("email"),
-        user.get("status"),
-        "; ".join(set(user_roles)),
-        user.get("last_active_at", "never"),
-    ])
-```
-
-## SSO Integration
-
-### Available Authentication Methods
-
-- **Email/password** -- Standard Kontent.ai account login
-- **Google OAuth** -- Sign in with Google
-- **SAML 2.0** -- Enterprise plans (Okta, Azure AD, OneLogin, Ping Identity)
-
-### Configuring SAML SSO (Enterprise)
-
-1. Go to **Subscription settings > Security**
-2. Enable **SAML Single Sign-On**
-3. Configure:
-   - **Identity Provider Metadata URL** (or upload metadata XML)
-   - **Default project and role** for auto-provisioned users
-4. Copy the **SP Metadata URL** and **ACS URL** from Kontent.ai and configure in your IdP
-5. Map SAML attributes:
-   - `email` -> User's email address
-   - `firstName` -> First name
-   - `lastName` -> Last name
-6. Test SSO login with a non-admin user
-7. Enable **Enforce SSO** to require SAML authentication for all users
-
-### SCIM Provisioning (Enterprise)
-
-Enterprise plans support SCIM 2.0 for automated user provisioning:
-
-```bash
-# SCIM endpoint for Kontent.ai
-# Base URL: https://manage.kontent.ai/scim/v2
-
-# Create a user via SCIM
-curl -X POST "https://manage.kontent.ai/scim/v2/Users" \
-  -H "Authorization: Bearer YOUR_SCIM_TOKEN" \
-  -H "Content-Type: application/scim+json" \
-  -d '{
-    "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-    "userName": "jsmith@example.com",
-    "name": {
-      "givenName": "John",
-      "familyName": "Smith"
-    },
-    "emails": [{"value": "jsmith@example.com", "primary": true}],
-    "active": true
-  }'
-```
-
-SCIM integration enables automatic provisioning and deprovisioning when users are added to or removed from groups in your identity provider.
-
-## Audit Log
-
-Kontent.ai maintains an audit log of all user and content actions:
-
-```bash
-# Query the audit log via Management API
-curl -s "https://manage.kontent.ai/v2/projects/YOUR_PROJECT_ID/audit-log" \
-  -H "Authorization: Bearer YOUR_MANAGEMENT_API_KEY" \
-  | python3 -m json.tool
-
-# Filter audit log by user
-curl -s "https://manage.kontent.ai/v2/projects/YOUR_PROJECT_ID/audit-log?user_id=USER_ID" \
-  -H "Authorization: Bearer YOUR_MANAGEMENT_API_KEY"
-```
-
-## Offboarding Checklist
-
-1. **Reassign workflow items** -- Move content items from the departing user's workflow steps before removal
-2. **Remove from the project** via dashboard or API
-3. **Rotate API keys** -- If the user had access to Management API keys, regenerate them
-4. **Review webhooks** -- Check for webhooks the user configured pointing to external services
-5. **Audit content changes** -- Review the audit log for the user's recent activity
-6. **Check custom roles** -- If custom roles were created for the user, evaluate if they should be removed
-7. **Update SSO/SCIM** -- Deactivate the user in your identity provider to prevent re-authentication
-8. **Review collection access** -- If using collections, verify access settings are still appropriate
-9. **Check language permissions** -- Ensure no content in specific languages is blocked by the removal
+SSO depends on your plan, and Kontent.ai's support sets it up with you. It covers your own organization's addresses. You can still invite outside contributors with other addresses,[^6] and disabling an account at your identity provider does nothing to them. Keep a list and deactivate them by hand.

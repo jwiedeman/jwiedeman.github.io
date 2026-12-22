@@ -1,150 +1,154 @@
 ---
 title: Common problems
-summary: Debug analytics issues on Acquia Cloud — Varnish cache bypasses, Drupal module conflicts, CDN purge strategies, and Content Hub integration problems.
-status: imported
+summary: Changes that do not show, generic 503 errors, redirects that stick, missing logs, slow or failed deployments, and traffic counts that do not match analytics.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.acquia.com/acquia-cloud-platform/help/92696-avoiding-varnish-cached-pages
+    quotes:
+      - 'either clearing the cache on your web server from the website UI or using Drush'
+      - 'so you must add a different phrase to the end of each URL'
+  - url: https://docs.acquia.com/acquia-cloud-platform/using-varnish
+    quotes:
+      - 'click Actions and select Clear Caches'
+      - 'select the domains for which you want to clear the caches'
+      - 'Cloud Platform Varnish enforces a minimum caching policy of 15 minutes on HTTP 404 and 301 responses'
+      - 'You cannot download Varnish logs through the Cloud Platform user interface.'
+  - url: https://docs.acquia.com/acquia-cloud-platform/cloud-platform-cdn
+    quotes:
+      - 'The system clears both Acquia Varnish and Platform CDN caches.'
+  - url: https://docs.acquia.com/acquia-cloud-platform/add-ons/edge-standard/cache-management
+    quotes:
+      - 'you can manually clear the CDN cache with the Purge Cache tool'
+  - url: https://docs.acquia.com/acquia-cloud-platform/http-5xx-status-codes-cloud-platform
+    quotes:
+      - 'served to visitors of your production environments with a generic 503 Service Unavailable response'
+      - 'pass all HTTP 5xx status codes through the load balancers'
+      - 'Access logs display the real HTTP status code at the back end.'
+      - 'which matches all logged items for the same request'
+  - url: https://docs.acquia.com/acquia-cloud-platform/help/94371-varnish-header-limits-acquia-cloud
+    quotes:
+      - 'the soft limit is 60 individual headers and/or a combined total of 23kb of header data'
+      - 'but trigger a 503 sent back to the browser/client'
+      - 'ensure the module settings are not putting too much data into your headers'
+      - 'can cause too many Cache Tags to be output in a header'
+      - 'adding many "Link" headers on a response'
+      - 'In general we do not recommend enabling this option on Acquia Cloud'
+  - url: https://docs.acquia.com/acquia-cloud-platform/varnish-headers
+    quotes:
+      - 'X-Acquia-No-301-404-Caching-Enforcement: 1'
+      - 'If the application max-age is less than 15 minutes, Varnish overrides it to 15 minutes (900 seconds).'
+  - url: https://docs.acquia.com/acquia-cloud-platform/about-cloud-platform-logging
+    quotes:
+      - 'Contains a list of requests for your application that have bypassed Varnish'
+      - 'The watchdog log is recorded on your infrastructure if you have enabled the syslog module.'
+      - 'You can select any time duration for up to 24 hours. Acquia stores logs for 30 days.'
+  - url: https://docs.acquia.com/acquia-cloud-platform/known-issues-cloud-platform
+    quotes:
+      - 'may intermittently experience code deployment times taking more than 5 minutes'
+      - 'Ensure that you close your SSH session before starting your code deployment.'
+      - 'code deployment tasks might fail without displaying any public logs'
+      - 'Git repositories in Cloud Platform must not exceed 2 GB.'
+      - 'maximum memory limit of 2000 MB'
+      - 'Code deployment in Cloud Platform can take a maximum of 1 hour.'
+      - 'The system does not capture watchdog logs for tasks executed through SSH.'
+      - 'Exit status 137'
+  - url: https://docs.acquia.com/acquia-cloud-platform/automating-cloud-hooks
+    quotes:
+      - 'Cloud Hooks time out after 3 hours.'
+      - 'A failed hook script can fail hosting tasks for your entire environment.'
+      - 'not inside of docroot'
+      - 'Cloud Platform executes on your behalf when a triggering action occurs'
+  - url: https://docs.acquia.com/acquia-cloud-platform/using-production-mode-protect-your-live-application
+    quotes:
+      - 'In the Production mode, you cannot copy your files or database to the Production environment.'
+      - 'Enable Production Mode'
+      - 'available on Site Factory. For information about Site Factory deployments'
+  - url: https://docs.acquia.com/acquia-cloud-platform/help/101936-why-do-acquias-numbers-views-and-visits-differ-my-web-analytics-tools
+    quotes:
+      - 'Views and Unique Visits counts include activity that hits any dev, staging, or other non-prod environments as well.'
+      - 'Client-side tracking does not capture activity from users who have implemented ad-blockers.'
+      - 'Views and Unique Visits include API calls'
+      - 'Using a CDN other than the Platform CDN decreases Acquia’s collection of Views and Unique Visits'
+      - 'billing will always be based on the total number of Views and Visits'
+  - url: https://docs.acquia.com/acquia-cloud-platform/help/101946-how-can-i-reduce-unnecessary-views-generated-drupal-modules
+    quotes:
+      - 'modules can substantially increase usage if their configuration causes frequent requests'
 order: 1
 ---
 
-Acquia is an enterprise Drupal hosting platform with multiple caching layers (Varnish, Memcached, Drupal page cache) and its own CDN. Analytics issues on Acquia almost always trace back to aggressive caching, Content Security Policy headers from Acquia Shield, or Drupal module conflicts during deployment.
+These come from Acquia's hosting. If the problem also happens on a local copy of the site, look at [Drupal's common problems](doc:drupal/troubleshoot/common-problems) instead.
 
-## Acquia-Specific Debugging Approach
+## A change does not show
 
-Acquia's architecture means your analytics snippet passes through three caching layers before reaching a visitor. The most effective debugging workflow starts from the edge and works inward.
+You see it signed in and visitors do not. They are getting a stored copy from Varnish. Clearing Drupal's cache, in the interface or with Drush, does not clear Varnish by itself.[^1]
 
-### Check Varnish Cache Status First
+Clear the layers from the inside out. If you clear Varnish first, it stores the old page from Drupal again.
 
-Before debugging JavaScript, confirm your pages are actually serving fresh HTML with the tracking code:
+1. Drupal: `drush cr`.
+2. Varnish: in Cloud Platform, open the environment's **Overview**, click **Actions → Clear Caches**, choose the domains, then **Clear**.[^2]
+3. The CDN, if you have one. For Platform CDN, **Clear all caches** on the **Domains** tab clears it together with Varnish.[^3] Acquia Edge Standard has its own **Purge Cache** tool in the Edge console.[^4]
 
-```bash
-# Check Varnish headers on a specific page
-curl -sI https://your-site.acquia.com/ | grep -iE "x-cache|age|x-varnish|x-acquia"
+To check whether Varnish is the cause without clearing anything, add a made-up parameter such as `?x=1` to the address. Use a new value each time, because Varnish stores that version too.[^1] Do not use a `utm_` parameter for this. [Varnish removes those](doc:acquia/setup/add-scripts#campaign-parameters-never-reach-drupal).
 
-# X-Cache: HIT means Varnish served a cached copy
-# Age: 3600 means the page is 1 hour old
-# If Age is very high and your tracking code was recently added, the cache is stale
-```
+If editors have to do this often, set up [automatic purging](doc:acquia/troubleshoot/slow-loading#store-pages-longer-and-purge-them).
 
-### Verify Through Acquia Cloud UI
+## Visitors get a 503 and you cannot see why
 
-1. Log into **Acquia Cloud Console** > **Environments** > select your environment
-2. Go to **Logs** > **Varnish** to see cache hit/miss ratios
-3. Check **Performance** > **Caching** to confirm cache lifetimes
-4. If Varnish hit rate is 95%+, most visitors never trigger Drupal — your tracking code must be in the cached response
+On production, Acquia replaces every 500, 501, 502, 503 and 504 with the same generic 503 page. Non-production environments show the real code.[^5] So a 503 on the live site does not mean the server is overloaded. It is often a plain PHP error.
 
-### Drush-Based Diagnostics
+1. Copy the `X-Request-ID` header from the failed response.
+2. Open **Logs** for the production environment and find the request in the access log, which has the real status code.
+3. Search the PHP error log for the same ID. It matches all entries for that request.[^5]
 
-```bash
-# SSH into Acquia environment
-ssh site.env@server.acquia.com
+If it started with a deployment, go back to the previous tag first and investigate afterward.
 
-# Check if your analytics module is active
-drush pm:list --status=enabled | grep -i "analytics\|gtm\|tag"
+### 503 for the visitor, 200 in the access log
 
-# Clear all Drupal caches (does NOT clear Varnish)
-drush cr
+The page worked, but its response headers were too big for Varnish. The limit is about 60 headers or 23 KB in total.[^6] Look for:[^6]
 
-# Check for conflicting modules
-drush pm:list --status=enabled | grep -i "advagg\|js_optimizer\|asset"
-```
+- a long content security policy from the Security Kit module
+- cache tag debugging left on (`http.response.debug_cacheability_headers`)
+- a page with very many items, which makes Acquia Purge send a long list of tags
+- a site with many languages, where Content Translation adds a `Link` header for each one
 
-## Most Common Acquia Analytics Issues
+## A redirect or 404 will not go away
 
-### 1. Varnish Serving Stale HTML Without Tracking Code
+Varnish keeps 301 and 404 responses for at least 15 minutes, even if Drupal asks for less.[^2] Publish a page at an address that someone has just visited, and it can stay "not found" for a quarter of an hour. Clear Varnish for that domain.
 
-**Symptoms:** Analytics tag visible in Drupal admin preview but not on the live site. View-source shows old HTML.
-
-**Root cause:** Acquia Varnish caches full HTML responses. After adding a tracking snippet via a Drupal module or theme, the Varnish cache still serves the old version.
-
-**Fix:**
-```bash
-# Purge Varnish cache via Acquia CLI
-acli api:environments:domain-clear-varnish [env-id] [domain]
-
-# Or purge all via Acquia Cloud UI:
-# Cloud Console > Environments > [env] > Clear Caches > Varnish
-```
-
-**Prevention:** Set cache tags on your analytics block so Drupal's purge module invalidates Varnish automatically.
-
-### 2. Acquia CDN Stripping or Rewriting Script Tags
-
-**Symptoms:** Tracking code present in origin HTML but missing or malformed when served through Acquia CDN.
-
-**Diagnosis:**
-```bash
-# Compare origin vs CDN response
-curl -s https://your-site.acquia.com/ | grep "gtag\|gtm\|analytics" > origin.txt
-curl -s https://your-site.com/ | grep "gtag\|gtm\|analytics" > cdn.txt
-diff origin.txt cdn.txt
-```
-
-**Fix:** Check Acquia CDN settings for HTML minification or optimization that may be rewriting inline scripts. Disable "JavaScript optimization" at the CDN level if it conflicts.
-
-### 3. Content Security Policy from Acquia Shield
-
-**Symptoms:** Console errors like `Refused to load the script 'https://www.googletagmanager.com/...' because it violates the Content-Security-Policy`.
-
-**Fix:** Update the CSP headers in your Acquia Shield configuration:
+To turn the minimum off, send this response header from PHP, for example in `settings.php`:[^7]
 
 ```php
-// In settings.php or via Acquia Shield configuration
-// Add required analytics domains to script-src
-$config['shield.settings']['script_src'] = "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net";
+header('X-Acquia-No-301-404-Caching-Enforcement: 1');
 ```
 
-### 4. AdvAgg Module Breaking Tag Manager
+A browser also remembers a 301. Test in a private window.
 
-**Symptoms:** GTM container loads but triggers fail. Console shows `Uncaught TypeError` in aggregated JS bundles.
+## The log has no trace of the visit
 
-**Diagnosis:** Acquia recommends the AdvAgg (Advanced CSS/JS Aggregation) module for performance, but it can mangle GTM's inline scripts.
+- The access log lists only requests that got past Varnish.[^8] A page served from Varnish is not in it, so it is no use for counting visitors.
+- Drupal's own messages are in the `drupal-watchdog` log only if the **Syslog** module is on.[^8] Messages from commands you run over SSH are not recorded there.[^9]
+- Logs are kept 30 days and downloaded at most 24 hours at a time.[^8] Save what you need while investigating.
+- Varnish's logs cannot be downloaded in the interface.[^2]
 
-**Fix:**
-```php
-// In your theme's .info.yml or via hook
-// Exclude GTM scripts from AdvAgg processing
-function mytheme_advagg_js_alter(&$js) {
-  foreach ($js as $key => &$value) {
-    if (strpos($key, 'googletagmanager') !== false) {
-      $value['preprocess'] = FALSE;
-    }
-  }
-}
-```
+## A deployment is slow or fails
 
-### 5. Acquia Content Hub Duplicating Pageviews
+| What you see | Likely reason |
+|---|---|
+| It takes more than five minutes | This happens now and then on Cloud Platform. The limit is one hour[^9] |
+| It fails while you are connected by SSH | Close SSH sessions before deploying[^9] |
+| It fails with no message | The files in the branch or tag add up to more than 2 GB[^9] |
+| `Killed` or `Exit status 137` in a hook's log | The hook used more than 2,000 MB of memory[^9] |
+| The task log shows an error from a hook | A failed Cloud Hook can fail the whole task. Hooks also stop after three hours[^10] |
 
-**Symptoms:** Pageview counts are 2x expected on sites using Acquia Content Hub for multi-site content syndication.
+Cloud Hooks are scripts in your repository that run after an event such as a deployment, for example to update the database. They belong in a `hooks` folder next to `docroot`, not inside it.[^10]
 
-**Root cause:** Content Hub's webhook-triggered content sync can fire preview renders that execute analytics code.
+## Someone overwrote the live database
 
-**Fix:** Wrap your analytics initialization in an environment check:
-```javascript
-// Only fire analytics on production Acquia environment
-if (!window.location.hostname.includes('.acquia.com') &&
-    !document.querySelector('meta[name="acquia-content-hub-preview"]')) {
-  // Initialize analytics here
-}
-```
+Files and databases can be copied up to production until **Production Mode** is on. Turn it on when you launch: open the production environment, then **Actions → Enable Production Mode**.[^11] Afterward they can only be copied down from production. Site Factory does not have this mode.[^11]
 
-## Environment Considerations
+## Views do not match analytics
 
-- **Acquia Dev/Stage/Prod:** Each environment has separate Varnish instances. A tag working on Dev may not appear on Prod until Varnish is purged there specifically
-- **Acquia Cloud IDE:** Testing in Cloud IDE uses a different URL structure — analytics filters may exclude it unintentionally
-- **Memcached:** Drupal's render cache in Memcached is separate from Varnish. You may need to clear both (`drush cr` + Varnish purge)
-- **Acquia Search (Solr):** Search result pages are often excluded from Varnish cache, so tracking may work on search pages but not cached landing pages
+Acquia's **Views** are usually higher than page views in your analytics, and the difference is not a tracking fault. Views are counted on the server. They include development and staging traffic, API calls, and visitors who block scripts, none of which analytics normally records.[^12] The opposite happens if another company's CDN sits in front of the site, because pages it serves never reach Acquia's counter.[^12] The bill always follows Acquia's number.[^12]
 
-## Performance Issues
-
-Slow page loads and degraded Core Web Vitals on Acquia sites often stem from the interaction between Drupal's render pipeline and Acquia's caching layers.
-
-- **[LCP Issues](doc:acquia/troubleshoot/slow-loading)** - Large Contentful Paint problems specific to Acquia's Varnish + CDN stack
-- **[CLS Issues](doc:acquia/troubleshoot/layout-shift)** - Layout shift from lazy-loaded Drupal blocks and deferred analytics scripts
-
-## Tracking Issues
-
-- **[Events Not Firing](doc:acquia)** - Debug analytics events lost to Varnish caching, module conflicts, or CSP blocks
-
-## Related Resources
-
-- [Acquia Cloud caching documentation](https://docs.acquia.com/cloud-platform/performance/caching/)
-- [Global Issues Hub](doc:concepts/tracking) for platform-agnostic solutions
+If Views rise with no matching rise in visitors, look for modules that call the server in the background. Acquia names Sitewide Alert and Site Alert.[^13] [Sitewide Alert](doc:acquia/troubleshoot/layout-shift#sitewide-alert) checks for new alerts every 15 seconds in its default settings.

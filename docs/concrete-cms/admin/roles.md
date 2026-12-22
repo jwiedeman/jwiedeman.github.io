@@ -1,588 +1,111 @@
 ---
 title: Roles and permissions
-summary: Configure roles and permissions in Concrete CMS (formerly Concrete5).
-status: imported
+summary: Simple mode gives a group every editing right or none. Advanced mode splits them up, and cannot be switched off again.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/concretecms/concretecms/blob/9.5.8/concrete/config/concrete.php
+    quotes:
+      - '@var string The permission model (simple|advanced) */ ''model'' => ''simple'','
+  - url: https://github.com/concretecms/concretecms/blob/9.5.8/concrete/single_pages/dashboard/system/permissions/site.php
+    quotes:
+      - 'Anyone may view the website.'
+      - 'Only registered users may view the website.'
+      - 'Only the administrative group may view the website.'
+      - 'Choose which users and groups may edit your site. Note: These settings can be overridden on specific pages.'
+      - 'Your site does not use the simple permissions model. You must change your permissions for each specific page and content area.'
+  - url: https://github.com/concretecms/concretecms/blob/9.5.8/concrete/controllers/single_page/dashboard/system/permissions/site.php
+    quotes:
+      - '''edit_page_permissions'', ''delete_page'','
+      - '''approve_page_versions'', ''add_subpage'', ''move_or_copy_page'','
+  - url: https://github.com/concretecms/concretecms/blob/9.5.8/concrete/src/Package/StartingPointPackage.php
+    quotes:
+      - '$dashboard->assignPermissions($g3, [''view_page'']);'
+      - '''delete_file_folder_files'', ''delete_file_folder'', ''add_file'','
+  - url: https://documentation.concretecms.org/9-x/user-guide/permissions/advanced-permissions
+    quotes:
+      - 'Once Advanced Permissions have been enabled on a site, you cannot revert to Simple Permissions.'
+      - 'Back up your database before enabling it.'
+      - 'navigate to Dashboard > System & Settings > Permissions & Access > Advanced Permissions. Click Enable Advanced Permissions in the page that appears.'
+      - 'Exclusion always wins. A user who belongs to an included group but is also excluded individually is denied.'
+      - 'Any permission can be limited to a time window, optionally repeating'
+      - 'The page inherits the permissions set on the page above it.'
+      - 'The page uses the permissions set on its page type''s Page Type Defaults.'
+      - 'Note that the page will no longer pick up later changes made to its parent.'
+      - 'click the page settings (gear) icon and click Permissions'
+      - 'Because it is evaluated per page rather than fixed to an account, a single rule can grant each author control of their own pages.'
+      - 'Enabling it also makes Workflows available, which let you require approval before certain actions take effect.'
+      - 'The same control lets you preview the page as a specific user.'
+  - url: https://github.com/concretecms/concretecms/blob/9.5.8/concrete/config/install/base/permissions.xml
+    quotes:
+      - 'Ability to make edits to at least some of the content in the page.'
+      - 'Can publish an unapproved version of the page.'
+      - 'Warning: by granting this a user could give themselves more access.'
+      - 'Ability to change anything in the Page Properties menu.'
+      - 'handle="access_sitemap" name="Access Sitemap" package="" category="sitemap"> <access> <group name="Administrators" description=""/>'
+      - 'handle="access_task_permissions" name="Access Task Permissions" package="" category="admin"> </permissionkey>'
+  - url: https://documentation.concretecms.org/9-x/user-guide/permissions/workflow
+    quotes:
+      - 'It is a single-step approval process that can be attached to any permission item on a page.'
+      - 'After creation, you attach the workflow to specific page permissions.'
+  - url: https://github.com/concretecms/concretecms/blob/9.5.8/concrete/config/install/base/single_pages/dashboard.xml
+    quotes:
+      - 'name="Site Access" path="/dashboard/system/permissions/site"'
+      - 'name="Task Permissions" path="/dashboard/system/permissions/tasks"'
+      - 'name="File Manager Permissions" path="/dashboard/system/files/permissions"'
+      - 'name="Workflows" path="/dashboard/system/permissions/workflows"'
+  - url: https://github.com/concretecms/concretecms/blob/9.5.8/concrete/single_pages/dashboard/system/files/permissions.php
+    quotes:
+      - 'if ($tp->canAccessTaskPermissions())'
 order: 3
 ---
 
-Concrete CMS uses a flexible group-based permission system. Understanding groups and permissions is essential for secure site management.
+Concrete has no fixed roles. You make [groups](doc:concrete-cms/admin/access-overview) and give them rights, in one of two modes. A new site is in simple mode.[^1]
 
-## How Concrete5 Permissions Work
+## Simple mode
 
-### Group-Based Access Control
+Go to **Dashboard → System & Settings → Permissions & Access → Site Access**.[^8] It has two settings:[^2]
 
-Concrete CMS implements a sophisticated permission system:
+- **Viewing Permissions:** Public, Members (logged-in users) or Private (administrators).
+- **Edit Access:** a checkbox for each group.
 
-- **Group**: Collection of users with shared permissions
-- **Permission**: Specific capability (view, edit, delete)
-- **Task**: Granular permission type (dashboard access, page editing)
-- **User**: Can belong to multiple groups (permissions combine)
+The checkbox is all or nothing. A checked group can edit, publish, move and delete pages, and change their permissions.[^3] You cannot make a writer who needs approval in this mode. You can override the settings on single pages.[^2]
 
-```plaintext
-User → Groups (multiple) → Permissions (cumulative) → Access
-```
+The checkbox covers pages only. On a new site, the dashboard and uploading files stay with Administrators,[^4] and so does the sitemap.[^6] An editor group that has to add images needs rights under **Dashboard → System & Settings → Files → File Manager Permissions**, and sitemap access under **Permissions & Access → Task Permissions**.[^8] Only the original `admin` account can change these at first, because both pages ask for a right[^9] that no group starts with.[^6]
 
-### Permission Hierarchy
+## Advanced mode
 
-```plaintext
-Site
-├── Page Permissions (content access)
-├── File Permissions (media library)
-├── Area Permissions (page sections)
-├── Block Permissions (content blocks)
-└── Task Permissions (system functions)
-```
+Turn it on under **Dashboard → System & Settings → Permissions & Access → Advanced Permissions**. **You cannot go back**, so back up the database and try it on a copy first.[^5] The Site Access page stops working, and rights are then set page by page.[^2]
 
-## Default Groups
+To set them, open the page, click the gear icon and choose **Permissions**. A page takes its rights from one of three places:[^5]
 
-### Administrators
+| Source | Effect |
+|---|---|
+| By area of site | Copies the page above it, and follows later changes there |
+| From page type defaults | Follows the settings of the page type |
+| Manually | Has its own list, and stops following the page above |
 
-**Purpose**: Complete site control
+Set rights on a few high-level pages and let the rest inherit. Each manual page is one more to remember when a team changes.
 
-**Key Capabilities**:
-```plaintext
-✓ Full page access (create, edit, delete)
-✓ File manager (all files)
-✓ User management (add, edit, delete users)
-✓ Group management
-✓ System settings
-✓ Dashboard access (all areas)
-✓ Theme editing
-✓ Package installation
-✓ Advanced permissions
-✓ Workflow management
-✓ Sitemap management
-✓ Reports and logs
-```
+These rights matter most when you split up editing:[^6]
 
-**Use Cases**:
-- Site owner
-- Lead developer
-- Technical administrator
-- System manager
+| Right | Allows |
+|---|---|
+| Edit Contents | Changing blocks on the page |
+| Edit Properties | Changing anything in the page properties menu, which includes attributes that [print scripts](doc:concrete-cms/setup/add-scripts#one-page) |
+| Approve Changes | Publishing a version |
+| Edit Permissions | Changing this list, so people who have it can give themselves the rest |
 
-**Security**: Limit to 1-2 trusted individuals
+For a writer who cannot publish, give Edit Contents and hold back Approve Changes and Edit Permissions.
 
-### Editors
+Advanced mode also adds three tools:[^5]
 
-**Purpose**: Content management and editing
+- **Excluded** entries, which always beat included ones. One person can be shut out without changing the group.
+- **Time limits** on any right, which can repeat.
+- **Page Owner**, which lets each author manage only their own pages.
 
-**Capabilities**:
-```plaintext
-✓ Edit existing pages
-✓ Add content blocks
-✓ Upload files (with restrictions)
-✓ Basic dashboard access
-✓ View sitemap
-✓ Edit page properties
-✗ Delete pages (typically)
-✗ User management
-✗ System settings
-✗ Theme editing
-✗ Package management
-```
+To check the result, preview the page as a given user from the page settings.[^5]
 
-**Typical Permissions**:
-- Page: Edit, edit versions, approve changes
-- Files: Upload, edit file properties
-- Dashboard: Content & Files only
+## Approval steps
 
-**Use Cases**:
-- Content managers
-- Marketing team
-- Content editors
-- Regular staff
-
-### Authors
-
-**Purpose**: Content creation with limited editing
-
-**Capabilities**:
-```plaintext
-✓ Create draft pages
-✓ Edit own pages
-✓ Upload files (limited)
-✓ Basic content blocks
-✗ Publish pages (requires approval)
-✗ Edit others' content
-✗ Delete pages
-✗ System access
-```
-
-**Workflow**:
-1. Author creates page
-2. Page saved as draft
-3. Editor reviews
-4. Editor publishes
-
-**Use Cases**:
-- Blog authors
-- Contributing writers
-- Content creators
-- Guest contributors
-
-### Registered Users
-
-**Purpose**: Authenticated users with minimal access
-
-**Capabilities**:
-```plaintext
-✓ View members-only pages
-✓ User profile editing
-✓ View protected content
-✗ Dashboard access
-✗ Page editing
-✗ File uploads
-✗ Administrative functions
-```
-
-**Use Cases**:
-- Members
-- Subscribers
-- Community members
-- Authenticated visitors
-
-### Guests
-
-**Purpose**: Unauthenticated site visitors
-
-**Capabilities**:
-```plaintext
-✓ View public pages
-✗ Dashboard access
-✗ Edit anything
-✗ View restricted content
-```
-
-**Default**: All site visitors
-
-## Permission Types
-
-### Page Permissions
-
-**View Page**:
-- Who can see the page
-- Default: Guests (public)
-- Can restrict to specific groups
-
-**Edit Page Properties**:
-- Change page name, URL, attributes
-- Modify page settings
-- Update meta data
-
-**Edit Page Contents**:
-- Add/remove blocks
-- Edit content
-- Change layout
-
-**Approve Page Changes**:
-- Publish pending versions
-- Workflow approval
-- Version control
-
-**Move or Copy Page**:
-- Reorganize sitemap
-- Duplicate pages
-- Change parent page
-
-**Delete Page**:
-- Remove page from site
-- Trash page
-- Permanent deletion (from trash)
-
-**Add Subpage**:
-- Create child pages
-- Expand sitemap
-- Page hierarchy
-
-**Example configuration**:
-```plaintext
-Page: "About Us"
-├── View: Guests ✓
-├── Edit Properties: Editors ✓
-├── Edit Contents: Editors ✓
-├── Approve: Administrators ✓
-├── Delete: Administrators ✓
-└── Add Subpage: Editors ✓
-```
-
-### File Permissions
-
-**File manager permissions**:
-
-**View Files**:
-- Browse file manager
-- See file list
-- Preview files
-
-**Search Files**:
-- Use file search
-- Filter files
-- Advanced search
-
-**Add Files**:
-- Upload new files
-- Bulk upload
-- Import files
-
-**Edit File Properties**:
-- Change file name
-- Update attributes
-- Modify metadata
-
-**Edit File Contents**:
-- Replace file
-- Edit images
-- Crop/resize
-
-**Delete Files**:
-- Move to trash
-- Permanent deletion
-- Bulk delete
-
-**File Sets**:
-- Organize files into sets
-- Manage file collections
-- Categorize media
-
-### Area Permissions
-
-**Control page sections**:
-
-**Edit Area**:
-- Add blocks to area
-- Remove blocks
-- Rearrange blocks
-
-**Custom permissions per area**:
-```plaintext
-Page: Homepage
-├── Main Content Area: Editors ✓
-├── Sidebar: Administrators only
-└── Footer: Administrators only
-```
-
-**Use for**:
-- Protected areas
-- Sensitive content
-- Administrative sections
-
-### Block Permissions
-
-**Individual block control**:
-
-**Edit Block**:
-- Modify block content
-- Change block settings
-- Update block design
-
-**Delete Block**:
-- Remove block
-- Cannot delete if restricted
-
-**Example**:
-```plaintext
-Block: Contact Form
-├── Edit: Administrators only
-└── Delete: Administrators only
-```
-
-### Task Permissions
-
-**Dashboard and system access**:
-
-**Access Dashboard**:
-- View dashboard home
-- Basic dashboard access
-
-**Access Sitemap**:
-- View sitemap
-- Browse page tree
-
-**Access File Manager**:
-- Open file manager
-- Browse files
-
-**Add Users**:
-- Create user accounts
-- Invite users
-
-**Manage Users**:
-- Edit user details
-- Assign groups
-- Delete users
-
-**Manage Groups**:
-- Create groups
-- Edit permissions
-- Assign users to groups
-
-**Install Packages**:
-- Add functionality
-- Install themes
-- Extend system
-
-**Manage System Settings**:
-- Site-wide settings
-- Configuration
-- Technical settings
-
-**Clear Cache**:
-- System maintenance
-- Performance optimization
-
-**View Logs**:
-- Error logs
-- Activity logs
-- Security logs
-
-## Creating Custom Groups
-
-### Create New Group
-
-```plaintext
-Dashboard → Members → Groups → Add Group
-```
-
-**Basic Settings**:
-- **Name**: Group identifier
-- **Description**: Group purpose
-- **Badge**: Visual indicator
-- **Expiration**: Auto-remove after time period
-
-**Parent Group** (optional):
-- Inherit permissions from parent
-- Hierarchical structure
-
-**Example custom groups**:
-
-#### Content Manager
-
-**Purpose**: Full content control, no system access
-
-**Permissions**:
-```plaintext
-Pages:
-├── View all: ✓
-├── Edit properties: ✓
-├── Edit contents: ✓
-├── Add subpages: ✓
-├── Move/copy: ✓
-├── Delete: ✓
-└── Approve changes: ✓
-
-Files:
-├── View: ✓
-├── Add: ✓
-├── Edit properties: ✓
-├── Edit contents: ✓
-└── Delete: ✓
-
-Tasks:
-├── Access dashboard: ✓
-├── Access sitemap: ✓
-├── Access file manager: ✓
-├── Install packages: ✗
-├── Manage users: ✗
-└── System settings: ✗
-```
-
-#### Blog Contributor
-
-**Purpose**: Blog posting only
-
-**Permissions**:
-```plaintext
-Pages (Blog section only):
-├── View: ✓
-├── Add subpages: ✓ (new posts)
-├── Edit own pages: ✓
-├── Edit others: ✗
-├── Delete: ✗
-└── Approve: ✗
-
-Files:
-├── Upload: ✓ (images only)
-├── Edit: ✓ (own files)
-└── Delete: ✗
-
-Tasks:
-├── Dashboard: ✓ (limited)
-└── All else: ✗
-```
-
-#### SEO Specialist
-
-**Purpose**: SEO and meta data management
-
-**Permissions**:
-```plaintext
-Pages:
-├── View all: ✓
-├── Edit properties: ✓ (meta data)
-├── Edit contents: ✗
-└── Page attributes: ✓
-
-Tasks:
-├── Sitemap: ✓
-├── SEO tools: ✓
-├── Reports: ✓
-└── Analytics: ✓
-```
-
-## Advanced Permission Features
-
-### Permission Inheritance
-
-**Page inheritance**:
-- Child pages inherit parent permissions by default
-- Can override per page
-- Simplifies management
-
-**Override inheritance**:
-```plaintext
-Page → Permissions → Advanced Permissions → Override
-```
-
-**Example**:
-```plaintext
-Parent: /services (Editors can edit)
-└── Child: /services/private-clients
-    Override: Administrators only
-```
-
-### Workflow Permissions
-
-**Approval workflows**:
-```plaintext
-Dashboard → Workflow → Add Workflow
-```
-
-**Configuration**:
-- Define workflow steps
-- Assign approvers
-- Set notifications
-- Configure permissions per step
-
-**Example workflow**:
-```plaintext
-1. Author creates page (draft)
-2. Editor reviews (can edit, cannot publish)
-3. Administrator approves (publishes)
-```
-
-### Guest Access (Unauthenticated)
-
-**Control public access**:
-- Most pages: Allow Guests
-- Members area: Deny Guests
-- Login required: Remove Guest permission
-
-### Scheduled Permissions
-
-**Time-based access** (via add-ons):
-- Grant temporary access
-- Expiration dates
-- Auto-revoke permissions
-
-**Example**:
-```plaintext
-User: temp-contractor
-Group: Editors
-Expires: 2024-12-31
-Action: Auto-remove from group
-```
-
-## Permission Best Practices
-
-### Least Privilege Principle
-
-**Grant minimum needed**:
-
-**Bad**:
-```plaintext
-New intern → Administrators
-Reason: "Easier than configuring"
-```
-
-**Good**:
-```plaintext
-New intern → Authors
-Permissions: Create draft pages only
-Review: 30 days
-Escalate: If needed
-```
-
-### Dangerous Permissions
-
-**Restrict carefully**:
-- **Install Packages**: Code execution risk
-- **Manage Users**: Privilege escalation
-- **System Settings**: Site breakage
-- **Delete pages**: Content loss
-- **File uploads**: Malware risk
-
-**Mitigation**:
-- Limit to Administrators only
-- Require workflow approval
-- Log all uses
-- Regular audits
-
-### Permission Auditing
-
-**Monthly review**:
-- [ ] List all groups
-- [ ] Review group permissions
-- [ ] Check user group assignments
-- [ ] Identify over-permissioned users
-- [ ] Remove unused groups
-
-**Audit script**:
-```php
-$groups = Group::getList();
-foreach ($groups as $group) {
-    echo "Group: " . $group->getGroupName() . "\n";
-    echo "Members: " . count($group->getGroupMemberIDs()) . "\n";
-    echo "Permissions: \n";
-    // List permissions
-}
-```
-
-## Troubleshooting
-
-### User Can't Access Expected Feature
-
-**Debug**:
-1. Check group membership
-2. Verify group permissions
-3. Check page-specific permissions
-4. Clear cache
-5. Check logs
-
-### Permission Changes Don't Apply
-
-**Solutions**:
-- Clear cache (Dashboard → System → Optimization → Cache)
-- Rebuild sitemap
-- Check permission inheritance
-- Log out and back in
-
-### Can't Edit Page
-
-**Checklist**:
-- [ ] User in group with edit permission?
-- [ ] Page permissions allow editing?
-- [ ] Workflow blocking edits?
-- [ ] Page checked out by other user?
-
-## Next Steps
-
-- [Adding & Removing Users](doc:concrete-cms/admin/add-users) - User management
-- [Concrete5 User Management](doc:concrete-cms/admin/access-overview) - Overview
-- [Concrete CMS Documentation](https://documentation.concretecms.org/)
-
-## Related Resources
-
-- [Permissions System](https://documentation.concretecms.org/developers/permissions)
-- [Groups and Users](https://documentation.concretecms.org/user-guide/members)
-- [Workflow](https://documentation.concretecms.org/user-guide/pages/workflows)
+Workflows need advanced mode.[^5] The built-in one has a single approval step. Create it under **Dashboard → System & Settings → Permissions & Access → Workflows**,[^8] then attach it to a right on a page, such as Delete.[^7] A workflow that is not attached to anything does nothing.

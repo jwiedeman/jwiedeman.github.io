@@ -1,225 +1,89 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize Bloomreach layouts by reserving space for personalized components, preloading fonts, and sizing SPA-rendered content.
-status: imported
+summary: The two causes particular to Bloomreach are asynchronous components, which take up no space until they arrive, and templates that print images without their size.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://raw.githubusercontent.com/bloomreach/brxm/brxm-16.1.1/site-toolkit/components/core/src/main/java/org/hippoecm/hst/core/container/AjaxAsynchronousComponentWindowRenderer.java
+    quotes:
+      - 'hiddenDiv.setAttribute("style", "display:none;");'
+      - 'response.addPreamble(hiddenDiv);'
+  - url: https://raw.githubusercontent.com/bloomreach/brxm/brxm-16.1.1/site-toolkit/components/core/src/main/resources/org/hippoecm/hst/core/container/simple-io-template.js
+    quotes:
+      - 'parent.replaceChild(fragment, element);'
+  - url: https://docs.content.bloomreach.com/build/component-development/asynchronous-hst-components-and-containers
+    quotes:
+      - 'For preview requests or when viewing the application in the Experience manager, components marked as asynchronous are rendered synchronously.'
+      - 'For requests from web crawlers or bots, asynchronous rendering is automatically disabled (since v13.4).'
+      - 'These modes allow aggregation by a server or CDN'
+      - 'hst:asyncmode: esi'
+  - url: https://docs.content.bloomreach.com/build/web-application/freemarker-snippets
+    quotes:
+      - '<@hst.link var="img" hippobean=document.image.original />'
+      - '<img src="${img}"/>'
+  - url: https://raw.githubusercontent.com/bloomreach/brxm/brxm-16.1.1/site-toolkit/api/src/main/java/org/hippoecm/hst/content/beans/standard/HippoGalleryImageBean.java
+    quotes:
+      - 'if their is no height property available, -1 is returned'
+      - 'int getWidth();'
+  - url: https://docs.content.bloomreach.com/build/images-assets/create-a-custom-image-set
+    quotes:
+      - 'This type stores the original and thumbnail variants, along with their width and height.'
+      - 'public HippoResourceBean getPreview() {'
+      - 'Determines whether images are cropped to fill the bounding box. Accepts true or false. Default is false.'
+      - 'The processor scales the original image to fit this box, preserving aspect ratio.'
+  - url: https://freemarker.apache.org/docs/ref_builtins_number.html
+    quotes:
+      - 'locale specific number formatting, so 3000000 is possibly printed as 3,000,000'
+  - url: https://docs.content.bloomreach.com/frontend/page-model-api/page-model-api-v1.0
+    quotes:
+      - '"width" : -1,'
+      - 'ImageSet objects are serialized with type imageset and include all image variants and their URLs'
 order: 4
 ---
 
-## What is CLS?
+Layout shift on a Bloomreach site usually has the [general causes](doc:concepts/web-performance/cls). These two come from the platform.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. Bloomreach Experience Manager sites suffer CLS primarily from client-side personalization swaps, SPA component hydration, and dynamically-loaded experience components.
+## Asynchronous components take up no space
 
-## Bloomreach-Specific CLS Causes
+When a component has `hst:async: true`, HST prints an empty placeholder with `display:none`.[^1] A script then replaces it with the real content.[^2] Until that moment the component has no height, so everything below it jumps down when it arrives. We read this in the source of version 16.1.1.
 
-- **Personalization content swaps** -- Bloomreach Engagement replaces default content with personalized variants after the page renders, causing visible shifts
-- **SPA hydration layout changes** -- React/Next.js hydration can change element dimensions when JavaScript takes over from server-rendered HTML
-- **Experience Manager components** -- components fetched via the Delivery API render at unknown heights until their data arrives
-- **A/B test variant loading** -- Bloomreach experiments swap DOM elements client-side, shifting surrounding content
-- **Lazy-loaded component containers** -- brXM containers that load additional components on scroll without reserved space
-
-## Fixes
-
-### 1. Reserve Space for Personalization Slots
-
-Bloomreach Engagement personalizes content by replacing DOM nodes. Reserve space to prevent shifts:
-
-```css
-/* Reserve space for personalization containers */
-[data-brx-container] {
-  contain: layout;
-}
-
-/* Hero personalization slot -- use your known hero dimensions */
-.hero-personalization {
-  min-height: 500px;
-  aspect-ratio: 16 / 9;
-  background: #f0f0f0; /* Placeholder while variant loads */
-}
-
-/* Product recommendation carousel */
-.recommendation-slot {
-  min-height: 350px;
-  contain: layout style;
-}
-```
-
-Better approach -- use server-side personalization to avoid client-side swaps entirely:
-
-```javascript
-// Server-side personalization via Delivery API
-export async function getServerSideProps(context) {
-  const segmentId = getSegmentFromCookie(context.req);
-
-  const pageModel = await fetch(
-    `${BRXM_ENDPOINT}/pages/home?segment=${segmentId}`,
-    { headers: { 'X-Visitor-Segment': segmentId } }
-  );
-
-  // Content is already personalized -- no client-side swap needed
-  return { props: { pageModel: await pageModel.json() } };
-}
-```
-
-### 2. Stabilize SPA Hydration
-
-Prevent React hydration from changing layout dimensions:
-
-```javascript
-// Use CSS containment on component wrappers
-function BrComponent({ component, page }) {
-  const data = component.getModels();
-
-  return (
-    <div
-      style={{
-        contain: 'layout',
-        minHeight: getMinHeight(component.getName()),
-      }}
-    >
-      <ComponentRenderer data={data} page={page} />
-    </div>
-  );
-}
-
-// Map component types to known minimum heights
-function getMinHeight(componentName) {
-  const heights = {
-    'hero-banner': '500px',
-    'product-grid': '600px',
-    'content-block': '200px',
-    'newsletter-signup': '150px',
-  };
-  return heights[componentName] || '100px';
-}
-```
-
-### 3. Handle Component Container Loading
-
-brXM containers load child components dynamically. Use skeleton placeholders:
-
-```javascript
-// Skeleton loader for Bloomreach containers
-function ContainerWithSkeleton({ container, page }) {
-  const [isLoaded, setIsLoaded] = useState(false);
-  const components = container.getChildren();
-
-  return (
-    <div className="brxm-container" style={{ contain: 'layout' }}>
-      {!isLoaded && (
-        <div className="skeleton-loader" style={{ minHeight: '300px' }}>
-          <div className="skeleton-block" />
-          <div className="skeleton-block" />
-        </div>
-      )}
-      {components.map((component) => (
-        <BrComponent
-          key={component.getId()}
-          component={component}
-          page={page}
-          onLoad={() => setIsLoaded(true)}
-        />
-      ))}
-    </div>
-  );
-}
-```
-
-```css
-.skeleton-loader {
-  animation: pulse 1.5s ease-in-out infinite;
-}
-
-.skeleton-block {
-  height: 120px;
-  margin-bottom: 16px;
-  background: #e0e0e0;
-  border-radius: 4px;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
-}
-```
-
-### 4. Fix A/B Test Variant Swaps
-
-Bloomreach experiments swap content client-side. Reduce CLS by:
-
-```javascript
-// Hide content until experiment variant is determined
-// Add to your global CSS
-.experiment-pending {
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.experiment-resolved {
-  opacity: 1;
-}
-
-// In your experiment wrapper component
-function ExperimentSlot({ experimentId, defaultContent, variants }) {
-  const [variant, setVariant] = useState(null);
-  const containerRef = useRef(null);
-
-  useEffect(() => {
-    // Bloomreach Engagement SDK callback
-    exponea.getVariant(experimentId, (result) => {
-      setVariant(result.variant);
-    });
-  }, [experimentId]);
-
-  return (
-    <div
-      ref={containerRef}
-      className={variant ? 'experiment-resolved' : 'experiment-pending'}
-      style={{ minHeight: '200px', contain: 'layout' }}
-    >
-      {variant ? variants[variant] : defaultContent}
-    </div>
-  );
-}
-```
-
-### 5. Preload Fonts Used in Components
-
-Bloomreach themes often load fonts per-component rather than globally:
+You cannot style the placeholder, because the script replaces it. Reserve the space in the template around it:
 
 ```html
-<!-- Preload in document head -->
-<link rel="preload" href="/fonts/brand-font.woff2" as="font" type="font/woff2" crossorigin />
+<div class="store-finder-slot">
+  <@hst.include ref="storefinder"/>
+</div>
 ```
 
 ```css
-@font-face {
-  font-family: 'BrandFont';
-  src: url('/fonts/brand-font.woff2') format('woff2');
-  font-display: swap;
-  size-adjust: 102%;
-}
+.store-finder-slot { min-height: 320px; }
 ```
 
-## Measuring CLS on Bloomreach
+`storefinder` stands for the name of your component. Measure the height on a phone as well as on a desktop.
 
-1. **Chrome DevTools Performance tab** -- record page load and look for layout-shift entries. The "Sources" column shows which elements shifted.
-2. **Compare SSR vs. CSR** -- disable JavaScript to see the server-rendered layout, then re-enable to see what changes during hydration
-3. **Test personalized pages** -- use Bloomreach's preview mode to test different audience segments and measure CLS for each variant
-4. **Web Vitals API** -- instrument your frontend for real-user CLS monitoring:
+If the component does not depend on the visitor, remove `hst:async` and [cache the page](doc:bloomreach/troubleshoot/slow-loading#turn-on-the-page-cache) instead. If a proxy or CDN in front of the site supports it, `hst:asyncmode: esi` puts the page together there,[^3] and nothing moves in the browser.
 
-```javascript
-new PerformanceObserver((list) => {
-  for (const entry of list.getEntries()) {
-    if (!entry.hadRecentInput) {
-      // Send to your analytics
-      trackCLS(entry.value, entry.sources?.[0]?.node?.className);
-    }
-  }
-}).observe({ type: 'layout-shift', buffered: true });
+**You will not see this fault in the Experience manager.** Preview loads these components in the normal way, and so do requests from known crawlers.[^3] Test on the live address in an ordinary browser.
+
+## Images printed without a size
+
+brXM stores the width and height of each image,[^6] but Bloomreach's sample template prints only the `src`.[^4] Templates copied from it give the browser nothing to reserve space with. Add both attributes:
+
+```html
+<#assign picture=document.image.original>
+<@hst.link var="src" hippobean=picture/>
+<img src="${src}" alt=""
+  <#if (picture.width > 0) && (picture.height > 0)>width="${picture.width?c}" height="${picture.height?c}"</#if>>
 ```
 
-## Analytics Script Impact
+Fill in `alt` from your own content. We have not run this against a live site. Three details matter:
 
-- **Bloomreach Engagement SDK** -- the primary CLS risk; it triggers personalization swaps and experiment variants client-side. Move to server-side decisioning when possible.
-- **Tag managers** -- GTM or Tealium loading additional scripts that inject DOM elements (chat widgets, notification bars) cause CLS. Use `position: fixed` for any injected UI.
-- **Consent managers** -- cookie banners pushed by OneTrust or Cookiebot should overlay, not push, page content.
+- A missing size comes back as `-1`,[^5] hence the check.
+- `?c` is needed. Without it FreeMarker may write 1200 as `1,200`, depending on the site's language.[^7]
+- For an extra image size, look at the Java class. Bloomreach's example returns it as `HippoResourceBean`,[^6] while the size methods belong to `HippoGalleryImageBean`.[^5] Have your class return the latter.
+
+By default, variants are scaled to fit inside a box and keep their proportions,[^6] so two pictures of the same variant can differ in height. Print each picture's own numbers, not those of the box.
+
+## Separate front ends
+
+The Delivery API sends the width and height with every image variant.[^8] The front end has to use them, and `-1` can appear here too, as it does in Bloomreach's own example.[^8] Treat it as unknown and set an `aspect-ratio` in the CSS.

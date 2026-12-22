@@ -1,181 +1,114 @@
 ---
 title: ExpressionEngine
-summary: ExpressionEngine is a free, self-hosted PHP content management system with its own template language.
-status: imported
+summary: "An open-source PHP content management system with its own template language. It offers one sample theme at most, and it needs a paid license once more than one person uses the control panel."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/ExpressionEngine/ExpressionEngine/blob/7.6.0/README.md
+    quotes:
+      - "ExpressionEngine is a self-hosted, open-source PHP CMS for developers and agencies building custom websites."
+      - "Build custom designs with HTML and readable template tags, without writing PHP."
+  - url: https://expressionengine.com/pro
+    quotes:
+      - "Perfect for projects that only require control panel access for 1 user."
+      - "Includes one year of updates. Additional updates start at $49/year."
+      - "$249 Includes one year of updates."
+      - "Additional MSM Site $49 Includes one year of updates. Additional updates start at $39/year."
+      - "Please note it will NOT take your site down."
+      - "After the 1 year grace period, you will be required to re-purchase a full site license."
+      - "you may request a free license"
+  - url: https://docs.expressionengine.com/latest/installation/license-management.html
+    quotes:
+      - "an invalid license will present warning banners throughout the Control Panel that cannot be permanently dismissed"
+      - "All of ExpressionEngine’s features are available to any sites where only a single member (no matter the role) is being used."
+      - "When used in a local development environment with an approved top-level domain"
+      - "When more than one member is needed, a Pro license is required before the site is able to be used in a production environment."
+  - url: https://github.com/ExpressionEngine/ExpressionEngine/blob/7.6.0/system/ee/ExpressionEngine/Addons/pro/Service/Access/Access.php
+    quotes:
+      - "static::$requiresLicense = ($countMemberWithCPAccess > 1);"
+  - url: https://docs.expressionengine.com/latest/getting-started/the-big-picture.html
+    quotes:
+      - "ExpressionEngine stores your content inside Channels."
+      - "There is no assumed association between this data and any particular page of your site."
+      - "Templates are organized into Template Groups."
+      - "https://example.com/template_group/template"
+  - url: https://expressionengine.com/support/version-support
+    quotes:
+      - "Apr 23, 2004"
+      - "Dec 14, 2020"
+      - "Dec 31, 2021"
+      - "Dec 31, 2026"
+      - "Aug 03, 2022"
+  - url: https://expressionengine.com/blog/expressionengine-6-end-of-life-is-coming-plan-your-upgrade-now
+    quotes:
+      - "After that date, EE6 will no longer receive updates, bug fixes, or security patches of any kind."
+      - "ExpressionEngine 8 is right around the corner"
+      - "Any ExpressionEngine installation running EE 2.0.0 or newer can upgrade directly to ExpressionEngine 8."
+      - "there is no additional upgrade cost to move to ExpressionEngine 8"
+  - url: https://docs.expressionengine.com/latest/installation/changelog.html
+    quotes:
+      - "(Release: November 24th, 2026)"
+      - "Added support for PHP 8.6"
+      - "This version includes important security updates."
+  - url: https://docs.expressionengine.com/latest/installation/requirements.html
+    quotes:
+      - "PHP 7.4 OR 8.2, running with PHP-FPM"
+      - "MySQL 5.6 or newer"
+      - "ExpressionEngine can run on PHP 7.2.5+ with 32M of memory, and MySQL 5.6.4+"
+      - "there may be third-party add-ons that are not updated as rapidly as EE is"
+  - url: https://expressionengine.com/blog/open-source-has-won
+    quotes:
+      - "why we decided to re-license ExpressionEngine as free and open source software"
+      - "11/19/2018 / By Rick Ellis"
+  - url: https://expressionengine.com/blog/transition-status
+    quotes:
+      - "10/16/2019 / By Tom Jaeger"
+      - "we (Packet Tide / EEHarbor) have acquired ExpressionEngine"
+  - url: https://docs.expressionengine.com/latest/msm/overview.html
+    quotes:
+      - "Each Site is has its own set of preferences, templates, and channels."
+  - url: https://github.com/ExpressionEngine/ExpressionEngine/blob/7.6.0/system/ee/installer/language/english/installer_lang.php
+    quotes:
+      - "'install_default_theme' => 'Install default theme?',"
+      - "'install_default_theme_info' => 'When enabled, ExpressionEngine will install a default theme.',"
 ---
 
-ExpressionEngine is a content management system in PHP. It comes with no themes: you write the HTML yourself and fill it using its template tags. It was a paid product for many years and is now free and open source. Packet Tide has owned and developed it since October 2019.
+ExpressionEngine is a self-hosted PHP system for custom websites. You write the HTML and fill it with template tags, without writing PHP.[^1] It suits an agency or developer who wants full control of the markup. It is a poor choice if you want to pick a theme and publish the same day: the installer offers a single default theme, which is a small sample site.[^13]
 
-It suits agencies and developers who want full control over the HTML and flexible content types. Its community is small, so check that the add-ons you need are still maintained.
+## What it costs
 
-To add tracking code, see [Add scripts and tags](doc:expressionengine/setup/add-scripts).
+The code is open source, but the free offer covers one control panel user.[^2] The program counts how many members can open the control panel, and expects a license from the second one on.[^4] The documentation puts it more strictly, as more than one member of any role, so ask Packet Tide if you run public accounts on the free version.[^3]
 
-## How it works
+| | Price |
+|---|---|
+| Core, one control panel user | Free |
+| Pro, unlimited control panel users | $249 with one year of updates, then from $49 a year |
+| Each additional site in the same installation | $49 with one year of updates, then from $39 a year |
 
-Templates are organized in **template groups**, which normally match the first part of the URL. ExpressionEngine reads the tags in a template and replaces them with content in a fixed order.
+Prices are from the vendor's Pro page. Non-profits can ask for a free license there.[^2]
 
-**Template partials** (called snippets in older versions) are reusable pieces of template code. They are handled as if they were written in the template that uses them. They are stored in the database (or as files in `system/user/templates/_partials/`) and are editable in the control panel.
+An expired license does not take the site down. The control panel shows warnings, and after a one-year grace period you have to buy the full license again.[^2] Development on local addresses such as `.test` needs no license.[^3]
 
-**System variables and global variables** provide access to site configuration and request context. `{site_url}`, `{current_url}`, `{logged_in}`, `{member_id}`, `{screen_name}`, and `{member_group}` are available in every template without any tag prefix. These are the building blocks of your data layer.
+## How a site is built
 
-**Channel entries** are EE's content model. Each entry has a title, URL title, custom fields, categories, and status. When rendering a channel entry (via `{exp:channel:entries}`), all custom field tags are available inside the tag pair. Product pages, blog posts, and other content types are all channel entries with different field groups.
+Content is stored in **channels**, each with its own fields. A channel is only data and has no page of its own. **Templates** decide what is shown, and they are kept in **template groups**. By default the address names both: `example.com/template_group/template`.[^5]
 
-**Template caching** in EE caches the fully rendered template output. When caching is enabled on a template, the cached HTML (including inline scripts) is served to all visitors. Data layer values that include user-specific information (member ID, group) will show the first visitor's data to everyone. Use the `{if logged_in}` conditional with non-cached embeds or AJAX calls for user-specific data.
+If the templates share a layout, that is the place for [site-wide scripts](doc:expressionengine/setup/add-scripts). The order in which tags are read explains some odd behavior, including [damaged scripts and stale pages](doc:expressionengine/troubleshoot/common-problems).
 
-**Add-ons** (plugins, modules, extensions) can inject content into templates via custom tags, or hook into EE's extension system to modify output before it is sent to the browser. The `template_post_parse` hook is useful for injecting analytics code globally without editing every template.
+One installation can run several websites through the Multiple Site Manager. Each has its own settings, templates and channels.[^12]
 
-## Data Layer Implementation
+## Versions
 
-### Global Data Layer via Snippet
+| Version | Released | Status in December 2026 |
+|---|---|---|
+| 7 | August 3, 2022 | Current |
+| 6 | December 14, 2020 | Security fixes end December 31, 2026 |
+| 5 and older | | No fixes |
 
-Create a snippet `_data_layer` that pushes page-level data using EE's system variables:
+The dates come from the vendor's support table.[^6] After December 31, version 6 gets no patches of any kind. Packet Tide described version 8 as "right around the corner" in September 2026. It says that anything from 2.0 on can upgrade to it directly, and that a current Pro license covers it.[^7]
 
-```html
-<script>
-window.dataLayer = window.dataLayer || [];
-window.dataLayer.push({
-    'siteId': '{site_id}',
-    'siteName': '{site_name}',
-    'currentUrl': '{current_url}',
-    'templateGroup': '{template_group}',
-    'template': '{template}',
-    'isLoggedIn': {if logged_in}true{if:else}false{/if},
-    {if logged_in}
-    'memberId': '{member_id}',
-    'memberGroup': '{member_group}',
-    'screenName': '{screen_name}',
-    {/if}
-    'charset': '{charset}'
-});
-</script>
-```
+Version 7.6.0, from November 24, 2026, contains security fixes and adds support for PHP 8.6.[^8] The vendor recommends PHP 7.4 or 8.2 with MySQL 5.6 or later. Third-party add-ons may lag behind on newer PHP versions, so check each one before a server upgrade.[^9]
 
-Include it before the GTM snippet:
+## Who owns it
 
-```html
-<head>
-    {_data_layer}
-    {_gtm_head}
-    <!-- rest of head -->
-</head>
-```
-
-### Channel Entry Data Layer
-
-For pages that display a channel entry (blog posts, products, articles), push entry-specific data inside the `{exp:channel:entries}` tag pair:
-
-```html
-{exp:channel:entries channel="blog" limit="1" dynamic="yes"}
-<script>
-window.dataLayer = window.dataLayer || [];
-window.dataLayer.push({
-    'contentType': 'blog_post',
-    'entryId': '{entry_id}',
-    'entryTitle': '{title}',
-    'urlTitle': '{url_title}',
-    'channelName': '{channel_short_name}',
-    'entryDate': '{entry_date format="%Y-%m-%d"}',
-    'author': '{author}',
-    'status': '{status}',
-    'categories': [
-        {categories backspace="1"}'{category_name}',{/categories}
-    ]
-});
-</script>
-{/exp:channel:entries}
-```
-
-### Custom Field Data in Data Layer
-
-When channel entries have custom fields (select dropdowns, text fields, grids), include them:
-
-```html
-{exp:channel:entries channel="products" limit="1" dynamic="yes"}
-<script>
-window.dataLayer = window.dataLayer || [];
-window.dataLayer.push({
-    'productSku': '{product_sku}',
-    'productName': '{title}',
-    'productPrice': {product_price},
-    'productCategory': '{categories limit="1"}{category_name}{/categories}',
-    'productBrand': '{product_brand}',
-    'inStock': {if product_stock > 0}true{if:else}false{/if}
-});
-</script>
-{/exp:channel:entries}
-```
-
-### Search Results Data Layer
-
-Track internal search with the `{exp:search}` module:
-
-```html
-{exp:search:search_results}
-    {if count == 1}
-    <script>
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({
-        'event': 'view_search_results',
-        'search_term': '{exp:search:keywords}',
-        'search_results_count': {total_results}
-    });
-    </script>
-    {/if}
-{/exp:search:search_results}
-```
-
-### Conditional Data Layer Based on Template
-
-Use EE conditionals to push different data based on which template is rendering:
-
-```html
-<script>
-window.dataLayer = window.dataLayer || [];
-window.dataLayer.push({
-    'pageType':
-    {if template_group == "blog"}'article'
-    {if:elseif template_group == "products"}'product'
-    {if:elseif template == "index"}'homepage'
-    {if:else}'page'{/if}
-});
-</script>
-```
-
-## Common Issues
-
-| Issue | Cause | Fix |
-|-------|-------|-----|
-| Data layer values show raw EE tags like `{title}` | Data layer script is outside a `{exp:channel:entries}` tag pair, so channel fields are not parsed | Wrap the data layer `<script>` block inside the `{exp:channel:entries}` tag pair where the fields are available |
-| Template caching serves stale user data | Template caching is enabled; the cached HTML includes `{member_id}` values from the first visitor | Move user-specific data layer pushes to an uncached embed, or populate user data via a client-side AJAX call to an EE template that outputs JSON |
-| Nested tag pairs do not parse correctly | EE parses innermost tags first; nested `{exp:channel:entries}` within another tag pair may not resolve as expected | Use embeds for nested tag pairs: `{embed="_includes/data_layer" entry_id="{entry_id}"}` passes the resolved entry_id to the embed |
-| JavaScript syntax error from unparsed conditionals | EE conditionals like `{if count == 1}` are rendered as-is if the conditional is not properly formatted | Ensure conditionals are on their own lines and match EE's conditional syntax exactly; check for missing `{/if}` closings |
-| Backspace parameter breaks JSON syntax | Using `backspace` in tag pairs (e.g., `{categories backspace="1"}`) does not account for edge cases like single-item loops | Use `{if count != total_results},{/if}` pattern instead of `backspace` for JSON array separators |
-| Embed variables are not available in the parent | Embeds parse in their own context; parent template variables are not accessible in the embed | Pass needed values as embed parameters: `{embed="_includes/analytics" entry_id="{entry_id}" title="{title}"}` |
-| AJAX-loaded content does not fire data layer pushes | Content loaded via AJAX (e.g., load-more on product listings) is not parsed by EE with data layer scripts | Include data attributes on the AJAX response elements and push data layer events from the JavaScript that handles the AJAX response |
-| Multi-site installation sends data to wrong property | Same GTM snippet across all MSM sites | Use `{if site_id == "1"}GTM-AAAAAA{if:elseif site_id == "2"}GTM-BBBBBB{/if}` in the GTM snippet, or use separate snippets per site |
-
-## Platform-Specific Considerations
-
-**Template routes.** EE maps URLs to templates using template groups and template names. `/blog/my-post` routes to the `blog` template group, `my-post` template (or the `blog/index` template with `{segment_2}` containing `my-post`). For analytics, use `{template_group}` and `{template}` in your data layer to identify page types. Segment variables (`{segment_1}` through `{segment_n}`) give you the raw URL path.
-
-**Multiple Site Manager (MSM).** EE supports multiple sites from a single installation. Each site has its own channels, templates, and configuration. Snippets can be shared across sites or site-specific. For analytics, use site-specific snippets with different GTM container IDs, or use `{site_id}` conditionals in a shared snippet.
-
-**PHP in templates.** EE allows PHP in templates (disabled by default for security). While you could use PHP to generate complex data layer output, this is discouraged. PHP in templates bypasses EE's template security model and makes templates harder to maintain. Use add-ons (plugins or modules) for server-side logic that needs to feed the data layer.
-
-**Low variables and Grid fields.** EE's Grid and Fluid field types output data using tag pair syntax with row iteration. To include Grid field data in a data layer (e.g., product variants), iterate within the `{exp:channel:entries}` block:
-
-```html
-{exp:channel:entries channel="products" limit="1" dynamic="yes"}
-<script>
-var variants = [
-    {product_variants}
-    {
-        'sku': '{product_variants:variant_sku}',
-        'size': '{product_variants:variant_size}',
-        'price': {product_variants:variant_price}
-    }{if product_variants:count != product_variants:total_rows},{/if}
-    {/product_variants}
-];
-</script>
-{/exp:channel:entries}
-```
+The first version dates from April 2004.[^6] Its creators at EllisLab re-licensed it as open source in November 2018.[^10] Packet Tide announced in October 2019 that it had bought it.[^11]

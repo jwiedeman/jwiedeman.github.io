@@ -1,98 +1,105 @@
 ---
 title: Roles and permissions
-summary: Kontent.ai role system -- built-in and custom roles, content type permissions, environment access, and API key management.
-status: imported
-order: 3
+summary: Project manager is the role that can do everything. You build the others from permissions, and the workflow, not the role, decides who can publish.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://kontent.ai/learn/docs/users-roles/roles
+    quotes:
+      - "By default, the Project manager role in Kontent.ai can do anything."
+      - "In Environment settings, select Roles."
+      - "you need the Manage custom roles permission to configure roles in your project"
+      - "You cannot delete the Project manager role from your project."
+      - "The role is not assigned to any user."
+      - "The role is not used as a limitation in any workflow step."
+      - "Users can have different roles in each collection and language."
+  - url: https://kontent.ai/learn/docs/users-roles/permissions
+    quotes:
+      - "Publish content items. Unpublish and archive content."
+      - "All other permissions – such as Agents, Content model, and Settings – apply across the entire environment"
+      - "To restrict an environment-wide permission, remove it from every role assigned to the user."
+      - "You can allow users to work with all content or only the content items assigned to them."
+      - "Limit the Approved workflow step to the Project manager user role."
+      - "Add, modify, and delete custom roles."
+      - "View, add, modify, and delete webhooks."
+      - "Delete the environments in which the users are active."
+      - "Invite and deactivate users."
+  - url: https://kontent.ai/learn/docs/workflows-publishing/workflows
+    quotes:
+      - "Only roles listed under Roles that can work with this step can: Edit the content item and its elements."
+      - "By default, the predefined workflow steps (Draft, Published, and Archived) are limited to the Project Manager role"
+      - "Roles that can create new versions of published content items"
+      - "Roles that can unpublish and archive, and cancel scheduling"
+      - "In Environment settings > Workflows"
+  - url: https://kontent.ai/learn/docs/apis/api-keys
+    quotes:
+      - "Delivery API keys are shared between all project managers."
+      - "By default, only project managers can view the API key."
+      - "Management API keys with a static set of customizable permissions."
+      - "The API key has the same permissions as its owner."
+      - "By default, the API key expires in six months."
+      - "By default, the API key expires in one year."
+      - "In Permissions, select at least one permission for the API key."
+  - url: https://kontent.ai/learn/docs/subscriptions-payments/subscriptions
+    quotes:
+      - "Subscription admins are Project managers in projects under their subscription and cannot be removed by other Project managers."
+      - "Change subscription plan."
+  - url: https://kontent.ai/learn/docs/environments
+    quotes:
+      - "Project managers have access to all environments."
+order: 1
 ---
 
-Kontent.ai (formerly Kentico Kontent) provides a role-based access control system with environment-level permissions and content type restrictions.
+**Project manager** can do anything and cannot be deleted.[^1] It also has access to every environment in the project.[^6] Every narrower role is one you create, so keep Project manager for the few people who need it.
 
-## Built-in Roles
+Above the project sits the **subscription admin**, who manages plans, users and all projects under a subscription. Subscription admins are Project managers in all of those projects, and other Project managers cannot remove them.[^5]
 
-| Role | Manage Project | Manage Roles | Content Types | Create Content | Publish Content | Manage Assets |
-|------|:-------------:|:------------:|:-------------:|:--------------:|:---------------:|:-------------:|
-| **Project Manager** | Yes | Yes | Yes | Yes | Yes | Yes |
-| **Content Manager** | No | No | No | Yes | Yes | Yes |
-| **Content Creator** | No | No | No | Yes | No | Yes |
-| **Reviewer** | No | No | No | Read/Comment | No | Read |
+## Create a role
 
-### Project Manager
+1. Open **Environment settings → Roles** and click **Create new**.
+2. Name the role and select its permissions.
+3. Click **Save changes**.
 
-Full administrative control including user management, content type modeling, environment configuration, and all content operations.
+You need the **Manage custom roles** permission. A role can be deleted only when no user has it and no workflow step is limited to it.[^1]
 
-### Content Manager
+## Publishing is not a permission
 
-Can create, edit, publish, and unpublish content items. Can manage assets. Cannot modify content types or project settings.
+The permission list has no "publish" switch. Publishing and unpublishing come with **View** on content items.[^2] What stops a reader from publishing is the workflow: each step lists the roles that can work with it.
 
-### Content Creator
+Out of the box the Draft, Published and Archived steps are limited to Project manager.[^3] A new writer role can therefore do little until you add it to the Draft step.
 
-Can create and edit content but cannot publish. Items go through workflow for review and publishing.
+To control who publishes, go to **Environment settings → Workflows**. Let only one step, such as Approved, lead to Published, and limit that step to the roles that may publish.[^2] The Scheduled / Published step has two more settings: who can create a new version of published content, and who can unpublish or archive it or cancel its schedule.[^3] Check both, or the wrong people can still take pages down.
 
-### Reviewer
+## Roles add up in a way that surprises
 
-Read-only access with commenting capability. Cannot create, edit, or publish content.
+A person can have different roles for different collections and languages.[^1] The two kinds of permission then behave differently:[^2]
 
-## Custom Roles
+| Permission | Where it applies |
+|---|---|
+| Content items and assets | Only in the collection and language where the role was given |
+| Everything else, such as content model and settings | The whole environment |
 
-Create custom roles via **Project Settings > Roles > Create New Role**:
+If someone has "manage content types" through a role for one small collection, they can change content types everywhere. To take such a permission away, remove it from every role the person has.
 
-```json
-// Custom role definition (conceptual - configured via UI)
-{
-  "name": "Analytics Editor",
-  "permissions": {
-    "content_types": {
-      "landing_page": ["view", "create", "update"],
-      "blog_post": ["view"],
-      "analytics_config": ["view", "update"]
-    },
-    "asset_management": "view_only",
-    "publishing": false,
-    "project_settings": false
-  }
-}
-```
+A role can also be limited to certain content types and content groups, or to items assigned to the person.[^2]
 
-## API Key Types
+## Permissions to hand out with care
 
-```bash
-# Delivery API (read-only, published content, safe for client-side)
-curl "https://deliver.kontent.ai/v2/items" \
-  -H "Authorization: Bearer YOUR_DELIVERY_KEY"
+- **Manage environment** includes deleting environments the person is active in.
+- **Manage custom roles** lets the person change any custom role, which can include their own.
+- **Invite and manage project members** lets the person assign roles, not only send invitations.
+- **Manage development settings** covers webhooks and preview addresses. Developers need it. An editor who changes it can stop the site from updating.
 
-# Preview API (read-only, draft content, server-side)
-curl "https://preview-deliver.kontent.ai/v2/items" \
-  -H "Authorization: Bearer YOUR_PREVIEW_KEY"
+All four are described in the vendor's permission reference.[^2]
 
-# Management API (full CRUD, server-side only)
-curl -X POST "https://manage.kontent.ai/v2/items" \
-  -H "Authorization: Bearer YOUR_MGMT_KEY" \
-  -H "Content-Type: application/json"
-```
+## API keys are separate
 
-| Key Type | Read Published | Read Drafts | Write | Manage Settings |
-|---------|:-------------:|:-----------:|:-----:|:---------------:|
-| **Delivery** | Yes | No | No | No |
-| **Preview** | Yes | Yes | No | No |
-| **Management** | Yes | Yes | Yes | Yes |
+A key works without a role attached, except the personal kind:[^4]
 
-## Analytics Permissions
+| Key | What it can do | Default life |
+|---|---|---|
+| Delivery | Read published content behind secure access, preview drafts, or both | One year |
+| Management | The permissions chosen for that key | Six months |
+| Personal | Whatever its owner can do | Six months |
 
-Since Kontent.ai is headless, analytics integration happens in your frontend. Use webhooks for content change notifications:
-
-```json
-{
-  "webhook_url": "https://your-app.com/api/kontent-webhook",
-  "triggers": {
-    "delivery_api_content_changes": ["publish", "unpublish"]
-  }
-}
-```
-
-## Best Practices
-
-1. Use Content Creator role for writers and Content Manager for publishing authority
-2. Create custom roles to limit access to specific content types
-3. Use Delivery API keys on client-side, Management API keys only server-side
-4. Set up webhooks to trigger static site rebuilds and analytics updates on publish
-5. Leverage environment separation (Production, Preview, Development) for safe testing
+Use a Management key for each integration, not a personal one. A personal key changes with its owner's role. All Project managers can read the Delivery and Management keys, so [replace them when one leaves](doc:kontent-ai/admin/add-users#replace-the-keys).

@@ -1,144 +1,121 @@
 ---
 title: Common problems
-summary: Debug analytics issues on Blogger — template XML injection, gadget conflicts, blogspot CDN caching, and custom domain tracking problems.
-status: imported
+summary: "Theme that will not save, code missing on phones, ?m=1 addresses, vanished images, and custom domains or HTTPS that do not work."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://discourse.softpress.com/t/blogger-error/7863
+    quotes:
+      - "Your template could not be parsed as it is not well-formed. Please make sure all XML elements are closed properly."
+      - "must be terminated by the matching end-tag"
+  - url: https://www.w3.org/TR/xml/
+    quotes:
+      - "The ampersand character (&) and the left angle bracket (<) MUST NOT appear in their literal form"
+      - "The Name in an element's end-tag MUST match the element type in the start-tag."
+  - url: https://blogger-developers.googleblog.com/2011/11/
+    quotes:
+      - "The widgets that display on mobile by default are the following:"
+      - "it's a BlogArchive widget"
+      - "Setting mobile to 'no' makes a widget not display in mobile view"
+  - url: https://too-clever-by-half.blogspot.com/2020/12/a-brief-history-of-blogger-time.html
+    quotes:
+      - "Responsive themes do not need one."
+  - url: https://too-clever-by-half.blogspot.com/2025/07/blogger-mobile-theme-improvements.html
+    quotes:
+      - "A better choice for many is the Custom option"
+      - "the sidebar is hidden and completely inaccessible"
+  - url: https://too-clever-by-half.blogspot.com/2026/10/redirect-error-search-console-blogger.html
+    quotes:
+      - "Blogger still uses redirects for mobile compatibility."
+      - "a web address on your blog that ends with \"m=1,\" the mobile-device parameter"
+      - "You can't fix Search Console, and there is nothing to fix in your blog."
+  - url: https://too-clever-by-half.blogspot.com/2025/02/search-console-struggles.html
+    quotes:
+      - "This includes a built-in specification of canonical tag."
+  - url: https://too-clever-by-half.blogspot.com/2023/09/stayin-alive.html
+    quotes:
+      - "any images they uploaded into the blog will be deleted too"
+  - url: https://too-clever-by-half.blogspot.com/2021/08/photos-in-blogger-url-web-address.html
+    quotes:
+      - "can put the image on an \"lh\" subdomain at googleusercontent.com"
+      - "These are often unstable, in some cases vanishing after a short period."
+      - "Nonstandard ways of adding images, such as copy and paste and drag and drop"
+  - url: https://help.hostafrica.com/article/how-to-connect-your-hostafrica-domain-to-blogger
+    quotes:
+      - "A unique verification CNAME generated specifically for your Blogger account."
+      - "DNS changes usually begin propagating within a few minutes but may take up to 24 hours to complete."
+      - "Verify that all four Google A records have been added for the root (@) domain."
+      - "SSL certificates are issued automatically by Blogger and may take several hours to become active."
+      - "Under Publishing, click Custom domain."
+      - "Ensure there are no conflicting CNAME or A records."
+      - "Redirect yourdomain.com to www.yourdomain.com"
+      - "HTTPS Availability"
+      - "216.239.32.21"
+  - url: https://blogger.googleblog.com/2016/05/bringing-https-to-all-blogspot-domain.html
+    quotes:
+      - "Mixed content is often caused by incompatible templates, gadgets, or post content."
+      - "opt-in to redirect HTTP requests to HTTPS"
+  - url: https://too-clever-by-half.blogspot.com/2025/12/could-google-delete-your-blog.html
+    quotes:
+      - "You can also request this review from your Blogger dashboard"
+      - "If you miss this notice, you can miss your chance, and the suspension will become a permanent deletion."
+      - "Remote-hosted scripts that power some third-party widgets can be rewritten to redirect your readers to scam websites."
+      - "For suspensions, the notice will instruct you on how to appeal to a human being"
+  - url: https://too-clever-by-half.blogspot.com/2025/12/fifty-ways-to-lose-your-blog.html
+    quotes:
+      - "anyone who is a blog administrator can delete the blog"
+  - url: https://atfreecode.blogspot.com/2025/11/remove-m1-from-blogger.html
+    quotes:
+      - "Updates the browser address bar instantly using history.replaceState()."
 order: 1
 ---
 
-Blogger (Blogspot) is Google's free blogging platform with a proprietary XML-based template system. Analytics issues on Blogger are unique because you cannot install npm packages, access server-side code, or use standard HTML injection methods. Everything goes through Blogger's template editor or the HTML/JavaScript gadget, both of which have strict parsing rules.
+## The theme will not save
 
-## Blogger-Specific Debugging Approach
+Blogger refuses a theme that is not valid XML. One user's error from 2010 read "could not be parsed as it is not well-formed", with the detail that a `meta` element "must be terminated by the matching end-tag".[^1] The wording may have changed since. Snippets written for normal HTML often cause it:[^2]
 
-Blogger's template system transforms your code before serving it, which means what you paste is not always what the visitor receives. Always verify the rendered output.
+| In the snippet | Write |
+|---|---|
+| `<meta ...>`, `<img ...>`, `<link ...>` | `<meta ... />` and so on |
+| `async` with no value | `async='async'` |
+| `&` in an address | `&amp;` |
+| `<` or `&&` in JavaScript | Wrap the script in [CDATA](doc:blogger/setup/add-scripts#in-the-head-on-every-page) |
 
-### Inspect the Actual Served HTML
+Undo your last paste, confirm that the theme saves, then add the code back in pieces.
 
-Blogger rewrites certain HTML constructs. Check what actually ships:
+## A gadget or tag is missing on phones
 
-```javascript
-// Paste in browser console on your Blogger site
-// Check if your analytics tag made it through the template parser
-document.querySelectorAll('script').forEach(s => {
-  if (s.src && (s.src.includes('gtag') || s.src.includes('gtm') || s.src.includes('analytics'))) {
-    console.log('Found:', s.src, '| async:', s.async, '| defer:', s.defer);
-  }
-  if (s.textContent && s.textContent.includes('gtag(')) {
-    console.log('Inline gtag script found, length:', s.textContent.length);
-  }
-});
-```
-
-### Template Editor vs. Gadget: Where Did You Put the Code?
-
-Blogger has two places to add tracking code, and they behave differently:
-
-1. **Theme > Edit HTML** (template level): Code goes into the XML template. Blogger's parser may escape ampersands, strip CDATA sections, or reorder elements
-2. **Layout > Add Gadget > HTML/JavaScript**: Injected at render time. Fewer parsing issues but loads later in the DOM
-
-Check both locations if tracking is intermittent.
-
-## Most Common Blogger Analytics Issues
-
-### 1. Blogger XML Parser Escaping Your Tracking Code
-
-**Symptoms:** Tag appears in the template editor but the rendered page has mangled JavaScript. Console shows syntax errors.
-
-**Root cause:** Blogger's XML template parser treats `&` as an XML entity marker and may convert `&&` to `&amp;&amp;`.
-
-**Fix:** Wrap all inline JavaScript in a CDATA section:
+This affects themes with a separate mobile version. Responsive themes do not have one.[^4] The mobile version hides the sidebar,[^5] and only a few gadget types appear by default. The rest, including HTML/JavaScript and the blog archive, need a `mobile` attribute in the theme code:[^3]
 
 ```xml
-<!-- In Blogger Template > Edit HTML, place inside <head> -->
-<script>
-//<![CDATA[
-(function() {
-  var s = document.createElement('script');
-  s.async = true;
-  s.src = 'https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX';
-  document.head.appendChild(s);
-
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-XXXXXXX');
-})();
-//]]>
-</script>
+<b:widget id='HTML1' mobile='yes' title='' type='HTML'>
 ```
 
-### 2. Custom Domain Tracking Mismatch
+`yes` shows it, `no` hides it and `only` limits it to phones.[^3] If your changes to the theme itself do not show, open the mobile options on the Theme page and choose **Custom**, which carries over your own colors and fonts.[^5]
 
-**Symptoms:** Analytics works on `yourblog.blogspot.com` but not on `blog.yourdomain.com`. Pageviews show under the wrong hostname.
+## Addresses end in ?m=1
 
-**Root cause:** Blogger serves the same content on both hostnames. If your GA property is configured for one but visitors arrive on the other, data splits across two hostnames.
+Blogger redirects phones to the same address with `?m=1` added.[^6] We requested posts from three blogs with a phone's browser name on December 22, 2026, and got that redirect each time. The page behind it named the address without `?m=1` as canonical, a tag Blogger adds by itself.[^7]
 
-**Diagnosis:**
-```javascript
-// Check which hostname Blogger is serving
-console.log('Current host:', window.location.hostname);
-console.log('Blogger host:', document.querySelector('meta[content*="blogger"]')?.content);
-```
+Leave it alone. Search Console may report a "Redirect error" because of it, but there is nothing in the blog to fix.[^6] The scripts people share to remove `?m=1` only rewrite the address bar, after the redirect has already happened.[^14] In analytics, combine the two versions if your reports show full addresses with parameters.
 
-**Fix:** Configure GA to accept both hostnames, or use GTM with a hostname override:
-```javascript
-gtag('config', 'G-XXXXXXX', {
-  cookie_domain: 'yourdomain.com',
-  cookie_flags: 'SameSite=None;Secure'
-});
-```
+## Images disappeared from old posts
 
-### 3. Blogger's Built-in Stats Gadget Conflicting
+- **The account that uploaded them was deleted.** The images go with it, even if that person left the blog years ago.[^8] See [images belong to the account](doc:blogger/admin/access-overview#images-belong-to-the-account-that-uploaded-them).
+- **They were pasted or dragged into the editor.** In 2021 such images could land on an unstable address that later stopped working. An address that starts with `lh`, such as `lh3.googleusercontent.com`, is the sign.[^9] Upload the file again with the editor's image button.
 
-**Symptoms:** Double pageview counts or analytics.js loading twice.
+## The custom domain does not verify
 
-**Root cause:** Blogger injects its own stats tracking (`/b/stats`) automatically. If you also load Google Analytics, both may fire GA calls.
+Blogger shows two CNAME records under **Settings > Publishing > Custom domain**: one for `www` and one that is unique to your account. Both must match exactly, and no other record may use the same names. Changes can take up to 24 hours.[^10]
 
-**Fix:** In **Settings > Other > Site Feed**, there's no toggle for stats, but you can check for duplicate GA properties:
-```javascript
-// Check for multiple GA instances
-console.log('GA instances:', window.google_tag_data?.ics?.entries?.length || 'none found');
-console.log('Blogger stats:', document.querySelector('script[src*="/b/stats"]') ? 'ACTIVE' : 'not found');
-```
+If the blog opens with `www` but not without it, check that the bare domain has all four Google A records (`216.239.32.21`, `216.239.34.21`, `216.239.36.21` and `216.239.38.21`), and that its redirect to `www` is on in the Publishing settings. For HTTPS, turn on **HTTPS Availability** and wait: Blogger issues the certificate itself, and that can take several hours.[^10] These details come from a domain host's guide.
 
-### 4. Mobile Template Serving Different Code
+## HTTPS is on but parts of the page are broken
 
-**Symptoms:** Analytics works on desktop but not on mobile views.
+The theme, a gadget or a post loads something over `http://`, which browsers may block as [mixed content](doc:concepts/security/mixed-content).[^11] Open the browser console, find the address and change it to `https://`. Then turn on **HTTPS Redirect**, a separate setting that sends `http://` visitors to the secure address.[^11]
 
-**Root cause:** Blogger has a separate mobile template (`?m=1`). If you only added tracking to the desktop template, mobile visitors are untracked.
+## The blog is gone
 
-**Fix:** Either disable the mobile template (Settings > Formatting > Mobile template > No) to use the responsive desktop template, or add tracking code to both templates. Better approach — use a gadget instead of template injection, as gadgets appear on both views.
+Look for an email from Google first. If Google suspended the blog, the message explains how to appeal, and you can also ask for a review from the dashboard. Do it soon, because a missed notice can end in permanent deletion.[^12] If there is no message, someone with [admin access](doc:blogger/admin/roles) may have deleted it.[^13]
 
-### 5. Blogspot CDN Cache Delay
-
-**Symptoms:** You added tracking code but it doesn't appear for hours.
-
-**Root cause:** Blogger aggressively caches through Google's CDN. Template changes can take 15-60 minutes to propagate.
-
-**Diagnosis:**
-```bash
-# Check if CDN is serving cached version
-curl -sI https://yourblog.blogspot.com/ | grep -iE "cache|age|etag|last-modified"
-```
-
-**Fix:** Force a cache bust by making a small content change (publish or update any post), then check again after 10 minutes. There is no manual CDN purge available on Blogger.
-
-## Environment Considerations
-
-- **Country-specific redirects:** Blogger redirects visitors to country-code domains (e.g., `yourblog.blogspot.co.uk`). This can break cookie-based tracking. Use `cookie_domain: 'auto'` in GA configuration
-- **AMP pages:** Blogger auto-generates AMP versions at `/amp/` paths. These require separate AMP analytics configuration
-- **HTTPS enforcement:** Blogger forces HTTPS. Mixed content from HTTP analytics endpoints will be silently blocked
-- **No server-side access:** You cannot add HTTP headers, server-side GTM, or modify the serving infrastructure
-
-## Performance Issues
-
-- **[LCP Issues](doc:blogger/troubleshoot/slow-loading)** - Blogger image hosting and template rendering delays
-- **[CLS Issues](doc:blogger/troubleshoot/layout-shift)** - Layout shift from Blogger gadgets and ad injections
-
-## Tracking Issues
-
-- **[Events Not Firing](doc:blogger)** - Debug XML parser mangling, mobile template gaps, and CDN cache delays
-
-## Related Resources
-
-- [Blogger Template documentation](https://support.google.com/blogger/)
-- [Global Issues Hub](doc:concepts/tracking) for platform-agnostic solutions
+Old third-party widgets can be the cause. A script hosted elsewhere can be rewritten to send your readers to a scam site.[^12] Remove the ones you no longer use.

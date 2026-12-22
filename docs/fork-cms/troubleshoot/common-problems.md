@@ -1,139 +1,110 @@
 ---
 title: Common problems
-summary: Debug analytics issues on Fork CMS — Twig template conflicts, built-in analytics module interference, Symfony cache, and module action routing problems.
-status: imported
+summary: "Template changes that do not show, a site that drops out of Google, an installer that will not start, and pages that refuse to load in a frame."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Frontend/Core/Engine/TwigTemplate.php
+    quotes:
+      - "if ($this->debugMode) { $this->environment->enableAutoReload(); $this->environment->setCache(false); }"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Backend/Modules/Settings/Installer/Data/locale.xml
+    quotes:
+      - "Useful for when problems arise which possibly have something to do with the cache."
+      - "Remember clearing the cache might cause some errors when a page is reloaded for the first time."
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Console/Core/CacheClearCommand.php
+    quotes:
+      - "$this->setName('forkcms:cache:clear')"
+      - "$symfonyCacheClearCommand = $this->getApplication()->find('cache:clear');"
+      - "'frontend compiled templates'"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Frontend/Core/Header/Header.php
+    quotes:
+      - "// in debug mode we don't want our pages to be indexed."
+      - "MetaData::forName('robots', 'noindex, nofollow'), true"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/.env
+    quotes:
+      - "FORK_DEBUG=0"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/autoload.php
+    quotes:
+      - "'prod' !== $_SERVER['FORK_ENV'];"
+      - "$_SERVER['FORK_DEBUG'] ?? $_ENV['FORK_DEBUG']"
+      - "$dotenv->load(__DIR__ . '/.env.local');"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/ForkCMS/Bundle/InstallerBundle/Resources/views/Installer/step3.html.twig
+    quotes:
+      - "<code>SetEnv FORK_DEBUG 1</code>"
+  - url: https://docs.fork-cms.com/documentation/detail/installation/webservers
+    quotes:
+      - '# fastcgi_param FORK_DEBUG "1";'
+      - "simple remove the line that says: Options +FollowSymlinks -Indexes"
+      - "In that case, contact your hosting provider and ask them to change the AllowOverride directive."
+      - "Another common problem is that the mod_rewrite module is not enabled on your webserver"
+      - '.*\.md|app\/logs\/.*|app\/config\/.*|'
+  - url: https://docs.fork-cms.com/documentation/detail/getting-started/publish-your-website
+    quotes:
+      - "The Debug mode should be disabled on every active website, otherwise Google won't index and no caching would be used."
+  - url: https://docs.fork-cms.com/documentation/detail/installation/faq
+    quotes:
+      - "The reason why you don't see the installer is because the url rewriting isn't working properly."
+      - "Some operating systems or ftp clients hide this file by default."
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Common/EventListener/ResponseSecurer.php
+    quotes:
+      - "'X-Frame-Options' => 'deny',"
+      - "if (!$responseHeaders->has($header)) {"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/app/config/config.yml
+    quotes:
+      - 'path: "%site.path_www%/var/logs/%kernel.environment%/error.log"'
+      - "type: rotating_file"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/bin/console
+    quotes:
+      - "getenv('SYMFONY_ENV') ?: 'dev'"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/app/Kernel.php
+    quotes:
+      - "'/var/cache/' . $this->environment;"
 order: 1
 ---
 
-Fork CMS is a PHP CMS built on Symfony with Twig templates. It includes a built-in Google Analytics module, which is both a feature and a common source of conflict. Analytics issues on Fork CMS typically involve conflicts between the built-in GA module and custom tracking code, Twig template inheritance, or the Symfony cache layer.
+## Template changes do not show
 
-## Fork CMS-Specific Debugging Approach
+Fork compiles each template once and keeps the result. Outside debug mode it does not look for changes to the original.[^1] After you edit a theme or upgrade Fork, clear the cache in one of two ways:
 
-Fork CMS's built-in analytics module connects directly to the Google Analytics API and injects tracking code automatically. Before debugging custom analytics, check if the built-in module is active.
-
-### Check Built-in Analytics Module
-
-```bash
-# SSH into your Fork CMS server
-
-# Check if the Analytics module is installed and active
-# In Fork admin: Modules > check for "Analytics" module
-
-# Check rendered output
-curl -s http://your-fork-site.com/ | grep -iE "gtag|gtm|analytics|google-analytics" | head -5
-
-# Check for duplicate tracking
-curl -s http://your-fork-site.com/ | grep -c "google-analytics\|gtag\|gtm.js"
-# If > 1, you have duplicate tracking
-```
-
-### Verify Template Configuration
+- [[fact:fork-cms#cache_path]] → **Clear cache**.[^2] If the menu has no **Tools**, your group [lacks the permission](doc:fork-cms/admin/roles#administrators-who-cannot-clear-the-cache).
+- On the server, in the root folder of the site:[^3]
 
 ```bash
-# Find the active theme's layout template
-ls -la src/Frontend/Themes/*/Layout/Templates/
-
-# Check if the analytics block is in the base layout
-grep -r "analytics\|gtag\|gtm" src/Frontend/Themes/*/Layout/Templates/
+php bin/console forkcms:cache:clear --env=prod
 ```
 
-## Most Common Fork CMS Analytics Issues
+Do not leave out `--env=prod`. The console starts in the `dev` environment unless told otherwise,[^13] and each environment has its own cache folder.[^14] Without it, the compiled templates of the live site stay where they are.
 
-### 1. Built-in Analytics Module Conflicting with Custom GTM
+Use Fork's command and not Symfony's own `cache:clear`. Fork's version also empties its own folders of compiled templates, translations and minified files, and then runs the Symfony one.[^3] The first page load afterwards can show an error, which Fork itself warns about.[^2] Load a few pages yourself before you walk away.
 
-**Symptoms:** Double pageview counts. Both the Fork CMS-injected GA snippet and your custom GTM container load simultaneously.
+## The site has disappeared from Google
 
-**Root cause:** Fork CMS's Analytics module auto-injects Google Analytics tracking code. If you also added GTM or GA manually, both fire.
+Look in the page source for `<meta name="robots" content="noindex, nofollow">`. Fork puts it on every page while debug mode is on.[^4] It is easily left on after building a site, and the site looks normal otherwise.
 
-**Fix:** Either use the built-in module OR custom code, not both:
-```bash
-# Option A: Disable the built-in module
-# In Fork admin: Settings > Modules > Analytics > Disable
+The documentation says to change the mode in the parameters file.[^9] In version 5.12 it comes from a server variable, `FORK_DEBUG`. Look for it in these places, and set it to `0` or remove it:
 
-# Option B: Use the built-in module and remove your custom code
-# Configure it in Settings > Modules > Analytics > enter your GA tracking ID
-```
+- `SetEnv FORK_DEBUG 1` in `.htaccess` or the Apache configuration[^7]
+- `fastcgi_param FORK_DEBUG "1"` in the Nginx configuration[^8]
+- `.env` in the root folder, where it ships as `0`,[^5] and `.env.local` beside it, if there is one[^6]
 
-### 2. Twig Block Override Dropping Analytics
+If the variable is not set at all, any environment other than `prod` counts as debug mode.[^6] So check `FORK_ENV` too.
 
-**Symptoms:** Analytics tag in the base layout does not appear on pages that use custom templates.
+## `/install` opens but the installer does not
 
-**Root cause:** Fork CMS uses Twig template inheritance. If a page template overrides `{% block head %}` or `{% block scripts %}` without calling `{{ parent() }}`, the base template's analytics is lost.
+Address rewriting is not working.[^10] The usual cause is that `.htaccess` was not uploaded, because many programs hide files that start with a dot.[^10] If the file is there, the server may be ignoring it: ask the host to allow it with `AllowOverride` and to check that `mod_rewrite` is on.[^8] If you get an internal server error instead, the host may forbid the `Options` line at the top of the file. The makers say you can remove it.[^8]
 
-**Fix:**
-```twig
-{# In your custom page template #}
-{% extends 'Layout/Templates/default.html.twig' %}
+## A page will not load inside another site or tool
 
-{% block scripts %}
-  {{ parent() }}
-  {# Page-specific scripts here #}
-{% endblock %}
-```
+Fork sends `X-Frame-Options: deny` with every page unless something else has set that header.[^11] This protects against [clickjacking](doc:concepts/security/clickjacking), but it also blocks heatmap viewers, visual editors and previews that open your site in a frame. To let one tool in, name its address in a `frame-ancestors` policy, which [takes precedence over this header](doc:concepts/security/clickjacking#mistakes-that-leave-the-page-open). Do not remove the header everywhere.
 
-### 3. Fork CMS Cache Serving Stale HTML
+## Something fails without a message
 
-**Symptoms:** Template changes not reflected on the live site. Analytics code visible in the editor but not in rendered output.
+Read the newest error log in `var/logs/prod/`.[^12]
 
-**Root cause:** Fork CMS uses Symfony's caching layer. Compiled Twig templates and HTTP responses are cached.
+On Nginx, make sure visitors cannot read it too. The sample configuration in the documentation blocks `app/logs`, but not `var/logs`.[^8] Block the whole `var` folder.
 
-**Fix:**
-```bash
-# Clear all Fork CMS caches
-php bin/console cache:clear --env=prod
+## Tracking
 
-# Or via admin: Settings > Advanced > Clear cache
-
-# Also clear the Twig template cache
-rm -rf var/cache/prod/twig/
-```
-
-### 4. Module Action Pages Not Tracked
-
-**Symptoms:** Regular content pages have analytics but module pages (blog posts, FAQ entries, search results) do not.
-
-**Root cause:** Fork CMS module action pages use different templates. If your analytics code is in the default layout but a module uses its own layout, the tracking code is absent.
-
-**Diagnosis:**
-```javascript
-// Check which template rendered the current page
-console.log('Fork module:', document.querySelector('[data-module]')?.dataset.module || 'none');
-console.log('Has analytics:', document.querySelector('script[src*="gtag"]') ? 'yes' : 'no');
-```
-
-**Fix:** Ensure all module layouts extend the same base template that includes analytics, or add analytics to a common footer template included everywhere.
-
-### 5. Locale/Language Prefix Fragmenting Page Paths
-
-**Symptoms:** Analytics shows separate entries for `/en/page` and `/fr/page` instead of grouping them. Traffic appears split across languages.
-
-**Root cause:** Fork CMS's multilingual support prepends language codes to URLs. Each language variant appears as a separate page in GA.
-
-**Fix:** Strip the language prefix in your analytics configuration:
-```javascript
-// Normalize page path by removing the locale prefix
-const path = window.location.pathname.replace(/^\/(en|fr|nl|de)\//, '/');
-gtag('config', 'G-XXXXXXX', {
-  page_path: path,
-  custom_map: { dimension1: 'language' }
-});
-gtag('event', 'page_view', {
-  language: document.documentElement.lang || 'en'
-});
-```
-
-## Environment Considerations
-
-- **PHP requirements:** Fork CMS requires PHP 7.4+ (older versions) or PHP 8.x (latest). Template engine behavior can differ between PHP versions
-- **Symfony version:** Fork CMS bundles Symfony components. The Symfony version determines available debugging tools (profiler, dump functions)
-- **Shared hosting limitations:** Fork CMS can run on shared hosting but CLI cache clearing requires SSH access. Use the admin panel's cache clear instead
-- **Built-in SEO tools:** Fork CMS includes SEO modules that may inject meta tags affecting how search engines index tracked pages
-
-## Performance Issues
-
-- **[LCP Issues](doc:fork-cms/troubleshoot/slow-loading)** - Twig compilation latency and module rendering overhead
-- **[CLS Issues](doc:fork-cms/troubleshoot/layout-shift)** - Layout shifts from dynamically loaded module widgets and form elements
-
-## Tracking Issues
-
-- **[Events Not Firing](doc:fork-cms)** - Debug built-in module conflicts, Twig inheritance, and cache layers
+- Page views counted twice, or an empty Analytics screen in the back end: [Google Analytics](doc:fork-cms/with/google-analytics#choose-one-option).
+- Data layer values that vanish: [Google Tag Manager](doc:fork-cms/with/google-tag-manager#it-replaces-the-data-layer).
+- A script that is saved but not on the page, or a consent dialog that never appears: [add scripts and tags](doc:fork-cms/setup/add-scripts).

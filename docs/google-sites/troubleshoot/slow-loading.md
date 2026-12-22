@@ -1,94 +1,56 @@
 ---
 title: Slow loading (LCP)
-summary: Reduce Google Sites LCP by compressing uploaded images before embedding, limiting embedded content, and simplifying page layouts.
-status: imported
+summary: "Check the banner image first. Google Sites limits pictures in the page to 1,280 pixels but sends the header background at full size, so resize it before you upload."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://web.dev/articles/optimize-lcp?hl=en
+    quotes:
+      - "The LCP element requires a CSS background image."
+      - "Here are some examples where the LCP resource cannot be discovered from scanning the HTML document response:"
+  - url: https://www.steegle.com/google-sites/how-to/page-headers
+    quotes:
+      - "4 Header types (Large banner, Banner [default], Title only and Cover)"
+      - "New pages follows previous page header type and background image"
+      - "Title only header always has a white background"
+      - "you should always try to upload the highest quality image that you have"
+  - url: https://web.dev/articles/lcp
+    quotes:
+      - "sites should strive to have Largest Contentful Paint of 2.5 seconds or less"
 order: 3
 ---
 
-## What is LCP?
+You cannot change the server, the caching or the code. What is left is the content at the top of the page, and there the header image matters most.
 
-Largest Contentful Paint measures when the largest content element becomes visible. Google recommends LCP under 2.5 seconds. Google Sites is a fully managed platform with zero server-side control -- you cannot configure caching, CDN, or server settings. All LCP optimization happens through content choices.
+## Shrink the header image first
 
-## Google Sites-Specific LCP Causes
+We looked at how public sites deliver pictures in December 2026:
 
-- **Uncompressed uploaded images** -- Google Sites does not resize or compress images; they serve at original upload dimensions
-- **Embedded Google Drive content** -- Docs, Sheets, Slides, and Forms embedded as iframes load their own heavy JavaScript bundles
-- **Multiple embedded maps/videos** -- each Google Maps or YouTube embed adds 500KB+ of JavaScript
-- **Section-heavy page layouts** -- Google Sites renders each section as a separate layout container, increasing DOM complexity
-- **Google Fonts loading** -- site-wide font selections load multiple weights from Google Fonts CDN
+| Picture | What the visitor's browser gets |
+|---|---|
+| Placed in the page | A copy no wider than 1,280 pixels |
+| Header or section background | The full upload, also on a phone |
 
-## Fixes
+One page sent its whole 2178 × 1452 banner, 672 KB, to a phone-sized screen. With the connection slowed to about 1.6 Mbit/s, the banner appeared after 15 seconds, although other content was there after less than four. The same picture at 640 pixels wide is 75 KB. The target for [Largest Contentful Paint](doc:concepts/web-performance/lcp) is 2.5 seconds.[^3]
 
-### 1. Compress Images Before Upload
+The banner also starts late. It is a CSS background, which the browser cannot find by scanning the page's HTML.[^1] On that page, the background of a lower section and that of the footer started downloading at the same moment and shared the connection with it.
 
-Since Google Sites provides no image processing, optimize before uploading:
+So do the opposite of the common tip to upload the best quality you have.[^2] Before you upload any background:
 
-```bash
-# Resize and compress images before uploading to Google Sites
-# Target: hero images under 200KB, section images under 100KB
+1. Resize it to 1,600 pixels wide or less.
+2. Save it as JPEG at about 75% quality. We asked for pictures as a browser that accepts WebP and still got JPEG and PNG, so [choose the format](doc:concepts/web-performance/image-optimization#pick-the-format) yourself.
+3. For photos, never use PNG.
 
-# Using ImageMagick
-convert hero.jpg -resize 1920x1080 -quality 75 -strip hero-optimized.jpg
+Aim for under 150 KB. New pages copy the header type and image of the page before them,[^2] so one heavy banner spreads through the site. Fix it on each page.
 
-# Using squoosh-cli for WebP (Google Sites supports WebP upload)
-npx @nicolo-ribaudo/squoosh-cli --webp '{"quality":80}' -d output/ hero.jpg
-```
+The quickest cure is no picture at all: set the header type to **Title only**, which has a plain white background.[^2] Text then becomes the largest element.
 
-Target dimensions for Google Sites:
-- **Banner/hero images**: 1920x1080 max, under 200KB
-- **Section images**: 800x600, under 100KB
-- **Thumbnail images**: 400x300, under 50KB
+## Long pages load everything at once
 
-Upload the compressed versions. Google Sites accepts JPG, PNG, GIF, and WebP.
+Sites does not wait for the visitor to scroll. On a page with 30 pictures, all of them were requested in the first half second. Code embeds and YouTube videos also loaded at once, even several screens down. The exception was an embedded Drive file, which showed only a preview image.
 
-### 2. Minimize Embedded Content
+All of this competes with the banner on a slow connection. Split a long page into several, and show a picture that links to a video instead of embedding many.
 
-Each embed (Docs, Sheets, Maps, YouTube) loads its own JavaScript framework. Reduce embeds on your landing page:
+## Check it
 
-- **Replace Google Docs embeds** with native Google Sites text blocks -- copy-paste content directly
-- **Replace Google Sheets embeds** with static tables or screenshots for simple data
-- **Limit YouTube embeds** to one per page, or link to YouTube instead of embedding
-- **Replace Google Maps embeds** with a static map image that links to Google Maps
-
-### 3. Simplify Page Structure
-
-Google Sites renders each section independently. Fewer sections = faster LCP:
-
-- Consolidate multiple small sections into fewer larger ones
-- Move heavy content (videos, maps, forms) below the fold
-- Use the simplest layout (single column) for above-fold content
-- Limit the number of images in the first visible section to 1-2
-
-### 4. Choose System Fonts
-
-In Google Sites settings, choose fonts that load quickly:
-
-- **Default font** (Roboto on Google Sites) loads fastest since it may already be cached
-- Avoid selecting multiple custom fonts across headers and body text
-- Google Sites loads the full font family regardless of which weights you use
-
-### 5. Optimize for First Section LCP
-
-The first visible section determines LCP. Make it lightweight:
-
-- Use a text-based hero instead of a large background image
-- If using a hero image, ensure it is pre-compressed (see step 1)
-- Avoid placing embedded content (YouTube, Maps, Forms) in the first section
-
-## Measuring LCP on Google Sites
-
-- **PageSpeed Insights** -- the only reliable tool since Google Sites has no developer console access
-- **Chrome DevTools Lighthouse** -- run on the published site URL (not the editor)
-- **WebPageTest** -- use filmstrip view to see exactly when hero content appears
-- **Google Search Console** -- Core Web Vitals report shows field data for indexed pages
-
-There is no way to view source code, network requests, or server timing in Google Sites' editor. All debugging must happen on the published URL.
-
-## Analytics Script Impact
-
-Google Sites does not support custom JavaScript. Analytics options are limited:
-- **Google Analytics** -- add via Settings > Analytics in the Google Sites editor; this loads asynchronously and has minimal LCP impact
-- **No GTM support** -- you cannot add Google Tag Manager or any custom scripts
-- **No third-party analytics** -- Matomo, Hotjar, etc. cannot be installed on Google Sites
-
-This limited analytics surface actually benefits LCP since there are no third-party scripts to contend with.
+Run the published address through [PageSpeed Insights](https://pagespeed.web.dev/) and look at which element it names as the largest. If it is a `div` with a background image, it is the banner. If it is text, there is little left for you to fix.

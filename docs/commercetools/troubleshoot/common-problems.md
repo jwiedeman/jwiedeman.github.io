@@ -1,288 +1,109 @@
 ---
 title: Common problems
-summary: Common issues and debugging strategies for Commercetools performance and tracking problems
-status: imported
+summary: API errors, missing products, failed carts and stopped trials on commercetools, with the cause and fix for each.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.commercetools.com/api/errors
+    quotes:
+      - 'This error occurs when your API Client does not have the OAuth scope required for the endpoint.'
+      - 'Requests to the Change History API have their own rate limits independent of the production status of the Project.'
+      - 'Typically, the request attempts to modify a resource that is out of date'
+      - 'The REST APIs reject requests to non-production Projects with HTTP status code 429 when the API Client sends too many requests in a short time.'
+      - 'Since the response has no Retry-After header, wait for the number of seconds in RateLimit-Reset before you retry the request.'
+      - 'Returned when the Product Variant does not have a Price according to the Product priceMode value for a selected currency, country, Customer Group, or Channel.'
+      - 'Returned when the Tax Category of at least one of the lineItems, customLineItems, or shippingInfo in the Cart is missing the TaxRate matching country and state given in the shippingAddress of that Cart.'
+      - 'Returned when the Price or Tax Rate of some Line Items or Shipping Rate of some Shipping Methods changed since they were last added to the Cart.'
+      - 'Returned when the API Extension does not respond within the time limit, or could not be reached.'
+  - url: https://docs.commercetools.com/api/projects/api-clients
+    quotes:
+      - 'Scopes cannot be changed after an API Client is created.'
+      - 'The secret is visible only in the response when creating the API Client.'
+  - url: https://docs.commercetools.com/api/error-handling
+    quotes:
+      - 'check the newest state of the resource and retry only if the resource update is still required'
+      - 'It automatically retries requests that return a 409 status code using an exponential backoff strategy.'
+      - 'The Java SDK as well as the TypeScript SDK provide built-in handling for this scenario through the ConcurrentModificationMiddleware.'
+  - url: https://docs.commercetools.com/merchant-center/organizations-teams-projects
+    quotes:
+      - 'If a Project is not activated at the end of the 60-day trial, it is marked with a Trial expired flag.'
+      - 'you can neither obtain API tokens for the Project nor make API calls'
+      - 'To activate a Project, contact the commercetools support team'
+      - 'By default, this flag is deactivated for all Projects that are created.'
+      - 'To mark a Project as in production, contact the commercetools support team'
+  - url: https://docs.commercetools.com/api/storefront-search-apis-overview
+    quotes:
+      - 'The Product Search API is not active for the Project by default.'
+      - 'The Product Search API is automatically deactivated for a Project if there have been no calls to the Search Products endpoint for 30 consecutive days.'
+      - 'On average, an incremental index update is performed within a few minutes.'
+      - 'Once deactivated, the Product Search API rejects all search requests with an ObjectNotFound error.'
+  - url: https://docs.commercetools.com/api/storefront-search-overview
+    quotes:
+      - 'Only published Products are indexed.'
+      - 'Search doesn''t update the index when a Price reaches the start or the end of its validity period.'
+  - url: https://docs.commercetools.com/api/projects/product-projection-search
+    quotes:
+      - 'Product Projection Search is deprecated. For Projects created after 31 August 2026, this feature cannot be activated.'
+  - url: https://docs.commercetools.com/api/carts-orders-overview
+    quotes:
+      - 'By default, a Cart is deleted 90 days after its last change.'
+      - 'A business can change this period in the Project settings and for individual Carts.'
+      - 'Changing the setting in the Project doesn''t change existing Carts.'
+      - 'Carts that were created from a Quote or a Recurring Order aren''t deleted automatically.'
+      - 'when no Tax Rate covers the state of the shipping address, a country-only Tax Rate is used instead'
+      - 'It also doesn''t apply when only one of them has a state, or when both have a state and the states differ.'
+  - url: https://docs.commercetools.com/api/projects/api-extensions
+    quotes:
+      - 'The header contains one entry per failing API Extension, identified by its key if set, and by its id otherwise.'
+      - 'the API HTTP response includes the ct-upstream-status-code header that indicates the HTTP status code returned by an API Extension that caused the error response'
+  - url: https://docs.commercetools.com/api/projects/carts
+    quotes:
+      - 'To ensure the Cart is up-to-date with current values (such as Prices and Discounts), use the Recalculate update action.'
 order: 1
 ---
 
-Commercetools-specific troubleshooting for performance issues, tracking problems, and integration challenges. As a headless platform, most issues occur in your frontend implementation or API integration layer.
+Start with the `code` in the API's error response. It names the cause more exactly than the HTTP status. For missing analytics data see [Events not firing](doc:commercetools/troubleshoot/events-not-firing), and for speed see [Slow pages](doc:commercetools/troubleshoot/slow-loading).
 
-## Common Commercetools Issues
+## 403 insufficient_scope
 
-### Performance Problems
+The API Client lacks a scope that the endpoint needs.[^1] Scopes cannot be added later, and the secret cannot be shown again.[^2] Create a new client in **[[fact:commercetools#developer_settings_path]]** with the right scopes, deploy it, then delete the old one.
 
-Performance in Commercetools storefronts depends heavily on your frontend implementation and API usage:
+## 409 ConcurrentModification
 
-- **Largest Contentful Paint (LCP)** - API response times, image optimization, SSR configuration
-- **Cumulative Layout Shift (CLS)** - Async data loading, product images, dynamic content
-- **Interaction to Next Paint (INP)** - JavaScript execution, API latency, state management
-- **Total Blocking Time (TBT)** - Heavy SDK usage, unnecessary API calls, unoptimized bundles
+Something else changed the cart or order after you read it, so your version number is out of date.[^1] Two quick clicks on "add to cart" are enough. Read the resource again and repeat the change only if it is still needed. The TypeScript and Java SDKs have a middleware that retries for you, but it does not judge whether the change still makes sense.[^3]
 
-See:
-- [LCP Troubleshooting](doc:commercetools/troubleshoot/slow-loading) - Commercetools-specific LCP fixes
-- [CLS Troubleshooting](doc:nopcommerce/troubleshoot/layout-shift) - Layout shift solutions
+## 429 Too Many Requests
 
-### Tracking and Analytics Issues
-
-Headless architecture creates unique tracking challenges:
-
-- **Events not firing** - React hydration issues, async data loading, JavaScript errors
-- **Missing e-commerce data** - API response timing, data formatting issues
-- **Duplicate tracking** - SPA navigation, component re-renders
-- **Server-side tracking failures** - Subscription errors, webhook issues
-
-See:
-- [Events Not Firing](doc:commercetools/troubleshoot/events-not-firing) - Debug tracking issues
-
-## Debugging Tools
-
-### Browser Developer Tools
-
-Essential for diagnosing client-side issues:
-
-**Console (JavaScript Errors):**
-```javascript
-// Check tracking libraries are loaded
-console.log(window.gtag);       // GA4
-console.log(window.dataLayer);  // GTM data layer
-console.log(window.fbq);        // Meta Pixel
-
-// Check Commercetools SDK
-console.log(window.commercetools); // If exposed globally
-```
-
-**Network Tab:**
-- Filter by `commercetools.com` to see API calls
-- Check response times for slow endpoints
-- Verify tracking hits reach analytics servers
-
-**Performance Tab:**
-- Record page load
-- Identify slow API calls blocking render
-- Check JavaScript execution time
-
-### Commercetools-Specific Debugging
-
-**Merchant Center:**
-- API Playground for testing queries
-- Logs for subscription/webhook debugging
-- Product data verification
-
-**API Logging:**
-```typescript
-// Enable detailed SDK logging
-import { createApiBuilderFromCtpClient } from '@commercetools/platform-sdk';
+The REST APIs limit only Projects that are not in production. The Change History API has its own limits for every Project. Wait for the number of seconds in the `RateLimit-Reset` header, then try again.[^1]
 
-const ctpClient = new ClientBuilder()
-  .withLoggerMiddleware({
-    logLevel: 'debug',
-    logger: console,
-  })
-  .build();
-```
-
-## Common Issues
-
-### API Response Delays
-
-**Symptoms:**
-- Slow page loads
-- Tracking fires with incomplete data
-- Loading states persist too long
-
-**Diagnosis:**
-```typescript
-// Measure API response times
-const start = performance.now();
-const response = await apiRoot.products().get().execute();
-console.log(`API call took ${performance.now() - start}ms`);
-```
+If this happens on a live shop, the Project was probably never marked as in production. That flag is off by default, and only commercetools support can set it.[^4] Ask for it before launch.
 
-**Solutions:**
-1. Implement response caching
-2. Use GraphQL to reduce payload size
-3. Optimize queries (projections, pagination)
-4. Pre-fetch data during SSR/SSG
-
-### Data Layer Timing Issues
-
-**Symptoms:**
-- E-commerce events fire before data is available
-- Empty or undefined values in tracking
-- Missing product information
-
-**Diagnosis:**
-```javascript
-// Check data availability before tracking
-console.log('Product data:', product);
-console.log('Data layer:', window.dataLayer);
-```
-
-**Solution:**
-```typescript
-// Wait for data before tracking
-useEffect(() => {
-  if (product?.id && product?.masterData?.current) {
-    trackViewItem(product);
-  }
-}, [product]);
-```
-
-### Subscription/Webhook Failures
-
-**Symptoms:**
-- Server-side events not firing
-- Missing purchase tracking in GA4/Meta
-- Inconsistent conversion data
-
-**Diagnosis:**
-- Check Merchant Center → Develop → Subscriptions
-- View CloudWatch/Stackdriver logs
-- Test webhook endpoints directly
-
-**Common Causes:**
-1. Invalid subscription destination
-2. Message parsing errors
-3. Authentication failures
-4. Timeout issues
-
-## Testing Strategies
-
-### Local Development
-
-Set up a local environment that mimics production:
-
-```bash
-# Use Commercetools staging project
-export CTP_PROJECT_KEY=your-staging-project
-export CTP_CLIENT_ID=staging-client-id
-export CTP_CLIENT_SECRET=staging-secret
-```
-
-### Staging Environment
-
-Always test tracking in staging before production:
-- Use separate GA4/GTM/Meta containers for staging
-- Verify all e-commerce events fire correctly
-- Test full purchase flow end-to-end
-
-### Validation Checklist
-
-1. **Product List Pages**
-   - [ ] `view_item_list` fires with correct items
-   - [ ] Items have required fields (id, name, price)
-
-2. **Product Detail Pages**
-   - [ ] `view_item` fires on load
-   - [ ] Data matches Commercetools product
-
-3. **Cart Actions**
-   - [ ] `add_to_cart` fires with correct quantity
-   - [ ] `remove_from_cart` fires when items removed
-   - [ ] `view_cart` fires on cart page
-
-4. **Checkout Flow**
-   - [ ] `begin_checkout` fires at checkout start
-   - [ ] `add_shipping_info` fires after shipping selected
-   - [ ] `add_payment_info` fires after payment entered
-
-5. **Purchase**
-   - [ ] `purchase` fires once only
-   - [ ] Transaction ID is unique
-   - [ ] Revenue matches order total
-
-## Performance Optimization
-
-### API Call Optimization
-
-Reduce API calls and response sizes:
-
-```typescript
-// Use projections to limit fields
-const product = await apiRoot
-  .productProjections()
-  .withId({ ID: productId })
-  .get({
-    queryArgs: {
-      expand: ['categories[*]'],
-      // Only request needed fields via projection
-    }
-  })
-  .execute();
-
-// Batch requests where possible
-const [products, categories] = await Promise.all([
-  fetchProducts(),
-  fetchCategories()
-]);
-```
-
-### Caching Strategies
-
-Implement caching at multiple levels:
-
-```typescript
-// In-memory cache for repeated requests
-const cache = new Map();
-
-async function getCachedProduct(id: string) {
-  if (cache.has(id)) {
-    return cache.get(id);
-  }
-
-  const product = await fetchProduct(id);
-  cache.set(id, product);
-  return product;
-}
-
-// HTTP caching headers
-export async function generateStaticParams() {
-  // Pre-render product pages at build time
-  const products = await fetchAllProducts();
-  return products.map(p => ({ id: p.id }));
-}
-```
-
-### SSR/SSG Optimization
-
-Use server-side rendering for critical data:
-
-```typescript
-// Next.js App Router - Server Component
-async function ProductPage({ params }: { params: { id: string } }) {
-  const product = await fetchProduct(params.id);
-
-  return (
-    <>
-      <ProductDisplay product={product} />
-      <ProductTracking product={product} />
-    </>
-  );
-}
-```
-
-## Getting Help
-
-### Commercetools Resources
-
-- [Commercetools Documentation](https://docs.commercetools.com/)
-- [Community Forum](https://community.commercetools.com/)
-- [Support Portal](https://support.commercetools.com/)
-- [GitHub SDK Issues](https://github.com/commercetools/commercetools-sdk-typescript/issues)
-
-### Framework-Specific Support
-
-- **Next.js:** [Next.js Discord](https://discord.gg/nextjs)
-- **Nuxt:** [Nuxt Discord](https://discord.nuxtjs.org/)
-- **React:** [React Dev Community](https://react.dev/community)
-
-## Next Steps
-
-- [LCP Issues](doc:commercetools/troubleshoot/slow-loading) - Performance optimization
-- [Tracking Issues](doc:commercetools/troubleshoot/events-not-firing) - Debug events not firing
-
-## Related Resources
-
-- [Global Issues Hub](doc:concepts/tracking) - Universal troubleshooting concepts
-- [Commercetools Integrations](doc:commercetools) - Set up tracking correctly
-- [E-commerce Issues](doc:concepts/ecommerce-tracking) - Revenue tracking problems
+## Every request fails after two months
+
+A trial lasts 60 days. If the Project was not activated, the data is still visible in the Merchant Center, but no tokens are issued and no API calls work. Support has to activate the Project.[^4]
+
+## A product does not appear in search
+
+- **It was just published.** The search index takes a few minutes on average to catch up.[^5] Fetch the product directly to confirm that it is live.
+- **It is not published.** Only published products are indexed.[^6]
+- **All searches fail with `ObjectNotFound`.** Product Search is off in a new Project, and it switches itself off after 30 days without a search. That catches test Projects and shops before launch. Switch it on and wait for the index.[^5]
+- **The price in search is old.** The index does not update when a price with a start or end date begins or expires. Take the displayed price from the product itself. commercetools asks shops that rely on dated prices to contact support.[^6]
+
+Code that calls Product Projection Search uses a deprecated API. It cannot be activated on Projects created after 31 August 2026, so older sample code fails there. Use Product Search.[^7]
+
+## Items cannot be added, or the order fails
+
+| Error code | Cause [^1] | Fix |
+|---|---|---|
+| `MatchingPriceNotFound` | The variant has no price for the cart's currency, country, customer group or channel | Add that price, or do not offer the item in that market |
+| `MissingTaxRateForCountry` | The tax category has no rate for the shipping country and state | Add the rate |
+| `PriceChanged` | A price, tax rate or shipping rate changed after the item was added | Send the `recalculate` update action, show the new total and ask the shopper to confirm [^10] |
+| `ExtensionNoResponse` | Your own API Extension was too slow or could not be reached | Check the extension |
+
+The tax error often comes from the state field. A rate for a country without a state does not match an address that has one, unless the Project's country tax rate fallback is switched on.[^8]
+
+When an extension answers with an error, the `ct-upstream-status-code` response header names the extension and the status it returned.[^9]
+
+## Old carts disappear
+
+A cart is deleted 90 days after its last change by default. You can change the period in the Project settings, but only new carts follow it. Existing carts have to be changed one by one. Carts made from a quote or a recurring order are not deleted automatically.[^8] If you report on abandoned carts, copy the data out before then.

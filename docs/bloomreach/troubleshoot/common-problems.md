@@ -1,155 +1,115 @@
 ---
 title: Common problems
-summary: Debug analytics on Bloomreach Experience Manager — channel manager conflicts, SPA delivery API issues, HST component caching, and personalization...
-status: imported
+summary: "Fixes for faults particular to brXM: templates that break after an upgrade, blank channels in the Experience manager, missing components, and changes that do not show."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.content.bloomreach.com/about/upgrade-guides/minor-version-upgrades/v14/upgrade-14.5-to-14.6
+    quotes:
+      - 'In version 14.6.3, the deprecated method HstRequestContext#isCmsRequest was removed.'
+  - url: https://docs.content.bloomreach.com/build/experience-pages-channels/channel-manager-troubleshooting
+    quotes:
+      - 'Bloomreach Content requires X-Frame-Options: SAMEORIGIN.'
+      - 'This issue can occur if HTTP HEAD requests are blocked by your network infrastructure'
+      - 'A 409 (conflict) error in a clustered environment usually indicates an incorrect load balancer configuration.'
+      - 'Update your server configuration to allow PUT and DELETE requests.'
+      - 'your web application or server may be configured to strip HTML comments'
+      - 'The CMS host you use to access the CMS is not configured under /hst:platform.'
+      - 'The current CMS user does not have permission to view any channel.'
+      - 'Another user has modified the channel settings but has not published the changes.'
+  - url: https://docs.content.bloomreach.com/about/for-architects/additional-architecture-reference/brxm-load-balancing-requirements
+    quotes:
+      - 'Use a separate affinity cookie. Do not reuse application session cookies.'
+      - 'If the cookie path is set to a subpath (for example, /cms), the Experience manager app will not function correctly.'
+      - 'server affinity is required only for preview mode'
+      - 'The load balancer must consider both the SERVERID cookie and the Server-Id header when routing requests.'
+  - url: https://docs.content.bloomreach.com/build/component-development/asynchronous-hst-components-and-containers
+    quotes:
+      - 'If the AsyncPage.load(); script appears in the <head>, asynchronous Ajax calls will not work.'
+      - 'ensure that the base page template uses categoryExcludes="scripts" in the <head> and categoryIncludes="scripts" at the bottom of the page'
+  - url: https://docs.content.bloomreach.com/build/web-files-links-urls/web-files-troubleshooting
+    quotes:
+      - 'The default maximum Web File size is 256 KB.'
+      - 'By default, only specific file patterns are included.'
+      - 'Update the anti-caching alias at /webfiles/site/webfiles:anticache with a new timestamp value'
+  - url: https://docs.content.bloomreach.com/build/web-files-links-urls/web-files-configuration
+    quotes:
+      - 'To include additional file types, add patterns using a YAML source'
+      - '/hippo:configuration/hippo:modules/webfiles/hippo:moduleconfig/includedFiles'
+  - url: https://docs.content.bloomreach.com/getting-started/build-a-website-tutorial/troubleshooting
+    quotes:
+      - 'Unpublished changes will not appear on the live site.'
+      - 'ensure that you published the channel'
+  - url: https://docs.content.bloomreach.com/about/for-architects/delivery-framework/hst-page-caching
+    quotes:
+      - 'set a lower timeToLiveSeconds (for example, 300 seconds) and set clearOnContentChange=false'
+      - 'this can result in different cluster nodes serving different versions of a page for a short time'
+  - url: https://docs.content.bloomreach.com/frontend/spa-integration/troubleshooting
+    quotes:
+      - 'If the SPA omits the server-id parameter, the SDK does not include the Server-id header, and requests are distributed round-robin.'
+      - 'Always include the full requested path, including all parameters, in the request.path property'
+      - 'Use only the cmsBaseUrl parameter in SPA configuration (required as of brXM 14.2).'
+      - 'these options are mutually exclusive'
+      - 'If the SPA loads components asynchronously, call the .sync() function after the page loads.'
+      - 'configuring allowed hosts in the hst:allowedorigins property'
+  - url: https://docs.content.bloomreach.com/frontend/page-model-api/configuration
+    quotes:
+      - 'If you define the Access-Control-Allow-Origin response header in the @hst:responseheaders property, the @hst:allowedorigins property is ignored.'
+  - url: https://docs.content.bloomreach.com/about/upgrade-guides/v15-v16/adjust-for-removed-deprecations
+    quotes:
+      - 'The GoogleAnalytics module, deprecated since brXM 15.3, has been removed in brXM 16.'
+  - url: https://raw.githubusercontent.com/bloomreach/brxm/brxm-16.1.1/services-webfiles/src/main/resources/hcm-config/webfiles-service-module.yaml
+    quotes:
+      - '''*.jpg'', ''*.js'', ''*.json'', ''*.map'', ''*.otf'', ''*.png'', ''*.svg'', ''*.ttf'', ''*.woff'', ''*.xml'', ''*.properties'', ''*.txt'', ''*.woff2'']'
 order: 1
 ---
 
-Bloomreach Experience Manager (brXM, formerly Hippo CMS) is a Java-based enterprise CMS with a component-oriented architecture (HST framework), a channel manager for multi-site delivery, and built-in personalization. Analytics problems on brXM typically stem from HST component lifecycle issues, the SPA SDK's client-side routing, or the personalization engine serving variant pages that fragment tracking.
+Speed and movement have their own pages: [slow loading](doc:bloomreach/troubleshoot/slow-loading) and [layout shift](doc:bloomreach/troubleshoot/layout-shift). For missing rights, see [how access works](doc:bloomreach/admin/access-overview#when-somebody-lacks-a-right-they-should-have).
 
-## Bloomreach-Specific Debugging Approach
+## Pages fail after an upgrade
 
-brXM's HST (Hippo Site Toolkit) serves pages through a component tree. Each component can independently inject scripts into the `<head>` or `<body>`, making it easy for duplicate tags to appear or for tags to be missing from specific component configurations.
+If the site log complains about `cmsRequest`, a template uses a check that was removed in version 14.6.3.[^1] It is common in analytics snippets. [Replace the old check](doc:bloomreach/setup/add-scripts#replace-the-old-cmsrequest-check).
 
-### Verify Tag Placement in HST Component Tree
+If it complains about `ga` tags after moving to 16, the [Google Analytics module](doc:bloomreach/with/google-analytics) is gone.[^11]
 
-```bash
-# In the Bloomreach CMS console (JCR), check where your analytics component lives
-# Navigate to: /hst:hst/hst:configurations/[your-site]/hst:pages/
+## The Experience manager misbehaves
 
-# Via the CMS REST API (if enabled):
-curl -u admin:admin "http://localhost:8080/cms/ws/simple/hst:hst/hst:configurations/yoursite/hst:pages" \
-  -H "Accept: application/json" | python3 -m json.tool | grep -i "analytics\|gtm\|tracking"
+| What you see | Likely cause and fix[^2] |
+|---|---|
+| A channel opens blank | A security header. The site must send `X-Frame-Options: SAMEORIGIN`, and Spring Security sends `DENY` unless told otherwise. Blocked `HEAD` requests do the same |
+| Error 409 in the Network panel | The load balancer sends one person to different servers |
+| No borders around components | Something strips HTML comments, which the editor reads to find components. Keep them for CMS requests |
+| Edits or deletions do not stick | A firewall or proxy blocks `PUT` and `DELETE` |
+| No channels listed | The host you use is not set up under `/hst:platform`, or your account may not see any channel |
+| Channel settings are read-only | A colleague changed them and has not published yet |
+
+For the 409 error, give the load balancer a cookie of its own to keep each person on one server, not the application's session cookie. Its path must not be limited to `/cms`.[^3]
+
+## An asynchronous component does not appear
+
+View the page source and look for `AsyncPage.load()`. If it is in the `<head>`, it runs too early and nothing loads.[^4] The base template must hold scripts back until the end of the body:[^4]
+
+```html
+<head>
+  <@hst.headContributions categoryExcludes="htmlBodyEnd, scripts" xhtml=true/>
+</head>
+<body>
+  ...
+  <@hst.headContributions categoryIncludes="htmlBodyEnd, scripts" xhtml=true/>
+</body>
 ```
 
-### Check SPA Delivery API Responses
+If the script is missing altogether, the second line probably is too.
 
-If you use the brXM SPA SDK (React/Angular/Vue), analytics must hook into the SDK's page model updates, not traditional page loads:
+## A change does not show on the live site
 
-```javascript
-// In browser console on a brXM SPA site
-// Check if the Page Model API is active
-console.log('brXM SPA SDK:', window.__bloomreach_spa ? 'Active' : 'Not found');
-console.log('Page model:', window.__INITIAL_PROPS__?.page ? 'Present' : 'Missing');
+- **Text or a picture.** The document has to be published. A change to the page's layout is separate: publish the channel as well.[^7]
+- **It shows for some visitors only.** The page cache may be set to keep old pages for a few minutes (`pageCache.clearOnContentChange = false`). Servers in a cluster then disagree for a while.[^8]
+- **A stylesheet or script you uploaded in the Console.** Its address has not changed, so browsers keep the old copy. Put a new timestamp in `webfiles:anticache` on `/webfiles/site`.[^5]
+- **A new file in the web files folder never arrives.** By default, files over 256 KB and unlisted types are left out.[^5] In version 16.1.1 the list has `*.png`, `*.jpg` and `*.woff2`, but not `*.webp` or `*.avif`.[^12] A developer can add types to `includedFiles`.[^6]
 
-// Check for SPA navigation events
-const observer = new PerformanceObserver((list) => {
-  list.getEntries().forEach(entry => {
-    if (entry.entryType === 'navigation' || entry.entryType === 'resource') {
-      if (entry.name.includes('/resourceapi') || entry.name.includes('/delivery/')) {
-        console.log('brXM API call:', entry.name, '| duration:', entry.duration + 'ms');
-      }
-    }
-  });
-});
-observer.observe({ entryTypes: ['resource'] });
-```
+## A separate front end works, but its preview does not
 
-## Most Common Bloomreach Analytics Issues
-
-### 1. HST Component Rendering Analytics Tag Twice
-
-**Symptoms:** Duplicate pageviews or events. Two identical `gtm.js` or `gtag` script loads in the Network tab.
-
-**Root cause:** The analytics snippet was added to both a base page layout component and a sub-component, or exists in both the HST template and a channel-level head contribution.
-
-**Fix:** Centralize the tag in a single HST head contribution component:
-```xml
-<!-- In your HST page layout's head-contribution component -->
-<!-- hst:headContribution category="analytics" -->
-<hst:headContribution keyHint="gtm-script" category="scripts">
-  <script async="async" src="https://www.googletagmanager.com/gtm.js?id=GTM-XXXXXXX"></script>
-</hst:headContribution>
-```
-The `keyHint` attribute prevents duplicates even if multiple components try to inject the same script.
-
-### 2. SPA Route Changes Not Tracked
-
-**Symptoms:** Only the initial page load fires a pageview. Navigating through the SPA produces no additional analytics hits.
-
-**Root cause:** brXM's SPA SDK handles navigation via the Delivery API without full page reloads.
-
-**Fix:** Hook into the Bloomreach SPA SDK's page update cycle:
-```javascript
-// For brXM React SDK
-import { BrPageContext } from '@bloomreach/react-sdk';
-
-function AnalyticsTracker() {
-  const page = React.useContext(BrPageContext);
-
-  React.useEffect(() => {
-    if (page) {
-      const url = page.getUrl() || window.location.pathname;
-      gtag('event', 'page_view', {
-        page_path: url,
-        page_title: page.getTitle() || document.title
-      });
-    }
-  }, [page]);
-
-  return null;
-}
-```
-
-### 3. Personalization Variants Fragmenting Data
-
-**Symptoms:** The same page shows different analytics data, or conversion attribution is inconsistent. Pageview paths may include variant identifiers.
-
-**Root cause:** Bloomreach's relevance module serves personalized component variants. Each variant may have different tracking parameters or different dataLayer pushes.
-
-**Fix:** Normalize the page path in your GTM configuration to strip variant identifiers, and push a custom dimension for the active variant:
-```javascript
-// Add to your dataLayer before GTM loads
-window.dataLayer = window.dataLayer || [];
-window.dataLayer.push({
-  'bloomreachVariant': document.querySelector('[data-brx-variant]')?.dataset.brxVariant || 'default',
-  'pagePath': window.location.pathname.replace(/\/__variant__.*$/, '')
-});
-```
-
-### 4. Channel Manager Preview Mode Inflating Data
-
-**Symptoms:** Pageviews spike during content editing sessions. Internal traffic bleeds into production analytics.
-
-**Fix:** Detect Channel Manager preview mode and suppress analytics:
-```javascript
-// Detect brXM Channel Manager / preview mode
-const isPreview = window.location.search.includes('bloomreach-preview') ||
-  document.cookie.includes('hippo-preview') ||
-  window.parent !== window; // Channel Manager uses iframes
-
-if (isPreview) {
-  console.log('brXM preview mode detected — analytics suppressed');
-  window['ga-disable-G-XXXXXXX'] = true;
-}
-```
-
-### 5. Varnish/CDN Cache in Front of brXM
-
-**Symptoms:** Updated tracking code only appears for some visitors or after long delays.
-
-**Root cause:** Enterprise brXM deployments typically place Varnish or a CDN (Akamai, Cloudflare) in front. HST page output is cached at the HTTP level.
-
-**Fix:** Use brXM's cache invalidation API after template changes:
-```bash
-# Trigger cache invalidation via brXM's page event system
-curl -X POST "http://localhost:8080/cms/ws/pagemodelapi/invalidate" \
-  -H "Content-Type: application/json" \
-  -d '{"paths": ["/"]}'
-```
-
-## Environment Considerations
-
-- **Multi-channel delivery:** brXM can serve the same content via HST (server-rendered), SPA SDK, or headless API. Each channel needs its own analytics integration approach
-- **Java-based:** Template changes require HST component recompilation or at minimum a CMS restart. Unlike PHP CMS platforms, you cannot just edit a file
-- **Relevance module:** If using Bloomreach's personalization, test analytics with personalization both enabled and disabled
-- **Docker-based development:** Local brXM instances via Docker may have different HST configurations than production — always test on staging
-
-## Performance Issues
-
-- **[LCP Issues](doc:bloomreach/troubleshoot/slow-loading)** - HST component rendering latency and SPA hydration delays
-- **[CLS Issues](doc:bloomreach/troubleshoot/layout-shift)** - Layout shifts from personalized component variant swaps
-
-## Tracking Issues
-
-- **[Events Not Firing](doc:bloomreach)** - Debug HST component duplication, SPA navigation gaps, and preview mode leakage
+- **It works only some of the time, with a CORS error, 401 or 500.** On several servers, preview must stay on the one that holds the editor's session. The CMS adds `server-id` to the preview address for this. Pass the full path with all its parameters to the SDK as `request.path`, or it is lost.[^9] The load balancer must also route on the `Server-Id` header that the SDK sends. The live site does not need this.[^3]
+- **CORS errors every time.** Add the front end's address to `hst:allowedorigins`.[^9] That setting is ignored if `hst:responseheaders` already contains `Access-Control-Allow-Origin`.[^10]
+- **The toolbar is missing.** From version 14.2, give the SDK `cmsBaseUrl` and remove the old `options` block; the two exclude each other. If components load late, call `.sync()` afterwards.[^9]

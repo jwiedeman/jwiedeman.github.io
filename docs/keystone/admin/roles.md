@@ -1,113 +1,127 @@
 ---
 title: Roles and permissions
-summary: KeystoneJS access control -- schema-level permissions, item-level filters, and field-level access functions.
-status: imported
+summary: Build roles as a field on your user list, then check that field in access functions. Protect the role field itself, or users can promote themselves.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://keystonejs.com/docs/config/access-control
+    quotes:
+      - 'functions that provide the context and session to help decide if a request should be granted access to the list'
+      - 'functions which return a filter that is applied to database queries on this list'
+      - 'functions that provide the context and session to determine if a request can execute the respective mutative action'
+      - 'Rules can be set for read, create and update operations'
+      - 'Item-level access control is not available for query operations'
+      - 'Filter based access control cannot be used for create operations'
+      - 'If any of the provided fields fail their access control check, the whole operation is aborted'
+      - 'These functions must return true if the operation is allowed, or false if it is not allowed'
+  - url: https://raw.githubusercontent.com/keystonejs/keystone/main/packages/core/src/lib/core/access-control.ts
+    quotes:
+      - "if (typeof result !== 'boolean') { throw accessReturnError("
+  - url: https://keystonejs.com/docs/config/config
+    quotes:
+      - 'This function controls whether a user can view the Admin UI'
+      - 'isAccessAllowed (default: (context) => context.session !== undefined)'
+  - url: https://keystonejs.com/docs/fields/overview
+    quotes:
+      - 'fieldMode only controls the Admin UI. Use field access control to protect field values'
+  - url: https://keystonejs.com/docs/config/lists
+    quotes:
+      - 'Controls whether the create button is available in the Admin UI for this list'
+  - url: https://raw.githubusercontent.com/keystonejs/keystone/main/examples/usecase-roles/schema.ts
+    quotes:
+      - 'canManageRoles: checkbox({ defaultValue: false })'
+      - "ref: 'Role.assignedTo'"
+  - url: https://keystonejs.com/docs/guides/migrate-to-9
+    quotes:
+      - 'Implement the lookup that used to be configured with sessionData in getSession'
 order: 3
 ---
 
-KeystoneJS (v6+) implements access control at three levels: list-level, item-level, and field-level. Permissions are defined in code as part of the schema definition.
+Keystone ships no roles. You add a role to your user list, load it into the session, and test it in access functions.
 
-## Access Control Architecture
+## The four kinds of rule
 
-KeystoneJS does not have predefined roles. Instead, access control is implemented through functions in your schema:
+| Rule | Decides | Limits |
+|---|---|---|
+| `access.operation` | Whether this person may query, create, update or delete in the list at all | Does not see the item |
+| `access.filter` | Which items they can reach, as a filter added to the database query | Not for create |
+| `access.item` | Whether this change to this item is allowed | Not for queries |
+| Field `access` | Whether one field may be read or written | A refused field in a mutation aborts the whole mutation |
 
-```typescript
-// keystone.ts - Define access control in your schema
+All four are described in the access control reference.[^1]
+
+## An example with two roles
+
+Admins do everything. Editors write posts and edit their own account. The public reads published posts. This is written for version 9 and was not run against a live project.
+
+```ts
 import { list } from '@keystone-6/core';
-import { allowAll } from '@keystone-6/core/access';
-import { text, relationship, select, checkbox } from '@keystone-6/core/fields';
+import { allOperations, allowAll } from '@keystone-6/core/access';
+import { select, text } from '@keystone-6/core/fields';
+import { password } from '@keystone-6/auth';
+import type { Lists, Session } from './generated/keystone/types';
 
-// Define a User list with a role field
-const User = list({
-  access: allowAll, // Customize per operation
-  fields: {
-    name: text({ validation: { isRequired: true } }),
-    email: text({ validation: { isRequired: true }, isIndexed: 'unique' }),
-    role: select({
-      options: [
-        { label: 'Admin', value: 'admin' },
-        { label: 'Editor', value: 'editor' },
-        { label: 'Author', value: 'author' },
-      ],
-      defaultValue: 'author',
-    }),
-    isAdmin: checkbox({ defaultValue: false }),
-  },
-});
-```
+declare module './generated/keystone/types' {
+  interface Session {
+    user: Lists.User.Item;
+  }
+}
 
-## Implementing Role-Based Access
+type Args = { session?: Session };
+const signedIn = ({ session }: Args) => Boolean(session);
+const isAdmin = ({ session }: Args) => session?.user.role === 'admin';
+const isStaff = ({ session }: Args) =>
+  session?.user.role === 'admin' || session?.user.role === 'editor';
 
-```typescript
-// access.ts - Access control helper functions
-import { Session } from './types';
+const selfOrAdmin = ({ session }: Args) => {
+  if (!session) return false;
+  if (session.user.role === 'admin') return true;
+  return { id: { equals: session.user.id } };
+};
 
-export const isAdmin = ({ session }: { session?: Session }) =>
-  session?.data?.role === 'admin';
-
-export const isEditor = ({ session }: { session?: Session }) =>
-  ['admin', 'editor'].includes(session?.data?.role ?? '');
-
-export const isOwner = ({ session, item }: { session?: Session; item: any }) =>
-  session?.data?.id === item.authorId;
-
-// Apply to a list
-const BlogPost = list({
-  access: {
-    operation: {
-      query: () => true,          // Anyone can read
-      create: isEditor,            // Editors and admins can create
-      update: isEditor,            // Editors and admins can update
-      delete: isAdmin,             // Only admins can delete
+export const lists = {
+  User: list({
+    access: {
+      operation: { ...allOperations(isAdmin), query: signedIn, update: signedIn },
+      filter: { query: selfOrAdmin, update: selfOrAdmin },
     },
-    filter: {
-      // Authors can only see their own unpublished posts
-      query: ({ session }) => {
-        if (isAdmin({ session })) return {};  // No filter for admins
-        return { author: { id: { equals: session?.data?.id } } };
+    fields: {
+      name: text(),
+      email: text({ isIndexed: 'unique', validation: { isRequired: true } }),
+      password: password({ validation: { isRequired: true } }),
+      role: select({
+        options: ['admin', 'editor'],
+        defaultValue: 'editor',
+        access: { create: isAdmin, update: isAdmin },
+      }),
+    },
+  }),
+  Post: list({
+    access: {
+      operation: { ...allOperations(isStaff), query: allowAll, delete: isAdmin },
+      filter: {
+        query: ({ session }: Args) =>
+          isStaff({ session }) ? true : { status: { equals: 'published' } },
       },
     },
-  },
-  fields: {
-    title: text(),
-    content: text({ ui: { displayMode: 'textarea' } }),
-    status: select({
-      options: [
-        { label: 'Draft', value: 'draft' },
-        { label: 'Published', value: 'published' },
-      ],
-      access: {
-        // Only editors can change publication status
-        update: isEditor,
-      },
-    }),
-  },
-});
+    fields: {
+      title: text(),
+      status: select({ options: ['draft', 'published'], defaultValue: 'draft' }),
+    },
+  }),
+};
 ```
 
-## Permission Levels
+Your `getSession` must return `{ user }` with the role on it. Up to version 8 the `sessionData` option did that lookup. It is gone in version 9.[^7]
 
-Since roles are code-defined, here is a common pattern:
+## Mistakes that open or break things
 
-| Permission | Admin | Editor | Author | Anonymous |
-|-----------|:-----:|:------:|:------:|:---------:|
-| Read published content | Yes | Yes | Yes | Yes |
-| Read all content | Yes | Yes | Own only | No |
-| Create content | Yes | Yes | Yes | No |
-| Edit all content | Yes | Yes | No | No |
-| Edit own content | Yes | Yes | Yes | No |
-| Delete content | Yes | No | No | No |
-| Manage users | Yes | No | No | No |
-| Access Admin UI | Yes | Yes | Yes | No |
+- **The role field is not protected.** If people may edit their own account and `role` has no field rule, an editor can make themselves an admin with one mutation.
+- **The function returns `undefined`.** Operation rules must return `true` or `false`.[^1] A rule such as `session?.user.isAdmin` gives `undefined` for a visitor who is not signed in, and Keystone throws an error for anything that is not a boolean.[^2] Wrap it in `Boolean()`.
+- **The filter is built without a session.** Return `false` first when there is no session, as `selfOrAdmin` does.
+- **Everyone with an account gets into the Admin UI.** By default a session is enough.[^3] If site members and staff share one user list, set `ui.isAccessAllowed: isStaff`.
+- **Hiding is mistaken for protecting.** `hideCreate` removes a button[^5] and `fieldMode` changes a form, but only access rules protect the data.[^4]
 
-## Analytics Permissions
+## Let staff edit the roles
 
-KeystoneJS is headless -- analytics scripts live in your frontend. The GraphQL API inherits session-based permissions.
-
-## Best Practices
-
-1. Define access control functions in a separate `access.ts` file for reuse
-2. Use field-level access to restrict sensitive fields (like publication status)
-3. Implement item-level filters to scope queries per user role
-4. Always test access control with different role sessions in development
-5. Use session management to pass role data to access control functions
+In the example a new role means a code change. The official roles example instead makes `Role` a list of its own with a checkbox for each permission, such as `canManageRoles`, and links users to it.[^6] Admins can then create and change roles in the Admin UI. Guard that list as strictly as the `role` field, for the same reason.

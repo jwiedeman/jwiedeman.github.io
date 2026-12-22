@@ -1,149 +1,104 @@
 ---
 title: Slow loading (LCP)
-summary: Speed up Bludit LCP by enabling flat-file caching, compressing theme images, and minimizing plugin-injected CSS and JavaScript.
-status: imported
+summary: "The usual Bludit causes: a cover image that the default theme loads late, uploads served at full size, whole posts on the home page, and no page cache."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-themes/alternative/php/page.php
+    quotes:
+      - 'src="<?php echo $page->coverImage(); ?>" alt="<?php echo $page->title(); ?>" loading="lazy" itemprop="image" />'
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-themes/flavor/php/page.php
+    quotes:
+      - 'src="<?php echo $page->coverImage(); ?>" loading="lazy" />'
+  - url: https://web.dev/articles/browser-level-image-lazy-loading
+    quotes:
+      - 'Always eager-load images visible in the first viewport'
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-kernel/functions.php
+    quotes:
+      - '// Move the image to a proper place and rename'
+      - "$Image->setImage($image, $site->thumbnailWidth(), $site->thumbnailHeight(), 'crop')"
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-kernel/site.class.php
+    quotes:
+      - "'thumbnailWidth' => 400, // px"
+      - "'thumbnailQuality' => 100,"
+      - "'itemsPerPage' => 6,"
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-kernel/pagex.class.php
+    quotes:
+      - 'Returns the first part of the content if the content is splited, otherwise is returned the full content'
+      - 'public function thumbCoverImage()'
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-kernel/admin/views/settings.php
+    quotes:
+      - "'label' => $L->g('Items per page')"
+      - "'label' => $L->g('Thumbnail generation')"
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-themes/flavor/php/head.php
+    quotes:
+      - 'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4'
+  - url: https://tailwindcss.com/docs/installation/play-cdn
+    quotes:
+      - 'The Play CDN is designed for development purposes only, and is not intended for production.'
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-kernel/boot/rules/60.plugins.php
+    quotes:
+      - '// Load each plugin clasess'
+      - '// $plugins[''all''] Array with all plugins, installed and not installed'
+  - url: https://developers.cloudflare.com/cache/concepts/default-cache-behavior/
+    quotes:
+      - 'The Cloudflare CDN does not cache HTML or JSON by default.'
+  - url: https://github.com/bludit/plugins-repository/blob/master/items/cachy/metadata.json
+    quotes:
+      - '"release_date": "2019-07-03"'
+      - 'Plugin to cache the Bludit pages.'
+  - url: https://docs.bludit.com/en/webservers/nginx
+    quotes:
+      - 'location ~ \.(jpg|jpeg|gif|png|css|js|ico|svg|eot|ttf|woff|woff2|otf)$ { access_log off; expires 30d; }'
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-kernel/boot/rules/69.pages.php
+    quotes:
+      - '// Execute the scheduler'
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-themes/alternative/php/home.php
+    quotes:
+      - '<?php echo $page->contentBreak(); ?>'
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-plugins/tinymce/plugin.php
+    quotes:
+      - 'link pagebreak image media'
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-kernel/boot/variables.php
+    quotes:
+      - 'define(''PAGE_BREAK'', ''<!-- pagebreak -->'');'
 order: 3
 ---
 
-## What is LCP?
+[Largest Contentful Paint](doc:concepts/web-performance/lcp) explains the metric. This page covers what is particular to Bludit 3.22.0.
 
-Largest Contentful Paint measures when the largest content element becomes visible. Google recommends LCP under 2.5 seconds. Bludit is a flat-file CMS (no database) built with PHP, so LCP performance depends on PHP execution speed, theme optimization, and hosting quality.
+## The cover image loads late
 
-## Bludit-Specific LCP Causes
+On a post with a cover image, that image is usually the largest thing on screen. Two bundled themes, Alternative (the default)[^1] and Flavor,[^2] mark it `loading="lazy"`, which tells the browser to wait. Images visible at the top should load normally.[^3]
 
-- **Shared hosting PHP performance** -- Bludit is often deployed on cheap shared hosting where PHP executes slowly, adding 500ms-2s to TTFB
-- **Unoptimized theme images** -- Bludit has no built-in image processing pipeline; uploaded images serve at original resolution
-- **Plugin-injected scripts** -- plugins like Simple Stats, Disqus Comments, and social sharing add synchronous JavaScript
-- **No built-in CDN** -- Bludit serves everything from the origin server with no asset CDN by default
-- **Large `content/` directory scans** -- on sites with many pages, Bludit's flat-file reads slow down as the `bl-content/` directory grows
+[Copy the theme](doc:bludit#copy-a-theme-before-you-edit-it), open `php/page.php`, and in the cover image's tag replace `loading="lazy"` with `fetchpriority="high"`. The [layout shift page](doc:bludit/troubleshoot/layout-shift#give-the-cover-image-a-size) has a full replacement that also adds the size.
 
-## Fixes
+## Uploads are served at full size
 
-### 1. Add a page cache
+Bludit moves an uploaded image into place without shrinking or recompressing it.[^4] A 6 MB photo from a phone is a 6 MB cover image. Resize and compress before you upload, to about the width of your content column doubled.
 
-Bludit's core has no page cache. Caching in the web server or a CDN is the safest choice. A small plugin can also do it:
+The only smaller copy is a thumbnail, by default 400 pixels wide and cropped,[^4][^5] which is meant for lists. The bundled themes do not use it for covers. In your own theme, `$page->thumbCoverImage()` returns its address.[^6] You can change its size under **Settings → General → Images**,[^7] but only new uploads use the new size.
 
-```php
-<?php
-// bl-plugins/simple-cache/plugin.php
-class pluginSimpleCache extends Plugin {
-    public function beforeAll() {
-        if ($_SERVER['REQUEST_METHOD'] !== 'GET') return;
-        $cacheFile = PATH_CACHE . md5($_SERVER['REQUEST_URI']) . '.html';
-        if (file_exists($cacheFile) && (time() - filemtime($cacheFile)) < 3600) {
-            readfile($cacheFile);
-            exit;
-        }
-    }
+## The home page prints whole posts
 
-    public function afterAll() {
-        if ($_SERVER['REQUEST_METHOD'] !== 'GET') return;
-        $cacheFile = PATH_CACHE . md5($_SERVER['REQUEST_URI']) . '.html';
-        $content = ob_get_contents();
-        file_put_contents($cacheFile, $content);
-    }
-}
-```
+In Alternative, Blog X and Flavor, a post without a page break appears in full on the home page.[^6][^15] Popeye lists only titles and descriptions. With the default six posts per page,[^5] visitors download every picture in six articles.
 
-### 2. Optimize Images in Theme Templates
+Add a page break after the introduction of each post. The TinyMCE editor has a button for it,[^16] and in Markdown you type `<!-- pagebreak -->`.[^17] You can also lower **Items per page** under **Settings → General → Advanced**.[^7]
 
-Bludit themes output images without any processing. Add responsive images to your theme:
+## The Flavor theme builds its CSS in the browser
 
-```php
-<!-- In your theme's php template (e.g., themes/yourtheme/php/page.php) -->
-<?php
-  $coverImage = $page->coverImage(true);
-  if ($coverImage) {
-    // Bludit stores images in bl-content/uploads/
-    $imagePath = $coverImage;
-?>
-  <img
-    src="<?php echo $imagePath; ?>"
-    width="1200"
-    height="630"
-    alt="<?php echo $page->title(); ?>"
-    loading="eager"
-    fetchpriority="high"
-    style="aspect-ratio: 1200/630; object-fit: cover; width: 100%;"
-  >
-<?php } ?>
-```
+Flavor loads Tailwind's browser script from a public CDN[^8] and works out its styles on each visit. The script tag sits in the page head without `async` or `defer`, so nothing is drawn until it has downloaded. Tailwind says this script is for development only.[^9] Replace it with a compiled stylesheet, or choose another theme.
 
-Since Bludit has no image processing, optimize images before upload or use a build-time tool:
+## Every visit runs PHP
 
-```bash
-# Optimize all uploaded images with ImageMagick
-find bl-content/uploads/ -name "*.jpg" -exec mogrify -strip -quality 80 -resize "1920>" {} \;
-find bl-content/uploads/ -name "*.png" -exec mogrify -strip -resize "1920>" {} \;
-```
+Core Bludit has no page cache. It reads its JSON files and loads the code of every plugin folder, active or not,[^10] on each request. If the first byte is slow on an empty test page, then plugins, the number of pages or the host is the cause, not images.
 
-### 3. Defer Plugin Scripts
+- Delete plugin folders you do not use. Deactivating them is not enough.
+- Cache pages in front of PHP, in nginx or a CDN. Cloudflare does not cache HTML unless you add a rule.[^11] Leave out `/admin/`, and purge after you publish.
+- The Cachy plugin in the directory dates from 2019.[^12] Test it before you rely on it.
 
-Audit your active plugins at **Settings > Plugins** and disable any you do not use. For plugins you keep, modify their script loading:
+A full-page cache has two side effects here: [scheduled posts wait](doc:bludit/troubleshoot/common-problems#a-scheduled-post-is-late), because visits trigger them,[^14] and Visits Stats stops counting cached views.
 
-```php
-<!-- In your theme's footer area or by overriding plugin output -->
-<script>
-// Defer non-critical plugin scripts until user interaction
-document.addEventListener('DOMContentLoaded', function() {
-  ['scroll', 'click', 'touchstart'].forEach(function(evt) {
-    window.addEventListener(evt, function loadPlugins() {
-      // Load Disqus
-      var d = document.createElement('script');
-      d.src = '//yoursite.disqus.com/embed.js';
-      document.body.appendChild(d);
+## Images and CSS without cache times
 
-      // Remove listeners after first trigger
-      ['scroll', 'click', 'touchstart'].forEach(function(e) {
-        window.removeEventListener(e, loadPlugins);
-      });
-    }, { once: true });
-  });
-});
-</script>
-```
-
-### 4. Add a CDN via .htaccess
-
-Since Bludit runs on Apache (typically), add caching headers and consider fronting with Cloudflare:
-
-```apache
-# .htaccess in Bludit root
-<IfModule mod_expires.c>
-  ExpiresActive On
-  ExpiresByType image/jpeg "access plus 1 year"
-  ExpiresByType image/png "access plus 1 year"
-  ExpiresByType image/webp "access plus 1 year"
-  ExpiresByType text/css "access plus 1 month"
-  ExpiresByType application/javascript "access plus 1 month"
-</IfModule>
-
-<IfModule mod_deflate.c>
-  AddOutputFilterByType DEFLATE text/html text/css application/javascript
-</IfModule>
-```
-
-### 5. Preload Hero Image
-
-Add a preload tag in your theme's `<head>` section:
-
-```php
-<!-- In themes/yourtheme/php/head.php -->
-<?php if ($WHERE_AM_I === 'page' && $page->coverImage(true)): ?>
-  <link rel="preload" as="image" href="<?php echo $page->coverImage(true); ?>" />
-<?php endif; ?>
-```
-
-## Measuring LCP on Bludit
-
-- **PageSpeed Insights** -- primary tool since Bludit has no built-in analytics
-- **Check TTFB separately** -- run `curl -o /dev/null -w "TTFB: %{time_starttransfer}s\n" https://yoursite.com` to isolate server response time from rendering
-- **Test with plugins disabled** -- temporarily disable all plugins via admin panel and re-test to measure their LCP impact
-- **Key pages to test**: homepage (usually a post listing), individual posts (cover image is typically LCP element), and static pages
-
-## Analytics Script Impact
-
-Bludit's plugin system means analytics are loaded via plugins. Common issues:
-- **Simple Stats plugin** -- Bludit's built-in analytics is lightweight but runs PHP on every request, adding to TTFB
-- **Google Analytics plugins** -- some Bludit GA plugins inject synchronous scripts; check that the output uses `async`
-- **Manual `<script>` tags** -- if you added analytics directly to your theme's `head.php`, ensure they use `async` or `defer`
+The vendor's nginx example lets browsers keep images, CSS and fonts for 30 days, but its list leaves out WebP.[^13] Add `webp` if you copy it. The `.htaccess` for Apache that comes with Bludit sets no cache times at all, so add them there or at the CDN. See [caching](doc:concepts/web-performance/caching).

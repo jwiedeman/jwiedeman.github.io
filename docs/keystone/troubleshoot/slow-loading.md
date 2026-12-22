@@ -1,137 +1,94 @@
 ---
 title: Slow loading (LCP)
-summary: Improve KeystoneJS LCP by optimizing GraphQL resolver performance, using next/image for media fields, and enabling ISR on content pages.
-status: imported
+summary: Keystone slows a page through API calls at request time, full-size images, and relationship queries that multiply. What to change for each.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://keystonejs.com/blog/nextjs-keystone
+    quotes:
+      - "using Keystone's context API instead of making a http request, you can send your response faster to the browser"
+      - "that's why you can't use the Admin UI once you deploy your Next.js application"
+  - url: https://raw.githubusercontent.com/keystonejs/keystone/main/packages/fields-media-multipart/src/image/index.ts
+    quotes:
+      - 'filesize: g.field({ type: g.nonNull(g.Int) }), width: g.field({ type: g.nonNull(g.Int) }), height: g.field({ type: g.nonNull(g.Int) }),'
+      - 'await Promise.all([pipeline(uploadStream, storageStream), putImage()])'
+  - url: https://raw.githubusercontent.com/keystonejs/keystone/main/packages/cloudinary/src/index.ts
+    quotes:
+      - 'transformation: g.arg({ type: CloudinaryImageFormat })'
+      - 'fetch_format: g.arg({ type: g.String })'
+  - url: https://raw.githubusercontent.com/keystonejs/keystone/main/packages/core/src/lib/core/queries/output-field.ts
+    quotes:
+      - '// Merge queued selections per ID, then batch IDs with matching selections.'
+      - 'queries.findMany(args, foreignList, context, info, select, relationFilter)'
+  - url: https://keystonejs.com/docs/config/lists
+    quotes:
+      - 'maxTake (default: undefined): Allows you to specify the maximum take number for query operations on this list'
+      - 'cacheHint (default: undefined)'
+  - url: https://keystonejs.com/docs/config/config
+    quotes:
+      - 'provides defaults for every list. It supports graphql.omit and graphql.maxTake'
+      - 'Keystone will automatically emit trace spans for its internal operations'
+      - "log: ['warn', 'error']"
+  - url: https://keystonejs.com/docs/fields/text
+    quotes:
+      - 'isIndexed (default: false)'
+      - 'If true then this field will be indexed by the database'
+  - url: https://raw.githubusercontent.com/keystonejs/keystone/main/packages/core/src/lib/core/prisma-schema-printer.ts
+    quotes:
+      - "const foreignIndex = field.foreignIdField.kind === 'owned' ? 'index' : 'unique'"
+  - url: https://www.apollographql.com/docs/apollo-server/performance/caching
+    quotes:
+      - "The response's maxAge equals the lowest maxAge among all fields. If that value is 0, the entire result is not cached."
+      - 'Because every GraphQL operation includes a root field, this means that by default, no operation results are cached unless you set cache hints!'
+      - 'Resolvers for other non- scalar fields (objects, interfaces, and unions) also commonly fetch data because they contain arbitrarily many fields. Consequently, we also set their default maxAge to 0.'
+  - url: https://keystonejs.com/docs/fields/overview
+    quotes:
+      - 'cacheHint (default: undefined): Allows you to specify the dynamic cache control hints'
+  - url: https://keystonejs.com/docs/guides/migrate-to-8
+    quotes:
+      - "log: ['query']"
 order: 3
 ---
 
-## What is LCP?
+[LCP](doc:concepts/web-performance/lcp) is measured on your front end. Keystone affects it in three ways: when you ask it for data, what images it hands out, and how many database queries one request causes.
 
-Largest Contentful Paint measures when the largest content element becomes visible. Google recommends LCP under 2.5 seconds. KeystoneJS is a Node.js headless CMS with a GraphQL API backed by Prisma/PostgreSQL. LCP depends on GraphQL resolver performance, your frontend framework, and image handling.
+## Do not ask Keystone while the visitor waits
 
-## KeystoneJS-Specific LCP Causes
+Build or cache pages in the front end, and refresh them when content changes, for example from an `afterOperation` hook. Then a slow query costs you a slow rebuild, not a slow page. Fetching the main content in the browser is the worst case, because the visitor waits for the page, the script and then the API.
 
-- **N+1 GraphQL queries** -- Keystone's auto-generated resolvers can trigger multiple database queries for nested relationships
-- **No built-in image CDN** -- Keystone's `image` field stores files locally or on S3 but provides no image processing pipeline
-- **Client-side GraphQL fetching** -- Apollo Client or urql queries in the browser create API waterfalls before LCP
-- **Prisma query overhead** -- complex queries with multiple relationships and filters can be slow without database indexing
-- **Frontend hydration** -- React/Next.js frontends consuming Keystone's API add hydration delay
+If the front end is a Node.js app such as Next.js, it can import Keystone's context and query the database directly, without an HTTP request. The Admin UI is not part of that setup, so editors need a Keystone server of their own.[^1]
 
-## Fixes
+## Images come out at the size they went in
 
-### 1. Use SSG/ISR with Keystone's GraphQL API
+The `image` field passes the upload to your storage unchanged. Its GraphQL type offers an address, a file size, a width and a height, and no way to ask for a smaller version.[^2] A 6 MB photo from an editor is a 6 MB hero image.
 
-```javascript
-// Next.js fetching from Keystone's GraphQL endpoint at build time
-const KEYSTONE_API = process.env.KEYSTONE_API_URL + '/api/graphql';
+- Resize in the front end's image component or in an image CDN in front of the storage.
+- Or use the `cloudinaryImage` field, which has `publicUrlTransformed` with width, quality and format arguments:[^3]
 
-export async function getStaticProps({ params }) {
-  const { data } = await fetch(KEYSTONE_API, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      query: `query GetPost($slug: String!) {
-        post(where: { slug: $slug }) {
-          title
-          heroImage { url width height }
-          content { document }
-        }
-      }`,
-      variables: { slug: params.slug },
-    }),
-  }).then(r => r.json());
-
-  return { props: { post: data.post }, revalidate: 60 };
-}
-```
-
-### 2. Optimize Image Fields
-
-Keystone's `image` field stores files but does not process them. Add a CDN with transforms:
-
-```typescript
-// keystone.ts -- configure image field with S3 + CloudFront
-import { config } from '@keystone-6/core';
-import { s3Image } from '@keystone-6/core/fields';
-
-export default config({
-  storage: {
-    heroImages: {
-      kind: 's3',
-      type: 'image',
-      bucketName: process.env.S3_BUCKET,
-      region: process.env.S3_REGION,
-      // Serve via CloudFront CDN
-      baseUrl: `${process.env.CLOUDFRONT_URL}/hero-images`,
-    },
-  },
-  // ...
-});
-```
-
-Then use CloudFront + Lambda@Edge for on-the-fly image resizing:
-
-```jsx
-function optimizeKeystoneImage(url, width = 800) {
-  // CloudFront image resize URL pattern
-  return `${url}?width=${width}&quality=80&format=auto`;
-}
-```
-
-### 3. Optimize GraphQL Resolvers
-
-Add database indexes for commonly queried fields:
-
-```typescript
-// keystone.ts -- add indexes for query performance
-import { list } from '@keystone-6/core';
-import { text, timestamp, relationship } from '@keystone-6/core/fields';
-
-export const Post = list({
-  fields: {
-    slug: text({ isIndexed: 'unique' }),
-    title: text(),
-    publishedAt: timestamp({ isIndexed: true }),
-    author: relationship({ ref: 'User.posts' }),
-  },
-  // Enable query limits to prevent expensive queries
-  graphql: {
-    maxTake: 50,
-  },
-});
-```
-
-### 4. Preload LCP Image
-
-```jsx
-<Head>
-  <link rel="preconnect" href={process.env.NEXT_PUBLIC_CDN_URL} />
-  <link rel="preload" as="image"
-        href={optimizeKeystoneImage(post.heroImage.url, 1920)} />
-</Head>
-```
-
-### 5. Cache GraphQL Responses
-
-```javascript
-// Apollo Server cache hints in Keystone's extended GraphQL
-// Or use HTTP-level caching:
-// Set Cache-Control headers on Keystone's API responses
-app.use('/api/graphql', (req, res, next) => {
-  if (req.method === 'GET') {
-    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600');
+```graphql
+{
+  posts(take: 1) {
+    hero {
+      publicUrlTransformed(transformation: { width: "1200", height: "675", crop: "fill", fetch_format: "auto", quality: "auto" })
+    }
   }
-  next();
-});
+}
 ```
 
-## Measuring LCP on KeystoneJS
+Ask for a fixed width and height, as here, and use those numbers on the page. The field's own `height` [is wrong](doc:keystone/troubleshoot/layout-shift#cloudinary-images-report-the-wrong-height).
 
-1. **Keystone Admin UI** -- check content creation timestamps and relationship depth
-2. **Prisma query logging** -- enable `log: ['query']` in Prisma client to see SQL execution times
-3. **Chrome DevTools Network** -- filter GraphQL requests to see payload sizes and response times
-4. **Test page types**: content pages, listing pages (with pagination), and pages with deep relationships
+## Nested lists multiply queries
 
-## Analytics Script Impact
+Keystone fetches a "one" relationship, such as each post's author, in a batch. A "many" relationship, such as each post's tags, runs one query per parent item.[^4] Twenty posts with tags and related posts means about forty extra queries.
 
-KeystoneJS is headless -- analytics integration is in your frontend. Use deferred loading via `next/script` or equivalent.
+- Ask for "many" relationships on the detail page, not on the overview.
+- Give every list query a `take`. There is no maximum by default.[^5] Set one for all lists with `listDefaults.graphql.maxTake`.[^6]
+- Add `isIndexed: true` to fields you filter or sort on, such as a date or status, and `'unique'` to a slug. Text fields are not indexed by default.[^7] The keys behind relationships already are.[^8]
+
+To see what runs, add `'query'` to the `log` list in `db.prismaClientOptions`.[^11] Keystone also emits OpenTelemetry traces if your app has the SDK set up.[^6]
+
+## API responses are not cacheable until you say so
+
+By default no GraphQL answer carries a cache lifetime.[^9] A list's `cacheHint` sets one for queries to that list,[^5] but the shortest lifetime in the answer wins, and object fields such as relationships and images count as zero unless they have a hint too.[^9] Fields accept `graphql.cacheHint`.[^10]
+
+Use `scope: 'PRIVATE'` where access rules give different people different answers. A shared cache could otherwise serve an editor's drafts to the public. For most sites, caching the finished page in the front end is less work and safer.

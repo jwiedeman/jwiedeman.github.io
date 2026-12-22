@@ -1,121 +1,98 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize GraphCMS sites by using asset dimension metadata from the GraphQL API, reserving rich text space, and preloading fonts.
-status: imported
+summary: Why images and Rich Text from Hygraph make a page jump, and which fields to add to the query.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://hygraph.com/docs/api-reference/schema/system-fields
+    quotes:
+      - "The height of the file (for images only)."
+      - "The width of the file (for images only)."
+  - url: https://hygraph.com/docs/api-reference/assets/transformations
+    quotes:
+      - "Resizes the image to fit within the specified parameters without distorting, cropping, or changing the aspect ratio."
+      - "Resizes the image to fit the specified parameters exactly by removing any parts of the image that don't fit within the boundaries."
+      - "The default value for this parameter is clip."
+  - url: https://raw.githubusercontent.com/hygraph/rich-text/main/packages/react-renderer/README.md
+    quotes:
+      - "`id`, `mimeType` and `url` are required in your `Asset` query."
+      - "References are required on the `RichText` component to render embed assets."
+  - url: https://raw.githubusercontent.com/hygraph/rich-text/main/packages/react-renderer/src/elements/Image.tsx
+    quotes:
+      - "{...(shouldIncludeWidth && { width })}"
+      - "loading=\"lazy\""
+  - url: https://raw.githubusercontent.com/hygraph/rich-text/main/packages/react-renderer/src/elements/Video.tsx
+    quotes:
+      - "height={height || '100%'}"
+  - url: https://raw.githubusercontent.com/hygraph/rich-text/main/packages/react-renderer/src/elements/IFrame.tsx
+    quotes:
+      - "paddingTop: '56.25%'"
+  - url: https://hygraph.com/docs/api-reference/content-api/rich-text-field.md
+    quotes:
+      - "A block embed is returned as `div`"
+      - "The `HTML` response will return `gcms-embed-type` and `gcms-embed-id` data attributes for the embedded types."
+      - "You should use the `references` field when querying `JSON` to get the URL"
+  - url: https://hygraph.com/docs/developer-guides/visual-editing/click-to-edit
+    quotes:
+      - "Applies live field changes to the preview as the editor types. Defaults to false."
 order: 4
 ---
 
-## What is CLS?
+Hygraph stores the size of every image, but sends it only if the query asks. A jump usually means that `width` and `height` are missing. Fonts, banners and ads are covered in [layout shift](doc:concepts/web-performance/cls).
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. Hygraph (formerly GraphCMS) is headless, so CLS comes from your frontend -- specifically how you handle async GraphQL data, image assets, and rich text rendering.
+## Images in their own field
 
-## Hygraph-Specific CLS Causes
-
-- **Loading state to content swap** -- client-side GraphQL fetching shows a loading state then replaces with data
-- **Assets without dimensions** -- Hygraph assets include `width` and `height` in the API but many implementations do not use them
-- **Rich text AST rendering** -- Hygraph's rich text field returns an AST; rendering it client-side can produce variable-height content
-- **Component field variability** -- Hygraph's modular content (Union types) render different components at different heights
-- **Embedded assets in rich text** -- images and videos referenced inline in rich text fields load without reserved space
-
-## Fixes
-
-### 1. Use Asset Dimensions from GraphQL
-
-Hygraph provides `width` and `height` on all assets. Always query and use them:
+Add both fields wherever you ask for an image address:[^1]
 
 ```graphql
-query {
-  post(where: { slug: "my-post" }) {
-    title
-    featuredImage {
+coverImage {
+  url(transformation: { image: { resize: { width: 1200 } } })
+  width
+  height
+}
+```
+
+They describe the file, not the resized copy.[^1] That is fine with the default resize mode, `clip`, which keeps the proportions.[^2] Put the two numbers on the `<img>` tag and `height: auto` in the CSS, and the browser holds the right space.
+
+With `fit: crop`, the picture is cut to exactly the size you asked for.[^2] Use the numbers from your transformation instead, or the space has the wrong shape.
+
+## Images inside Rich Text
+
+This is the easy one to miss. Hygraph's React renderer needs the embedded files listed under `references`. Its instructions ask for `id`, `mimeType` and `url`,[^3] and the image appears with only those. But the renderer sets `width` and `height` only when it receives them.[^4] Add both:
+
+```graphql
+content {
+  json
+  references {
+    ... on Asset {
+      id
       url
-      width    # Always query these
-      height   # Always query these
+      mimeType
+      width
+      height
     }
   }
 }
 ```
 
-```jsx
-function FeaturedImage({ image }) {
-  return (
-    <div style={{ aspectRatio: `${image.width} / ${image.height}` }}>
-      <img
-        src={`${image.url}?width=800&format=auto`}
-        width={image.width}
-        height={image.height}
-        alt=""
-        loading="lazy"
-        style={{ width: '100%', height: 'auto' }}
-      />
-    </div>
-  );
-}
-```
+The renderer also loads every image late.[^4] Without a size, each one pushes the text down as the reader scrolls to it.
 
-### 2. Eliminate Loading State CLS with SSG
+Both queries on this page follow Hygraph's reference and were not run against a live project.
 
-```jsx
-// Use getStaticProps to render content immediately
-export async function getStaticProps({ params }) {
-  const { data } = await hygraphClient.query({ query: GET_POST, variables: { slug: params.slug } });
-  return { props: { post: data.post }, revalidate: 60 };
-}
-```
+Embedded files behave differently by type:
 
-### 3. Handle Rich Text Embeds
+| Type | Space held by the React renderer |
+|---|---|
+| Image | Only with `width` and `height` |
+| Video | None. Both are set to `100%`,[^5] because Hygraph has sizes for images only[^1] |
+| Iframe | Always, at 16:9.[^6] A form or map of another shape gets the wrong box |
 
-Process Hygraph rich text AST to reserve space for embedded assets:
+For a video, or an iframe that is not 16:9, pass your own renderer with the right shape.
 
-```jsx
-// Custom renderer for Hygraph rich text with CLS prevention
-const renderers = {
-  Asset: {
-    image: ({ url, width, height, altText }) => (
-      <div style={{ aspectRatio: `${width} / ${height}`, contain: 'layout' }}>
-        <img src={`${url}?width=800&format=auto`} width={width} height={height}
-             alt={altText || ''} loading="lazy" style={{ width: '100%', height: 'auto' }} />
-      </div>
-    ),
-    video: ({ url }) => (
-      <div style={{ aspectRatio: '16/9', contain: 'layout' }}>
-        <video src={url} controls style={{ width: '100%', height: '100%' }} />
-      </div>
-    ),
-  },
-  embed: {
-    // External embeds (YouTube, etc.)
-    Node: ({ nodeId }) => (
-      <div style={{ aspectRatio: '16/9', contain: 'layout', minHeight: '300px' }}>
-        <iframe src={nodeId} style={{ width: '100%', height: '100%', border: 0 }} />
-      </div>
-    ),
-  },
-};
-```
+## Rich Text as HTML
 
-### 4. Stabilize Modular Content Components
+If you use the `html` version of a field, an embedded image is not in it. Hygraph returns a `div` that carries only the type and ID of the embed.[^7] If a script in the browser fills it in, everything below moves. Use `json` with `references` and build the image on the server.
 
-Hygraph's Union types render different components. Set minimum heights:
+## It only happens in preview
 
-```jsx
-const COMPONENT_HEIGHTS = {
-  Hero: 500, FeatureGrid: 400, Testimonial: 250, CallToAction: 200,
-};
-
-function ModularContent({ component }) {
-  const minHeight = COMPONENT_HEIGHTS[component.__typename] || 100;
-  return (
-    <section style={{ minHeight, contain: 'layout' }}>
-      <ComponentRenderer component={component} />
-    </section>
-  );
-}
-```
-
-## Measuring CLS on Hygraph
-
-1. **Chrome DevTools Performance tab** -- look for shifts during hydration and content loading
-2. **Test with different content** -- pages with many images and rich text embeds expose more CLS
-3. **Compare SSG vs CSR** -- SSG eliminates loading-state CLS entirely
-4. **Web Vitals RUM** for production monitoring
+Hygraph's Click to Edit package can update the page while an editor types. That is off by default.[^8] If your team turned it on, text will move in the preview, and visitors will never see it. Measure on the public site.

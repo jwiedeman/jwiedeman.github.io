@@ -1,154 +1,82 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize Bludit flat-file layouts by setting image dimensions in templates, preloading theme fonts, and constraining plugin output.
-status: imported
+summary: Bundled themes print cover images without a size, and the editor does the same inside posts. Add the size in the theme, and watch for web fonts in Flavor and Alternative.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-themes/alternative/php/page.php
+    quotes:
+      - '<img class="page-cover-image img-fluid rounded" src="<?php echo $page->coverImage(); ?>" alt="<?php echo $page->title(); ?>" loading="lazy" itemprop="image" />'
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-themes/blogx/php/page.php
+    quotes:
+      - '<img class="card-img-top" alt="<?php echo $page->title(); ?>" src="<?php echo $page->coverImage(); ?>"/>'
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-themes/flavor/php/page.php
+    quotes:
+      - '<img class="w-full h-auto" alt="<?php echo $page->title(); ?>" src="<?php echo $page->coverImage(); ?>" loading="lazy" />'
+  - url: https://www.php.net/manual/en/function.getimagesize.php
+    quotes:
+      - 'Index 3 is a text string with the correct height="yyy" width="xxx" string that can be used directly in an IMG tag.'
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-kernel/pagex.class.php
+    quotes:
+      - 'If the user defined an external cover image the function returns it'
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-plugins/tinymce/plugin.php
+    quotes:
+      - 'tinymce.activeEditor.insertContent("<img src=\""+filename+"\">");'
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-themes/flavor/php/head.php
+    quotes:
+      - 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap'
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-plugins/alternative/plugin.php
+    quotes:
+      - "'googleFonts' => false,"
+      - "$L->get('Enable or disable Google fonts.')"
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-themes/popeye/css/01-style.css
+    quotes:
+      - 'img { max-width: 100%; }'
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-kernel/admin/views/themes.php
+    quotes:
+      - "'configure-plugin/' . $theme['plugin'] . '\">' . $L->g('Settings')"
+  - url: https://www.tiny.cloud/docs/tinymce/latest/image/
+    quotes:
+      - 'Optionally the user can also enter the image description, dimensions'
+  - url: https://github.com/bludit/bludit/blob/3.22.0/bl-kernel/site.class.php
+    quotes:
+      - '''imageRestrict'' => true,'
 order: 4
 ---
 
-## What is CLS?
+[Cumulative Layout Shift](doc:concepts/web-performance/cls) explains the metric. In Bludit 3.22.0 the usual cause is an image with no size.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. Bludit's flat-file architecture means CLS issues come from theme templates, plugin-injected elements, and missing image dimensions rather than server-side dynamic content.
+## Give the cover image a size
 
-## Bludit-Specific CLS Causes
+Alternative,[^1] Blog X[^2] and Flavor[^3] print the cover image without `width` and `height`. The browser cannot reserve room for it, so the text jumps down when it arrives. Popeye shows no cover image.
 
-- **Cover images without dimensions** -- Bludit's `$page->coverImage()` outputs `<img>` tags without `width`/`height` in most default themes
-- **Plugin output injection** -- plugins like cookie consent, social sharing, and notification bars inject elements into the DOM after initial render
-- **Theme font loading** -- custom themes loading Google Fonts via `@import` cause FOUT and text reflow
-- **Sidebar widget reflow** -- Bludit plugins that render sidebar content (tag clouds, recent posts) load asynchronously
-- **Ad injection** -- manually placed ad code in theme templates without reserved space
-
-## Fixes
-
-### 1. Add Image Dimensions in Theme Templates
-
-Most Bludit themes output cover images without size attributes. Fix in your theme's page template:
+[Copy the theme](doc:bludit#copy-a-theme-before-you-edit-it) first, since an upgrade overwrites the bundled one. In `php/page.php`, replace the cover image's `<img>` tag with this. It is written for Alternative. For another theme, keep that theme's `class`.
 
 ```php
-<!-- themes/yourtheme/php/page.php -->
-<?php if ($page->coverImage(true)): ?>
-  <?php
-    $imgPath = PATH_UPLOADS . basename($page->coverImage(true));
-    $imgSize = file_exists($imgPath) ? getimagesize($imgPath) : [1200, 630];
-  ?>
-  <div class="cover-image" style="aspect-ratio: <?php echo $imgSize[0]; ?>/<?php echo $imgSize[1]; ?>;">
-    <img
-      src="<?php echo $page->coverImage(true); ?>"
-      width="<?php echo $imgSize[0]; ?>"
-      height="<?php echo $imgSize[1]; ?>"
-      alt="<?php echo $page->title(); ?>"
-      style="width: 100%; height: auto;"
-    >
-  </div>
-<?php endif; ?>
+<?php
+$folder = IMAGE_RESTRICT ? PATH_UPLOADS_PAGES . $page->uuid() . DS : PATH_UPLOADS;
+$file = $folder . $page->coverImage(false);
+$size = is_file($file) ? getimagesize($file) : false;
+?>
+<img class="page-cover-image img-fluid rounded" src="<?php echo $page->coverImage(); ?>" alt="<?php echo $page->title(); ?>" <?php echo $size ? $size[3] : ''; ?> fetchpriority="high" itemprop="image" />
 ```
 
-For blog listing pages where multiple post thumbnails load:
+`$size[3]` is the finished `width` and `height` text.[^4] We ran this on 3.22.0 with an uploaded image and with an external one. A cover image can be an outside address,[^5] and then the code adds no size, because the file is not on your server. Upload the image instead.
 
-```php
-<!-- themes/yourtheme/php/blog.php -->
-<?php foreach ($content as $page): ?>
-  <article class="post-card">
-    <?php if ($page->coverImage(true)): ?>
-      <div class="post-thumbnail" style="aspect-ratio: 16/9; overflow: hidden;">
-        <img
-          src="<?php echo $page->coverImage(true); ?>"
-          width="400" height="225"
-          alt="<?php echo $page->title(); ?>"
-          loading="lazy"
-          style="width: 100%; height: 100%; object-fit: cover;"
-        >
-      </div>
-    <?php endif; ?>
-    <h2><?php echo $page->title(); ?></h2>
-  </article>
-<?php endforeach; ?>
+Blog X and Flavor also show covers on the home page. Change `php/home.php` there in the same way, but give only the first image `fetchpriority="high"`.
+
+## Images inside posts
+
+When you insert an image from Bludit's image window, the TinyMCE plugin adds only its address.[^6] Open the image's settings in the editor and fill in the width and height.[^11] Markdown has no way to write a size, so use an HTML tag. By default every page has its own image folder,[^12] so copy the address that the image window inserted:
+
+```html
+<img src="/bl-content/uploads/pages/PAGE-ID/photo.jpg" alt="Harbor at dusk" width="1200" height="800">
 ```
 
-### 2. Constrain Plugin Output Areas
+The theme's CSS must contain `img { max-width: 100%; height: auto; }`, or the image is stretched on small screens. Popeye has only the first half,[^9] so add `height: auto` there.
 
-Reserve space for plugin-injected content in your theme's CSS:
+## Google Fonts
 
-```css
-/* Reserve space for cookie consent plugin */
-.plugin-cookie-consent {
-  position: fixed; /* Use fixed instead of relative to avoid pushing content */
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 9999;
-}
+Flavor always loads the Inter font from Google, with `display=swap`.[^7] The text appears in a fallback font first and can move when Inter arrives. There is no setting for it, so change `php/head.php` in a copy of the theme.
 
-/* Reserve sidebar plugin areas */
-.sidebar .plugin-widget {
-  min-height: 100px;
-  contain: layout;
-}
-
-/* Social sharing bar -- prevent injection shift */
-.social-share-container {
-  min-height: 40px;
-  contain: layout;
-}
-```
-
-### 3. Fix Font Loading in Themes
-
-Bludit themes commonly load fonts with `@import` which blocks rendering:
-
-```php
-<!-- BAD: In themes/yourtheme/css/style.css -->
-<!-- @import url('https://fonts.googleapis.com/css?family=Open+Sans:400,700'); -->
-
-<!-- GOOD: In themes/yourtheme/php/head.php -->
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;700&display=swap" rel="stylesheet" />
-```
-
-```css
-/* Add fallback metrics to minimize text reflow */
-body {
-  font-family: 'Open Sans', 'Open Sans Fallback', Arial, sans-serif;
-}
-
-@font-face {
-  font-family: 'Open Sans Fallback';
-  src: local('Arial');
-  size-adjust: 105%;
-  ascent-override: 110%;
-  descent-override: 30%;
-}
-```
-
-### 4. Prevent Inline Content Injection
-
-If your theme dynamically injects notifications or banners via JavaScript:
-
-```javascript
-// BAD: Inserting at top of body pushes everything down
-document.body.insertBefore(banner, document.body.firstChild);
-
-// GOOD: Use a pre-reserved slot in your theme template
-<div id="notification-slot" style="min-height: 0; transition: min-height 0.3s;">
-</div>
-
-<script>
-  // Smoothly expand the slot instead of pushing content
-  var slot = document.getElementById('notification-slot');
-  slot.innerHTML = '<div class="notification">Your message here</div>';
-  slot.style.minHeight = '50px';
-</script>
-```
-
-## Measuring CLS on Bludit
-
-1. **Chrome DevTools Performance tab** -- record a page load, then filter the "Experience" lane for layout shifts. Click each shift to see which DOM node moved.
-2. **PageSpeed Insights** -- run on both homepage (blog listing) and individual post pages
-3. **Test with plugins disabled** -- Bludit's Settings > Plugins lets you disable plugins individually; test CLS after each disable to find the culprit
-4. **Mobile testing** -- Bludit themes are often desktop-first, with mobile layouts that have more CLS from reflowing images and sidebars
-
-## Analytics Script Impact
-
-- **Bludit's Simple Stats plugin** -- server-side only, no CLS impact
-- **Manually added analytics** -- if placed in `head.php`, ensure they do not inject visible elements (tracking pixels are fine, but chat widgets or survey popups cause CLS)
-- **Ad code** -- any manually placed AdSense or ad network code needs explicit `min-height` containers; Bludit has no ad management plugin to handle this automatically
+In Alternative, Google Fonts are off by default.[^8] If somebody switched them on, open **Themes**, click **Settings** under Alternative[^10] and switch them off, or [host the font yourself](doc:concepts/web-performance/font-loading).

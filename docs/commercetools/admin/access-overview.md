@@ -1,100 +1,127 @@
 ---
 title: How access works
-summary: Manage teams, permissions, and API client scopes in commercetools.
-status: imported
+summary: People get into the Merchant Center through Teams, and software gets into the APIs through API Clients. The two are managed separately, so deal with both when someone leaves.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.commercetools.com/merchant-center/user-permissions
+    quotes:
+      - 'The Merchant Center grants permissions based on a user''s Team.'
+      - 'permissions are additive and the user receives all the permissions granted to them by all Teams that they belong to'
+      - 'Permissions are assigned to a specific Project in an Organization, and not to all Projects.'
+      - 'View and edit permissions: members of a Team can view, edit, and delete.'
+      - 'For example, the Orders permission grants access to several APIs such as Customers, Payments, States, and Discount Codes.'
+      - 'you can control which members of a Team can create API Clients and use the API Playgrounds and GraphQL Explorer'
+  - url: https://docs.commercetools.com/merchant-center/administrators-team
+    quotes:
+      - 'You cannot modify the permissions of the Administrators Team.'
+      - 'We strongly recommend that you add at least one other user to the Administrator Team immediately after creating an Organization.'
+      - 'General permissions override conditional permissions.'
+      - 'Permission settings are saved as you edit them.'
+      - 'In the Permissions tab, from the Select Project list, select a Project for which you want to set permissions.'
+      - 'Create, modify, and delete a Team in an Organization'
+      - 'Manage users in a Team, including the Administrators Team'
+      - 'You can set conditional permissions only for the following entities:'
+      - 'grant a view-only or view and edit permissions to specific subsets of data (associated to Stores)'
+  - url: https://docs.commercetools.com/merchant-center/organizations-teams-projects
+    quotes:
+      - 'Click the profile icon, and then select Manage organizations & teams.'
+      - 'You can only see the Organizations in which you are a member of the Administrators Team.'
+      - 'On the Teams page, click Invite members.'
+      - 'A sign-up link is sent to the invited users.'
+      - 'On the Teams page, click the delete icon next to the user.'
+      - 'Click Remove member in the dialog.'
+      - 'You must remove deleted users from all Teams in an Organization to remove user access to the Organization''s data.'
+      - 'On the Teams tab, click Export members (CSV).'
+      - 'The data includes users'' names, email addresses, assigned Teams, and last login date.'
+  - url: https://docs.commercetools.com/administration-and-configuration/identity-overview
+    quotes:
+      - 'In late 2025, we began migrating our business tools to use Identity for authentication, starting with Studio and Merchant Center.'
+      - 'You can configure MFA in Identity only if you sign in with a password. If you use single sign-on (SSO), configure MFA through your identity provider.'
+  - url: https://docs.commercetools.com/docs/identity/enterprise-sso/overview
+    quotes:
+      - 'Restricting or removing a user in your IAM provider does not automatically adjust their Merchant Center permissions.'
+      - 'Password-based sign-in to Identity is not possible for those users.'
+      - 'Enterprise SSO relies on verified email domains.'
+  - url: https://docs.commercetools.com/docs/identity/enterprise-sso/initial-setup
+    quotes:
+      - 'your commercetools CSM will create an SSO Organization on behalf of your company'
+  - url: https://docs.commercetools.com/merchant-center/developer-settings
+    quotes:
+      - 'In the Merchant Center main menu, go to Settings > Developer settings.'
+      - 'You can set scopes only when creating an API Client.'
+      - 'The Merchant Center displays an API Client''s credentials only once.'
+      - 'Exercise caution as it is possible to delete an API Client that is in use.'
+      - 'you can duplicate the API Client'
+      - 'If needed, add scopes for specific Stores in your Project.'
+      - 'the client can only view and edit orders in the Germany store'
+  - url: https://docs.commercetools.com/api/scopes
+    quotes:
+      - 'grants permission to use all APIs in a Project, except API Clients.'
+      - 'Do not use in production; instead, create an API Client and only specify the scopes that your application requires.'
+      - 'grants permission to view published Product Projections in a Project.'
+  - url: https://docs.commercetools.com/api/projects/api-clients
+    quotes:
+      - 'Date of the last day this APIClient was used to obtain an access token.'
+      - 'Once you create an API Client, you cannot change it.'
+  - url: https://docs.commercetools.com/merchant-center/change-history
+    quotes:
+      - 'Basic: tracks changes to supported entities originating from Merchant Center (after 15 March 2021) and stores them for 1 year'
+      - 'Premium: tracks changes to supported entities originating from Merchant Center and the commerce platform APIs (after 15 March 2021) and stores them for 3 years'
+      - 'Extended tracking with Audit Log Premium begins only after the premium license is activated.'
+      - 'it does not track read requests made to entities'
+      - 'To view the record of changes, go to Audit log > Change history.'
 order: 1
 ---
 
-commercetools uses a project-based permission model managed through the Merchant Center and a separate OAuth-based system for API clients. User access is controlled through Teams that grant permission sets scoped to specific projects within an Organization.
+A person's rights come from the **Teams** they belong to.[^1] An application's rights come from the **scopes** of its API Client. Neither affects the other, so offboarding a developer takes two steps: remove the person, then replace any key they knew.
 
-## Permission model overview
+## People
 
-commercetools separates access into two layers:
+An Organization holds Projects and Teams. Permissions are set per Team and per Project, and a person in several Teams gets the sum of them all.[^1] To restrict someone, check every Team they are in.
 
-- **Merchant Center access** -- Human users log in to the Merchant Center UI. Access is controlled through Organization membership, Team assignment, and Permission Sets that define what the user can do within each project.
-- **API Client access** -- Machine-to-machine access via OAuth 2.0 client credentials. Each API client has specific scopes that control which resources and actions it can perform.
+- **View** permissions are read-only. **View and edit** also allows deleting.[^1]
+- Permissions follow a job, not a table. The Orders permission also opens customer and payment data.[^1]
+- Members of the **Administrators** Team manage Projects, Teams and users. That Team's permissions cannot be reduced, so keep it small, but have at least two members.[^2]
 
-Organizations contain Projects, and Teams bridge users to projects with defined permissions.
+### Add a person
 
-## Organization and team structure
+You must be in the Administrators Team, or the Organization does not appear.[^3]
 
-The hierarchy works as follows:
+1. Open **[[fact:commercetools#teams_path]]**.
+2. Select the Organization, then the Team.
+3. Click **Invite members**, enter the email address and click **Add member**. New users get a sign-up link.[^3]
 
-1. **Organization** -- Top-level container. Managed by Organization Admins. Contains one or more projects and teams.
-2. **Teams** -- Groups of users with a shared set of permissions applied to one or more projects. A user can belong to multiple teams.
-3. **Projects** -- Individual commercetools environments (production, staging, etc.). Each project has its own data, API clients, and configuration.
+To change what a Team can do, open its **Permissions** tab and pick the Project first. Changes save as you make them; there is no save button to catch a mistake.[^2]
 
-Organization-level roles:
-- **Organization Admin** -- Full control over the organization: manage teams, members, projects, and billing. Can create and delete projects.
-- **Organization Member** -- Can view organization details but cannot manage teams or projects. Must be assigned to a Team to access any project.
+To limit a Team to certain Stores, add a condition to the permission. Only some data supports this: business units, cart discounts, customers, orders, products, product selections, quotes and shopping lists. Turn off the general version of the same permission, because the general one wins.[^2]
 
-## Permission sets for teams
+### Remove a person
 
-When creating or editing a team, you assign **Permission Sets** that control what team members can do within assigned projects. Key permission groups include:
+On each Team they belong to, click the delete icon next to their name, then **Remove member**. Access ends only when they are out of every Team in the Organization.[^3]
 
-- **Manage Project Settings** -- Modify project-level configuration including currencies, languages, countries, and channel setup
-- **View/Manage Products** -- Access product catalog, product types, categories, and product variants
-- **View/Manage Orders** -- Access order data, create orders, process returns and refunds
-- **View/Manage Customers** -- Access customer accounts, groups, and customer-specific pricing
-- **View/Manage Discounts** -- Create and manage cart and product discounts
-- **Manage API Clients** -- Create, view, and delete API clients and their scopes (critical permission -- controls programmatic access)
-- **View/Manage Types and Custom Fields** -- Define and modify custom types used across resources
-- **Manage Extensions and Subscriptions** -- Configure API extensions (synchronous) and subscriptions (async messaging)
-- **View Developer Tools** -- Access the API playground and GraphQL explorer in the Merchant Center
+To find people who should no longer be there, open the Organization and click **Export members (CSV)** on the **Teams** tab. The file lists each member's Teams and last login.[^3]
 
-Each permission is typically split into **View** (read-only) and **Manage** (read-write) variants.
+## Sign-in, MFA and SSO
 
-## Managing users in the Merchant Center
+Merchant Center logins have been moving to a separate account called **Identity** since late 2025. People who sign in with a password set up MFA there. With single sign-on, MFA is your identity provider's job.[^4]
 
-**Adding a user:**
-1. Go to **Organization Settings > Members**
-2. Click **Add Member** and enter the user's email
-3. The user receives an invitation to create a commercetools account (or log in with an existing one)
-4. Assign the member to one or more Teams under **Organization Settings > Teams**
+Single sign-on works by email domain, and people on that domain can no longer use a password.[^5] You cannot switch it on alone: your commercetools customer success manager has to create the SSO organization first.[^6]
 
-**Modifying access:**
-1. Navigate to **Organization Settings > Teams**
-2. Select the team, then adjust its Permission Sets or the projects it applies to
-3. Add or remove members from the team
+Single sign-on checks who someone is, not what they may do. Disabling a person at your identity provider leaves their Merchant Center permissions in place, so remove them from their Teams as well.[^5]
 
-**Removing a user:**
-1. Go to **Organization Settings > Members**
-2. Remove the member from all teams first, then remove them from the organization
-3. Review and rotate any API clients the user created
+## API Clients
 
-## API client management
+Create them in **[[fact:commercetools#developer_settings_path]]**. The secret is shown once, and scopes cannot be changed afterward.[^7] To add or drop a scope, create a new client, move the application over and delete the old one.
 
-API clients are created per-project and use OAuth 2.0 client credentials flow. Manage them under **Settings > Developer settings > API clients** within a project.
+- Give each application its own client. A shared one cannot be replaced without breaking everything that uses it.
+- Avoid `manage_project`. It reaches nearly every API in the Project, and commercetools says not to use it in production.[^8]
+- A page that only shows products needs `view_published_products`.[^8]
+- A client can be limited to certain Stores.[^7]
+- Before deleting a client, check `lastUsedAt` through the API. It is the last day the client fetched a token, so a client still using an older token can look idle.[^9] The Merchant Center lets you delete one that is still in use.[^7]
 
-Each API client specifies:
-- **Scopes** -- Granular resource-level permissions following the pattern `manage_products:{projectKey}`, `view_orders:{projectKey}`, etc.
-- **Client ID and Secret** -- The secret is shown only once at creation
-- **Token endpoint** -- `https://auth.{region}.commercetools.com/oauth/token`
+In the Merchant Center, the **Developer settings** permission decides who can create clients.[^1] Treat it as an administrator right. The documentation describes no link between a client and the person who made it, so assume its key keeps working after they leave.
 
-Common API scopes include:
-- `manage_project:{projectKey}` -- Full project access (use sparingly)
-- `view_products:{projectKey}` / `manage_products:{projectKey}`
-- `view_orders:{projectKey}` / `manage_orders:{projectKey}`
-- `manage_api_clients:{projectKey}` -- Can create other API clients (high-privilege)
-- `view_audit_log:{projectKey}` -- Access audit trail data
+## See who changed what
 
-When offboarding a developer, delete any API clients they created and rotate credentials for shared API clients.
-
-## Analytics and tracking permissions
-
-commercetools is a headless commerce platform, so analytics implementation happens in the frontend layer rather than in commercetools itself:
-
-- **Event tracking** (page views, add-to-cart, purchases) is implemented in your storefront application code, not in the Merchant Center
-- **Order and conversion data** can be pulled from the commercetools API for analytics pipelines -- this requires an API client with `view_orders` scope
-- **Custom fields** on orders and carts can carry UTM parameters or session IDs for attribution -- modifying custom field definitions requires `manage_types` permission
-- **Subscriptions** can push events (order created, payment received, etc.) to external analytics systems via Google Pub/Sub, AWS SQS, or Azure Service Bus -- configuring this requires `manage_subscriptions` permission
-
-A team member who only needs to view sales data should be on a team with **View Orders** and **View Customers** permissions. Setting up analytics integrations requires **Manage Extensions and Subscriptions** plus **Manage API Clients**.
-
-## SSO and security
-
-- commercetools Merchant Center supports SSO via **SAML 2.0** and **OpenID Connect** on Enterprise plans
-- SSO is configured at the Organization level under **Organization Settings > SSO**
-- When SSO is enforced, all organization members must authenticate through the configured identity provider
-- MFA is available for non-SSO accounts via the user's profile settings
-- Audit logs are available under **Settings > Audit log** within each project, tracking who changed what and when
+**Audit log > Change history** records changes, not views. The basic version covers changes made in the Merchant Center and keeps them for a year. Changes made through the APIs appear only in the paid Premium version, which keeps them for three years and starts recording only once the license is active.[^10]

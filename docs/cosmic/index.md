@@ -1,148 +1,95 @@
 ---
 title: Cosmic
-summary: A headless CMS with a simple object model and a free plan. It serves content by API and leaves the website to you.
-status: imported
+summary: A hosted headless CMS with a simple object model and a free plan. It returns content by REST API, and the website is a separate project.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.cosmicjs.com/docs
+    quotes:
+      - "Cosmic is a headless CMS. Content is read and written over a REST API at https://api.cosmicjs.com/v3"
+      - "The JavaScript SDK is @cosmicjs/sdk."
+  - url: https://www.cosmicjs.com/docs/dashboard/buckets
+    quotes:
+      - "Object types are how you organize your content into specific content models."
+      - "Use Metafields to create your Object type content model."
+      - "Objects are the building blocks of your content in Cosmic."
+      - "Promote content moves selected Objects from one Bucket to another Bucket in the same Project."
+      - "does not include team members, Object revisions, or backups"
+      - "All Buckets include the ability to import or export all of the content in the Bucket at any time. This export is a JSON file"
+  - url: https://www.cosmicjs.com/pricing.md
+    quotes:
+      - "A Project is your workspace for one product or site, and it is what a plan applies to."
+      - "Buckets are separate content environments, commonly one each for development, staging and production."
+      - "| Buckets | 1 | 2, then $29 each | 3, then $29 each | 5, then $29 each | Custom |"
+      - "| Objects | 1,000 | 5,000 | 20,000 | 50,000 | Custom |"
+      - "| API requests, uncached | 10k / mo | 15k / mo, then $0.23 per 10k"
+      - "$99/mo, or $1,069/yr billed yearly. For small teams and growing projects."
+      - "$299/mo, or $3,229/yr billed yearly. For teams collaborating on content."
+      - "$499/mo, or $5,389/yr billed yearly. For companies running on Cosmic."
+      - "| Team members | 2 | 3, then $29 each | 5, then $29 each | 10, then $29 each | Custom |"
+      - "Objects and object types stop at the allowance on every plan, including paid plans."
+      - "All locale versions of an Object count as one, so translations do not consume extra capacity."
+      - "No. Cosmic is a hosted platform"
+      - "| Revision history | Add-on, $99/mo | Add-on, $99/mo | Add-on, $99/mo | Add-on, $99/mo | Custom |"
+      - "| Automatic Backups | Add-on, $99/mo | Add-on, $99/mo | Add-on, $99/mo | Add-on, $99/mo | Custom |"
+      - "A new Project gets 14 days of the Team plan, with no card required, starting when you add its first Object or media file."
+      - "When the 14 days end, the Project moves to Free unless you choose a paid plan."
+      - "$999/mo, or $10,789/yr billed yearly. Several projects, one team, one bill."
+      - "$2,999/mo, or $32,389/yr billed yearly. For larger teams running many projects."
+  - url: https://www.cosmicjs.com/docs/insights
+    quotes:
+      - "Cosmic Insights is the analytics layer of the Cosmic platform."
+      - "Insights is included in every Cosmic plan."
+      - "If your app is built or deployed via Cosmic AI Build"
+  - url: https://www.cosmicjs.com/docs/dashboard/application-workflows
+    quotes:
+      - "Vercel integration with automatic deployments"
+      - "Connect existing GitHub repositories or create new ones"
+  - url: https://sia.hackernoon.com/evolution-of-the-content-management-system-and-the-cms-api-bfdfff86fc5b
+    quotes:
+      - "Today we’re going to catch up with Cosmic JS CEO Tony Spiro"
+      - "Since launching in 2016, we’ve seen thousands of developers from 120+ countries use Cosmic JS"
+  - url: https://www.cosmicjs.com/docs/dashboard/cosmic-pages.md
+    quotes:
+      - "Convert any Object in your Cosmic Project into a page with a single click, no coding required."
 ---
 
-Cosmic, earlier called Cosmic JS, stores content and media and returns them as JSON. It also sells AI agents and an AI site builder on top. Otherwise the website is your own project in any framework.
+Cosmic, which launched in 2016 as Cosmic JS,[^6] stores content and media and returns them as JSON over a REST API. There is an official JavaScript SDK, `@cosmicjs/sdk`.[^1] The pages visitors see come from a separate site, which you build in any framework or have Cosmic's AI builder make for you.[^4]
 
-It suits small teams that want a plain API and little setup. Paid project plans start at $99 a month, so compare prices before you outgrow the free plan. Apart from the AI builder, it is not for people who do not write code.
+It suits a small team that has a developer and wants a plain API with little setup. It is a poor fit if nobody on the team can look after the site's code. It is also ruled out if you must run the CMS on your own servers, because Cosmic is hosted only.[^3]
 
 ## How content is organized
 
-- A **bucket** holds one site's content. Use a second one for staging.
-- An **object type** defines fields, called metafields.
-- An **object** is one piece of content of that type.
-- The bucket has a **read key** and a **write key**. The write key must stay on a server.
+- A **project** holds one site or product. The plan is bought per project.[^3]
+- A **bucket** is a separate content environment inside a project, commonly one each for development, staging and production.[^3] Selected content can be promoted from one bucket to another in the same project.[^2]
+- An **object type** is a content model, made of fields called **metafields**.[^2]
+- An **object** is one piece of content.[^2] All its translations together count as one object.[^3]
 
-## Scripts
+## What it costs
 
-Add them in your front end, and leave them out of previews: see [add scripts and tags](doc:cosmic/setup/add-scripts).
+These are monthly prices per project.[^3]
 
-## Data Layer Implementation
+| Plan | Price | Buckets | Objects | Team members |
+|---|---|---|---|---|
+| Free | $0 | 1 | 1,000 | 2 |
+| Builder | $99 | 2 | 5,000 | 3 |
+| Team | $299 | 3 | 20,000 | 5 |
+| Business | $499 | 5 | 50,000 | 10 |
+| Enterprise | Custom | Custom | Custom | Custom |
 
-### Pushing Object Metadata from the Cosmic SDK
+Workspaces, which pool several projects under one bill, cost $999 or $2,999 a month.[^3]
 
-Fetch Object fields with the Cosmic SDK and push content metadata to the data layer:
+Check these before you commit:
 
-```tsx
-// app/blog/[slug]/page.tsx
-import { createBucketClient } from '@cosmicjs/sdk';
+- **The free plan can look bigger than it is.** A new project gets 14 days of the Team plan, then drops to Free unless you pay.[^3] Test against the Free limits, not the trial ones.
+- **Objects stop at the limit, even on paid plans.** You cannot create more until you upgrade, delete some or buy a pack.[^3]
+- **Going back to an old version costs extra.** Revision history and automatic backups are add-ons at $99 a month each on the plans from Free to Business.[^3] Without them, export the bucket yourself on a schedule.
+- **Uncached API requests are counted separately.** Free includes 10,000 a month.[^3] [Slow loading](doc:cosmic/troubleshoot/slow-loading) explains what counts as uncached.
 
-const cosmic = createBucketClient({
-  bucketSlug: process.env.COSMIC_BUCKET_SLUG,
-  readKey: process.env.COSMIC_READ_KEY
-});
+## What else is in the box
 
-export default async function BlogPost({ params }) {
-  const { object } = await cosmic.objects.findOne({
-    type: 'posts',
-    slug: params.slug
-  }).props('id,title,slug,metadata,created_at,modified_at,type');
+Cosmic has its own web analytics, Cosmic Insights, on every plan.[^4] It can also connect a GitHub repository and deploy it through Vercel.[^5] A single object can be published at a public address of its own, called a Cosmic Page, which helps when someone without a login has to review it.[^7] You can ignore all of these and use Cosmic only as an API.
 
-  return (
-    <>
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `window.dataLayer = window.dataLayer || [];
-          window.dataLayer.push({
-            event: 'page_data_ready',
-            content_type: '${object.type}',
-            content_id: '${object.id}',
-            content_title: '${object.title.replace(/'/g, "\\'")}',
-            content_author: '${object.metadata?.author || "unknown"}',
-            content_category: '${object.metadata?.category || "uncategorized"}',
-            content_created: '${object.created_at}',
-            content_modified: '${object.modified_at}'
-          });`
-        }}
-      />
-      {/* render post */}
-    </>
-  );
-}
-```
+## Leaving
 
-### Using Metafields for Campaign Tracking
-
-Add custom metafields to your Object Type for tracking parameters:
-
-```json
-{
-  "key": "campaign_id",
-  "type": "text",
-  "title": "Campaign ID"
-},
-{
-  "key": "utm_source",
-  "type": "text",
-  "title": "UTM Source"
-}
-```
-
-Then include them in your data layer:
-
-```ts
-window.dataLayer.push({
-  campaign_id: object.metadata?.campaign_id,
-  utm_source: object.metadata?.utm_source
-});
-```
-
-### Webhooks
-
-Create one in **Bucket Settings → Webhooks**. Cosmic sends a POST request with `resource` (`objects` or `media`), `event` (`created`, `edited` or `deleted`), `triggered_at`, and the properties you picked in `data`.
-
-Cosmic documents no signature. Add a custom header with a secret value when you create the webhook, and reject requests that lack it.
-
-## Common Issues
-
-### `.props()` not returning needed fields
-
-The Cosmic SDK uses `.props()` to select fields. If you omit a field, it will not appear in the response. Always include `metadata` and timestamp fields for analytics:
-
-```ts
-// Missing metadata -- data layer will show undefined
-const { object } = await cosmic.objects.findOne({ type: 'posts', slug })
-  .props('title,slug');
-
-// Correct -- include all analytics-relevant fields
-const { object } = await cosmic.objects.findOne({ type: 'posts', slug })
-  .props('id,title,slug,metadata,created_at,modified_at,type');
-```
-
-### Client-side routing not firing page views
-
-React SPAs using React Router or Next.js client-side navigation skip full page loads. Implement a route change listener:
-
-```tsx
-import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
-
-function RouteTracker() {
-  const location = useLocation();
-  useEffect(() => {
-    window.dataLayer?.push({
-      event: 'page_view',
-      page_path: location.pathname
-    });
-  }, [location.pathname]);
-  return null;
-}
-```
-
-### Drafts showing on the live site
-
-Reads return published content unless you ask for `status=any`. That setting returns drafts to anyone with the read key, with or without a preview token. Pass it only when the request carries a token.
-
-## Platform-Specific Considerations
-
-**Bucket isolation** -- Each Cosmic Bucket is a separate content namespace. If you operate multiple Buckets (e.g., staging and production), ensure your frontend only loads analytics scripts when connected to the production Bucket.
-
-**Keys** -- The write key can change and delete content, so keep it on a server. Keep the read key there too if you have drafts, because it can read them.
-
-**Image optimization** -- Cosmic's media pipeline at `imgix.cosmicjs.com` supports URL-parameter transforms. Like other image CDNs, different transform parameters produce different URLs. This can inflate unique asset counts in network analytics.
-
-**Extensions** -- Cosmic Extensions are custom UI panels embedded in the dashboard. They run in an iframe with access to the Cosmic SDK. You can build an Extension that displays analytics data alongside content editing, but Extensions cannot inject scripts into the public frontend.
-
-**Rate limits** -- The REST API enforces rate limits per Bucket. If you run analytics queries against the Cosmic API (e.g., counting published Objects), batch your requests or cache results to avoid hitting limits during high-traffic periods.
+Every bucket can be exported as a JSON file at any time. The export leaves out team members, revisions and backups.[^2]

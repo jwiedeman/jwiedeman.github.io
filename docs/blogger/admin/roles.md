@@ -1,94 +1,52 @@
 ---
 title: Roles and permissions
-summary: Blogger permission levels -- Admin vs Author access, Google account integration, and analytics permissions for Blogspot sites.
-status: imported
-order: 3
+summary: "Blogger has two working roles, Admin and Author; only admins can change settings or delete the blog."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.how2shout.com/how-to/how-to-transfer-a-blogger-blogspot-site-from-one-account-to-another.html
+    quotes:
+      - "change the preference to Admin from Author"
+  - url: https://too-clever-by-half.blogspot.com/2025/12/fifty-ways-to-lose-your-blog.html
+    quotes:
+      - "(Only admins, not authors, have delete powers.)"
+      - "anyone with access to any administrative account can do those things"
+  - url: https://smallbusiness.chron.com/allow-people-post-blogspot-36174.html
+    quotes:
+      - "make sure you have administrator access if you want to change any settings"
+      - "you can choose up to 100 authors to contribute to the blog"
+  - url: https://developers.google.com/blogger/docs/3.0/reference/blogUserInfos?hl=en
+    quotes:
+      - "True if the user has Admin level access to the blog."
+  - url: https://developers.google.com/blogger/docs/3.0/reference/postUserInfos?hl=en
+    quotes:
+      - "True if the user has Author level access to the post."
+  - url: https://developers.google.com/blogger/docs/3.0/using?hl=en
+    quotes:
+      - "Here's the OAuth 2.0 scope information for the Blogger APIs: https://www.googleapis.com/auth/blogger"
+      - "requests for private user data must be authorized with an OAuth 2.0 token"
+order: 2
 ---
 
-Blogger uses a simple two-role permission model tied to Google accounts. Since it is fully hosted by Google, there is no server-level access or custom role creation.
+Each person on a blog is an **Admin** or an **Author**, and an admin can switch someone from one to the other.[^1]
 
-## Blogger Role Model
+| | Admin | Author |
+|---|---|---|
+| Write posts | Yes | Yes[^3] |
+| Change settings, including the Analytics ID | Yes | No[^3] |
+| Delete the blog | Yes | No[^2] |
 
-Blogger has exactly two roles, assigned per blog:
+People who may only read a private blog are not on this list. They are covered under [who can read the blog](doc:blogger/admin/access-overview#who-can-read-the-blog).
 
-| Role | Manage Settings | Add/Remove Authors | Edit All Posts | Edit Own Posts | View Stats |
-|------|:--------------:|:-----------------:|:--------------:|:--------------:|:----------:|
-| **Admin** | Yes | Yes | Yes | Yes | Yes |
-| **Author** | No | No | No | Yes | Yes |
+There is no step in between. Someone who only needs to enter an Analytics ID must be made an admin,[^3] and an admin can delete the blog.[^2] So have an existing admin enter it, or give access for a day and then change the role back. An agency that needs the numbers does not need the blog at all: [add them in Google Analytics](doc:google-analytics/admin/add-users) instead.
 
-### Admin Capabilities
+## Check a role through the API
 
-The blog creator is automatically the first Admin. Admins control:
+The Blogger API follows the same split. It reports admin access for the whole blog, in `hasAdminAccess`,[^4] and author access for each post, in `hasEditAccess`.[^5]
 
-- Blog title, description, URL, and custom domain configuration
-- Template and layout editing (including HTML)
-- Widget/gadget management (where analytics scripts are placed)
-- Author management (invite, promote, remove)
-- Blog deletion
-- Built-in Blogger Stats access
-
-### Author Capabilities
-
-Authors can only manage their own content:
-
-- Create, edit, and delete their own posts
-- Upload images within their posts
-- View blog statistics (read-only)
-- Cannot modify settings, layout, widgets, or templates
-
-## Analytics-Relevant Permissions
-
-| Action | Admin | Author |
-|--------|:-----:|:------:|
-| Add GA4 tracking code via Theme HTML | Yes | No |
-| Add tracking via HTML/JavaScript gadget | Yes | No |
-| Edit theme HTML (`<head>` tag injection) | Yes | No |
-| View built-in Blogger Stats | Yes | Yes |
-| Link Google Search Console | Yes | No |
-
-### Installing Analytics Scripts
-
-Only Admins can add tracking code. Two methods are available:
-
-```html
-<!-- Method 1: Theme > Edit HTML (before </head>) -->
-<b:if cond='data:blog.pageType != &quot;error_page&quot;'>
-  <script async='async' src='https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX'/>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag(&apos;js&apos;, new Date());
-    gtag(&apos;config&apos;, &apos;G-XXXXXXXXXX&apos;);
-  </script>
-</b:if>
+```http
+GET https://www.googleapis.com/blogger/v3/users/self/blogs/BLOG_ID
+Authorization: Bearer ACCESS_TOKEN
 ```
 
-Method 2: **Layout > Add a Gadget > HTML/JavaScript** -- paste standard GA4 snippet.
-
-## Custom Roles
-
-Blogger does not support custom roles. Only Admin and Author exist. For more granular access, consider migrating to WordPress or another CMS.
-
-## API Token Scopes
-
-The Blogger API v3 uses OAuth 2.0:
-
-```bash
-# Available scopes
-# blogger.readonly - Read-only access to blogs and posts
-# blogger         - Full read/write access to posts
-
-# Example: List posts via API
-curl -H "Authorization: Bearer $OAUTH_TOKEN" \
-  "https://www.googleapis.com/blogger/v3/blogs/{blogId}/posts"
-```
-
-The API does not expose user management endpoints. Blog membership is managed only through the Blogger UI.
-
-## Best Practices
-
-1. Keep Admin count to one or two per blog
-2. Use Author role for content contributors who should not modify tracking
-3. Add analytics via Theme HTML rather than gadgets for better load performance
-4. Blogger has no audit log -- document Admin changes externally
-5. Use Google Workspace admin controls for organization-wide Blogger management
+This request was not run against a live blog. It needs an OAuth token, and the guide lists one scope, `https://www.googleapis.com/auth/blogger`.[^6] Tools you connect act on your behalf, so do not connect one to an admin account if an author's access would do.

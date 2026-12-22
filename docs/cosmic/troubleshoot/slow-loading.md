@@ -1,159 +1,113 @@
 ---
-title: Slow loading (LCP)
-summary: Improve Cosmic JS LCP by using Imgix image transforms, caching API responses at the edge, and statically generating content pages.
-status: imported
+title: Slow loading
+summary: Resize images through the imgix address, read with the bucket key so the cache works, and ask only for the fields a page shows.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.cosmicjs.com/docs/api/media
+    quotes:
+      - "The image is full size and not optimized:"
+      - "imgix is included with every Cosmic account."
+      - "Using imgix, we can create an optimized thumbnail by adding ?w=100&auto=format,compress to the end of the URL"
+      - "imgix URL (used for image processing and optimizations)."
+  - url: https://docs.imgix.com/apis/url/auto/auto
+    quotes:
+      - "The auto=format logic will attempt to serve images in AVIF when supported."
+      - "This includes setting the quality standard (q) to 45"
+      - "The default quality standard can be overridden by using the q parameter."
+  - url: https://www.cosmicjs.com/docs/frameworks/Nextjs
+    quotes:
+      - "?w=500&auto=format,compression"
+  - url: https://raw.githubusercontent.com/cosmicjs/cosmic-sdk-js/main/CHANGELOG.md
+    quotes:
+      - "use `media.url` (CDN) to display them, since imgix does not serve SVG"
+  - url: https://www.cosmicjs.com/docs/api/authentication
+    quotes:
+      - "Every request made with an API token skips the CDN cache and counts as an uncached API request."
+      - "Cached reads are metered at a tenth of the uncached rate"
+      - "For public reads from a website or app, use the Bucket read key."
+  - url: https://www.cosmicjs.com/docs/api/objects
+    quotes:
+      - "Remove to see all Object properties."
+      - "The depth of Object references using Object Relationship Metafields."
+      - "Circular reference is prohibited. Default 0"
+      - "is more efficient than large skip offsets for paging through large collections"
+      - "Limit the number of Objects returned."
+      - "Default 1000"
+  - url: https://www.cosmicjs.com/docs/api/request-limits
+    quotes:
+      - "all Cosmic requests and responses have a size limit of 6MB"
+      - "Endpoints have a timeout limit of 30 seconds."
+      - "adding Accept-Encoding: gzip can dramatically reduce response time and size"
+  - url: https://raw.githubusercontent.com/cosmicjs/cosmic-sdk-js/main/src/utils/addFullMedia.ts
+    quotes:
+      - "return Promise.all(response.map((item) => processItem(item)));"
+      - "const mediaData = await fetchMediaData(cosmic, mediaFiles, props);"
+  - url: https://nextjs.org/docs/app/api-reference/components/image
+    quotes:
+      - "you can use the loaderFile configuration in next.config.js to configure every instance of next/image in your application"
+      - "loader: 'custom',"
 order: 3
 ---
 
-## What is LCP?
+If the main picture is late, start with images. If the server answers slowly, look at the API requests. [LCP](doc:concepts/web-performance/lcp) shows how to tell which it is.
 
-Largest Contentful Paint measures when the largest content element becomes visible. Google recommends LCP under 2.5 seconds. Cosmic (formerly Cosmic JS) is a headless CMS, so LCP depends on your frontend framework's rendering strategy, Cosmic API response times, and how you handle media from Cosmic's Imgix-powered CDN.
+## Images arrive at full size
 
-## Cosmic-Specific LCP Causes
+Every media file comes back with two addresses, `url` and `imgix_url`. Neither is resized until you add parameters to `imgix_url`:[^1]
 
-- **Client-side API fetching** -- if your frontend fetches Cosmic objects in the browser, LCP waits for JS + API call + render
-- **Unoptimized Imgix URLs** -- Cosmic serves media through Imgix CDN but most implementations use default URLs without transform parameters
-- **Large API payloads** -- fetching full Object metadata and content when only title and thumbnail are needed
-- **Frontend hydration delay** -- React/Next.js/Gatsby SPA hydration adds 500-2000ms before LCP content appears
-- **No caching layer** -- API responses fetched fresh on every request without edge caching
+```text
+https://imgix.cosmicjs.com/FILE_NAME.jpg?w=1200&auto=format,compress
+```
 
-## Fixes
+`auto=format` sends AVIF or WebP to browsers that accept them. `auto=compress` also lowers the quality setting to 45, so add your own `q` if photos look rough.[^2]
 
-### 1. Use SSG/SSR with Cosmic SDK
+Two traps:
 
-Fetch content at build time or server-side to eliminate the client-side API waterfall:
+- **Check the spelling.** Cosmic's own Next.js guide uses `auto=format,compression`.[^3] The value in the imgix documentation is `compress`.[^2]
+- **Use `url` for SVG files.** The SDK's changelog says imgix does not serve them.[^4]
 
-```javascript
-// Next.js with Cosmic SDK -- getStaticProps for SSG
-import { createBucketClient } from '@cosmicjs/sdk';
+In Next.js, imgix can do the resizing instead of your own server. In the `images` section of `next.config.js`, set `loader` to `custom` and `loaderFile` to a file like this one. Every `next/image` then uses it.[^9] We have not run this against a live bucket:
 
-const cosmic = createBucketClient({
-  bucketSlug: process.env.COSMIC_BUCKET_SLUG,
-  readKey: process.env.COSMIC_READ_KEY,
-});
+```js
+// cosmic-image-loader.js
+'use client';
 
-export async function getStaticProps() {
-  const { object } = await cosmic.objects.findOne({
-    type: 'pages',
-    slug: 'home',
-  }).props('title,slug,metadata.hero_image,metadata.hero_title');
-
-  return {
-    props: { page: object },
-    revalidate: 60, // ISR: revalidate every 60 seconds
-  };
+export default function cosmicImageLoader({ src, width, quality }) {
+  const url = new URL(src);
+  url.searchParams.set('w', String(width));
+  url.searchParams.set('auto', 'format,compress');
+  if (quality) url.searchParams.set('q', String(quality));
+  return url.href;
 }
 ```
 
-### 2. Use Imgix Transforms on Cosmic Media
+This expects full `imgix_url` addresses. Images from your own `public` folder would need a separate branch.
 
-Cosmic serves all media through Imgix CDN. Append transform parameters to optimize delivery:
+## Requests that miss the cache
 
-```javascript
-// Cosmic Imgix URL optimization helper
-function optimizeCosmicImage(imgixUrl, { width = 800, quality = 80, format = 'auto' } = {}) {
-  if (!imgixUrl) return '';
-  const separator = imgixUrl.includes('?') ? '&' : '?';
-  return `${imgixUrl}${separator}w=${width}&q=${quality}&auto=format,compress&fit=crop`;
-}
+Requests made with a project API token always skip Cosmic's cache. They are slower, and they are billed as uncached, at ten times the cached rate. For public pages, use the bucket read key.[^5] A site that slowed down after moving to tokens probably has this problem.
 
-// React component with responsive images
-function HeroImage({ imageUrl, alt }) {
-  return (
-    <img
-      src={optimizeCosmicImage(imageUrl, { width: 1920 })}
-      srcSet={`
-        ${optimizeCosmicImage(imageUrl, { width: 640 })} 640w,
-        ${optimizeCosmicImage(imageUrl, { width: 1024 })} 1024w,
-        ${optimizeCosmicImage(imageUrl, { width: 1920 })} 1920w
-      `}
-      sizes="100vw"
-      width="1920"
-      height="600"
-      alt={alt || ''}
-      loading="eager"
-      fetchPriority="high"
-    />
-  );
-}
-```
+## Responses that are too big
 
-Key Imgix parameters for Cosmic images:
-- `w=800` -- width constraint
-- `q=80` -- quality (80 is good balance)
-- `auto=format,compress` -- auto-selects WebP/AVIF and applies compression
-- `fit=crop` -- crops to exact dimensions
-- `blur=200` -- useful for low-quality image placeholder (LQIP) technique
+Without `.props()`, a request returns every field of every object, and a list returns up to 1,000 objects.[^6] Name the fields and set a limit:
 
-### 3. Reduce API Payload with Props Selection
-
-Use Cosmic SDK's `.props()` method to request only needed fields:
-
-```javascript
-// BAD: Fetch full objects with all metadata
-const { objects } = await cosmic.objects.find({ type: 'posts' });
-
-// GOOD: Fetch only what you need
+```js
 const { objects } = await cosmic.objects
   .find({ type: 'posts' })
-  .props('title,slug,metadata.thumbnail,metadata.excerpt,created_at')
-  .limit(10);
+  .props(['title', 'slug', 'metadata.image', 'metadata.excerpt'])
+  .limit(12);
 ```
 
-### 4. Preload LCP Image
+- `.depth()` pulls in related objects, and the API default is 0.[^6] Use the lowest number that gives you what the page shows.
+- To page through a large collection, use `.after()` with the last object's ID. Cosmic calls it more efficient than a large `.skip()`.[^6]
+- Responses over 6 MB fail, and so do requests that take over 30 seconds.[^7]
+- If you call the API without Cosmic's SDK, send `Accept-Encoding: gzip`.[^7]
 
-```jsx
-// Next.js -- preload hero image in document head
-import Head from 'next/head';
+## A list that makes a request per item
 
-function PageHead({ heroImage }) {
-  return (
-    <Head>
-      <link rel="preconnect" href="https://imgix.cosmicjs.com" />
-      {heroImage && (
-        <link
-          rel="preload"
-          as="image"
-          href={optimizeCosmicImage(heroImage, { width: 1920 })}
-          type="image/webp"
-        />
-      )}
-    </Head>
-  );
-}
-```
+The SDK can add alt text and dimensions to images with `.options({ media: ... })`. Its code does this with a second request for each object that has media.[^8] On a list of 50 posts, that is up to 50 extra requests. Use it for single pages, and see [layout shift](doc:cosmic/troubleshoot/layout-shift) for lists.
 
-### 5. Cache API Responses at the Edge
+## Fetching in the browser
 
-For SSR deployments, cache Cosmic API responses to reduce TTFB:
-
-```javascript
-// Edge-cached API wrapper
-const CACHE_TTL = 300; // 5 minutes
-
-async function getCachedObject(type, slug) {
-  const cacheKey = `cosmic:${type}:${slug}`;
-
-  // Check edge cache (e.g., Vercel Edge Config, Cloudflare KV)
-  const cached = await edgeCache.get(cacheKey);
-  if (cached) return JSON.parse(cached);
-
-  const { object } = await cosmic.objects.findOne({ type, slug });
-  await edgeCache.set(cacheKey, JSON.stringify(object), { ttl: CACHE_TTL });
-  return object;
-}
-```
-
-## Measuring LCP on Cosmic
-
-1. **Cosmic Dashboard** -- check API usage under Settings > API to monitor response times
-2. **Chrome DevTools Network tab** -- filter for `api.cosmicjs.com` requests to see payload sizes and response times
-3. **Compare SSG vs CSR** -- test the same page built statically vs. fetched client-side to quantify the difference
-4. **Test key page types**: landing pages (hero images), blog listings (many thumbnails), and individual posts (featured images)
-
-## Analytics Script Impact
-
-Cosmic is headless, so analytics loading depends on your frontend:
-- **Next.js** -- use `next/script` with `strategy="afterInteractive"` for GTM/GA
-- **Gatsby** -- use `gatsby-plugin-google-gtag` which handles async loading
-- **Astro** -- place analytics in `<script>` tags with `is:inline` or `defer`
+If the page asks Cosmic for content after it loads, the visitor waits for your JavaScript, then for the API, then for the image. Fetch on the server or at build time. That also keeps the read key private, which matters because [it can read drafts](doc:cosmic/admin/access-overview).

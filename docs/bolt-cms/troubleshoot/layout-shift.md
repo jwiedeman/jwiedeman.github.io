@@ -1,192 +1,107 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize Bolt CMS layouts by sizing images in Twig templates, preloading web fonts, and reserving space for dynamic content types.
-status: imported
+summary: Bolt's thumbnail filter prints an address without dimensions, and without fit='crop' the picture may not have the size you asked for.
+status: proven
+checked: 2026-12-22
+applies_to: Bolt 6
+sources:
+  - url: https://github.com/bolt/core/blob/6.1.10/src/Twig/ImageExtension.php
+    quotes:
+      - "public function thumbnail($image, ?int $width = null, ?int $height = null, ?string $location = null, ?string $path = null, ?string $fit = null, ?int $quality = null): string"
+      - "return $this->thumbnailHelper->path($filename, $width, $height, $location, $path, $fit, $quality);"
+      - "$path = $this->assets->getUrl($filename, 'files');"
+      - "return $image->getLinkedMedia($this->mediaRepository);"
+  - url: https://github.com/bolt/themes/blob/HEAD/base-2021/listing.twig
+    quotes:
+      - '<img src="{{ record|thumbnail(400, 300, fit="crop") }}">'
+  - url: https://github.com/bolt/project/blob/HEAD/config/bolt/config.yaml
+    quotes:
+      - "quality: 80 cropping: crop"
+      - "theme: base-2021"
+  - url: https://github.com/bolt/core/blob/6.1.10/src/Controller/ImageController.php
+    quotes:
+      - "'fit' => $raw[2] ?? $this->config->get('general/thumbnails/default_cropping', 'default'),"
+  - url: https://github.com/bolt/core/blob/6.1.10/src/Utils/ThumbnailHelper.php
+    quotes:
+      - "$quality = (int) $this->config->get('general/thumbnails/quality');"
+      - "return implode('×', array_filter([$width, $height, $quality, $fit, $location]));"
+  - url: https://glide.thephpleague.com/4.0/api/size/
+    quotes:
+      - "contain: Default. Resizes the image to fit within the width and height boundaries without cropping, distorting or altering the aspect ratio."
+      - "crop: Resizes the image to fill the width and height boundaries and crops any excess image data."
+      - "The resulting image will match the width and height constraints without distorting the image."
+  - url: https://github.com/thephpleague/glide/blob/4.2.1/src/Manipulators/Size.php
+    quotes:
+      - "return 'contain'; }"
+  - url: https://github.com/bolt/themes/blob/HEAD/base-2021/record.twig
+    quotes:
+      - 'style="height: 32em;"'
+      - 'class="absolute left-0 top-0 w-full h-full z-0 object-cover"'
+  - url: https://github.com/bolt/themes/blob/HEAD/base-2021/partials/_master.twig
+    quotes:
+      - "https://fonts.googleapis.com/css?family=Source+Sans+Pro:400,700"
+  - url: https://github.com/bolt/core/blob/6.1.10/src/Entity/Media.php
+    quotes:
+      - "public function getWidth(): ?int"
+      - "public function getHeight(): ?int"
+  - url: https://github.com/bolt/themes/blob/HEAD/base-2021/css/base-2021.css
+    quotes:
+      - "img{height:auto;max-width:100%}"
 order: 4
 ---
 
-## What is CLS?
+In Bolt, look at the images first. [Layout shift](doc:concepts/web-performance/cls) in general has its own page. This one covers what Bolt's templates do.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. Bolt CMS (built on Symfony/Twig) generates CLS primarily from on-the-fly thumbnail generation, dynamic content type rendering, and extension-injected elements.
+## Add the dimensions yourself
 
-## Bolt CMS-Specific CLS Causes
-
-- **Thumbnail generation delay** -- Bolt generates thumbnails on first request; the browser receives an image with unknown dimensions until generation completes, causing reflow
-- **Content type field variability** -- records with optional fields (hero images, embedded videos) render at different heights depending on which fields are populated
-- **Extension-injected widgets** -- Bolt extensions can inject HTML via Twig events (`before_content`, `after_content`) that shifts existing content
-- **Font loading from theme assets** -- themes loading custom fonts via CSS without `font-display: swap` cause FOUT shifts
-- **Dynamic embeds in HTML fields** -- YouTube, Vimeo, or iframe embeds in content fields render without reserved dimensions
-
-## Fixes
-
-### 1. Enforce Image Dimensions in Twig Templates
-
-Use Bolt's `thumbnail` filter with explicit dimensions:
+The `thumbnail` filter returns only an address, not an `<img>` tag.[^1] The template has to supply `width` and `height`, and Bolt's own theme does not. The listing page of `base-2021`, the default theme of a new project,[^3] prints this:[^2]
 
 ```twig
-{# BAD: No dimensions, causes CLS during thumbnail generation #}
-<img src="{{ record.field('image')|thumbnail }}">
+<img src="{{ record|thumbnail(400, 300, fit="crop") }}">
+```
 
-{# GOOD: Explicit dimensions with aspect-ratio #}
-{% set img = record.field('image') %}
-{% if img is not empty %}
-  <img
-    src="{{ img|thumbnail(800, 450, 'crop') }}"
-    width="800"
-    height="450"
-    alt="{{ record.field('title') }}"
-    loading="lazy"
-    style="aspect-ratio: 800 / 450;"
-  >
+The browser learns the height only when the file arrives, and the text below moves. In your copy of the theme, write:
+
+```twig
+{% if record|image %}
+  <img src="{{ record|thumbnail(400, 300, fit='crop') }}"
+       width="400" height="300"
+       alt="{{ (record|image).alt|default(record|title) }}">
 {% endif %}
 ```
 
-For content listings where images may or may not exist:
+The theme's CSS sets `height: auto` on images,[^11] so they still shrink on a phone. The browser takes the shape from the two attributes. In a theme of your own, add that rule.
+
+The large picture at the top of a single item is not a cause. It sits in a box with a fixed height.[^8]
+
+## Say crop, or the size is only a maximum
+
+`thumbnail(400, 300)` without `fit` does not promise a picture of 400 by 300. In Bolt 6.1.10, that call makes the picture fit inside the box and keep its own shape. A square original comes out as 300 by 300, and `width="400" height="300"` is then wrong.
+
+The settings file suggests otherwise, because it says `cropping: crop`.[^3] The code never uses that line for this. It reads a setting with another name, `default_cropping`, and only if the address has no third part.[^4] Bolt always puts the quality there,[^5] so `80` is taken as the crop mode. The image library does not know that mode and falls back to `contain`.[^6][^7] We found this by reading the source, not by a test. To check your own site, compare the real size of a thumbnail with the numbers in its address.
+
+Always pass `fit='crop'` when the layout needs an exact size. The result then matches both numbers.[^6]
+
+## Images that must not be cropped
+
+For logos or portraits, take the shape from the original. The `media` filter finds the stored details of an image field, with its width and height:[^1][^10]
 
 ```twig
-{# Consistent card height regardless of image presence #}
-<div class="card" style="min-height: 350px;">
-  {% if record.field('image') is not empty %}
-    <div class="card-image" style="aspect-ratio: 16/9; overflow: hidden; background: #e5e5e5;">
-      <img
-        src="{{ record.field('image')|thumbnail(400, 225, 'crop') }}"
-        width="400" height="225"
-        alt="{{ record.field('title') }}"
-        loading="lazy"
-        style="width: 100%; height: 100%; object-fit: cover;"
-      >
-    </div>
-  {% else %}
-    <div class="card-image-placeholder" style="aspect-ratio: 16/9; background: #e5e5e5;"></div>
-  {% endif %}
-  <div class="card-content">
-    <h3>{{ record.field('title') }}</h3>
-  </div>
-</div>
+{% set photo = record|image %}
+{% set info = photo ? photo|media : null %}
+{% if photo %}
+  <img src="{{ photo|thumbnail(800, 800) }}"
+       {% if info %}width="{{ info.width }}" height="{{ info.height }}"{% endif %}
+       alt="{{ photo.alt|default('') }}">
+{% endif %}
 ```
 
-### 2. Reserve Space for Content Type Fields
+The numbers are those of the original, which is fine: the browser needs the ratio, and CSS sets the size on screen. Limit the width in CSS, or a large original will be stretched to it. Images that were never registered as media have no details, hence the check. We did not run this sample.
 
-Bolt's flexible content types mean records have different field combinations. Set minimum heights:
+`showimage(image, 400, 300)` does print `width` and `height`, but it links the original file, however large.[^1] Use it only for small images.
 
-```css
-/* Base layout containment for record display */
-.record-content {
-  contain: layout;
-}
+## Fonts and injected content
 
-/* Reserve space for optional hero image field */
-.record-hero {
-  min-height: 0; /* Collapses when empty */
-}
-.record-hero:not(:empty) {
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-}
+`base-2021` loads Source Sans Pro from Google without a `display` setting.[^9] Host the font with the theme and give it a matching fallback, as described under [fonts](doc:concepts/web-performance/font-loading).
 
-/* Video embed containers */
-.record-content iframe,
-.record-content .video-embed {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  height: auto;
-}
-```
-
-### 3. Handle Extension-Injected Content
-
-Bolt extensions use Twig events to inject content. Reserve space in your templates:
-
-```twig
-{# In your page template, reserve slots for extension output #}
-<div class="extension-before-content" style="contain: layout;">
-  {{ widgets('before_content') }}
-</div>
-
-<div class="main-content">
-  {{ record.field('body') }}
-</div>
-
-<div class="extension-after-content" style="contain: layout;">
-  {{ widgets('after_content') }}
-</div>
-```
-
-For cookie consent or notification bars commonly added by extensions:
-
-```css
-/* Extension-injected banners should overlay, not push */
-.bolt-notification-bar {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 9999;
-}
-```
-
-### 4. Fix Embedded Content Dimensions
-
-Rich text (HTML) fields in Bolt can contain iframes and embeds without dimensions. Apply CSS containment:
-
-```css
-/* Responsive embed containers for content fields */
-.record-content iframe {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  height: auto;
-  border: 0;
-}
-
-/* Twitter/social embeds */
-.record-content .twitter-tweet,
-.record-content .instagram-media {
-  min-height: 400px;
-  contain: layout;
-}
-
-/* Generic embed wrapper */
-.embed-container {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-}
-.embed-container iframe {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-}
-```
-
-### 5. Preload Theme Fonts
-
-```twig
-{# In base.html.twig <head> #}
-<link rel="preload" href="{{ asset('fonts/custom-font.woff2') }}"
-      as="font" type="font/woff2" crossorigin>
-```
-
-```css
-@font-face {
-  font-family: 'CustomFont';
-  src: url('../fonts/custom-font.woff2') format('woff2');
-  font-display: swap;
-  size-adjust: 103%;
-}
-```
-
-## Measuring CLS on Bolt CMS
-
-1. **Chrome DevTools Performance tab** -- record page load, look for layout-shift entries in the Experience lane
-2. **Symfony Profiler** (dev mode) -- `/_profiler` shows which Twig blocks rendered and when, helping identify late-rendering components
-3. **Test record types separately** -- different content types (entries, pages, showcases) have different field combinations and CLS profiles
-4. **Test first visit vs. cached** -- thumbnail generation on first visit can cause different CLS than cached visits
-
-## Analytics Script Impact
-
-Bolt gives full template control, so analytics CLS is entirely in your hands:
-- Place analytics at end of `<body>` to avoid blocking render
-- If using consent management, implement it as a `position: fixed` overlay
-- Heatmap tools (Hotjar, Lucky Orange) inject feedback widgets -- ensure they use fixed positioning
+An extension can [insert HTML at the top of the body](doc:bolt-cms/setup/add-scripts#with-a-project-extension) on every page. A banner added there by script pushes the whole page down. Give it a fixed place over the page, or reserve its height in the template.
