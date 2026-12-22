@@ -1,536 +1,109 @@
 ---
 title: Events not firing
-summary: Fix GA4, GTM, and pixel events not firing on Joomla — template index.php editing, extension conflicts, and system plugin load-order debugging
-status: imported
+summary: "Tracking faults that come from Joomla itself: cached pages, contact forms that redirect, hidden email links and security headers."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/plugins/system/cache/src/Extension/Cache.php
+    quotes:
+      - 'Returns a cached page if the current URL exists in the cache.'
+      - 'There is no currently logged in user'
+      - 'Closes the application.'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/components/com_contact/src/Controller/ContactController.php
+    quotes:
+      - 'Redirect if it is set in the parameters, otherwise redirect back to where we came from'
+      - '$this->setRedirect($contact->params->get(''redirect''), $msg);'
+      - 'if ($sent) {'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/administrator/language/en-GB/com_contact.ini
+    quotes:
+      - 'COM_CONTACT_FIELD_CONFIG_REDIRECT_LABEL="Contact Redirect URL"'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/components/com_contact/tmpl/contact/default_form.php
+    quotes:
+      - '<form id="contact-form"'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/media_source/system/js/messages.es6.js
+    quotes:
+      - 'document.createElement(''joomla-alert'')'
+      - 'messagesBox.setAttribute(''type'', alertClass);'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/libraries/src/HTML/Helpers/Email.php
+    quotes:
+      - 'return ''<joomla-hidden-mail '''
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/media_source/system/js/joomla-hidden-mail.w-c.es6.js
+    quotes:
+      - 'this.newElement = document.createElement(''a'');'
+      - 'this.appendChild(this.newElement);'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/administrator/language/en-GB/plg_content_emailcloak.ini
+    quotes:
+      - 'Cloaks all email addresses in content from spambots using JavaScript.'
+      - 'PLG_CONTENT_EMAILCLOAK="Content - Email Cloaking"'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/installation/sql/mysql/base.sql
+    quotes:
+      - '''plg_content_emailcloak'', ''plugin'', ''emailcloak'', ''content'', 0, 1, 1'
+      - '''plg_system_httpheaders'', ''plugin'', ''httpheaders'', ''system'', 0, 1, 1'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/plugins/system/httpheaders/src/Extension/Httpheaders.php
+    quotes:
+      - '$this->params->get(''coop'', ''same-origin'')'
+      - '$staticHeaderConfiguration[''cross-origin-opener-policy#both''] = $coop;'
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy
+    quotes:
+      - 'When opened in a new BCG, any references between the new document and its opener are severed'
+      - 'A document with same-origin will always open a document with unsafe-none in a new BCG.'
+      - 'documents with unsafe-none will always open documents with any other value into a new BCG'
+      - 'it allows the opening of documents using Window.open() in the same BCG if they have a COOP value of unsafe-none'
+  - url: https://github.com/joomla/joomla-cms/pull/49026
+    quotes:
+      - 'so every guest gets the same nonce until the cache expires'
+      - 'Nexory wants to merge 1 commit into'
 order: 2
 ---
 
-When tracking events fail to fire on your Joomla site, it impacts analytics accuracy and advertising optimization. This guide helps you debug and fix Joomla-specific tracking issues.
+Work through [Events not firing](doc:concepts/tracking/events-not-firing) for causes that any site can have. The ones below are particular to Joomla and were checked in the code of 6.2.2.
 
-## Quick Diagnostics
+## Find out whether the tag is on the page
 
-### Check if Tracking Code Loads
+Open the page in a private window and view the source. Logged-in users skip the page cache,[^1] so what you see while logged in is not what visitors get.
 
-**1. View Page Source:**
-```plaintext
-Right-click → View Page Source
-Search for: gtag, fbq, or GTM-
-```
+| You see | Likely cause |
+|---|---|
+| Tag missing when logged out, present when logged in | An old stored page. [Clear the cache](doc:joomla/troubleshoot/slow-loading#clear-it-after-a-change) |
+| Tag missing for everyone | The [text filter removed it](doc:joomla/setup/add-scripts#custom-module), or the module is not assigned to this page |
+| Tag gone after changing the template | It was in the old template's files or module position |
+| Tag present, wrong values | See the next section |
 
-**2. Browser Console:**
-```javascript
-// Check if tracking is loaded
-console.log(window.gtag); // GA4
-console.log(window.fbq); // Meta Pixel
-console.log(window.dataLayer); // GTM
-console.log(window.google_tag_manager); // GTM
-```
+## Values that belong to someone else
 
-**3. Network Tab:**
-```plaintext
-DevTools → Network → Filter: gtag, analytics, fbevents
-Reload page
-Verify scripts load (200 status)
-```
+When the page cache has a copy, Joomla sends it and stops.[^1] Later plugin events do not run and the template is not read. Anything PHP wrote into the data layer, such as a user ID, a cart or a timestamp, is whatever the first visitor's page contained.
 
-## Common Joomla Issues
+Keep PHP values to facts about the page, such as its category or language. Read visitor values in the browser, or exclude those pages in the plugin.
 
-### 1. Extension/Plugin Not Enabled
+## Contact form conversions
 
-**Symptoms:**
-- Tracking code doesn't appear in source
-- Console shows tracking functions undefined
+Joomla's own contact form posts to the server and then redirects. By default it comes back to the same contact page,[^2] so there is no thank-you address to match, and a click on the button also counts failed attempts.
 
-**Check Plugin Status:**
-```plaintext
-Extensions → Plugins
-Search for: Analytics, GTM, Pixel
-Status: Ensure "Enabled"
-```
+The clean fix is **Contact Redirect URL** in the contact's form settings.[^3] Point it at a thank-you page and trigger the event there. Failed validation never reaches it. It counts accepted forms, not delivered mail, because Joomla redirects whether or not the email was sent.[^2]
 
-**Check System Plugin Order:**
-```plaintext
-Extensions → Plugins → System
-Order matters - tracking plugins should load early
-Reorder if needed
-```
+If you cannot add a page, use the success message. It is drawn by script as a `joomla-alert` element with `type="success"`,[^5] so use a trigger that also notices elements added after the page loads, with the selector `joomla-alert[type="success"]`. Login and other actions can show the same kind of message, so limit the trigger to the contact page. The form's ID is `contact-form`.[^4]
 
-**Verify Configuration:**
-```plaintext
-Extensions → Plugins → [Your Tracking Plugin] → Edit
-- Check Measurement ID / Pixel ID is correct
-- Verify "Track logged-in admins" setting
-- Ensure no typos in configuration
-```
+## Email link clicks
 
-### 2. Admin User Exclusion
+An email address in an article is not a link in the page source. The plugin **Content - Email Cloaking**[^8] is on by default[^9] and puts a `joomla-hidden-mail` element in its place.[^6] A script then builds the `mailto:` link inside it.[^7]
 
-**Symptoms:**
-- Tracking works when logged out
-- No events when logged in as admin
+A listener attached directly to `a[href^="mailto:"]` at load can run before those links exist. Listen on the document instead:
 
-Most tracking plugins exclude administrators by default.
-
-**Check Plugin Settings:**
-```plaintext
-Extensions → Plugins → [Tracking Plugin]
-Track Administrators: Change to "Yes" for testing
-Save & Close
-```
-
-**Or manually check in template:**
-```php
-<?php
-$user = JFactory::getUser();
-if (!$user->authorise('core.admin')) {
-    // Tracking code only fires for non-admins
-}
-?>
-```
-
-**For testing, temporarily disable exclusion:**
-```php
-<?php
-// Always track (for testing)
-$trackUser = true;
-?>
-```
-
-### 3. Caching Extension Conflicts
-
-**Symptoms:**
-- Events fire on first page load, not subsequent
-- Different behavior with cache enabled vs disabled
-- Data layer shows stale values
-
-**Common Culprits:**
-- **JCH Optimize** - Minifies/combines tracking scripts incorrectly
-- **JotCache** - Caches dynamic data layer values
-- **Cache Cleaner** - Aggressive caching
-
-**JCH Optimize:**
-```plaintext
-Components → JCH Optimize → Settings
-
-JavaScript Options:
-- Exclude from optimization: googletagmanager.com, google-analytics.com, connect.facebook.net
-- Don't combine: gtag/js, fbevents.js, gtm.js
-
-Advanced Options → Exclude:
-- Exclude pages: /cart/, /checkout/
-```
-
-**JotCache:**
-```plaintext
-Extensions → Plugins → System - JotCache
-
-JavaScript Optimization:
-- Exclude: gtag, fbq, dataLayer
-```
-
-**Test Without Caching:**
-```plaintext
-System → Global Configuration → System
-Cache: OFF
-Test tracking
-Re-enable cache if working
-```
-
-### 4. JavaScript Errors
-
-**Symptoms:**
-- Tracking code loads but events don't fire
-- Console shows JavaScript errors
-- Page functionality broken
-
-**Check Browser Console:**
-```plaintext
-DevTools → Console
-Look for red errors before tracking events
-Common errors:
-- Uncaught TypeError
-- Uncaught ReferenceError
-- jQuery is not defined
-```
-
-**jQuery Conflicts:**
-```php
-// In template or plugin
-// Ensure jQuery loads before tracking
-$doc = JFactory::getDocument();
-JHtml::_('jquery.framework');
-```
-
-**MooTools Conflicts (Joomla 3):**
-```php
-// MooTools $ conflicts with jQuery
-// Use jQuery noConflict mode
-$doc->addScriptDeclaration('jQuery.noConflict();');
-```
-
-**Script Load Order:**
-```php
-// Ensure tracking loads after dependencies
-$doc = JFactory::getDocument();
-
-// Load jQuery first
-JHtml::_('jquery.framework');
-
-// Then tracking code
-$trackingScript = "
-    gtag('event', 'custom_event', {});
-";
-$doc->addScriptDeclaration($trackingScript);
-```
-
-### 5. Extension Conflicts
-
-**Symptoms:**
-- Tracking stops after installing/updating extension
-- Multiple analytics extensions installed
-- Events fire multiple times
-
-**Check for Duplicate Tracking:**
-```plaintext
-View Page Source → Search for:
-- Multiple GTM containers
-- Multiple GA4 Measurement IDs
-- Multiple Meta Pixel IDs
-```
-
-**Identify Conflicting Extensions:**
-```plaintext
-1. Disable all extensions except core Joomla
-2. Enable tracking extension only
-3. Test - should work
-4. Re-enable other extensions one by one
-5. Identify which extension causes conflict
-```
-
-**Common Conflicts:**
-- Multiple analytics extensions (Simple GA + OSMap Analytics)
-- Security extensions blocking external scripts (Admin Tools, RSFirewall)
-- JavaScript optimization extensions breaking tracking
-
-**Disable Duplicate Extensions:**
-```plaintext
-Keep only one analytics extension active
-```
-
-**Whitelist Tracking Domains:**
-```plaintext
-Admin Tools → WAF Configuration → Allowed Domains
-Add:
-- www.google-analytics.com
-- www.googletagmanager.com
-- connect.facebook.net
-```
-
-**RSFirewall:**
-```plaintext
-Components → RSFirewall → Configuration
-System Protection → Allow external scripts from:
-- google-analytics.com
-- googletagmanager.com
-- facebook.net
-```
-
-### 6. Template Issues
-
-**Symptoms:**
-- Tracking code doesn't appear in source
-- `<jdoc:include type="head" />` missing
-- Custom template breaks tracking
-
-**Check Template Head:**
-```php
-// In template index.php
-// MUST have this before </head>
-<jdoc:include type="head" />
-```
-
-If missing, tracking plugins can't inject code.
-
-**Add to Template:**
-```php
-<!DOCTYPE html>
-<html>
-<head>
-    <!-- Other head elements -->
-
-    <!-- Required for tracking plugins -->
-    <jdoc:include type="head" />
-</head>
-<body>
-    <!-- Content -->
-</body>
-</html>
-```
-
-### 7. AJAX/Dynamic Content Issues
-
-**Symptoms:**
-- Events fire on page load, not after AJAX updates
-- VirtueMart/J2Store cart events don't fire
-- Dynamic content doesn't trigger events
-
-**VirtueMart AJAX Cart:**
-```javascript
-// Listen for VirtueMart cart updates
-jQuery(document).on('updateVirtueMartCartModule', function(e, data) {
-    // Fire tracking event
-    if (typeof gtag !== 'undefined') {
-        gtag('event', 'cart_updated', {
-            'value': data.totalProduct,
-            'currency': 'USD'
-        });
-    }
+```js
+document.addEventListener('click', function (e) {
+  var a = e.target.closest('a[href^="mailto:"]');
+  if (a) console.log('email click');
 });
 ```
 
-**J2Store Events:**
-```javascript
-// J2Store cart update event
-jQuery(document).on('j2store.cart.updated', function(e, data) {
-    if (typeof gtag !== 'undefined') {
-        gtag('event', 'cart_updated', {});
-    }
-});
-```
+## Popups and preview tools lose their connection
 
-**HikaShop:**
-```javascript
-// HikaShop cart events
-window.hikashop.ready(function() {
-    hikashop.on('cart.updated', function() {
-        if (typeof gtag !== 'undefined') {
-            gtag('event', 'cart_updated', {});
-        }
-    });
-});
-```
+The plugin **System - HTTP Headers** is on in a new site[^9] and sends `Cross-Origin-Opener-Policy: same-origin` unless told otherwise.[^10] Browsers then cut the link between your page and any window from another site that opened it, or that it opens.[^11] Payment or login popups that report back to the page can fail without an error message.
 
-### 8. Privacy/Ad Blockers
+Tag debuggers that open your site in a second window may depend on the same link. We found no statement from Google that this header breaks Tag Assistant, so treat it as a test: set **Cross-Origin-Opener-Policy** to Disabled in the plugin, clear the cache and try again. If that was the cause, `same-origin-allow-popups` helps popups your page opens, not a debugger that opened your page.[^11]
 
-**Symptoms:**
-- Tracking works in incognito/private mode
-- Doesn't work with normal browser
-- Network tab shows blocked requests
+## Content Security Policy
 
-**Common Blockers:**
-- **uBlock Origin** - Blocks analytics/ads
-- **AdBlock Plus** - Blocks tracking
-- **Privacy Badger** - Blocks trackers
-- **Brave Browser** - Built-in blocking
+If the same plugin enforces a policy, the browser console names each blocked script. [Add scripts and tags](doc:joomla/setup/add-scripts#caching-and-security-headers) lists what to allow.
 
-**Test Without Ad Blockers:**
-```plaintext
-1. Disable browser extensions
-2. Test tracking
-3. If working, ad blocker is the issue
-```
-
-**Workarounds:**
-- **Server-side tracking** (GA4 Measurement Protocol, Meta CAPI)
-- **First-party tracking** (proxy through your domain)
-- **Cookie consent** (some blockers allow with consent)
-
-**First-Party Proxy (Advanced):**
-```apache
-# In .htaccess
-RewriteEngine On
-RewriteRule ^analytics/(.*)$ https://www.google-analytics.com/$1 [P,L]
-```
-
-### 9. GTM-Specific Issues
-
-**Symptoms:**
-- GTM container loads but tags don't fire
-- Preview mode shows "Tags Not Fired"
-- Data layer empty
-
-**Check GTM Preview:**
-```plaintext
-1. GTM → Preview
-2. Enter Joomla site URL
-3. Browse site
-4. Check which tags fire/don't fire
-5. View data layer in debug panel
-```
-
-**Common GTM Issues:**
-
-**Data Layer Not Defined:**
-```php
-// In template, data layer MUST come before GTM container
-<script>
-window.dataLayer = window.dataLayer || [];
-dataLayer.push({
-    'pageType': 'article',
-    'component': 'com_content'
-});
-</script>
-
-<!-- Then GTM container -->
-<script>(function(w,d,s,l,i){...})(window,document,'script','dataLayer','GTM-XXXXXXX');</script>
-```
-
-**Trigger Conditions Wrong:**
-```plaintext
-GTM → Triggers → Edit
-Check trigger conditions match Joomla pages:
-- Page URL matches
-- Variables populated correctly
-```
-
-**Variables Not Available:**
-```plaintext
-GTM → Variables → User-Defined Variables
-Check variables reference correct data layer keys:
-- component (not option)
-- view
-- pageType
-```
-
-### 10. Meta Pixel Issues
-
-**Symptoms:**
-- Pixel Helper shows errors
-- Events don't appear in Events Manager
-- Advanced matching not working
-
-**Meta Pixel Helper:**
-```plaintext
-1. Install Meta Pixel Helper extension
-2. Visit Joomla site
-3. Click extension icon
-4. Check for:
-   - Green checkmark (working)
-   - Yellow warning (minor issues)
-   - Red error (not working)
-```
-
-**Pixel ID Wrong:**
-```plaintext
-Check Pixel ID is 15-16 digits
-Verify in:
-- Extension settings
-- Template code
-- Events Manager
-```
-
-**Advanced Matching Errors:**
-```php
-// Check advanced matching format
-$user = JFactory::getUser();
-if (!$user->guest) {
-    $matching = [
-        'em' => hash('sha256', strtolower(trim($user->email))), // Must be hashed
-        'fn' => hash('sha256', strtolower(trim($user->name))), // Hashed
-        'external_id' => $user->id // Not hashed
-    ];
-}
-```
-
-## Debugging Workflow
-
-### Step-by-Step Debugging
-
-**1. Verify Basic Setup:**
-```javascript
-// Browser console
-console.log('GA4:', window.gtag);
-console.log('GTM:', window.dataLayer);
-console.log('Meta:', window.fbq);
-
-// All should return function or array, not undefined
-```
-
-**2. Check Network Requests:**
-```plaintext
-DevTools → Network → Filter: collect, fbevents
-Reload page
-Verify requests sent (200 status)
-```
-
-**3. Test Event Manually:**
-```javascript
-// Fire test event in console
-gtag('event', 'test_event', {'test_param': 'value'});
-
-// Check Real-Time reports in GA4
-// Or Events Manager for Meta Pixel
-```
-
-**4. Enable Debug Mode:**
-
-**GA4 Debug:**
-```php
-$doc->addScriptDeclaration("
-    gtag('config', 'G-XXXXXXXXXX', {
-        'debug_mode': true
-    });
-");
-```
-
-**Meta Pixel Debug:**
-```javascript
-fbq('init', 'YOUR_PIXEL_ID');
-fbq('track', 'PageView');
-console.log(fbq.queue); // View queued events
-```
-
-**5. Check Real-Time Reports:**
-```plaintext
-GA4: Reports → Realtime
-Meta: Events Manager → Test Events
-GTM: Preview Mode
-```
-
-## Testing Checklist
-
-- [ ] Tracking code appears in page source
-- [ ] No JavaScript errors in console
-- [ ] Tracking functions defined (gtag, fbq, dataLayer)
-- [ ] Network requests successful (200 status)
-- [ ] Plugin/extension enabled
-- [ ] Admin exclusion disabled (for testing)
-- [ ] Caching disabled or properly configured
-- [ ] No extension conflicts
-- [ ] Template includes `<jdoc:include type="head" />`
-- [ ] Events appear in Real-Time reports
-- [ ] Data layer populated (for GTM)
-- [ ] Ad blocker disabled (for testing)
-
-## Getting Help
-
-### Joomla Community
-
-- [Joomla Forums](https://forum.joomla.org/)
-- [Joomla Stack Exchange](https://joomla.stackexchange.com/)
-
-### Analytics Support
-
-- [GA4 Support](https://support.google.com/analytics/)
-- [GTM Community](https://www.en.advertisercommunity.com/t5/Google-Tag-Manager/ct-p/Google-Tag-Manager)
-- [Meta Business Help](https://www.facebook.com/business/help)
-
-### Extension Support
-
-- **VirtueMart:** [Forum](https://forum.virtuemart.net/)
-- **J2Store:** [Support](https://www.j2store.org/support.html)
-- **HikaShop:** [Forum](https://www.hikashop.com/forum.html)
-- **JCH Optimize:** [Support](https://www.jch-optimize.net/support.html)
-
-## Next Steps
-
-- [GA4 Setup Guide](doc:google-analytics/setup/install)
-- [GTM Setup Guide](doc:google-tag-manager/setup/install)
-- [Meta Pixel Setup](doc:meta-ads/setup/install)
-- [Performance Optimization](doc:joomla/troubleshoot/slow-loading)
-
-## Related Resources
-
-- [Joomla Debugging](https://docs.joomla.org/Debugging_a_translation)
-- [Chrome DevTools](https://developer.chrome.com/docs/devtools/)
-- [GA4 DebugView](https://support.google.com/analytics/answer/7201382)
+Do not rely on the plugin's nonce while the page cache is on. The nonce is stored with the page, so every logged-out visitor gets the same one until the copy expires. A [fix](https://github.com/joomla/joomla-cms/pull/49026) has been proposed but was not merged as of December 22, 2026.[^12] The header and the page still match, so tags should keep working, but the policy protects less than it seems to.

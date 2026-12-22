@@ -3,389 +3,116 @@ title: "PCI DSS"
 group: "Security"
 order: 1
 terms: ["PCI DSS"]
-summary: 0 twelve requirements for cardholder data protection.
-status: imported
+summary: "What the payment card security standard asks of an online store, and how your checkout design and marketing tags change the answer."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.pcisecuritystandards.org/standards/pci-dss/
+    quotes:
+      - "Entities that store, process, or transmit cardholder data (CHD) and/or sensitive authentication data (SAD) or could impact the security of the cardholder data environment (CDE)."
+      - "is at the discretion of organizations that manage compliance programs, such as a payment brand, acquirer, or other entity"
+  - url: https://blog.pcisecuritystandards.org/just-published-pci-dss-v4-0-1
+    quotes:
+      - "PCI DSS v4.0 will be retired on 31 December 2024. After that point, PCI DSS v4.0.1 will be the only active version of the standard supported by PCI SSC."
+      - "There are no additional or deleted requirements in this revision."
+  - url: https://blog.pcisecuritystandards.org/important-updates-announced-for-merchants-validating-to-self-assessment-questionnaire-a
+    quotes:
+      - "Requirements 6.4.3, 11.6.1, and 12.3.1 become effective as of 31 March 2025"
+      - "merchants with account data functions completely outsourced to PCI DSS validated and compliant third parties"
+      - "Removal of PCI DSS Requirements 6.4.3 and 11.6.1 for payment page security"
+      - "The SAQ A version published in January 2025"
+      - "they do not remove or diminish the underlying requirements within PCI DSS"
+  - url: https://www.pcisecuritystandards.org/faqs/1588/
+    quotes:
+      - "The merchant has confirmed that their site is not susceptible to attacks from scripts that could affect the merchant's e-commerce system(s)."
+      - "only applies to e-commerce merchants with a webpage that includes a TPSP's/payment processor's embedded payment page/form"
+      - "does not apply to e-commerce merchants with a webpage that redirects customers from the merchant's webpage to a TPSP/payment processor"
+      - "Using techniques such as, but not limited to, those detailed in PCI DSS Requirements 6.4.3 and 11.6.1"
+      - "Obtaining confirmation from the merchant's PCI DSS compliant TPSP/payment processor"
+  - url: https://docs.report-uri.com/compliance/pci-dss-6-4-3/
+    quotes:
+      - "A method is implemented to confirm that each script is authorized."
+      - "A method is implemented to assure the integrity of each script."
+      - "An inventory of all scripts is maintained with written business or technical justification as to why each is necessary."
+      - "Requirement 6.4.3 applies to every script loaded and executed on a payment page."
+  - url: https://docs.report-uri.com/compliance/pci-dss-11-6-1/
+    quotes:
+      - "to the security-impacting HTTP headers and the script contents of payment pages as received by the consumer browser"
+      - "11.6.1 requires the detection mechanism to run at least weekly, or at a frequency set by your own targeted risk analysis under Requirement 12.3.1"
+  - url: https://www.pcisecuritystandards.org/faqs/1604/
+    quotes:
+      - "external vulnerability scanning by a PCI SSC Approved Scanning Vendor (ASV) for merchant e-commerce webpages, even where payment processing is fully outsourced to a third party"
+      - "Redirect transactions to a TPSP"
+  - url: https://report-uri.com/pci-dss
+    quotes:
+      - "Merchants whose own page can affect the security of the payment transaction answer 6.4.3 and 11.6.1 as questions, in full, with evidence."
+      - "The broadest questionnaire. 6.4.3 and 11.6.1 apply as written, alongside the rest of PCI DSS."
+  - url: https://aw.visa.com/run-your-business/small-business/information-security/compliance-validation.html
+    quotes:
+      - "Merchants processing over 6 million Visa transactions annually (all channels)"
+      - "Merchants processing 1 million to 6 million Visa transactions annually (all channels)"
+      - "Merchants processing 20,000 to 1 million Visa e-commerce transactions annually"
+      - "Merchants processing less than 20,000 Visa e-commerce transactions annually and all other merchants processing up to 1 million Visa transactions annually"
+      - "Annual Report on Compliance (ROC) by Qualified Security Assessor (QSA)"
+      - "may be escalated to a higher validation level"
+  - url: https://www.pcisecuritystandards.org/faqs/1592/
+    quotes:
+      - "The provider's only service is providing scripts not related to payment processing"
+      - "The provider's scripts cannot impact the security of cardholder data and/or sensitive authentication data."
+  - url: https://www.pcisecuritystandards.org/faqs/1581/
+    quotes:
+      - "validation to PCI DSS Requirement 6.4.3 for 3DS scripts is not required"
+      - "Any script run outside of the purpose of performing a 3DS functionality is subject to PCI DSS requirement 6.4.3."
+  - url: https://paymentnavi.com/?p=186357
+    quotes:
+      - "the current version is 4.0.1"
+      - "targeting the second quarter of 2028 (April-June)"
+  - url: https://www.pcisecuritystandards.org/faqs/1331/
+    quotes:
+      - "SAQs should not be used as a \"guide\" for determining the applicability of PCI DSS requirements unless explicitly reviewed, discussed and agreed upon"
 ---
 
-## What is PCI DSS, really?
+PCI DSS is the security standard for payment card data. It applies to anyone who stores, processes or transmits that data, or who could affect its security.[^1] The last part matters to web teams: a store that never sees a card number still controls the page around the payment form, and every script on it.
 
-Alright, let's break this down without the fluff. PCI DSS stands for Payment Card Industry Data Security Standard. If you handle credit or debit card information, even just once, you're playing in its sandbox. Created by the major card brands (Visa, Mastercard, Amex, Discover, and JCB), it's basically their way of saying: "If you want to process our cards, here's how you need to protect the data."
+The current version is 4.0.1.[^12] It replaced 4.0 as the only active version at the end of 2024, without adding or removing requirements.[^2] The council plans the next version for the second quarter of 2028, according to its regional director for Japan and South Korea, as reported by the trade site Paymentnavi.[^12] The standard is an industry rule, not a statute. The PCI council writes it, and the card brands and your acquiring bank decide whether and how you must prove compliance.[^1]
 
-This isn't just a one-and-done checklist. It's a living standard, regularly updated to tackle new threats, close security gaps, and adapt to the way businesses actually operate today. The latest iteration, PCI DSS v4.0, was released in March 2022, with full enforcement kicking in by March 31, 2024. If you're still on version 3.2.1? Time's ticking.
+## Your checkout design decides the workload
 
-## Who's behind this and why does it matter?
+SAQ A is the self-assessment questionnaire for merchants whose handling of card data is completely outsourced to compliant providers.[^3] What it asks about scripts depends on how the customer reaches the provider:
 
-The PCI Security Standards Council (PCI SSC) runs the show. Think of them as the central authority pulling all the strings, setting the rules, releasing updates, and training assessors. They're not a government body, but when it comes to card security, their word carries serious weight. If you're a business, ignoring them isn't just risky, it can be costly.
+| Checkout | Script security under PCI DSS |
+|---|---|
+| Redirect to the provider's page | SAQ A, and its script condition does not apply[^4] |
+| Provider's form in an iframe on your page | SAQ A, if you can confirm the site is not susceptible to script attacks[^4] |
+| Your own page can affect the payment | SAQ A-EP, with requirements 6.4.3 and 11.6.1 in full, according to Report URI, a security vendor[^8] |
+| You handle card data yourself | SAQ D, with both requirements in full, according to the same vendor[^8] |
 
-So why does it exist? Simple: to prevent credit card fraud and data breaches. Because when a customer swipes a card, they're trusting you with sensitive info. And one breach? That can cost you money, reputation, and in some cases, your business altogether.
+Redirecting costs some control over the look of the checkout and saves the most work. SAQ A does not end your duties in either case: it includes external scans of your site by an approved scanning vendor, even when you only redirect.[^7]
 
-## What changed in PCI DSS v4.0?
+Ask your acquirer which questionnaire it will accept before you build. Its answer is the one that counts.
 
-Version 4.0 didn't just patch up old rules, it rethought the game. It introduced more flexible compliance methods (think: customized approaches), beefed up requirements for multi-factor authentication (MFA), and emphasized continuous risk management rather than annual checkboxes. Basically, it's not enough to be secure once a year, you've got to bake security into everything, all the time.
+## Marketing tags on the payment page
 
-Whether you're a local boutique or a global payment processor, these standards apply. And not just in the U.S., PCI DSS is a global framework, used by businesses worldwide to keep payment systems safe.
-## Applicability
+Two requirements for scripts took effect on 31 March 2025.[^3] The descriptions here follow Report URI's guides, which quote the standard.
 
-## Who actually needs to follow PCI DSS?
+- **6.4.3** covers every script that runs on a payment page. Each one must be authorized, protected against tampering, and listed in an inventory with a written reason for being there.[^5] Scripts that only perform 3D Secure checks do not have to be validated against it.[^11]
+- **11.6.1** calls for a mechanism that alerts you to unauthorized changes to scripts and security headers as the customer's browser receives them. It must run at least weekly, or as often as your own risk analysis sets.[^6]
 
-If you're dealing with credit or debit card payments in any way, shape, or form, PCI DSS applies to you. Doesn't matter if you're a mom-and-pop coffee shop with a card reader or a multinational SaaS company running hundreds of transactions a second. The standard doesn't discriminate based on size; it only cares whether you touch cardholder data.
+The council removed both from SAQ A in the version published in January 2025, but the requirements remain in the standard. In their place, a merchant with an embedded form must confirm that its site is not susceptible to script attacks.[^3] There are two ways to do that: use protections like those in 6.4.3 and 11.6.1, or get confirmation from the payment provider that its form, installed as instructed, protects your page.[^4] Get that confirmation in writing.
 
-That includes:
+A tag manager makes all of this harder, because anyone with publishing rights can add a script to the checkout. The simplest fix is to load no tag manager, chat widget or session recorder on the payment step, and to record the purchase on the confirmation page. If a tag has to stay, a [Content Security Policy](doc:concepts/security/csp-violations) controls where scripts may load from, and [Subresource Integrity](doc:concepts/security/subresource-integrity) pins files that do not change. Tags whose vendor updates them without notice cannot be pinned.
 
--   **Retailers (in-store and online)** ,  From swipe machines to e-commerce carts, if it processes cards, it needs to be secured.
+An analytics or ad vendor does not count as a third-party service provider in your assessment, as long as scripts unrelated to payment are the only service it provides and they cannot affect the security of card data.[^10] On a page with your own card form, that last condition is hard to show.
 
--   **Payment gateways and processors** ,  These are the middlemen moving transactions from point A to bank B. They're often under intense scrutiny since one flaw can affect thousands of clients.
+## How large merchants prove it
 
--   **Banks and fintechs** ,  They not only process but also store and issue cards, so PCI DSS hits them hard, especially at Level 1 compliance.
+Visa sorts merchants into four levels by yearly Visa transactions. These are the bands on its Aruba site; confirm yours with your acquirer.[^9]
 
--   **Healthcare providers** ,  Yes, they're busy with HIPAA, but the moment they accept a payment, PCI jumps into the mix.
+| Level | Yearly Visa transactions |
+|---|---|
+| 1 | Over 6 million |
+| 2 | 1 to 6 million |
+| 3 | 20,000 to 1 million online |
+| 4 | Under 20,000 online, or up to 1 million in total |
 
--   **Hotels, airlines, and travel platforms** ,  Storing card data for reservations? You're in the PCI club, too.
-
--   **Third-party service providers** ,  Hosting platforms, CRMs, and analytics tools handling cardholder environments? You're sharing liability.
-
-## Is this just a U.S. thing? Not even close.
-
-Although PCI DSS started with U.S.-based card companies, it's gone global. Anywhere Visa or Mastercard are used, which is just about everywhere, the standard follows. That means businesses in Europe, Asia, Africa, and Latin America need to meet the same baseline requirements.
-
-Even countries with strong local data protection laws (like GDPR in the EU or POPIA in South Africa) don't replace PCI, they often run alongside it. In fact, PCI DSS can help you prove "reasonable security measures" under those laws.
-
-## What if I don't process a lot of transactions?
-
-Good question. PCI DSS uses a tiered system to determine how strictly you need to prove compliance, based on your **annual transaction volume**. The fewer the transactions, the lighter the reporting load, but the core security expectations? Still the same. No one gets a free pass just because they're small.
-
-So whether you're swiping 50 cards a day or managing a million monthly recurring subscriptions, PCI DSS is part of your operational DNA. Knowing your level (Level 1 through 4) is your first step toward understanding what kind of audit or documentation you'll need.
-## What It Covers
-
-## So, what exactly does PCI DSS aim to protect?
-
-At its heart, PCI DSS is about protecting **cardholder data**, the stuff hackers dream about. That means the 16-digit PAN (Primary Account Number), cardholder name, expiration date, and service codes. In more advanced cases, it also includes sensitive authentication data like CVVs and PIN blocks.
-
-But here's the kicker: it's not just about locking up that data. It's about creating a **multi-layered defense system**, so even if someone slips through one crack, there are several more to catch them.
-
-Let's break down the five major security focus areas:
-
-## Cardholder Data Protection
-
-The golden rule? **Don't store cardholder data unless you absolutely have to.** If you must, it better be encrypted, masked, or tokenized beyond recognition. This is the foundation of PCI DSS: if a breach happens, the goal is for the data to be unreadable and useless to attackers.
-
-Encryption standards have tightened with v4.0, weak keys and legacy algorithms are out. Think strong cryptography only (like AES-256), managed with secure key lifecycle policies. Oh, and storage? It must be minimal, temporary, and tightly controlled.
-
-## Access Control & Authentication
-
-You know that old "admin/admin" login combo? Yeah, that's not flying here. PCI DSS enforces **strict user access management**, especially around who can see or touch cardholder data. That means named accounts only (no shared logins), role-based access, and logging every single access attempt.
-
-Multi-Factor Authentication (MFA) is mandatory for administrative access and increasingly required for internal users too. No more excuses.
-
-## Network Security & Firewalls
-
-PCI DSS demands that your payment infrastructure live behind well-configured firewalls. We're talking **segmented networks**, controlled DMZs, and rules that only allow what's absolutely needed, no wide-open inbound ports "just in case."
-
-And yes, that includes securing **Point-of-Sale (POS)** systems and payment terminals, which are frequent targets of malware and skimmers.
-
-## Vulnerability & Patch Management
-
-Outdated systems are hacker catnip. PCI DSS requires businesses to scan their environments **at least quarterly**, patch vulnerabilities promptly, and track software inventory so nothing slips through the cracks.
-
-This is where many businesses fall short, not because they're careless, but because updates get deprioritized. In PCI's world, a forgotten patch is a risk not worth taking.
-
-## Incident Response & Breach Reporting
-
-What happens if something *does* go wrong? You need a clear, documented **incident response plan**. That includes detecting unusual behavior, isolating affected systems, notifying relevant parties (including banks and card brands), and documenting what happened for forensic review.
-
-And no, "figure it out when we get there" doesn't count as a plan.
-
-These five pillars don't operate in silos, they're designed to work together. Think of PCI DSS not as a list of tasks, but as a framework where each piece strengthens the others. It's about reducing the risk footprint as much as it is about responding to threats.
-
-Next, we'll unpack the nitty-gritty compliance requirements, especially the updates introduced in version 4.0. Let's get into the how.
-## Compliance Requirements
-
-## Breaking Down PCI DSS v4.0: What's Actually Required?
-
-So, what does compliance look like in the real world? It's not just installing antivirus software and calling it a day. PCI DSS v4.0 lays out **12 core requirements**, grouped into six overarching goals. It's a structured way of saying: "To build a payment environment that doesn't crumble under attack."
-
-The following covers the essentials.
-
-## Build & Maintain a Secure Network
-
-At the base of everything is your network. Firewalls are your first line of defense, think of them as the bouncers of your digital environment. They should be properly configured, updated, and, most importantly, documented. PCI DSS wants to know not just *that* you have a firewall, but that you understand why it's set up the way it is.
-
-And about those vendor-supplied passwords (yes, "admin123" again), they have to go. Every system needs secure, unique credentials before it's put into use.
-
-## Protect Stored Cardholder Data
-
-Data storage is the Achilles' heel of many organizations. The standard says: **don't keep more than you need**, and if you absolutely must store cardholder data, it must be encrypted using strong algorithms and stored with restricted access.
-
-Tokenization is a solid fallback here, replacing card data with a meaningless token. That way, even if attackers get in, what they find is gibberish.
-
-## Secure Transmission of Cardholder Data
-
-This one's straightforward but non-negotiable: when cardholder data is sent over networks, it has to be encrypted. TLS2 or higher is the name of the game. Whether it's your POS system talking to a payment gateway, or an API communicating with a database, encryption in transit is key.
-
-Bonus points for using strong certificate validation and blocking weak ciphers.
-
-## Maintain a Vulnerability Management Program
-
-No business is safe from bugs and security holes, but PCI DSS wants to know you're on top of them. That means:
-
--   **Regular vulnerability scans** (at least quarterly)
-
--   **Timely patching** of known flaws
-
--   **Using antivirus or malware detection software** that can update automatically
-
-New with v4.0? The focus isn't just on known vulnerabilities, but also *emerging threats*, the kind that crop up quickly and spread even faster.
-
-## Implement Strong Access Control Measures
-
-Who gets to see cardholder data? Hopefully not everyone.
-
-Access should be given strictly on a **need-to-know basis**. Each user must have unique credentials, and default passwords must be retired. For sensitive access, like to systems storing PAN or CVV, MFA is mandatory.
-
-This isn't just about technology. It's about policy. Who approves access? Who reviews it? These answers must be documented and reviewed regularly.
-
-## Monitor & Test Networks Regularly
-
-Even with great defenses, stuff slips through. That's why **log monitoring, file integrity checks**, and **penetration testing** are required. You've got to act like the bad guys to find your own weaknesses before they do.
-
-Logs must be centralized, tamper-resistant, and reviewed regularly. It's not enough to collect data, you need to act on it.
-
-Penetration testing should be performed at least once a year and after major changes to your environment. You can't protect what you haven't tested.
-
-## Maintain an Information Security Policy
-
-Last but not least: people. All of the above means nothing if your team doesn't know what's expected. PCI DSS requires businesses to maintain and enforce a clear **information security policy**, updated annually.
-
-That includes:
-
--   Employee training
-
--   Roles and responsibilities
-
--   Acceptable use policies
-
--   Incident reporting procedures
-
-It's not glamorous, but it's crucial. Because human error is still one of the biggest threats to data security.
-## Consequences of Non-Compliance
-
-## The price of ignoring PCI DSS
-
-So maybe you're thinking, "This sounds intense... but what's the worst that could happen if we don't comply?" Honestly? A lot. Non-compliance with PCI DSS isn't just about fines (though those can be brutal), it's a tangled mess of legal drama, financial loss, and public fallout.
-
-## Penalties & Fines
-
-If you're caught non-compliant, either through an audit or, worse, a data breach, expect to start writing checks.
-
--   **Fines from payment networks** like Visa and Mastercard can reach up to **$100,000 per month** until compliance is achieved. That's not a typo.
-
--   **Cost of a data breach?** On average, a payment card-related breach costs a business around **$4 million**, between investigation, notification, legal fees, and compensation.
-
--   Oh, and those **fraudulent transactions**? You may be liable to reimburse every one of them. That includes chargebacks, bank fees, and customer damages.
-
-And here's the kicker: these fines are *on top of* whatever it costs you to fix the security hole in the first place.
-
-## Legal Actions & Lawsuits
-
-It doesn't stop with fines. If customer data is compromised and you weren't compliant, you're likely looking at:
-
--   **Investigations** by the card brands or your acquiring bank. Think audits, interviews, and access reviews. It's not a short process.
-
--   **Class-action lawsuits** from consumers, especially in regions with strong consumer privacy laws (like GDPR in Europe or CCPA in California).
-
--   In some cases, **regulatory penalties**, particularly if it's found that the breach violated multiple compliance regimes beyond PCI.
-
-And don't forget: banks might also take legal action to recover their own fraud losses tied to the breach.
-
-## Revocation of Merchant Privileges
-
-Here's something most businesses underestimate: if you're deemed non-compliant and get breached, you could actually **lose your right to process payments**.
-
-Think about that. No card payments. No online sales. Just cash, assuming your customers even stick around. For many modern businesses, that's game over.
-
-Some processors may let you back in, after months of remediation and oversight, but others won't touch you again.
-
-## Business Impact: The Hidden Costs
-
-Beyond the legal and financial repercussions, there's the harder-to-measure fallout:
-
--   **Brand reputation takes a hit.** Customers talk, news spreads, and "data breach" headlines can stick to a company for years. Trust is fragile.
-
--   **Higher transaction fees**, even if you're allowed back into the card ecosystem, you may be tagged as high-risk. That means your processor might jack up your rates.
-
--   **Operational chaos**, scrambling to contain a breach, bring in consultants, patch systems, and respond to media? That's not just costly, it can bring your operations to a standstill.
-
-Long story short? Non-compliance is more than a slap on the wrist. It's a risk multiplier that can unravel even the most promising business models. Coming up next, we'll look at why PCI DSS was created in the first place, and how the standard has evolved to meet today's threats. Let's rewind the clock.
-## Why PCI DSS Exists
-
-## The backstory: born out of necessity, not convenience
-
-Back in the early 2000s, credit card fraud was skyrocketing. Online shopping was booming, but security? Not so much. Cardholder data was being stored in plain text. Firewalls were optional. And businesses weren't quite sure who was responsible when things went wrong.
-
-So in 2004, the five major credit card brands, **Visa, Mastercard, American Express, Discover, and JCB**, decided to take matters into their own hands. They pooled their existing security programs and created a single, unified standard: **PCI DSS**. Their goal was simple, set a baseline for any company that wanted to accept their cards, and enforce it hard enough to make a difference.
-
-## Milestones in the evolution of PCI DSS
-
-Let's hit some key moments that shaped the standard:
-
--   **2004: PCI DSS0 is released** -- the first official version. Basic encryption and firewall controls are introduced.
-
--   **2010: PCI DSS 2.0** -- the industry starts focusing more on risk-based approaches, not just checklists.
-
--   **2018: Version 3.2.1 lands** -- stronger authentication is now non-negotiable, and TLS2 becomes mandatory.
-
--   **2022: PCI DSS 4.0** -- this version shifts toward continuous compliance, zero-trust principles, and customized validation methods. It also adds flexibility for cloud services and modern infrastructures.
-
-It's no longer about just "being compliant", it's about **staying secure** in a world where threats are constant and ever-evolving.
-
-## Real-world breaches that shaped the standard
-
-PCI DSS didn't evolve in a vacuum. It's been heavily influenced by major security failures, ones that made headlines, cost millions, and left scars on the industry:
-
--   **Target (2013)** -- Hackers accessed 40 million card records by breaching HVAC systems and infiltrating POS networks. Cost? Over **$18.5 million** in settlements.
-
--   **Home Depot (2014)** -- Malware on self-checkout terminals led to 56 million cards being compromised. They paid out **$19 million** in damages and restitution.
-
--   **British Airways (2018)** -- A script injection on their website led to stolen customer data and card details. The UK's ICO fined them **$26 million** under GDPR.
-
-These weren't mom-and-pop shops. These were giants. And even they weren't immune. That's the reality PCI DSS aims to address: **it only takes one missed patch, one weak password, or one overlooked server to open the floodgates.**
-
-## Where PCI DSS is headed next
-
-Security threats don't sit still, and neither does PCI DSS. Here's what's on the radar for future updates:
-
--   **AI-driven fraud detection** -- Using machine learning to spot sketchy behavior before it becomes fraud.
-
--   **Cloud-native compliance models** -- More clarity and guidance on securing SaaS, IaaS, and multi-cloud environments.
-
--   **Tighter identity verification protocols** -- Strengthening the link between cardholder identity and transaction approval.
-
-In other words, PCI DSS isn't just reacting, it's adapting. It's learning from real-world attacks and evolving to stay one step ahead.
-## Implementation & Best Practices
-
-## Okay, how do you actually become PCI compliant?
-
-Reading the PCI DSS documentation is like flipping through a legal textbook, it's dense, technical, and kind of overwhelming. So here's a more grounded approach to getting compliant without losing your mind.
-
-## Step 1: Know your compliance level
-
-Not every business is treated the same. Your **PCI level** is determined by how many card transactions you process annually. More volume = more scrutiny.
-
--   **Level 1:** Over 6 million transactions per year (requires an annual audit by a Qualified Security Assessor).
-
--   **Level 2--4:** Fewer transactions, but still require annual assessments or Self-Assessment Questionnaires (SAQs), depending on the volume and processing method.
-
-Knowing your level helps you figure out what evidence, testing, and paperwork you'll need to submit.
-
-## Step 2: Use a PCI-compliant payment processor
-
-This is your shortcut to minimizing risk. If your processor handles the sensitive bits, encryption, tokenization, secure transmission, you can narrow the scope of your own compliance efforts significantly.
-
-Processors like **Stripe, Square, PayPal, Adyen, and Braintree** have compliance baked into their services. But don't assume you're off the hook, *you still need to secure how you connect to them.*
-
-## Step 3: Encrypt and secure cardholder data
-
-This is not optional. Encrypt everything, at rest, in transit, in backups. If you're storing PAN or CVV codes (not recommended unless absolutely necessary), it needs to be encrypted with strong keys and stored under strict access controls.
-
-You should also consider **tokenization**, a method that replaces card numbers with harmless placeholders. That way, even if someone hacks your system, they get nothing useful.
-
-## Step 4: Perform regular vulnerability scans
-
-PCI DSS requires **quarterly scans** by an Approved Scanning Vendor (ASV), and internal scans more frequently if you've made changes or had issues.
-
-These scans look for misconfigurations, unpatched software, or open ports, basically anything that could give attackers an entry point.
-
-## Step 5: Train your team
-
-Even with top-tier software, your biggest risk is still human error. That's why PCI DSS requires employee training, on everything from phishing to password hygiene to identifying suspicious system activity.
-
-Your staff should know:
-
--   How to spot a social engineering attempt
-
--   What to do in case of a suspected breach
-
--   Why accessing customer card data "just to check" isn't harmless
-
-## Step 6: Conduct annual security assessments
-
-Depending on your PCI level, you'll need to complete:
-
--   **A Self-Assessment Questionnaire (SAQ)** -- a detailed checklist where you assess your own compliance.
-
--   Or hire a **Qualified Security Assessor (QSA)** -- a certified third-party expert who performs an in-depth audit and signs off on your compliance status.
-
-Don't cut corners here, auditors can usually tell when someone's just checking boxes.
-
-## Keeping it compliant: Ongoing maintenance
-
-Getting compliant is only half the story. Staying compliant? That's where most businesses slip up. To stay in good standing year-round:
-
--   **Run quarterly vulnerability scans** -- Yes, again. Every three months. Don't skip them.
-
--   **Monitor your logs** -- Use log management tools like Splunk, Graylog, or even native cloud logging (AWS CloudWatch, Azure Monitor) to flag anomalies.
-
--   **Update security policies regularly** -- Don't let them collect dust. Revisit your policies at least once a year, or any time your tech stack changes.
-
--   **Patch, patch, patch** -- Software vendors release security updates for a reason. Waiting to patch a system is like leaving your car unlocked in a sketchy parking lot.
-
-And maybe the most important piece? **Treat PCI DSS not as a one-time task, but as a culture.** It should be part of how you design, build, and operate your systems every day.
-## Additional Resources
-
-## You don't have to do this alone
-
-PCI DSS isn't exactly light reading, and implementing it can feel like navigating a labyrinth, especially if you're juggling operations, customer support, and just trying to keep the lights on. There's a *ton* of solid guidance out there to help.
-
-## Official Documentation & Guidelines
-
-Start with the source. The PCI Security Standards Council (PCI SSC) publishes clear, regularly updated documents that break down the standards, updates, and expectations.
-
--   **[PCI DSS Official Website](https://www.pcisecuritystandards.org/)** -- the mothership of everything PCI. You'll find FAQs, summary documents, templates, and assessor directories.
-
--   **[PCI DSS v4.0 Summary](https://www.pcisecuritystandards.org/document_library?document=pci_dss_v4-0_summary)** -- a helpful breakdown of what changed in v4.0 (hint: a lot).
-
--   **[Visa & Mastercard Security Portals](https://usa.visa.com/support/small-business/security-compliance.html)** -- these are tailored resources from the card networks themselves, often with industry-specific advice and case studies.
-
-These documents aren't exactly bedtime stories, but they're the most accurate and authoritative source available.
-
-## Industry-Specific Guidance
-
-Not all businesses deal with PCI the same way. Here's where nuance comes into play:
-
--   **Finance & fintech** -- These companies usually process high transaction volumes and store sensitive customer info. PCI Level 1 is often mandatory, and audits are regular. Bonus tip: Look into **PCI PIN Security** and **PA-DSS** if you're developing payment applications.
-
--   **Healthcare** -- If you're billing patients via card, PCI applies, *even if you're HIPAA-compliant*. The two standards overlap but don't replace each other.
-
--   **E-commerce** -- Use a secure checkout process, separate your web server from payment pages, and work with certified gateways. And yes, JavaScript tags and iFrames count when it comes to compliance scope.
-
-## Case Studies & Real-World Examples
-
-Examples of businesses that demonstrate both successful and failed compliance approaches:
-
--   **Success story:** A regional retailer revamped its POS systems and adopted tokenization. Result? **30% fewer chargebacks** and a serious drop in fraud attempts.
-
--   **Cautionary tale:** Target's infamous 2013 breach? Root cause: weak vendor access controls. The $18.5 million settlement could've funded security upgrades for years.
-
--   **Best practice in action:** A mid-sized SaaS platform outsourced card processing to a PCI-certified gateway, reducing their compliance scope dramatically and passing their QSA audit on the first go.
-
-## Common Questions (and straight answers)
-
--   **Is PCI DSS legally required?**\
-    No, it's not a law, but it's *contractually* required if you want to process card payments. If you ignore it, the card brands and banks can revoke your privileges.
-
--   **How often should I review my PCI compliance?**\
-    At least once a year, or immediately after a major system change or suspected breach.
-
--   **What's the easiest way to get started?**\
-    Work with a **PCI-certified payment processor**. They'll carry much of the compliance load and help you stay inside the guardrails.
-
-Let's be real, PCI DSS compliance isn't glamorous. It won't make your app faster or your design trendier. But it *will* keep your business trusted, secure, and operational in a digital world that doesn't forgive carelessness.
-
-The next step? Stop putting it off. Get your team together, assess where you stand, and start taking small but steady action.
-
-Because when it comes to payment security, it's not just about staying compliant, it's about staying *in business*.
-
-**Next Steps:**
-- [ISO 27001](doc:concepts/compliance/iso-27001) — information security management
-- [SOC 2 Compliance](doc:concepts/compliance/soc-2) — service organization controls
-- [NIST Cybersecurity Framework](doc:concepts/compliance/nist-cybersecurity-framework) — security baseline
+Level 1 needs a yearly report by a qualified assessor.[^9] In that kind of assessment, do not assume that the lighter SAQ A list applies because your checkout is outsourced: the council says the questionnaires are not a guide to which requirements apply unless your acquirer or the card brand agrees.[^13] A merchant that has had card data stolen can be moved up a level.[^9]

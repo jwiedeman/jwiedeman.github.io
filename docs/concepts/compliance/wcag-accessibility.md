@@ -3,214 +3,109 @@ title: "WCAG"
 group: "Accessibility"
 order: 2
 terms: ["WCAG"]
-summary: WCAG 2.2 perceivable, operable, understandable, and robust principles across A, AA, and AAA conformance levels.
-status: imported
+summary: "Which version and level of the web accessibility standard to meet, what counts as conforming, and what WCAG 2.2 added."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.w3.org/WAI/standards-guidelines/wcag/
+    quotes:
+      - "WCAG 2.2 was published on 5 October 2023, and an update was published on 12 December 2024."
+      - "WCAG 2.2 does not deprecate or supersede WCAG 2.1, and WCAG 2.1 does not deprecate or supersede WCAG 2.0."
+      - "content that conforms to WCAG 2.2 also conforms to WCAG 2.1 and WCAG 2.0"
+      - "The 2026 version of EN 301 549 uses WCAG 2.2."
+      - "The WCAG 2.2 has 13 guidelines. The guidelines are organized under 4 principles: perceivable, operable, understandable, and robust."
+  - url: https://www.access-board.gov/ict/
+    quotes:
+      - "Electronic content shall conform to Level A and Level AA Success Criteria and Conformance Requirements in WCAG 2.0"
+  - url: https://www.law.cornell.edu/cfr/text/28/35.200
+    quotes:
+      - "Beginning April 26, 2027, a public entity, other than a special district government, with a total population of 50,000 or more"
+      - "Beginning April 26, 2028, a public entity with a total population of less than 50,000 or any public entity that is a special district government"
+      - "WCAG 2.1 is incorporated by reference into this section"
+  - url: https://www.w3.org/TR/WCAG22/
+    quotes:
+      - "For Level AA conformance, the web page satisfies all the Level A and Level AA success criteria"
+      - "It is not recommended that Level AAA conformance be required as a general policy for entire sites"
+      - "Conformance (and conformance level) is for full web page(s) only, and cannot be achieved if part of a web page is excluded."
+      - "Each of these variations needs to conform (or needs to have a conforming alternate version)"
+      - "Conformance is not possible at a particular level if any page in the process does not conform at that level or better."
+      - "is monitored and repaired (non-conforming content is removed or brought into conformance) within two business days"
+      - "This page does not conform, but would conform to WCAG 2.2 at level X if the following parts from uncontrolled sources were removed."
+      - "It is not content that is under the author's control."
+      - "Conformance claims are not required."
+  - url: https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/
+    quotes:
+      - "WCAG 2.2 provides 9 additional success criteria since WCAG 2.1."
+      - "When a user interface component receives keyboard focus, the component is not entirely hidden due to author-created content."
+      - "can be achieved by a single pointer without dragging"
+      - "The size of the target for pointer inputs is at least 24 by 24 CSS pixels"
+      - "they occur in the same relative order to other page content"
+      - "Information previously entered by or provided to the user that is required to be entered again in the same process is either"
+      - "available for the user to select"
+      - "3.3.8 Accessible Authentication (Minimum) (AA)"
+      - "4.1.1 Parsing is obsolete and removed from WCAG 2.2"
+  - url: https://webaim.org/projects/million/
+    quotes:
+      - "95.9% of home pages had detected WCAG 2 failures."
+      - "not all conformance failures can be automatically detected"
+      - "Low contrast text, below the WCAG 2 AA thresholds, was found on 83.9% of home pages"
+      - "96% of all errors detected fall into these six categories."
+  - url: https://www.w3.org/TR/wcag-3.0/
+    quotes:
+      - "W3C Working Draft 10 September 2026"
+      - "WCAG 3 does not replace WCAG 2."
+  - url: https://www.dwt.com/insights/2026/09/european-accessibility-act-ict-standards-update
+    quotes:
+      - "EN 301 549 V3.2.1 pegged compliance to WCAG version 2.1 (WCAG 2.1), Level A and AA"
+      - "its most significant legal effect will not occur until it is cited in the Official Journal of the European Union"
+  - url: https://www.deque.com/blog/en-301-549-v4-1-1-is-final-what-changed-what-it-means-and-what-you-should-do/
+    quotes:
+      - "this date has been changed to January 22, 2027"
 ---
 
-## What WCAG Is
+The Web Content Accessibility Guidelines are the W3C's standard for making web content usable by people with disabilities. Aim for WCAG 2.2 at Level AA. The newest version came out in October 2023 with an update in December 2024, and a page that meets 2.2 also meets 2.1 and 2.0.[^1]
 
-WCAG (Web Content Accessibility Guidelines) is a W3C standard that defines how to make web content accessible to people with disabilities. Most accessibility lawsuits, government procurement requirements, and platform policies reference WCAG as the technical standard.
+WCAG is not a law. Laws point to it, and often to an older version, which stays valid because newer versions do not replace older ones.[^1]
 
-| Version | Released | Key Additions |
-|---------|----------|---------------|
-| WCAG 2.0 | Dec 2008 | Core 4 principles (POUR), 61 success criteria |
-| WCAG 2.1 | Jun 2018 | Mobile accessibility, cognitive disabilities (17 new criteria) |
-| WCAG 2.2 | Oct 2023 | Focus appearance, dragging alternatives, consistent help (9 new criteria) |
+| Rule | Version required |
+|---|---|
+| [Section 508](doc:concepts/compliance/section-508), US federal agencies | 2.0 AA[^2] |
+| [ADA](doc:concepts/compliance/ada) Title II, US state and local government | 2.1 AA, from April 26, 2027 for populations of 50,000 or more, and April 26, 2028 for smaller ones and special districts[^3] |
+| [EN 301 549](doc:concepts/compliance/en-301-549-accessibility), the European standard | 2.2 AA in the 2026 edition,[^1] 2.1 AA in the one before[^8] |
 
-**Conformance levels:** Level A (minimum), AA (standard target for legal compliance), AAA (enhanced). Most laws and policies require AA conformance.
+The 2026 edition does not yet count as proof of compliance with EU law. That starts when the Official Journal cites it, according to the law firm Davis Wright Tremaine;[^8] the accessibility vendor Deque gives January 22, 2027 as the expected date.[^9]
 
-## Who Must Comply
+## What counts as conforming
 
-WCAG is not directly enforceable as law, but it is referenced by laws that are:
+WCAG has 13 guidelines under four principles: perceivable, operable, understandable and robust.[^1] Under them sit testable success criteria at three levels. AA means meeting every A and AA criterion. The W3C advises against requiring AAA for a whole site, because some content cannot meet it.[^4]
 
-| Law/Standard | Jurisdiction | WCAG Requirement |
-|-------------|-------------|------------------|
-| ADA (Americans with Disabilities Act) | US | Courts consistently apply WCAG 2.1 AA as the standard |
-| Section 508 | US federal agencies | WCAG 2.0 AA (updated via ICT Final Rule) |
-| EN 301 549 | EU | WCAG 2.1 AA for public sector sites (EU Web Accessibility Directive) |
-| AODA | Ontario, Canada | WCAG 2.0 AA for organizations with 50+ employees |
-| Equality Act 2010 | UK | WCAG 2.1 AA for public sector; private sector by case law |
+The conformance rules catch teams that test only page by page:[^4]
 
-**ADA litigation volume:** Over 4,000 web accessibility lawsuits were filed in the US in 2023. The most common targets are ecommerce sites, restaurant chains, and financial services companies. Settlements typically range from $10,000 to $150,000 for small businesses, with class actions reaching millions.
+- **Whole pages.** You cannot leave out the difficult part of a page. Each responsive layout has to conform too, or have a conforming alternate version.
+- **Whole processes.** If one step of a checkout fails a level, no page in that checkout conforms at that level.
+- **Third-party content.** Content you do not control, such as ads that load later, can be handled by fixing failures within two business days, or by a statement of partial conformance that names the parts. A chat widget or consent banner you chose to install is hard to describe as outside your control.
 
-## The Four Principles (POUR)
+You do not have to publish a conformance claim.[^4]
 
-Every WCAG criterion falls under one of four principles:
+## What 2.2 added
 
-### 1. Perceivable
+Version 2.2 has nine new criteria and drops one, 4.1.1 Parsing. These six are at Level A or AA, so they are the ones to test on a site that already met 2.1 AA:[^5]
 
-Users must be able to perceive all content through at least one sense.
+| Criterion | Level | What to check |
+|---|---|---|
+| 2.4.11 Focus Not Obscured (Minimum) | AA | Sticky headers and cookie banners do not fully cover the focused element |
+| 2.5.7 Dragging Movements | AA | Sliders and sortable lists also work without dragging |
+| 2.5.8 Target Size (Minimum) | AA | Targets are at least 24 by 24 CSS pixels, with exceptions such as enough spacing |
+| 3.2.6 Consistent Help | A | Help links and chat that repeat across pages keep the same relative order |
+| 3.3.7 Redundant Entry | A | Information already given in a process is filled in or offered for selection, with exceptions such as security |
+| 3.3.8 Accessible Authentication (Minimum) | AA | Login does not depend on a memory or puzzle test without an alternative |
 
-**Text alternatives (1.1.1 — Level A):**
+## Test with tools, then by hand
 
-```html
-<!-- Good: descriptive alt text -->
-<img src="quarterly-chart.png" alt="Q3 revenue chart showing 23% growth from $2.1M to $2.6M">
+WebAIM's February 2026 scan found WCAG failures on 95.9% of the top million home pages. Six types of error made up 96% of what it found, led by [low contrast text](doc:concepts/accessibility/color-contrast) on 83.9% of pages.[^6] Fix those first, since a scanner finds them for you.
 
-<!-- Good: decorative image, empty alt -->
-<img src="decorative-border.png" alt="">
+The same report warns that tools cannot detect every failure, so a clean scan does not prove that a page conforms.[^6] After the scan, complete your main task with [only the keyboard](doc:concepts/accessibility/keyboard-navigation), then with a screen reader, then at 400% zoom.
 
-<!-- Bad: missing or useless alt -->
-<img src="quarterly-chart.png">
-<img src="quarterly-chart.png" alt="image">
-<img src="quarterly-chart.png" alt="chart.png">
-```
+## WCAG 3 is not ready to use
 
-**Color contrast (1.4.3 — Level AA):**
-
-| Element | Minimum Contrast Ratio |
-|---------|----------------------|
-| Normal text (under 18px) | 4.5:1 |
-| Large text (18px+ bold, or 24px+) | 3:1 |
-| UI components and graphical objects | 3:1 |
-
-Check contrast with browser DevTools: Chrome → Elements → Inspect element → click the color swatch → contrast ratio shown. Or use [WebAIM Contrast Checker](https://webaim.org/resources/contrastchecker/).
-
-**Captions (1.2.2 — Level A) and audio descriptions (1.2.5 — Level AA):**
-- Pre-recorded video with audio must have synchronized captions
-- Pre-recorded video must have audio descriptions for visual-only content
-- Live video must have captions (Level AA)
-- Auto-generated captions (YouTube, etc.) do not meet WCAG — they must be reviewed and corrected
-
-### 2. Operable
-
-Users must be able to operate all interactive elements.
-
-**Keyboard accessibility (2.1.1 — Level A):**
-
-```html
-<!-- Good: native button is keyboard-accessible by default -->
-<button onclick="submitForm()">Submit</button>
-
-<!-- Bad: div pretending to be a button, not keyboard-accessible -->
-<div onclick="submitForm()">Submit</div>
-
-<!-- If you must use a div, add keyboard support -->
-<div role="button" tabindex="0"
-     onclick="submitForm()"
-     onkeydown="if(event.key==='Enter'||event.key===' ')submitForm()">
-  Submit
-</div>
-```
-
-**No keyboard traps (2.1.2 — Level A):** Users must be able to navigate away from any component using only the keyboard. Modal dialogs are the most common trap — always provide a close mechanism that works with Escape key and Tab cycling.
-
-**Focus visible (2.4.7 — Level AA):**
-
-```css
-/* Never do this without a replacement */
-/* :focus { outline: none; } */
-
-/* Good: custom focus style that's clearly visible */
-:focus-visible {
-  outline: 3px solid #1a73e8;
-  outline-offset: 2px;
-}
-```
-
-**WCAG 2.2 addition — Focus appearance (2.4.13 — Level AAA):** The focus indicator must have a contrast ratio of at least 3:1 against adjacent colors, and the focused area must be at least as large as a 2px perimeter around the component.
-
-### 3. Understandable
-
-Content and interface behavior must be predictable and readable.
-
-**Language of page (3.1.1 — Level A):**
-
-```html
-<!-- Declare the page language -->
-<html lang="en">
-
-<!-- Mark language changes inline -->
-<p>The French term <span lang="fr">mise en place</span> means preparation.</p>
-```
-
-**Error identification (3.3.1 — Level A):**
-
-```html
-<!-- Good: error clearly identifies the problem -->
-<label for="email">Email address</label>
-<input type="email" id="email" aria-describedby="email-error" aria-invalid="true">
-<span id="email-error" role="alert">Enter a valid email address (e.g., user@example.com)</span>
-
-<!-- Bad: generic error with no guidance -->
-<span class="error">Invalid input</span>
-```
-
-### 4. Robust
-
-Content must work with current and future assistive technologies.
-
-**Valid HTML (4.1.1 — Level A, removed in WCAG 2.2):** While removed as a formal criterion, valid HTML with proper nesting is still the foundation of accessible markup. Screen readers rely on the DOM structure.
-
-**Name, role, value (4.1.2 — Level A):** Every UI component must expose its name (label), role (button, link, checkbox), and state (checked, expanded, selected) to assistive technology.
-
-```html
-<!-- Accessible accordion -->
-<button aria-expanded="false" aria-controls="section1-content">
-  Section 1
-</button>
-<div id="section1-content" role="region" hidden>
-  Content here...
-</div>
-```
-
-## Common WCAG Failures by Category
-
-These are the most frequently failed criteria, based on the [WebAIM Million report](https://webaim.org/projects/million/) analyzing 1,000,000 home pages:
-
-| Rank | Issue | WCAG Criterion | % of Pages Failing |
-|------|-------|---------------|-------------------|
-| 1 | Low contrast text | 1.4.3 | 83% |
-| 2 | Missing alt text | 1.1.1 | 55% |
-| 3 | Missing form labels | 1.3.1 / 4.1.2 | 46% |
-| 4 | Empty links | 2.4.4 | 44% |
-| 5 | Missing document language | 3.1.1 | 18% |
-| 6 | Empty buttons | 4.1.2 | 27% |
-
-## Testing Your Site
-
-### Automated Tools
-
-Automated tools catch approximately 30-40% of WCAG issues. They're good for low-contrast, missing alt text, missing labels, and structural problems. They cannot evaluate whether alt text is *meaningful*, whether focus order is *logical*, or whether content is *understandable*.
-
-| Tool | Type | What It Catches |
-|------|------|----------------|
-| [axe DevTools](https://www.deque.com/axe/) | Browser extension | 57 WCAG rules, zero false positives |
-| [WAVE](https://wave.webaim.org/) | Browser extension / web | Visual overlay of errors on your page |
-| [Lighthouse](https://developer.chrome.com/docs/lighthouse/) | Built into Chrome DevTools | Subset of axe rules with a score |
-| [Pa11y](https://pa11y.org/) | CLI / CI pipeline | HTML CodeSniffer rules, good for CI |
-| [IBM Equal Access](https://www.ibm.com/able/toolkit) | Browser extension | IBM's accessibility checker |
-
-### Manual Testing Checklist
-
-Automated tools miss most operable and understandable criteria. Test these manually:
-
-1. **Keyboard navigation:** Tab through the entire page. Can you reach and operate every interactive element? Can you always see where focus is? Can you escape modals and dropdowns?
-2. **Screen reader:** Test with VoiceOver (Mac: Cmd+F5), NVDA (Windows, free), or JAWS (Windows, paid). Listen to the page — does it make sense when read linearly?
-3. **Zoom to 200%:** Ctrl/Cmd + to 200% zoom. Does content reflow without horizontal scrolling? Are all elements still visible and functional?
-4. **Color only:** Look for information conveyed only through color (red/green status indicators, required field markers). Add text labels or patterns.
-5. **Motion:** Check for auto-playing animations, carousels, or video. Users must be able to pause, stop, or hide motion (2.2.2).
-
-### CI/CD Integration
-
-Run accessibility checks in your build pipeline:
-
-```bash
-# axe-core with Playwright
-npm install @axe-core/playwright
-
-# Pa11y in CI
-npx pa11y https://your-site.com --standard WCAG2AA --reporter json
-```
-
-## WCAG 2.2 New Criteria (October 2023)
-
-| Criterion | Level | What Changed |
-|-----------|-------|-------------|
-| 3.2.6 Consistent Help | A | Help mechanisms (chat, phone, FAQ) must appear in the same relative location across pages |
-| 3.3.7 Redundant Entry | A | Don't ask users to re-enter information they've already provided in the same process |
-| 3.3.8 Accessible Authentication (Minimum) | AA | Login must not require cognitive function tests (CAPTCHAs) unless alternatives are provided |
-| 2.4.11 Focus Not Obscured (Minimum) | AA | Focused element must not be entirely hidden by sticky headers, cookie banners, or chat widgets |
-| 2.4.13 Focus Appearance | AAA | Focus indicator must meet specific size and contrast requirements |
-| 2.5.7 Dragging Movements | AA | Any operation that uses dragging must also work with a single pointer (click alternative) |
-| 2.5.8 Target Size (Minimum) | AA | Interactive targets must be at least 24×24 CSS pixels (with spacing exceptions) |
+WCAG 3.0 is still a working draft, last published on 10 September 2026, and it says that it does not replace WCAG 2.[^7] Do not write it into a contract or policy yet.

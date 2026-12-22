@@ -1,392 +1,88 @@
 ---
 title: How access works
-summary: Invite, manage, and remove Squarespace contributors with Owner, Admin, Editor, and Store Manager role assignments.
-status: imported
+summary: Everyone signs in with their own account. The owner, contributors, domain managers and the Payments Manager are separate layers, and handing over a site does not hand over Squarespace Payments.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://support.squarespace.com/hc/en-us/articles/115010355107-Contributors-basics
+    quotes:
+      - "Each contributor needs their own Squarespace account."
+      - "When you create a new Squarespace site, you automatically become the site owner"
+      - "You'll stay on as a contributor"
+  - url: https://support.squarespace.com/hc/en-us/articles/206537197-Change-the-site-owner
+    quotes:
+      - "Only the current site owner can transfer ownership to someone else. Before you transfer ownership, invite the new owner as a contributor, and ensure they accept."
+      - "This also transfers ownership of any subscriptions, Squarespace domains, and Acuity scheduling subscriptions attached to your site."
+      - "Click Transfer Ownership."
+      - "Update the billing information so the previous owner isn't charged when the site renews."
+      - "you’ll need to make the new owner the Payments Manager of the account"
+      - "will also need to update the Squarespace Payments account details to the new owner’s information"
+  - url: https://support.squarespace.com/hc/en-us/articles/25974568684557-Managing-domain-permissions
+    quotes:
+      - "When you move a domain to a Squarespace website, all domain permissions are automatically removed"
+      - "You can add as many domain managers as you need."
+      - "only the Owner or Registrant contact"
+      - "Domain owners and domain managers can both start a domain transfer away from Squarespace."
+      - "If your domain shares billing information and contributor permissions with a Squarespace website, invite a contributor to your website and domain instead."
+  - url: https://support.squarespace.com/hc/en-us/articles/38138069267597-Transfer-your-Squarespace-Payments-account
+    quotes:
+      - "the Squarespace Payments Manager is the contributor who created the Squarespace Payments account"
+      - "The Payments Manager can transfer their permissions to a Site Owner or Administrator. You can only assign one Payments Manager at a time."
+      - "contact us to complete the transfer"
+      - "you need to complete two-factor authentication to transfer your Squarespace Payments Manager permissions"
+  - url: https://support.squarespace.com/hc/en-us/articles/39499008751245-Manage-your-account-activity
+    quotes:
+      - "a 90-day history of account activity"
+      - "Permissions - additions and removals of website and domain contributors"
+      - "Specific site edits"
+      - "changes to DNS records and nameservers"
+      - "The Past events section doesn't track:"
+  - url: https://support.squarespace.com/hc/en-us/articles/360001239268-Security-tips-for-protecting-your-account
+    quotes:
+      - "Anyone who has a contributor account for your website should have two-factor authentication enabled."
+  - url: https://support.squarespace.com/hc/en-us/articles/115010428047-Access-your-account-dashboard
+    quotes:
+      - "Permissions & Ownership panel - Click ..., then click Permissions."
+  - url: https://support.squarespace.com/hc/en-us/articles/19861823641997-Understanding-Squarespace-Payments-account-permissions
+    quotes:
+      - "Whoever creates the Squarespace Payments account is, by default, the Payments Manager."
+      - "Update the payout bank account"
 order: 1
 ---
 
-Squarespace allows multiple people to access and manage a website through its contributor permission system. Understanding roles, permissions, and how to manage contributors is essential for team collaboration and site security.
+Each person signs in with their own Squarespace account and is invited to the site as a contributor. Whoever creates the site is its owner.[^1] Never share the owner's login: a contributor can be [removed](doc:squarespace/admin/add-users#remove-someone), a shared password cannot.
 
-## **What is a Contributor?**
+Site access is managed in the **Permissions & Ownership** panel. From the account dashboard, click **...** next to the site, then **Permissions**.[^7]
 
-A **contributor** is anyone with access to your Squarespace site's admin panel beyond the site owner. Contributors can have different permission levels depending on their role.
+## Four separate layers
 
-### **Key Concepts**
+| Layer | How many | Controls |
+|---|---|---|
+| Site owner | One | The site and its settings, including handing it to someone else |
+| Contributors | Depends on [the plan](doc:squarespace/admin/add-users#how-many-people) | What their [roles](doc:squarespace/admin/roles) allow |
+| Domain managers | No limit | A domain that is not billed with a site[^3] |
+| Payments Manager | One[^4] | Squarespace Payments, including the bank account that receives payouts[^8] |
 
-- **Owner:** The person who created the site or billing account (only one owner per site)
-- **Administrator:** Full access to site except billing and ownership transfer
-- **Contributors:** Various permission levels for specific tasks
-- **Billing Access:** Separate permission for managing billing information
+A domain that shares billing with a site uses the site's contributors. If a separate domain is later moved to a site, its own managers are all removed. While it is separate, take care whom you add: a domain manager can start a transfer to another registrar, though the authorization code is emailed only to the owner or the domain's registrant or admin contact.[^3]
 
-## **Why Use Contributors?**
+The Payments Manager is whoever created the payments account, unless the role has been transferred.[^4] That can be the developer who set up the store. Being the site owner does not give you that role.
 
-### **Common Use Cases**
+## Hand over a site
 
-1. **Agency or Developer Access:**
-   - Web designer needs to build/edit site
-   - Developer implementing tracking or custom code
-   - Temporary access for specific projects
+Only the current owner can do this.[^2]
 
-2. **Team Collaboration:**
-   - Marketing team managing blog posts
-   - Social media manager updating content
-   - E-commerce manager handling products
+1. Invite the new owner as a contributor and wait until they accept.
+2. In **Permissions & Ownership**, click your own name under **Owner**, then **Transfer Ownership**.
+3. Sign in again, choose the new owner, click **Continue**, then **Confirm**.
+4. If the store uses Squarespace Payments, the Payments Manager passes on that role too: **Settings → Selling → Payments → Manage settings → Change**. The new one must be the owner or an administrator, and the old one has to pass two-factor authentication.[^4] The new manager then replaces the bank and business details with their own.[^2]
+5. The new owner updates the billing card, or the old owner may be charged at renewal.[^2]
 
-3. **Content Editors:**
-   - Writers creating blog posts
-   - Product managers updating inventory
-   - Customer service updating FAQ pages
+Domains, Google Workspace and Acuity subscriptions attached to the site move with it.[^2] The old owner stays on as a contributor until removed.[^1]
 
-4. **Analyst Access:**
-   - Analytics team viewing data
-   - Read-only access for reporting
-   - Limited editing capabilities
+Do step 4 before the old manager leaves. If that person is already gone, only Squarespace's support team can complete the change.[^4]
 
-## **Squarespace Permission System**
+## See who did what
 
-### **Permission Levels**
+In the account dashboard, open **Account settings → Activity**. It keeps 90 days of events, including contributors being added and removed and changes to DNS records. It does not record edits to the site or contributors signing in.[^5] If you need to know who changed a page, Squarespace cannot tell you from this log.
 
-Squarespace offers granular permission controls:
-
-| Permission Level | Description | Typical Use |
-|-----------------|-------------|-------------|
-| **Owner** | Full access including ownership transfer | Site owner only |
-| **Administrator** | Full access except billing and ownership | Trusted team members, agencies |
-| **Website Editor** | Can edit pages, not settings | Content managers |
-| **Store Manager** | Manages products, orders, customers | E-commerce team |
-| **Blog Editor** | Creates and edits blog posts | Writers, content team |
-| **Commenter** | Can leave comments only | Limited access |
-| **Reporting** | View analytics only | Data analysts |
-| **Scheduling** | Manage appointments (if enabled) | Service businesses |
-
-See [Roles and Permissions](doc:squarespace/admin/roles) for detailed breakdown.
-
-## **Access Control Best Practices**
-
-### **1. Principle of Least Privilege**
-
-Give contributors only the access they need:
-- Blog writer? Blog Editor, not Administrator
-- Viewing analytics? Reporting, not Website Editor
-- Product manager? Store Manager, not full Administrator
-
-### **2. Regular Access Reviews**
-
-- Review contributors quarterly
-- Remove inactive users immediately
-- Update permissions when roles change
-- Audit who has Administrator access
-
-### **3. Use Specific Permissions**
-
-Instead of:
-- Making everyone an Administrator
-
-Do:
-- Assign specific role permissions
-- Grant temporary access when needed
-- Revoke when project complete
-
-### **4. Separate Billing Access**
-
-- Keep billing separate from site access
-- Only trusted team members need billing access
-- Use different permission for financial data
-
-## **Managing the Contributor Lifecycle**
-
-### **Adding Contributors**
-
-1. **Determine Required Access:**
-   - What does this person need to do?
-   - For how long?
-   - What should they NOT be able to access?
-
-2. **Send Invitation:**
-   - Get contributor's email
-   - Choose appropriate permission level
-   - Set expectations for access duration
-
-3. **Verify Access:**
-   - Confirm they received invitation
-   - Test that permissions are correct
-   - Document who has what access
-
-See [Adding and Removing Users](doc:squarespace/admin/add-users) for step-by-step instructions.
-
-### **Updating Permissions**
-
-When contributor roles change:
-1. Review current permissions
-2. Adjust to new role requirements
-3. Notify contributor of changes
-4. Document the update
-
-### **Removing Contributors**
-
-When access is no longer needed:
-1. Remove contributor immediately
-2. Don't wait for "someday"
-3. Document removal and reason
-4. Verify removal completed
-
-## **Squarespace Account Types**
-
-### **Individual Site Access**
-
-- Access to specific Squarespace site only
-- Most common for contributors
-- Tied to the specific website
-
-### **Squarespace Account Access**
-
-Contributors may have:
-- Personal Squarespace account (their own sites)
-- Access to your site as contributor
-- These are separate
-
-**Important:** Removing contributor from your site doesn't delete their Squarespace account.
-
-## **Common Scenarios**
-
-### **Scenario 1: Hiring a Web Designer**
-
-**Initial Setup:**
-1. Designer needs Administrator access to build site
-2. Add as Administrator
-3. Set expectations for timeline
-
-**After Launch:**
-1. Reduce to Website Editor (if ongoing content support)
-2. Or remove completely if one-time project
-3. Keep contact for future emergency access
-
-### **Scenario 2: Content Team**
-
-**Setup:**
-1. Writers: Blog Editor permissions
-2. Editors: Website Editor permissions
-3. Marketing lead: Administrator permissions
-
-**Ongoing:**
-- Review quarterly
-- Adjust as team members change
-- Remove when people leave company
-
-### **Scenario 3: Analytics Agency**
-
-**Setup:**
-1. Analyst needs to implement tracking: Temporary Administrator
-2. After setup: Reduce to Reporting (read-only analytics)
-3. Or provide GA4 access directly (not Squarespace access)
-
-**Alternative:**
-- Share GA4 property access instead
-- No Squarespace contributor needed
-- More secure, limited access
-
-### **Scenario 4: E-commerce Manager**
-
-**Setup:**
-1. Store Manager permissions
-2. Can manage products, orders, inventory
-3. Cannot change site design or billing
-
-**Benefits:**
-- Focused access for role
-- Can't accidentally break site design
-- Appropriate for employee role
-
-## **Security Considerations**
-
-### **Protect Your Site**
-
-1. **Don't Share Owner Login:**
-   - Never give out owner credentials
-   - Always use contributor system
-   - One compromised account = whole site at risk
-
-2. **Use Strong Passwords:**
-   - Require contributors use strong passwords
-   - Enable two-factor authentication if available
-   - Don't reuse passwords
-
-3. **Monitor Contributor Activity:**
-   - Review site activity logs
-   - Notice unusual changes
-   - Investigate unexpected modifications
-
-4. **Remove Access Promptly:**
-   - When employee leaves
-   - When contract ends
-   - When project completes
-   - When relationship ends
-
-### **What Contributors Can Access**
-
-**All contributors can potentially:**
-- See custom code in Code Injection
-- View integrations and API keys
-- Access customer data (if Store Manager)
-- See analytics data
-- Export certain data
-
-**Protect sensitive data:**
-- Don't store passwords in Code Injection comments
-- Use environment variables for API keys when possible
-- Limit Store Manager access to those who need it
-- Regularly audit who has access to what
-
-## **Squarespace Plan Requirements**
-
-### **Business and Commerce Plans**
-
-- Unlimited contributors
-- All permission levels available
-- Full control over access
-
-### **Personal Plans**
-
-- Limited to 2 contributors
-- Basic permission levels
-- May not have all granular permissions
-
-**If you need more contributors:**
-- Upgrade to Business plan
-- Or remove inactive contributors to make room
-
-## **Communication Best Practices**
-
-### **When Adding Contributors**
-
-Send them:
-- Welcome email with access details
-- Overview of what they can/can't do
-- Timeline for their access
-- Contact person for questions
-- Documentation or training materials
-
-### **When Changing Permissions**
-
-Notify contributor:
-- What's changing and why
-- New scope of access
-- Effective date
-- Who to contact with questions
-
-### **When Removing Access**
-
-Professional communication:
-- Thank them for their work
-- Explain access is no longer needed
-- Provide alternative contact method if ongoing relationship
-- Document the change
-
-## **Troubleshooting Common Issues**
-
-### **Issue: Contributor Can't Log In**
-
-**Possible Causes:**
-- Invitation not accepted
-- Wrong email used
-- Password reset needed
-- Account not activated
-
-**Solutions:**
-1. Resend invitation
-2. Verify correct email address
-3. Check spam/junk folder
-4. Try password reset
-
-### **Issue: Contributor Can't Access Specific Feature**
-
-**Cause:** Insufficient permissions
-
-**Solution:**
-1. Review their permission level
-2. Upgrade permissions if appropriate
-3. Or explain what they can/can't do
-
-### **Issue: Too Many Contributors (Personal Plan)**
-
-**Solutions:**
-1. Remove inactive contributors
-2. Upgrade to Business plan
-3. Use alternative access methods (share screenshots, GA4 access)
-
-### **Issue: Contributor Made Unwanted Changes**
-
-**Solutions:**
-1. Use site version history to restore
-2. Review and update their permissions
-3. Consider removing access if serious
-4. Implement change approval process
-
-## **Documentation & Record Keeping**
-
-### **What to Document**
-
-Keep a record of:
-- Who has access (name, email, role)
-- Permission level
-- Date added
-- Date removed (if applicable)
-- Purpose of access
-- Project or reason for access
-
-### **Sample Contributor Log**
-
-| Name | Email | Permission | Added | Removed | Purpose |
-|------|-------|-----------|-------|---------|---------|
-| Jane Designer | jane@agency.com | Administrator | 2024-01-15 | 2024-03-01 | Site redesign |
-| John Analyst | john@analytics.co | Reporting | 2024-02-01 | - | Monthly reporting |
-| Sarah Writer | sarah@company.com | Blog Editor | 2024-01-10 | - | Content creation |
-
-## **Migration and Handoff**
-
-### **Transferring Ownership**
-
-When selling site or changing ownership:
-
-1. **Prepare for Transfer:**
-   - Document all contributors
-   - Export important data
-   - Note all integrations and custom code
-
-2. **Transfer Process:**
-   - Squarespace has specific transfer process
-   - Follow their documentation
-   - Verify transfer completed
-
-3. **After Transfer:**
-   - New owner controls all contributor access
-   - You may lose access
-   - Plan accordingly
-
-### **Agency to Client Handoff**
-
-1. **Before Handoff:**
-   - Document your access level
-   - Create handoff documentation
-   - Train client on contributor management
-
-2. **During Handoff:**
-   - Client should be owner
-   - Your access reduced or removed
-   - Create new contributor account for ongoing support if needed
-
-3. **After Handoff:**
-   - Maintain emergency access if contracted
-   - Or remove access completely
-   - Document the arrangement
-
-## **Related Topics**
-
-- [Roles and Permissions Details](doc:squarespace/admin/roles) - Comprehensive breakdown of each permission level
-- [Adding and Removing Users](doc:squarespace/admin/add-users) - Step-by-step guide for managing contributors
-
-## **Additional Resources**
-
-- [Squarespace Help: Contributors](https://support.squarespace.com/hc/en-us/articles/205815928)
-- [Squarespace Help: Permissions](https://support.squarespace.com/hc/en-us/articles/206540897)
-- [Transferring Site Ownership](https://support.squarespace.com/hc/en-us/articles/206540537)
+Squarespace advises that every contributor turn on two-factor authentication.[^6] Each person has to do it in their own account.
