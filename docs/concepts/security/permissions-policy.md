@@ -2,121 +2,65 @@
 title: "Permissions-Policy"
 group: "Headers"
 order: 4
-summary: How to configure the Permissions-Policy header to control browser feature access.
-status: imported
+summary: "How to switch off browser features for a page and its frames, and which directives matter to analytics and ads."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Permissions_Policy
+    quotes:
+      - "to control feature usage in received responses and any embedded content within the page"
+      - "The feature is disabled in top-level and nested browsing contexts."
+      - "The Permissions-Policy header allowlist for a feature defines the superset of origins that are potentially allowed to access the feature."
+      - "the user won't even be asked for permission to use it"
+      - "it is a good idea to specify the widest acceptable support for a feature in the HTTP header, and then specify the subset of support you need in each <iframe>"
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy
+    quotes:
+      - "This feature is not Baseline because it does not work in some of the most widely-used browsers."
+      - "The autoplay attribute on <audio> and <video> elements will be ignored."
+      - "the method will only return the brands, mobile, and platform low-entropy data"
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy/ch-ua-high-entropy-values
+    quotes:
+      - "The default allowlist for ch-ua-high-entropy-values is *."
+  - url: https://experienceleague.adobe.com/en/docs/analytics/technotes/client-hints
+    quotes:
+      - "to maintain accuracy of operating system version in your reporting it is necessary to configure your collection library to collect these high-entropy hints"
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy/unload
+    quotes:
+      - "In Chrome, the default allowlist for unload is (), which means that unload handlers do not run unless a document opts in."
+  - url: https://developer.mozilla.org/en-US/docs/Web/API/Navigator/sendBeacon
+    quotes:
+      - "The most reliable way to do this is to send the data on the visibilitychange event"
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy/browsing-topics
+    quotes:
+      - "Chrome decided to withdraw certain Privacy Sandbox features including the topics API"
+  - url: https://groups.google.com/a/chromium.org/g/blink-dev/c/4K2RRt6VYCQ
+    quotes:
+      - "the permission policy will have no effect and its removal is not considered a breaking change"
+      - "Deprecate the browser API surface in M144 and remove in M150."
 ---
 
-## What This Means
-Permissions-Policy (formerly Feature-Policy) is an HTTP header that allows websites to control which browser features and APIs can be used by the page and embedded iframes. Misconfiguration or absence of this header can lead to:
-- Unauthorized use of sensitive APIs (camera, microphone, geolocation)
-- Third-party scripts accessing features without consent
-- Privacy violations from embedded content
-- Unexpected battery drain from background features
-- Security vulnerabilities in cross-origin iframes
-- Failed security audits and compliance issues
+`Permissions-Policy` is a response header that switches browser features off for your page and for anything embedded in it.[^1] It limits what a third-party script or frame can ask for: with the camera off, no tag can prompt your visitors for it.
 
-Proper Permissions-Policy configuration is essential for security, privacy, and performance.
+It is not a complete defense. MDN lists the header as not working in some of the most widely used browsers.[^2] Treat it as an extra layer, and put a [Content Security Policy](doc:concepts/security/csp-violations) first.
 
-## How to Diagnose
-**Check Current Policy**
-```bash
-# Check if Permissions-Policy header is present
-curl -I https://example.com | grep -i permissions-policy
+## A reasonable starting point
 
-# Example response:
-# Permissions-Policy: camera=(), microphone=(), geolocation=(self)
+```text
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(self)
 ```
 
-**Browser DevTools**
-- Open Network tab and inspect response headers
-- Look for `Permissions-Policy` header
-- Check Console for policy violation warnings
+Empty parentheses turn a feature off everywhere, including in frames.[^1] `(self)` leaves it on for your own origin. Drop `geolocation=()` if you have a store finder, and check the payment form before you restrict `payment`: a provider's frame needs its own address in the list. When a feature is blocked, the visitor is not even asked,[^1] so the failure is silent.
 
-**JavaScript Feature Detection**
-```javascript
-// Check if feature is allowed
-if (document.featurePolicy) {
-  console.log('Camera allowed:',
-    document.featurePolicy.allowsFeature('camera'));
-  console.log('Geolocation allowed:',
-    document.featurePolicy.allowsFeature('geolocation'));
+For a frame, two settings must agree. The header sets the widest group of origins that may use a feature, and the `allow` attribute on the `<iframe>` picks from that group.[^1] An `allow="autoplay"` on a video embed does nothing if the header has already turned autoplay off.
 
-  // List all allowed features
-  document.featurePolicy.allowedFeatures().forEach(feature => {
-    console.log(feature);
-  });
-}
-```
+## Directives that touch analytics and ads
 
-**Online Tools**
-- [Security Headers](https://securityheaders.com/) - Check header configuration
-- [Mozilla Observatory](https://observatory.mozilla.org/) - Security scan
-- Chrome DevTools Console - Shows policy violations
+**`ch-ua-high-entropy-values`** controls detailed device data such as the model and the exact system version. It is allowed for everyone by default.[^3] Turn it off, and scripts get only the browser brand, the platform and whether the device is mobile.[^2] Adobe says its libraries need these values to report the operating system version correctly.[^4] If device reports lose detail after a security review, look here. It is also one way to give scripts less material for [fingerprinting](doc:concepts/consent-and-privacy/fingerprinting).
 
-**Common Issues**
-- Missing Permissions-Policy header entirely
-- Overly permissive policies allowing all features
-- Blocking features the site actually needs
-- Not restricting third-party iframe permissions
-- Conflicting policies between headers and iframe attributes
+**`unload`** decides whether old-style exit handlers run. Chrome now leaves them off unless a page opts in.[^5] A tag that still sends its last hit on `unload` loses it. You could opt back in, but the better fix is to send on `visibilitychange`, which MDN calls the most reliable way.[^6]
 
-## General Fixes
-1. **Set restrictive default policy** - Block all features by default, allow only what's needed
-   ```
-   Permissions-Policy: camera=(), microphone=(), geolocation=(),
-     payment=(), usb=(), magnetometer=(), gyroscope=(),
-     accelerometer=(), ambient-light-sensor=()
-   ```
+**`autoplay`** matters if you count video plays. With it off, the attribute on your `<video>` is ignored[^2] and no automatic play happens.
 
-2. **Allow specific features for same-origin**
-   ```
-   Permissions-Policy: camera=(self), microphone=(self), geolocation=(self)
-   ```
+## Remove the Privacy Sandbox entries
 
-3. **Allow features for trusted origins**
-   ```
-   Permissions-Policy: camera=(self "https://trusted-domain.com"),
-     payment=(self "https://payment-provider.com")
-   ```
-
-4. **Use wildcard cautiously** - Only for non-sensitive features
-   ```
-   Permissions-Policy: fullscreen=*, picture-in-picture=(self)
-   ```
-
-5. **Configure in web server**
-   ```nginx
-   # nginx
-   add_header Permissions-Policy "camera=(), microphone=(), geolocation=(self)";
-   ```
-
-   ```apache
-   # Apache
-   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
-   ```
-
-6. **Control iframe permissions** - Use allow attribute on iframes
-   ```html
-   <iframe src="https://example.com"
-           allow="camera 'none'; microphone 'none'; geolocation 'self'">
-   </iframe>
-   ```
-
-7. **Common feature directives**
-   - `camera` - Camera access
-   - `microphone` - Microphone access
-   - `geolocation` - Location data
-   - `payment` - Payment Request API
-   - `autoplay` - Media autoplay
-   - `fullscreen` - Fullscreen mode
-   - `accelerometer`, `gyroscope`, `magnetometer` - Motion sensors
-   - `usb`, `bluetooth` - Device APIs
-
-8. **Test before deploying** - Ensure needed features still work
-   ```javascript
-   // Test geolocation
-   navigator.geolocation.getCurrentPosition(
-     (position) => console.log('Success:', position),
-     (error) => console.error('Blocked by policy:', error)
-   );
-   ```
+Many copied headers contain `browsing-topics=()` or `attribution-reporting=()`. Chrome has withdrawn the Topics API,[^7] and planned to remove Attribution Reporting in version 150, after which its policy has no effect.[^8] These entries no longer protect anybody. They also do not stop ordinary tracking with cookies, which this header never covered.

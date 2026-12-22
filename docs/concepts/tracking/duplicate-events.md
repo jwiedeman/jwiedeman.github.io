@@ -2,472 +2,118 @@
 title: "Duplicate events"
 group: "When data is missing or wrong"
 order: 4
-summary: Diagnose and fix duplicate event tracking that inflates metrics and compromises data accuracy
-status: imported
+summary: "How one action gets counted twice, how to tell the causes apart by counting requests, and which ad and analytics tools remove repeats for you."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.analyticsmania.com/post/google-tag-manager-firing-twice/
+    quotes:
+      - "another reason might be GTM's preview mode"
+      - "it sends two requests to Google Tag Manager"
+  - url: https://developers.google.com/analytics/devguides/collection/ga4/views
+    quotes:
+      - "If you send manual pageviews without disabling pageview measurement, you may end up with duplicate pageviews."
+      - "will send page_view events based on browser history changes even if you set send_page_view: false"
+  - url: https://dom.spec.whatwg.org/
+    quotes:
+      - "event listener list and is not appended if it has the same type, callback, and capture"
+  - url: https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener
+    quotes:
+      - "the second function will also be added to the list of event listeners for that target"
+  - url: https://developers.google.com/analytics/devguides/collection/ga4/validate-ecommerce
+    quotes:
+      - "If the same ecommerce event is triggered twice with the same transaction ID, Google Analytics will only collect the first event and ignore the second event"
+  - url: https://developers.facebook.com/docs/marketing-api/conversions-api/deduplicate-pixel-and-server-events/
+    quotes:
+      - "events are only deduplicated if they are received within 48 hours of when we receive the first event with a given `event_id`"
+      - "The `eventID` from the Meta Pixel must match the `event_id` in the corresponding event coming from the Conversions API."
+      - "Does not deduplicate events when only using one event source, that is browser-only or server-only."
+      - "If you send us two consecutive browser events with the same information, we do not discard either."
+  - url: https://developer.chrome.com/docs/devtools/network/reference
+    quotes:
+      - "To view the initiators and dependencies of a request, hold Shift and hover over the request"
+      - "When a JavaScript statement causes a resource to be requested, hover over the Initiator column"
+  - url: https://www.owox.com/blog/articles/duplicate-transactions-in-google-analytics.md
+    quotes:
+      - "The same ID should not be used across different users"
+      - "only works for data collected through web streams, not app streams"
+      - "With an empty or constant ID, real orders are thrown away."
+  - url: https://groups.google.com/g/adwords-api/c/_Uh0sKeWEgk
+    quotes:
+      - "Google ads recognizes and omits the duplicate if two conversions share the same ID"
+  - url: https://www.affiversemedia.com/google-analytics-purchase-deduplication/
+    quotes:
+      - "Google announced the news on December 11th, 2026, and the feature is in beta at present."
+      - "Google is supporting this matching capability across the Google tag, Data Import, Measurement Protocol, and the Data Manager API."
 ---
 
-## What This Means
-
-Duplicate events occur when the same user action is tracked multiple times, causing inflated metrics and inaccurate data. This can happen due to multiple tracking codes, improper event listener implementation, or tags firing more than once.
-
-### Impact on Your Business
-
-**Inflated Metrics:**
-- Conversion numbers artificially high
-- Event counts doubled or tripled
-- False sense of performance
-- Cannot trust reported data
-
-**Poor Decision Making:**
-- Optimizing based on inflated numbers
-- Budget decisions on wrong data
-- A/B test results invalidated
-- ROI calculations incorrect
-
-**Wasted Ad Spend:**
-- Bidding on inflated conversion data
-- Over-investing in underperforming campaigns
-- Cannot identify true performance
-- Budget allocation errors
-
-## How to Diagnose
-
-### Method 1: Check Chrome DevTools Network Tab
-
-1. Open Chrome DevTools (`F12`)
-2. Navigate to "Network" tab
-3. Filter by "collect" or "analytics"
-4. Trigger event (click button, submit form)
-5. Count how many tracking requests sent
-
-**What to Look For:**
-- Multiple identical requests
-- Same event sent 2+ times
-- Requests with same parameters
-- Different request URLs for same event
-
-### Method 2: Use GA4 DebugView
-
-1. Enable debug mode
-2. Open GA4 DebugView
-3. Trigger event on your site
-4. Watch event stream
-
-**What to Look For:**
-- Same event appears multiple times
-- Identical parameters on duplicate events
-- Events firing in rapid succession
-- Same timestamp on multiple events
-
-### Method 3: Compare Expected vs Actual Counts
-
-1. **Perform controlled test:**
-   - Click button exactly 10 times
-   - Wait for processing (24 hours)
-   - Check analytics report
-
-2. **Calculate ratio:**
-   ```
-   Expected: 10 events
-   Actual: 20 events
-   Ratio: 2x duplication
-   ```
-
-**What to Look For:**
-- Consistent 2x, 3x, or other multiplier
-- Events always duplicated
-- Pattern in duplication
-
-### Method 4: Review Tag Manager Tags
-
-1. Open Google Tag Manager
-2. Navigate to Tags
-3. Review each tag:
-   - Check trigger configurations
-   - Look for overlapping triggers
-   - Verify tag firing only once
-
-4. Use Preview mode:
-   - Enable preview
-   - Trigger event
-   - Check "Tags Fired" section
-   - Count how many times same tag fires
-
-**What to Look For:**
-- Same tag appears multiple times in "Tags Fired"
-- Multiple tags tracking same event
-- Overlapping triggers
-- Tags without proper conditions
-
-## General Fixes
-
-### Fix 1: Remove Duplicate Tracking Codes
-
-**Common cause: Multiple installations:**
-
-1. **Check for multiple GA4 installations:**
-   ```html
-   <!-- View page source -->
-   <!-- Search for G-XXXXXXXXXX -->
-   <!-- Should appear only once -->
-   ```
-
-2. **Check for GTM + hardcoded tags:**
-   ```html
-   <!-- Bad - both GTM and hardcoded GA4 -->
-   <script>(function(w,d,s,l,i){...})(window,document,'script','dataLayer','GTM-XXXXXX');</script>
-   <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-
-   <!-- Good - only GTM (add GA4 inside GTM) -->
-   <script>(function(w,d,s,l,i){...})(window,document,'script','dataLayer','GTM-XXXXXX');</script>
-   ```
-
-3. **Remove redundant pixels:**
-   ```html
-   <!-- Check for duplicate Facebook Pixel -->
-   <!-- Should appear only once -->
-   <script>
-     fbq('init', 'YOUR_PIXEL_ID');
-     fbq('track', 'PageView');
-   </script>
-   ```
-
-4. **Audit all tracking:**
-   - List all tracking codes/tags
-   - Remove duplicates
-   - Consolidate in tag manager
-   - Test after removal
-
-### Fix 2: Fix Event Listener Implementation
-
-**Prevent multiple event listener attachments:**
-
-1. **Remove existing listeners before adding:**
-   ```javascript
-   // Bad - adds new listener every time code runs
-   button.addEventListener('click', trackClick);
-
-   // Good - remove first, then add
-   button.removeEventListener('click', trackClick);
-   button.addEventListener('click', trackClick);
-   ```
-
-2. **Use event listener only once:**
-   ```javascript
-   // Bad - attaches multiple listeners
-   document.querySelectorAll('.buy-button').forEach(button => {
-     button.addEventListener('click', trackClick);
-   });
-   // If code runs twice, listeners doubled
-
-   // Good - remove all first, then attach
-   function attachListeners() {
-     const buttons = document.querySelectorAll('.buy-button');
-     buttons.forEach(button => {
-       // Clone node to remove all listeners
-       const newButton = button.cloneNode(true);
-       button.parentNode.replaceChild(newButton, button);
-       newButton.addEventListener('click', trackClick);
-     });
-   }
-   ```
-
-3. **Use event delegation:**
-   ```javascript
-   // Good - single listener on parent
-   document.body.addEventListener('click', function(e) {
-     if (e.target.matches('.buy-button')) {
-       trackClick();
-     }
-   });
-   ```
-
-4. **Add flag to prevent duplicate firing:**
-   ```javascript
-   let eventTracked = false;
-
-   function trackPurchase() {
-     if (eventTracked) return; // Prevent duplicate
-
-     gtag('event', 'purchase', {...});
-     eventTracked = true;
-   }
-   ```
-
-### Fix 3: Fix GTM Tag Configuration
-
-**Ensure tags fire only once:**
-
-1. **Review trigger settings:**
-   ```
-   Check trigger conditions:
-   - Should fire on specific action
-   - Not on all clicks or all page views
-   - Use specific selectors
-   ```
-
-2. **Add trigger exceptions:**
-   ```
-   Tag: Purchase Tracking
-   Triggers: Thank You Page
-   Exceptions: None
-
-   Add exception:
-   - Don't fire if page has already been tracked
-   - Use data layer variable to check
-   ```
-
-3. **Use "Once per page" setting:**
-   ```
-   Tag Configuration → Advanced Settings
-   → Tag firing options
-   → Select "Once per page"
-   ```
-
-4. **Check for overlapping tags:**
-   ```
-   Tag 1: Purchase event (Trigger: Thank You Page)
-   Tag 2: GA4 Purchase (Trigger: Thank You Page)
-   Result: Same event tracked twice
-   Solution: Remove one tag
-   ```
-
-### Fix 4: Implement Debouncing
-
-**Prevent rapid-fire duplicate events:**
-
-1. **Debounce click events:**
-   ```javascript
-   let debounceTimeout;
-
-   function trackClick() {
-     clearTimeout(debounceTimeout);
-     debounceTimeout = setTimeout(() => {
-       gtag('event', 'click', {...});
-     }, 300); // Wait 300ms before tracking
-   }
-
-   button.addEventListener('click', trackClick);
-   ```
-
-2. **Throttle events:**
-   ```javascript
-   let lastTrack = 0;
-
-   function trackScroll() {
-     const now = Date.now();
-     if (now - lastTrack < 1000) return; // Max once per second
-
-     gtag('event', 'scroll', {...});
-     lastTrack = now;
-   }
-
-   window.addEventListener('scroll', trackScroll);
-   ```
-
-3. **Use once option:**
-   ```javascript
-   // Event listener fires only once
-   button.addEventListener('click', function() {
-     gtag('event', 'click', {...});
-   }, { once: true });
-   ```
-
-### Fix 5: Fix Form Submission Tracking
-
-**Prevent double form submission tracking:**
-
-1. **Track on form submit, not button click:**
-   ```javascript
-   // Bad - tracks on button click (can fire multiple times)
-   submitButton.addEventListener('click', () => {
-     gtag('event', 'form_submit', {...});
-   });
-
-   // Good - tracks on form submit (fires once)
-   form.addEventListener('submit', function(e) {
-     gtag('event', 'form_submit', {...});
-   });
-   ```
-
-2. **Prevent default and track before submit:**
-   ```javascript
-   form.addEventListener('submit', function(e) {
-     e.preventDefault(); // Prevent default submission
-
-     // Track event
-     gtag('event', 'form_submit', {
-       event_callback: () => {
-         form.submit(); // Submit after tracking
-       }
-     });
-   });
-   ```
-
-3. **Use hidden field to prevent duplicate:**
-   ```javascript
-   form.addEventListener('submit', function(e) {
-     const tracked = this.querySelector('input[name="tracked"]');
-
-     if (tracked && tracked.value === '1') {
-       return; // Already tracked
-     }
-
-     e.preventDefault();
-
-     // Add hidden field
-     const input = document.createElement('input');
-     input.type = 'hidden';
-     input.name = 'tracked';
-     input.value = '1';
-     this.appendChild(input);
-
-     // Track event
-     gtag('event', 'form_submit', {...});
-   });
-   ```
-
-### Fix 6: Fix Single Page Application (SPA) Tracking
-
-**Handle client-side navigation:**
-
-1. **Track page views properly:**
-   ```javascript
-   // Bad - history push tracked multiple times
-   router.on('route', () => {
-     gtag('event', 'page_view', {...});
-   });
-
-   // Good - track only on actual navigation
-   let lastPath = '';
-
-   router.on('route', (path) => {
-     if (path !== lastPath) {
-       gtag('event', 'page_view', {...});
-       lastPath = path;
-     }
-   });
-   ```
-
-2. **Remove event listeners on unmount:**
-   ```javascript
-   // React example
-   useEffect(() => {
-     const handleClick = () => {
-       gtag('event', 'click', {...});
-     };
-
-     button.addEventListener('click', handleClick);
-
-     // Cleanup
-     return () => {
-       button.removeEventListener('click', handleClick);
-     };
-   }, []);
-   ```
-
-3. **Use framework-specific tracking:**
-   ```javascript
-   // React Router
-   import { useEffect } from 'react';
-   import { useLocation } from 'react-router-dom';
-
-   function Analytics() {
-     const location = useLocation();
-
-     useEffect(() => {
-       gtag('event', 'page_view', {
-         page_path: location.pathname
-       });
-     }, [location]);
-
-     return null;
-   }
-   ```
-
-### Fix 7: Use Server-Side De-duplication
-
-**Prevent duplicate server-side events:**
-
-1. **Check for existing event:**
-   ```python
-   # Python example
-   import hashlib
-
-   def track_event(user_id, event_name, timestamp):
-       # Generate unique event ID
-       event_id = hashlib.md5(
-           f"{user_id}:{event_name}:{timestamp}".encode()
-       ).hexdigest()
-
-       # Check if already tracked
-       if event_exists(event_id):
-           return  # Skip duplicate
-
-       # Track event
-       save_event(event_id, user_id, event_name)
-   ```
-
-2. **Use transaction ID:**
-   ```javascript
-   // Client-side
-   gtag('event', 'purchase', {
-     transaction_id: 'T-' + Date.now(),
-     value: 99.99
-   });
-
-   // Server-side checks transaction_id
-   // Prevents same transaction from being counted twice
-   ```
-
-## Verification
-
-After implementing fixes:
-
-1. **Test in Chrome DevTools:**
-   - Open Network tab
-   - Trigger event once
-   - Verify only one request sent
-
-2. **Test in GTM Preview:**
-   - Enable preview mode
-   - Trigger event
-   - Check "Tags Fired" - should show once
-
-3. **Controlled test:**
-   - Trigger event exactly 10 times
-   - Wait 24 hours
-   - Verify analytics shows 10 (not 20, 30, etc.)
-
-4. **Monitor ongoing:**
-   - Compare event counts to expected
-   - Check for suspicious spikes
-   - Regular data quality audits
-
-## Common Mistakes
-
-1. **Multiple tracking codes** - GTM + hardcoded
-2. **Event listeners attached multiple times** - No cleanup
-3. **Overlapping GTM tags** - Same event tracked twice
-4. **Form tracking on both button and form** - Fires twice
-5. **SPA navigation not handled** - Listeners accumulate
-6. **No debouncing** - Rapid clicks all tracked
-7. **Testing without clearing cache** - Old code runs
-8. **Inline and delegated listeners** - Both fire
-9. **Not using transaction ID** - Can't de-duplicate
-10. **Multiple tag managers** - GTM + Segment + Tealium
-
-## Troubleshooting Checklist
-
-- [ ] Only one tracking code installation
-- [ ] No duplicate tags in GTM
-- [ ] Event listeners properly cleaned up
-- [ ] Debouncing implemented for rapid events
-- [ ] Form tracking only on submit (not button click)
-- [ ] SPA navigation handled correctly
-- [ ] Transaction IDs used for purchases
-- [ ] Tested in multiple browsers
-- [ ] Verified in GTM Preview mode
-- [ ] Checked Network tab for duplicate requests
-- [ ] Controlled test shows 1:1 ratio
-- [ ] No overlapping triggers in GTM
+Do the action once and count the requests in the browser's Network tab. If there are two, the page sends the event twice and you need to find the second sender. If there is one but the report shows two, the second copy usually comes from a server, or from a page that was loaded again.
+
+Turn Tag Manager's preview off first. In preview it makes two requests for `gtm.js`, which looks like a double installation and is not.[^1]
+
+## Tell the causes apart
+
+| What is doubled | Cause | Fix |
+|---|---|---|
+| Everything, from the first page view | The tag is installed twice, often by a plugin or theme setting and again by hand or in a tag manager | Remove one. Search the page source and the tag manager for the ID |
+| Only page views, in a single-page app | Automatic page views plus your own | [Choose one](#page-views-in-single-page-apps) |
+| One kind of click, more each time a pop-up is opened | A listener attached again and again | [Attach it once](#listeners-attached-twice) |
+| Purchases, hours or days apart | The confirmation page was reloaded, bookmarked or opened from an email | [Send each order once](#send-each-order-once) |
+| Conversions in an ad platform, but not in analytics | Browser and server both report, or two conversion actions count the same sale | [Share an ID](#which-tools-remove-repeats) |
+
+Look at the two requests side by side. The **Initiator** column shows which script sent each,[^7] and differing parameters give away a second setup: one copy has your custom fields, the other does not. If the copies go to different account IDs, that is not duplication. See [tag conflicts](doc:concepts/tracking/tag-conflicts).
+
+## Page views in single-page apps
+
+Google Analytics shows the trap well. Sending your own page views without turning off the automatic ones can double them, and `send_page_view: false` is not enough: enhanced measurement still sends one whenever the browser history changes, until you turn that option off as well.[^2] See [single-page apps](doc:concepts/tracking/spa-tracking).
+
+## Listeners attached twice
+
+The browser ignores a second `addEventListener` call only when the type, the function and the capture setting are all the same.[^3] An anonymous function is a new one every time the line runs, so it is added again.[^4] Code that runs on every render or every pop-up therefore stacks up listeners.
+
+Keep a named function outside the repeated code, or attach one listener to the document when the page loads:
+
+```js
+document.addEventListener('click', (e) => {
+  if (e.target.closest?.('[data-track="signup"]')) {
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ event: 'signup_click' });
+  }
+});
+```
+
+Ignoring clicks for a second after the first hides this fault instead of fixing it.
+
+## Send each order once
+
+The best place is the server: mark the order as reported, and print the tracking code only the first time the confirmation page is shown. If you cannot change the server, remember the order in the browser:
+
+```js
+function trackOrderOnce(order) {
+  const key = 'tracked_order_' + order.transaction_id;
+  try {
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, '1');
+  } catch { /* storage is blocked: send anyway */ }
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push({ event: 'purchase', ecommerce: order });
+}
+```
+
+This does not cover someone who opens the confirmation email on another device. An order ID catches some of those repeats, as the next section shows; only the flag on the server catches them all. Both samples are plain browser code, not tested in a live shop.
+
+## Which tools remove repeats
+
+| Tool | What it removes |
+|---|---|
+| Google Analytics | A second ecommerce event with the same transaction ID, even if the values changed.[^5] For purchases, Google limits this to the same user and to websites, not apps, according to OWOX, which quotes its help page.[^8] Matching the tag's orders with those from a server or an import is a beta announced in December 2026[^10] |
+| Google Ads | A second conversion with the same transaction ID, from the tag or the API, according to its API support team.[^9] See [stop duplicate conversions](doc:google-ads/setup/track-events#stop-duplicate-conversions) |
+| Meta | A browser copy and a server copy with the same event name and ID, received within 48 hours. Meta describes no such check for two browser copies; when matching by browser ID instead, it says it keeps both[^6] |
+
+So an ID protects orders in Google Analytics, but not leads or clicks, and in Meta you cannot count on it to repair a pixel that fires twice. [Deduplicate pixel and server events](doc:meta-ads/setup/deduplication) has the details.
+
+The ID must be the real order number. In Google Analytics, a fixed or empty value makes different orders look like repeats, and sales disappear.[^8]
+
+## Afterwards
+
+Removing a duplicate makes the numbers fall. Tell the people who read the reports before you publish, note the date, and expect automated bidding to need time to adjust to fewer conversions.

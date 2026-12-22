@@ -1,6 +1,6 @@
 name: Mobile web
 category: concept
-summary: Viewports, touch, responsive images and progressive web apps.
+summary: Viewports, responsive images, separate mobile sites, AMP and progressive web apps.
 groups:
   - "Pages on phones"
   - "Progressive web apps"

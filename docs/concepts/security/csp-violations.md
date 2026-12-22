@@ -3,330 +3,87 @@ title: "Content Security Policy"
 group: "Headers"
 order: 2
 terms: ["Content Security Policy", "Content-Security-Policy"]
-summary: Diagnose and fix CSP violations that block scripts, styles, and resources on your website
-status: imported
+summary: "How a Content Security Policy blocks tags, how to find out what it blocked, and how to introduce one without losing data."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP
+    quotes:
+      - "to control which resources, in particular JavaScript resources, a document is allowed to load"
+      - "Setting a CSP is not an alternative to sanitizing input."
+      - "which sets a fallback policy for all resources whose directives are not explicitly listed"
+      - "then inline JavaScript will not be allowed to execute unless extra measures are taken to enable it"
+      - "then eval() and similar APIs will not be allowed to execute"
+      - "To control script loading as a mitigation against XSS, recommended practice is to use nonce- or hash- based fetch directives."
+      - "Allowlist CSPs are hard to get right and often policies inadvertently whitelist unsafe domains"
+      - "In practice this means that the nonce must be different for every HTTP response, and must not be predictable."
+      - "You should also prevent shared HTTP caches (such as CDNs or reverse proxies) from storing and reusing responses that contain a nonce."
+      - "then that script will be allowed to load further scripts which do not themselves have nonces or hashes"
+      - "This makes hash-based policies more suitable for static pages"
+      - "If a directive contains nonce or hash expressions, then the unsafe-inline keyword is ignored by browsers."
+      - "The policy is not enforced, but any violations are sent to the reporting endpoint specified in the policy."
+      - "a report-only policy cannot be delivered in a <meta> element"
+      - "This approach is deprecated, but you should declare both until report-to is supported in all browsers."
+      - "the browser sends a report for each script it loads, containing the script's URL and a hash of its contents, even when the script doesn't violate the policy"
+      - "For a cross-origin script loaded without CORS, a report is still generated, but hash is an empty string."
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src
+    quotes:
+      - "directive restricts the URLs which can be loaded using script interfaces"
+      - "Navigator.sendBeacon()"
+  - url: https://developers.google.com/tag-platform/security/guides/csp
+    quotes:
+      - "Tag Manager then propagates the nonce to any scripts that it adds to the page."
+      - "they will evaluate to undefined in the presence of a CSP unless the 'unsafe-eval' directive is given"
+      - "Certain tags load content from or make requests to other origins, so they require the use of additional CSP directives to function properly."
+  - url: https://www.w3.org/TR/CSP3/
+    quotes:
+      - "can only further restrict the capabilities of the protected resource"
 ---
 
-## What This Means
+A Content Security Policy (CSP) is a response header that lists which scripts, images and connections a page may use.[^1] It limits the damage when somebody manages to inject code. It does not replace [escaping input](doc:concepts/security/xss-prevention).[^1] To a browser, your analytics tag and an attacker's script look the same: whatever the policy does not allow is blocked, and the visitor sees nothing.
 
-Content Security Policy (CSP) is a security header that controls which resources can load on your website. CSP violations occur when a resource is blocked because it doesn't match the policy rules. This can prevent scripts (including analytics), styles, images, and third-party integrations from working.
+## Which directive blocked the tag
 
-### Impact on Your Business
+A tag usually needs more than one permission. The most confusing failure is a tag that loads and then cannot send.
 
-**Analytics and Tracking:**
-- **Google Analytics blocked** - No visitor data collected
-- **GTM container fails** - All tags stop working
-- **Meta Pixel blocked** - Facebook ad tracking breaks
-- **Conversion tracking disabled** - Revenue attribution fails
+| Symptom | Directive to look at |
+|---|---|
+| The vendor's script never loads | `script-src` |
+| The script loads, but its `fetch` or `sendBeacon` calls fail | `connect-src`[^2] |
+| A pixel image is blocked | `img-src`[^1] |
+| An inline snippet does not run | `script-src`: any policy with `script-src` or `default-src` stops inline code until you allow it[^1] |
+| A GTM Custom JavaScript variable returns `undefined` | `script-src` without `'unsafe-eval'`[^3] |
 
-**Website Functionality:**
-- Third-party widgets won't load
-- Embedded content (videos, maps) may be blocked
-- Payment processors might not function
-- Chat widgets and support tools fail
+`default-src` is the fallback for every type you do not list.[^1] A short policy with `default-src 'self'` therefore blocks third-party tags even though it never mentions scripts.
 
-**Security Benefits (When Configured Correctly):**
-- Prevents cross-site scripting (XSS) attacks
-- Blocks unauthorized script injection
-- Protects against data exfiltration
-- Mitigates clickjacking attacks
+If two policies arrive, for example one from the CDN and one from the application, a second one can only restrict further.[^4] Adding a header will not loosen the first. Find the original and change it.
 
-## How to Diagnose
+## Nonce, hash or a list of domains
 
-### Method 1: Browser Console (Primary)
+MDN recommends a policy built on nonces or hashes, because lists of allowed domains tend to let in unsafe ones by accident.[^1]
 
-1. Open your website
-2. Open DevTools (`F12`)
-3. Navigate to **Console** tab
-4. Look for CSP errors:
-
-```
-Refused to load the script 'https://www.googletagmanager.com/gtm.js'
-because it violates the following Content Security Policy directive:
-"script-src 'self'".
+```text
+Content-Security-Policy: script-src 'nonce-RANDOM' 'strict-dynamic'; object-src 'none'; base-uri 'none'
 ```
 
-**What to Look For:**
-- "Refused to load the script" - Script blocked
-- "Refused to load the stylesheet" - CSS blocked
-- "Refused to connect to" - API/fetch blocked
-- The directive name that blocked it (script-src, style-src, etc.)
+- **Nonce.** A random value, new for every response, repeated on each script tag. It rules out static HTML, and shared caches should not store the page.[^1] If your pages are cached at a CDN, this is the real obstacle.
+- **Hash.** A fingerprint of the script itself. It suits static pages,[^1] but it changes with every edit of the snippet.
+- **`'strict-dynamic'`.** Lets a trusted script load others.[^1] Tags that a tag manager adds need either this or a nonce of their own. The price is that you now trust everything the container loads.
 
-### Method 2: Network Tab
+Once a directive contains a nonce or a hash, browsers ignore `'unsafe-inline'` in it.[^1] So do not mix the two and expect old inline snippets to run.
 
-1. Open DevTools → **Network** tab
-2. Reload the page
-3. Look for blocked requests (red or canceled)
-4. Check **Status** column for "(blocked:csp)"
+Google Tag Manager passes the nonce to the scripts it adds, but some tags contact other servers and need more directives.[^3] The values are in [CSP for GTM](doc:google-tag-manager/setup/content-security-policy).
 
-### Method 3: Security Tab
+## Introduce it without losing data
 
-1. Open DevTools → **Security** tab
-2. Review the security overview
-3. Click "View certificate" for details
+1. Send the policy as `Content-Security-Policy-Report-Only`. Nothing is blocked, and violations go to an address you choose.[^1] It has to be a real header, because this version does not work in a `<meta>` tag.[^1]
+2. Declare both `report-to` and the older `report-uri`, since not all browsers support the new one.[^1]
+3. Leave it running through a full cycle of your marketing: a campaign launch, a sale, a checkout, each consent choice. Tags that fire only on conversion are the ones a short test misses.
+4. Sort the reports by blocked address, and decide for each vendor whether it belongs on the site.
+5. Enforce it, and keep a stricter report-only policy next to it for the next round.
 
-### Method 4: CSP Evaluator
+Agree on who changes the policy when marketing adds a vendor. If the tag manager can publish in minutes and the header takes a release, tags will fail between the two, and the gap in the reports looks like a drop in traffic.
 
-1. Navigate to [Google CSP Evaluator](https://csp-evaluator.withgoogle.com/)
-2. Enter your CSP header value
-3. Review findings and recommendations
+## Use it to watch your scripts
 
-### Method 5: Check Response Headers
-
-```javascript
-// View CSP header in console
-fetch(window.location.href)
-  .then(res => {
-    console.log('CSP:', res.headers.get('content-security-policy'));
-    console.log('CSP Report Only:', res.headers.get('content-security-policy-report-only'));
-  });
-```
-
-Or check in DevTools → Network → Select main document → Headers tab.
-
-## Understanding CSP Directives
-
-### Common Directives
-
-| Directive | Controls | Example Blocked Resource |
-|-----------|----------|-------------------------|
-| `script-src` | JavaScript files | GTM, GA4, third-party scripts |
-| `style-src` | CSS stylesheets | Font libraries, widget styles |
-| `img-src` | Images | External images, tracking pixels |
-| `connect-src` | Fetch/XHR/WebSocket | API calls, analytics beacons |
-| `font-src` | Web fonts | Google Fonts, custom fonts |
-| `frame-src` | Iframes | YouTube embeds, payment forms |
-| `media-src` | Audio/video | Hosted media files |
-| `object-src` | Plugins (Flash, Java) | Legacy embeds |
-| `default-src` | Fallback for all | Anything not specifically defined |
-
-### Common Sources
-
-| Source | Meaning |
-|--------|---------|
-| `'self'` | Same origin only |
-| `'unsafe-inline'` | Inline scripts/styles allowed |
-| `'unsafe-eval'` | eval() and similar allowed |
-| `'none'` | Block everything |
-| `https:` | Any HTTPS source |
-| `data:` | Data URIs allowed |
-| `blob:` | Blob URLs allowed |
-| `*.domain.com` | Wildcard subdomain |
-| `https://specific.com` | Specific domain |
-| `'nonce-abc123'` | Scripts with matching nonce |
-| `'sha256-...'` | Scripts with matching hash |
-
-## General Fixes
-
-### Fix 1: Add Required Domains to CSP
-
-**For Google Analytics and GTM:**
-
-```http
-Content-Security-Policy:
-  script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://ssl.google-analytics.com;
-  img-src 'self' https://www.google-analytics.com https://www.googletagmanager.com;
-  connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com;
-```
-
-**For Meta Pixel:**
-
-```http
-Content-Security-Policy:
-  script-src 'self' https://connect.facebook.net;
-  img-src 'self' https://www.facebook.com https://www.facebook.com/tr/;
-  connect-src 'self' https://www.facebook.com;
-```
-
-**For Google Fonts:**
-
-```http
-Content-Security-Policy:
-  style-src 'self' https://fonts.googleapis.com;
-  font-src 'self' https://fonts.gstatic.com;
-```
-
-### Fix 2: Complete CSP for Common Analytics Stack
-
-```http
-Content-Security-Policy:
-  default-src 'self';
-  script-src 'self' 'unsafe-inline' 'unsafe-eval'
-    https://www.googletagmanager.com
-    https://www.google-analytics.com
-    https://ssl.google-analytics.com
-    https://connect.facebook.net
-    https://www.googleadservices.com
-    https://googleads.g.doubleclick.net;
-  style-src 'self' 'unsafe-inline'
-    https://fonts.googleapis.com
-    https://tagmanager.google.com;
-  img-src 'self' data:
-    https://www.google-analytics.com
-    https://www.googletagmanager.com
-    https://www.facebook.com
-    https://www.google.com
-    https://www.google.com/ads
-    https://googleads.g.doubleclick.net;
-  font-src 'self'
-    https://fonts.gstatic.com;
-  connect-src 'self'
-    https://www.google-analytics.com
-    https://analytics.google.com
-    https://region1.google-analytics.com
-    https://stats.g.doubleclick.net
-    https://www.facebook.com;
-  frame-src 'self'
-    https://www.google.com
-    https://www.youtube.com
-    https://www.facebook.com;
-```
-
-### Fix 3: Use Report-Only Mode for Testing
-
-Test CSP changes without breaking your site:
-
-```http
-Content-Security-Policy-Report-Only:
-  default-src 'self';
-  script-src 'self' https://www.googletagmanager.com;
-  report-uri https://your-report-endpoint.com/csp;
-```
-
-This logs violations without blocking resources.
-
-### Fix 4: Add Nonces for Inline Scripts
-
-**Server-side (generate unique nonce per request):**
-
-```html
-<!-- In your HTML, with server-generated nonce -->
-<script nonce="abc123xyz">
-  // Inline script content
-  gtag('config', 'G-XXXXXXXXXX');
-</script>
-```
-
-**CSP header:**
-
-```http
-Content-Security-Policy: script-src 'self' 'nonce-abc123xyz';
-```
-
-### Fix 5: Platform-Specific Configuration
-
-**Apache (.htaccess):**
-
-```apache
-Header set Content-Security-Policy "default-src 'self'; script-src 'self' https://www.googletagmanager.com;"
-```
-
-**Nginx:**
-
-```nginx
-add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://www.googletagmanager.com;";
-```
-
-**Node.js/Express:**
-
-```javascript
-const helmet = require('helmet');
-
-app.use(helmet.contentSecurityPolicy({
-  directives: {
-    defaultSrc: ["'self'"],
-    scriptSrc: ["'self'", "https://www.googletagmanager.com"],
-    styleSrc: ["'self'", "'unsafe-inline'"],
-    imgSrc: ["'self'", "https://www.google-analytics.com"],
-    connectSrc: ["'self'", "https://www.google-analytics.com"]
-  }
-}));
-```
-
-**Netlify (netlify.toml):**
-
-```toml
-[[headers]]
-  for = "/*"
-  [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self' https://www.googletagmanager.com;"
-```
-
-**Vercel (vercel.json):**
-
-```json
-{
-  "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [
-        {
-          "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' https://www.googletagmanager.com;"
-        }
-      ]
-    }
-  ]
-}
-```
-
-### Fix 6: Use Meta Tag Fallback
-
-When you can't set HTTP headers:
-
-```html
-<meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://www.googletagmanager.com;">
-```
-
-**Note:** Meta tag CSP has limitations:
-- Cannot use `report-uri`
-- Cannot use `frame-ancestors`
-- Must be in `<head>` early
-
-## Verification
-
-After updating CSP:
-
-1. **Clear browser cache and reload**
-2. **Check Console for violations:**
-   - No CSP errors should appear
-   - All scripts should load
-   - Analytics should function
-
-3. **Test analytics:**
-   - Check GA4 Realtime reports
-   - Verify GTM Preview mode works
-   - Test Meta Pixel Helper
-
-4. **Monitor for new violations:**
-   - Set up CSP reporting endpoint
-   - Review reports regularly
-   - Update CSP as you add services
-
-## Common Mistakes
-
-1. **Too restrictive default-src** - Blocks unexpected resources
-2. **Missing connect-src** - API calls fail silently
-3. **Forgetting data: for images** - Blocks inline images
-4. **Not including 'self'** - Blocks your own resources
-5. **Using 'unsafe-inline' carelessly** - Reduces security
-6. **Forgetting wildcard subdomains** - Need `*.google.com` not just `google.com`
-7. **Not testing in Report-Only first** - Breaking production
-8. **Missing frame-src for embeds** - YouTube/Vimeo fail
-9. **Ignoring style-src** - Widget styles break
-10. **Not updating for new services** - New tools blocked
-
-## Security vs. Functionality Balance
-
-```
-Strictest (Most Secure) ─────────────────────────────> Most Permissive
-
-Strict CSP          Balanced CSP          Permissive CSP
-- No inline        - Nonce-based          - 'unsafe-inline'
-- Hash-based       - Specific domains     - 'unsafe-eval'
-- Specific URLs    - Wildcards limited    - Broad wildcards
-- No 'unsafe-*'    - Report violations    - Everything allowed
-```
-
-**Recommendation:** Start with Report-Only mode to identify all required resources, then implement the strictest policy that allows your site to function.
+With `'report-sha256'` in the script directive, the browser reports the address and hash of each external script, even if nothing is violated.[^1] That gives you an inventory of what your tags really load. For scripts from another origin that are loaded without CORS, the hash is empty and you only get the address.[^1]

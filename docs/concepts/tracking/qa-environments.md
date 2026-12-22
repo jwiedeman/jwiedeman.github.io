@@ -2,329 +2,93 @@
 title: "Separating test data"
 group: "Testing"
 order: 3
-summary: How to separate QA testing data from production analytics.
-status: imported
+summary: "How to keep staging and test orders out of live reports, and which vendors' test modes still count."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.mixpanel.com/docs/tracking-best-practices/developer-environments
+    quotes:
+      - "We recommend that you set up a separate project for your development environment."
+      - "hard to detangle in later stages of a project"
+      - "they are counted once per project"
+  - url: https://amplitude.com/docs/admin/account-management/self-service-data-deletion-in-amplitude
+    quotes:
+      - "Self-service Data Deletion is available on the Growth and Enterprise plans."
+      - "Self-service data deletion requires Administrator privileges. After you submit a deletion request, you can't cancel it."
+      - "For events, select the specific events to delete."
+      - "Under Time Range, set the beginning and ending dates for the data you want to delete."
+  - url: https://developers.facebook.com/docs/marketing-api/conversions-api/using-the-api
+    quotes:
+      - "are not dropped. They flow into Events Manager and are used for targeting and ads measurement purposes."
+  - url: https://developers.google.com/analytics/devguides/collection/protocol/ga4/validating-events
+    quotes:
+      - "Events sent to the validation server don't show up in reports."
+      - "The validation server does not validate the"
+  - url: https://docs.stripe.com/sandboxes
+    quotes:
+      - "the payments you create aren’t processed by card networks or payment providers"
+  - url: https://help.shopify.com/en/manual/checkout-settings/test-orders
+    quotes:
+      - "Test orders and simulated transactions don't display in your payouts or sales reports, but test orders might be counted in your store's conversion rate."
+      - "Customers can't place live orders when your payment providers are in store-wide test mode."
+      - "If you're using Shopify Payments, then you can test a single checkout session without affecting live sales"
+  - url: https://plausible.io/docs/troubleshoot-integration
+    quotes:
+      - "The Plausible script automatically disables itself on localhost."
+  - url: https://amplitude.com/docs/get-started/create-project
+    quotes:
+      - "Always create a test project or a dev environment for each production project to test your instrumentation."
 ---
 
-## What This Means
+Send test traffic to a separate property or project, chosen by hostname. Filtering it out afterward is a poor second choice, because stored data is hard to clean. Amplitude, for one, offers deletion only to administrators on its Growth and Enterprise plans, and the tool picks events by name and date range, so real purchases go with the test ones.[^2] It tells you to create a test project for each live one.[^8] Mixpanel gives the same advice and warns that mixed data is hard to untangle later.[^1]
 
-QA environment tracking refers to the challenge of testing analytics implementations without polluting production data. When you test tracking on staging sites, development environments, or during QA, those test events can mix with real user data, leading to:
+## Choose the destination by hostname
 
-- Inflated metrics (test sessions counted as real users)
-- Skewed conversion rates (test purchases mixed with real ones)
-- Inaccurate user behavior data
-- Misleading A/B test results
-- Compliance violations (test data not properly labeled)
+List the live hostnames and treat everything else as a test. The reverse, a list of test hostnames, fails the first time a host creates a preview address you did not know about.
 
-**Why it matters:**
-- Business decisions based on polluted data are unreliable
-- Marketing attribution becomes inaccurate
-- Debugging production issues is harder when test data interferes
-- Regulatory requirements may mandate data segregation
-
-## How to Diagnose
-
-### Symptom 1: Test Data in Production Reports
-
-**Signs:**
-- Unusual spikes in traffic during testing periods
-- Sessions from your office IP showing up repeatedly
-- Test email addresses in user data
-- Transactions with obvious test values ($0.01, $99999.99)
-- Events from localhost or staging domains
-
-**How to check in Google Analytics 4:**
-
-1. **Check for staging domains in reports**
-   - Go to Reports → Engagement → Events
-   - Add secondary dimension "Page location"
-   - Look for staging/development URLs
-
-2. **Review user properties**
-   - Go to Admin → DebugView (if still testing)
-   - Or Reports → User Attributes
-   - Look for test user identifiers
-
-3. **Check transaction data**
-   - Go to Monetization → Ecommerce purchases
-   - Look for obvious test transaction IDs or amounts
-   - Filter by transaction ID patterns
-
-4. **Review Realtime report during testing**
-   - Go to Reports → Realtime
-   - Perform test action
-   - See if it appears (it shouldn't in production property)
-
-### Symptom 2: Can't Test in Realistic Environment
-
-**Signs:**
-- No analytics data from staging site
-- Can't validate tracking before production deployment
-- Tags behave differently in production than testing
-- No way to verify fixes before pushing live
-
-**How to check:**
-- Attempt to trigger tags on staging
-- Check if separate GA4 property exists for testing
-- Verify if GTM has separate test container
-
-## General Fixes
-
-### Fix 1: Use Separate GA4 Properties
-
-**Best practice:** Maintain separate Analytics properties for each environment.
-
-**Setup:**
-```javascript
-// Production GA4 Property: G-PROD123456
-// Staging GA4 Property: G-STAGE789012
-// Development GA4 Property: G-DEV345678
-
-// In GTM, create environment-based variable:
-// Variable Name: GA4 Measurement ID
-// Variable Type: Lookup Table
-
-// Input Variable: {{Page Hostname}}
-// Add rows:
-// www.yoursite.com        → G-PROD123456
-// staging.yoursite.com    → G-STAGE789012
-// dev.yoursite.com        → G-DEV345678
-// localhost               → G-DEV345678
-
-// Then use {{GA4 Measurement ID}} variable in your GA4 Configuration tag
-```
-
-**Advantages:**
-- Complete data separation
-- Can test freely without affecting production
-- Clear view of each environment's behavior
-
-**Disadvantages:**
-- Need to maintain multiple properties
-- Property-level settings must be synced manually
-- More complex setup
-
-### Fix 2: Use GTM Environment-Specific Containers
-
-**How it works:** GTM allows you to publish different versions to different environments.
-
-**Setup:**
-
-1. **Create environments in GTM**
-   - Go to Admin → Environments
-   - Default environments: Latest Version (Dev), Production
-   - Can create custom environments (Staging, QA)
-
-2. **Get environment-specific snippet**
-   - Click on environment name
-   - Copy environment snippet
-   - This snippet includes `gtm_auth` and `gtm_preview` parameters
-
-3. **Install correct snippet per environment**
-   ```html
-   <!-- Production environment -->
-   <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-   new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-   j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-   'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-   })(window,document,'script','dataLayer','GTM-XXXXXX');</script>
-
-   <!-- Staging environment -->
-   <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-   new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-   j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-   'https://www.googletagmanager.com/gtm.js?id='+i+dl+'&gtm_auth=XXXXXXXX&gtm_preview=env-XX&gtm_cookies_win=x';
-   f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-XXXXXX');</script>
-   ```
-
-4. **Publish different versions**
-   - Production: Version 10 (stable)
-   - Staging: Version 11 (testing new tags)
-   - Dev: Latest workspace changes
-
-**Advantages:**
-- Same GTM container for all environments
-- Can test changes before production deployment
-- Easy rollback if issues occur
-
-**Disadvantages:**
-- Still need separate GA4 properties
-- Must manage environment snippets carefully
-- Can accidentally push wrong version
-
-### Fix 3: Filter Internal Traffic in GA4
-
-**When to use:** Quick solution but not ideal for heavy testing.
-
-**Setup:**
-
-1. **Define internal traffic rule**
-   - Go to GA4 Admin → Data Streams
-   - Click your web stream
-   - Configure tag settings → Show more → Define internal traffic
-   - Add rule: IP address equals/contains your office IP
-
-2. **Create filter to exclude internal traffic**
-   - Go to Admin → Data Settings → Data Filters
-   - Create filter: "Internal Traffic" (default filter exists)
-   - Change state from "Testing" to "Active"
-
-3. **Or use Testing mode first**
-   - Leave filter in "Testing" state
-   - Internal traffic tagged but not excluded
-   - Can review in reports with dimension "Traffic type"
-   - Activate filter once confirmed working
-
-**Limitations:**
-- Only filters by IP address
-- Doesn't work for remote QA testers
-- Still sends data to GA4 (uses processing quota)
-- Not suitable for heavy testing
-
-### Fix 4: Use Debug Mode for Testing
-
-**Best for:** Validating tags without affecting production data.
-
-**GA4 Debug Mode:**
-```javascript
-// Method 1: Install Google Analytics Debugger Chrome extension
-// Events sent in debug mode, visible in DebugView only
-
-// Method 2: Enable via GTM Preview Mode
-// Automatically enables debug mode when Preview is active
-
-// Method 3: Enable programmatically
-gtag('config', 'G-XXXXXXXXXX', {
-  'debug_mode': true
-});
-
-// Or via data layer:
-dataLayer.push({
-  'debug_mode': true
-});
-```
-
-**What happens:**
-- Events sent to GA4 DebugView only
-- Data does NOT appear in standard reports
-- Perfect for testing without pollution
-- Automatically disabled when not debugging
-
-**Important:** Debug mode events:
-- Don't count toward quotas
-- Expire after 30 minutes in DebugView
-- Don't affect any reports or audiences
-
-### Fix 5: Block Analytics on Development Domains
-
-**When to use:** Completely prevent analytics from firing on non-production domains.
-
-**Implementation:**
-
-```javascript
-// Method 1: Conditional GTM loading
+```html
 <script>
-  // Only load GTM on production domain
-  if (window.location.hostname === 'www.yoursite.com') {
-    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-    })(window,document,'script','dataLayer','GTM-XXXXXX');
-  }
+  const LIVE_HOSTS = ['www.example.com', 'shop.example.com'];
+  const MEASUREMENT_ID = LIVE_HOSTS.includes(location.hostname)
+    ? 'G-XXXXXXX'   // live property
+    : 'G-YYYYYYY';  // test property
 </script>
-
-// Method 2: GTM trigger exception
-// In GTM, create variable:
-// Variable Name: Is Production
-// Variable Type: Custom JavaScript
-function() {
-  var hostname = {{Page Hostname}};
-  return hostname === 'www.yoursite.com';
-}
-
-// Then add trigger exception to all tags:
-// Fire when: Is Production equals true
 ```
 
-**Advantages:**
-- Zero data pollution
-- Simple to implement
-- No accidental testing data
+Put the choice in one place and let every tag read it. In Google Tag Manager, a [Lookup Table variable](doc:google-tag-manager/use/variables) does the same job without code. If staging also has to run a different container version, use [environments](doc:google-tag-manager/use/environments).
 
-**Disadvantages:**
-- Can't test analytics at all on staging
-- Must use Preview Mode for any validation
-- Harder to catch issues before production
+Do the same for every vendor, not only for analytics. A test purchase sent to an ad platform is worse than one in a report, since the platform uses purchases to decide whom to show ads to.
 
-### Fix 6: Use Hostname-Based Tagging
+A second project can cost money. On Mixpanel plans billed by monthly tracked users, a person active in both projects counts once in each, so stop test traffic when you finish.[^1]
 
-**Purpose:** Tag events with environment information for filtering.
+## Test modes that still count
 
-**Implementation:**
+"Test" means something different to each vendor.
 
-```javascript
-// In GTM, create variable:
-// Variable Name: Environment
-// Variable Type: Custom JavaScript
-function() {
-  var hostname = {{Page Hostname}};
+| Feature | Kept out of live data? |
+|---|---|
+| Meta `test_event_code` | **No.** The events appear in the Test Events tool and are also used for targeting and measurement[^3] |
+| GA4 Measurement Protocol validation server | Yes. It checks the format and nothing reaches reports. It does not check your API secret, so a valid result can still fail live[^4] |
+| Stripe sandbox | Payments never reach the card networks,[^5] but your thank-you page knows nothing of that and still fires its tags |
+| Shopify test orders | Mostly. They stay out of sales reports and payouts but may count in the conversion rate[^6] |
+| Plausible on `localhost` | Yes. The script turns itself off,[^7] which also makes a correct install look broken there |
 
-  if (hostname.indexOf('localhost') > -1 || hostname.indexOf('127.0.0.1') > -1) {
-    return 'development';
-  } else if (hostname.indexOf('staging') > -1 || hostname.indexOf('dev') > -1) {
-    return 'staging';
-  } else {
-    return 'production';
-  }
-}
+The third row applies to any payment provider. A test payment on the live site produces a real-looking purchase in analytics and in every ad platform, so have the tag check for test orders if your shop marks them.
 
-// Add to every GA4 event as custom parameter:
-// In GA4 Configuration tag or Event tag:
-// Event Parameters:
-// Parameter Name: environment
-// Value: {{Environment}}
+## When you have to test on the live site
 
-// Then create custom dimension in GA4:
-// Admin → Custom Definitions → Create custom dimension
-// Dimension name: Environment
-// Scope: Event
-// Event parameter: environment
-```
+Some things exist only there: the real domain's cookies, the consent banner, the payment provider's redirect back.
 
-**Benefits:**
-- Can filter reports by environment
-- Identify any leaked test data
-- Useful for debugging cross-environment issues
+1. Mark your own traffic first. In GA4, set up the [internal and developer filters](doc:google-analytics/setup/filter-traffic) and confirm they catch you.
+2. Avoid busy hours, and tell whoever watches the numbers.
+3. Use a cheap product and an obvious marker, such as a coupon called `QA-TEST`.
+4. Note the order numbers and times.
+5. Refund the order in the shop. Then check that the ad platforms and analytics were corrected too. Do not assume that a refund in the shop reaches them.
 
-## Recommended Approach
+On Shopify, do not switch on store-wide test mode for this. Customers cannot place real orders while it is on. With Shopify Payments you can test a single checkout session instead.[^6]
 
-**For most organizations:**
+## Copies carry live IDs with them
 
-1. **Separate GA4 properties** for each environment
-2. **Single GTM container** with environment-based configuration
-3. **Debug mode** for individual developer testing
-4. **Internal traffic filter** as backup in production
+Restoring the live database or theme onto staging brings the live tracking IDs along, and overwrites the test ones if they are stored there. Copying staging to live does the opposite, and the live site goes dark in your reports. Choosing by hostname avoids both. If the IDs must be stored as settings, check them after every copy.
 
-**Example configuration:**
-
-```javascript
-// GTM Variable: GA4 Measurement ID (Lookup Table)
-// Input: {{Page Hostname}}
-localhost               → G-DEV345678
-dev.yoursite.com       → G-DEV345678
-staging.yoursite.com   → G-STAGE789012
-www.yoursite.com       → G-PROD123456
-
-// GTM Variable: Environment Tag (Custom JavaScript)
-function() {
-  var hostname = {{Page Hostname}};
-  if (hostname === 'www.yoursite.com') return 'production';
-  if (hostname.indexOf('staging') > -1) return 'staging';
-  return 'development';
-}
-
-// Add Environment Tag to all GA4 events
-// Filter production property for internal traffic
-// Use Debug Mode for individual testing
-```
+Look at the hostname report in the live property once a month. Any address there that is not yours to publish is a leak.

@@ -2,224 +2,80 @@
 title: "DNS lookup time"
 group: "Domains and certificates"
 order: 2
-summary: How to diagnose and fix DNS resolution problems.
-status: imported
+summary: "What DNS lookups cost a page, how to measure them, and the few things that make them faster."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/speed/public-dns/docs/performance
+    quotes:
+      - "we have observed an average resolution time of 130 ms for name servers that respond"
+      - "the actual average end-to-end resolution time is 300-400 ms"
+      - "the cache miss factor is the most dominant cause of DNS latency"
+      - "The trend towards lower DNS TTL values means that resolutions need more"
+  - url: https://developer.chrome.com/docs/devtools/network/reference
+    quotes:
+      - "DNS lookup. The browser is resolving the request's IP address. Shown only when a new DNS lookup is needed."
+  - url: https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/domainLookupStart
+    quotes:
+      - "0 if the resource is a cross-origin request and no Timing-Allow-Origin HTTP response header is used."
+      - "can be used to measure how long it takes for the DNS lookup to happen"
+  - url: https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/dns-prefetch
+    quotes:
+      - "dns-prefetch is only effective for DNS lookups on cross-origin domains, so avoid using it to point to your site or domain"
+      - "For websites that open connections to many third parties, this latency can significantly reduce loading performance."
+      - "The preconnect hint is best used for only the most critical connections."
+  - url: https://developers.cloudflare.com/dns/manage-dns-records/reference/ttl/
+    quotes:
+      - "by increasing the chance of cached results, but a longer TTL also means that updates to your records take longer to go into effect"
+  - url: https://developers.cloudflare.com/dns/cname-flattening/
+    quotes:
+      - "This process could involve a single lookup or multiple (if your CNAME points to another CNAME)."
+      - "returns the final IP address instead of a CNAME record, helping DNS queries resolve faster"
+  - url: https://www.rfc-editor.org/rfc/rfc8767.html
+    quotes:
+      - "data is unable to be authoritatively refreshed when the TTL expires, the record MAY be used as though it is unexpired"
 ---
 
-## What DNS Resolution Issues Look Like
+Before a browser can connect to a hostname it needs the address, and it pays that cost once for each new hostname on the page. A cached answer costs almost nothing. An uncached one can cost a few hundred milliseconds, so the number of hostnames and the cache matter more than the speed of your DNS provider.
 
-DNS resolution translates domain names into IP addresses. It happens before any HTTP connection can start, so DNS problems add latency to (or completely block) every resource on the page that requires a lookup. A single page load can require 10–30 DNS lookups across different domains (your origin, CDN, fonts, analytics, ads, third-party widgets).
+This page is about time. For wrong or missing answers, see [DNS records](doc:concepts/infrastructure/dns-configuration).
 
-| Lookup Time | Assessment | Impact |
-|-------------|------------|--------|
-| < 20ms | Good | Cached or nearby resolver |
-| 20–100ms | Acceptable | Typical for uncached lookups |
-| 100–300ms | Slow | Adds noticeable delay, especially on mobile |
-| > 300ms | Problem | Indicates misconfiguration, distant resolver, or failing nameserver |
-| Timeout | Failure | Resource doesn't load at all |
+## Where the time goes
 
-**Common symptoms:**
+The browser asks a resolver, usually run by the visitor's internet provider or a public service. If the resolver has the answer in its cache, the delay is one short trip. If not, it must ask your DNS servers, and Google names these cache misses as the main cause of DNS delay. Google's web crawler saw an average of 130 ms for servers that respond, and 300 to 400 ms once failures and lost packets are counted.[^1] Those are a crawler's lookups, and the page gives no date for them, so read them as a scale and not as a benchmark.
 
-- **Intermittent page load failures** — DNS resolution times out for some users but not others (often geographic or ISP-specific).
-- **Slow initial page load, fast subsequent loads** — First visit requires fresh DNS lookups; subsequent visits use browser DNS cache.
-- **Specific resources failing** — Third-party scripts/fonts/images fail because their DNS provider has issues, while your own content loads fine.
-- **Post-migration downtime** — After changing DNS records, some users still hit the old IP address due to TTL caching.
+Quiet sites suffer more. A busy domain is nearly always in the resolver's cache; a small one is often looked up afresh for the first visitor in a while.
 
-## Diagnosing DNS Issues
+## Measure it
 
-### Browser DevTools
+In Chrome DevTools, open **Network**, select a request and open **Timing**. The **DNS lookup** line appears only when a new lookup was needed.[^2] Its absence means the answer was cached, so test with a fresh browser profile and after a pause.
 
-Open Network tab → click on a slow request → Timing tab. The "DNS Lookup" row shows how long resolution took for that specific request. If DNS Lookup is consistently > 50ms for your own domain, investigate further.
-
-For a page-wide view, use the Resource Timing API:
+For real visitors, read the page's own navigation entry:
 
 ```javascript
-// List all resources with DNS lookup times > 0ms
-// (Cached lookups show 0ms because the browser already knows the IP)
-performance.getEntriesByType('resource')
-  .filter(r => r.domainLookupEnd - r.domainLookupStart > 0)
-  .sort((a, b) => (b.domainLookupEnd - b.domainLookupStart) - (a.domainLookupEnd - a.domainLookupStart))
-  .forEach(r => {
-    const dns = Math.round(r.domainLookupEnd - r.domainLookupStart);
-    const domain = new URL(r.name).hostname;
-    console.log(`${domain}: ${dns}ms`);
-  });
+const [nav] = performance.getEntriesByType('navigation');
+console.log('DNS ms:', nav.domainLookupEnd - nav.domainLookupStart);
 ```
 
-### Command Line
+Collect this from many visits and look at the slow end, because cached lookups show as zero or close to it. For files on other hostnames the values are 0 unless that server sends a `Timing-Allow-Origin` header.[^3] A zero for a third-party script therefore does not mean its lookup was free.
 
-```bash
-# Basic lookup — shows IP and response time
-dig example.com
+## Make it faster
 
-# Query specific DNS providers to compare speeds
-dig @8.8.8.8 example.com      # Google Public DNS
-dig @1.1.1.1 example.com      # Cloudflare DNS
-dig @208.67.222.222 example.com  # OpenDNS
+**Use fewer hostnames.** Each extra tag, font host or widget can add a lookup, followed by a new connection. Hosting fonts and scripts on your own domain removes both. This helps more than anything below.
 
-# Full trace from root servers — shows each hop in the resolution chain
-dig +trace example.com
-
-# Check all record types
-dig example.com ANY
-
-# Measure DNS response time specifically
-dig example.com | grep "Query time"
-
-# Check nameserver delegation
-dig NS example.com
-
-# Reverse DNS (verify PTR record matches)
-dig -x 93.184.216.34
-
-# Check if DNSSEC is configured
-dig example.com +dnssec +short
-```
-
-### Check DNS Propagation After Changes
-
-After updating DNS records, propagation depends on the previous TTL value. If the old record had `TTL 86400` (24 hours), some resolvers will serve the old IP for up to 24 hours.
-
-```bash
-# Check what different global resolvers return
-# Use a propagation checker like whatsmydns.net, or query directly:
-for resolver in 8.8.8.8 1.1.1.1 208.67.222.222 9.9.9.9; do
-  echo "=== $resolver ==="
-  dig @$resolver example.com +short
-done
-```
-
-## Common Issues and Fixes
-
-### 1. Slow DNS Resolution (High Latency)
-
-**Cause:** Distant or overloaded authoritative nameservers, no anycast, low TTL forcing frequent re-lookups.
-
-**Fix — Use a DNS provider with global anycast:** Cloudflare DNS, AWS Route 53, Google Cloud DNS, and NS1 all use anycast networks with points of presence worldwide. This means DNS queries are answered by the nearest server.
-
-**Fix — Increase TTL for stable records:** If your IP address rarely changes, increase TTL from the default (often 300s) to 3600s or higher. This reduces re-lookup frequency:
-
-```
-; Before: resolved every 5 minutes
-example.com.  300  IN  A  93.184.216.34
-
-; After: resolved every hour (or served from cache)
-example.com.  3600  IN  A  93.184.216.34
-```
-
-**Tradeoff:** Higher TTL means slower propagation when you do change records. For static infrastructure, 3600–86400s is appropriate. For records you change frequently, keep TTL at 300–600s.
-
-### 2. DNS Lookup Failures
-
-**Cause:** Nameserver down, domain expired, misconfigured delegation, or DNSSEC validation failure.
-
-**Diagnose:**
-
-```bash
-# Check if nameservers respond
-dig NS example.com
-# Then query each nameserver directly
-dig @ns1.example.com example.com
-dig @ns2.example.com example.com
-
-# Check domain registration status
-whois example.com | grep -i "expir\|status"
-```
-
-**Fix:** Ensure you have at least 2 nameservers (3+ recommended) on different networks. If one fails, clients fall back to others. Most managed DNS providers handle this automatically.
-
-### 3. DNS Propagation Delays After Migration
-
-**Cause:** Old TTL values were high, so resolvers worldwide cache the old IP until the TTL expires.
-
-**Fix — Lower TTL before migration:**
-
-```
-Step 1: 48+ hours before migration
-  - Lower TTL to 60–300 seconds
-  - Wait for old TTL to expire everywhere
-
-Step 2: Make the DNS change
-  - Update A/AAAA/CNAME records to new IP
-
-Step 3: Verify propagation
-  - Check from multiple resolvers (see commands above)
-  - Monitor error rates in your analytics
-
-Step 4: After propagation completes
-  - Raise TTL back to normal (3600+)
-```
-
-### 4. DNSSEC Validation Failures
-
-**Cause:** DNSSEC signatures expired, DS record at registrar doesn't match DNSKEY at nameserver, or clock skew on validating resolver.
-
-```bash
-# Check DNSSEC chain of trust
-dig example.com +dnssec +cd  # +cd disables validation to see if the record exists
-delv example.com             # shows validation chain
-
-# Common error: SERVFAIL when DNSSEC is broken
-dig example.com  # Returns SERVFAIL
-dig example.com +cd  # Returns the actual record (bypassing DNSSEC)
-# This means DNSSEC is misconfigured, not the record itself
-```
-
-**Fix:** Either fix the DNSSEC chain (update DS records at registrar to match current DNSKEY) or disable DNSSEC if you don't need it. A broken DNSSEC configuration is worse than no DNSSEC — it causes resolution failures for all users on validating resolvers.
-
-### 5. Too Many DNS Lookups Per Page
-
-Each unique domain on your page requires a separate DNS lookup on first visit. Pages loading resources from 20+ domains pay a significant DNS tax.
-
-**Audit your domains:**
-
-```javascript
-// Count unique domains loaded by the page
-const domains = new Set(
-  performance.getEntriesByType('resource')
-    .map(r => new URL(r.name).hostname)
-);
-console.log(`Unique domains: ${domains.size}`);
-domains.forEach(d => console.log(` - ${d}`));
-```
-
-**Fix — Consolidate domains:** Self-host Google Fonts instead of loading from `fonts.googleapis.com` + `fonts.gstatic.com`. Use your CDN for images instead of a separate image CDN domain. Each domain you eliminate saves 20–100ms on first visit.
-
-**Fix — DNS prefetch for remaining third-party domains:**
+**Warm up the ones you keep.** `dns-prefetch` resolves a name early, and `preconnect` also opens the connection. MDN advises keeping `preconnect` for the few most important hosts. Neither helps for your own domain, which has been resolved by the time the browser reads the hint.[^4] [Resource hints](doc:concepts/web-performance/resource-hints) covers when to use each.
 
 ```html
-<!-- Resolve DNS early for domains you can't eliminate -->
-<link rel="dns-prefetch" href="https://www.googletagmanager.com">
-<link rel="dns-prefetch" href="https://connect.facebook.net">
-<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://cdn.example.net">
+<link rel="dns-prefetch" href="https://widget.example.org">
 ```
 
-## Monitoring DNS Performance
+**Do not leave the TTL at its lowest.** A longer time to live raises the chance of a cached answer, at the price of slower changes.[^5] A TTL of 60 seconds left over from a migration makes resolvers ask again and again. An hour is a reasonable setting for records that rarely change. If you rely on DNS to switch to a backup server, you need the short value and should accept the cost.
 
-### Resource Timing API (Real User Monitoring)
+**Shorten CNAME chains.** When a name points to a name that points to another, the resolver may have to follow each step. Some DNS providers can do this for you and return the final address directly.[^6]
 
-```javascript
-// Send DNS metrics to your analytics platform
-new PerformanceObserver((list) => {
-  for (const entry of list.getEntries()) {
-    const dnsTime = entry.domainLookupEnd - entry.domainLookupStart;
-    if (dnsTime > 0) {
-      // Send to analytics — track domain, dns time, and user geography
-      analytics.track('dns_lookup', {
-        domain: new URL(entry.name).hostname,
-        dns_ms: Math.round(dnsTime),
-        connection_ms: Math.round(entry.connectEnd - entry.connectStart),
-      });
-    }
-  }
-}).observe({ type: 'resource', buffered: true });
-```
+**Choose a DNS provider with servers near your visitors.** This only improves uncached lookups. If your domain is slow from one continent and quick from another, it is the likely reason.
 
-### Navigation Timing (Page-Level DNS)
+## When your DNS provider goes down
 
-```javascript
-// DNS time for the main document
-const nav = performance.getEntriesByType('navigation')[0];
-const pageDns = nav.domainLookupEnd - nav.domainLookupStart;
-console.log(`Page DNS lookup: ${Math.round(pageDns)}ms`);
-```
+Cached answers hide an outage for a while. Resolvers are also allowed to keep using an expired answer when they cannot refresh it, though not all do.[^7] A longer TTL therefore buys time as well as speed. [Monitor DNS from outside](doc:concepts/infrastructure/downtime-detection), since your own computer may be living off its cache.

@@ -3,490 +3,110 @@ title: "Semantic HTML"
 group: "Reading and content"
 order: 7
 terms: ["semantic HTML"]
-summary: Use proper semantic HTML elements to improve accessibility, SEO, and code maintainability
-status: imported
+summary: "Which HTML elements carry meaning to a screen reader, and what you have to rebuild if you use a div."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.w3.org/TR/WCAG22/
+    quotes:
+      - "standard HTML controls already meet this success criterion when used according to specification"
+      - "Information, structure, and relationships conveyed through presentation can be programmatically determined"
+  - url: https://www.w3.org/WAI/WCAG22/Techniques/failures/F42
+    quotes:
+      - "A link created in this manner cannot be tabbed to from the keyboard"
+  - url: https://www.w3.org/WAI/WCAG22/Techniques/failures/F59
+    quotes:
+      - "Generic elements such as div and span do not have any predefined roles."
+      - "the assistive technology may not have the necessary information to describe and interact with the control"
+  - url: https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/
+    quotes:
+      - "Unlike native HTML form elements, browsers do not provide keyboard support for graphical user interface (GUI) components that are made accessible with ARIA"
+  - url: https://www.w3.org/TR/html-aria/
+    quotes:
+      - "If not a descendant of an article, aside, main, nav or section element"
+      - "role=region if the section element has an accessible name"
+      - "A form is not exposed as a landmark region unless it has been provided an accessible name."
+  - url: https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/
+    quotes:
+      - "If a specific landmark role is used more than once on a page, provide each instance of that landmark with a unique label."
+      - "Screen readers exploit landmark roles to provide keyboard navigation to important sections of a page."
+      - "will be announced by a screen reader as Site Navigation Navigation"
+  - url: https://webaim.org/projects/screenreadersurvey11/
+    quotes:
+      - "only 3.4% use this as a primary method for finding information on a lengthy web page"
+      - "28.3% of respondents indicate that they always or often use landmarks when they are present"
+  - url: https://html.spec.whatwg.org/multipage/text-level-semantics.html
+    quotes:
+      - "so long as there is no interactive content within (e.g., buttons or other links)"
+  - url: https://github.com/dequelabs/axe-core/blob/develop/doc/rule-descriptions.md
+    quotes:
+      - "Ensure interactive controls are not nested as they are not always announced by screen readers"
+      - "Ensure the document has a main landmark"
+  - url: https://webaim.org/projects/million/
+    quotes:
+      - "A <main> element or main landmark was present on 46.1% of home pages"
+  - url: https://www.w3.org/TR/html-aam-1.0/
+    quotes:
+      - "complementary role if the aside element has an accessible name. Otherwise, generic role."
 ---
 
-## What This Means
+Use the element that is named for the job: `<button>` for an action, `<a href>` to go somewhere, `<nav>`, `<main>` and headings for structure. The browser then tells assistive technology what each thing is. A `<div>` tells it nothing.[^3]
 
-Semantic HTML uses elements that clearly describe their meaning and purpose (like `<header>`, `<nav>`, `<article>`, `<button>`) instead of generic containers (`<div>`, `<span>`) for everything. When websites use generic elements instead of semantic ones, screen readers can't understand page structure, keyboard navigation breaks, SEO suffers, and maintaining code becomes difficult.
+This page covers controls and page regions. [Headings](doc:concepts/accessibility/heading-structure), [tables](doc:concepts/accessibility/table-structure) and [form labels](doc:concepts/accessibility/form-labels) have their own pages.
 
-### The Difference Between Semantic and Non-Semantic HTML
+## A div button is four jobs
 
-**Non-Semantic HTML (Bad):**
-
-```html
-<!-- No meaning - just styled divs -->
-<div class="header">
-    <div class="logo">Company Name</div>
-    <div class="menu">
-        <div class="menu-item">Home</div>
-        <div class="menu-item">About</div>
-        <div class="menu-item" onclick="navigate()">Contact</div>
-    </div>
-</div>
-
-<div class="main-content">
-    <div class="post">
-        <div class="title">Article Title</div>
-        <div class="content">Article content...</div>
-    </div>
-</div>
-
-<div class="footer">
-    Copyright 2025
-</div>
-```
-
-**Semantic HTML (Good):**
+Standard HTML controls already meet WCAG 4.1.2 when used as specified.[^1] A `<div>` with a click handler does not. The Tab key cannot reach it,[^2] and a screen reader may not know that it is a control.[^3] To match a `<button>` you would add a role, a `tabindex`, key handlers and a disabled state yourself, because ARIA supplies no keyboard support.[^4]
 
 ```html
-<!-- Clear meaning and structure -->
-<header>
-    <h1>Company Name</h1>
-    <nav>
-        <ul>
-            <li><a href="/">Home</a></li>
-            <li><a href="/about">About</a></li>
-            <li><a href="/contact">Contact</a></li>
-        </ul>
-    </nav>
-</header>
+<!-- Fails 2.1.1 and 4.1.2 -->
+<div class="btn" onclick="addToCart()">Add to cart</div>
 
-<main>
-    <article>
-        <h2>Article Title</h2>
-        <p>Article content...</p>
-    </article>
-</main>
-
-<footer>
-    <p>Copyright 2025</p>
-</footer>
+<!-- Passes, and can look the same -->
+<button type="button" class="btn" onclick="addToCart()">Add to cart</button>
 ```
 
-### Impact on Your Business
+Reset the look with CSS if that was the reason for the `<div>`:
 
-**Accessibility Impact:**
-- **Screen readers confused** - Can't navigate page structure
-- **Keyboard navigation broken** - Divs aren't focusable or interactive
-- **Missing landmarks** - Users can't jump to sections
-- **Legal risk** - ADA/WCAG compliance violations
-- **Lost customers** - 15% of users have some form of disability
-
-**SEO Consequences:**
-- **Lower rankings** - Search engines rely on semantic structure
-- **Poor content understanding** - Harder for Google to parse meaning
-- **Reduced rich snippets** - Missing structured data opportunities
-- **Crawlability issues** - Bots can't identify important content
-
-**Development Impact:**
-- **Harder maintenance** - Unclear code structure
-- **Larger CSS files** - Need classes for everything
-- **More JavaScript** - Must add behavior manually
-- **Team confusion** - Other developers can't understand structure
-
-**Real-World Stats:**
-- 70% of websites fail basic accessibility tests
-- Semantic HTML can improve SEO rankings by 20-30%
-- Accessibility lawsuits increased 177% in recent years
-- Screen reader users are 2x more likely to convert if site is accessible
-
-## How to Diagnose
-
-### Method 1: Browser DevTools Accessibility Tree
-
-1. Open DevTools (`F12`)
-2. Go to **Elements** tab
-3. Click **Accessibility** panel (may need to enable in settings)
-4. Inspect elements
-
-**What to Look For:**
-
-**Problems:**
-```html
-<!-- Generic element has no semantic role -->
-<div class="button" onclick="submit()">Submit</div>
-Role: generic (no meaning)
-
-<!-- Missing landmark regions -->
-<div class="header">...</div>
-Role: generic (should be banner)
+```css
+.btn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 ```
 
-**Good:**
-```html
-<button>Submit</button>
-Role: button (meaningful, interactive)
+Link or button? If it has an address someone could open in a new tab, use a link. If it changes something on this page, use a button. An `<a>` without `href` is neither: see [keyboard navigation](doc:concepts/accessibility/keyboard-navigation).
 
-<header>...</header>
-Role: banner (landmark region)
-```
+Do not put a button inside a link, or a link inside a link. HTML forbids it,[^8] and the inner control may never be announced.[^9] Clickable cards with a "Save" icon are where this happens.
 
-### Method 2: WAVE Browser Extension
+## Page regions
 
-1. Install [WAVE Extension](https://wave.webaim.org/extension/)
-2. Visit your page
-3. Click WAVE icon
-4. Review errors
+Screen readers offer keys to jump between regions, which ARIA calls landmarks.[^6] These elements create them, some only under a condition:[^5]
 
-**Check For:**
-- "Empty button" errors
-- "Missing form label" errors
-- "Suspicious link text"
-- "Broken ARIA reference"
-- Structural issues
+| Element | Landmark | Only when |
+|---|---|---|
+| `<main>` | Main | |
+| `<nav>` | Navigation | |
+| `<aside>` | Complementary | It is not inside `<article>`, `<aside>`, `<nav>` or `<section>`, or it has a name[^11] |
+| `<header>` | Banner | It is not inside `<article>`, `<aside>`, `<main>`, `<nav>` or `<section>` |
+| `<footer>` | Contentinfo | Same as `<header>` |
+| `<section>` | Region | It has a name, such as `aria-labelledby` |
+| `<form>` | Form | It has a name |
 
-### Method 3: Lighthouse Accessibility Audit
+So wrapping parts of a page in plain `<section>` tags changes nothing for a screen reader. Name the few that deserve a jump point and leave the rest alone.
 
-1. Open DevTools (`F12`)
-2. Go to **Lighthouse** tab
-3. Check **Accessibility**
-4. Click **Generate report**
-
-**Look For:**
-```
-Accessibility Issues:
-⚠ Buttons do not have an accessible name
-⚠ Links do not have a discernible name
-⚠ Document does not have a main landmark
-⚠ [role]s do not have all required [aria-*] attributes
-```
-
-### Method 4: Manual Code Review
-
-**Scan HTML for these anti-patterns:**
+If a page has two `<nav>` elements, label each one. Leave out the word "navigation", because the screen reader adds it:[^6]
 
 ```html
-<!-- BAD: Div button -->
-<div class="button" onclick="handleClick()">Click me</div>
-
-<!-- BAD: Span link -->
-<span class="link" onclick="navigate()">Click here</span>
-
-<!-- BAD: Div as heading -->
-<div class="heading">Section Title</div>
-
-<!-- BAD: Table made from divs -->
-<div class="table">
-    <div class="row">
-        <div class="cell">Data</div>
-    </div>
-</div>
-
-<!-- BAD: No semantic structure -->
-<div class="container">
-    <div class="content">Everything is divs</div>
-</div>
+<nav aria-label="Main">...</nav>
+<nav aria-label="Breadcrumb">...</nav>
 ```
 
-### Method 5: Screen Reader Test
+Get `<main>` right first. It is the target of the [skip link](doc:concepts/accessibility/skip-links), axe checks that it exists,[^9] and WebAIM found it on only 46.1% of a million home pages in 2026.[^10] Do not expect landmarks to replace headings. In WebAIM's 2026 survey, 28.3% of screen reader users said they use landmarks always or often, but only 3.4% turn to them first on a long page.[^7]
 
-1. Enable screen reader:
-   - **Windows:** NVDA (free) or JAWS
-   - **Mac:** VoiceOver (`Cmd+F5`)
-   - **Mobile:** TalkBack (Android) or VoiceOver (iOS)
-2. Navigate your site
-3. Try to complete tasks
+## Test it
 
-**Listen for:**
-- "clickable" or "button" announcements
-- Landmark region announcements
-- Heading navigation working
-- Proper element identification
+Find click handlers on elements that are not controls. Attributes are easy to search for, and handlers added by script or a framework need a check with the Tab key:
 
-## General Fixes
-
-### Fix 1: Use Semantic HTML Elements
-
-**Replace generic elements with semantic ones:**
-
-```html
-<!-- BEFORE: All divs -->
-<div class="header">
-    <div class="nav">
-        <div class="nav-item">Home</div>
-    </div>
-</div>
-<div class="main">
-    <div class="post">Content</div>
-</div>
-<div class="sidebar">Related</div>
-<div class="footer">Copyright</div>
-
-<!-- AFTER: Semantic elements -->
-<header>
-    <nav>
-        <ul>
-            <li><a href="/">Home</a></li>
-        </ul>
-    </nav>
-</header>
-<main>
-    <article>Content</article>
-</main>
-<aside>Related</aside>
-<footer>Copyright</footer>
+```js
+document.querySelectorAll('div[onclick], span[onclick], li[onclick], a:not([href])').forEach((e) => console.log(e));
 ```
 
-### Fix 2: Use Button Elements for Interactions
-
-**Replace clickable divs with buttons:**
-
-```html
-<!-- BEFORE: Div "button" (inaccessible) -->
-<div class="btn" onclick="submitForm()">Submit</div>
-<div class="icon-btn" onclick="toggleMenu()">☰</div>
-
-<!-- AFTER: Real buttons (accessible) -->
-<button type="button" onclick="submitForm()">Submit</button>
-<button type="button" aria-label="Toggle menu" onclick="toggleMenu()">☰</button>
-
-<!-- For form submissions -->
-<button type="submit">Submit Form</button>
-
-<!-- For links styled as buttons -->
-<a href="/signup" class="button-style">Sign Up</a>
-```
-
-### Fix 3: Use Proper Heading Hierarchy
-
-**Organize content with h1-h6:**
-
-```html
-<!-- BEFORE: Styled divs (no structure) -->
-<div class="page-title">Page Title</div>
-<div class="section-title">Section 1</div>
-<div class="subsection-title">Subsection 1.1</div>
-<div class="section-title">Section 2</div>
-
-<!-- AFTER: Proper heading hierarchy -->
-<h1>Page Title</h1>
-<section>
-    <h2>Section 1</h2>
-    <h3>Subsection 1.1</h3>
-</section>
-<section>
-    <h2>Section 2</h2>
-</section>
-
-<!-- Rules: -->
-<!-- - One h1 per page -->
-<!-- - Don't skip levels (h1 -> h3) -->
-<!-- - Headings describe content -->
-<!-- - Use CSS for styling, not heading level -->
-```
-
-### Fix 4: Use Semantic Landmark Regions
-
-**Structure page with landmarks:**
-
-```html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <title>Semantic Page</title>
-</head>
-<body>
-    <!-- Banner landmark -->
-    <header>
-        <h1>Site Title</h1>
-        <!-- Navigation landmark -->
-        <nav aria-label="Main navigation">
-            <ul>
-                <li><a href="/">Home</a></li>
-                <li><a href="/about">About</a></li>
-            </ul>
-        </nav>
-    </header>
-
-    <!-- Main landmark (required) -->
-    <main>
-        <!-- Article landmark -->
-        <article>
-            <h2>Article Title</h2>
-            <p>Content...</p>
-        </article>
-
-        <!-- Complementary landmark -->
-        <aside aria-label="Related content">
-            <h3>Related Articles</h3>
-        </aside>
-    </main>
-
-    <!-- Contentinfo landmark -->
-    <footer>
-        <p>Copyright 2025</p>
-        <!-- Second navigation -->
-        <nav aria-label="Footer navigation">
-            <ul>
-                <li><a href="/privacy">Privacy</a></li>
-            </ul>
-        </nav>
-    </footer>
-</body>
-</html>
-```
-
-### Fix 5: Use Lists for Navigation
-
-**Proper list markup:**
-
-```html
-<!-- BEFORE: Div soup -->
-<div class="menu">
-    <div class="menu-item"><a href="/">Home</a></div>
-    <div class="menu-item"><a href="/about">About</a></div>
-    <div class="menu-item"><a href="/contact">Contact</a></div>
-</div>
-
-<!-- AFTER: Semantic list -->
-<nav aria-label="Main navigation">
-    <ul>
-        <li><a href="/">Home</a></li>
-        <li><a href="/about">About</a></li>
-        <li><a href="/contact">Contact</a></li>
-    </ul>
-</nav>
-
-<!-- Remove list styling with CSS if needed -->
-<style>
-nav ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-}
-nav li {
-    display: inline-block;
-}
-</style>
-```
-
-### Fix 6: Use Proper Form Elements
-
-**Semantic form structure:**
-
-```html
-<!-- BEFORE: Div inputs (broken) -->
-<div class="form">
-    <div class="label">Email:</div>
-    <div class="input" contenteditable="true"></div>
-    <div class="button" onclick="submit()">Submit</div>
-</div>
-
-<!-- AFTER: Proper form elements -->
-<form action="/submit" method="post">
-    <label for="email">Email:</label>
-    <input type="email" id="email" name="email" required>
-    <button type="submit">Submit</button>
-</form>
-
-<!-- Grouped fields -->
-<form>
-    <fieldset>
-        <legend>Shipping Address</legend>
-        <label for="street">Street:</label>
-        <input type="text" id="street" name="street">
-
-        <label for="city">City:</label>
-        <input type="text" id="city" name="city">
-    </fieldset>
-</form>
-```
-
-### Fix 7: Use Tables for Tabular Data
-
-**Proper table structure:**
-
-```html
-<!-- BEFORE: Div table (inaccessible) -->
-<div class="table">
-    <div class="row">
-        <div class="cell">Name</div>
-        <div class="cell">Age</div>
-    </div>
-    <div class="row">
-        <div class="cell">John</div>
-        <div class="cell">30</div>
-    </div>
-</div>
-
-<!-- AFTER: Semantic table -->
-<table>
-    <caption>User Information</caption>
-    <thead>
-        <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Age</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr>
-            <td>John</td>
-            <td>30</td>
-        </tr>
-    </tbody>
-</table>
-
-<!-- Note: Use tables ONLY for data, not layout -->
-```
-
-### Fix 8: Use Time Element for Dates
-
-**Semantic date/time markup:**
-
-```html
-<!-- BEFORE: Plain text -->
-<div class="date">Published on March 15, 2025</div>
-
-<!-- AFTER: Time element -->
-<p>Published on <time datetime="2025-03-15">March 15, 2025</time></p>
-
-<!-- With time -->
-<time datetime="2025-03-15T14:30:00">March 15, 2025 at 2:30 PM</time>
-
-<!-- Relative time -->
-<time datetime="2025-03-15" title="March 15, 2025">2 days ago</time>
-```
-
-## Verification
-
-After implementing semantic HTML:
-
-### Test 1: Lighthouse Audit
-
-1. Run Lighthouse accessibility audit
-2. Score should improve
-3. Structural warnings should disappear
-
-### Test 2: WAVE Extension
-
-1. Run WAVE scan
-2. Check for reduced errors
-3. Verify proper landmark regions
-
-### Test 3: Screen Reader Test
-
-1. Enable screen reader
-2. Navigate by landmarks (header, nav, main)
-3. Navigate by headings
-4. Interact with buttons/forms
-5. Everything should work without mouse
-
-### Test 4: HTML Validator
-
-1. Visit [W3C Validator](https://validator.w3.org/)
-2. Enter your URL
-3. Check for errors
-4. Validate semantic structure
-
-## Common Mistakes
-
-1. **Divs for everything** - Use semantic elements first
-2. **Skipping heading levels** - h1 -> h3 breaks hierarchy
-3. **Multiple h1s** - One h1 per page (usually)
-4. **Buttons that are links** - Use `<a>` for navigation
-5. **Links that are buttons** - Use `<button>` for actions
-6. **Missing main landmark** - Every page needs `<main>`
-7. **Overusing ARIA** - Semantic HTML often eliminates need
-8. **Tables for layout** - Use CSS Grid/Flexbox instead
+Then press Tab through the page. Anything you can click but not reach is a fake control.

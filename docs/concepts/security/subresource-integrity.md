@@ -3,500 +3,74 @@ title: "Subresource Integrity"
 group: "Attacks and exposure"
 order: 3
 terms: ["Subresource Integrity"]
-summary: Protect your site from compromised CDN scripts by implementing SRI hashes on third-party resources
-status: imported
+summary: "Pin a third-party file to an exact version with a hash, and why that does not work for analytics tags and tag managers."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Subresource_Integrity
+    quotes:
+      - "ensuring that the files your web application fetches have exactly the contents that you expect them to have"
+      - "elements whose rel attribute value is stylesheet, preload, or modulepreload"
+      - "you must include the crossorigin attribute in your markup"
+      - "otherwise it will refuse to load the resource, and return a network error"
+      - "openssl dgst -sha384 -binary | openssl base64 -A"
+      - "the browser will validate the attribute if any of them match"
+      - "the browser blocks requests with no-cors mode or without an integrity attribute from being made"
+      - "the browser allows requests that violate the policy, but will report violations to the reporting endpoint"
+      - "so a request like this will always fail"
+  - url: https://sansec.io/research/polyfill-supply-chain-attack
+    quotes:
+      - "bootcdn.net and staticfile.net still inject malware"
+      - "Both CDNs append obfuscated JavaScript to library files such as jQuery and ECharts."
+      - "Desktop browsers and repeat downloads get clean copies, so a scan from one server sees nothing."
+      - "in February this year, a Chinese company bought the domain and the Github account"
+      - "The polyfill code is dynamically generated based on the HTTP headers"
+      - "100K+ sites embed it using the cdn.polyfill.io domain"
+      - "If your site loads files from these CDNs, host them yourself or use cdnjs."
+  - url: https://experienceleague.adobe.com/en/docs/experience-platform/tags/client-side/sri
+    quotes:
+      - "the only way to make SRI work with a TMS is to update your embed code at the same time that you publish a new build"
+      - "For many, this defeats the primary purpose of using a TMS in the first place."
+      - "If you still wish to use SRI for your library builds, you must use self-hosting."
+      - "It does not include any of the smaller files that may exist."
 ---
 
-## What This Means
-
-Subresource Integrity (SRI) is a security feature that allows browsers to verify that files loaded from third-party sources (like CDNs) haven't been tampered with. Without SRI hashes, if a CDN is compromised or serves malicious code, your website will unknowingly execute that code, potentially exposing your users to attacks.
-
-### How SRI Works
-
-**Without SRI:**
-- Browser loads script from CDN blindly
-- No verification of file contents
-- Malicious code executes if CDN is compromised
-- Your site becomes attack vector
-
-**With SRI:**
-- Browser downloads script from CDN
-- Calculates hash of received file
-- Compares with hash in integrity attribute
-- Only executes if hashes match
-- Blocks and reports mismatches
-
-### Impact on Your Business
-
-**Security Risks:**
-- **CDN compromise** - If CDN is hacked, malicious code executes on your site
-- **Supply chain attacks** - Third-party scripts modified without your knowledge
-- **Data theft** - Compromised scripts can steal user data, credentials, payment info
-- **Malware distribution** - Your site unknowingly serves malware to users
-- **Session hijacking** - Attackers steal session cookies and impersonate users
-
-**Trust and Compliance:**
-- Users expect protection from third-party risks
-- Security audits flag missing SRI
-- PCI DSS and compliance standards recommend SRI
-- Professional sites implement defense-in-depth
-
-**Common Vulnerable Scripts:**
-- Google Analytics, GTM (analytics code modified)
-- jQuery, Bootstrap from CDN (library compromised)
-- Payment SDKs (credit card data stolen)
-- Chat widgets (conversations intercepted)
-- Font libraries (tracking injected)
-
-## How to Diagnose
-
-### Method 1: Browser DevTools Audit
-
-1. Open your website
-2. Open DevTools (`F12`)
-3. Navigate to **Lighthouse** tab
-4. Click "Analyze page load"
-5. Review **Best Practices** section
-
-**What to Look For:**
-- "Includes front-end JavaScript libraries with known security vulnerabilities"
-- "Does not use passive listeners to improve scrolling performance"
-- Warnings about CDN scripts without integrity checks
-
-### Method 2: Manual Script Review
-
-1. View page source (`Ctrl+U` or `Cmd+U`)
-2. Search for `<script src=` and `<link rel="stylesheet"`
-3. Identify external resources (different domain)
-4. Check for `integrity` attribute
-
-**What to Look For:**
-```html
-<!-- VULNERABLE - No SRI -->
-<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
-
-<!-- PROTECTED - Has SRI -->
-<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"
-        integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK"
-        crossorigin="anonymous"></script>
-```
-
-### Method 3: Security Headers Checker
-
-1. Visit [SecurityHeaders.com](https://securityheaders.com/)
-2. Enter your domain
-3. Review the report
-4. Check for SRI recommendations
-
-**What to Look For:**
-- Recommendations to add integrity checks
-- List of external scripts without SRI
-- Overall security grade impact
-
-### Method 4: CSP Reporting
-
-Add CSP `require-sri-for` directive to detect missing SRI:
+Subresource Integrity (SRI) lets you state the hash of a file next to its address. If the file that arrives does not match, the browser refuses to run it.[^1] It suits a fixed version of a library on a public CDN. It does not suit most analytics and advertising tags, because their vendors change the file at will.
 
 ```html
-<meta http-equiv="Content-Security-Policy"
-      content="require-sri-for script style;">
+<script src="https://cdn.example.com/library-3.7.1.min.js"
+  integrity="sha384-HASH"
+  crossorigin="anonymous"></script>
 ```
 
-Browser will block and report any script/style without SRI.
-
-### Method 5: Browser Console Check
-
-Run this in browser console to find vulnerable scripts:
-
-```javascript
-// Find scripts without integrity attribute
-const scriptsWithoutSRI = Array.from(document.querySelectorAll('script[src]'))
-  .filter(script => {
-    const isExternal = script.src && !script.src.startsWith(window.location.origin);
-    const hasIntegrity = script.hasAttribute('integrity');
-    return isExternal && !hasIntegrity;
-  })
-  .map(script => script.src);
-
-console.log('Scripts without SRI:', scriptsWithoutSRI);
-
-// Find stylesheets without integrity attribute
-const stylesWithoutSRI = Array.from(document.querySelectorAll('link[rel="stylesheet"][href]'))
-  .filter(link => {
-    const isExternal = link.href && !link.href.startsWith(window.location.origin);
-    const hasIntegrity = link.hasAttribute('integrity');
-    return isExternal && !hasIntegrity;
-  })
-  .map(link => link.href);
-
-console.log('Stylesheets without SRI:', stylesWithoutSRI);
-```
-
-## General Fixes
-
-### Fix 1: Generate SRI Hashes for Existing Scripts
-
-**Method A: Use SRI Hash Generator Tool**
-
-1. Visit [SRI Hash Generator](https://www.srihash.org/)
-2. Enter the CDN URL
-3. Copy the complete `<script>` tag with integrity hash
-4. Replace your existing tag
-
-**Method B: Generate Hash Manually**
+It works on scripts and on `<link>` elements for stylesheets and preloads.[^1] Make the hash from a copy that you have checked:[^1]
 
 ```bash
-# Download the file
-curl https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js > jquery.min.js
-
-# Generate SHA384 hash
-cat jquery.min.js | openssl dgst -sha384 -binary | openssl base64 -A
-
-# Output: vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK
+cat library-3.7.1.min.js | openssl dgst -sha384 -binary | openssl base64 -A
 ```
 
-**Method C: Use npm sri-tools**
+## Why it is worth doing for libraries
 
-```bash
-# Install
-npm install -g sri-toolbox
+In 2024 a new owner of `cdn.polyfill.io` used it to inject malware into the more than 100,000 sites that loaded a script from there. That file was generated to suit each browser,[^2] so no hash could have pinned it. Fixed library files are another matter, and they are attacked too. In December 2026 the security firm Sansec reported two CDNs, `bootcdn.net` and `staticfile.net`, that still add malicious code to common libraries such as jQuery. They do it only for some mobile visitors, so a scan from a server sees a clean file.[^2] A hash check runs in each visitor's browser and catches exactly this.
 
-# Generate hash
-sri-toolbox generate https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js
-```
+Hosting the file yourself is often simpler still, and Sansec advises it for those CDNs.[^2] You lose nothing in tracking, and there is one outside party fewer.
 
-**Method D: Node.js Script**
+## Why not on tags
 
-```javascript
-const crypto = require('crypto');
-const https = require('https');
+A tag manager works by changing the contents of its script when you publish. Each change produces a new hash. Adobe says the only way to combine the two is to update the embed code with every build, which for many defeats the purpose. With Adobe's tags you also have to host the library yourself, and the hash covers only the main file and not the smaller ones it loads.[^3]
 
-function generateSRI(url) {
-  https.get(url, (res) => {
-    const hash = crypto.createHash('sha384');
-    res.on('data', (chunk) => hash.update(chunk));
-    res.on('end', () => {
-      const integrity = `sha384-${hash.digest('base64')}`;
-      console.log(`integrity="${integrity}"`);
-    });
-  });
-}
+The same reasoning applies to any tag served from an address without a version number. Pin it, and the day the vendor ships an update your data stops with no visible error on the page. A useful test: if the address contains an exact version, pin it. If not, use a [Content Security Policy](doc:concepts/security/csp-violations) and limit [where the tag runs](doc:concepts/security/script-injection).
 
-generateSRI('https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js');
-```
+Some vendors offer a versioned file or an npm package. That gives you control over updates, and also the duty to [install them](doc:concepts/security/dependency-vulnerabilities).
 
-### Fix 2: Add Integrity Attributes to Scripts
+## When a pinned file will not load
 
-**Before:**
-```html
-<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
-```
+- **`crossorigin` is missing.** For a file on another domain, the check then always fails.[^1]
+- **The other server sends no [CORS](doc:concepts/security/cors-issues) permission.** The attribute asks, and the server still has to agree.
+- **Something changes the file on the way**, such as an optimizer that minifies scripts. The hash is of the delivered content.
 
-**After:**
-```html
-<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"
-        integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK"
-        crossorigin="anonymous"></script>
-```
+You may list two hashes of the same type. The file loads if either matches,[^1] which helps you switch versions without a gap.
 
-**Important:** Always include `crossorigin="anonymous"` attribute for SRI to work with CORS.
+## Requiring integrity everywhere
 
-### Fix 3: Common CDN Scripts with SRI
-
-**jQuery:**
-```html
-<!-- jQuery 3.6.0 -->
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"
-        integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK"
-        crossorigin="anonymous"></script>
-```
-
-**Bootstrap:**
-```html
-<!-- Bootstrap 5.3.0 CSS -->
-<link rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-      integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM"
-      crossorigin="anonymous">
-
-<!-- Bootstrap 5.3.0 JS -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"
-        integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz"
-        crossorigin="anonymous"></script>
-```
-
-**Font Awesome:**
-```html
-<link rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-      integrity="sha384-iw3OoTErCYJJB9mCa8iGbH7vs5LYXJ1j7YqJl3KJhB7YqJl3KJhB7YqJl3KJhB7Y"
-      crossorigin="anonymous">
-```
-
-**Google Fonts (Note: Google Fonts doesn't support SRI):**
-```html
-<!-- Self-host fonts instead, or accept the risk -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
-```
-
-### Fix 4: Handle Dynamic Scripts
-
-For scripts that change frequently (like analytics), consider:
-
-**Option A: Self-host the script**
-```html
-<!-- Download and host locally -->
-<script src="/js/analytics.js"></script>
-```
-
-**Option B: Version pin and monitor**
-```html
-<!-- Pin to specific version, update manually -->
-<script src="https://www.googletagmanager.com/gtm.js?id=GTM-XXXXX&v=2.4.0"
-        integrity="sha384-[HASH-FOR-VERSION-2.4.0]"
-        crossorigin="anonymous"></script>
-```
-
-**Option C: Use CDN with SRI support**
-```html
-<!-- Use jsDelivr which provides SRI hashes -->
-<script src="https://cdn.jsdelivr.net/npm/package@version/file.js"
-        integrity="sha384-..."
-        crossorigin="anonymous"></script>
-```
-
-**Option D: CSP fallback**
-```html
-<!-- Use CSP to whitelist domains when SRI isn't possible -->
-<meta http-equiv="Content-Security-Policy"
-      content="script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com;">
-```
-
-### Fix 5: Automated SRI Management
-
-**Webpack Plugin:**
-```javascript
-// webpack.config.js
-const SriPlugin = require('webpack-subresource-integrity');
-
-module.exports = {
-  output: {
-    crossOriginLoading: 'anonymous',
-  },
-  plugins: [
-    new SriPlugin({
-      hashFuncNames: ['sha384'],
-      enabled: process.env.NODE_ENV === 'production',
-    }),
-  ],
-};
-```
-
-**Gulp Task:**
-```javascript
-const gulp = require('gulp');
-const sri = require('gulp-sri-hash');
-
-gulp.task('sri', () => {
-  return gulp.src('./dist/index.html')
-    .pipe(sri())
-    .pipe(gulp.dest('./dist'));
-});
-```
-
-**HTML Build Script:**
-```javascript
-// add-sri.js
-const cheerio = require('cheerio');
-const crypto = require('crypto');
-const https = require('https');
-const fs = require('fs');
-
-async function addSRI(htmlFile) {
-  const html = fs.readFileSync(htmlFile, 'utf8');
-  const $ = cheerio.load(html);
-
-  const externalScripts = $('script[src]').filter((i, el) => {
-    const src = $(el).attr('src');
-    return src && src.startsWith('http');
-  });
-
-  for (let el of externalScripts) {
-    const src = $(el).attr('src');
-    const hash = await generateHash(src);
-    $(el).attr('integrity', hash);
-    $(el).attr('crossorigin', 'anonymous');
-  }
-
-  fs.writeFileSync(htmlFile, $.html());
-}
-
-function generateHash(url) {
-  return new Promise((resolve, reject) => {
-    https.get(url, (res) => {
-      const hash = crypto.createHash('sha384');
-      res.on('data', (chunk) => hash.update(chunk));
-      res.on('end', () => resolve(`sha384-${hash.digest('base64')}`));
-      res.on('error', reject);
-    });
-  });
-}
-
-addSRI('./dist/index.html');
-```
-
-### Fix 6: Fallback for Broken SRI
-
-Handle cases where CDN fails SRI check:
-
-```html
-<!-- Primary CDN with SRI -->
-<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"
-        integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK"
-        crossorigin="anonymous"
-        onerror="loadFallback()"></script>
-
-<!-- Fallback script -->
-<script>
-function loadFallback() {
-  console.warn('Primary CDN failed, loading fallback');
-  const script = document.createElement('script');
-  script.src = '/js/jquery.min.js'; // Local fallback
-  document.head.appendChild(script);
-}
-</script>
-```
-
-Or use multiple CDNs:
-
-```html
-<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"
-        integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK"
-        crossorigin="anonymous"></script>
-<script>
-if (!window.jQuery) {
-  document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js" integrity="sha512-[DIFFERENT-HASH]" crossorigin="anonymous"><\/script>');
-}
-</script>
-```
-
-## Verification
-
-After adding SRI:
-
-1. **Check browser console:**
-   - Reload page with DevTools open
-   - No SRI-related errors
-   - All scripts load successfully
-   - Check for "Failed to find a valid digest" errors
-
-2. **Test script functionality:**
-   - All features work as expected
-   - No broken widgets or integrations
-   - Analytics tracking still functions
-   - Forms and interactions work
-
-3. **Verify with Lighthouse:**
-   - Run Lighthouse audit
-   - Check Best Practices score
-   - Should see improved security score
-   - No SRI-related warnings
-
-4. **Test integrity verification:**
-   - Modify integrity hash slightly
-   - Reload page
-   - Should see error in console: "Failed to find a valid digest in the 'integrity' attribute"
-   - Script should be blocked
-   - Restore correct hash
-
-5. **Monitor for updates:**
-   - Document all SRI hashes used
-   - Set up monitoring for CDN updates
-   - Update hashes when libraries update
-   - Test thoroughly after changes
-
-## Common Mistakes
-
-1. **Forgetting crossorigin attribute** - SRI requires `crossorigin="anonymous"`
-2. **Using wrong hash algorithm** - Use sha384 or sha512, not sha256 or md5
-3. **Hash doesn't match file** - File changed, hash needs updating
-4. **Mixing HTTP and HTTPS** - SRI only works over HTTPS
-5. **Not pinning versions** - Using latest/default version breaks when CDN updates
-6. **Self-hosting without updating** - SRI hash outdated for local files
-7. **Breaking analytics by adding SRI** - Analytics scripts update frequently
-8. **No fallback for failed SRI** - Site breaks if CDN integrity fails
-9. **Copy-paste errors** - Incorrect or truncated hashes
-10. **Testing only in one browser** - Different browsers may handle SRI differently
-
-## When NOT to Use SRI
-
-**Dynamic/Frequently Updated Scripts:**
-- Google Analytics (gtag.js, analytics.js)
-- Google Tag Manager (gtm.js)
-- Meta Pixel (fbevents.js)
-- Ad networks
-- A/B testing tools
-
-**Reason:** These scripts update automatically for bug fixes and features. SRI will break them on every update.
-
-**Alternative:** Use CSP `script-src` directive to whitelist trusted domains:
-```html
-<meta http-equiv="Content-Security-Policy"
-      content="script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com;">
-```
-
-**Good Candidates for SRI:**
-- jQuery, React, Vue, Angular (versioned libraries)
-- Bootstrap, Tailwind CSS
-- Font Awesome
-- Chart.js, D3.js
-- Any versioned CDN library you control updates for
-
-## Security Best Practices
-
-### Defense in Depth
-
-Combine SRI with other security measures:
-
-```html
-<!-- 1. SRI for integrity verification -->
-<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"
-        integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK"
-        crossorigin="anonymous"></script>
-
-<!-- 2. CSP to restrict script sources -->
-<meta http-equiv="Content-Security-Policy"
-      content="script-src 'self' https://cdn.jsdelivr.net;">
-
-<!-- 3. HTTPS for all connections -->
-<!-- 4. Regular audits and updates -->
-```
-
-### SRI Hash Management
-
-**Document your hashes:**
-```javascript
-// sri-hashes.json
-{
-  "jquery": {
-    "version": "3.6.0",
-    "url": "https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js",
-    "integrity": "sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK",
-    "updated": "2024-01-15"
-  },
-  "bootstrap": {
-    "version": "5.3.0",
-    "url": "https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js",
-    "integrity": "sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz",
-    "updated": "2024-01-15"
-  }
-}
-```
-
-**Set up alerts:**
-- Monitor CDN libraries for updates
-- Get notifications when new versions released
-- Test and update SRI hashes promptly
-- Document update process
+The header `Integrity-Policy: blocked-destinations=(script)` goes further and blocks every script file that has no `integrity` attribute.[^1] On a marketing site that includes the tag manager and everything it adds. Send `Integrity-Policy-Report-Only` first, which blocks nothing and reports what would have failed.[^1] It makes sense on a payment page with a handful of fixed scripts, and hardly anywhere else.

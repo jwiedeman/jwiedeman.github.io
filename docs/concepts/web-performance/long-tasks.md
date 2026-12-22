@@ -2,197 +2,84 @@
 title: "Long tasks"
 group: "Running"
 order: 2
-summary: How to identify and break up long-running JavaScript tasks that block the main thread.
-status: imported
+summary: "How to find work that blocks the page for more than 50 milliseconds, on your machine and on visitors' devices, and how to break it up."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://web.dev/articles/optimize-long-tasks
+    quotes:
+      - "Any task that takes longer than 50 milliseconds is a long task. For tasks that exceed 50 milliseconds, the task's total time minus 50 milliseconds is known as the task's blocking period."
+      - "Long tasks are indicated by a red triangle in the corner of the task"
+      - "This means that all five functions will run as one task."
+      - "that task gets added to the end of the queue"
+      - "which means that if you yield in the middle of a task, the continuation of the current task will run before any other similar tasks are started"
+      - "only yielding between them if it's been long enough since the last yield"
+      - "We no longer recommend using this API"
+  - url: https://developer.chrome.com/docs/web-platform/long-animation-frames
+    quotes:
+      - "the LoAF API has shipped from Chrome 123"
+      - "which at best only tells you the container the long task happened in"
+      - "Script attribution is only provided for scripts running in the main thread of a page, including same-origin iframes."
+      - "Script information will also be limited to just the sourceURL (excluding any redirects) for no-cors cross-origin scripts"
+      - "This can be resolved by fetching those scripts using CORS by adding crossOrigin = \"anonymous\" to the <script> call."
+      - "better attribution data of each script that contributed to a long animation frame"
+  - url: https://raw.githubusercontent.com/mdn/browser-compat-data/main/api/Scheduler.json
+    quotes:
+      - "\"yield\": { \"__compat\": {"
+      - "\"chrome\": { \"version_added\": \"129\" }"
+      - "\"firefox\": { \"version_added\": \"142\" }"
+      - "\"safari\": { \"version_added\": false }"
 ---
 
-Long tasks are JavaScript operations that run for more than 50 milliseconds, blocking the browser's main thread and causing responsiveness issues.
+A long task is any piece of work that keeps the browser's main thread busy for more than 50 milliseconds. Everything past 50 ms counts as blocking time: a 120 ms task blocks for 70.[^1] A click that lands during one has to wait, which is how long tasks turn into a poor [INP](doc:concepts/web-performance/inp).
 
-## What This Means
+## Find them on your machine
 
-When JavaScript runs for too long without yielding, users experience:
+Record the slow action in the DevTools Performance panel, with the CPU slowed down in its settings. Long tasks have a red triangle in the corner.[^1] Click one and read downwards to the function that took the time. If the time went to style and layout and not to a function of yours, see [main thread work](doc:concepts/web-performance/main-thread-work).
 
-- Delayed click responses
-- Janky scrolling
-- Input lag
-- Poor Interaction to Next Paint (INP) scores
+## Find them on visitors' devices
 
-## How to Diagnose
+The Long Tasks API reports that something was slow, but at best names the frame it happened in. The Long Animation Frames API, in Chrome since version 123, names the script as well:[^2]
 
-### Chrome DevTools Performance
-
-1. Open DevTools > Performance
-2. Record a page interaction
-3. Look for red bars (long tasks)
-4. Identify scripts causing issues
-
-### Using Long Tasks API
-
-```javascript
-// Monitor long tasks
-const observer = new PerformanceObserver((list) => {
-  list.getEntries().forEach((entry) => {
-    console.log('Long task detected:', {
-      duration: entry.duration + 'ms',
-      name: entry.name,
-      attribution: entry.attribution
-    });
-  });
-});
-
-observer.observe({ entryTypes: ['longtask'] });
-```
-
-### Web Vitals Attribution
-
-```javascript
-import { onINP } from 'web-vitals/attribution';
-
-onINP((metric) => {
-  console.log('INP:', metric.value);
-  console.log('Attribution:', metric.attribution);
-});
-```
-
-## General Fixes
-
-### 1. Break Up Long Tasks
-
-Use `requestIdleCallback` or `setTimeout`:
-
-```javascript
-// Before: Long synchronous task
-function processLargeArray(items) {
-  items.forEach(item => processItem(item));
-}
-
-// After: Chunked processing
-function processLargeArrayChunked(items, chunkSize = 100) {
-  let index = 0;
-
-  function processChunk() {
-    const chunk = items.slice(index, index + chunkSize);
-    chunk.forEach(item => processItem(item));
-    index += chunkSize;
-
-    if (index < items.length) {
-      requestIdleCallback(processChunk);
+```js
+new PerformanceObserver((list) => {
+  for (const frame of list.getEntries()) {
+    if (frame.blockingDuration < 100) continue;
+    for (const script of frame.scripts) {
+      console.log(Math.round(script.duration), script.sourceURL, script.invoker);
     }
   }
-
-  requestIdleCallback(processChunk);
-}
+}).observe({ type: 'long-animation-frame', buffered: true });
 ```
 
-### 2. Use Web Workers
+Replace `console.log` with a call to your analytics. Know the blind spots: iframes from other domains give no script details, and a script from another domain shows only its address unless its tag has `crossorigin="anonymous"`[^2] and its server allows that.
 
-Offload heavy computation:
+## Break them up
 
-```javascript
-// main.js
-const worker = new Worker('heavy-computation.js');
+Splitting code into small functions does not help. Functions that call each other still run as one task.[^1] The code has to stop and give the thread back:
 
-worker.postMessage({ data: largeDataSet });
+```js
+const pause = () =>
+  globalThis.scheduler?.yield
+    ? scheduler.yield()
+    : new Promise((resolve) => setTimeout(resolve, 0));
 
-worker.onmessage = (e) => {
-  const result = e.data;
-  updateUI(result);
-};
-
-// heavy-computation.js
-self.onmessage = (e) => {
-  const result = expensiveCalculation(e.data);
-  self.postMessage(result);
-};
-```
-
-### 3. Defer Non-Critical JavaScript
-
-Use async/defer attributes:
-
-```html
-<!-- Critical scripts -->
-<script src="critical.js"></script>
-
-<!-- Non-critical deferred -->
-<script defer src="analytics.js"></script>
-<script defer src="chat-widget.js"></script>
-```
-
-### 4. Optimize Event Handlers
-
-Debounce expensive handlers:
-
-```javascript
-// Before: Runs on every scroll
-window.addEventListener('scroll', handleScroll);
-
-// After: Debounced
-function debounce(fn, delay) {
-  let timeout;
-  return function(...args) {
-    clearTimeout(timeout);
-    timeout = setTimeout(() => fn.apply(this, args), delay);
-  };
-}
-
-window.addEventListener('scroll', debounce(handleScroll, 100));
-```
-
-### 5. Use `isInputPending`
-
-Check for pending input before continuing:
-
-```javascript
-async function processItems(items) {
+async function processAll(items, handle) {
+  let last = performance.now();
   for (const item of items) {
-    processItem(item);
-
-    // Yield if user is waiting
-    if (navigator.scheduling?.isInputPending()) {
-      await new Promise(resolve => setTimeout(resolve, 0));
+    handle(item);
+    if (performance.now() - last > 50) {
+      await pause();
+      last = performance.now();
     }
   }
 }
 ```
 
-### 6. Code Split Large Bundles
+After `scheduler.yield()`, your code continues before other waiting work of the same kind. With `setTimeout` it goes to the back of the queue,[^1] so on a busy page it finishes later. `scheduler.yield()` works in Chrome from version 129 and Firefox from 142. MDN's data lists no Safari support,[^3] so keep the fallback. Pausing after every item wastes time, which is why the code checks the clock.[^1]
 
-Reduce initial JavaScript:
+In a click handler, change what the visitor sees first, then pause, then do the rest, such as sending analytics.
 
-```javascript
-// Lazy load non-critical modules
-const heavyModule = await import('./heavy-module.js');
+Older articles recommend `isInputPending()`. Google withdrew that advice, partly because the function can miss real input.[^1]
 
-// Route-based code splitting
-const ProductPage = React.lazy(() => import('./ProductPage'));
-```
-
-## Thresholds
-
-| Duration | Classification | Impact |
-|----------|---------------|--------|
-| < 50ms | Normal | Good responsiveness |
-| 50-100ms | Long task | Minor jank |
-| 100-250ms | Very long | Noticeable delay |
-| > 250ms | Critical | Poor user experience |
-
-## Monitoring
-
-Track long tasks in production:
-
-```javascript
-// Send to analytics
-const observer = new PerformanceObserver((list) => {
-  list.getEntries().forEach((entry) => {
-    if (entry.duration > 100) {
-      gtag('event', 'long_task', {
-        duration: Math.round(entry.duration),
-        page: window.location.pathname
-      });
-    }
-  });
-});
-
-observer.observe({ entryTypes: ['longtask'] });
-```
+If breaking the work up is not enough, there is too much of it. [Send less JavaScript](doc:concepts/web-performance/javascript-execution) or [move it to a worker](doc:concepts/web-performance/main-thread-work#move-calculation-to-a-worker).

@@ -2,259 +2,71 @@
 title: "Missing data"
 group: "When data is missing or wrong"
 order: 3
-summary: How to diagnose and fix gaps in analytics data collection.
-status: imported
+summary: "The tag works when you test it, but totals are too low. How to size the gap, find which visitors are absent, and decide what can be recovered."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://ppc.land/fewer-yeses-no-more-noes-eu-cookie-consent-falls-to-65-2/
+    quotes:
+      - "Built on 17.4 billion Google Analytics 4 events from visitors in the 27 member states"
+      - "falling from 71.3% in January to 65.2% in September"
+      - "refusals fell to 12.6% while unrecorded choices rose to 9.7%"
+      - "The last two often come down to how the cookie banner and the tags are set up"
+      - "They come from the traffic of websites that use TAGGRS"
+      - "it can happen when a visitor ignores or closes the banner, leaves before making a choice, or when the banner does not load at all"
+      - "not set, up 1.6 points from 3.6% to 5.2%"
+  - url: https://developers.google.com/analytics/devguides/collection/protocol/ga4/reference
+    quotes:
+      - "Events can be backdated up to 72 hours."
+  - url: https://developers.google.com/analytics/devguides/collection/protocol/ga4/sending-events
+    quotes:
+      - "accepts the event or user property but overrides its timestamp to 72 hours ago"
 ---
 
-Missing or incomplete data occurs when analytics platforms fail to capture the full picture of user behavior, leading to underreported metrics, incomplete user journeys, and inaccurate business insights.
+This page is for tracking that works in your own browser while the totals stay too low. If the event fails for you too, start with [events not firing](doc:concepts/tracking/events-not-firing).
 
-## What This Means
+Some loss is normal and permanent. The job is to learn its usual size, then find the part that is a fault.
 
-Missing data manifests in several ways:
-- **Lower-than-expected traffic** - Visitor counts don't match server logs
-- **Incomplete conversion funnels** - Users drop off mysteriously in reports
-- **Missing ecommerce transactions** - Purchases that don't appear in analytics
-- **Partial event tracking** - Some events fire while others don't
-- **Geographic or device gaps** - Specific regions or devices underreported
+## Size the gap
 
-This issue is particularly concerning because it's often invisible - you can't easily detect data that should be there but isn't.
+Compare against something that does not depend on the browser: orders in the shop, leads in the CRM, new accounts in the database. Do not use the server log's page views, which are full of [bots](doc:concepts/tracking/bot-traffic).
 
-### Business Impact
-- **Undervalued performance** - Marketing channels appear less effective
-- **Missed optimization opportunities** - Can't optimize what you can't measure
-- **Budget misallocation** - Underfund channels that are actually working
-- **Incomplete attribution** - Can't credit the right marketing touchpoints
+Match individual records, not totals. Export a month of order numbers from both sides and list the ones that analytics lacks. Totals can hide a loss behind [duplicates](doc:concepts/tracking/duplicate-events): 10% missing and 10% doubled looks perfect.
 
-## How to Diagnose
+Then ask what the missing orders have in common. Split them by payment method, browser, device, country, page template and day.
 
-### 1. Compare Against Alternative Data Sources
+| The missing records share | Look at |
+|---|---|
+| One payment method | Buyers who pay on another site and never return to the confirmation page |
+| One start date | A release, a container version or a new banner. See [common tracking problems](doc:concepts/tracking/common-issues#compare-the-date-with-what-changed) |
+| One country or region | A banner shown only there |
+| Firefox, or technical audiences | [Ad blockers](doc:concepts/tracking/ad-blocker-impact) |
+| One template, subdomain or language | A page without the tag |
+| Phones and slow connections | A tag that loads late, after some people have left |
+| Nothing | Refused consent, spread over everyone |
 
-**Server logs vs Analytics**
-```bash
-# Compare unique visitors in server logs to GA4/Adobe Analytics
-# Significant discrepancies (>20%) indicate missing data
-```
+## Consent: a choice or a fault
 
-**Cross-platform comparison**
-- GA4 users vs Adobe Analytics visitors
-- Ad platform clicks vs Analytics sessions
-- Payment processor transactions vs Analytics ecommerce data
+In the EU this is often a large part. TAGGRS, which hosts server-side tagging, looked at 17.4 billion GA4 events from EU visitors on its customers' sites. The share with full consent fell from 71.3% in January 2026 to 65.2% in September, according to PPC Land.[^1] These are shares of events, not of visitors.
 
-### 2. Check Browser Console for Errors
+The detail is more useful than the headline. In September, 12.6% of events came from people who refused. Another 9.7% were denied by default with no choice recorded, and 5.2% carried no consent signal at all. TAGGRS says those last two groups often come from the way the banner and tags are set up.[^1]
 
-```javascript
-// Look for tracking script errors
-console.log errors
-Failed to load resource: net::ERR_BLOCKED_BY_CLIENT
-```
+A refusal is an answer, and nothing here should be used to get around it. The other two also include people who ignored the banner or left before choosing,[^1] but they are worth checking: does the banner appear on every template, does it pass the answer on, and is the answer remembered on the next page? See [cookie consent](doc:concepts/consent-and-privacy/cookie-consent) and [consent mode](doc:concepts/consent-and-privacy/consent-mode-v2).
 
-Common error patterns:
-- `ERR_BLOCKED_BY_CLIENT` - Ad blocker or privacy extension
-- `Failed to load resource` - Script loading issues
-- `Consent not granted` - Consent management blocking
-- Network timeout errors - Slow script loading
+## Pages without the tag
 
-### 3. Test Across Environments
+Crawl the site with a tool that runs JavaScript and list the pages that never request the tag. Include what a crawler misses: checkout, account pages, error pages, landing pages from another builder, the help center on its own subdomain. If someone lands on a page without a tag, the visit seems to start on the second page, and the campaign that brought them is lost.
 
-Create a test matrix:
-| Browser | Ad Blocker | Consent Status | Tracking Works? |
-|---------|------------|----------------|-----------------|
-| Chrome | None | Accepted | ✓ |
-| Chrome | uBlock Origin | Accepted | ✗ |
-| Safari | None | Rejected | ✗ |
-| Firefox | Enhanced TP | Accepted | ✗ |
+## Hidden, not lost
 
-### 4. Review Sampling Settings
+Sometimes the data arrived and the report leaves it out or estimates it. Look for sampling, privacy thresholds, a forgotten report filter and processing delay. For GA4, see [why the numbers differ](doc:google-analytics/troubleshoot/why-numbers-differ).
 
-**Google Analytics 4**
-- Check Reporting Identity settings
-- Review data thresholds and sampling indicators
-- Verify BigQuery export for unsampled data
+## What you can get back
 
-**Adobe Analytics**
-- Check report suite traffic volume
-- Review sampling notifications in Workspace
+Very little. A tag cannot collect yesterday's visits, so fix the leak before you analyze it.
 
-### 5. Audit Implementation Coverage
+Conversions are the exception, because your own systems recorded them. Many tools accept them from a server, within a time limit. GA4 takes events [backdated up to 72 hours](doc:google-analytics/setup/measurement-protocol#time-limits).[^2] By default it accepts older ones too, but stamps them as 72 hours old,[^3] which puts last month's orders on the wrong day.
 
-**Check tracking presence:**
-- All page types (home, product, checkout, thank you)
-- Single-page application (SPA) navigation
-- Subdomain coverage
-- Mobile app tracking (if applicable)
-- After form submissions
+Sending every order from the server is a lasting cure for unfinished payment returns. If the browser keeps sending as well, give both copies [the same ID](doc:concepts/tracking/duplicate-events#which-tools-remove-repeats). Apply the visitor's consent choice on that route too.
 
-**Verify event coverage:**
-```javascript
-// Test that events fire on all critical actions
-window.dataLayer = window.dataLayer || [];
-console.log(window.dataLayer); // Should show events
-```
-
-### 6. Monitor Consent Rates
-
-Low consent acceptance = missing data
-
-**Check your consent management platform:**
-- What % of users accept tracking cookies?
-- Regional differences (EU users typically 20-40% acceptance)
-- Mobile vs desktop consent rates
-
-### 7. Check for Content Security Policy (CSP) Blocking
-
-```html
-<!-- Look for CSP errors in console -->
-Refused to load script from 'https://www.googletagmanager.com/gtag/js'
-because it violates the Content Security Policy directive
-```
-
-## General Fixes
-
-### 1. Implement Server-Side Tracking
-
-**Why it works:**
-- Bypasses ad blockers and browser restrictions
-- Not affected by consent requirements (for non-PII data)
-- More reliable than client-side tracking
-
-**Implementation approaches:**
-- **Google Analytics 4** - Measurement Protocol API
-- **Adobe Analytics** - Data Insertion API
-- **Segment** - Server-side sources
-- **Custom server-side solution** - Your own tracking endpoint
-
-**Trade-offs:**
-- More accurate data collection
-- No client-side device/browser data
-- Requires server infrastructure
-- More complex implementation
-
-### 2. Optimize Consent Strategy
-
-**Improve consent acceptance rates:**
-
-**Clear value proposition**
-```html
-<!-- Good consent message -->
-"We use cookies to improve your experience and show you relevant content.
-You can manage your preferences at any time."
-
-<!-- Bad consent message -->
-"This site uses cookies. Accept or leave."
-```
-
-**Consent mode implementation**
-- Google Consent Mode v2 - Sends cookieless pings when consent denied
-- GA4 still receives modeled, aggregated data
-- Better than zero data
-
-**Granular consent options**
-- Allow users to accept analytics but reject advertising
-- Most users comfortable with analytics cookies
-- Increases partial consent acceptance
-
-### 3. Use First-Party Tracking Domains
-
-**Reduces ad blocker blocking:**
-
-Instead of: `https://www.google-analytics.com/collect`
-Use: `https://analytics.yourdomain.com/collect`
-
-**Implementation:**
-- Set up subdomain (e.g., analytics.yourdomain.com)
-- Proxy requests to GA4/Adobe/other platforms
-- Update tracking code to use first-party domain
-
-**Benefits:**
-- Harder for ad blockers to identify
-- Better cookie persistence
-- Improved cross-subdomain tracking
-
-### 4. Implement Tracking Redundancy
-
-**Multiple tracking methods for critical events:**
-
-```javascript
-// Example: Track purchase with multiple methods
-function trackPurchase(purchaseData) {
-  // Method 1: GA4
-  gtag('event', 'purchase', purchaseData);
-
-  // Method 2: Server-side backup
-  fetch('/api/track-purchase', {
-    method: 'POST',
-    body: JSON.stringify(purchaseData)
-  });
-
-  // Method 3: Image pixel fallback
-  new Image().src = `/track.gif?purchase=${purchaseData.transaction_id}`;
-}
-```
-
-### 5. Fix Script Loading Issues
-
-**Ensure tracking scripts load reliably:**
-
-**Use async/defer appropriately**
-```html
-<!-- Load GTM early, but don't block page rendering -->
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-XXXXX"></script>
-```
-
-**Implement fallback loading**
-```javascript
-// If GTM fails to load, use backup
-window.setTimeout(function() {
-  if (typeof gtag === 'undefined') {
-    // Load backup tracking
-    loadBackupTracking();
-  }
-}, 3000);
-```
-
-### 6. Address Sampling Issues
-
-**Google Analytics 4:**
-- Export to BigQuery for unsampled data
-- Use Explorations instead of Reports (higher sampling thresholds)
-- Reduce date ranges to avoid sampling
-
-**Adobe Analytics:**
-- Increase report suite limit
-- Use Data Warehouse for unsampled exports
-- Schedule regular extracts
-
-### 7. Implement Proper SPA Tracking
-
-**For React, Vue, Angular apps:**
-
-```javascript
-// Track virtual page views on route change
-router.afterEach((to, from) => {
-  gtag('event', 'page_view', {
-    page_path: to.path,
-    page_title: to.meta.title
-  });
-});
-```
-
-### 8. Fill Implementation Gaps
-
-**Audit and implement tracking on:**
-- Subdomain pages
-- Third-party checkout flows (Shopify, PayPal)
-- Mobile apps and progressive web apps (PWAs)
-- Email click-throughs and campaign landing pages
-- PDF downloads and file tracking
-- Video players and embedded content
-
-### 9. Update Content Security Policy
-
-**Allow tracking scripts:**
-
-```html
-<meta http-equiv="Content-Security-Policy"
-  content="script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com;
-           img-src 'self' https://www.google-analytics.com;
-           connect-src 'self' https://www.google-analytics.com https://analytics.google.com">
-```
+Mark the gap in your reports with its dates and cause, or someone will read it as a bad month.

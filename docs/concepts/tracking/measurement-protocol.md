@@ -2,687 +2,90 @@
 title: "Measurement Protocol"
 group: "Collection methods"
 order: 2
-summary: Troubleshooting and optimizing Google Analytics Measurement Protocol for server-side tracking
-status: imported
+summary: "Sending events to an analytics tool over plain HTTP: how GA4's Measurement Protocol compares with other tools' APIs on identity, errors and duplicates."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/analytics/devguides/collection/protocol/ga4
+    quotes:
+      - "The Measurement Protocol is intended to supplement, not replace, automatic data collection methods"
+      - "will remain operational with no plans for deprecation"
+      - "we recommend building server-to-server event integrations using the Data Manager API"
+  - url: https://developers.google.com/analytics/devguides/collection/protocol/v1
+    quotes:
+      - "Universal Analytics has sunset and is no longer available as of July 1, 2024"
+  - url: https://developers.google.com/analytics/devguides/collection/protocol/ga4/troubleshooting
+    quotes:
+      - "An HTTP 204 No Content response confirms only that Google Analytics received the HTTP request."
+      - "A server-generated session_id starts a"
+      - "Google Analytics overrides timestamps older than 72 hours to 72 hours ago"
+  - url: https://developer.mixpanel.com/reference/import-events
+    quotes:
+      - "Each event must contain an event name, time, distinct_id, and $insert_id. These are used to deduplicate events so that this endpoint can be safely retried."
+      - "return a 400 status code if any of the events fail validation with details of the error"
+      - "Mixpanel will ingest the events that pass validation"
+  - url: https://amplitude.com/docs/apis/analytics/http-v2
+    quotes:
+      - "Amplitude ignores subsequent events sent with the same insert_id on the same device_id (if the event has a device_id value) in each app within the past 7 days."
+      - "If the event doesn't have a user_id or device_id value, Amplitude can reject the event with a 400 status."
+  - url: https://segment.com/docs/connections/sources/catalog/libraries/server/http-api/
+    quotes:
+      - "Segment returns a 200 response for all API requests except errors caused by large payloads and JSON errors"
+      - "each payload has a userId and/or anonymousId"
+      - "Segment deduplicates events using the messageId field"
+  - url: https://plausible.io/docs/events-api
+    quotes:
+      - "The API still returns HTTP 202 with no obvious error, but the event is not recorded."
+      - "x-plausible-dropped: 1"
+      - "Not suitable: payment provider webhooks, scheduled jobs and retries."
+      - "The raw value of User-Agent is used to calculate the user_id which identifies a unique visitor"
+  - url: https://developer.matomo.org/api-reference/tracking-api
+    quotes:
+      - "If this value is not set Matomo will still track visits, but the unique visitors metric might be less accurate."
+      - "If you set cdt to a datetime older than 24 hours then token_auth must be set."
+      - "the positions of the invalid requests in requests, starting at 0"
+      - "Only included when the bulk request is authenticated with the token_auth of a super user."
+      - "none of its requests are stored then, and the whole bulk request can be sent again after a server error"
+  - url: https://developers.google.com/analytics/devguides/collection/protocol/ga4/reference/events
+    quotes:
+      - "Use app_instance_id instead of client_id for App events."
+      - "The transaction_id parameter helps you avoid getting duplicate events for a purchase."
+      - "Google Analytics doesn't automatically detect or remove duplicate in_app_purchase events."
 ---
 
-## What This Means
+"Measurement Protocol" is Google's name for sending Analytics events as plain HTTPS requests, without a tag. Other tools offer the same thing as a tracking, events or import API. Use one for what a browser cannot report: refunds, renewals, sales closed by phone. Google says its version is meant to supplement the tag, not replace it.[^1]
 
-Google Analytics Measurement Protocol (MP) is a set of HTTP APIs that allow you to send analytics data directly from your servers, IoT devices, or other platforms to Google Analytics. Unlike client-side JavaScript tracking, Measurement Protocol enables server-side tracking that bypasses ad blockers, provides complete control over data, and allows tracking of offline events. However, implementation issues can lead to missing data, validation errors, and inaccurate analytics.
+This page compares the APIs. To set up Google's, follow [Measurement Protocol in GA4](doc:google-analytics/setup/measurement-protocol).
 
-### Measurement Protocol Versions
+## Which version you are looking at
 
-**GA4 Measurement Protocol (Current):**
-- Endpoint: `https://www.google-analytics.com/mp/collect`
-- Event-based data model
-- Requires `measurement_id` and `api_secret`
-- Supports user properties and custom parameters
-- Real-time validation endpoint available
+Requests to the Universal Analytics version are pointless now: that product has not been available since 1 July 2024.[^2] If old server code still sends them, [remove or port it](doc:universal-analytics/setup/measurement-protocol). The GA4 version has no planned shutdown, but Google recommends its [Data Manager API](doc:google-analytics/setup/server-side) for new server-to-server work.[^1]
 
-**Universal Analytics Measurement Protocol (Legacy):**
-- Endpoint: `https://www.google-analytics.com/collect`
-- Hit-based data model
-- Being deprecated with UA sunset
-- Not recommended for new implementations
+## A success code may mean nothing
 
-### Common Use Cases
+The APIs differ most in what they tell you when an event is bad.
 
-**Server-Side Tracking:**
-- Form submissions processed server-side
-- Payment transactions
-- API interactions
-- Server-side personalization events
-- CRM events
+| API | Who the event belongs to | What a bad event returns | Safe to send twice? |
+|---|---|---|---|
+| GA4 Measurement Protocol | `client_id`, or `app_instance_id` for an app[^9] | `204` only says the request arrived[^3] | Purchases have a `transaction_id` to help avoid duplicates. Repeated `in_app_purchase` events are not removed[^9] |
+| Mixpanel import | `distinct_id` | `400` with the reasons if you add `strict=1`; the good events in the batch are still stored[^4] | Yes, by `$insert_id` with the event name, time and user[^4] |
+| Amplitude HTTP V2 | `user_id` or `device_id` | `400` is possible if neither is present[^5] | Yes, by `insert_id` on the same device, for 7 days[^5] |
+| Segment HTTP API | `userId` or `anonymousId` | `200`, except for oversized or malformed JSON[^6] | Yes, by `messageId`[^6] |
+| Plausible events API | Visitor's `User-Agent` and IP address | `202`, even when dropped as a bot. Look for the header `x-plausible-dropped: 1`[^7] | No event ID is documented |
+| Matomo tracking API | `_id`, recommended | Bulk requests report how many were invalid, and which ones if you authenticate as a super user[^8] | After a server error, by default: a failed bulk request stores nothing[^8] |
 
-**Offline-to-Online:**
-- In-store purchases linked to online profiles
-- Call center conversions
-- Point-of-sale transactions
-- Mail-in orders
+So log the response body and headers, not only the status. Then compare a day of events in the tool with a day of records in your own database, because that is the only test that covers every row of the table.
 
-**IoT and Hardware:**
-- Smart device interactions
-- Kiosk analytics
-- Digital signage engagement
-- Industrial equipment telemetry
+## Carry the browser's identity to the server
 
-**Data Import:**
-- Bulk historical data upload
-- CRM data synchronization
-- Subscription renewals
-- Refunds and cancellations
+An event sent with a made-up ID belongs to a made-up person. Save the tool's visitor ID with the order or lead while the customer is still in the browser, and send that value later. In GA4 the session needs the same care: a `session_id` invented on the server starts a separate session, which may lack a traffic source.[^3]
 
-### Impact on Your Business
+Tools without a stored ID cannot do this. Plausible recognizes visitors by headers, so it says payment webhooks and scheduled jobs are unsuitable: the event arrives with no visit to join.[^7] Send it from the request that shows the thank-you page.
 
-**Benefits When Working:**
-- **Complete Data:** No ad blockers can prevent tracking
-- **Enriched Data:** Add server-side context (customer tier, LTV)
-- **Offline Events:** Track conversions that don't happen on web
-- **Better Attribution:** Link server events to client sessions
-- **Data Quality:** Server-side validation and cleansing
+## Late events
 
-**Problems When Broken:**
-- Missing conversion data (can be 20-40% of revenue)
-- Inaccurate attribution models
-- Incomplete customer journey tracking
-- Lost revenue data
-- Poor marketing decisions based on incomplete data
-- CRM and analytics data misalignment
+Check how far back an API accepts before you build a nightly job. By default, GA4 moves anything older than 72 hours to 72 hours ago, which puts it on the wrong day.[^3] Matomo accepts older dates but requires an authentication token beyond 24 hours.[^8]
 
-## How to Diagnose
+## Retries
 
-### Method 1: GA4 Measurement Protocol Validation API
-
-**Test your hits before sending to production:**
-
-```bash
-# Validation endpoint (doesn't record data)
-curl -X POST \
-  'https://www.google-analytics.com/debug/mp/collect?measurement_id=G-XXXXXXXXXX&api_secret=YOUR_SECRET' \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "client_id": "123456.7890123456",
-    "events": [{
-      "name": "purchase",
-      "params": {
-        "transaction_id": "T_12345",
-        "value": 25.42,
-        "currency": "USD"
-      }
-    }]
-  }'
-```
-
-**Response format:**
-```json
-{
-  "validationMessages": [
-    {
-      "fieldPath": "events[0].params.currency",
-      "description": "Currency code must be 3 characters (ISO 4217)",
-      "validationCode": "VALUE_INVALID"
-    }
-  ]
-}
-```
-
-**What to Look For:**
-- `validationCode` errors
-- Required parameter warnings
-- Format issues (currency, dates, etc.)
-- Empty validation messages = success
-
-### Method 2: GA4 DebugView
-
-1. Send test event with `debug_mode` parameter
-2. Navigate to GA4 → Configure → DebugView
-3. Check if events appear in real-time
-
-**Example with debug mode:**
-```javascript
-// Add debug_mode parameter
-{
-  "client_id": "123456.7890123456",
-  "events": [{
-    "name": "test_event",
-    "params": {
-      "debug_mode": true,
-      "test_param": "test_value"
-    }
-  }]
-}
-```
-
-**What to Look For:**
-- Events appearing in DebugView
-- Correct event names and parameters
-- User properties attached
-- No error indicators
-
-### Method 3: Check Server Logs
-
-**Monitor your server responses:**
-
-```javascript
-// Log Measurement Protocol responses
-const response = await fetch(
-  `https://www.google-analytics.com/mp/collect?measurement_id=${MEASUREMENT_ID}&api_secret=${API_SECRET}`,
-  {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  }
-);
-
-console.log('MP Response Status:', response.status);
-console.log('MP Response:', await response.text());
-
-if (response.status !== 204) {
-  console.error('Measurement Protocol error:', response.status);
-}
-```
-
-**Expected Responses:**
-- `204 No Content` = Success
-- `200 OK` = Success (validation endpoint)
-- `4xx` = Client error (check payload)
-- `5xx` = Server error (retry)
-
-### Method 4: GA4 Realtime Report
-
-1. Send test event via Measurement Protocol
-2. Navigate to GA4 → Reports → Realtime
-3. Check if event appears within 60 seconds
-
-**What to Look For:**
-- Event shows in realtime report
-- Correct event name
-- Parameters populated
-- User properties visible
-- Event count matches expected
-
-### Method 5: Network Monitoring
-
-**Monitor API calls from your server:**
-
-```bash
-# Check outgoing requests to GA
-tcpdump -i any -A 'host www.google-analytics.com'
-
-# Or log all MP requests
-tail -f /var/log/analytics/measurement_protocol.log
-```
-
-**What to Look For:**
-- Requests being sent
-- Response codes
-- Request frequency
-- Payload size
-- Network errors
-
-## General Fixes
-
-### Fix 1: Correct GA4 Measurement Protocol Setup
-
-**Basic implementation:**
-
-```javascript
-// Node.js example
-const https = require('https');
-
-async function sendToGA4(clientId, events) {
-  const MEASUREMENT_ID = 'G-XXXXXXXXXX';
-  const API_SECRET = 'your_api_secret_here';
-
-  const payload = {
-    client_id: clientId,
-    events: events
-  };
-
-  const response = await fetch(
-    `https://www.google-analytics.com/mp/collect?measurement_id=${MEASUREMENT_ID}&api_secret=${API_SECRET}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }
-  );
-
-  if (response.status !== 204) {
-    console.error('GA4 MP Error:', response.status);
-  }
-
-  return response;
-}
-
-// Usage
-await sendToGA4('123456.7890123456', [
-  {
-    name: 'purchase',
-    params: {
-      transaction_id: 'T_12345',
-      value: 25.42,
-      currency: 'USD',
-      items: [{
-        item_id: 'SKU_123',
-        item_name: 'Blue Widget',
-        price: 25.42,
-        quantity: 1
-      }]
-    }
-  }
-]);
-```
-
-### Fix 2: Implement Proper Client ID Management
-
-**Link server-side events to client-side sessions:**
-
-1. **Get Client ID from client-side:**
-
-   ```javascript
-   // Client-side: Extract GA client ID
-   gtag('get', 'G-XXXXXXXXXX', 'client_id', (clientId) => {
-     // Send to server in form submission or API call
-     fetch('/api/submit', {
-       method: 'POST',
-       headers: { 'Content-Type': 'application/json' },
-       body: JSON.stringify({
-         client_id: clientId,
-         form_data: {...}
-       })
-     });
-   });
-   ```
-
-2. **Alternative: Store in cookie:**
-
-   ```javascript
-   // Client-side: Store client_id in first-party cookie
-   gtag('get', 'G-XXXXXXXXXX', 'client_id', (clientId) => {
-     document.cookie = `ga_client_id=${clientId}; path=/; max-age=63072000; SameSite=Lax; Secure`;
-   });
-   ```
-
-   ```javascript
-   // Server-side: Read from cookie
-   function getClientIdFromCookie(req) {
-     const cookies = req.headers.cookie?.split(';') || [];
-     const gaCookie = cookies.find(c => c.trim().startsWith('ga_client_id='));
-     return gaCookie ? gaCookie.split('=')[1] : generateNewClientId();
-   }
-   ```
-
-3. **Generate if not available:**
-
-   ```javascript
-   function generateClientId() {
-     // Format: XXXXXXXXXX.YYYYYYYYYY
-     const timestamp = Math.floor(Date.now() / 1000);
-     const random = Math.floor(Math.random() * 1000000000);
-     return `${random}.${timestamp}`;
-   }
-   ```
-
-### Fix 3: Handle User-ID for Logged-In Users
-
-**Track identified users:**
-
-```javascript
-async function sendGA4Event(clientId, userId, eventName, params) {
-  const payload = {
-    client_id: clientId,
-    user_id: userId, // Add user_id for logged-in users
-    events: [{
-      name: eventName,
-      params: params
-    }]
-  };
-
-  await fetch(
-    `https://www.google-analytics.com/mp/collect?measurement_id=${MEASUREMENT_ID}&api_secret=${API_SECRET}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }
-  );
-}
-
-// Usage
-await sendGA4Event(
-  '123456.7890123456',  // client_id
-  'user_abc123',         // user_id (if logged in)
-  'subscription_renewed',
-  {
-    subscription_tier: 'premium',
-    value: 99.99,
-    currency: 'USD'
-  }
-);
-```
-
-### Fix 4: Set User Properties
-
-**Enrich user profiles:**
-
-```javascript
-async function sendGA4WithUserProps(clientId, events, userProperties) {
-  const payload = {
-    client_id: clientId,
-    user_properties: {
-      customer_tier: {
-        value: userProperties.tier // 'bronze', 'silver', 'gold'
-      },
-      customer_ltv: {
-        value: userProperties.ltv // Lifetime value
-      },
-      account_created: {
-        value: userProperties.accountCreated // ISO date
-      }
-    },
-    events: events
-  };
-
-  await fetch(
-    `https://www.google-analytics.com/mp/collect?measurement_id=${MEASUREMENT_ID}&api_secret=${API_SECRET}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }
-  );
-}
-
-// Usage
-await sendGA4WithUserProps(
-  '123456.7890123456',
-  [{
-    name: 'purchase',
-    params: { value: 150.00, currency: 'USD' }
-  }],
-  {
-    tier: 'gold',
-    ltv: 1250.00,
-    accountCreated: '2023-05-15'
-  }
-);
-```
-
-### Fix 5: Batch Events for Efficiency
-
-**Send multiple events in one request:**
-
-```javascript
-async function batchSendGA4Events(clientId, eventsList) {
-  // Maximum 25 events per request
-  const chunks = [];
-  for (let i = 0; i < eventsList.length; i += 25) {
-    chunks.push(eventsList.slice(i, i + 25));
-  }
-
-  for (const chunk of chunks) {
-    const payload = {
-      client_id: clientId,
-      events: chunk
-    };
-
-    await fetch(
-      `https://www.google-analytics.com/mp/collect?measurement_id=${MEASUREMENT_ID}&api_secret=${API_SECRET}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      }
-    );
-
-    // Rate limiting: avoid overwhelming GA
-    await new Promise(resolve => setTimeout(resolve, 100));
-  }
-}
-
-// Usage: Send multiple events
-await batchSendGA4Events('123456.7890123456', [
-  { name: 'page_view', params: { page_location: '/home' } },
-  { name: 'scroll', params: { percent_scrolled: 50 } },
-  { name: 'video_start', params: { video_title: 'Demo Video' } },
-  // ... up to 25 events
-]);
-```
-
-### Fix 6: Implement Engagement Time Tracking
-
-**Track session duration for server-side events:**
-
-```javascript
-async function sendPageView(clientId, sessionId, pageLocation) {
-  const payload = {
-    client_id: clientId,
-    events: [{
-      name: 'page_view',
-      params: {
-        page_location: pageLocation,
-        page_referrer: document.referrer,
-        engagement_time_msec: 1, // Required for GA4 engagement
-        session_id: sessionId // Link events to same session
-      }
-    }]
-  };
-
-  await fetch(
-    `https://www.google-analytics.com/mp/collect?measurement_id=${MEASUREMENT_ID}&api_secret=${API_SECRET}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }
-  );
-}
-
-// Send engagement event after user interaction
-async function sendEngagement(clientId, sessionId, engagementTimeMs) {
-  const payload = {
-    client_id: clientId,
-    events: [{
-      name: 'user_engagement',
-      params: {
-        engagement_time_msec: engagementTimeMs,
-        session_id: sessionId
-      }
-    }]
-  };
-
-  await fetch(
-    `https://www.google-analytics.com/mp/collect?measurement_id=${MEASUREMENT_ID}&api_secret=${API_SECRET}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }
-  );
-}
-```
-
-### Fix 7: Add Error Handling and Retry Logic
-
-**Robust implementation:**
-
-```javascript
-async function sendToGA4WithRetry(payload, maxRetries = 3) {
-  const MEASUREMENT_ID = 'G-XXXXXXXXXX';
-  const API_SECRET = process.env.GA4_API_SECRET;
-
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    try {
-      const response = await fetch(
-        `https://www.google-analytics.com/mp/collect?measurement_id=${MEASUREMENT_ID}&api_secret=${API_SECRET}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-          timeout: 5000
-        }
-      );
-
-      if (response.status === 204) {
-        console.log('GA4 event sent successfully');
-        return true;
-      } else if (response.status >= 500) {
-        // Server error, retry
-        console.warn(`GA4 server error (attempt ${attempt}):`, response.status);
-        await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
-        continue;
-      } else {
-        // Client error, don't retry
-        console.error('GA4 client error:', response.status, await response.text());
-        return false;
-      }
-    } catch (error) {
-      console.error(`GA4 request failed (attempt ${attempt}):`, error);
-      if (attempt < maxRetries) {
-        await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
-      }
-    }
-  }
-
-  console.error('GA4 event failed after retries');
-  return false;
-}
-
-// Usage with error handling
-try {
-  await sendToGA4WithRetry({
-    client_id: clientId,
-    events: [{ name: 'purchase', params: {...} }]
-  });
-} catch (error) {
-  // Log to error tracking service
-  console.error('Failed to send GA4 event:', error);
-}
-```
-
-### Fix 8: Validate Events Before Sending
-
-**Pre-validation:**
-
-```javascript
-function validateGA4Event(event) {
-  const errors = [];
-
-  // Check event name
-  if (!event.name || typeof event.name !== 'string') {
-    errors.push('Event name is required and must be a string');
-  }
-
-  if (event.name.length > 40) {
-    errors.push('Event name must be 40 characters or less');
-  }
-
-  // Check parameters
-  if (event.params) {
-    if (Object.keys(event.params).length > 25) {
-      errors.push('Maximum 25 parameters allowed per event');
-    }
-
-    // Validate required e-commerce params
-    if (event.name === 'purchase') {
-      if (!event.params.transaction_id) {
-        errors.push('transaction_id required for purchase event');
-      }
-      if (!event.params.currency) {
-        errors.push('currency required for purchase event');
-      }
-      if (typeof event.params.value !== 'number') {
-        errors.push('value must be a number for purchase event');
-      }
-    }
-
-    // Check currency format
-    if (event.params.currency && event.params.currency.length !== 3) {
-      errors.push('currency must be 3-letter ISO 4217 code');
-    }
-  }
-
-  return errors;
-}
-
-// Usage
-const event = {
-  name: 'purchase',
-  params: {
-    transaction_id: 'T_12345',
-    value: 99.99,
-    currency: 'USD'
-  }
-};
-
-const validationErrors = validateGA4Event(event);
-if (validationErrors.length > 0) {
-  console.error('Event validation failed:', validationErrors);
-} else {
-  await sendToGA4(clientId, [event]);
-}
-```
-
-### Fix 9: Track Offline Conversions
-
-**Link offline events to online sessions:**
-
-```javascript
-// Customer calls in to place order
-async function trackPhoneOrder(clientId, orderData) {
-  await sendToGA4(clientId, [{
-    name: 'purchase',
-    params: {
-      transaction_id: orderData.orderId,
-      value: orderData.total,
-      currency: 'USD',
-      source: 'phone', // Custom parameter
-      items: orderData.items.map(item => ({
-        item_id: item.sku,
-        item_name: item.name,
-        price: item.price,
-        quantity: item.quantity
-      }))
-    }
-  }]);
-}
-
-// In-store purchase linked to online profile
-async function trackInStorePurchase(userId, storeId, orderData) {
-  await sendToGA4(generateClientId(), [{
-    name: 'purchase',
-    params: {
-      transaction_id: orderData.receiptNumber,
-      value: orderData.total,
-      currency: 'USD',
-      store_id: storeId,
-      channel: 'in_store',
-      items: orderData.items
-    }
-  }], userId); // Include user_id to link to profile
-}
-```
-
-## Verification
-
-After implementing Measurement Protocol:
-
-1. **Test with validation endpoint:**
-   ```bash
-   # Use debug endpoint first
-   curl -X POST 'https://www.google-analytics.com/debug/mp/collect?...' \
-     -d '{"client_id":"...","events":[...]}'
-   ```
-   - No validation errors
-   - 200 OK response
-   - Empty validationMessages array
-
-2. **Check DebugView:**
-   - Events appear in real-time
-   - Parameters correct
-   - User properties set
-   - No errors
-
-3. **Verify in GA4 Realtime:**
-   - Events show within 60 seconds
-   - Correct event counts
-   - Parameters populated
-
-4. **Check reports after 24-48 hours:**
-   - Events in standard reports
-   - Conversions attributed correctly
-   - User journeys complete
-
-## Common Mistakes
-
-1. **Missing API secret** - Request fails silently
-2. **Wrong client_id format** - Should be `XXXXXXXXXX.YYYYYYYYYY`
-3. **Invalid currency code** - Must be 3-letter ISO 4217
-4. **Missing transaction_id** - Duplicate transactions not deduplicated
-5. **Exceeding 25 events per request** - Rejected by API
-6. **Not handling errors** - Silent failures
-7. **Using UA endpoint for GA4** - Different protocols
-8. **Missing engagement_time_msec** - Sessions not counted
-9. **Incorrect event naming** - Reserved names or wrong format
-10. **Not linking client_id** - Server events not tied to sessions
+A timeout does not tell you whether the event was stored. Give each event a fixed ID taken from your own data, such as the order number plus the event name, and reuse it on every attempt. A random ID created inside the retry loop defeats the purpose. [Duplicate events](doc:concepts/tracking/duplicate-events) covers the same problem in the browser.

@@ -3,534 +3,126 @@ title: "Enhanced conversions"
 group: "Identity and attribution"
 order: 8
 terms: ["enhanced conversions"]
-summary: Fix enhanced conversions implementation to improve conversion tracking accuracy and ad performance
-status: imported
+summary: "Matching a sale to an ad by hashed email or phone instead of a cookie, and why each ad platform needs the address cleaned up differently before hashing."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/google-ads/api/docs/conversions/upload-offline
+    quotes:
+      - "supplementing your conversions with first-party conversion data"
+      - "to signed-in customers who engaged with your ad"
+      - "For any domain other than gmail.com or googlemail.com, do not remove periods or plus suffixes from the username."
+      - "Format phone numbers according to the E.164 standard."
+      - "You must opt in to enhanced conversions and accept the customer data terms"
+      - "Set to GRANTED or DENIED on the Consent object."
+      - "E.164 format, SHA-256 hex"
+  - url: https://learn.microsoft.com/en-us/advertising/guides/uet-conversion-api-integration?view=bingads-13
+    quotes:
+      - "Remove all dots (.) from the user portion of the email address."
+      - "Remove any alias (e.g., +alias) from the end of the user portion."
+      - "Normalize the phone number to E.164 format with country code (e.g., +14255551234)."
+      - "To improve conversion measurement (enhanced conversions)"
+      - "ec81f3ac7b2b19675bab9d54cf416f9f18cff87c97da5cca82c0f0891bc40602"
+      - "c59475d96e9f01d7d18d06cfad84dd02333207f02c0c2c5663ef2782cda0390e"
+  - url: https://developers.facebook.com/docs/marketing-api/conversions-api/parameters/customer-information-parameters/
+    quotes:
+      - "Trim any leading and trailing spaces. Convert all characters to lowercase."
+      - "Remove symbols, letters, and any leading zeros. Phone numbers must include a country code"
+      - "62a14e44f765419d10fea99367361a727c12365e2520f32218d505ed9aa0f62f"
+      - "that we use for matching purposes only"
+      - "the hashing is done automatically"
+  - url: https://learn.microsoft.com/en-us/linkedin/marketing/integrations/ads-reporting/conversions-api?view=li-lms-2026-11
+    quotes:
+      - "remove the leading + and all formatting so that only digits remain, then apply SHA256"
+      - "e323ec626319ca94ee8bff2e4c87cf613be6ea19919ed1364124e16807ab3176"
+      - "Starting with the 202611 version, use SHA256_PHONE"
+  - url: https://www.ftc.gov/policy/advocacy-research/tech-at-ftc/2024/07/no-hashing-still-doesnt-make-your-data-anonymous
+    quotes:
+      - "Companies should not act or claim as if hashing personal information renders it anonymized."
+      - "including hashed email addresses"
+      - "the FTC brought a case against an online counseling service BetterHelp"
+  - url: https://gdpr-info.eu/recitals/no-26/
+    quotes:
+      - "Personal data which have undergone pseudonymisation, which could be attributed to a natural person by the use of additional information should be considered to be information on an identifiable natural person."
+  - url: https://webkit.org/blog/18438/blocking-identity-resolution-infrastructure/
+    quotes:
+      - "In our iOS, iPadOS, macOS, and visionOS 27 releases, Safari and WebKit block network access to identity resolution infrastructure"
+      - "The blocking is done on the domain level"
+      - "submit unique, randomized email addresses to every new website"
+      - "As an iCloud+ subscriber"
+  - url: https://learn.microsoft.com/en-us/linkedin/marketing/conversions/conversions-faq?view=li-lms-2026-11
+    quotes:
+      - "Yes, it's recommended to convert emails to lowercase before hashing them for better match rates."
+      - "When enhanced conversion tracking is enabled, LinkedIn automatically adds a click ID to the end of landing page URLs"
 ---
 
-## What This Means
+Enhanced conversions attach a customer's own details, usually an email address or phone number, to a conversion. The ad platform compares them with its signed-in users and credits the ad that person engaged with.[^1] It works when the click ID or cookie is gone. "Enhanced conversions" is the name Google and Microsoft use;[^1][^2] Meta matches customer details in the same way without the name.[^3] LinkedIn's "enhanced conversion tracking" is something else: a click ID added to the landing page address.[^8]
 
-Enhanced Conversions is a Google Ads feature that supplements conversion tags by sending hashed first-party customer data (email, phone, address) from your website to Google. This data helps Google match conversions more accurately, especially in a cookie-less world with iOS 14.5+ tracking limitations, browser privacy features, and ad blockers. Without enhanced conversions, you lose 20-40% of conversion data, can't optimize campaigns properly, and waste ad spend on untracked conversions.
+It recovers matches, not sales. It cannot help when the buyer uses a different address for the shop than for the ad platform, or has no account there.
 
-### How Enhanced Conversions Work
+## One hash does not fit every platform
 
-**Standard Conversion Tracking (Limited):**
+The details are hashed with SHA-256 before they are compared. A hash either matches exactly or not at all, so a stray capital letter or space ruins it. Google, Microsoft and Meta all want emails trimmed and lowercased, and then they part ways:
 
-```javascript
-// Basic conversion tag
-gtag('event', 'conversion', {
-    'send_to': 'AW-123456789/AbC-D_efG-h12_34-567',
-    'value': 99.99,
-    'currency': 'USD',
-    'transaction_id': '12345'
-});
+| Platform | Email | Phone |
+|---|---|---|
+| Google Ads | Remove dots and `+` suffixes only for `gmail.com` and `googlemail.com`[^1] | E.164, with the `+`[^1] |
+| Microsoft Advertising | Remove dots and `+` suffixes for every domain[^2] | E.164, with the `+`[^2] |
+| Meta | Trim and lowercase; no other change is documented[^3] | Digits only, country code first, no `+`[^3] |
+| LinkedIn | Lowercase; its FAQ mentions nothing else[^8] | Digits only, no `+`, from API version 202611[^4] |
 
-// Problem: Relies only on cookies
-// Lost if user:
-// - Blocks cookies
-// - Uses Safari (ITP)
-// - Uses iOS 14.5+ (ATT)
-// - Clears cookies
-```
-
-**Enhanced Conversions (Better):**
+So the same phone number has two different valid hashes, and `jane.doe@example.com` needs one hash for Google and another for Microsoft. A single "hashed email" column in a customer database will quietly fail on one of them. Store the plain value where you are allowed to, and hash for each destination as you send.
 
 ```javascript
-// Send hashed user data with conversion
-gtag('event', 'conversion', {
-    'send_to': 'AW-123456789/AbC-D_efG-h12_34-567',
-    'value': 99.99,
-    'currency': 'USD',
-    'transaction_id': '12345',
-    // Enhanced conversion data
-    'email': 'user@example.com',
-    'phone_number': '+1234567890',
-    'address': {
-        'first_name': 'John',
-        'last_name': 'Smith',
-        'street': '123 Main St',
-        'city': 'New York',
-        'region': 'NY',
-        'postal_code': '10001',
-        'country': 'US'
-    }
-});
+import { createHash } from 'node:crypto';
 
-// Google hashes this data and matches to signed-in Google users
-// Much higher match rate = better tracking
+const sha256 = (s) => createHash('sha256').update(s).digest('hex');
+const tidy = (email) => email.trim().toLowerCase();
+const strip = (email) => {
+  const [user, domain] = tidy(email).split('@');
+  return `${user.split('+')[0].replaceAll('.', '')}@${domain}`;
+};
+
+const emailHash = {
+  meta: (e) => sha256(tidy(e)),
+  google: (e) => sha256(/@(gmail|googlemail)\.com$/.test(tidy(e)) ? strip(e) : tidy(e)),
+  microsoft: (e) => sha256(strip(e)),
+};
+
+// The phone number must already be in E.164 form, such as +14255551234
+const phoneHash = {
+  google: (p) => sha256(p),
+  microsoft: (p) => sha256(p),
+  meta: (p) => sha256(p.slice(1)),
+  linkedin: (p) => sha256(p.slice(1)),
+};
 ```
 
-### Impact on Your Business
+We ran this in Node.js. Its results equal the sample hashes published by Meta (email), Microsoft (email and phone) and LinkedIn (phone).[^2][^3][^4] It was not tested by uploading to a live account.
 
-**Conversion Tracking Accuracy:**
-- **20-40% more conversions tracked** - Recovers cookie-blocked conversions
-- **Better attribution** - Know which ads actually drive sales
-- **Reduced data loss** - iOS 14.5+ and Safari ITP protection
-- **Cross-device tracking** - Match users across devices
+Hash once. Some tools, such as Meta's Business SDK, hash plain values for you.[^3] Before you give such a tool a value that is already hashed, check that it accepts one. A hash of a hash matches nobody.
 
-**Ad Campaign Performance:**
-- **Better ROAS** - Optimize based on accurate data
-- **Smarter bidding** - Automated bidding has more signals
-- **Campaign optimization** - Google can optimize better with more data
-- **Budget efficiency** - Stop wasting spend on ineffective ads
+## Hashed is still personal data
 
-**Without Enhanced Conversions:**
-```
-100 actual conversions
-↓
-60-80 tracked in Google Ads (20-40% lost)
-↓
-Google optimizes campaigns based on incomplete data
-↓
-Wasted ad spend + missed opportunities
-```
+Anyone who already holds the same email address can compute the same hash, which is exactly how the matching works. The US Federal Trade Commission says companies should not claim that hashing makes data anonymous, and in its case against the counseling service BetterHelp it alleged that health data, including hashed emails, was shared with Facebook.[^5] Under the GDPR, coded data that can be tied back to a person with other information remains personal data.[^6]
 
-**With Enhanced Conversions:**
-```
-100 actual conversions
-↓
-85-95 tracked in Google Ads (5-15% lost)
-↓
-Google optimizes with accurate data
-↓
-Better ROI + campaign performance
-```
+In practice:
 
-## How to Diagnose
+- Get consent for advertising where the law requires it, and send nothing for people who refused. Google's upload has a field that states the person's choice.[^1]
+- Do not send conversions that reveal something sensitive, such as a medical booking, with an identity attached.
+- Name the ad platforms as recipients in your privacy notice.
 
-### Method 1: Google Ads Enhanced Conversions Status
+[Personal data in analytics](doc:concepts/consent-and-privacy/pii-exposure) covers accidental leaks of the same data.
 
-1. Open [Google Ads](https://ads.google.com/)
-2. Go to **Goals** → **Conversions**
-3. Click on conversion action
-4. Check **Enhanced conversions** section
+## Limits that are growing
 
-**Status Indicators:**
+Safari and other WebKit browsers in Apple's version 27 systems block network access to third-party "identity resolution" services, which collect email addresses from pages to build tracking IDs. The block is by domain.[^7] WebKit's post does not list the domains, so we cannot say whether any ad platform's own tag is affected. Hide My Email, part of Apple's paid iCloud+, can also give each site a different random address,[^7] which will match no ad account.
 
-**Enabled and working:**
-```
-Enhanced conversions: Enabled
-Status: Recording enhanced conversions
-Match rate: 75% (Good)
-```
+## Set it up
 
-**Enabled but not working:**
-```
-Enhanced conversions: Enabled
-Status: No enhanced data detected in last 7 days
-Match rate: 0%
-```
+- [Google Ads](doc:google-ads/setup/enhanced-conversions)
+- [Microsoft Advertising](doc:microsoft-advertising/setup/enhanced-conversions)
+- [Meta match quality](doc:meta-ads/setup/match-quality)
+- [TikTok advanced matching](doc:tiktok-ads/setup/advanced-matching)
 
-**Not enabled:**
-```
-Enhanced conversions: Not set up
-```
-
-### Method 2: Google Tag Assistant
-
-1. Install [Tag Assistant](https://tagassistant.google.com/)
-2. Visit conversion page (checkout confirmation, thank you page)
-3. Complete test conversion
-4. Check Tag Assistant
-
-**Look For:**
-
-**Working:**
-```
-Conversion Event Fired
-Enhanced Conversion Data Detected:
-- email: ✓ (hashed)
-- phone: ✓ (hashed)
-- address: ✓ (hashed)
-```
-
-**Not working:**
-```
-Conversion Event Fired
-Enhanced Conversion Data: None detected
-```
-
-### Method 3: Browser DevTools Network Tab
-
-1. Open DevTools (`F12`)
-2. Go to **Network** tab
-3. Filter by `googleadservices.com`
-4. Complete test conversion
-5. Examine conversion request
-
-**Check Request Payload:**
-
-**Enhanced data present:**
-```
-Request URL: /pagead/conversion/...
-Payload:
-  em: "482c811da5d5b4bc6d497ffa98491e38..." (hashed email)
-  ph: "c6c7418748c87c98e73d5f7f93a1e..." (hashed phone)
-  fn: "96d9632f363564cc3032521409cf22a14a... (hashed first name)
-```
-
-**No enhanced data:**
-```
-Request URL: /pagead/conversion/...
-Payload:
-  value: 99.99
-  currency: USD
-  (no em, ph, fn fields)
-```
-
-### Method 4: Check Implementation Method
-
-**Manual code review:**
-
-```javascript
-// BAD: No enhanced conversion data
-gtag('event', 'conversion', {
-    'send_to': 'AW-123456789/AbC-D_efG-h12_34-567',
-    'value': 99.99,
-    'currency': 'USD'
-});
-
-// GOOD: Enhanced conversion data included
-gtag('event', 'conversion', {
-    'send_to': 'AW-123456789/AbC-D_efG-h12_34-567',
-    'value': 99.99,
-    'currency': 'USD',
-    'email': userEmail, // From form
-    'phone_number': userPhone
-});
-```
-
-### Method 5: Google Ads Diagnostics
-
-1. **Tools & Settings** → **Conversions**
-2. Select conversion action
-3. Check **Diagnostics** tab
-4. Review issues
-
-**Common Warnings:**
-```
-Enhanced conversions not detected
-Low match rate (below 50%)
-Inconsistent data format
-Missing required fields
-```
-
-## General Fixes
-
-### Fix 1: Basic Enhanced Conversions Setup
-
-**Add customer data to conversion event:**
-
-```javascript
-// On conversion page (checkout success, thank you page)
-gtag('event', 'conversion', {
-    'send_to': 'AW-123456789/AbC-D_efG-h12_34-567',
-    'value': 99.99,
-    'currency': 'USD',
-    'transaction_id': '12345',
-    // Enhanced conversion data (Google hashes automatically)
-    'email': 'customer@example.com',
-    'phone_number': '+12345678900', // E.164 format: +[country code][number]
-    'address': {
-        'first_name': 'John',
-        'last_name': 'Smith',
-        'street': '123 Main St',
-        'city': 'New York',
-        'region': 'NY', // State/province
-        'postal_code': '10001',
-        'country': 'US' // ISO 3166-1 alpha-2
-    }
-});
-```
-
-### Fix 2: Pull Data from Form Fields
-
-**Capture user data from checkout form:**
-
-```javascript
-// On form submission or order confirmation page
-function sendEnhancedConversion() {
-    // Get data from form fields or page variables
-    const email = document.getElementById('email').value;
-    const phone = document.getElementById('phone').value;
-    const firstName = document.getElementById('first_name').value;
-    const lastName = document.getElementById('last_name').value;
-    const street = document.getElementById('street').value;
-    const city = document.getElementById('city').value;
-    const state = document.getElementById('state').value;
-    const zip = document.getElementById('zip').value;
-
-    // Send enhanced conversion
-    gtag('event', 'conversion', {
-        'send_to': 'AW-123456789/AbC-D_efG-h12_34-567',
-        'value': parseFloat(document.getElementById('order_total').value),
-        'currency': 'USD',
-        'transaction_id': document.getElementById('order_id').value,
-        'email': email,
-        'phone_number': phone,
-        'address': {
-            'first_name': firstName,
-            'last_name': lastName,
-            'street': street,
-            'city': city,
-            'region': state,
-            'postal_code': zip,
-            'country': 'US'
-        }
-    });
-}
-
-// Trigger on page load (order confirmation)
-window.addEventListener('load', sendEnhancedConversion);
-```
-
-### Fix 3: E-commerce Platform Integration
-
-**WooCommerce example:**
-
-```php
-// functions.php or custom plugin
-
-add_action('woocommerce_thankyou', 'enhanced_conversion_tracking');
-function enhanced_conversion_tracking($order_id) {
-    $order = wc_get_order($order_id);
-
-    // Get customer data
-    $email = $order->get_billing_email();
-    $phone = $order->get_billing_phone();
-    $first_name = $order->get_billing_first_name();
-    $last_name = $order->get_billing_last_name();
-    $address = $order->get_billing_address_1();
-    $city = $order->get_billing_city();
-    $state = $order->get_billing_state();
-    $postcode = $order->get_billing_postcode();
-    $country = $order->get_billing_country();
-    $total = $order->get_total();
-
-    ?>
-    <script>
-    gtag('event', 'conversion', {
-        'send_to': 'AW-123456789/AbC-D_efG-h12_34-567',
-        'value': <?php echo $total; ?>,
-        'currency': '<?php echo $order->get_currency(); ?>',
-        'transaction_id': '<?php echo $order_id; ?>',
-        'email': '<?php echo $email; ?>',
-        'phone_number': '<?php echo $phone; ?>',
-        'address': {
-            'first_name': '<?php echo $first_name; ?>',
-            'last_name': '<?php echo $last_name; ?>',
-            'street': '<?php echo $address; ?>',
-            'city': '<?php echo $city; ?>',
-            'region': '<?php echo $state; ?>',
-            'postal_code': '<?php echo $postcode; ?>',
-            'country': '<?php echo $country; ?>'
-        }
-    });
-    </script>
-    <?php
-}
-```
-
-### Fix 4: Shopify Enhanced Conversions
-
-**Shopify theme (thank you page):**
-
-```liquid
-<!-- In Settings → Checkout → Additional scripts -->
-{% if first_time_accessed %}
-<script>
-gtag('event', 'conversion', {
-    'send_to': 'AW-123456789/AbC-D_efG-h12_34-567',
-    'value': {{ checkout.total_price | money_without_currency }},
-    'currency': '{{ checkout.currency }}',
-    'transaction_id': '{{ checkout.order_id }}',
-    'email': '{{ checkout.email }}',
-    'phone_number': '{{ checkout.shipping_address.phone }}',
-    'address': {
-        'first_name': '{{ checkout.shipping_address.first_name }}',
-        'last_name': '{{ checkout.shipping_address.last_name }}',
-        'street': '{{ checkout.shipping_address.address1 }}',
-        'city': '{{ checkout.shipping_address.city }}',
-        'region': '{{ checkout.shipping_address.province_code }}',
-        'postal_code': '{{ checkout.shipping_address.zip }}',
-        'country': '{{ checkout.shipping_address.country_code }}'
-    }
-});
-</script>
-{% endif %}
-```
-
-### Fix 5: Google Tag Manager Implementation
-
-**GTM enhanced conversions setup:**
-
-**1. Enable Enhanced Conversions in Tag:**
-- Edit Google Ads Conversion Tag
-- Check "Include user-provided data from your website"
-- Select "Code" or "Event Parameters"
-
-**2. Create Data Layer Variables:**
-
-```javascript
-// Push to dataLayer on conversion page
-window.dataLayer = window.dataLayer || [];
-dataLayer.push({
-    'event': 'purchase',
-    'transactionId': '12345',
-    'transactionTotal': 99.99,
-    'userEmail': 'customer@example.com',
-    'userPhone': '+12345678900',
-    'userFirstName': 'John',
-    'userLastName': 'Smith',
-    'userStreet': '123 Main St',
-    'userCity': 'New York',
-    'userRegion': 'NY',
-    'userPostalCode': '10001',
-    'userCountry': 'US'
-});
-```
-
-**3. Map Variables in GTM:**
-- Create User-Defined Variables for each field
-- Variable Type: Data Layer Variable
-- Data Layer Variable Name: `userEmail`, `userPhone`, etc.
-
-**4. Configure in Conversion Tag:**
-- Email: `\{\{userEmail\}\}`
-- Phone: `\{\{userPhone\}\}`
-- First Name: `\{\{userFirstName\}\}`
-- etc.
-
-### Fix 6: Fix Phone Number Format
-
-**Use E.164 international format:**
-
-```javascript
-// WRONG: Various formats
-'555-1234' // Missing country code
-'(555) 123-4567' // Wrong format
-'1234567890' // Missing +
-
-// CORRECT: E.164 format
-'+12345678900' // +[country code][number], no spaces/dashes
-
-// Function to format phone number
-function formatPhoneE164(phone, countryCode = '1') {
-    // Remove all non-digits
-    phone = phone.replace(/\D/g, '');
-
-    // Add country code if missing
-    if (!phone.startsWith(countryCode)) {
-        phone = countryCode + phone;
-    }
-
-    // Add + prefix
-    return '+' + phone;
-}
-
-// Usage:
-const formattedPhone = formatPhoneE164('(555) 123-4567', '1');
-// Returns: '+15551234567'
-```
-
-### Fix 7: Normalize Email Addresses
-
-**Clean email data before sending:**
-
-```javascript
-function normalizeEmail(email) {
-    // Convert to lowercase
-    email = email.toLowerCase().trim();
-
-    // Remove Gmail dots and plus addressing
-    if (email.includes('@gmail.com')) {
-        const [local, domain] = email.split('@');
-        const cleanLocal = local.split('+')[0].replace(/\./g, '');
-        email = cleanLocal + '@' + domain;
-    }
-
-    return email;
-}
-
-// Usage:
-const email = normalizeEmail('John.Doe+newsletter@Gmail.com');
-// Returns: 'johndoe@gmail.com'
-
-gtag('event', 'conversion', {
-    'send_to': 'AW-123456789/AbC-D_efG-h12_34-567',
-    'email': email
-});
-```
-
-### Fix 8: Test Enhanced Conversions
-
-**Create test conversion:**
-
-```javascript
-// Test enhanced conversions in development
-function testEnhancedConversion() {
-    gtag('event', 'conversion', {
-        'send_to': 'AW-123456789/AbC-D_efG-h12_34-567',
-        'value': 10.00,
-        'currency': 'USD',
-        'transaction_id': 'TEST-' + Date.now(),
-        'email': 'test@example.com',
-        'phone_number': '+11234567890',
-        'address': {
-            'first_name': 'Test',
-            'last_name': 'User',
-            'street': '123 Test St',
-            'city': 'Test City',
-            'region': 'TS',
-            'postal_code': '12345',
-            'country': 'US'
-        }
-    });
-    console.log('Test enhanced conversion fired');
-}
-
-// Run test
-testEnhancedConversion();
-```
-
-## Verification
-
-After implementing enhanced conversions:
-
-### Test 1: Tag Assistant
-
-1. Open Tag Assistant
-2. Complete test purchase
-3. Check conversion event
-4. Verify enhanced data detected
-
-### Test 2: Google Ads Conversion Report
-
-1. Wait 24-48 hours
-2. Check **Conversions** report
-3. Look for "Enhanced conversions" column
-4. Match rate should be 50%+ (ideally 70%+)
-
-### Test 3: Network Request
-
-1. DevTools Network tab
-2. Complete conversion
-3. Find googleadservices request
-4. Check for `em=`, `ph=`, `fn=` parameters (hashed)
-
-### Test 4: Diagnostics
-
-1. Google Ads → Conversions
-2. Click conversion action
-3. Check diagnostics
-4. Should show "Recording enhanced conversions"
-
-## Common Mistakes
-
-1. **Wrong phone format** - Must be E.164 (+12345678900)
-2. **Not normalizing emails** - Case-sensitive, extra spaces
-3. **Missing data** - Not all conversions have user data
-4. **Wrong timing** - Send on confirmation page, not form submit
-5. **Invalid country codes** - Use ISO 3166-1 alpha-2 (US, GB, CA)
-6. **Including PII in GTM container** - Security risk
-7. **Not testing** - Always test before deploying
-8. **Sending unhashed data** - Google hashes automatically, don't pre-hash
+For sales that close away from the website, see [offline conversions](doc:concepts/tracking/offline-tracking).

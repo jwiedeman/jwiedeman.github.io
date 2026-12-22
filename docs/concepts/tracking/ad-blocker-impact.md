@@ -3,314 +3,122 @@ title: "Ad blockers"
 group: "When data is missing or wrong"
 order: 12
 terms: ["ad blocker", "ad blockers"]
-summary: Understanding and mitigating the impact of ad blockers on analytics and conversion tracking
-status: imported
+summary: "Which browsers and extensions stop analytics and ad tags, how to measure your own loss, and what a first-party proxy does and does not change."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://easylist.to/easylist/easyprivacy.txt
+    quotes:
+      - "||googletagmanager.com^"
+      - "||google-analytics.com^$script,third-party,xmlhttprequest"
+      - "/g/collect? /g_track.php?"
+      - "/gtag/js? /gtagv4.js"
+      - "/gtm.js /gtm.min.js"
+  - url: https://blog.mozilla.org/security/2021/03/23/introducing-smartblock/
+    quotes:
+      - "operates in Private Browsing windows and Strict Tracking Protection Mode"
+      - "automatically blocks third-party scripts, images, and other content from being loaded from cross-site tracking companies reported by Disconnect"
+      - "providing local stand-ins for blocked third-party tracking scripts"
+  - url: https://webkit.org/blog/15697/private-browsing-2-0/
+    quotes:
+      - "Safari 17.0 also comes with an automatically enabled content blocker in Private Browsing, which blocks network loads to known trackers."
+      - "only entries that are flagged as trackers by both DuckDuckGo and EasyPrivacy"
+      - "Private Browsing also blocks cloaked network requests to known tracking domains."
+      - "All of the new privacy protections in Private Browsing are also available in regular browsing."
+  - url: https://raw.githubusercontent.com/disconnectme/disconnect-tracking-protection/master/services.json
+    quotes:
+      - "google-analytics.com"
+  - url: https://www.simoahava.com/analytics/measure-ad-blocker-impact-server-side-gtm/
+    quotes:
+      - "~7% of page loads happened where Google Tag Manager was blocked."
+      - "~10% of page loads happened where Google Analytics was blocked."
+      - "September 27, 2021"
+      - "In the page template of my site"
+      - "The ratio of homepage views where Google Analytics was blocked."
+      - "This particular approach would not be able to detect that type of blocking."
+      - "in my tests I found the following"
+      - "if GTM is blocked then you won't be able to measure the impact"
+  - url: https://plausible.io/blog/google-analytics-adblockers-missing-data
+    quotes:
+      - "It is missing data from 58.67% of all visitors"
+      - "less than 10% of visitors block Google Analytics on foodie and lifestyle sites but more than 25% block it on tech-focused sites"
+      - "conducted in August 2021"
+      - "88% of Firefox users block Google Analytics"
+  - url: https://eyeo.com/wp-content/uploads/2026/05/eyeo_2026-ad-blocking-report.pdf
+    quotes:
+      - "In Q4 2025, there were an estimated 1.1 billion global ad-blocking users."
+      - "The ad-blocking cohort represents 30% of the total internet population."
+      - "a product that offers ad blocking as a feature (extension, browser, app, VPN, DNS, etc.)"
+  - url: https://raw.githubusercontent.com/gorhill/uBlock/master/src/web_accessible_resources/googletagmanager_gtm.js
+    quotes:
+      - "w.ga = w.ga || noopfn;"
+      - "typeof o.eventCallback === 'function'"
+      - "setTimeout(o.eventCallback, 1);"
+  - url: https://developer.mozilla.org/en-US/docs/Mozilla/Firefox/Privacy/Tracking_Protection
+    quotes:
+      - "if your site includes a callback that runs when content from a tracking site is loaded, then the callback will not execute"
+  - url: https://github.com/gorhill/uBlock/wiki/Dashboard:-Settings
+    quotes:
+      - "you can enable/disable the uncloaking of canonical names. This setting is default enabled."
+      - "It is currently supported only on Firefox."
+  - url: https://webkit.org/tracking-prevention/
+    quotes:
+      - "ITP detects third-party CNAME cloaking and third-party IP address cloaking requests and caps the expiry of any cookies set in the HTTP response to 7 days."
+  - url: https://arxiv.org/html/2604.27497
+    quotes:
+      - "tools like adblockers that use community maintained filterlists to identify and block known client-side trackers"
+      - "explicitly targets first-party traffic"
+      - "EasyPrivacy blocks 37,585 requests (93.50%)."
+      - "we apply EasyPrivacy [21] to the 40,199 sGA requests we identify in the wild"
+      - "this 93.50% coverage represents a best-case scenario for filterlists and masks a dependence on only a few rules"
+  - url: https://brave.com/shields/
+    quotes:
+      - "By default, Brave Shields are on for every site you visit."
+      - "Brave applies filter lists from the EasyList and EasyPrivacy projects, the uBlock Origin project, and lists Brave has generated internally"
 ---
 
-## What This Means
+An ad blocker that stops your analytics tag removes the visitor completely: no page view, no session, no conversion. The loss depends on your audience, so measure it on your own site and do not borrow a percentage.
 
-Ad blockers and privacy-focused browsers can block analytics and marketing scripts, causing significant data loss. Studies suggest 25-40% of users have some form of ad blocking enabled, though rates vary by audience.
+## What gets blocked
 
-**Impact on Tracking:**
-- Analytics pageviews undercounted by 10-40%
-- Conversion events missing entirely
-- User journeys appear fragmented
-- Marketing attribution becomes unreliable
-- A/B testing sample sizes skewed
+Ad blockers work from filter lists maintained by a community.[^12] EasyPrivacy, a list for trackers, names Google's domains and also the paths of its scripts and hits: `/gtm.js`, `/gtag/js?` and `/g/collect?`.[^1] A path rule matches on any domain, yours included.
 
-**What Gets Blocked:**
-- Google Analytics (gtag.js, analytics.js)
-- Google Tag Manager
-- Meta Pixel (fbevents.js)
-- LinkedIn Insight Tag
-- Most third-party marketing scripts
-- Some CDN-hosted resources
+Browsers block too, without an extension:
 
-## How to Diagnose
+| Browser | When it blocks tracking scripts | List |
+|---|---|---|
+| Firefox | Private windows and Strict mode[^2] | Disconnect's, which includes `google-analytics.com`[^4] |
+| Brave | Everywhere, by default[^13] | EasyList, EasyPrivacy, uBlock Origin's and its own[^13] |
+| Safari 17 and later | Private Browsing, or everywhere if the visitor turns the protection on[^3] | Trackers named by both DuckDuckGo and EasyPrivacy[^3] |
 
-### Measure Ad Blocker Rate
+This is separate from limits on cookies, which leave the hit in place but make a returning visitor look new. See [third-party cookies](doc:concepts/tracking/cookie-deprecation).
 
-```javascript
-// Detect ad blocker presence
-function detectAdBlocker() {
-  return new Promise((resolve) => {
-    // Method 1: Check for blocked elements
-    const testAd = document.createElement('div');
-    testAd.innerHTML = '&nbsp;';
-    testAd.className = 'adsbox ad-banner textads';
-    document.body.appendChild(testAd);
+## How much you lose
 
-    setTimeout(() => {
-      const isBlocked = testAd.offsetHeight === 0;
-      testAd.remove();
-      resolve(isBlocked);
-    }, 100);
-  });
-}
+Published figures measure different things:
 
-// Method 2: Check if GA loaded
-function isGABlocked() {
-  return typeof window.gtag === 'undefined';
-}
+- A 2026 report by eyeo estimates 1.1 billion ad-blocking users at the end of 2025, or 30% of people online.[^7] That counts active users of any product with ad blocking in it, VPNs included, not blocked analytics.
+- Simo Ahava, who writes about analytics, tested his own home page in 2021: Tag Manager was blocked on about 7% of loads and Google Analytics on about 10%. His test could not see Firefox's own blocking.[^5]
+- Plausible, a competitor of Google Analytics, found 59% of visitors missing from Google Analytics when a post drew readers from Hacker News and Reddit in August 2021. Its author reports under 10% on food and lifestyle sites.[^6]
 
-// Track ad blocker rate (via fallback endpoint)
-detectAdBlocker().then(isBlocked => {
-  navigator.sendBeacon('/api/analytics/adblock-detect', JSON.stringify({
-    blocked: isBlocked,
-    timestamp: Date.now()
-  }));
-});
-```
+To get your own number, compare a count that no blocker can touch with the same count in analytics. Orders are best, and [missing data](doc:concepts/tracking/missing-data#size-the-gap) shows how to match them. The gap also contains refused consent, so split it by browser before you blame blockers.
 
-### Compare Data Sources
+A test script must sit in the page itself. If Tag Manager is blocked, a test inside it never runs.[^5]
 
-Check discrepancies between:
+## Do not let the site depend on a tag
 
-| Source | Method | Affected by Ad Blockers |
-|--------|--------|------------------------|
-| GA4 | Client-side | Yes (10-40% loss) |
-| Server logs | Server-side | No |
-| CRM data | Backend | No |
-| Payment processor | Backend | No |
+The expensive fault is a broken page. If a link or a form waits for a tracking script to call back before it continues, the callback may never come.[^9] Some blockers soften this. uBlock Origin's replacement for Tag Manager throws the data away but still runs `eventCallback`,[^8] and Firefox swaps in its own stand-ins for some scripts.[^2] You cannot count on either, so let the action go ahead whether or not the tag answers.
 
-Calculate your ad blocker rate:
-```
-Ad Blocker Rate = 1 - (GA4 Users / Server Log Unique Visitors)
-```
+The stand-ins also mislead when you debug: with uBlock Origin, the function `ga` exists and does nothing.[^8] Look for the request, not the function.
 
-### Check Network Requests
+## What a first-party proxy changes
 
-1. Open DevTools → Network tab
-2. Filter by "blocked" status (if available)
-3. Look for failed requests to:
-   - google-analytics.com
-   - googletagmanager.com
-   - connect.facebook.net
-   - px.ads.linkedin.com
+Sending hits through your own domain, with [server-side tagging](doc:concepts/tracking/server-side-tracking), the [Google tag gateway](doc:google-tag-manager/setup/google-tag-gateway) or a vendor's proxy, gets past rules that name a domain. It does not get past everything:
 
-## General Fixes
+- Rules can match the usual paths and the usual parameters, such as `?v=2&tid=G-`, on your own domain too. A 2026 study tested EasyPrivacy on 40,199 server-side Google Analytics requests from live sites, and it blocked 93.5% of them. The authors call that a best case that rests on a few rules.[^12]
+- uBlock Origin on Firefox looks behind a CNAME record by default,[^10] and Safari's Private Browsing blocks known trackers hidden that way.[^3]
+- Safari also limits cookies set by such a disguised third-party server to 7 days.[^11]
 
-### Fix 1: Implement Server-Side Tracking
+A proxy recovers data from people who chose to be left out. It gives you no consent you did not have, so the [cookie banner](doc:concepts/consent-and-privacy/cookie-consent) still decides. We would use it for control over what vendors receive, not as a way around the visitor's choice.
 
-Server-side tracking is the most effective solution:
-
-```javascript
-// Server-Side GTM Configuration
-// Requests go to your first-party domain
-
-// Client-side configuration
-gtag('config', 'G-XXXXXXXXXX', {
-  transport_url: 'https://sgtm.yourdomain.com',
-  first_party_collection: true
-});
-
-// Server-side GTM forwards to GA4
-// Ad blockers don't block first-party requests
-```
-
-**Server-Side GTM Benefits:**
-- First-party domain not blocked
-- Full control over data
-- Enhanced privacy
-- Better data quality
-
-### Fix 2: Use Custom Domain for GTM
-
-Configure a custom domain (CNAME) for GTM:
-
-```nginx
-# Nginx configuration
-server {
-    server_name gtm.yourdomain.com;
-
-    location /gtm/ {
-        proxy_pass https://www.googletagmanager.com/;
-        proxy_set_header Host www.googletagmanager.com;
-        proxy_ssl_server_name on;
-    }
-
-    location /ga/ {
-        proxy_pass https://www.google-analytics.com/;
-        proxy_set_header Host www.google-analytics.com;
-        proxy_ssl_server_name on;
-    }
-}
-```
-
-Then update your GTM configuration:
-```javascript
-// Load GTM from your domain
-(function(w,d,s,l,i){
-  w[l]=w[l]||[];
-  w[l].push({'gtm.start': new Date().getTime(),event:'gtm.js'});
-  var f=d.getElementsByTagName(s)[0],
-      j=d.createElement(s);
-  j.async=true;
-  j.src='https://gtm.yourdomain.com/gtm/gtm.js?id='+i;
-  f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-XXXXXXX');
-```
-
-### Fix 3: Hybrid Tracking Implementation
-
-Track critical events both client and server-side:
-
-```javascript
-// Hybrid approach for purchase tracking
-async function trackPurchase(order) {
-  // Client-side (might be blocked)
-  if (window.gtag) {
-    gtag('event', 'purchase', {
-      transaction_id: order.id,
-      value: order.total,
-      currency: 'USD'
-    });
-  }
-
-  // Server-side fallback (always works)
-  await fetch('/api/track/purchase', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      event: 'purchase',
-      transaction_id: order.id,
-      value: order.total,
-      client_id: getClientId()
-    })
-  });
-}
-```
-
-Server endpoint:
-```javascript
-// /api/track/purchase
-export async function POST(request) {
-  const data = await request.json();
-
-  // Send to GA4 via Measurement Protocol
-  await fetch(`https://www.google-analytics.com/mp/collect?measurement_id=G-XXXXXXXXXX&api_secret=SECRET`, {
-    method: 'POST',
-    body: JSON.stringify({
-      client_id: data.client_id,
-      events: [{
-        name: 'purchase',
-        params: {
-          transaction_id: data.transaction_id,
-          value: data.value,
-          currency: 'USD'
-        }
-      }]
-    })
-  });
-
-  return Response.json({ success: true });
-}
-```
-
-### Fix 4: Beacon API for Critical Events
-
-Use Beacon API which is harder to block:
-
-```javascript
-// Beacon-based tracking
-function trackWithBeacon(event, params) {
-  const payload = JSON.stringify({
-    event,
-    params,
-    timestamp: Date.now(),
-    page: window.location.href
-  });
-
-  // Beacon to your first-party endpoint
-  navigator.sendBeacon('/api/collect', payload);
-}
-
-// Use for important events
-document.querySelector('form').addEventListener('submit', () => {
-  trackWithBeacon('form_submit', { form_id: 'contact' });
-});
-```
-
-### Fix 5: Statistical Adjustment
-
-Apply correction factors to your analytics:
-
-```javascript
-// Calculate adjustment factor
-const serverLogUsers = getServerLogUniqueVisitors();
-const gaUsers = getGA4Users();
-const adjustmentFactor = serverLogUsers / gaUsers;
-
-// Apply to metrics
-const adjustedConversions = gaConversions * adjustmentFactor;
-const adjustedRevenue = gaRevenue * adjustmentFactor;
-
-console.log(`Ad blocker adjustment: ${((adjustmentFactor - 1) * 100).toFixed(1)}%`);
-```
-
-### Fix 6: Use Lightweight Analytics Alternatives
-
-Consider analytics that are less frequently blocked:
-
-| Solution | Blocking Rate | Self-Hosted |
-|----------|---------------|-------------|
-| Google Analytics | High | No |
-| Plausible | Low | Yes |
-| Fathom | Low | Yes |
-| Umami | Low | Yes |
-| Matomo | Medium | Yes |
-| PostHog | Medium | Yes |
-
-## Testing Ad Blocker Scenarios
-
-### Test with Popular Ad Blockers
-
-1. **uBlock Origin** (most popular)
-2. **Adblock Plus**
-3. **Privacy Badger**
-4. **Brave Browser**
-
-### Browser DevTools Testing
-
-```javascript
-// Test in console with blocked scripts
-// Check if tracking functions exist
-console.log('gtag:', typeof window.gtag);
-console.log('dataLayer:', window.dataLayer?.length);
-console.log('fbq:', typeof window.fbq);
-
-// Simulate blocked tracking
-window.gtag = undefined;
-// Then test your fallback mechanisms
-```
-
-## Conversion Tracking Priority
-
-For ad blockers, prioritize server-side for:
-
-1. **Purchases** - Critical for ROAS
-2. **Form submissions** - Lead generation
-3. **Sign-ups** - User acquisition
-4. **Add to cart** - Funnel tracking
-
-Less critical (client-side OK):
-- Page views
-- Scroll depth
-- Time on page
-- Video plays
-
-## Verification
-
-After implementing fixes:
-
-1. **Compare data sources**
-   - Server logs vs GA4
-   - Payment data vs tracked purchases
-
-2. **Test with ad blockers enabled**
-   - Verify events still reach backend
-   - Check Measurement Protocol hits
-
-3. **Monitor data quality**
-   - Check GA4 data quality reports
-   - Compare week-over-week variances
+For orders, the shop's own records are complete without any of this. For trends, a steady loss does little harm. Comparisons between audiences suffer more, because technical visitors and Firefox users go missing more often than others.[^6]

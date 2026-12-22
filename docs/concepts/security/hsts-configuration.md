@@ -3,257 +3,84 @@ title: "HSTS"
 group: "Headers"
 order: 3
 terms: ["HSTS"]
-summary: How to configure HTTP Strict Transport Security correctly.
-status: imported
+summary: "What Strict-Transport-Security does, how to raise it in steps, why to skip preloading, and how it breaks email click tracking."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.rfc-editor.org/rfc/rfc6797
+    quotes:
+      - "HTTP Strict Transport Security (HSTS)"
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security
+    quotes:
+      - "any future attempts to access it using HTTP should automatically be upgraded to HTTPS"
+      - "the browser does not offer the user a way to proceed"
+      - "it does not take effect until the browser has made at least one secure connection to the host"
+      - "Browsers ignore the header if sent over HTTP"
+      - "the HSTS policy applies to all subdomains of the host's domain as well"
+      - "To disable HSTS, set max-age=0. This only takes effect once the browser makes a secure request and receives the response header."
+      - "Therefore, www.example.com also should send HSTS headers."
+  - url: https://help.klaviyo.com/hc/en-us/articles/56291021034395.md
+    quotes:
+      - "browsers enforce HTTPS on your click-tracking subdomain as well"
+      - "a certificate problem becomes a hard failure with no option to continue"
+      - "Do not remove or weaken your HSTS policy to work around a certificate problem."
+  - url: https://experienceleague.adobe.com/en/docs/experience-cloud-kcs/kbarticles/ka-28379
+    quotes:
+      - "people that visit landing pages or click on tracked links in emails will receive security errors and browsers will not load the pages"
+  - url: https://hstspreload.org/
+    quotes:
+      - "max-age=300; includeSubDomains"
+      - "max-age=604800; includeSubDomains"
+      - "max-age=2592000; includeSubDomains"
+      - "check for broken pages and monitor your site's metrics (e.g. traffic, revenue)"
+      - "Strict-Transport-Security: max-age=63072000; includeSubDomains; preload"
+      - "This HSTS preload list is built into Chrome."
+      - "This also includes internal subdomains that are not publicly accessible."
+      - "While HSTS is recommended, HSTS preloading is not recommended."
+      - "it is considered to be requesting inclusion in the preload list"
+      - "it takes months for a change to reach users with a Chrome update"
 ---
 
-## What HSTS Does
+HTTP Strict Transport Security (HSTS, RFC 6797[^1]) is a response header that tells the browser to use only HTTPS for your host from now on. A later request over HTTP is changed to HTTPS before it leaves the browser.[^2] It closes the gap that a [redirect to HTTPS](doc:concepts/security/missing-https) leaves open, where the first request travels unencrypted.
 
-HTTP Strict Transport Security tells browsers: "Never connect to this domain over HTTP. Always use HTTPS." After a browser receives the HSTS header, it automatically upgrades all future HTTP requests to HTTPS — even if the user types `http://` or clicks an HTTP link. This happens client-side, before any network request is made.
-
-Without HSTS, the first request to `http://example.com` goes over plaintext HTTP, and the server redirects to HTTPS. That plaintext request is vulnerable to interception:
-
-```
-Without HSTS:
-  User → HTTP (plaintext, interceptable) → Server → 301 to HTTPS → User → HTTPS
-
-With HSTS:
-  User → Browser upgrades to HTTPS internally → HTTPS (never hits the wire as HTTP)
+```text
+Strict-Transport-Security: max-age=63072000; includeSubDomains
 ```
 
-**What HSTS prevents:**
-- **SSL stripping attacks** — An attacker on the network intercepts the initial HTTP request and proxies a plaintext connection to the user while connecting to the server via HTTPS. The user sees HTTP in the address bar but doesn't notice.
-- **Protocol downgrade attacks** — Forcing a connection back to HTTP to intercept traffic.
-- **Cookie hijacking** — Cookies set without the `Secure` flag can be sent over HTTP. HSTS ensures no HTTP requests happen.
+It only works when sent over HTTPS, and only after a first secure visit.[^2]
 
-## The HSTS Header
+## The catch: certificate errors become final
 
-```
-Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
-```
+On a host covered by HSTS, the browser offers no way past a certificate error.[^2] An expired certificate that used to cost you some visitors now costs you all returning ones. Have monitoring for [certificate expiry](doc:concepts/infrastructure/ssl-certificates) in place first.
 
-| Directive | Meaning |
-|-----------|---------|
-| `max-age=31536000` | Browser remembers HSTS for 31,536,000 seconds (1 year). After this time expires without a new header, HSTS is forgotten. |
-| `includeSubDomains` | Applies to all subdomains (www, api, cdn, mail, etc.). Without this, only the exact domain is protected. |
-| `preload` | Signals intent to be included in the browser's built-in HSTS preload list (see below). |
+You cannot take the header back quickly either. Removing it does nothing until the time runs out. `max-age=0` cancels it, but only for browsers that reach you over working HTTPS.[^2]
 
-## Checking Your Current HSTS Configuration
+## Check your tracking subdomains before includeSubDomains
 
-```bash
-# Check if HSTS header is present
-curl -sI https://example.com | grep -i strict-transport-security
+`includeSubDomains` extends the rule to every subdomain,[^2] including those that point to a marketing vendor: `links.example.com` for email clicks, `go.example.com` for landing pages, a tagging server. If the vendor serves one of them without a valid certificate, it stops working the day the header goes live.
 
-# Check from HTTP (should redirect to HTTPS, NOT serve content)
-curl -sI http://example.com | head -5
+- Klaviyo says that a policy on the root domain also covers your click-tracking subdomain, and that a certificate problem there becomes a hard failure.[^3]
+- Adobe says the same of Marketo: if its subdomains have no certificate, visitors who open landing pages or click tracked links get security errors, and the page does not load.[^4]
 
-# Check with verbose SSL details
-curl -vI https://example.com 2>&1 | grep -i "strict-transport"
-```
+The damage is easy to misread. Clicks from email drop in both the email platform and analytics, and nobody looks at a header the web team added. The remedy is a certificate for the subdomain, not a weaker policy.[^3]
 
-**Online tools:**
-- [SSL Labs Server Test](https://www.ssllabs.com/ssltest/) — Grades your HTTPS setup including HSTS.
-- [Security Headers](https://securityheaders.com/) — Checks all security headers including HSTS.
-- [hstspreload.org](https://hstspreload.org/) — Checks if your domain meets preload list requirements.
+List all subdomains from your DNS zone, not from memory. The rule also reaches internal ones that the public cannot open.[^5]
 
-**Common findings:**
-- **No HSTS header at all** — Most common issue. The header simply isn't configured.
-- **max-age too short** — Values under 31536000 (1 year) don't qualify for preload and provide weaker protection.
-- **Missing includeSubDomains** — Subdomains remain vulnerable to SSL stripping.
-- **HSTS on HTTP response** — The header must only be sent over HTTPS. Browsers ignore HSTS headers received over HTTP (an attacker could inject a fake one).
+## Raise it in steps
 
-## Incremental Rollout (Recommended)
+The maintainers of the preload list suggest this ramp, waiting out each stage while you watch traffic and revenue:[^5]
 
-Don't jump straight to `max-age=31536000; includeSubDomains; preload`. If something is wrong with your HTTPS configuration on any subdomain, HSTS will make that subdomain completely inaccessible. Roll out gradually:
+| Stage | Header value |
+|---|---|
+| 5 minutes | `max-age=300; includeSubDomains` |
+| 1 week | `max-age=604800; includeSubDomains` |
+| 1 month | `max-age=2592000; includeSubDomains` |
+| Then | `max-age=63072000; includeSubDomains` (two years) |
 
-### Step 1: Short max-age, No Subdomains (1 week)
+Send the header from `www` as well as the bare domain. A visitor who only ever opens `www` never sees the header of the bare domain.[^2]
 
-```
-Strict-Transport-Security: max-age=300
-```
+## Skip preloading
 
-Test for 1 week. If anything breaks, the 5-minute max-age means browsers forget HSTS quickly.
+Browsers ship with a built-in list of HTTPS-only domains, which protects even the first visit. The site that runs the list now says plainly that HSTS is recommended and preloading is not. Leaving the list takes months.[^5]
 
-**Verify:** All pages load over HTTPS. No mixed content warnings. No certificate errors.
-
-### Step 2: Increase max-age (1 month)
-
-```
-Strict-Transport-Security: max-age=604800
-```
-
-One week max-age. Monitor for issues across all pages and subdomains.
-
-### Step 3: Add includeSubDomains (1 month)
-
-```
-Strict-Transport-Security: max-age=604800; includeSubDomains
-```
-
-**Before this step, verify every subdomain has valid HTTPS:**
-- `www.example.com` — valid cert, redirects HTTP → HTTPS
-- `api.example.com` — valid cert
-- `cdn.example.com` — valid cert
-- `mail.example.com` — valid cert (or doesn't serve web traffic)
-- Any other subdomain
-
-If a subdomain doesn't support HTTPS, `includeSubDomains` will break it. Fix all subdomains before enabling this.
-
-### Step 4: Full Production + Preload
-
-```
-Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
-```
-
-One year max-age. Ready for preload list submission.
-
-## HSTS Preload List
-
-The preload list is a list of domains built into Chrome, Firefox, Safari, and Edge. Browsers enforce HSTS for preloaded domains from the very first visit — no initial HTTP request needed.
-
-### Requirements for Preload
-
-From [hstspreload.org](https://hstspreload.org/):
-
-1. Valid HTTPS certificate (not self-signed).
-2. Redirect all HTTP traffic to HTTPS on the same host (`http://example.com` → `https://example.com`, not to `https://www.example.com`).
-3. All subdomains must support HTTPS.
-4. HSTS header on the base domain (`example.com`, not just `www.example.com`) with:
-   - `max-age` at least 31536000 (1 year)
-   - `includeSubDomains` directive
-   - `preload` directive
-
-### Submitting to the Preload List
-
-1. Meet all requirements above.
-2. Go to [hstspreload.org](https://hstspreload.org/) and enter your domain.
-3. If all checks pass, submit your domain.
-4. Wait — the preload list is updated with each browser release (roughly every 6 weeks for Chrome). It can take 1–4 months for your domain to appear in production browser builds.
-
-### Removing from the Preload List
-
-**This is slow and difficult.** Removal takes the same 1–4 month browser release cycle. If you preload a domain and then need to serve HTTP content, users will be locked out for months.
-
-**Only preload if you are committed to HTTPS on all subdomains permanently.**
-
-## Server Configuration
-
-### nginx
-
-```nginx
-server {
-    listen 80;
-    server_name example.com www.example.com;
-    # Redirect all HTTP to HTTPS
-    return 301 https://$host$request_uri;
-}
-
-server {
-    listen 443 ssl http2;
-    server_name example.com www.example.com;
-
-    ssl_certificate /etc/ssl/certs/example.com.pem;
-    ssl_certificate_key /etc/ssl/private/example.com.key;
-
-    # HSTS header — 'always' ensures it's sent even on error responses
-    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
-
-    # ... rest of config
-}
-```
-
-**nginx gotcha:** `add_header` in a `location` block overrides `add_header` in the `server` block. If you have `add_header` in any location block, you must repeat the HSTS header there too. Alternatively, use the `map` directive or `ngx_http_headers_more_module`.
-
-### Apache
-
-```apache
-# In VirtualHost for port 80:
-<VirtualHost *:80>
-    ServerName example.com
-    Redirect permanent / https://example.com/
-</VirtualHost>
-
-# In VirtualHost for port 443:
-<VirtualHost *:443>
-    ServerName example.com
-    SSLEngine on
-
-    # HSTS header
-    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
-</VirtualHost>
-```
-
-Requires `mod_headers` enabled: `a2enmod headers && systemctl reload apache2`
-
-### Caddy
-
-```
-example.com {
-    header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
-}
-```
-
-Caddy automatically handles HTTP → HTTPS redirection and TLS certificates. The HSTS header is the only thing you need to add explicitly.
-
-### IIS
-
-```xml
-<!-- web.config -->
-<system.webServer>
-    <httpProtocol>
-        <customHeaders>
-            <add name="Strict-Transport-Security" value="max-age=31536000; includeSubDomains; preload" />
-        </customHeaders>
-    </httpProtocol>
-    <rewrite>
-        <rules>
-            <rule name="HTTP to HTTPS" stopProcessing="true">
-                <match url="(.*)" />
-                <conditions>
-                    <add input="{HTTPS}" pattern="off" />
-                </conditions>
-                <action type="Redirect" url="https://{HTTP_HOST}/{R:1}" redirectType="Permanent" />
-            </rule>
-        </rules>
-    </rewrite>
-</system.webServer>
-```
-
-### Cloudflare
-
-Dashboard → SSL/TLS → Edge Certificates → HTTP Strict Transport Security → Enable.
-
-Configure max-age (recommended: 12 months), enable Include subdomains, enable Preload. Cloudflare adds the header at the edge — you don't need to configure it on your origin server.
-
-## Recovering from HSTS Mistakes
-
-### Users Can't Access a Subdomain
-
-**Problem:** You enabled `includeSubDomains` but `staging.example.com` doesn't have HTTPS.
-
-**Fix:**
-1. Get a valid certificate for the subdomain (Let's Encrypt, or a wildcard cert).
-2. OR, if you can't add HTTPS to the subdomain, lower the max-age on the main domain to get browsers to forget faster.
-3. Users can manually clear HSTS for a domain in Chrome at `chrome://net-internals/#hsts` → "Delete domain security policies" → enter the domain.
-
-### Need to Temporarily Serve HTTP
-
-**Problem:** You preloaded but need HTTP access for some reason.
-
-**Reality:** You can't easily undo preloading. Browser-cached HSTS (non-preloaded) expires after max-age. Preloaded domains are hardcoded into browser builds. Submit a removal request at [hstspreload.org](https://hstspreload.org/) and wait 1–4 months.
-
-**Prevention:** This is why incremental rollout matters. Don't preload until you're certain all subdomains will stay HTTPS permanently.
-
-## Other Security Headers to Consider
-
-HSTS is one piece of a complete security header configuration. Related headers:
-
-| Header | Purpose |
-|--------|---------|
-| `Content-Security-Policy` | Controls which resources the page can load (prevents XSS) |
-| `X-Content-Type-Options: nosniff` | Prevents MIME type sniffing |
-| `X-Frame-Options: DENY` | Prevents clickjacking via iframes |
-| `Referrer-Policy: strict-origin-when-cross-origin` | Controls referrer information in requests |
-| `Permissions-Policy` | Controls browser features (camera, microphone, geolocation) |
-
-Check all your security headers at [securityheaders.com](https://securityheaders.com/).
+Many copied configurations still contain the word `preload`. Take it out unless you have decided to join: sending it counts as a request to be listed.[^5]

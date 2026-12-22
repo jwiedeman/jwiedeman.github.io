@@ -3,209 +3,130 @@ title: "Open Graph tags"
 group: "Link previews"
 order: 1
 terms: ["Open Graph"]
-summary: Diagnose and fix missing or misconfigured Open Graph meta tags for better social sharing
-status: imported
+summary: "The meta tags that set the title, text and image of a shared link, and the reasons a network ignores them."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://ogp.me/
+    quotes:
+      - "The four required properties for every page are"
+      - "The canonical URL of your object that will be used as its permanent ID in the graph"
+      - "A one to two sentence description of your object."
+      - "If the page specifies an og:image it should specify og:image:alt."
+      - "The first tag (from top to bottom) is given preference during conflicts."
+      - "Put structured properties after you declare their root tag."
+      - "Any non-marked up webpage should be treated as og:type website."
+      - "The Open Graph protocol was originally created at Facebook"
+      - "These are globally defined objects that just don't fit into a vertical"
+  - url: https://developers.facebook.com/documentation/sharing/webmasters
+    quotes:
+      - "uses internal heuristics to make a best guess about the title, description, and preview image for your content"
+      - "The title of your article without any branding such as your site name."
+      - "This should be the undecorated URL, without session variables, user identifying parameters, or counters."
+  - url: https://www.linkedin.com/help/linkedin/answer/a521928
+    quotes:
+      - "Below are the og: tags that must exist and their correct format"
+      - "<meta property='og:description' content='Description that will show in the preview'/>"
+  - url: https://developers.facebook.com/documentation/business-messaging/whatsapp/link-previews/
+    quotes:
+      - "mark-ups must be inside the"
+      - "They should not be empty."
+      - "must appear within the first 300KB of the HTML"
+  - url: https://api.slack.com/robots
+    quotes:
+      - "Specifically, we are looking for oEmbed and Twitter Card / Open Graph tags."
+      - "We do not currently honor robots.txt files."
+      - "Slackbot-LinkExpanding 1.0"
+  - url: https://docs.discord.com/developers/link-previews/overview.md
+    quotes:
+      - "No code is executed, so tags added by a client-side script after load are never seen."
+      - "`player`, `summary_large_image`, and `photo` change the layout."
+      - "you'll see text with a small image"
+      - "At most 50 MB of data returned."
+      - "must finish within 10 seconds"
+      - "Two or more `og:image` tags produce a gallery."
+      - "The response must be a 2xx."
+  - url: https://developer.apple.com/documentation/technotes/tn3156-create-rich-previews-for-messages.md
+    quotes:
+      - "nor run JavaScript; metadata must be available directly on the linked page."
+      - "The main resource located at the previewed link is limited to 1 MB."
+      - "Use `og:site_name` for the site name instead."
+  - url: https://nextjs.org/docs/app/api-reference/functions/generate-metadata
+    quotes:
+      - "For HTML-limited bots that can't execute JavaScript (e.g. facebookexternalhit)"
+  - url: https://developers.facebook.com/documentation/sharing/webmasters/web-crawlers
+    quotes:
+      - "Any Open Graph properties need to be listed before the first 1 MB of your website or app, or it will be cutoff."
+      - "within a few seconds or Facebook will be unable to display the content"
+      - "might bypass robots.txt when performing security or integrity checks"
+      - "facebookexternalhit/1.1"
+  - url: https://arquivo.pt/noFrame/replay/20231125005627/https://developer.twitter.com/en/docs/twitter-for-websites/cards/guides/troubleshooting-cards
+    quotes:
+      - "Twitter's crawler has a limit of 2 MB for page responses."
+      - "Twitterbot implements Google's robots.txt specification."
+  - url: https://developers.facebook.com/documentation/sharing/webmasters/faq
+    quotes:
+      - "All URLs must be absolute as they represent the canonical location of a resource"
+  - url: https://developers.facebook.com/documentation/sharing/webmasters/getting-started/versioned-link
+    quotes:
+      - "All links that specify the same canonical URL are treated as the same resource"
+      - "The sharing details that Facebook uses are the ones at the final link in the redirect chain."
 ---
 
-## What This Means
+Open Graph tags are `<meta>` elements in the page's `<head>` that tell a network which title, text and image to show when someone shares the link. The protocol came from Facebook, and it requires four properties on every page: `og:title`, `og:type`, `og:image` and `og:url`.[^1] Without tags, Facebook guesses from the page.[^2]
 
-Open Graph (OG) tags are HTML meta elements that control how your content appears when shared on Facebook, LinkedIn, Slack, Discord, and most social platforms. Missing or incorrect OG tags result in:
+## The set to ship
 
-- Generic or broken social previews
-- Missing images when links are shared
-- Wrong titles or descriptions appearing
-- Reduced click-through rates from social shares
-- Inconsistent brand presentation
-
-**Impact:** Pages with proper OG tags see **2-3x higher engagement** on social shares compared to pages with missing metadata.
-
-## How to Diagnose
-
-### 1. Manual HTML Inspection
-
-Check your page source for required OG tags:
+The protocol treats `og:description` as optional,[^1] but LinkedIn lists it among the tags that must exist,[^3] and WhatsApp wants the title, description and URL present and not empty.[^4] So ship five, plus the image details:
 
 ```html
-<head>
-  <!-- Required OG tags -->
-  <meta property="og:title" content="Your Page Title">
-  <meta property="og:description" content="Your page description here">
-  <meta property="og:image" content="https://example.com/image.jpg">
-  <meta property="og:url" content="https://example.com/page">
-  <meta property="og:type" content="website">
-
-  <!-- Recommended additional tags -->
-  <meta property="og:site_name" content="Your Site Name">
-  <meta property="og:locale" content="en_US">
-</head>
+<meta property="og:title" content="How to repair a bicycle tube" />
+<meta property="og:description" content="Find the hole, patch it and refit the tire in 15 minutes." />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://example.com/repair-tube" />
+<meta property="og:image" content="https://example.com/img/repair-tube-1200x630.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Hands pressing a patch onto a bicycle tube" />
+<meta property="og:site_name" content="Example Cycles" />
+<meta name="twitter:card" content="summary_large_image" />
 ```
 
-### 2. Facebook Sharing Debugger
+- **Title:** leave the site name out.[^2] Apple gives the same advice and points to `og:site_name` for the brand.[^7]
+- **Type:** a page without markup counts as `website`.[^1] Use `article` for posts. Shops use `product`, which is not among the types the protocol defines[^1] but is what [Pinterest reads](doc:concepts/social-sharing/pinterest-rich-pins).
+- **Image:** put width, height and alt text after the `og:image` they describe.[^1] [Image sizes](doc:concepts/social-sharing/image-dimensions) has the numbers.
+- **`twitter:card`:** not only for X. Discord shows a small image unless this tag asks for the large layout.[^6]
 
-1. Visit [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/)
-2. Enter your page URL
-3. Click **Debug**
-4. Review warnings and missing properties
+## `og:url` can replace your tags with another page's
 
-### 3. Browser DevTools
+Facebook treats every link with the same `og:url` as one resource, sharing one title, image and set of counts. If `og:url` points at a different page, Facebook follows it and uses the details it finds there.[^12] A template that puts the home page's address in `og:url` therefore gives every article the home page's preview. Use the page's own address without session or tracking parameters.[^2]
 
-```javascript
-// Console command to check OG tags
-Array.from(document.querySelectorAll('meta[property^="og:"]'))
-  .map(m => `${m.getAttribute('property')}: ${m.getAttribute('content')}`)
-  .join('\n');
+## Why the tags are there but the preview is not
+
+**They are added by JavaScript.** Discord runs no code,[^6] Apple's Messages does not run JavaScript,[^7] and the Next.js documentation lists Facebook's crawler among the bots that cannot.[^8] Tags set by a client-side script or a tag manager show up in your browser's inspector, but these crawlers never see them. They have to be in the HTML the server sends.
+
+**They come too late in the page, or the page is too big or slow.** Large inline styles and scripts above the tags push them past the limit.
+
+| Reader | Documented limit |
+|---|---|
+| WhatsApp | The `<head>` must fall within the first 300 KB of HTML[^4] |
+| Facebook | Tags before the first 1 MB, content served within a few seconds[^9] |
+| Apple Messages | Page of 1 MB[^7] |
+| X | Page of 2 MB, in documentation X has since taken down[^10] |
+| Discord | 50 MB, and 10 seconds for the whole fetch including images[^6] |
+
+**The crawler is blocked.** Behind a login, a firewall challenge or a staging password, the crawler gets an error or the wrong page. Discord needs a 2xx response.[^6] Robots.txt works differently in each. X obeyed it in the last documentation we could find,[^10] Slack ignores it,[^5] and Facebook says it may bypass it for security checks.[^9] If a firewall is the cause, allow `facebookexternalhit`,[^9] `Slackbot-LinkExpanding`[^5] and the others you care about.
+
+**The addresses are relative.** Facebook requires absolute URLs for `og:url` and `og:image`.[^11]
+
+**There are two sets.** A theme and an SEO plugin often each print tags. The protocol gives the first one preference,[^1] while Discord turns two or more `og:image` tags into a gallery.[^6] Remove one set.
+
+## Check what the crawler receives
+
+Read the raw HTML, not the browser's inspector:
+
+```bash
+curl -s -A "facebookexternalhit/1.1" https://example.com/repair-tube | grep -ioE '<meta[^>]*(og:|twitter:)[^>]*>'
 ```
 
-### 4. Common Issues Detected
-
-| Issue | Facebook Debugger Message |
-|-------|--------------------------|
-| Missing og:image | "Missing Properties: og:image" |
-| Image too small | "Provided og:image is not big enough" |
-| Missing og:title | Falls back to `<title>` tag |
-| Missing og:description | Falls back to `<meta name="description">` |
-| HTTP image on HTTPS page | Image may not load |
-
-## General Fixes
-
-### Basic OG Tag Implementation
-
-```html
-<!-- Minimum required tags -->
-<meta property="og:title" content="How to Optimize Your Website Performance">
-<meta property="og:description" content="Learn proven strategies to improve Core Web Vitals and boost your site speed by up to 300%.">
-<meta property="og:image" content="https://example.com/images/og-performance-guide.jpg">
-<meta property="og:url" content="https://example.com/guides/performance-optimization">
-<meta property="og:type" content="article">
-
-<!-- Recommended additions -->
-<meta property="og:site_name" content="Example">
-<meta property="og:locale" content="en_US">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Performance optimization guide cover image">
-```
-
-### Article-Specific Tags
-
-For blog posts and articles:
-
-```html
-<meta property="og:type" content="article">
-<meta property="article:published_time" content="2025-01-15T08:00:00Z">
-<meta property="article:modified_time" content="2025-01-20T10:30:00Z">
-<meta property="article:author" content="https://example.com/authors/jane-doe">
-<meta property="article:section" content="Performance">
-<meta property="article:tag" content="Core Web Vitals">
-<meta property="article:tag" content="Page Speed">
-```
-
-### E-commerce Product Tags
-
-For product pages:
-
-```html
-<meta property="og:type" content="product">
-<meta property="product:price:amount" content="49.99">
-<meta property="product:price:currency" content="USD">
-<meta property="product:availability" content="in stock">
-<meta property="product:brand" content="Example">
-<meta property="product:retailer_item_id" content="SKU-12345">
-```
-
-### Image Requirements
-
-**Optimal dimensions:**
-- **Recommended:** 1200 x 630 pixels (1.91:1 ratio)
-- **Minimum:** 600 x 315 pixels
-- **Maximum file size:** 8MB (recommend under 1MB for speed)
-- **Formats:** JPG, PNG, GIF (static)
-
-```html
-<!-- Specify image dimensions for faster rendering -->
-<meta property="og:image" content="https://example.com/og-image.jpg">
-<meta property="og:image:secure_url" content="https://example.com/og-image.jpg">
-<meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Descriptive alt text for the image">
-```
-
-### Dynamic OG Tags (JavaScript Frameworks)
-
-For React, Next.js, Vue, and other SPAs:
-
-**Next.js (App Router):**
-```tsx
-// app/page.tsx
-export const metadata = {
-  openGraph: {
-    title: 'Page Title',
-    description: 'Page description',
-    images: [
-      {
-        url: 'https://example.com/og-image.jpg',
-        width: 1200,
-        height: 630,
-        alt: 'Image description',
-      },
-    ],
-    type: 'website',
-  },
-};
-```
-
-**React Helmet:**
-```jsx
-import { Helmet } from 'react-helmet';
-
-function PageComponent() {
-  return (
-    <Helmet>
-      <meta property="og:title" content="Page Title" />
-      <meta property="og:description" content="Description" />
-      <meta property="og:image" content="https://example.com/image.jpg" />
-    </Helmet>
-  );
-}
-```
-
-**Vue Meta:**
-```javascript
-export default {
-  metaInfo: {
-    meta: [
-      { property: 'og:title', content: 'Page Title' },
-      { property: 'og:description', content: 'Description' },
-      { property: 'og:image', content: 'https://example.com/image.jpg' },
-    ],
-  },
-};
-```
-
-## Verification
-
-After implementing OG tags:
-
-1. **Clear platform cache:**
-   - Facebook: Use [Sharing Debugger](https://developers.facebook.com/tools/debug/) → "Scrape Again"
-   - LinkedIn: Use [Post Inspector](https://www.linkedin.com/post-inspector/) to refresh
-   - Twitter: Cache clears automatically (usually within hours)
-
-2. **Test on multiple platforms:**
-   - Share link in a private message to yourself
-   - Verify image, title, and description appear correctly
-   - Check on both desktop and mobile
-
-3. **Monitor with automated tools:**
-   - Configure alerts for missing OG tags on new pages
-
-## Common Mistakes
-
-| Mistake | Solution |
-|---------|----------|
-| Using relative image URLs | Always use absolute URLs with https:// |
-| Image dimensions too small | Use 1200x630 minimum |
-| Missing og:url causing duplicates | Add canonical og:url to every page |
-| Dynamic content not rendered | Use SSR or prerendering for SPAs |
-| HTTP images on HTTPS pages | Ensure all og:image URLs use HTTPS |
+If the tags are there and the preview is still wrong, the network is probably showing [a stored copy](doc:concepts/social-sharing/preview-caching).

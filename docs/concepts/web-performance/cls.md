@@ -3,399 +3,82 @@ title: "Cumulative Layout Shift (CLS)"
 group: "Core Web Vitals"
 order: 4
 terms: ["Cumulative Layout Shift", "CLS"]
-summary: Diagnose and fix layout shifts that create poor user experience and impact Core Web Vitals scores
-status: imported
+summary: "How layout shifts are scored, why lab and field results differ, and how to stop images, ads, banners and fonts from moving the page."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://web.dev/articles/cls?hl=en
+    quotes:
+      - "CLS is a measure of the largest burst of layout shift scores for every unexpected layout shift that occurs during the entire lifecycle of a page."
+      - "with less than 1-second in between each shift and a maximum of 5 seconds for the total window duration"
+      - "layout shift score = impact fraction * distance fraction"
+      - "Good CLS values are 0.1 or less. Poor values are greater than 0.25."
+      - "If a new element is added to the DOM or an existing element changes size, it doesn't count as a layout shift—as long as the change doesn't cause other visible elements to change their start position."
+      - "Layout shifts that occur within 500 milliseconds of user input will have the hadRecentInput flag set"
+      - "so the layout shift score is 0.75 * 0.25 = 0.1875"
+      - "Continuous interactions such as scrolls, drags, or pinch and zoom gestures are not considered \"recent input\""
+      - "use transform: translate() instead"
+  - url: https://web.dev/articles/optimize-cls?hl=en
+    quotes:
+      - "the CLS score is a unitless value"
+      - "Disagreement between the CrUX and Lighthouse CLS scores often indicates post-load CLS."
+      - "often these are the ones impacted rather than the elements causing the CLS"
+      - "Always include width and height size attributes on your images and video elements."
+      - "Layout shifts are highlighted in the Layout shifts track."
+      - "Using min-height, as suggested previously, allows the parent element to grow as necessary while reducing the impact of layout shifts"
+      - "Removing the space set aside for elements can cause just as much CLS as inserting content."
+      - "ensure the element is not part of the document flow by overlaying the content where this makes sense"
+      - "font-display: optional can avoid a re-layout as the web font is only used if it is available by the time of initial layout."
+      - "Minimize the size differences between the fallback font and the web font using the new size-adjust"
+      - "Because modern browsers set the default aspect ratio of images based on an image's width and height attributes, you can prevent layout shifts by setting those attributes"
+      - "The live metrics view of the Performance Panel allows monitoring of a web page's CLS score while interacting with the page."
+      - "A highly effective technique for keeping CLS scores low is to ensure your web pages are eligible for the back/forward cache (bfcache)."
+      - "CLS often happens while the user scrolls through a page, when lazy-loaded content loads fully without space reserved for it."
 ---
 
-## What This Means
+CLS scores how much visible content moves without the visitor having caused it. Good is 0.1 or less, and over 0.25 is poor.[^1] It has no unit.[^2] The [75th percentile rule](doc:concepts/web-performance/core-web-vitals#what-passing-means) applies.
 
-Cumulative Layout Shift (CLS) measures the visual stability of your webpage. It quantifies how much visible content unexpectedly shifts during the entire page lifecycle. High CLS creates frustrating user experiences where content "jumps" as the page loads.
+## How a shift is scored
 
-### CLS Thresholds
+Each shift is the share of the screen affected multiplied by the distance moved, as a share of the screen's longer side. A block that fills half the screen and drops by a quarter of its height affects 75% of the screen, so it scores 0.75 × 0.25 = 0.19.[^1] That one shift is enough to miss the good limit.
 
-- **Good:** < 0.1 (green)
-- **Needs Improvement:** 0.1 - 0.25 (yellow)
-- **Poor:** > 0.25 (red)
+Shifts less than a second apart are added up into bursts of at most five seconds. The worst burst of the visit is the score.[^1]
 
-### Impact on Your Business
+Two things do not count:
 
-**User Experience:**
-- Users accidentally click wrong buttons or links due to shifts
-- Creates perception of unpolished, low-quality website
-- Causes frustration and increases bounce rates
-- Particularly problematic on mobile devices
+- A new or growing element that pushes nothing else. Only moving something already visible is a shift.[^1]
+- Shifts within 500 ms of a tap, click or key press. Scrolling does not earn this allowance.[^1]
 
-**Conversion Rates:**
-- Layout shifts during checkout can cause abandoned carts
-- Accidental clicks on ads or wrong buttons reduce conversions
-- Poor CLS correlates with decreased user trust
+An accordion that opens at once is therefore free, but one that waits a second for the server is not.
 
-**Search Rankings:**
-- CLS is a confirmed Google ranking factor
-- Poor CLS can negatively impact search visibility
-- Mobile search rankings especially affected
+## Find what moved
 
-### Common CLS Causes
+Record a load in the Performance panel of Chrome DevTools and look at the Layout shifts track. The element named is often the victim, not the cause: look at what appeared above it.[^2]
 
-**Images without dimensions:**
-- Browser doesn't reserve space before image loads
-- Content shifts when image appears
+If real visitors get a worse score than Lighthouse, the shift probably comes after loading.[^2] Open the live metrics view in the same panel, then scroll slowly and use the page while you watch the score. Images that load on scroll without reserved space are a frequent cause.[^2]
 
-**Ads, embeds, and iframes:**
-- Dynamic content without reserved space
-- Third-party content loading after page render
+## Reserve the space
 
-**Web fonts:**
-- Font loading causes text reflow (FOIT/FOUT)
-- Different font sizes between fallback and final font
+**Images and video.** Set `width` and `height` on every one. Browsers work out the aspect ratio from them, even when CSS makes the image responsive:[^2]
 
-**Dynamic content injection:**
-- JavaScript adding content to the DOM
-- Banners or notifications appearing at top of page
-
-## How to Diagnose
-
-### Method 1: PageSpeed Insights (Recommended)
-
-1. Navigate to [PageSpeed Insights](https://pagespeed.web.dev/)
-2. Enter your website URL
-3. Click "Analyze"
-4. Review the CLS score in Core Web Vitals section
-5. Scroll to "Diagnostics" section
-6. Click "Avoid large layout shifts" to see:
-   - Screenshot showing which elements shifted
-   - Specific shift scores
-   - Elements causing shifts
-
-**What to Look For:**
-- Red rectangles showing elements that shifted
-- Element details (class, ID, tag)
-- Individual shift scores
-- Cumulative total
-
-### Method 2: Chrome DevTools
-
-1. Open your website in Chrome
-2. Press `F12` to open DevTools
-3. Press `Cmd+Shift+P` (Mac) or `Ctrl+Shift+P` (Windows)
-4. Type "rendering" and select "Show Rendering"
-5. Check "Layout Shift Regions"
-6. Refresh the page
-7. Watch for blue flashes indicating shifts
-
-**What to Look For:**
-- Blue flashes on page during load
-- Which elements are shifting
-- When shifts occur in timeline
-- Pattern of shifts (immediate vs delayed)
-
-### Method 3: Web Vitals Extension
-
-1. Install [Web Vitals Chrome Extension](https://chrome.google.com/webstore/detail/web-vitals/ahfhijdlegdabablpippeagghigmibma)
-2. Visit your website
-3. Click extension icon
-4. View real-time CLS measurement
-5. Note CLS increases as layout shifts occur
-
-**What to Look For:**
-- CLS score updating in real-time
-- When score increases (shift timing)
-- Final CLS score after page fully loads
-
-### Method 4: Layout Instability API
-
-**For developers - programmatic detection:**
-
-```javascript
-let cls = 0;
-new PerformanceObserver((list) => {
-  for (const entry of list.getEntries()) {
-    if (!entry.hadRecentInput) {
-      cls += entry.value;
-      console.log('Layout shift:', entry.value);
-      console.log('Element:', entry.sources);
-    }
-  }
-}).observe({type: 'layout-shift', buffered: true});
+```html
+<img src="/photo.jpg" width="640" height="360" alt="Red canoe on a lake">
 ```
 
-## General Fixes
+```css
+img { max-width: 100%; height: auto; }
+```
 
-### Fix 1: Set Image Dimensions
+**Ads and embeds.** Give the container a `min-height` that suits the size you expect. A taller ad then moves the page less. Keep the space when no ad arrives, because collapsing it is a shift too.[^2]
 
-**Always specify width and height attributes:**
+```css
+.ad-slot { min-height: 250px; }
+```
 
-1. **Add explicit dimensions to all images:**
-   ```html
-   <!-- Before -->
-   <img src="product.jpg" alt="Product">
+**Cookie banners and notices.** Lay them over the page, for example with `position: fixed`, rather than inserting them at the top.[^2]
 
-   <!-- After -->
-   <img
-     src="product.jpg"
-     width="800"
-     height="600"
-     alt="Product"
-   >
-   ```
+**Fonts.** Text jumps when the web font replaces a fallback of a different size. `font-display: optional` avoids that by using the web font only if it is ready in time. The other way is to match the fallback's size with `size-adjust`.[^2] See [font loading](doc:concepts/web-performance/font-loading).
 
-2. **Use CSS aspect ratio for responsive images:**
-   ```css
-   img {
-     width: 100%;
-     height: auto;
-     aspect-ratio: 800 / 600;
-   }
-   ```
+**Animations.** Move things with `transform`, not `top` or `left`.[^1]
 
-3. **For responsive images with srcset:**
-   ```html
-   <img
-     src="product.jpg"
-     srcset="product-400.jpg 400w, product-800.jpg 800w"
-     sizes="(max-width: 600px) 100vw, 800px"
-     width="800"
-     height="600"
-     alt="Product"
-   >
-   ```
-
-### Fix 2: Reserve Space for Ads and Embeds
-
-**Prevent shifts from dynamic content:**
-
-1. **Set minimum height for ad slots:**
-   ```css
-   .ad-container {
-     min-height: 250px; /* Reserve space for ad */
-     width: 300px;
-   }
-   ```
-
-2. **Use aspect ratio for embeds:**
-   ```css
-   .video-embed {
-     aspect-ratio: 16 / 9;
-     width: 100%;
-   }
-   ```
-
-3. **Reserve space for iframes:**
-   ```html
-   <div style="width: 560px; height: 315px;">
-     <iframe
-       src="https://www.youtube.com/embed/VIDEO_ID"
-       width="560"
-       height="315"
-     ></iframe>
-   </div>
-   ```
-
-### Fix 3: Optimize Web Font Loading
-
-**Prevent text shifts during font loading:**
-
-1. **Preload critical fonts:**
-   ```html
-   <link
-     rel="preload"
-     href="/fonts/custom-font.woff2"
-     as="font"
-     type="font/woff2"
-     crossorigin
-   >
-   ```
-
-2. **Use font-display: optional:**
-   ```css
-   @font-face {
-     font-family: 'CustomFont';
-     src: url('custom-font.woff2') format('woff2');
-     font-display: optional; /* Prevents layout shift */
-   }
-   ```
-
-3. **Match fallback font metrics:**
-   ```css
-   /* Adjust fallback font to match custom font size */
-   @font-face {
-     font-family: 'CustomFont-fallback';
-     src: local('Arial');
-     size-adjust: 95%; /* Adjust to match custom font */
-     ascent-override: 105%;
-     descent-override: 35%;
-   }
-
-   body {
-     font-family: 'CustomFont', 'CustomFont-fallback', Arial;
-   }
-   ```
-
-4. **Use system fonts when possible:**
-   ```css
-   body {
-     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-   }
-   ```
-
-### Fix 4: Avoid Inserting Content Above Existing Content
-
-**Never inject content that pushes down existing content:**
-
-1. **Position dynamic banners absolutely:**
-   ```css
-   .notification-banner {
-     position: fixed;
-     top: 0;
-     left: 0;
-     width: 100%;
-     z-index: 1000;
-     /* Doesn't push content down */
-   }
-   ```
-
-2. **Reserve space for dynamic content:**
-   ```css
-   .dynamic-content-container {
-     min-height: 100px; /* Reserve space before content loads */
-   }
-   ```
-
-3. **Append content at bottom:**
-   - Add new content below existing content
-   - Use infinite scroll patterns correctly
-
-### Fix 5: Set Dimensions for All Media
-
-**Apply to all media types:**
-
-1. **Videos:**
-   ```html
-   <video
-     width="1920"
-     height="1080"
-     poster="thumbnail.jpg"
-   >
-   ```
-
-2. **Iframes:**
-   ```html
-   <iframe
-     width="560"
-     height="315"
-     src="embed-url"
-   ></iframe>
-   ```
-
-3. **SVGs:**
-   ```html
-   <svg
-     width="100"
-     height="100"
-     viewBox="0 0 100 100"
-   >
-   ```
-
-### Fix 6: Use CSS Transform for Animations
-
-**Animate without triggering layout:**
-
-1. **Use transform instead of top/left:**
-   ```css
-   /* Bad - triggers layout */
-   .element {
-     animation: slideIn 0.3s;
-   }
-   @keyframes slideIn {
-     from { top: -100px; }
-     to { top: 0; }
-   }
-
-   /* Good - doesn't trigger layout */
-   .element {
-     animation: slideIn 0.3s;
-   }
-   @keyframes slideIn {
-     from { transform: translateY(-100px); }
-     to { transform: translateY(0); }
-   }
-   ```
-
-2. **Animate opacity and transform only:**
-   ```css
-   .fade-in {
-     animation: fadeIn 0.3s;
-   }
-   @keyframes fadeIn {
-     from {
-       opacity: 0;
-       transform: scale(0.95);
-     }
-     to {
-       opacity: 1;
-       transform: scale(1);
-     }
-   }
-   ```
-
-### Fix 7: Handle Cookie Banners Properly
-
-**Cookie/consent banners are major CLS causes:**
-
-1. **Position fixed or absolute:**
-   ```css
-   .cookie-banner {
-     position: fixed;
-     bottom: 0;
-     left: 0;
-     width: 100%;
-     /* Doesn't push content */
-   }
-   ```
-
-2. **Reserve space if static:**
-   ```css
-   body {
-     padding-bottom: 100px; /* Reserve space for banner */
-   }
-   ```
-
-3. **Load banner immediately:**
-   - Include in initial HTML
-   - Don't lazy load consent banners
-   - Show before other content renders
-
-## Verification
-
-After implementing fixes:
-
-1. **Test with Layout Shift Regions enabled:**
-   - Open Chrome DevTools > Rendering
-   - Enable "Layout Shift Regions"
-   - Refresh page and watch for blue flashes
-   - Verify no significant shifts occur
-
-2. **Run PageSpeed Insights:**
-   - Test 3-5 times
-   - Verify CLS < 0.1
-   - Check that no red rectangles appear in shift visualization
-
-3. **Test on multiple connection speeds:**
-   - Test on fast connection (desktop)
-   - Test on slow 3G (mobile simulation)
-   - Shifts often more visible on slower connections
-
-4. **Monitor field data:**
-   - Check Google Search Console after 28 days
-   - Verify real user CLS improves
-   - Monitor for regressions
-
-## Common Mistakes
-
-1. **Images without dimensions** - Most common CLS cause
-2. **Dynamic content injection above fold** - Pushes content down
-3. **Unoptimized web fonts** - FOUT/FOIT causes text reflow
-4. **Ad slots without reserved space** - Ads shift content when loading
-5. **Animations using layout properties** - Use transform instead
-6. **Cookie banners loaded late** - Reserve space or position fixed
-7. **Not testing on slow connections** - Shifts more visible when slow
+Pages that can be restored from the browser's back/forward cache also score better, since a visitor who goes back does not see the loading shifts again.[^2]

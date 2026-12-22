@@ -3,591 +3,88 @@ title: "Server-side tracking"
 group: "Collection methods"
 order: 1
 terms: ["server-side tracking", "server-side tagging"]
-summary: How to diagnose and fix server-side tracking implementation issues.
-status: imported
+summary: "Two different setups share this name. What each one fixes, what it loses, and how to avoid counting a conversion twice."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/tag-platform/tag-manager/server-side/intro
+    quotes:
+      - "only you have access to the data in the server until you choose to send it elsewhere"
+      - "a server container doesn't run in the user's browser or on their"
+      - "The server receives web requests from the user's device and transforms those requests into events."
+  - url: https://developers.google.com/tag-platform/tag-manager/server-side/consent-mode
+    quotes:
+      - "Server-side tagging with Consent Mode requires a web container to collect consent"
+      - "The Google tag sends the user's preferences to the server container"
+  - url: https://webkit.org/tracking-prevention/
+    quotes:
+      - "ITP deletes all cookies created in JavaScript and all other script-writeable storage after 7 days of no user interaction with the website"
+      - "ITP detects third-party CNAME cloaking and third-party IP address cloaking requests and caps the expiry of any cookies set in the HTTP response to 7 days."
+  - url: https://plausible.io/docs/events-api
+    quotes:
+      - "If you forward a server, hosting provider, or CDN IP address instead of the actual visitor IP, Plausible's bot filtering will drop the event."
+  - url: https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/server-event
+    quotes:
+      - "is required for website events shared using the Conversions API"
+      - "can be up to 7 days before you send an event to Facebook"
+  - url: https://developers.facebook.com/docs/marketing-api/conversions-api/deduplicate-pixel-and-server-events
+    quotes:
+      - "We determine if events are identical based on their ID and name."
+      - "we recommend that advertisers implement the Conversions API alongside their Meta Pixel"
+      - "from the Meta Pixel must match the `event_id` in the corresponding event coming from the Conversions API"
+      - "events are only deduplicated if they are received within 48 hours of when we receive the first event with a given event_id"
+      - "If you send us two consecutive server events with the same information, we do not discard either."
+  - url: https://www.legislation.gov.uk/eudr/2002/58/article/5
+    quotes:
+      - "the storing of information, or the gaining of access to information already stored, in the terminal equipment of a subscriber or user"
+      - "only allowed on condition that the subscriber or user concerned has given his or her consent"
 ---
 
-## What This Means
+"Server-side tracking" is used for two setups that solve different problems. Decide which one you need before anyone quotes you a price.
 
-Server-side tracking sends analytics and conversion data directly from your web server to platforms like Google Analytics, Facebook, and TikTok, rather than from the user's browser (client-side). This bypasses ad blockers, browser privacy features (ITP, ETP), and cookie restrictions, providing more accurate tracking data. When server-side tracking fails or is improperly configured, you miss conversions, can't attribute sales correctly, waste ad spend, and make decisions based on incomplete data.
+| | Relay | Direct from your systems |
+|---|---|---|
+| Path | The browser sends events to a server you run, which passes them on | Your shop, CRM or billing system sends events itself |
+| Often called | Server-side tagging, tagging server | Conversions API, [Measurement Protocol](doc:concepts/tracking/measurement-protocol) |
+| Good for | Controlling what each vendor receives | Conversions the browser misses or never sees |
+| Still depends on the browser | Completely | Only for the visitor's identity |
 
-### Client-Side vs Server-Side Tracking
+A relay cannot recover an event that the browser never sent. If purchases go missing because customers close the tab before the thank-you page loads, you need the second setup.
 
-**Client-Side Tracking (Traditional):**
+## What a relay gives you
 
-```javascript
-// Browser executes this code
-gtag('event', 'purchase', {
-    'transaction_id': '12345',
-    'value': 99.99,
-    'currency': 'USD'
-});
+With tags in the page, each vendor's script reads what it likes. With a relay, the data reaches only your server until you send it on,[^1] so you can remove an email address from a URL or withhold an IP address. You can also add things that should not be in page code, such as profit margin.
 
-// Problems:
-// Ad blockers prevent request
-// Safari ITP limits cookies
-// iOS 14.5+ ATT blocks tracking
-// User can see/modify request
-// Privacy extensions block it
-```
+The page gets faster only if you then delete the vendors' own scripts. Leave them in place and visitors download the same code as before, plus one more request.
 
-**Server-Side Tracking (Modern):**
+[Server-side tagging in Google Tag Manager](doc:google-tag-manager/setup/server-side) covers hosting, cost and setup.
 
-```javascript
-// Browser sends data to YOUR server
-fetch('/api/track-purchase', {
-    method: 'POST',
-    body: JSON.stringify({
-        transaction_id: '12345',
-        value: 99.99,
-        currency: 'USD'
-    })
-});
+## Cookies last longer, within limits
 
-// YOUR server sends to Google/Facebook
-// Can't be blocked by ad blockers
-// No cookie restrictions
-// Secure (server-to-server)
-// More accurate data
-// Better attribution
-```
+Safari deletes cookies written by JavaScript after 7 days without interaction with the site. A cookie set by your server in its response avoids that rule. But if the tracking address only points at another company, through a CNAME record or an IP address that Safari takes to be a third party's, those cookies are capped at 7 days as well.[^3] Serve the endpoint from the same servers as the site if you can.
 
-### Impact on Your Business
+## It does not replace consent
 
-**Data Accuracy:**
-- **30-50% more conversions tracked** - Bypass ad blockers
-- **Better attribution** - Know which ads actually work
-- **Consistent tracking** - Not affected by browser settings
-- **Reduced data loss** - iOS, Safari tracking protection bypassed
+The EU's cookie rule, Article 5(3) of the ePrivacy Directive, asks for consent before storing information on a visitor's device or reading what is already there, with narrow exceptions.[^7] It does not ask which server receives the result, so moving the vendor call off the page changes nothing. [The directive's page](doc:concepts/compliance/eprivacy-directive) lists the exceptions.
 
-**Privacy & Compliance:**
-- **First-party data** - Own your tracking data
-- **GDPR compliant** - More control over data
-- **Reduced PII exposure** - Sensitive data stays on server
-- **Cookie-less future** - Prepared for cookiepocalypse
+In practice, the banner's answer must travel with each event, and your server must act on it. Google's server container still relies on a web container to collect the choice, and on the tag to pass it along.[^2] For a direct setup, store the consent state with the order, because a nightly job cannot ask.
 
-**Ad Performance:**
-- **Better ROAS** - Optimize with accurate data
-- **Smart Bidding works** - More conversions = better optimization
-- **Reduced wasted spend** - Stop paying for untracked conversions
-- **Competitive advantage** - Better data than competitors
+## Send the visitor's details, not the server's
 
-**Without Server-Side Tracking:**
-```
-100 actual purchases
-↓
-50-70 tracked by browser (30-50% blocked)
-↓
-Google Ads optimizes on incomplete data
-↓
-Wasted budget + poor performance
-```
+A request from your server carries your server's IP address and software name. Unless you pass on the visitor's, location and device reports describe your data center, or the event is thrown out. Plausible drops events that arrive with a hosting provider's address.[^4] Meta requires the page address for website events, and accepts them up to 7 days after they happened.[^5]
 
-**With Server-Side Tracking:**
-```
-100 actual purchases
-↓
-90-98 tracked by server (2-10% technical failures)
-↓
-Google Ads has accurate data
-↓
-Better optimization + ROI
-```
+For a direct setup, save these with the order at checkout: the tool's visitor and session IDs, any ad click ID, the page address, the IP address and browser string where you are allowed to keep them, and the consent state.
 
-## How to Diagnose
+## Count each conversion once
 
-### Method 1: Compare Client vs Server Data
+Meta recommends sending conversions from both browser and server.[^6] That only works if both copies carry the same event ID. In Meta's case the event name must match too, and the second copy has to arrive within 48 hours. Two identical events that both come from the server are both counted.[^6]
 
-**Check for large discrepancies:**
+Use the order number as the ID, not a random value made separately on each side. Then check every vendor: one that has no such ID needs a single source, browser or server, for each event. [Meta deduplication](doc:meta-ads/setup/deduplication) has the details for that platform.
 
-1. Google Analytics 4 → **Reports** → **Acquisition**
-2. Compare sessions/conversions
-3. Look for 20%+ difference
+## Watch it
 
-```
-Expected difference: 5-15% (normal)
+A broken browser tag affects one page. A stopped relay affects every tool behind it, and the site still looks fine. Set an alarm on the number of events your server receives and on the errors that vendors return, and compare the day's orders with the day's purchase events in each tool.
 
-Red flag: 30%+ difference
-- Client: 1000 conversions
-- Server: 700 conversions
-- Problem: Server-side tracking not working properly
-```
+## When not to bother
 
-### Method 2: Google Tag Manager Server Container Status
-
-1. Open [Google Tag Manager](https://tagmanager.google.com/)
-2. Select **Server** container
-3. Go to **Admin** → **Container Settings**
-
-**Check:**
-
-**Working:**
-```
-Server Container URL: https://tracking.yourdomain.com
-Status: Active
-Last request: 2 minutes ago
-```
-
-**Not working:**
-```
-Server Container URL: Not configured
-Status: No recent traffic
-Last request: Never
-```
-
-### Method 3: Test Server Endpoint
-
-**Verify server is receiving requests:**
-
-```bash
-# Test server-side tracking endpoint
-curl -X POST https://tracking.yourdomain.com/g/collect \
-  -H "Content-Type: application/json" \
-  -d '{
-    "client_id": "test",
-    "events": [{
-      "name": "page_view",
-      "params": {}
-    }]
-  }'
-
-# Should return:
-HTTP/2 200 OK
-(Server is responding)
-
-# If error:
-curl: (6) Could not resolve host
-(DNS not configured)
-```
-
-### Method 4: Check Server Logs
-
-**Review server-side tracking logs:**
-
-```bash
-# Google Cloud Run logs (if using GCP)
-gcloud logging read "resource.type=cloud_run_revision" \
-  --project=your-project \
-  --limit=50
-
-# AWS CloudWatch (if using AWS)
-aws logs tail /aws/apprunner/gtm-server
-
-# Look for:
-# - Incoming requests from website
-# - Outgoing requests to Google/Facebook
-# - Error messages
-# - Rate limiting warnings
-```
-
-### Method 5: Facebook Events Manager
-
-1. Go to [Facebook Events Manager](https://business.facebook.com/events_manager)
-2. Select pixel
-3. Check **Test Events**
-
-**Compare:**
-```
-Browser Events (client-side):
-- PageView: 1,000/day
-- Purchase: 20/day
-
-Server Events (server-side):
-- PageView: 1,200/day (20% more!)
-- Purchase: 28/day (40% more!)
-```
-
-## General Fixes
-
-### Fix 1: Set Up Google Tag Manager Server Container
-
-**Step-by-step setup:**
-
-1. **Create Server Container:**
-   - GTM → **Admin** → **Create Container**
-   - Container type: **Server**
-   - Name: "Server Container"
-
-2. **Deploy to Cloud:**
-
-**Google Cloud Run (recommended):**
-
-```bash
-# Install gcloud CLI
-gcloud init
-
-# Deploy GTM server
-gcloud run deploy gtm-server \
-  --image=gcr.io/cloud-tagging-10302018/gtm-cloud-image:stable \
-  --platform=managed \
-  --region=us-central1 \
-  --allow-unauthenticated
-
-# Output:
-# Service URL: https://gtm-server-xxx.run.app
-```
-
-3. **Configure Custom Domain:**
-
-```bash
-# Map custom subdomain (recommended for better tracking)
-gcloud run domain-mappings create \
-  --service=gtm-server \
-  --domain=tracking.yourdomain.com \
-  --region=us-central1
-
-# Add DNS record:
-# Type: CNAME
-# Name: tracking
-# Value: ghs.googlehosted.com
-```
-
-4. **Update Client Container:**
-
-```javascript
-// In web GTM container, update config
-gtag('config', 'G-XXXXXXXXXX', {
-    'transport_url': 'https://tracking.yourdomain.com',
-    'first_party_collection': true
-});
-```
-
-### Fix 2: Configure GA4 Server-Side Tracking
-
-**Server container setup:**
-
-1. **Create GA4 Client** (receives requests from website)
-   - Tag type: **Google Analytics: GA4**
-   - Client Name: GA4 Client
-
-2. **Create GA4 Tag** (sends to Google)
-   - Tag type: **Google Analytics: GA4**
-   - Measurement ID: `G-XXXXXXXXXX`
-   - Trigger: All Events
-
-3. **Update Web Container:**
-
-```javascript
-// Send events to server instead of Google directly
-gtag('config', 'G-XXXXXXXXXX', {
-    'server_container_url': 'https://tracking.yourdomain.com'
-});
-```
-
-### Fix 3: Implement Facebook Conversions API
-
-**Server-side Facebook tracking:**
-
-```javascript
-// Node.js server example
-const bizSdk = require('facebook-nodejs-business-sdk');
-
-const accessToken = 'YOUR_ACCESS_TOKEN';
-const pixelId = 'YOUR_PIXEL_ID';
-
-const ServerEvent = bizSdk.ServerEvent;
-const EventRequest = bizSdk.EventRequest;
-const UserData = bizSdk.UserData;
-const CustomData = bizSdk.CustomData;
-
-// API endpoint to receive conversion from your website
-app.post('/api/track-purchase', async (req, res) => {
-    const { email, phone, firstName, lastName, value, currency, eventId } = req.body;
-
-    // Create user data
-    const userData = new UserData()
-        .setEmail(email)
-        .setPhone(phone)
-        .setFirstName(firstName)
-        .setLastName(lastName)
-        .setClientIpAddress(req.ip)
-        .setClientUserAgent(req.headers['user-agent']);
-
-    // Create custom data
-    const customData = new CustomData()
-        .setCurrency(currency)
-        .setValue(value);
-
-    // Create server event
-    const serverEvent = new ServerEvent()
-        .setEventName('Purchase')
-        .setEventTime(Math.floor(Date.now() / 1000))
-        .setUserData(userData)
-        .setCustomData(customData)
-        .setEventId(eventId) // Deduplication ID
-        .setEventSourceUrl(req.body.sourceUrl)
-        .setActionSource('website');
-
-    // Send to Facebook
-    const eventRequest = new EventRequest(accessToken, pixelId)
-        .setEvents([serverEvent]);
-
-    try {
-        const response = await eventRequest.execute();
-        console.log('Facebook CAPI response:', response);
-        res.json({ success: true });
-    } catch (error) {
-        console.error('Facebook CAPI error:', error);
-        res.status(500).json({ success: false, error: error.message });
-    }
-});
-```
-
-**Client-side code to send to server:**
-
-```javascript
-// On purchase confirmation page
-fetch('/api/track-purchase', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-        email: userEmail,
-        phone: userPhone,
-        firstName: userFirstName,
-        lastName: userLastName,
-        value: orderTotal,
-        currency: 'USD',
-        eventId: transactionId, // Important: same ID for deduplication
-        sourceUrl: window.location.href
-    })
-});
-
-// ALSO send browser event with same eventId for deduplication
-fbq('track', 'Purchase', {
-    value: orderTotal,
-    currency: 'USD'
-}, {
-    eventID: transactionId // Facebook deduplicates server + browser events
-});
-```
-
-### Fix 4: Setup TikTok Events API
-
-**Server-side TikTok tracking:**
-
-```javascript
-// Node.js TikTok Events API
-const axios = require('axios');
-
-app.post('/api/track-tiktok-purchase', async (req, res) => {
-    const { email, phone, value, eventId } = req.body;
-
-    const data = {
-        pixel_code: 'YOUR_PIXEL_CODE',
-        event: 'CompletePayment',
-        event_id: eventId,
-        timestamp: Math.floor(Date.now() / 1000),
-        context: {
-            user_agent: req.headers['user-agent'],
-            ip: req.ip,
-            url: req.body.sourceUrl
-        },
-        properties: {
-            value: value,
-            currency: 'USD'
-        },
-        user: {
-            email: email,
-            phone: phone
-        }
-    };
-
-    try {
-        const response = await axios.post(
-            'https://business-api.tiktok.com/open_api/v1.3/event/track/',
-            { data: [data] },
-            {
-                headers: {
-                    'Access-Token': 'YOUR_ACCESS_TOKEN',
-                    'Content-Type': 'application/json'
-                }
-            }
-        );
-
-        console.log('TikTok API response:', response.data);
-        res.json({ success: true });
-    } catch (error) {
-        console.error('TikTok API error:', error);
-        res.status(500).json({ success: false, error: error.message });
-    }
-});
-```
-
-### Fix 5: Implement Measurement Protocol (GA4)
-
-**Direct GA4 server-side tracking:**
-
-```javascript
-// Node.js GA4 Measurement Protocol
-const axios = require('axios');
-
-app.post('/api/track-ga4-purchase', async (req, res) => {
-    const { clientId, transactionId, value, items } = req.body;
-
-    const payload = {
-        client_id: clientId, // From GA cookie or generate
-        events: [{
-            name: 'purchase',
-            params: {
-                transaction_id: transactionId,
-                value: value,
-                currency: 'USD',
-                items: items
-            }
-        }]
-    };
-
-    try {
-        const response = await axios.post(
-            `https://www.google-analytics.com/mp/collect?measurement_id=G-XXXXXXXXXX&api_secret=YOUR_API_SECRET`,
-            payload
-        );
-
-        console.log('GA4 MP response:', response.status);
-        res.json({ success: true });
-    } catch (error) {
-        console.error('GA4 MP error:', error);
-        res.status(500).json({ success: false });
-    }
-});
-```
-
-### Fix 6: Handle Event Deduplication
-
-**Prevent double-counting:**
-
-```javascript
-// Generate unique event ID
-const eventId = 'purchase_' + Date.now() + '_' + Math.random().toString(36);
-
-// Send browser event with ID
-fbq('track', 'Purchase', {
-    value: 99.99,
-    currency: 'USD'
-}, {
-    eventID: eventId // Dedup ID
-});
-
-// Send same event server-side with SAME ID
-fetch('/api/track-purchase', {
-    method: 'POST',
-    body: JSON.stringify({
-        eventId: eventId, // SAME ID
-        value: 99.99,
-        currency: 'USD'
-    })
-});
-
-// Facebook sees both events, deduplicates based on eventID
-// Only counts once!
-```
-
-### Fix 7: Monitor Server-Side Health
-
-**Set up monitoring:**
-
-```javascript
-// Health check endpoint
-app.get('/health', (req, res) => {
-    res.json({
-        status: 'healthy',
-        timestamp: Date.now(),
-        uptime: process.uptime()
-    });
-});
-
-// Track API errors
-let errorCount = 0;
-let successCount = 0;
-
-app.post('/api/track-*', async (req, res, next) => {
-    try {
-        // ... tracking logic ...
-        successCount++;
-    } catch (error) {
-        errorCount++;
-        console.error('Tracking error:', error);
-        // Alert if error rate > 10%
-        if (errorCount / (errorCount + successCount) > 0.1) {
-            sendAlert('High tracking error rate!');
-        }
-    }
-});
-```
-
-### Fix 8: WordPress Server-Side Tracking
-
-**Using WooCommerce:**
-
-```php
-// functions.php or custom plugin
-
-add_action('woocommerce_thankyou', 'send_server_side_conversion', 10, 1);
-
-function send_server_side_conversion($order_id) {
-    $order = wc_get_order($order_id);
-
-    // Prepare data
-    $data = [
-        'transaction_id' => $order_id,
-        'value' => $order->get_total(),
-        'currency' => $order->get_currency(),
-        'email' => $order->get_billing_email(),
-        'phone' => $order->get_billing_phone(),
-        'items' => []
-    ];
-
-    foreach ($order->get_items() as $item) {
-        $data['items'][] = [
-            'name' => $item->get_name(),
-            'quantity' => $item->get_quantity(),
-            'price' => $item->get_total()
-        ];
-    }
-
-    // Send to your server endpoint
-    wp_remote_post('https://yoursite.com/api/track-purchase', [
-        'body' => json_encode($data),
-        'headers' => ['Content-Type' => 'application/json']
-    ]);
-}
-```
-
-## Verification
-
-After implementing server-side tracking:
-
-### Test 1: Send Test Event
-
-1. Trigger conversion on your site
-2. Check server logs for incoming request
-3. Check platform (GA4, Facebook) for event
-
-### Test 2: Compare Match Rates
-
-1. Wait 24-48 hours
-2. Compare client vs server events
-3. Server should track 20-40% more
-
-### Test 3: Ad Blocker Test
-
-1. Enable uBlock Origin
-2. Complete purchase
-3. Conversion should still track server-side
-
-### Test 4: Platform Verification
-
-- **GA4:** Real-Time report shows events
-- **Facebook:** Events Manager shows server events
-- **Google Ads:** Conversions appear
-
-## Common Mistakes
-
-1. **Not using event deduplication** - Counts events twice
-2. **Wrong server URL** - Use first-party domain
-3. **Missing client_id** - Can't tie to sessions
-4. **No error handling** - Silent failures
-5. **Forgetting to hash PII** - Some APIs require hashing
-6. **Not monitoring** - Don't know when tracking breaks
-7. **Cold start delays** - Cloud Run containers spin down
-8. **Missing consent mode** - GDPR compliance issues
+For a site with one analytics tool and one ad pixel, a relay is a server to pay for and update, and it adds a second place to look when numbers drop. Start with the direct setup for purchases or leads, where the gain can be measured against your own records.

@@ -3,749 +3,96 @@ title: "The data layer"
 group: "Start here"
 order: 2
 terms: ["data layer"]
-summary: Build structured data layers for GTM and analytics platforms.
-status: imported
+summary: "A place on the page where your site publishes facts for tags to read. How the common formats differ, and how to design one that outlives a tool."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/tag-platform/tag-manager/datalayer
+    quotes:
+      - "rather than by parsing variables, transaction information, page categories, and other signals scattered throughout your page"
+      - "Each variable declared within the data layer object will persist only as long as the visitor remains on the current page."
+      - "you should use a consistent naming convention"
+      - "on a first-in, first-out basis"
+      - "If the message is an event, any tags with trigger conditions that have been met will fire"
+      - "Google Tag Manager uses the event key within the data layer to trigger tags"
+  - url: https://github.com/google/data-layer-helper/blob/master/README.md
+    quotes:
+      - "Array | Array | Recursively merge"
+      - "Plain Object | Plain Object | Recursively merge"
+      - "Other | Other | Overwrite existing value"
+  - url: https://github.com/adobe/adobe-client-data-layer/wiki
+    quotes:
+      - "it will overwrite the data of the inner array"
+      - "Register data that is to be merged into the data layer state."
+      - "event and eventInfo are neither persisted in the data layer array nor in its state"
+  - url: https://docs.tealium.com/platforms/javascript/universal-data-object/
+    quotes:
+      - "UDO variables set after loading utag.js are ignored."
+      - "The properties in this object use plain, vendor neutral names that are tailored to your business."
+  - url: https://docs.tealium.com/platforms/javascript/track/
+    quotes:
+      - "The utag.link() function tracks events such as non-page views, page interactions, and other dynamic page events."
+  - url: https://developer.matomo.org/guides/tagmanager/datalayer
+    quotes:
+      - "Simply specify a property named event as part of the parameters"
+      - "Ensure the casing for the variable is correct as the data layer is case-sensitive."
+  - url: https://www.w3.org/2013/12/ceddl-201312.pdf
+    quotes:
+      - "It is not a W3C Standard nor is it on the W3C Standards Track."
+      - "The root JavaScript Object (JSO) MUST be digitalData"
+  - url: https://www.w3.org/community/custexpdata/
+    quotes:
+      - "This group was closed on 2023-04-07"
+  - url: https://shopify.dev/docs/api/web-pixels-api
+    quotes:
+      - "gives you access to a set of controlled APIs for accessing browser APIs and subscribing to customer events"
+  - url: https://raw.githubusercontent.com/matomo-org/tag-manager/5.x-dev/javascripts/tagmanager.js
+    quotes:
+      - "this.set = function (key, value) { this.values[key] = value; };"
 ---
 
-A data layer is a JavaScript object that stores and organizes data for use by analytics tools, tag managers, and marketing platforms. It acts as a neutral intermediary between your website's data and tracking tools, enabling consistent, reliable data collection.
+A data layer is a JavaScript object in which your site publishes facts about the page and what the visitor does: page type, product, price, order number. Tags read those facts from one agreed place instead of picking them out of the page's text and markup.[^1]
 
-## Why Use a Data Layer?
+The gain is that two teams stop breaking each other's work. A tag that reads the price from `.product-price` fails when a designer renames the class. A tag that reads `price` from the data layer does not notice the redesign. The cost is developer time and a document that somebody keeps current. A brochure site with one analytics tool does not need one.
 
-Without a data layer, analytics implementations typically:
-- Scrape data directly from the DOM (fragile)
-- Rely on hardcoded values (inflexible)
-- Have inconsistent naming across pages
-- Break when designers change the UI
+## The formats behave differently
 
-A data layer solves these problems by providing a structured, centralized data source.
+There is no common standard, so code written for one does not carry over to another.
 
-### Before vs After Data Layer
+| | Global name | A later push with the same key | How it signals an event |
+|---|---|---|---|
+| Google Tag Manager, Google tag | `dataLayer`, an array | Plain values are replaced. Google's open-source helper library merges objects and arrays[^2] | An `event` key[^1] |
+| Adobe Client Data Layer | `adobeDataLayer`, an array | Objects are merged, arrays are replaced[^3] | An `event` key, not kept in the state[^3] |
+| Tealium | `utag_data`, an object | Values set after `utag.js` has loaded are ignored[^4] | A separate call, `utag.link()`[^5] |
+| Matomo Tag Manager | `_mtm`, an array | The new value replaces the old one, objects and arrays included. We read this in Matomo's source code; its guide does not say[^10] | An `event` key[^6] |
 
-**Without data layer** (fragile):
-```javascript
-// Scraping price from the page - breaks if HTML changes
-var price = document.querySelector('.product-price').innerText.replace('$', '');
-gtag('event', 'view_item', { value: parseFloat(price) });
-```
+The array rule matters most. Push a cart of three items and then a cart of one, and Adobe's layer holds one. Merged by Google's rules, it still holds the second and third, which is why Google ecommerce code [clears the object first](doc:google-tag-manager/setup/data-layer).
 
-**With data layer** (reliable):
-```javascript
-// Price provided by backend, always accurate
-gtag('event', 'view_item', { value: dataLayer.find(e => e.productPrice).productPrice });
+Older sites may have a `digitalData` object. It follows a 2013 specification from a W3C community group[^7] that closed in 2023.[^8] Its own text says it is not a W3C standard.[^7] It still works if your tags read it, but expect no updates.
 
-// Or via GTM variable
-// {{DL - Product Price}}
-```
+## Design it for the business, not the tool
 
-## Data Layer Basics
+- **Use your own vocabulary.** `order_total` still makes sense after you change analytics vendors; `eVar12` does not. Tealium gives the same advice.[^4] The tag manager translates your names into each vendor's. If Google Analytics is the only reader, its ecommerce names save that step.
+- **Use one name for one thing everywhere.** If the category is `pageCategory` on the signup page, it must be that on the checkout page.[^1] In Matomo, as elsewhere in JavaScript, names are case-sensitive.[^6]
+- **Send values, not display text.** A number for the price and a separate currency code, never `"$1,299.00"`.
+- **Put an event's data in the event's own push.** Google Tag Manager processes the queue in order,[^1] so data that arrives in the next push is too late.
+- **Repeat what every page needs.** Nothing survives a page load.[^1]
+- **Report results, not clicks.** Push `signup` when the server accepts the form, not when someone presses the button.
+- **Leave out what tags must not have.** Every script on the page can read it, so a customer's email address there is available to all your vendors. See [personal data in analytics](doc:concepts/consent-and-privacy/pii-exposure).
 
-### Structure
+## Write it down
 
-The data layer is simply a JavaScript array:
+Keep a table that developers and analysts both use, and change it before the code changes:
 
-```javascript
-// Initialize data layer BEFORE GTM/gtag loads
-window.dataLayer = window.dataLayer || [];
-```
+| Key | Type | Example | Present on | Filled by |
+|---|---|---|---|---|
+| `page_type` | string | `product` | Every page, before tags load | Page template |
+| `order_id` | string | `T-10045` | `purchase` event | Server, once per order |
+| `order_total` | number | `109.97` | `purchase` event | Server |
+| `currency` | string | `USD` | `purchase` event | Server |
 
-Data is added by pushing objects onto this array:
+Fill values from the server or your application's own data. Reading them back out of the finished page brings back the fragility you were paying to remove.
 
-```javascript
-// Push static data
-dataLayer.push({
-  pageType: 'product',
-  productId: 'SKU-12345',
-  productName: 'Blue Widget',
-  productPrice: 29.99,
-  productCategory: 'Widgets'
-});
+## Set it up
 
-// Push an event (triggers GTM tags)
-dataLayer.push({
-  event: 'productView',
-  productId: 'SKU-12345'
-});
-```
-
-### Key Concepts
-
-| Concept | Description |
-|---------|-------------|
-| **Push** | Adding data to the data layer array |
-| **Event** | Special key that triggers GTM tag firing |
-| **Persistence** | Later pushes override earlier values with same keys |
-| **Variables** | GTM reads values from data layer via Data Layer Variables |
-
-### Data Layer vs Event
-
-```javascript
-// Data only - no trigger fires
-dataLayer.push({
-  userType: 'customer',
-  userId: '12345'
-});
-
-// Event - triggers any tag listening for 'login' event
-dataLayer.push({
-  event: 'login',
-  userType: 'customer',
-  userId: '12345'
-});
-```
-
-## Standard Data Layer Structure
-
-### Page-Level Data
-
-Push this data on every page, before GTM loads:
-
-```html
-<script>
-  window.dataLayer = window.dataLayer || [];
-  dataLayer.push({
-    // Page information
-    pageType: 'product',          // home, category, product, cart, checkout, confirmation
-    pageName: 'Blue Widget - Product Page',
-    pageCategory: 'Widgets',
-
-    // User information (if logged in)
-    userLoggedIn: true,
-    userId: 'U123456',
-    userType: 'customer',         // guest, customer, subscriber, vip
-
-    // Site information
-    siteName: 'Example Store',
-    siteSection: 'Products',
-    siteLanguage: 'en-US',
-    siteCurrency: 'USD'
-  });
-</script>
-
-<!-- GTM snippet goes here -->
-<script>(function(w,d,s,l,i){...})(window,document,'script','dataLayer','GTM-XXXXX');</script>
-```
-
-### E-Commerce Data Layer (GA4 Format)
-
-#### Product Page
-
-```javascript
-dataLayer.push({ ecommerce: null });  // Clear previous ecommerce data
-dataLayer.push({
-  event: 'view_item',
-  ecommerce: {
-    currency: 'USD',
-    value: 29.99,
-    items: [{
-      item_id: 'SKU-12345',
-      item_name: 'Blue Widget',
-      item_brand: 'WidgetCo',
-      item_category: 'Widgets',
-      item_category2: 'Blue Widgets',
-      item_variant: 'Large',
-      price: 29.99,
-      quantity: 1
-    }]
-  }
-});
-```
-
-#### Add to Cart
-
-```javascript
-dataLayer.push({ ecommerce: null });
-dataLayer.push({
-  event: 'add_to_cart',
-  ecommerce: {
-    currency: 'USD',
-    value: 29.99,
-    items: [{
-      item_id: 'SKU-12345',
-      item_name: 'Blue Widget',
-      item_brand: 'WidgetCo',
-      item_category: 'Widgets',
-      price: 29.99,
-      quantity: 1
-    }]
-  }
-});
-```
-
-#### View Cart
-
-```javascript
-dataLayer.push({ ecommerce: null });
-dataLayer.push({
-  event: 'view_cart',
-  ecommerce: {
-    currency: 'USD',
-    value: 89.97,
-    items: [
-      {
-        item_id: 'SKU-12345',
-        item_name: 'Blue Widget',
-        price: 29.99,
-        quantity: 2
-      },
-      {
-        item_id: 'SKU-67890',
-        item_name: 'Red Widget',
-        price: 29.99,
-        quantity: 1
-      }
-    ]
-  }
-});
-```
-
-#### Begin Checkout
-
-```javascript
-dataLayer.push({ ecommerce: null });
-dataLayer.push({
-  event: 'begin_checkout',
-  ecommerce: {
-    currency: 'USD',
-    value: 89.97,
-    coupon: 'SAVE10',
-    items: [/* same items array */]
-  }
-});
-```
-
-#### Add Payment Info
-
-```javascript
-dataLayer.push({ ecommerce: null });
-dataLayer.push({
-  event: 'add_payment_info',
-  ecommerce: {
-    currency: 'USD',
-    value: 89.97,
-    payment_type: 'Credit Card',
-    items: [/* same items array */]
-  }
-});
-```
-
-#### Purchase
-
-```javascript
-dataLayer.push({ ecommerce: null });
-dataLayer.push({
-  event: 'purchase',
-  ecommerce: {
-    transaction_id: 'T-123456',
-    value: 89.97,
-    tax: 7.20,
-    shipping: 5.99,
-    currency: 'USD',
-    coupon: 'SAVE10',
-    items: [
-      {
-        item_id: 'SKU-12345',
-        item_name: 'Blue Widget',
-        item_brand: 'WidgetCo',
-        item_category: 'Widgets',
-        price: 29.99,
-        quantity: 2
-      },
-      {
-        item_id: 'SKU-67890',
-        item_name: 'Red Widget',
-        item_brand: 'WidgetCo',
-        item_category: 'Widgets',
-        price: 29.99,
-        quantity: 1
-      }
-    ]
-  }
-});
-```
-
-### Why Clear Ecommerce First?
-
-```javascript
-dataLayer.push({ ecommerce: null });  // Always do this before ecommerce pushes
-```
-
-This prevents data from previous ecommerce events from persisting. Without this:
-- Old items might merge with new items
-- Previous transaction_id might carry over
-- Category data could bleed between pages
-
-## GTM Data Layer Variables
-
-### Creating a Data Layer Variable
-
-1. In GTM, go to Variables → New
-2. Choose "Data Layer Variable"
-3. Enter the variable name exactly as it appears in the data layer
-
-| Data Layer Key | GTM Variable Name | Access Pattern |
-|----------------|-------------------|----------------|
-| `productName` | `DL - Product Name` | `productName` |
-| `ecommerce.currency` | `DL - Ecommerce Currency` | `ecommerce.currency` |
-| `ecommerce.items.0.item_id` | `DL - First Item ID` | `ecommerce.items.0.item_id` |
-| `user.id` | `DL - User ID` | `user.id` |
-
-### Nested Data Access
-
-For nested objects, use dot notation:
-
-```javascript
-// Data layer push
-dataLayer.push({
-  user: {
-    id: '12345',
-    type: 'customer',
-    preferences: {
-      newsletter: true,
-      sms: false
-    }
-  }
-});
-
-// GTM variable paths:
-// user.id → '12345'
-// user.preferences.newsletter → true
-```
-
-### Array Access
-
-```javascript
-// Data layer push
-dataLayer.push({
-  ecommerce: {
-    items: [
-      { item_id: 'SKU-1', item_name: 'Widget A' },
-      { item_id: 'SKU-2', item_name: 'Widget B' }
-    ]
-  }
-});
-
-// GTM variable paths:
-// ecommerce.items.0.item_id → 'SKU-1'
-// ecommerce.items.1.item_name → 'Widget B'
-// ecommerce.items → entire array (for GA4 tags)
-```
-
-## Implementation Patterns
-
-### Pattern 1: Server-Side Rendering
-
-Best for traditional websites with page reloads:
-
-```php
-<!-- PHP example -->
-<script>
-  window.dataLayer = window.dataLayer || [];
-  dataLayer.push({
-    pageType: '<?= $pageType ?>',
-    <?php if ($product): ?>
-    productId: '<?= $product->id ?>',
-    productName: '<?= addslashes($product->name) ?>',
-    productPrice: <?= $product->price ?>,
-    <?php endif; ?>
-    <?php if ($user): ?>
-    userId: '<?= $user->id ?>',
-    userType: '<?= $user->type ?>'
-    <?php endif; ?>
-  });
-</script>
-```
-
-### Pattern 2: JavaScript Framework (React)
-
-For SPAs, push data when components mount or state changes:
-
-```jsx
-// React component
-import { useEffect } from 'react';
-
-function ProductPage({ product }) {
-  useEffect(() => {
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({ ecommerce: null });
-    window.dataLayer.push({
-      event: 'view_item',
-      ecommerce: {
-        currency: 'USD',
-        value: product.price,
-        items: [{
-          item_id: product.id,
-          item_name: product.name,
-          price: product.price
-        }]
-      }
-    });
-  }, [product.id]);  // Re-push when product changes
-
-  return <div>{/* product content */}</div>;
-}
-```
-
-### Pattern 3: Custom Hook (React)
-
-Create a reusable hook for consistent tracking:
-
-```jsx
-// hooks/useDataLayer.js
-import { useCallback } from 'react';
-
-export function useDataLayer() {
-  const push = useCallback((data) => {
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push(data);
-  }, []);
-
-  const pushEvent = useCallback((eventName, eventData = {}) => {
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({
-      event: eventName,
-      ...eventData
-    });
-  }, []);
-
-  const pushEcommerce = useCallback((eventName, ecommerceData) => {
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({ ecommerce: null });
-    window.dataLayer.push({
-      event: eventName,
-      ecommerce: ecommerceData
-    });
-  }, []);
-
-  return { push, pushEvent, pushEcommerce };
-}
-
-// Usage
-function AddToCartButton({ product }) {
-  const { pushEcommerce } = useDataLayer();
-
-  const handleClick = () => {
-    addToCart(product);
-    pushEcommerce('add_to_cart', {
-      currency: 'USD',
-      value: product.price,
-      items: [{ item_id: product.id, item_name: product.name, price: product.price }]
-    });
-  };
-
-  return <button onClick={handleClick}>Add to Cart</button>;
-}
-```
-
-### Pattern 4: Vue.js
-
-```javascript
-// Vue 3 composable
-import { inject } from 'vue';
-
-export function useDataLayer() {
-  const push = (data) => {
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push(data);
-  };
-
-  const trackEvent = (eventName, data = {}) => {
-    push({ event: eventName, ...data });
-  };
-
-  return { push, trackEvent };
-}
-
-// In component
-<script setup>
-import { onMounted } from 'vue';
-import { useDataLayer } from '@/composables/useDataLayer';
-
-const props = defineProps(['product']);
-const { push } = useDataLayer();
-
-onMounted(() => {
-  push({ ecommerce: null });
-  push({
-    event: 'view_item',
-    ecommerce: {
-      items: [{
-        item_id: props.product.id,
-        item_name: props.product.name,
-        price: props.product.price
-      }]
-    }
-  });
-});
-</script>
-```
-
-## Debugging the Data Layer
-
-### Console Inspection
-
-```javascript
-// View entire data layer
-console.log(window.dataLayer);
-
-// Pretty print
-console.log(JSON.stringify(window.dataLayer, null, 2));
-
-// View as table
-console.table(window.dataLayer);
-
-// Find specific events
-window.dataLayer.filter(item => item.event === 'purchase');
-
-// Get current merged state
-function getDataLayerState() {
-  return window.dataLayer.reduce((acc, item) => {
-    if (typeof item === 'object' && !Array.isArray(item) && item !== null) {
-      return { ...acc, ...item };
-    }
-    return acc;
-  }, {});
-}
-console.log(getDataLayerState());
-```
-
-### Real-Time Monitoring
-
-```javascript
-// Monitor all pushes
-(function() {
-  var originalPush = window.dataLayer.push;
-  window.dataLayer.push = function() {
-    console.group('dataLayer.push');
-    console.log('Data:', arguments[0]);
-    console.log('Time:', new Date().toLocaleTimeString());
-    if (arguments[0].event) {
-      console.log('Event:', arguments[0].event);
-    }
-    console.groupEnd();
-    return originalPush.apply(this, arguments);
-  };
-})();
-```
-
-### GTM Preview Mode
-
-1. Open GTM and click "Preview"
-2. Enter your site URL
-3. Navigate to the page you're testing
-4. In Tag Assistant:
-   - Click "Data Layer" tab
-   - See all pushes in chronological order
-   - Click any push to see its contents
-   - Verify variables resolve correctly
-
-### Common Issues
-
-#### Issue: Variable Shows (undefined)
-
-```javascript
-// Problem: Typo or wrong path
-dataLayer.push({ productName: 'Widget' });
-// GTM variable: 'productsName' → undefined (typo)
-// GTM variable: 'product.name' → undefined (wrong structure)
-
-// Solution: Match exact key name
-// GTM variable: 'productName' → 'Widget'
-```
-
-#### Issue: Data Not Available
-
-```javascript
-// Problem: Pushing after tag fires
-gtag('event', 'purchase');  // Tag fires here
-dataLayer.push({ transactionId: 'T-123' });  // Too late!
-
-// Solution: Push data BEFORE the event
-dataLayer.push({ transactionId: 'T-123' });
-dataLayer.push({ event: 'purchase' });
-```
-
-#### Issue: Old Data Persists
-
-```javascript
-// Problem: Previous ecommerce data merges
-// Page 1: view_item for Product A
-// Page 2: view_item for Product B (but still has Product A data!)
-
-// Solution: Clear ecommerce before each push
-dataLayer.push({ ecommerce: null });
-dataLayer.push({
-  event: 'view_item',
-  ecommerce: { /* new data */ }
-});
-```
-
-#### Issue: Numbers as Strings
-
-```javascript
-// Problem: Price is a string
-dataLayer.push({
-  ecommerce: {
-    value: '29.99'  // String - causes issues in GA4
-  }
-});
-
-// Solution: Ensure numbers are numbers
-dataLayer.push({
-  ecommerce: {
-    value: parseFloat('29.99')  // Number: 29.99
-  }
-});
-```
-
-## Data Layer Best Practices
-
-### Naming Conventions
-
-Use consistent, descriptive names:
-
-```javascript
-// Good - clear, consistent
-dataLayer.push({
-  productId: 'SKU-123',
-  productName: 'Blue Widget',
-  productPrice: 29.99,
-  productCategory: 'Widgets'
-});
-
-// Bad - inconsistent, unclear
-dataLayer.push({
-  id: 'SKU-123',
-  name: 'Blue Widget',
-  prod_price: 29.99,
-  cat: 'Widgets'
-});
-```
-
-### Initialization
-
-Always initialize before GTM loads:
-
-```html
-<script>
-  window.dataLayer = window.dataLayer || [];
-
-  // Push page data immediately
-  dataLayer.push({
-    pageType: 'home',
-    siteName: 'Example Store'
-  });
-</script>
-
-<!-- GTM loads after -->
-<script>(function(w,d,s,l,i){...})(window,document,'script','dataLayer','GTM-XXXXX');</script>
-```
-
-### Event Naming
-
-Use action-oriented event names:
-
-```javascript
-// Good - action verbs
-'add_to_cart'
-'begin_checkout'
-'purchase'
-'sign_up'
-'generate_lead'
-'view_item'
-
-// Bad - vague or noun-based
-'cart'
-'checkout_page'
-'done'
-'user'
-```
-
-### Data Types
-
-Ensure correct data types:
-
-```javascript
-dataLayer.push({
-  // Strings
-  productId: 'SKU-123',       // String
-  productName: 'Widget',      // String
-
-  // Numbers (no quotes!)
-  productPrice: 29.99,        // Number
-  quantity: 2,                // Number
-
-  // Booleans
-  inStock: true,              // Boolean
-
-  // Arrays for items
-  items: [{ ... }]            // Array
-});
-
-// Wrong types
-dataLayer.push({
-  productPrice: '29.99',      // String instead of number
-  quantity: '2',              // String instead of number
-  inStock: 'true'             // String instead of boolean
-});
-```
-
-## Platform-Specific Examples
-
-### Shopify
-
-Shopify provides some data layer data automatically. Add custom tracking:
-
-```liquid
-{% if template contains 'product' %}
-<script>
-  window.dataLayer = window.dataLayer || [];
-  dataLayer.push({ ecommerce: null });
-  dataLayer.push({
-    event: 'view_item',
-    ecommerce: {
-      currency: '{{ shop.currency }}',
-      value: {{ product.price | money_without_currency | remove: ',' }},
-      items: [{
-        item_id: '{{ product.variants.first.sku | default: product.id }}',
-        item_name: '{{ product.title | escape }}',
-        item_brand: '{{ product.vendor | escape }}',
-        item_category: '{{ product.type | escape }}',
-        price: {{ product.price | money_without_currency | remove: ',' }},
-        quantity: 1
-      }]
-    }
-  });
-</script>
-{% endif %}
-```
-
-### WordPress/WooCommerce
-
-```php
-// In functions.php or custom plugin
-add_action('wp_head', 'custom_datalayer', 1);
-function custom_datalayer() {
-  global $product;
-  ?>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    <?php if (is_product() && $product): ?>
-    dataLayer.push({ ecommerce: null });
-    dataLayer.push({
-      event: 'view_item',
-      ecommerce: {
-        currency: '<?= get_woocommerce_currency() ?>',
-        value: <?= $product->get_price() ?>,
-        items: [{
-          item_id: '<?= $product->get_sku() ?>',
-          item_name: '<?= esc_js($product->get_name()) ?>',
-          price: <?= $product->get_price() ?>,
-          quantity: 1
-        }]
-      }
-    });
-    <?php endif; ?>
-  </script>
-  <?php
-}
-```
+Follow the platform's own page: [Google Tag Manager](doc:google-tag-manager/setup/data-layer), [Adobe Analytics](doc:adobe-analytics/setup/data-layer) or [Matomo](doc:matomo/setup/data-layer). Check what your site builder provides before writing any code, because some use another mechanism: [Shopify](doc:shopify/setup/data-layer) has customer events that its pixels subscribe to.[^9] When a value is missing or stale, go to [data layer problems](doc:concepts/tracking/data-layer-issues).

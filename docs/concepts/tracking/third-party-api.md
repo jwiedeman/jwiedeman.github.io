@@ -2,393 +2,87 @@
 title: "Third-party APIs"
 group: "Pipelines and APIs"
 order: 5
-summary: Diagnose and fix third-party API integration problems affecting analytics and marketing tools
-status: imported
+summary: "Living with an API someone else controls: when versions are retired, what happens to old calls, and what to do when a request half succeeds."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.facebook.com/docs/graph-api/guides/versioning/
+    quotes:
+      - "Each version is guaranteed to operate for at least two years."
+      - "any calls made to it will be defaulted to the next oldest, usable version"
+      - "Both version numbers and their schedules are different from the Graph API's state of things."
+      - "An unversioned call uses the version set in the app dashboard Upgrade API Version card"
+  - url: https://shopify.dev/docs/api/usage/versioning
+    quotes:
+      - "Shopify releases a new API version every three months"
+      - "Each stable version is supported for a minimum of 12 months"
+      - "Shopify falls forward and responds using the oldest accessible stable version"
+      - "API responses include the X-Shopify-API-Version header reflecting the version used to fulfill the request."
+  - url: https://developers.google.com/google-ads/api/docs/sunset-dates
+    quotes:
+      - "Major versions have a lifespan of around 12 months."
+      - "After a version's sunset date, that version is no longer available."
+      - "sunset versions are no longer functional and require an immediate upgrade"
+  - url: https://www.rfc-editor.org/rfc/rfc9745.html
+    quotes:
+      - "allows a server to communicate to a client application that the resource in the context of the message will be or has been deprecated"
+      - "It is optional information that cannot be depended on"
+  - url: https://www.rfc-editor.org/rfc/rfc8594.html
+    quotes:
+      - "a URI is likely to become unresponsive at a specified point in the future"
+  - url: https://www.rfc-editor.org/rfc/rfc9110.html
+    quotes:
+      - "A client SHOULD NOT automatically retry a request with a non-idempotent method unless it has some means to know that the request semantics are actually idempotent"
+      - "PUT, DELETE, and safe request methods are idempotent"
+  - url: https://docs.stripe.com/api/idempotent_requests
+    quotes:
+      - "you can safely repeat the request without risk of creating a second object or performing the update twice"
+      - "Stripe automatically removes keys after they're at least 24 hours old"
+  - url: https://developer.mixpanel.com/reference/import-events
+    quotes:
+      - "If you provide the strict=1 parameter (recommended)"
+      - "If some events pass validation and others fail, Mixpanel will ingest the events that pass validation."
+  - url: https://shopify.dev/docs/api/usage/limits
+    quotes:
+      - "Pagination of arrays of objects caps at 25,000 objects"
 ---
 
-Third-party API issues affect integrations with analytics platforms, marketing tools, and external services. These problems can break data collection and automation workflows.
-
-## What This Means
-
-Third-party API issues occur when:
-- API versions are deprecated
-- Response formats change unexpectedly
-- Connection timeouts occur
-- Rate limits are exceeded
-- Service outages happen
-
-**Impact:**
-- Missing analytics data
-- Failed marketing automation
-- Broken conversion tracking
-- Delayed reporting
-
-## How to Diagnose
-
-### Check API Status
-
-Monitor vendor status pages:
-- [Google Cloud Status](https://status.cloud.google.com/)
-- [Meta Business Status](https://developers.facebook.com/status/)
-- [Shopify Status](https://status.shopify.com/)
-- [AWS Status](https://status.aws.amazon.com/)
-
-### Review API Responses
-
-**Log API responses:**
-```javascript
-async function apiRequest(url, options) {
-  const startTime = Date.now();
-
-  try {
-    const response = await fetch(url, options);
-    const data = await response.json();
-
-    console.log({
-      url,
-      status: response.status,
-      duration: Date.now() - startTime,
-      success: response.ok,
-      responseSize: JSON.stringify(data).length
-    });
-
-    return data;
-  } catch (error) {
-    console.error({
-      url,
-      error: error.message,
-      duration: Date.now() - startTime
-    });
-    throw error;
-  }
-}
-```
-
-### Check API Version
-
-Verify you're using the correct API version:
-```bash
-# Check API version in response headers
-curl -I https://api.example.com/v1/endpoint | grep -i version
-```
-
-## General Fixes
-
-### 1. Handle API Version Changes
-
-**Version-aware requests:**
-```javascript
-const API_VERSION = 'v4';
-
-async function makeApiCall(endpoint, params) {
-  const url = `https://api.example.com/${API_VERSION}/${endpoint}`;
-
-  try {
-    return await fetch(url, params);
-  } catch (error) {
-    // Fallback to previous version if available
-    if (error.message.includes('deprecated')) {
-      const fallbackUrl = url.replace(API_VERSION, 'v3');
-      return await fetch(fallbackUrl, params);
-    }
-    throw error;
-  }
-}
-```
-
-### 2. Implement Robust Error Handling
-
-**Handle different error types:**
-```javascript
-async function handleApiResponse(response) {
-  if (response.ok) {
-    return response.json();
-  }
-
-  switch (response.status) {
-    case 400:
-      throw new Error('Bad Request: Check parameters');
-    case 401:
-      throw new Error('Unauthorized: Check credentials');
-    case 403:
-      throw new Error('Forbidden: Check permissions');
-    case 404:
-      throw new Error('Not Found: Check endpoint URL');
-    case 429:
-      const retryAfter = response.headers.get('Retry-After') || 60;
-      throw new RateLimitError(retryAfter);
-    case 500:
-    case 502:
-    case 503:
-    case 504:
-      throw new ServerError('Service unavailable, retry later');
-    default:
-      throw new Error(`API Error: ${response.status}`);
-  }
-}
-```
-
-### 3. Handle Timeouts
-
-**Set appropriate timeouts:**
-```javascript
-async function fetchWithTimeout(url, options, timeout = 10000) {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeout);
-
-  try {
-    const response = await fetch(url, {
-      ...options,
-      signal: controller.signal
-    });
-    clearTimeout(timeoutId);
-    return response;
-  } catch (error) {
-    clearTimeout(timeoutId);
-
-    if (error.name === 'AbortError') {
-      throw new Error(`Request timeout after ${timeout}ms`);
-    }
-    throw error;
-  }
-}
-```
-
-### 4. Implement Circuit Breaker
-
-**Prevent cascade failures:**
-```javascript
-class CircuitBreaker {
-  constructor(threshold = 5, resetTimeout = 30000) {
-    this.failures = 0;
-    this.threshold = threshold;
-    this.resetTimeout = resetTimeout;
-    this.state = 'CLOSED';
-    this.nextAttempt = Date.now();
-  }
-
-  async execute(fn) {
-    if (this.state === 'OPEN') {
-      if (Date.now() > this.nextAttempt) {
-        this.state = 'HALF-OPEN';
-      } else {
-        throw new Error('Circuit breaker is OPEN');
-      }
-    }
-
-    try {
-      const result = await fn();
-      this.onSuccess();
-      return result;
-    } catch (error) {
-      this.onFailure();
-      throw error;
-    }
-  }
-
-  onSuccess() {
-    this.failures = 0;
-    this.state = 'CLOSED';
-  }
-
-  onFailure() {
-    this.failures++;
-    if (this.failures >= this.threshold) {
-      this.state = 'OPEN';
-      this.nextAttempt = Date.now() + this.resetTimeout;
-    }
-  }
-}
-
-const apiCircuitBreaker = new CircuitBreaker();
-
-async function safeApiCall(fn) {
-  return apiCircuitBreaker.execute(fn);
-}
-```
-
-### 5. Handle Response Format Changes
-
-**Validate response structure:**
-```javascript
-function validateApiResponse(data, expectedSchema) {
-  const requiredFields = Object.keys(expectedSchema);
-
-  for (const field of requiredFields) {
-    if (!(field in data)) {
-      console.warn(`Missing field in API response: ${field}`);
-      data[field] = expectedSchema[field]; // Use default
-    }
-  }
-
-  return data;
-}
-
-// Usage
-const expectedSchema = {
-  id: null,
-  name: '',
-  value: 0
-};
-
-const data = validateApiResponse(apiResponse, expectedSchema);
-```
-
-### 6. Implement Caching
-
-**Cache API responses:**
-```javascript
-const cache = new Map();
-const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
-
-async function cachedApiCall(key, fetchFn) {
-  const cached = cache.get(key);
-
-  if (cached && Date.now() < cached.expiry) {
-    return cached.data;
-  }
-
-  const data = await fetchFn();
-
-  cache.set(key, {
-    data,
-    expiry: Date.now() + CACHE_TTL
-  });
-
-  return data;
-}
-```
-
-## Platform-Specific Fixes
-
-### Google Analytics 4 API
-
-**Handle quota limits:**
-```javascript
-// GA4 Data API has daily quotas
-async function ga4DataRequest(property, request) {
-  try {
-    return await analyticsData.properties.runReport({
-      property: `properties/${property}`,
-      requestBody: request
-    });
-  } catch (error) {
-    if (error.code === 429) {
-      // Quota exceeded, try smaller date range
-      console.log('Quota exceeded, reducing date range');
-      request.dateRanges = [{ startDate: '7daysAgo', endDate: 'today' }];
-      return await analyticsData.properties.runReport({
-        property: `properties/${property}`,
-        requestBody: request
-      });
-    }
-    throw error;
-  }
-}
-```
-
-### Meta Marketing API
-
-**Handle API version deprecation:**
-```javascript
-const META_API_VERSION = 'v18.0';
-
-async function metaApiCall(endpoint, params) {
-  const response = await fetch(
-    `https://graph.facebook.com/${META_API_VERSION}/${endpoint}`,
-    params
-  );
-
-  const data = await response.json();
-
-  // Check for deprecation warnings
-  if (data.__fb_trace_id__) {
-    console.log('Meta API request traced:', data.__fb_trace_id__);
-  }
-
-  return data;
-}
-```
-
-### Shopify API
-
-**Handle version updates:**
-```javascript
-const SHOPIFY_API_VERSION = '2024-01';
-
-async function shopifyApiCall(shop, endpoint) {
-  const response = await fetch(
-    `https://${shop}.myshopify.com/admin/api/${SHOPIFY_API_VERSION}/${endpoint}`,
-    {
-      headers: {
-        'X-Shopify-Access-Token': process.env.SHOPIFY_TOKEN,
-        'Content-Type': 'application/json'
-      }
-    }
-  );
-
-  // Check for deprecation header
-  const deprecation = response.headers.get('X-Shopify-API-Deprecated-Reason');
-  if (deprecation) {
-    console.warn('Shopify API deprecation:', deprecation);
-  }
-
-  return response.json();
-}
-```
-
-## Monitoring Third-Party APIs
-
-### Track API Health
-
-```javascript
-const apiHealthMetrics = {
-  requests: 0,
-  errors: 0,
-  avgLatency: 0,
-  lastSuccess: null,
-  lastError: null
-};
-
-function trackApiMetrics(success, latency, error = null) {
-  apiHealthMetrics.requests++;
-  apiHealthMetrics.avgLatency =
-    (apiHealthMetrics.avgLatency * (apiHealthMetrics.requests - 1) + latency) /
-    apiHealthMetrics.requests;
-
-  if (success) {
-    apiHealthMetrics.lastSuccess = new Date();
-  } else {
-    apiHealthMetrics.errors++;
-    apiHealthMetrics.lastError = { date: new Date(), message: error };
-  }
-}
-```
-
-### Set Up Alerts
-
-Alert on:
-- Error rate > 10%
-- Latency > 5 seconds
-- Consecutive failures > 3
-- API deprecation warnings
-
-## Verification
-
-After fixing issues:
-
-1. **Test all API endpoints** used by your application
-2. **Verify data flows** correctly to destination
-3. **Check error logs** for new issues
-4. **Monitor metrics** for 24 hours
-
-## Checklist
-
-- [ ] API version is current and supported
-- [ ] Error handling covers all status codes
-- [ ] Timeouts are configured appropriately
-- [ ] Circuit breaker prevents cascade failures
-- [ ] Response validation handles format changes
-- [ ] Caching reduces API load
-- [ ] Monitoring tracks API health
-- [ ] Alerts configured for failures
+An integration that nobody touches still breaks, because the other side changes. Plan for three things: the version you call will be retired, some requests will end without a clear answer, and some "successful" ones will be incomplete.
+
+Two neighboring problems have their own pages: [API authentication](doc:concepts/tracking/api-authentication) and [rate limits](doc:concepts/tracking/rate-limiting).
+
+## Every version has an end date
+
+| API | How long a version lasts | A call to a retired version |
+|---|---|---|
+| Google Ads API | Around 12 months[^3] | Fails[^3] |
+| Shopify | At least 12 months, with a new version every quarter[^2] | Answered by the oldest version still supported[^2] |
+| Meta Graph API | At least two years[^1] | Answered by the next oldest usable version[^1] |
+
+Meta's Marketing API, which manages and reports on ads, follows its own schedule, so look that up separately.[^1]
+
+Being answered by a different version is more dangerous than failing. Nothing fails, but fields can change or vanish, and your report quietly goes wrong. Shopify names the version it really used in the `X-Shopify-API-Version` response header.[^2] Log it, and raise an alarm when it differs from the one you asked for.
+
+Always put a version in the request. Meta takes an unversioned call to mean whatever is set in the app's dashboard,[^1] so somebody can change your integration without touching its code.
+
+Two standard headers can announce a retirement. `Deprecation` says that something is or will be out of favor,[^4] and `Sunset` gives the date when it is likely to stop answering.[^5] Log them if they appear, but do not wait for them: the standard itself calls the information optional.[^4] Subscribe to the vendor's changelog with a shared mailbox, and keep a list of every API you call, its version and its end date.
+
+## When you do not know whether it worked
+
+A timeout tells you that no answer came, not that nothing happened. The conversion or order may have been stored.
+
+Reading again is safe, and so is repeating a `PUT` or `DELETE`. HTTP's rules say not to repeat other requests automatically, such as a `POST`, unless you know that doing so is harmless.[^6] An idempotency key gives you that. You send a unique ID with the request, and the server recognizes the repeat. Stripe does this, and keeps keys for at least 24 hours.[^7] Many analytics APIs have an equivalent, listed under [Measurement Protocol](doc:concepts/tracking/measurement-protocol#a-success-code-may-mean-nothing).
+
+Create the key once, before the first attempt, and store it with the job. If the API has no such key, look for the record before you send it again.
+
+## When it only half worked
+
+- **Batches.** One request can hold both good and bad records. In strict mode, Mixpanel's import returns an error but still stores the good events.[^8] Read the result for each record, and send again only the ones that failed.
+- **Pages.** A list that comes in pages needs a loop, and the loop can hit a ceiling. Shopify stops at 25,000 objects.[^9] Split large requests by date, and compare the number of rows with a count from the vendor's own screen.
+- **Empty answers.** A `200` with no rows can mean a quiet day, a wrong account ID or data that is not ready. Treat zero rows as suspicious on any day that normally has some.
+
+## Keep their failure away from your visitors
+
+Never call an outside API while a customer waits for a page, if the page can work without it. Put the job in a queue, answer the customer, and let the queue retry. Where the call has to be live, set a [timeout](doc:concepts/infrastructure/api-timeouts) and decide in advance what the page shows without the answer.
+
+Save the raw response as well, so that you can [rebuild your tables](doc:concepts/tracking/data-pipeline#keep-the-raw-copy) when a field changes meaning.

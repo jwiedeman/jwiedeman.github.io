@@ -2,120 +2,67 @@
 title: "GTM container problems"
 group: "When data is missing or wrong"
 order: 9
-summary: How to troubleshoot Google Tag Manager container loading failures.
-status: imported
+summary: "Inspect a Tag Manager container from outside, without access to the account: does it load, is it the right one, and which version is live."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.googletagmanager.com/gtm.js?id=GTM-5CVQBG
+    quotes:
+      - "\"resource\": { \"version\":\""
+      - "\"macros\":[{\"function\":"
+      - "\"tags\":[{\"function\":"
+      - "\"predicates\":["
+  - url: https://www.analyticsmania.com/post/google-tag-manager-404-error/
+    quotes:
+      - "Your browser is requesting data from Google's servers although that container is still not published yet"
+  - url: https://www.analyticsmania.com/post/google-tag-manager-firing-twice/
+    quotes:
+      - "it sends two requests to Google Tag Manager"
+  - url: https://content-security-policy.com/examples/blocked-csp/
+    quotes:
+      - "It might show up in the status column as (blocked:csp)"
+  - url: https://blog.openreplay.com/fix-err_blocked_by_client-chrome/
+    quotes:
+      - "Browser extensions (especially ad blockers and privacy tools) are the most common cause"
 ---
 
-Common problems with Google Tag Manager container configuration and deployment.
+You can check most container faults from a browser, without a login to Google Tag Manager. This page covers that outside view. If you have access to the account, go to [common problems](doc:google-tag-manager/troubleshoot/common-problems) or [a tag does not fire](doc:google-tag-manager/troubleshoot/events-not-firing).
 
-## What This Means
+## Does it load?
 
-GTM container issues occur when the Tag Manager container fails to load properly, loads incorrectly, or conflicts with other scripts on the page. These issues can cause tracking failures, performance problems, or unexpected behavior.
+Open the developer tools on the **Network** tab, filter for `gtm.js` and reload.
 
-## How to Diagnose
+| Result | Meaning |
+|---|---|
+| Status 200, once | The container loads. Check the version below |
+| No request | The snippet is not on this template, or a consent tool is holding it back |
+| 404 | The container has never been published,[^2] or the ID is wrong. A made-up ID returned 404 when we tried one on December 22, 2026 |
+| `(blocked:csp)` | The site's [security policy](doc:google-tag-manager/setup/content-security-policy) forbids it[^4] |
+| `ERR_BLOCKED_BY_CLIENT` | Usually an extension in your own browser, such as an ad blocker[^5] |
+| Two requests, same ID | Installed twice, unless you are in preview mode, which makes two requests by itself[^3] |
+| Two requests, different IDs | Two containers. Find out who owns the second |
 
-### Check Container Loading
+A site can load the container [through its own domain](doc:google-tag-manager/setup/google-tag-gateway) under another path. If nothing matches `gtm.js`, search all responses for `GTM-`.
 
-```javascript
-// Verify GTM is loaded
-if (typeof google_tag_manager !== 'undefined') {
-  console.log('GTM loaded:', Object.keys(google_tag_manager));
-} else {
-  console.error('GTM not loaded');
-}
+## Which version is live?
 
-// Check container ID
-console.log('Container ID:', google_tag_manager['GTM-XXXXXXX']);
+"I published it" and "it is live on the site" are different claims. The container file settles it. Near the top, the published version number is written in plain text:[^1]
+
+```text
+"resource": {
+  "version":"514",
 ```
 
-### Common Symptoms
+Copy the full address of the `gtm.js` request from the Network tab, open it in a new tab and compare the number with the **Versions** page in Tag Manager. Google does not document this. We read it in a public container's file on December 22, 2026.
 
-| Symptom | Likely Cause |
-|---------|--------------|
-| No tracking at all | Container not loading |
-| Partial tracking | Wrong container or environment |
-| Console errors | Script conflicts or CSP issues |
-| Slow page load | Container too large |
+| The number is | Then |
+|---|---|
+| The one you published | The container is up to date. Look at the tag, not at publishing |
+| Older | You published another container, or your browser or a proxy holds an old copy. Reload with the cache disabled |
+| Newer | Someone has published since. Read their version before you change anything |
 
-### Browser DevTools Check
+The same file holds the container's tags, trigger rules and variables,[^1] so anyone can read them. Never put a password or a secret API key in a tag.
 
-1. Open Network tab
-2. Filter by "googletagmanager"
-3. Check response status (should be 200)
-4. Review console for errors
+## The right container?
 
-## General Fixes
-
-### 1. Verify Container Installation
-
-Ensure proper installation:
-
-```html
-<!-- HEAD: Before other scripts -->
-<script>
-(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-XXXXXXX');
-</script>
-
-<!-- BODY: Immediately after opening tag -->
-<noscript>
-<iframe src="https://www.googletagmanager.com/ns.html?id=GTM-XXXXXXX"
-height="0" width="0" style="display:none;visibility:hidden"></iframe>
-</noscript>
-```
-
-### 2. Check Container Version
-
-Ensure correct environment is published:
-
-1. In GTM, go to **Versions**
-2. Check which version is published
-3. Verify environment settings
-4. Re-publish if needed
-
-### 3. Reduce Container Size
-
-Large containers slow page load:
-
-- Remove unused tags
-- Delete unused variables
-- Clean up old triggers
-- Use tag sequencing instead of duplicate tags
-
-### 4. Fix Script Conflicts
-
-Identify and resolve conflicts:
-
-```javascript
-// Check for dataLayer conflicts
-if (window.dataLayer && Array.isArray(window.dataLayer)) {
-  console.log('dataLayer is array');
-} else {
-  console.error('dataLayer conflict detected');
-}
-
-// Initialize before GTM
-window.dataLayer = window.dataLayer || [];
-```
-
-### 5. Update CSP Headers
-
-Allow GTM domains:
-
-```
-Content-Security-Policy:
-  script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://tagmanager.google.com;
-  img-src 'self' https://www.googletagmanager.com;
-  connect-src 'self' https://www.google-analytics.com;
-```
-
-## Prevention
-
-- Always use GTM Preview before publishing
-- Implement container versioning strategy
-- Monitor container size
-- Test across browsers and devices
-- Use environments for staging vs production
+Copy the ID from the page and compare it with the one in the account. Mix-ups happen after a redesign, an agency change or a copied staging site. If nobody can open the container that is live, you cannot fix it: install a new one you control, rebuild the tags you need, and remove the old snippet in the same release so that nothing is [counted twice](doc:concepts/tracking/duplicate-events).
