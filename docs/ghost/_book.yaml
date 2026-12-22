@@ -5,4 +5,20 @@ status: active
 owner: Ghost Foundation
 launched: 2013
 summary: Open-source publishing platform with built-in memberships and newsletters, self-hosted or on Ghost(Pro).
-facts: {}
+facts:
+  site_code_path:
+    value: Settings → Advanced → Code Injection
+    source: https://ghost.org/help/code-injection-styles/
+    checked: 2026-12-22
+  staff_path:
+    value: Settings → General → Staff
+    source: https://ghost.org/help/managing-your-team/
+    checked: 2026-12-22
+  custom_theme_plans:
+    value: Publisher, Business and Custom
+    source: https://ghost.org/pricing/
+    checked: 2026-12-22
+  staff_limits:
+    value: 1 on Starter, 3 on Publisher, 15 on Business and any number on Custom
+    source: https://ghost.org/pricing/
+    checked: 2026-12-22

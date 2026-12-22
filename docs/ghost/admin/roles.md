@@ -1,441 +1,102 @@
 ---
 title: Roles and permissions
-summary: Understanding Ghost staff roles including Owner, Administrator, Editor, Author, and Contributor permissions
-status: imported
+summary: 'What each Ghost staff role can and cannot do, including two limits the role names hide.'
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/TryGhost/Ghost/blob/v6.85.1/ghost/core/server/auth/permissions/permissions-data.ts
+    quotes:
+      - 'source of truth for permission checks'
+      - 'Owner is not listed: it has no permissions of its own'
+      - 'Contributor: { post: [''browse'', ''read'', ''edit'', ''add'', ''destroy''], setting: [''browse'', ''read''],'
+      - 'Author: { post: [''browse'', ''read'', ''edit'', ''add'', ''destroy''], setting: [''browse'', ''read''],'
+      - 'Administrator: { db: ''all'', content_import: ''all'', mail: ''all'', notification: ''all'', post: ''all'', setting: ''all'','
+      - 'tag: [''browse'', ''read'', ''add''], user: [''browse'', ''read''],'
+  - url: https://ghost.org/help/managing-your-team/
+    quotes:
+      - 'Contributors can create and edit their own draft posts, but they are unable to edit the drafts of others, or publish posts.'
+      - 'Trusted staff users who can write, edit, and publish their own posts.'
+      - 'Editors can do everything that an Author can do, but they can also edit and publish the posts of others. Editors can also invite new Contributors and Authors to the site.'
+      - 'Administrators have full access to invite, manage, or remove any other site user, and import, view, and manage members.'
+  - url: https://github.com/TryGhost/Ghost/blob/v6.85.1/ghost/core/server/models/relations/authors.js
+    quotes:
+      - '} else if ((isContributor || isAuthor) && isDestroy) { hasUserPermission = Boolean(postModel) && isPrimaryAuthor();'
+      - '} else if (isAuthor && isEdit) { hasUserPermission = isCoAuthor() && !isChangingAuthors();'
+  - url: https://github.com/TryGhost/Ghost/blob/v6.85.1/clients/admin/src/editor/settings/post-settings-sidebar.tsx
+    quotes:
+      - 'Owner, Administrator and Editor manage featured and access.'
+      - 'const canTag = !!currentUser && !isContributorUser(currentUser);'
+      - '''code-injection'': <MemoCodeInjectionSection postType={postType} session={session} />,'
+      - 'The authors field is hidden from Authors and Contributors alike.'
+  - url: https://github.com/TryGhost/Ghost/blob/v6.85.1/clients/admin-x-framework/src/api/users.ts
+    quotes:
+      - 'Owner, Admin, or Super Editor can manage members'
+      - 'Owner, Admin or Editor can manage tags'
+  - url: https://ghost.org/help/managing-staff-user-profiles/
+    quotes:
+      - 'There is only ever one owner user of a Ghost site which cannot be deleted.'
+      - 'The owner user has all of the same permissions as the admin with some exceptions, for example, access to billing details if using Ghost(Pro).'
+  - url: https://github.com/TryGhost/Ghost/blob/v6.85.1/ghost/core/server/models/post.js
+    quotes:
+      - 'hasUserPermission = !isChanging(''status'') && isDraft();'
+      - 'only allow contributor to destroy their own draft posts'
+      - 'hasUserPermission = !isChanging(''visibility'');'
+  - url: https://github.com/TryGhost/Ghost/blob/v6.85.1/clients/admin/src/settings/layout/main-content.tsx
+    quotes:
+      - 'Contributors/Authors only see their profile modal'
+      - '<Users highlight={false} keywords={EMPTY_KEYWORDS} />'
+  - url: https://github.com/TryGhost/Ghost/blob/v6.85.1/clients/admin/src/settings/advanced/labs/beta-features.tsx
+    quotes:
+      - 'Allows newly-assigned editors to manage members and comments in addition to regular roles.'
+      - 'title="Enhanced Editor role (beta)"'
+  - url: https://github.com/TryGhost/Ghost/blob/v6.85.1/clients/admin/src/settings/general/invite-user-modal.tsx
+    quotes:
+      - 'if the editor beta is enabled, replace the editor role option with super editor options'
+      - 'that doesn''t automatically convert their editors'
+      - 'label: ''Editor (beta mode)'','
+  - url: https://docs.ghost.org/security
+    quotes:
+      - 'Privilege escalation as result of trusted users publishing arbitrary JavaScript'
+      - 'A basic feature of Ghost as a CMS is to allow content creators to make use of scripts'
 order: 3
 ---
 
-Ghost provides a role-based access control system for managing staff who create content, manage settings, and administer the site. Understanding the permission levels is critical for secure, efficient Ghost site management.
+Pick the lowest role that covers the job. Details beyond Ghost's help pages were read from the code of Ghost 6.85.1, where one file lists the rights of each role and the Owner bypasses it.[^1]
 
-## Ghost Role Hierarchy
+| | Contributor | Author | Editor | Administrator | Owner |
+|---|---|---|---|---|---|
+| Write own drafts[^2] | Yes | Yes | Yes | Yes | Yes |
+| Publish own posts[^2] | No | Yes | Yes | Yes | Yes |
+| Edit and publish other people's posts[^2] | No | Only as co-author[^3] | Yes | Yes | Yes |
+| Tag a post[^4] | No | Yes | Yes | Yes | Yes |
+| Set who can read a post[^4] | No | No | Yes | Yes | Yes |
+| Rename or delete tags[^5] | No | No | Yes | Yes | Yes |
+| Invite staff[^2] | No | No | Authors and Contributors | All but the Owner | All but the Owner |
+| See and manage members[^5] | No | No | Beta only | Yes | Yes |
+| Change site settings, theme and integrations[^1] | No | No | No | Yes | Yes |
+| Ghost(Pro) billing[^6] | No | No | No | No | Yes |
 
-Ghost has five primary staff roles with decreasing levels of access:
+## Contributor
 
-1. **Owner** - Full control, billing access, dangerous operations
-2. **Administrator** - Site management, user invitations, integrations
-3. **Editor** - Content management, publishing, scheduling
-4. **Author** - Create and publish own content
-5. **Contributor** - Write draft content only
+For guest writers whose work someone else checks. A Contributor loses access to editing the moment the post is no longer a draft, and can delete only their own drafts.[^7] They cannot add tags,[^4] so whoever publishes the post has to. On Ghost(Pro), Contributors [do not count towards the staff limit](doc:ghost/admin/add-users#staff-limits-by-plan).
 
-## Detailed Role Permissions
+## Author
 
-### Owner (Highest Privilege)
+Authors publish without review. Two limits are easy to miss:
 
-The Owner has unrestricted access to all Ghost features and is the only role with billing and deletion capabilities.
+- They cannot change a post's access level,[^7] and do not see the setting.[^4] If your posts are for paying members, an Editor has to set that, or the site default has to be right.
+- Someone added as second author can edit the post but not delete it. Among Authors, only the one named first can.[^3]
 
-**Core Permissions:**
-- All Administrator permissions (below)
-- Access billing and subscription management
-- Delete the entire Ghost site
-- Transfer site ownership to another user
-- Manage Ghost(Pro) plan upgrades/downgrades
-- Access dangerous settings (permanent data operations)
+## Editor
 
-**Access to:**
-- Settings → General (full access)
-- Settings → Membership (full access)
-- Settings → Email (full access)
-- Settings → Code Injection (full access)
-- Settings → Integrations (full access)
-- Settings → Labs (full access)
-- Settings → Billing (exclusive)
-- All content operations
+Editors run the content but not the site. In Settings they see only the staff list.[^8] They cannot see members, so an Editor cannot look up a subscriber's problem.
 
-**Limitations:**
-- Only **one Owner** per Ghost site
-- Owner role cannot be removed, only transferred
-- Requires two-factor authentication (recommended)
+A beta changes that. **Settings → Advanced → Labs → Beta features → Enhanced Editor role (beta)** lets Editors manage members and comments.[^9] It applies to people given the role afterwards. Existing Editors stay as they were until you assign them again, now as **Editor (beta mode)**.[^10] While it is on, the ordinary Editor role is not offered for new invitations.[^10]
 
-**Best Practices:**
-- Reserve Owner for CEO, CTO, or designated technical lead
-- Enable 2FA on Owner account
-- Document Owner credentials in secure password manager
-- Plan for ownership transfer in case of employee departure
-- Never share Owner credentials
+## Administrator and Owner
 
-**When to Use Owner:**
-- Initial Ghost setup and configuration
-- Billing and plan management
-- Critical infrastructure changes
-- Site migration or deletion
-- Integration of third-party services requiring API keys
+An Administrator can do everything except what belongs to the Owner, such as Ghost(Pro) billing. There is always exactly one Owner, and that account cannot be deleted.[^6] [Hand over ownership](doc:ghost/admin/access-overview#staff-roles) before the person leaves.
 
-### Administrator
+## Every role can add scripts to a post
 
-Administrators manage day-to-day operations, staff, and site configuration but lack billing and destructive capabilities.
-
-**Core Permissions:**
-- Invite and manage all staff roles (except Owner transfer)
-- Modify site settings (except billing)
-- Manage themes and design
-- Access code injection
-- Configure integrations and webhooks
-- Manage tiers and membership settings
-- Publish, edit, and delete all content
-- Access analytics and reporting
-- Manage tags and internal routing
-
-**Access to:**
-- Settings → General (read/write)
-- Settings → Membership (read/write)
-- Settings → Email (read/write)
-- Settings → Design (read/write)
-- Settings → Code Injection (read/write)
-- Settings → Integrations (read/write)
-- Settings → Labs (read/write)
-- Settings → Staff (manage users)
-- All posts, pages, and content
-
-**Cannot Access:**
-- Settings → Billing
-- Site deletion
-- Owner transfer
-- Ghost(Pro) plan changes
-
-**Best Practices:**
-- Assign to technical leads, CMO, or senior editors
-- Limit to 2-3 trusted administrators
-- Enable 2FA for all Administrator accounts
-- Document changes in shared team notes
-- Review Administrator activity quarterly
-
-**When to Use Administrator:**
-- Managing editorial team (inviting/removing staff)
-- Implementing tracking codes (GA4, Meta Pixel)
-- Configuring email newsletters
-- Managing membership tiers and pricing
-- Activating or modifying themes
-- Setting up integrations (Stripe, Zapier, webhooks)
-
-**Common Administrator Tasks:**
-```bash
-# Ghost Admin → Settings → Staff
-# 1. Invite new author
-#    Email: author@company.com
-#    Role: Author
-
-# Ghost Admin → Settings → Design
-# 2. Upload custom theme
-#    Upload theme ZIP, activate
-
-# Ghost Admin → Settings → Code Injection
-# 3. Add GA4 tracking
-#    Site Header: <script>gtag(...)...</script>
-```
-
-### Editor
-
-Editors manage content and editorial workflows but cannot modify site settings or manage users.
-
-**Core Permissions:**
-- Create, edit, publish, and delete **all posts and pages**
-- Manage content scheduling
-- Assign content to authors
-- Manage tags
-- Upload and manage media (images, files)
-- Access content analytics
-- Edit other authors' drafts and published content
-- Feature posts on homepage
-
-**Access to:**
-- Posts (all posts, full access)
-- Pages (all pages, full access)
-- Tags (create, edit, delete)
-- Media library (upload, organize, delete)
-- Content settings (publish settings, URL, excerpt, etc.)
-
-**Cannot Access:**
-- Settings menu (any section)
-- Staff management (cannot invite or remove users)
-- Theme or design changes
-- Code injection
-- Integrations and webhooks
-- Billing or ownership
-
-**Best Practices:**
-- Assign to managing editors, content leads
-- Ideal for editorial oversight role
-- Can coordinate multi-author publications
-- Monitor Editor actions via Ghost activity log
-- Grant Editor for content quality control
-
-**When to Use Editor:**
-- Managing editorial calendar
-- Reviewing and publishing author submissions
-- Coordinating content across multiple authors
-- Ensuring content quality and consistency
-- Scheduling posts for optimal timing
-
-**Editor Workflow Example:**
-1. Author submits draft post (status: Draft)
-2. Editor reviews content
-3. Editor adds tags, feature image, excerpt
-4. Editor schedules post for publication
-5. Post auto-publishes at scheduled time
-
-### Author
-
-Authors create and manage their own content but cannot edit others' work or access settings.
-
-**Core Permissions:**
-- Create and edit **own posts and pages**
-- Publish own content immediately
-- Delete own unpublished drafts
-- Schedule own posts
-- Upload media for own posts
-- Manage own profile
-- View own content analytics
-
-**Access to:**
-- Own posts (create, edit, publish, delete drafts)
-- Own pages (create, edit, publish, delete drafts)
-- Own media uploads
-- Own profile settings
-- Content editor
-
-**Cannot Access:**
-- Others' posts or pages (read-only view)
-- Settings menu
-- Staff management
-- Tags (can select existing tags, cannot create/modify)
-- Site-wide analytics
-- Published content deletion (requires Editor+)
-
-**Limitations:**
-- Cannot edit others' content
-- Cannot delete own published posts (only drafts)
-- Cannot create or modify tags
-- Cannot access site settings
-- No user management capabilities
-
-**Best Practices:**
-- Assign to regular content creators, bloggers, writers
-- Ideal for freelance contributors with established trust
-- Authors should submit drafts for Editor review if quality control needed
-- Monitor author activity for policy compliance
-
-**When to Use Author:**
-- Trusted content creators
-- Staff writers with publishing autonomy
-- Subject matter experts contributing regularly
-- Team members creating help documentation
-
-**Author Workflow:**
-1. Create new post
-2. Write content in Ghost editor
-3. Add title, excerpt, feature image
-4. Select tags (from existing tags)
-5. Publish immediately or schedule
-6. View own analytics
-
-### Contributor (Lowest Privilege)
-
-Contributors can write content but cannot publish. All work requires Editor or Admin approval.
-
-**Core Permissions:**
-- Create draft posts and pages
-- Edit own drafts
-- Upload media for own drafts
-- Manage own profile
-- View own draft analytics
-
-**Access to:**
-- Own drafts only (create, edit)
-- Media uploads (for own content)
-- Profile settings
-
-**Cannot Access:**
-- Publish button (all content requires approval)
-- Others' posts or drafts
-- Published content (even own)
-- Settings menu
-- Staff management
-- Tags (can select, cannot create)
-- Site-wide analytics
-
-**Limitations:**
-- **Cannot publish** - Editor or Admin must publish
-- Cannot schedule posts
-- Cannot delete published content
-- No access to site settings
-- Cannot manage other users
-
-**Best Practices:**
-- Assign to new writers, guest contributors, freelancers
-- Ideal for untrusted or trial contributors
-- Require Editor review before publication
-- Use for quality control workflows
-- Transition to Author after trust established
-
-**When to Use Contributor:**
-- Guest bloggers
-- Freelance writers (untrusted or new)
-- Interns or junior staff
-- Trial contributors
-- External experts providing one-off content
-
-**Contributor Workflow:**
-1. Create new post (automatically Draft)
-2. Write content
-3. Submit for review (notify Editor)
-4. Editor reviews and publishes or requests changes
-5. Contributor cannot see published version (limited access)
-
-## Ghost Members vs. Staff
-
-**Important Distinction:**
-
-- **Staff Roles** (Owner, Admin, Editor, Author, Contributor) - Access Ghost Admin (`/ghost`)
-- **Members** - Front-end subscribers, no Ghost Admin access
-
-| Feature | Staff | Members |
-|---------|-------|---------|
-| Access Ghost Admin | Yes | No |
-| Create/edit content | Yes (varies by role) | No |
-| View member-only content | Yes | Yes (if logged in) |
-| Subscribe to newsletters | Yes | Yes |
-| Manage site settings | Depends on role | No |
-
-**Members** are end-users who subscribe to your Ghost site. They can:
-- Sign up via Ghost Portal
-- Access member-only or paid content (based on tier)
-- Subscribe to newsletters
-- Comment on posts (if enabled)
-- Manage subscription and payment details
-
-**Staff** are administrators and content creators with Ghost Admin access.
-
-## Permission Matrix
-
-| Permission | Owner | Admin | Editor | Author | Contributor |
-|-----------|-------|-------|--------|--------|-------------|
-| **Content Management** |
-| Create posts/pages | | | | Own only | Draft only |
-| Edit all posts/pages | | | | Own only | Own drafts only |
-| Publish posts/pages | | | | Own only | No |
-| Delete published content | | | | | |
-| Schedule posts | | | | Own only | |
-| Manage tags | | | | Select only | Select only |
-| **User Management** |
-| Invite staff | | | | | |
-| Remove staff | | Own invites | | | |
-| Change user roles | | | | | |
-| Transfer ownership | | | | | |
-| **Settings & Configuration** |
-| Access Settings menu | | | | | |
-| Modify site settings | | | | | |
-| Manage billing | | | | | |
-| Code injection | | | | | |
-| Theme management | | | | | |
-| Integrations/webhooks | | | | | |
-| **Membership & Tiers** |
-| Manage tiers | | | | | |
-| Configure Portal | | | | | |
-| Manage members | | | | | |
-| View member data | | | | | |
-| **Analytics & Reporting** |
-| Site-wide analytics | | | | Own only | Own only |
-| Member insights | | | | | |
-
-## Role Selection Guidelines
-
-### Choose Owner When:
-- Responsible for billing and subscription
-- Managing infrastructure and hosting
-- Full accountability for site operations
-- Performing site migration or deletion
-
-### Choose Administrator When:
-- Managing editorial team and staff
-- Configuring integrations and tracking
-- Overseeing membership and tiers
-- Handling technical site configuration
-- Not requiring billing access
-
-### Choose Editor When:
-- Managing content quality and publishing
-- Coordinating multi-author workflows
-- Reviewing and approving submissions
-- Not requiring settings or user access
-
-### Choose Author When:
-- Creating content independently
-- Publishing without oversight
-- Trusted to maintain brand voice
-- Not editing others' content
-
-### Choose Contributor When:
-- New or untrusted writers
-- Guest bloggers or freelancers
-- Content requires review before publishing
-- Trial period for new staff
-
-## Security Best Practices
-
-### Role-Based Security
-
-1. **Principle of Least Privilege**
-   - Grant minimum role needed for job function
-   - Regularly review and downgrade over-privileged users
-   - Remove unused accounts quarterly
-
-2. **Two-Factor Authentication**
-   - **Required for:** Owner, Administrator
-   - **Recommended for:** Editor, Author
-   - **Enable:** Settings → Staff → User Profile → Enable 2FA
-
-3. **Role Audits**
-   - Monthly review of all staff accounts
-   - Verify roles match current responsibilities
-   - Document role changes with justification
-
-4. **Access Logs**
-   - Monitor Ghost activity log (Settings → History)
-   - Review admin actions monthly
-   - Investigate suspicious activity immediately
-
-### Ghost(Pro) vs. Self-Hosted
-
-**Ghost(Pro):**
-- Staff management via Ghost Admin only
-- No direct server or database access
-- Roles enforced by Ghost application layer
-- SCIM/SSO available on higher plans
-
-**Self-Hosted:**
-- Direct MySQL/database access possible (bypasses roles)
-- Server-level access for Owner equivalent
-- Must secure database to enforce Ghost roles
-- Can implement custom authentication via Ghost API
-
-## Common Role Scenarios
-
-### Scenario 1: Small Team (1-3 people)
-- **1 Owner** - Founder/CEO
-- **1 Administrator** - CTO or technical lead
-- **1-2 Authors** - Content creators
-
-### Scenario 2: Medium Publication (5-10 people)
-- **1 Owner** - CEO or designated technical owner
-- **2 Administrators** - CTO, CMO
-- **2 Editors** - Managing editors
-- **5 Authors** - Staff writers
-
-### Scenario 3: Large Publication (10+ people)
-- **1 Owner** - CEO
-- **2-3 Administrators** - CTO, CMO, Operations
-- **3-5 Editors** - Editorial leads, section editors
-- **10+ Authors** - Staff and regular writers
-- **5+ Contributors** - Freelancers, guest writers
-
-## Next Steps
-
-- [Adding and Removing Users](doc:ghost/admin/add-users) - Manage Ghost staff
-- [User Management Overview](doc:ghost/admin/access-overview) - User governance and access control
-- [Ghost Integrations](doc:ghost) - Configure tracking and tools
-
-## Related Resources
-
-- [Ghost Staff Documentation](https://ghost.org/help/staff-user-roles/)
-- [Ghost Security Best Practices](https://ghost.org/docs/security/)
-- [Two-Factor Authentication Setup](https://ghost.org/help/enable-two-factor-authentication/)
+The code injection fields in post settings are shown to all roles, Contributors included, while access and tags are held back.[^4] Whoever publishes a Contributor's draft should open **Code injection** first and read what is there. Ghost treats this as intended: staff are trusted to publish JavaScript, and it does not count as a security fault.[^11]

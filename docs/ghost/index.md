@@ -1,178 +1,93 @@
 ---
 title: Ghost
 summary: Open-source publishing platform with built-in memberships and newsletters, self-hosted or on Ghost(Pro).
-status: imported
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.ghost.org/introduction
+    quotes:
+      - "Ghost is an open source, professional publishing platform built on a modern Node.js technology stack"
+      - "Ghost is structured as a non-profit organisation"
+      - "native support for member signups and paid subscription commerce"
+      - "All our projects are released under the permissive open source MIT licence"
+  - url: https://docs.ghost.org/faq/major-versions-lts
+    quotes:
+      - "Ghost 0.x 2013"
+      - "Ghost 5.x 2022 Jan 2026"
+      - "Ghost 6.x (Current) 2025"
+      - "Once a version reaches End of Life it should be considered insecure."
+  - url: https://ghost.org/pricing/
+    quotes:
+      - "For solo blogs & newsletters $ 18 USD / mo Billed yearly"
+      - "For custom publications $ 29 USD / mo Billed yearly"
+      - "For teams scaling up $ 199 USD / mo Billed yearly"
+      - "3 staff users Custom themes 8,000+ integrations Paid subscriptions Advanced analytics"
+      - "Our Starter plan comes with a built-in default theme"
+      - "without any additional transaction fees from Ghost. Payment processor fees still apply."
+      - "Contributors and Suspended users are always free, they won't count towards your plan limits. 1 3 15 Unlimited"
+      - "Priority support Higher usage limits"
+      - "Based on an audience up to"
+      - "Build custom integrations with third-party services using Ghost's flexible APIs and webhook system. – No Yes Yes Yes"
+      - "Unlimited staff users"
+  - url: https://docs.ghost.org/install/ubuntu
+    quotes:
+      - "are not compatible with web analytics"
+      - "To self-host web analytics or fully self-host the ActivityPub service, you will need to try the new docker compose install method."
+  - url: https://docs.ghost.org/faq/mailgun-newsletters
+    quotes:
+      - "Currently the only bulk mail API we support is Mailgun."
+      - "SMTP cannot be used"
+  - url: https://docs.ghost.org/hosting
+    quotes:
+      - "you’ll have to pay for your own email delivery, analytics and CDN"
+      - "For heavy users of Ghost, self-hosting generally works out to be more expensive vs Ghost(Pro), but for lightweight blogs it can be cheaper."
+  - url: https://ghost.org/help/can-i-run-a-headless-site-with-ghost-pro/
+    quotes:
+      - "Portal is not available to be used for subscription management with a headless setup"
+      - "you would need to rebuild structured data, sitemaps, tag & author archives"
+      - "Unsubscribe links contained in email newsletters will always lead to the ghost.io site"
+  - url: https://docs.ghost.org/themes/contexts
+    quotes:
+      - "Each page in a Ghost theme belongs to a context, which determines which template is used"
+  - url: https://docs.ghost.org/themes/helpers/functional/get
+    quotes:
+      - "These requests are made server-side before your templates are rendered."
+  - url: https://docs.ghost.org/themes/members
+    quotes:
+      - "an embeddable memberships feature that can be enabled and customised from the Admin UI"
+  - url: https://docs.ghost.org/content-api
+    quotes:
+      - "can be accessed in a read-only manner by any client to render in a website, app, or other embedded media"
 ---
 
-Ghost is an open-source platform for publications that earn from memberships and newsletters. It runs on Node.js and prints pages on the server from Handlebars themes. You can host it yourself or pay for Ghost(Pro). It was first released in October 2013 and is run by the non-profit Ghost Foundation.
+Ghost is open-source software for publications: a website, email newsletters and paid memberships in one system. It runs on Node.js, carries the MIT license and is owned by a non-profit.[^1] The first version came out in 2013. Version 6, from 2025, is current, and version 5 reached its end of life in January 2026.[^2]
 
-It suits a writer or newsroom whose main product is posts sent by web and email. It is a poor fit for a store, or for a site made of many differently structured page types.
+It suits a writer or newsroom whose product is posts sent by web and email. It is a poor fit for a store, or for a site made of many differently structured page types.
 
-How it works:
+## How it works
 
-- **Themes** are sets of `.hbs` files. `default.hbs` wraps every page; `post.hbs`, `page.hbs`, `tag.hbs` and `author.hbs` handle each type.
-- **Members** can be free or paid. Payments go through Stripe. Signup and account screens open in a window called Portal.
-- **Analytics** are built in, covering web traffic, newsletter opens and clicks, and where members came from. Turn parts off under Settings → Analytics.
-- **The Content API** lets another front end show the content instead of a theme.
+The server prints each page from a theme written in Handlebars. The kind of page, such as post, page, tag or author, decides which template is used.[^8] Data is fetched before the page is sent,[^9] so visitors and search engines receive finished HTML.
 
-To add outside code, see [Add scripts and tags](doc:ghost/setup/add-scripts).
+Readers can sign up as free or paid members.[^1] The signup and account screens belong to **Portal**, a window that opens over any theme.[^10] That window, and the emailed link that completes a signup, are why [signups are hard to track](doc:ghost/troubleshoot/events-not-firing).
 
-## Data Layer Setup
+## Host it yourself or pay for Ghost(Pro)
 
-Ghost does not have a built-in data layer, but its Handlebars template system provides direct access to all post, author, tag, and site metadata at render time. This makes server-rendered data layer pushes straightforward and reliable.
+Ghost(Pro) is the hosted service run by the same organization. These are the prices for up to 1,000 members, billed yearly:[^3]
 
-### Post Metadata Data Layer
-
-Add this script to your `post.hbs` template:
-
-```handlebars
-{{!-- post.hbs: data layer push with post metadata --}}
-<script>
-  window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({
-    'event': 'post_view',
-    'content_type': 'post',
-    'post_id': '{{id}}',
-    'post_title': '{{title}}',
-    'post_slug': '{{slug}}',
-    'post_published_at': '{{date published_at format="YYYY-MM-DD"}}',
-    'post_updated_at': '{{date updated_at format="YYYY-MM-DD"}}',
-    'post_reading_time': '{{reading_time}}',
-    'post_primary_tag': '{{#primary_tag}}{{name}}{{/primary_tag}}',
-    'post_primary_author': '{{#primary_author}}{{name}}{{/primary_author}}',
-    'post_tags': [{{#foreach tags}}'{{name}}'{{#unless @last}}, {{/unless}}{{/foreach}}],
-    'post_featured': {{#if featured}}true{{else}}false{{/if}},
-    'post_visibility': '{{visibility}}'
-  });
-</script>
-```
-
-### Page Type Detection
-
-For a site-wide data layer that identifies page type regardless of content, add to `default.hbs` before `{{ghost_foot}}`:
-
-```handlebars
-{{!-- default.hbs: global page type data layer --}}
-<script>
-  window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({
-    'page_type': '{{#is "post"}}post{{/is}}{{#is "page"}}page{{/is}}{{#is "home"}}home{{/is}}{{#is "tag"}}tag{{/is}}{{#is "author"}}author{{/is}}{{#is "paged"}}archive{{/is}}',
-    'site_title': '{{@site.title}}',
-    'site_language': '{{@site.lang}}'
-  });
-</script>
-```
-
-### Member status
-
-Themes can read the signed-in member through `@member`. `@member.paid` is true for an active subscription:
-
-```handlebars
-{{!-- default.hbs --}}
-<script>
-  window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({
-    'member_status': '{{#if @member.paid}}paid{{else}}{{#if @member}}free{{else}}anonymous{{/if}}{{/if}}'
-  });
-</script>
-```
-
-### Handlebars Conditional Tracking
-
-Ghost's `{{#has}}` and `{{#is}}` helpers let you conditionally include tracking code based on content attributes directly in the template:
-
-```handlebars
-{{!-- Only track posts tagged "sponsored" --}}
-{{#has tag="sponsored"}}
-<script>
-  window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({
-    'event': 'sponsored_content_view',
-    'sponsor': '{{#primary_tag}}{{name}}{{/primary_tag}}',
-    'post_slug': '{{slug}}'
-  });
-</script>
-{{/has}}
-```
-
-## Headless Ghost: SPA Route Change Tracking
-
-When using Ghost as a headless CMS with a frontend framework like Next.js, Gatsby, or Nuxt, you lose the server-rendered theme system. The frontend handles all rendering and routing, which means you need SPA-style route change tracking.
-
-### Next.js with Ghost Content API
-
-```javascript
-// pages/_app.js or app/layout.js (Next.js + Ghost headless)
-import { useEffect } from 'react';
-import { useRouter } from 'next/router';
-
-export default function App({ Component, pageProps }) {
-  const router = useRouter();
-
-  useEffect(() => {
-    const handleRouteChange = (url) => {
-      window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({
-        'event': 'virtual_page_view',
-        'page_path': url,
-        'page_title': document.title,
-        'content_source': 'ghost_content_api'
-      });
-    };
-
-    router.events.on('routeChangeComplete', handleRouteChange);
-    return () => {
-      router.events.off('routeChangeComplete', handleRouteChange);
-    };
-  }, [router]);
-
-  return <Component {...pageProps} />;
-}
-```
-
-### Pushing Ghost Content API Metadata in Headless Mode
-
-When fetching content from the Ghost Content API, include metadata in your data layer push:
-
-```javascript
-// Example: fetching a Ghost post and pushing metadata
-import GhostContentAPI from '@tryghost/content-api';
-
-const ghost = new GhostContentAPI({
-  url: 'https://your-ghost-site.com',
-  key: 'your-content-api-key',
-  version: 'v5.0'
-});
-
-export async function getPostAndTrack(slug) {
-  const post = await ghost.posts.read({ slug }, { include: 'tags,authors' });
-
-  window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({
-    'event': 'ghost_post_view',
-    'post_id': post.id,
-    'post_title': post.title,
-    'post_slug': post.slug,
-    'post_reading_time': post.reading_time,
-    'post_primary_tag': post.primary_tag ? post.primary_tag.name : null,
-    'post_primary_author': post.primary_author ? post.primary_author.name : null,
-    'post_published_at': post.published_at,
-    'post_visibility': post.visibility
-  });
-
-  return post;
-}
-```
-
-## Common Errors
-
-| Error | Cause | Fix |
+| Plan | Per month | What decides it |
 |---|---|---|
-| Code injection scripts do not appear on the page | The active theme's `default.hbs` is missing `{{ghost_head}}` or `{{ghost_foot}}` helpers | Verify that `default.hbs` includes both `{{ghost_head}}` in `<head>` and `{{ghost_foot}}` before `</body>` |
-| Data layer values render as literal Handlebars syntax | Handlebars expressions placed inside code injection (admin) instead of theme `.hbs` files | Handlebars helpers like `{{title}}` and `{{slug}}` only work in theme template files, not in the admin code injection fields; move the script to `post.hbs` |
-| GTM fires on blog posts but not on static pages | The `page.hbs` template has a different layout that does not include `{{ghost_head}}` | Ensure `page.hbs` extends `default.hbs` or includes its own `{{ghost_head}}` and `{{ghost_foot}}` calls |
-| Per-post code injection does not execute | Ghost caches rendered HTML aggressively; the code injection change has not propagated | Clear the Ghost content cache by restarting Ghost or toggling the post to draft and back to published |
-| Duplicate page views in GA4 | Both a hardcoded GA4 snippet in code injection and a GTM GA4 tag fire page views | Remove the standalone GA4 snippet from code injection if you are using GTM to manage GA4 |
-| Tag and author archive pages have no data layer | Data layer scripts in `post.hbs` do not run on `tag.hbs` or `author.hbs` templates | Add page-type-appropriate data layer pushes to `tag.hbs`, `author.hbs`, and `index.hbs` separately |
-| Headless Ghost frontend sends no analytics events | The frontend framework was not configured with route change tracking | Implement a route change listener in your frontend framework that pushes virtual page views to the data layer |
-| AMP pages bypass all custom tracking | Ghost AMP templates do not load standard JavaScript | Use `amp-analytics` components in Ghost's `amp.hbs` template or disable AMP via routes.yaml and redirect AMP URLs to canonical |
+| Starter | $18 | One staff user, built-in theme only, no paid subscriptions, no custom integrations |
+| Publisher | $29 | Three staff users, custom themes, paid subscriptions, full analytics |
+| Business | $199 | Fifteen staff users, higher limits, priority support |
+| Custom | Quoted | Unlimited staff users |
+
+Ghost takes no share of subscription income on any plan that allows it. The payment processor still charges its fee.[^3]
+
+Self-hosting is free of license costs, but you pay for email delivery, analytics and a CDN yourself. Ghost's own view is that this can be cheaper for a small blog and usually costs more for heavy use.[^6] Two limits surprise people:
+
+- **Newsletters need Mailgun.** It is the only bulk mail service Ghost supports, and an ordinary SMTP account will not do.[^5]
+- **The standard install has no web analytics.** Sites installed with Ghost-CLI cannot use Ghost's traffic reports. Those need the newer Docker Compose install.[^4]
+
+## Ghost behind another front end
+
+A separate front end can read the content through the Content API.[^11] You then rebuild what a theme gives you for free, such as sitemaps, structured data and archive pages. On Ghost(Pro), Portal cannot manage subscriptions in this setup, and unsubscribe links in newsletters still lead to the `ghost.io` address.[^7] For a publication that earns from members, a theme is the safer choice.

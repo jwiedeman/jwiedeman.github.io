@@ -7,13 +7,13 @@ aliases:
   - 'Magento'
   - 'Magento Open Source'
   - 'Adobe Commerce'
-summary: 'A self-hosted PHP ecommerce platform, sold by Adobe as Adobe Commerce and free to run as Magento Open Source.'
+summary: 'A PHP ecommerce platform that you run and maintain yourself, free as Magento Open Source or paid as Adobe Commerce.'
 facts:
   design_config_path:
     value: Content > Design > Configuration
     source: https://experienceleague.adobe.com/en/docs/commerce-admin/content-design/design/page-setup
-    checked: 2026-12-16
+    checked: 2026-12-22
   google_api_path:
     value: Stores > Settings > Configuration > Sales > Google API
     source: https://experienceleague.adobe.com/en/docs/commerce-admin/marketing/google-tools/google-analytics
-    checked: 2026-12-16
+    checked: 2026-12-22

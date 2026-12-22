@@ -1,751 +1,128 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize PrestaShop layouts by sizing product images via Image Settings, preloading theme fonts, and reserving hook position containers.
-status: imported
+summary: "The official themes print a size on product images, so look at the home page slider, banners at the top of the page, text fonts and review stars."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/PrestaShop/classic-theme/blob/3.1.2/modules/ps_imageslider/views/templates/hook/slider.tpl
+    quotes:
+      - 'loading="lazy" width="1110" height="340"'
+  - url: https://github.com/PrestaShop/classic-theme/blob/3.1.2/_dev/css/components/imageslider.scss
+    quotes:
+      - '@include media-breakpoint-down(lg) { .carousel { .carousel-inner { height: auto; } } }'
+      - '.carousel-inner { height: 340px; }'
+  - url: https://github.com/PrestaShop/hummingbird/blob/v2.1.3/modules/ps_imageslider/views/templates/hook/slider.tpl
+    quotes:
+      - 'width="{$slide.sizes[0]}" height="{$slide.sizes[1]}"'
+  - url: https://github.com/PrestaShop/ps_imageslider/blob/v3.2.2/views/templates/hook/slider.tpl
+    quotes:
+      - '<img src="{$slide.image_url}" alt="{$slide.legend|escape}" />'
+  - url: https://github.com/PrestaShop/PrestaShop/blob/9.2.2/src/Adapter/Image/ImageRetriever.php
+    quotes:
+      - '// Bound fitment can change the configured dimensions; other fitments need no file read here'
+      - '''width'' => $thumbnail[''width''],'
+  - url: https://github.com/PrestaShop/hummingbird/blob/v2.1.3/templates/catalog/_partials/product-cover-thumbnails.tpl
+    quotes:
+      - 'width="{$image.bySize.product_main.width}" height="{$image.bySize.product_main.height}"'
+  - url: https://github.com/PrestaShop/classic-theme/blob/3.1.2/templates/catalog/_partials/miniatures/product.tpl
+    quotes:
+      - 'width="{$product.cover.bySize.home_default.width}" height="{$product.cover.bySize.home_default.height}"'
+  - url: https://devdocs.prestashop-project.org/9/modules/concepts/hooks/list-of-hooks/displayafterbodyopeningtag/
+    quotes:
+      - 'Use this hook for advertisement or modals you want to load first'
+      - 'Very top of pages'
+  - url: https://github.com/PrestaShop/classic-theme/blob/3.1.2/_dev/css/partials/_fonts.scss
+    quotes:
+      - '.material-icons { display: inline-block; width: 1em; height: 1em;'
+      - 'font-weight: 400; font-display: swap;'
+  - url: https://github.com/PrestaShop/classic-theme/blob/3.1.2/modules/ps_shoppingcart/ps_shoppingcart.tpl
+    quotes:
+      - '<i class="material-icons shopping-cart" aria-hidden="true">shopping_cart</i>'
+  - url: https://github.com/PrestaShop/hummingbird/blob/v2.1.3/templates/_partials/preload.tpl
+    quotes:
+      - '{if file_exists($preloadFilePath)}'
+  - url: https://github.com/PrestaShop/hummingbird/blob/v2.1.3/webpack/webpack.parts.js
+    quotes:
+      - 'filter: /(materialicons|inter-latin-(400|600)-normal)/i,'
+  - url: https://github.com/PrestaShop/hummingbird/blob/v2.1.3/src/scss/prestashop/base/_fonts.scss
+    quotes:
+      - '@import "~@fontsource/inter/100.css"; @import "~@fontsource/inter/300.css"; @import "~@fontsource/inter/400.css"; @import "~@fontsource/inter/600.css"; @import "~@fontsource/inter/700.css";'
+  - url: https://github.com/PrestaShop/hummingbird/blob/v2.1.3/src/scss/prestashop/modules/_productcomments.scss
+    quotes:
+      - '.product-miniature { .product-list-review { display: none;'
+  - url: https://github.com/PrestaShop/hummingbird/blob/v2.1.3/src/js/modules/productcomments.ts
+    quotes:
+      - 'review.classList.add(''d-flex'');'
+  - url: https://github.com/PrestaShop/productcomments/blob/v9.0.1/views/css/productcomments.css
+    quotes:
+      - '.product-list-reviews { position: absolute;'
+  - url: https://github.com/PrestaShop/PrestaShop/blob/9.2.2/themes/_core/js/product.js
+    quotes:
+      - '.replaceWith(data.product_prices);'
+      - '.replaceWith(data.product_variants);'
+  - url: https://web.dev/articles/cls?hl=en
+    quotes:
+      - 'Layout shifts that occur within 500 milliseconds of user input will have the hadRecentInput flag set, so they can be excluded from calculations.'
+  - url: https://github.com/PrestaShop/PrestaShop/blob/9.2.2/install-dev/data/xml/tab.xml
+    quotes:
+      - '<wording>Positions</wording>'
 order: 4
 ---
 
-Reduce Cumulative Layout Shift (CLS) on your PrestaShop store to improve Core Web Vitals scores, enhance user experience, and prevent frustrating layout jumps.
+[Cumulative Layout Shift](doc:concepts/web-performance/cls) explains the metric. This page covers what PrestaShop 9.2.2 and its official themes, Hummingbird 2.1.3 and Classic 3.1.2, do that causes it. Switch a test copy to an official theme to tell whether a shift comes from your theme.
 
-## Understanding CLS in PrestaShop
+## Product images are usually fine
 
-### What is CLS?
+PrestaShop gives the theme a width and height for every thumbnail, including types that keep the original image's ratio.[^5] The official themes print them on product images.[^6][^7] If product images move the page, look for a bought theme that leaves the attributes out, or for CSS that overrides them.
 
-**Cumulative Layout Shift (CLS)** measures visual stability by quantifying unexpected layout shifts during page load. Every time a visible element changes position, it contributes to the CLS score.
+Images you place in descriptions and content blocks are different. They are plain HTML, so add `width` and `height` yourself.
 
-### CLS Scoring Thresholds
+## The home page slider
 
-| Score | Range | User Experience |
-|-------|-------|----------------|
-| Good | ≤ 0.1 | Stable, excellent |
-| Needs Improvement | 0.1 - 0.25 | Some shifting |
-| Poor | > 0.25 | Unstable, poor UX |
+| Theme | Size printed on each slide |
+|---|---|
+| Classic | Always 1110 by 340, whatever you upload [^1] |
+| Hummingbird | The real size of the file [^3] |
+| A theme without its own slider template | None [^4] |
 
-### Common CLS Culprits in PrestaShop
+In Classic, the slider has a fixed height of 340 pixels on large screens, so nothing moves there. Below that width the height follows the image.[^2] If your slides have another shape, the page jumps on phones when the image arrives. **Upload slides of 1110 by 340**, or another size with the same ratio.
 
-1. **Images without dimensions** - Product images, banners, thumbnails
-2. **Web fonts loading** - FOUT (Flash of Unstyled Text)
-3. **Dynamic content injection** - Promotional banners, cookie notices
-4. **Ads and embeds** - Third-party advertising, social media widgets
-5. **Cart/wishlist updates** - AJAX content loading
-6. **Lazy-loaded modules** - Blocks loading after initial render
+Give all slides the same ratio. Where the height follows the image, the page below otherwise moves each time the slide changes.
 
-## Measuring CLS on PrestaShop
+For a theme without its own template, copy the slider template into your child theme and add `width="{$slide.sizes[0]}"` and `height="{$slide.sizes[1]}"` to the image, as Hummingbird does.[^3]
 
-### Testing Tools
+## Banners at the top
 
-**1. Chrome DevTools - Performance Panel**
+The `displayAfterBodyOpeningTag` hook prints at the very top of the page.[^8] Modules use it for consent bars, promotions and countdowns. If a script fills the space later, everything below moves.
 
-```javascript
-// Run in browser console to see all layout shifts
-new PerformanceObserver((list) => {
-  list.getEntries().forEach((entry) => {
-    if (!entry.hadRecentInput) {
-      console.log('Layout shift:', entry);
-      console.log('Value:', entry.value);
-      console.log('Sources:', entry.sources);
-    }
-  });
-}).observe({type: 'layout-shift', buffered: true});
-```
+Open **Design > Positions**,[^19] find that hook and check each module in it. A bar should either be in the HTML from the start or lie over the page with fixed positioning. The same goes for scripts that insert a promotion above the menu.
 
-**2. Google PageSpeed Insights**
-- Shows CLS score for mobile and desktop
-- Identifies specific shifting elements
-- Provides before/after screenshots
+## Fonts and icons
 
-**3. Web Vitals Extension**
-- Real-time CLS monitoring
-- Shows shifts as they happen
-- Available for Chrome
+Hummingbird's text font is Inter, in five weights.[^13] The theme preloads its icon font and the 400 and 600 weights,[^12] but only if the file `assets/preload.html` exists in the theme.[^11] If you build your own version of the theme, check that this file is in the package. Without it, text appears in a fallback font first, and line breaks can change when Inter arrives.
 
-**4. Lighthouse in DevTools**
-- Detailed CLS analysis
-- Screenshot timeline showing shifts
-- Specific recommendations
+If you replace the font in a child theme, preload the new one too and choose a fallback of similar width. [Font loading](doc:concepts/web-performance/font-loading) shows how.
 
-## PrestaShop-Specific CLS Issues
+**Icons that flash as words are not a layout shift.** In Classic, the cart icon is the text `shopping_cart`,[^10] which the icon font turns into a picture. Visitors can see the word while the font loads, but the icon's box has a fixed size,[^9] so nothing around it moves.
 
-### 1. Product Images Without Dimensions
+## Review stars in product lists
 
-**Problem:** PrestaShop templates often omit width/height attributes, causing shifts when images load.
-
-**Impact:** Massive CLS on category pages with multiple products.
-
-**Solution: Add Image Dimensions**
-
-**Fix Product Miniatures:**
-
-```smarty
-{* themes/your-theme/templates/catalog/_partials/miniatures/product.tpl *}
-
-{* BEFORE - No dimensions *}
-<img src="{$product.cover.bySize.home_default.url}" alt="{$product.cover.legend}">
-
-{* AFTER - With dimensions *}
-<img
-  src="{$product.cover.bySize.home_default.url}"
-  alt="{$product.cover.legend}"
-  width="{$product.cover.bySize.home_default.width}"
-  height="{$product.cover.bySize.home_default.height}"
-  loading="lazy"
->
-```
-
-**Fix Product Page Main Image:**
-
-```smarty
-{* themes/your-theme/templates/catalog/_partials/product-images.tpl *}
-
-<img
-  src="{$product.cover.large.url}"
-  alt="{$product.cover.legend}"
-  width="{$product.cover.large.width}"
-  height="{$product.cover.large.height}"
-  itemprop="image"
->
-```
-
-**Use Aspect Ratio Boxes:**
+The Product Comments module loads ratings after the page. In Hummingbird, the stars take up no space until then[^14] and are added to the card when the rating arrives,[^15] so cards with reviews grow. Reserve the height in your child theme's CSS:
 
 ```css
-/* Maintain aspect ratio before image loads */
-.product-miniature .product-thumbnail {
-  position: relative;
-  width: 100%;
-}
-
-.product-miniature .product-thumbnail::before {
-  content: '';
-  display: block;
-  padding-bottom: 100%; /* 1:1 aspect ratio for square images */
-}
-
-.product-miniature .product-thumbnail img {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-```
-
-### 2. Logo and Header Elements
-
-**Problem:** Site logo loads late, causing header to shift.
-
-**A. Set Logo Dimensions in Theme:**
-
-```smarty
-{* themes/your-theme/templates/_partials/header.tpl *}
-
-<a href="{$urls.base_url}">
-  <img
-    src="{$shop.logo}"
-    alt="{$shop.name}"
-    width="250"
-    height="80"
-  >
-</a>
-```
-
-**B. Preload Logo:**
-
-```smarty
-{* In <head> section *}
-<link rel="preload" as="image" href="{$shop.logo}">
-```
-
-**C. Reserve Space with CSS:**
-
-```css
-.header-logo {
-  display: block;
-  width: 250px;
-  height: 80px;
-}
-
-.header-logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-```
-
-### 3. Web Fonts Causing FOUT/FOIT
-
-**Problem:** Custom fonts load late, causing text to reflow.
-
-**Solution: Optimize Font Loading**
-
-```css
-/* themes/your-theme/assets/css/theme.css */
-
-@font-face {
-  font-family: 'Custom Font';
-  src: url('../fonts/custom-font.woff2') format('woff2');
-  font-display: swap; /* Prevents invisible text, allows fallback */
-}
-```
-
-```smarty
-{* In <head> section *}
-<link
-  rel="preload"
-  as="font"
-  href="{$urls.theme_assets}fonts/custom-font.woff2"
-  type="font/woff2"
-  crossorigin
->
-```
-
-```css
-/* Use fallback font with similar metrics to reduce shift */
-body {
-  font-family: 'Custom Font', Arial, sans-serif;
-  /* Use font-size-adjust if supported */
-  font-size-adjust: 0.52;
-}
-```
-
-**D. Use Font Loading API:**
-
-```javascript
-// Load fonts asynchronously without layout shift
-if ('fonts' in document) {
-  Promise.all([
-    document.fonts.load('1em CustomFont'),
-    document.fonts.load('bold 1em CustomFont')
-  ]).then(function() {
-    document.documentElement.classList.add('fonts-loaded');
-  });
-}
-```
-
-```css
-/* Show fallback initially, switch when loaded */
-body {
-  font-family: Arial, sans-serif;
-}
-
-.fonts-loaded body {
-  font-family: 'CustomFont', Arial, sans-serif;
-}
-```
-
-### 4. Dynamic Promotional Banners
-
-**Problem:** PrestaShop modules inject banners that push content down.
-
-**Common Culprits:**
-- Cookie consent banners
-- Promotional top bars
-- Newsletter popups
-- Special offer banners
-
-**A. Reserve Space for Known Banners:**
-
-```css
-/* Reserve space at top for cookie banner */
-body {
-  padding-top: 60px; /* Height of banner */
-}
-
-.cookie-banner {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 60px;
-  z-index: 9999;
-}
-
-/* Remove padding once banner is dismissed */
-body.cookie-accepted {
-  padding-top: 0;
-}
-```
-
-**B. Use position: fixed/absolute for Overlays:**
-
-```css
-/* Don't let popups affect layout */
-.promo-banner,
-.newsletter-popup,
-.cookie-notice {
-  position: fixed;
-  /* Position it without affecting document flow */
-  top: 0;
-  left: 0;
-  width: 100%;
-  z-index: 10000;
-}
-```
-
-**C. Load Banners Before Content:**
-
-Modify module hook priority to load before main content:
-
-```sql
--- Adjust module hook position to load earlier
-UPDATE ps_hook_module
-SET position = 1
-WHERE id_module = (SELECT id_module FROM ps_module WHERE name = 'your_banner_module')
-AND id_hook = (SELECT id_hook FROM ps_hook WHERE name = 'displayTop');
-```
-
-### 5. Product Quickview / Modals
-
-**Problem:** Quickview modules cause layout shift when opening.
-
-```css
-/* Prevent body scroll and shift when modal opens */
-body.modal-open {
-  overflow: hidden;
-  /* Prevent shift from scrollbar disappearing */
-  padding-right: 0 !important;
-}
-
-/* Reserve space for scrollbar */
-body {
-  overflow-y: scroll; /* Always show scrollbar */
-}
-```
-
-### 6. AJAX Cart Updates
-
-**Problem:** Cart block updates via AJAX, causing header shift.
-
-**Solution: Reserve Space for Cart Count:**
-
-```smarty
-{* themes/your-theme/templates/_partials/header.tpl *}
-
-<div class="cart-preview" data-cart-count="{$cart.products_count}">
-  <span class="cart-count">{$cart.products_count}</span>
-  <span class="cart-total">{$cart.totals.total.value}</span>
-</div>
-```
-
-```css
-/* Fixed width prevents shift when count changes */
-.cart-count {
-  display: inline-block;
-  min-width: 20px;
-  text-align: center;
-}
-
-.cart-total {
-  display: inline-block;
-  min-width: 60px;
-  text-align: right;
-}
-```
-
-### 7. Lazy-Loaded Module Content
-
-**Problem:** Modules loading via AJAX push content down.
-
-**A. Reserve Space with Skeleton Loaders:**
-
-```smarty
-{* themes/your-theme/modules/your_module/views/templates/hook/display.tpl *}
-
-{if !$module_loaded}
-  <div class="module-skeleton" style="height: 200px;">
-    <div class="skeleton-loading"></div>
-  </div>
-{else}
-  <div class="module-content">
-    {* Actual content *}
-  </div>
-{/if}
-```
-
-```css
-.skeleton-loading {
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
-  background-size: 200% 100%;
-  animation: loading 1.5s infinite;
-}
-
-@keyframes loading {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-```
-
-**B. Use min-height for Dynamic Containers:**
-
-```css
-/* Prevent collapse before content loads */
-.featured-products,
-.new-products,
-.best-sellers {
-  min-height: 400px;
-}
-```
-
-### 8. Responsive Images and srcset
-
-**Problem:** Browser selecting different image sizes causes reflow.
-
-```smarty
-{* Provide sizes attribute to help browser choose right image *}
-<img
-  src="{$product.cover.bySize.medium_default.url}"
-  srcset="
-    {$product.cover.bySize.small_default.url} 250w,
-    {$product.cover.bySize.medium_default.url} 452w,
-    {$product.cover.bySize.large_default.url} 800w
-  "
-  sizes="
-    (max-width: 576px) 250px,
-    (max-width: 768px) 452px,
-    800px
-  "
-  width="452"
-  height="452"
-  alt="{$product.cover.legend}"
->
-```
-
-### 9. Grid Layout Shifts
-
-**Problem:** CSS Grid/Flexbox recalculating after images load.
-
-**Solution: Use Consistent Grid Structure:**
-
-```css
-/* Define explicit grid structure before content loads */
-.products-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 20px;
-  /* Prevent grid from collapsing */
-  grid-auto-rows: minmax(400px, auto);
-}
-
-.product-miniature {
+.product-miniature .product-list-review {
   display: flex;
-  flex-direction: column;
-  /* Ensure consistent height */
-  min-height: 400px;
+  visibility: hidden;
+  min-height: 1.5rem;
+}
+
+.product-miniature .product-list-review.d-flex {
+  visibility: visible;
 }
 ```
 
-## PrestaShop Module-Specific Fixes
+Adjust the height to your design. This also leaves an empty line on products without reviews, which keeps the rows even. The sample was not run on a live shop. With the module's own styles, which Classic uses, the stars lie over the card and move nothing.[^16]
 
-### ps_imageslider (Homepage Slider)
+## Choosing a variant
 
-**Problem:** Slider images cause major CLS on homepage.
-
-```smarty
-{* modules/ps_imageslider/views/templates/hook/slider.tpl *}
-
-<div class="carousel-inner" role="listbox" aria-label="Carousel container">
-  {foreach from=$homeslider.slides item=slide}
-    <div class="carousel-item {if $slide@first}active{/if}">
-      <figure>
-        <img
-          src="{$slide.image_url}"
-          alt="{$slide.legend}"
-          width="1920"
-          height="600"
-          loading="{if $slide@first}eager{else}lazy{/if}"
-        >
-        {if $slide.description}
-          <figcaption class="caption">{$slide.description nofilter}</figcaption>
-        {/if}
-      </figure>
-    </div>
-  {/foreach}
-</div>
-```
-
-```css
-/* Reserve space for slider */
-.carousel-inner {
-  position: relative;
-  width: 100%;
-  height: 0;
-  padding-bottom: 31.25%; /* 16:9 aspect ratio (600/1920 * 100) */
-  overflow: hidden;
-}
-
-.carousel-item {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.carousel-item img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-```
-
-### ps_featuredproducts (Featured Products Block)
-
-**Problem:** Products appearing causes layout shift.
-
-```css
-/* Reserve minimum height before products load */
-#featured-products .products {
-  min-height: 400px;
-}
-
-/* Skeleton loader while loading */
-#featured-products.loading .products::before {
-  content: '';
-  display: block;
-  width: 100%;
-  height: 400px;
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
-  background-size: 200% 100%;
-  animation: loading 1.5s infinite;
-}
-```
-
-### ps_shoppingcart (Cart Module)
-
-**Problem:** Cart preview dropdown causes header shift.
-
-```css
-/* Use absolute positioning for dropdown */
-.cart-preview .dropdown-menu {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  /* Don't affect document flow */
-  margin: 0;
-}
-
-/* Prevent shift when opening */
-.cart-preview.show .dropdown-menu {
-  display: block;
-}
-```
-
-## Systematic CLS Reduction Approach
-
-### Step 1: Identify All Shifts
-
-1. Open DevTools (F12)
-2. Go to Performance tab
-3. Click Record (circle icon)
-4. Reload page
-5. Stop recording
-6. Look for "Experience > Layout Shift" entries
-7. Click each to see what shifted
-
-**Document Each Shift:**
-
-| Element | Shift Value | Cause | Priority |
-|---------|-------------|-------|----------|
-| Product grid | 0.15 | Images without dimensions | High |
-| Header | 0.05 | Logo loading late | Medium |
-| Footer | 0.03 | Lazy loaded content | Low |
-
-### Step 2: Fix High-Impact Shifts First
-
-Focus on shifts with highest impact (value > 0.05):
-
-1. Product images (category pages)
-2. Hero banner (homepage)
-3. Logo and navigation
-4. Dynamic promotional content
-
-### Step 3: Add Dimensions to All Images
-
-**Automated Script to Add Dimensions:**
-
-```php
-<?php
-// One-time script to add dimensions to all PrestaShop images
-
-require_once('config/config.inc.php');
-
-$image_types = ImageType::getImagesTypes('products');
-
-foreach ($image_types as $type) {
-    echo "Image Type: {$type['name']}\n";
-    echo "Dimensions: {$type['width']}x{$type['height']}\n";
-
-    // Update your templates to use these dimensions
-}
-```
-
-### Step 4: Test Before and After
-
-**Before Fixes:**
-```bash
-# Run Lighthouse test
-npx lighthouse https://yourstore.com --only-categories=performance --output=json --output-path=before.json
-```
-
-**After Fixes:**
-```bash
-# Run Lighthouse test again
-npx lighthouse https://yourstore.com --only-categories=performance --output=json --output-path=after.json
-
-# Compare results
-```
-
-## CSS Best Practices for CLS
-
-### Use CSS Containment
-
-```css
-/* Isolate elements to prevent shifts affecting entire page */
-.product-miniature {
-  contain: layout style paint;
-}
-
-.featured-products {
-  contain: layout;
-}
-```
-
-### Avoid Animations That Shift Layout
-
-```css
-/* BAD - Causes layout shift */
-.product-miniature:hover {
-  margin-top: -10px;
-}
-
-/* GOOD - Uses transform (doesn't affect layout) */
-.product-miniature:hover {
-  transform: translateY(-10px);
-}
-```
-
-### Reserve Space for Dynamic Content
-
-```css
-/* Reserve space for elements that will appear */
-.review-stars {
-  min-height: 20px; /* Prevent collapse if no reviews */
-}
-
-.product-flags {
-  min-height: 30px; /* Space for "New" or "Sale" badges */
-}
-```
-
-## JavaScript Best Practices
-
-### Avoid Inserting Content Above Viewport
-
-```javascript
-// BAD - Inserts content that shifts page
-document.querySelector('.header').insertAdjacentHTML('afterbegin', bannerHTML);
-
-// GOOD - Use fixed positioning or insert below fold
-var banner = document.createElement('div');
-banner.className = 'promo-banner';
-banner.style.position = 'fixed';
-banner.innerHTML = bannerHTML;
-document.body.appendChild(banner);
-```
-
-### Set Element Dimensions Before Content Loads
-
-```javascript
-// Reserve space before loading content
-var container = document.querySelector('.ajax-content');
-container.style.minHeight = '300px';
-
-// Load content via AJAX
-fetch('/api/content')
-  .then(response => response.text())
-  .then(html => {
-    container.innerHTML = html;
-    // Remove min-height after content loads
-    container.style.minHeight = '';
-  });
-```
-
-## Monitoring CLS Over Time
-
-### Real User Monitoring (RUM)
-
-```javascript
-// Track CLS from real users
-<script type="module">
-  import {getCLS} from 'https://unpkg.com/web-vitals?module';
-
-  getCLS((metric) => {
-    // Send to analytics
-    gtag('event', 'CLS', {
-      value: Math.round(metric.value * 1000),
-      event_category: 'Web Vitals',
-      event_label: metric.id,
-      non_interaction: true,
-    });
-
-    // Also send to your logging endpoint
-    fetch('/api/log-cls', {
-      method: 'POST',
-      body: JSON.stringify({
-        cls: metric.value,
-        page: window.location.pathname,
-        timestamp: Date.now()
-      })
-    });
-  });
-</script>
-```
-
-### Set Up Alerts
-
-Configure alerts for CLS degradation:
-- Google Search Console (Core Web Vitals report)
-- Cloudflare Web Analytics
-- Custom monitoring dashboard
-
-## Quick Wins Checklist
-
-Implement these for immediate CLS improvement:
-
-- [ ] Add width/height to all product images
-- [ ] Add width/height to logo and header elements
-- [ ] Use font-display: swap for web fonts
-- [ ] Preload critical fonts and images
-- [ ] Reserve space for cookie banners and notices
-- [ ] Use position: fixed for modals and overlays
-- [ ] Set min-height for dynamic content areas
-- [ ] Use CSS containment for isolated components
-- [ ] Replace margin animations with transform
-- [ ] Add explicit dimensions to iframes and embeds
-
-## Testing Different Device Types
-
-**Test on Real Devices:**
-- Mobile (phone size)
-- Tablet
-- Desktop
-
-**CLS varies by viewport:**
-- Mobile often has higher CLS
-- Responsive images can cause different shifts
-- Mobile menus/headers behave differently
-
-**Use Chrome DevTools Device Mode:**
-1. Open DevTools
-2. Toggle device toolbar (Ctrl+Shift+M)
-3. Select different devices
-4. Test CLS on each
-
-## Next Steps
-
-- **[LCP Optimization](doc:prestashop/troubleshoot/slow-loading)** - Improve page load speed
-- **[Troubleshooting Overview](doc:prestashop/troubleshoot/common-problems)** - Other PrestaShop issues
-- **[PrestaShop Integrations](doc:prestashop)** - Optimize third-party scripts
+When a customer picks a size or color, PrestaShop replaces the price, the options and other parts of the product page.[^17] A shift within half a second of a click does not count toward CLS.[^18] A slow server takes longer than that, and then it does count. The cure is a [faster server response](doc:prestashop/troubleshoot/slow-loading#the-server-builds-every-page), and a fixed height for blocks that come and go, such as stock messages.

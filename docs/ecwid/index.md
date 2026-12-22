@@ -1,115 +1,78 @@
 ---
 title: Ecwid
-summary: A hosted store that embeds into an existing website or runs on its own Instant Site, owned by Lightspeed.
-status: imported
+summary: A hosted store that embeds into a website you already have or runs on its own Instant Site, owned by Lightspeed.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.ecwid.com/storefronts/ecwid-storefronts-overview.md
+    quotes:
+      - "is a fully functional store that can be used on any website"
+      - "It allows customers to browse available products and buy them online through checkout."
+  - url: https://www.ecwid.com/pricing
+    quotes:
+      - "Adding an Ecwid store to several sites and managing all products and orders from a single account"
+      - "A code-free website builder to set up your ecommerce site from scratch"
+      - "we don’t charge any setup or transaction fees on any of our plans"
+      - "Up to 10 products"
+      - "Up to 100 products + e-goods"
+      - "Up to 2,500 products"
+      - "Unlimited products"
+      - "Add staff (2 accounts)"
+      - "Unlimited Staff accounts"
+      - "Live chat support"
+      - "Access to App Market"
+      - "Phone support"
+      - "Abandoned carts recovery"
+      - "Syncing your Ecwid catalog with Lightspeed Retail POS to accept orders online and in-store"
+      - "POS: Square, Clover (Available in limited countries)"
+  - url: https://docs.ecwid.com/api-reference/rest-api/storefront-widget-details/optimize-custom-website-seo-with-better-urls.md
+    quotes:
+      - "it creates dynamic pages for the catalog, allowing customers to browse products without needing to reload the page"
+      - "https://example.com/store/#!/product-name/p/123456"
+      - "Removes the hashbang"
+  - url: https://docs.ecwid.com/get-started/set-up-your-dev-environment-in-ecwid.md
+    quotes:
+      - "Only stores on paid plans can access API."
+  - url: https://lightspeedhq.com/news/lightspeed-announces-closing-of-ecwid-acquisition
+    quotes:
+      - "today announced the closing of the previously reported acquisition of Ecwid"
+      - "Lightspeed Announces Closing of Ecwid Acquisition 2021-10-01"
+  - url: https://retail-support.lightspeedhq.com/hc/en-us/articles/8807400827803-About-Lightspeed-eCom-E-Series
+    quotes:
+      - "Lightspeed eCom (E-Series), formerly Ecwid, integrates with Retail POS (R-Series)"
+      - "functionality may differ between the standalone product featured in the learning materials and the eCom integration with Retail POS"
+  - url: https://docs.ecwid.com/api-reference/rest-api/storefront-widget-details/optimize-custom-website-seo-with-better-urls/enable-clean-store-urls-on-a-custom-website.md
+    quotes:
+      - "Access to its server rewrite rules"
+  - url: https://app.ecwid.com/script.js?1003
+    quotes:
+      - "document.head.appendChild(script);"
 ---
 
-Ecwid by Lightspeed is a store you add to a website you already have. A script loads the catalog, cart and checkout into the page. If you have no website, Ecwid's Instant Site provides one.
+Ecwid is a store you add to a website you already have. Shoppers browse and pay inside your page,[^1] where a script builds the store.[^8] If you have no website, Ecwid's own builder, Instant Site, provides one.[^2]
 
-The same catalog can be sold on several sites and social channels at once, which is the main reason to choose it over a full store platform. The trade-off is that the storefront is an application running inside someone else's page: it changes views without reloading, so anything that expects a page load for each product will miss most of the visit.
+One account can sell on several sites at once, with the products and orders kept in one place.[^2]
 
-Its JavaScript API reports what happens in the storefront. Official integrations cover the common marketing tools and need no code: see [Google Analytics](doc:ecwid/with/google-analytics), [Google Tag Manager](doc:ecwid/with/google-tag-manager) and [Meta Ads](doc:ecwid/with/meta-ads). For anything else, see [add scripts and tags](doc:ecwid/setup/add-scripts).
+## What the embed costs you
 
-## Tracking Store Events with the JavaScript API
+The store is an application inside someone else's page. Shoppers move between products without a page load.[^3] A tag that counts page loads therefore misses most of the visit, which is why [events go missing](doc:ecwid/troubleshoot/events-not-firing) more often than on a normal store.
 
-The Ecwid JavaScript API provides callbacks for every store interaction. Use them only for what the official integrations do not cover; running both counts everything twice.
+On a custom website, product addresses contain a hashbang by default, such as `/store/#!/product-name/p/123456`. The Clean Store URLs setting removes it,[^3] but it needs access to your server's rewrite rules.[^7] Decide this before launch: it changes every product address, and it also changes [how Google Analytics counts pages](doc:ecwid/with/google-analytics#page-views-depend-on-your-urls).
 
-### Page/View Tracking
+## Plans
 
-```javascript
-Ecwid.OnPageLoaded.add(function(page) {
-  window.dataLayer = window.dataLayer || [];
+| | Starter | Venture | Business | Unlimited |
+|---|---|---|---|---|
+| Products[^2] | 10 | 100 | 2,500 | Unlimited |
+| Staff accounts | None listed | None listed | 2 | Unlimited |
+| First plan with | | App Market, live chat | Phone support, abandoned cart recovery, Lightspeed Retail POS sync | Square and Clover POS sync, in some countries |
 
-  if (page.type === 'PRODUCT') {
-    dataLayer.push({ ecommerce: null });
-    dataLayer.push({
-      'event': 'view_item',
-      'ecommerce': {
-        'items': [{
-          'item_id': String(page.productId),
-          'item_name': page.name || ''
-        }]
-      }
-    });
-  } else if (page.type === 'CATEGORY') {
-    dataLayer.push({
-      'event': 'view_item_list',
-      'ecommerce': {
-        'item_list_name': page.name || 'Category'
-      }
-    });
-  } else if (page.type === 'CART') {
-    dataLayer.push({ 'event': 'view_cart' });
-  } else if (page.type === 'CHECKOUT_ADDRESS') {
-    dataLayer.push({ 'event': 'begin_checkout' });
-  }
-});
-```
+Ecwid charges no transaction fee of its own on any plan.[^2] Its REST API is open only to stores on paid plans.[^4]
 
-### Cart Events
+## Two names
 
-```javascript
-Ecwid.OnCartChanged.add(function(cart) {
-  window.dataLayer = window.dataLayer || [];
+Lightspeed closed its purchase of Ecwid on October 1, 2021.[^5] To customers of its Retail POS, it is Lightspeed eCom (E-Series), formerly Ecwid. Lightspeed warns that features may differ between that version and standalone Ecwid,[^6] so check which one a help article is about.
 
-  var items = cart.items.map(function(item) {
-    return {
-      'item_id': String(item.product.id),
-      'item_name': item.product.name,
-      'price': item.product.price,
-      'quantity': item.quantity
-    };
-  });
+## When not to use it
 
-  dataLayer.push({
-    'event': 'cart_updated',
-    'cart_item_count': cart.productsQuantity,
-    'cart_total': cart.total,
-    'ecommerce': { 'items': items }
-  });
-});
-```
-
-### Purchase Tracking
-
-```javascript
-Ecwid.OnOrderPlaced.add(function(order) {
-  window.dataLayer = window.dataLayer || [];
-  dataLayer.push({ ecommerce: null });
-
-  var items = order.items.map(function(item) {
-    return {
-      'item_id': String(item.product.id),
-      'item_name': item.product.name,
-      'price': item.price,
-      'quantity': item.quantity,
-      'item_category': item.categoryName || ''
-    };
-  });
-
-  dataLayer.push({
-    'event': 'purchase',
-    'ecommerce': {
-      'transaction_id': String(order.orderNumber),
-      'value': order.total,
-      'currency': 'USD', // your store currency: the order object has no currency field
-      'tax': order.tax || 0,
-      'shipping': order.shipping || 0,
-      'items': items
-    }
-  });
-});
-```
-
-`OnOrderPlaced` runs in the browser. If the payment method never brings the shopper back to the store, it does not run, so check totals against the orders in Ecwid.
-
-## Common Errors
-
-| Error | Cause | Fix |
-|---|---|---|
-| Store page views not tracked | Ecwid navigates without browser page loads | Use `Ecwid.OnPageLoaded` callback instead of GTM page view triggers |
-| Duplicate ecommerce events | Both Ecwid's built-in GA4 and manual tracking are active | Disable the built-in integration if using custom JavaScript API tracking |
-| `Ecwid is not defined` error | Script runs before Ecwid widget finishes loading | Wrap API calls in `Ecwid.OnAPILoaded.add(function() { ... })` |
-| Cart events fire on every render | `OnCartChanged` triggers on page load, not just user actions | Compare cart state with a stored previous state to detect actual changes |
-| Purchase event missing order data | `OnOrderPlaced` not firing on payment redirect | Use server-side webhook (`order.created`) as a backup for redirect-based payments |
-| Events fire in Ecwid admin preview | Store preview in admin panel triggers tracking callbacks | Check `window.location` for admin URLs and skip tracking in preview mode |
+Choose something else if the store is the whole site and you want full control of its templates and server. It fits best when the website exists first and the store is an addition.

@@ -1,230 +1,98 @@
 ---
 title: Common problems
-summary: Common issues and solutions for Wix websites including performance, tracking, and platform-specific problems.
-status: imported
+summary: "Why a Wix site behaves differently in preview and live, shows old content, runs code twice, or has a button that stopped working after it was copied."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://dev.wix.com/docs/overview/site-features-tools/about-custom-code
+    quotes:
+      - "Custom code doesn't take effect in the editor and only runs on the published site."
+      - "To add custom code, the site must be published and have a connected domain."
+      - "Changes made through custom code aren't visible in the site editor."
+      - "The Wix rendering engine manages the page layout and may re-render elements in ways that conflict with direct DOM manipulation"
+  - url: https://dev.wix.com/docs/develop-websites/articles/workspace-tools/testing-monitoring/testing-troubleshooting/about-testing-your-code-in-preview-mode
+    quotes:
+      - "When previewing your site, you are assigned the Admin role."
+      - "Users of your live site might have different permissions and therefore have more restricted access."
+      - "Backend events and several other APIs don't necessarily work when previewing your site."
+  - url: https://dev.wix.com/docs/develop-websites/articles/best-practices/caching/about-page-caching
+    quotes:
+      - "By default, page caches are cleared or invalidated after 1 week."
+      - "page caches are automatically invalidated whenever you publish your site or when application data changes"
+      - "All pages on your site are cached automatically, except for those accessed by logged-in members."
+      - "you can invalidate the cache using the wix-site-backend API"
+      - "Wix allows you to manage and disable caching for your site pages"
+  - url: https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/frontend-code/page-rendering/about-page-rendering
+    quotes:
+      - "any code in your onReady() function may often execute twice"
+      - "if your code inserts an item into a collection, that insertion occurs twice"
+      - "Rendering never occurs in the server when previewing your site."
+  - url: https://dev.wix.com/docs/velo/api-reference/wix-window-frontend/rendering/env
+    quotes:
+      - "The env property returns \"backend\" when rendering on the server and \"browser\" when rendering on the client."
+      - "to prevent code that causes side effects from running twice"
+  - url: https://dev.wix.com/docs/develop-websites/articles/coding-with-velo/overview/working-with-collaborators
+    quotes:
+      - "the new element will not work as expected since the event wiring and code is not copied"
+      - "If you or they move an element from one page to another, the element will not work as expected"
+      - "a hidden page on a published site can still be accessed by modifying the URL"
+  - url: https://dev.wix.com/docs/overview/site-features-tools/secrets-manager
+    quotes:
+      - "The duplicate site starts with an empty Secrets Manager"
+  - url: https://dev.wix.com/docs/develop-websites-sdk/maintain-your-site/scale-your-site/about-code-on-free-sites
+    quotes:
+      - "Backend requests per minute 60"
+      - "Backend request timeout 14 seconds"
+      - "Some coding and data quotas aren't enforced on all sites yet."
 order: 1
 ---
 
-This section covers common issues encountered with Wix websites, organized by category. Use these guides to diagnose and resolve problems quickly.
+Tracking has [its own page](doc:wix/troubleshoot/events-not-firing), and so do [slow pages](doc:wix/troubleshoot/slow-loading) and [layout shift](doc:wix/troubleshoot/layout-shift). The faults below are the others that come from how Wix works.
 
-## Common Issue Categories
+## It works in preview and not on the live site, or the reverse
 
-### Performance Issues
+**Fine in preview, broken live.** Preview gives you the Admin role, so every permission check passes. Real visitors have fewer rights.[^2] Look at the permissions of the collection or backend function first, and test the published site in a private window.
 
-Wix sites can face unique performance challenges due to the platform's architecture.
+**Missing in preview, fine live.** This is normal for custom code, which runs only on the published site.[^1] Backend events and several APIs may not work in preview either.[^2]
 
-**Most Common Problems:**
-- Slow Largest Contentful Paint (LCP)
-- Cumulative Layout Shift (CLS) issues
-- Heavy JavaScript execution
-- Unoptimized images and media
-- Third-party app overhead
+**Missing in both.** Custom code needs a published site with a connected domain.[^1]
 
-**Solutions:**
-- [LCP optimization for Wix](doc:wix/troubleshoot/slow-loading)
-- [CLS fixes for Wix](doc:wix/troubleshoot/layout-shift)
+## Visitors see old content
 
-### Tracking & Analytics Issues
+Wix caches every page for visitors who are not logged in, for up to a week by default. Publishing clears the cache, and so does a change in Wix's own data, such as the store catalog. Data your code fetches from somewhere else does not.[^3]
 
-Integration and event tracking problems specific to Wix's platform behavior.
+Check by opening the page both logged out and logged in as a member. If only the logged-out view is old, it is the cache. Shorten or turn off caching for that page in the editor, or clear it from code with the `wix-site-backend` API when the data changes.[^3] Leave the other pages cached, because this is much of what makes them fast.
 
-**Most Common Problems:**
-- Events not firing
-- Duplicate tracking
-- SPA navigation not tracked
-- Missing ecommerce data
-- GTM tags not loading
+## Code runs twice
 
-**Solutions:**
-- [Events not firing troubleshooting](doc:wix/troubleshoot/events-not-firing)
-
-## Quick Diagnostic Checklist
-
-Before diving into specific guides, run through this checklist:
-
-### Site Performance
-
-- [ ] Run [PageSpeed Insights](https://pagespeed.web.dev/) on live URL
-- [ ] Check Core Web Vitals in Google Search Console
-- [ ] Test on mobile device (most Wix visitors are mobile)
-- [ ] Verify Wix Turbo is enabled (Premium feature)
-- [ ] Check for oversized images in Media Manager
-
-### Tracking & Analytics
-
-- [ ] Verify tracking code is published (not just saved)
-- [ ] Test in incognito mode (disable ad blockers)
-- [ ] Check browser console for JavaScript errors
-- [ ] Use vendor-specific debuggers (GA4 DebugView, Meta Pixel Helper)
-- [ ] Confirm only ONE installation method per tool
-
-### Platform-Specific Checks
-
-- [ ] Confirm Wix plan supports needed features (custom code requires Premium)
-- [ ] Check if Velo is enabled (for advanced implementations)
-- [ ] Verify published version matches editor version
-- [ ] Test both Wix Editor and live site behavior
-- [ ] Check for Wix platform status issues
-
-## Wix Platform Limitations
-
-Understanding Wix's limitations helps set realistic expectations:
-
-### Architecture Limitations
-
-1. **No staging environment** - All testing must be done carefully in production
-2. **Limited DOM access** - Wix's structure is sandboxed
-3. **SPA navigation** - AJAX page transitions require special tracking
-4. **Custom code restrictions** - Only available on Premium plans
-5. **No server-side rendering** - Everything is client-side
-
-### Performance Limitations
-
-1. **Platform JavaScript overhead** - Wix loads ~500KB+ of framework code
-2. **Limited control over loading** - Cannot fully optimize critical path
-3. **Third-party app impact** - Apps add overhead with limited control
-4. **Image optimization constraints** - Some automatic, but not perfect
-5. **No CDN configuration** - Wix manages CDN automatically
-
-### Tracking Limitations
-
-1. **No native data layer** - Must build custom with Velo
-2. **Delayed code execution** - Custom code may load after Wix framework
-3. **Limited Wix Events API** - Not all user actions are exposed
-4. **Checkout tracking challenges** - Wix checkout is mostly closed
-5. **No server-side tracking** - All tracking is client-side (blockable)
-
-## Tools for Troubleshooting
-
-### Performance Tools
-
-- **[PageSpeed Insights](https://pagespeed.web.dev/)** - Core Web Vitals analysis
-- **[WebPageTest](https://www.webpagetest.org/)** - Detailed performance testing
-- **Chrome DevTools** - Network, Performance, and Lighthouse tabs
-- **[GTmetrix](https://gtmetrix.com/)** - Performance monitoring
-- **Wix Site Speed Dashboard** - Built-in performance metrics
-
-### Tracking & Analytics Tools
-
-- **[Google Tag Assistant](https://tagassistant.google.com/)** - GA4 and GTM debugging
-- **[Meta Pixel Helper](https://chrome.google.com/webstore)** - Facebook Pixel verification
-- **GTM Preview Mode** - Tag debugging before publishing
-- **GA4 DebugView** - Real-time event monitoring
-- **Browser DevTools Network Tab** - Request verification
-
-### Wix-Specific Tools
-
-- **Wix Editor Developer Tools** - Built-in debugging (Ctrl+Shift+D)
-- **Velo Console** - Backend code testing
-- **Wix Accessibility Tool** - Built-in accessibility checker
-- **Wix SEO Assistant** - SEO issue identification
-
-## Getting Help
-
-### Wix Support Resources
-
-1. **[Wix Support Center](https://support.wix.com/)** - Official documentation
-2. **Wix Community Forum** - User discussions
-3. **Wix Help Center** - Direct support (Premium plans)
-4. **[Wix Velo Documentation](https://www.wix.com/velo/reference/)** - Code reference
-
-### Third-Party Resources
-
-1. **Stack Overflow** - Tag: `wix` or `wix-velo`
-2. **Wix Subreddit** - Community discussions
-3. **YouTube Wix Tutorials** - Visual guides
-4. **Analytics vendor support** - GA4, Meta, GTM docs
-
-## Reporting Issues
-
-When seeking help, include:
-
-1. **Wix plan type** (Free, Premium, Business, etc.)
-2. **Editor type** (Wix Editor vs Wix Studio)
-3. **Issue description** with screenshots
-4. **Steps to reproduce**
-5. **Browser and device** information
-6. **Relevant code snippets** (if using Velo)
-7. **Error messages** from console
-
-### Console Error Collection
+On the first page of a visit Wix often runs `$w.onReady()` on the server and again in the browser. Code that saves something then saves it twice.[^4] Preview never renders on the server,[^4] so the fault shows only on the live site. Run such code in the browser only:[^5]
 
 ```javascript
-// Open browser console (F12) and run:
-console.log('Wix Site ID:', window.wixContext?.site?.siteId);
-console.log('Platform:', navigator.userAgent);
-console.log('Last errors:', window.onerror);
+import wixWindowFrontend from 'wix-window-frontend';
+
+$w.onReady(() => {
+  if (wixWindowFrontend.rendering.env === 'browser') {
+    // save, count or send here
+  }
+});
 ```
 
-## Prevention Best Practices
+## A button stopped working after it was copied or moved
 
-### Performance
+Copying an element does not copy its code. Moving one to another page leaves its code behind on the old page.[^6] Add the event handler again on the new element.
 
-1. **Optimize images before upload** - Use WebP format when possible
-2. **Limit third-party apps** - Each app adds overhead
-3. **Enable Wix Turbo** - If on supported plan
-4. **Minimize custom code** - Keep it lightweight
-5. **Regular performance audits** - Monthly PageSpeed checks
+## A duplicated site cannot reach an outside service
 
-### Tracking
+Stored secrets are not duplicated with the site. The copy starts with an empty Secrets Manager.[^7] Add each secret under the same name.
 
-1. **Test before publishing** - Use preview mode extensively
-2. **Document implementations** - Keep tracking plan current
-3. **Single source of truth** - One installation method per tool
-4. **Monitor regularly** - Check analytics daily for anomalies
-5. **Version control** - Document changes in GTM
+## A hidden page is still public
 
-### General Maintenance
+Hiding a page takes it out of the menu. Anyone who has or guesses the address can still open it on the published site.[^6] Do not put drafts or prices there.
 
-1. **Regular backups** - Export site periodically (if possible)
-2. **Update Wix apps** - Keep apps current
-3. **Review analytics quarterly** - Ensure data accuracy
-4. **Performance monitoring** - Track Core Web Vitals trends
-5. **Team training** - Ensure everyone knows best practices
+## A change to the page's HTML disappears
 
-## Issue Priority Matrix
+If custom code edits the page directly, Wix may draw the element again and undo it.[^1] Collaborators do not see the effect of custom code in the editor either,[^1] so note what you added and why. If the element can be changed with site code, do that instead.
 
-| Issue Type | Impact | Urgency | Action |
-|------------|--------|---------|--------|
-| Site completely down | Critical | Immediate | Contact Wix support |
-| Tracking completely broken | High | Within 24h | See tracking troubleshooting |
-| Poor Core Web Vitals | Medium | Within week | See performance guides |
-| Minor tracking gaps | Low | Within month | Document and schedule fix |
-| Cosmetic issues | Low | As time allows | Add to backlog |
+## Backend calls fail on a free site
 
-## Next Steps
-
-Based on your issue, proceed to the relevant guide:
-
-### Performance Issues
-- [Fix slow LCP on Wix](doc:wix/troubleshoot/slow-loading)
-- [Resolve CLS issues](doc:wix/troubleshoot/layout-shift)
-
-### Tracking Issues
-- [Troubleshoot events not firing](doc:wix/troubleshoot/events-not-firing)
-
-### Setup Guidance
-- [Google Analytics setup](doc:google-analytics/setup/install)
-- [GTM configuration](doc:google-tag-manager/setup/install)
-- [Meta Pixel implementation](doc:meta-ads/setup/install)
-
-## Emergency Contacts
-
-### Critical Issues (Site Down)
-
-1. **Wix Customer Care** - Via dashboard help center
-2. **Wix Status Page** - Check for platform outages
-3. **Your Wix account manager** - If on Enterprise plan
-
-### Non-Critical Issues
-
-1. **Wix Support Articles** - Self-service documentation
-2. **Community Forums** - Peer assistance
-3. **This documentation** - Platform-specific guidance
-
-## Additional Resources
-
-- [Wix Performance Best Practices](https://support.wix.com/en/article/performance-best-practices)
-- [Core Web Vitals Documentation](https://web.dev/vitals/)
-- [Google Analytics Help Center](https://support.google.com/analytics)
-- [Meta Business Help Center](https://www.facebook.com/business/help)
+A free site allows 60 backend requests a minute and stops each one after 14 seconds. Wix does not yet enforce its quotas on every site,[^8] so the same code can fail on one free site and work on another.

@@ -6,13 +6,21 @@ summary: Hosted visual website builder with a CMS and optional ecommerce, which 
 facts:
   site_code_path:
     value: Site settings → Custom code
-    source: https://help.webflow.com/hc/en-us/articles/33961357265299
-    checked: 2026-12-16
+    source: https://webflow.com/integrations/google-tag-manager
+    checked: 2026-12-22
   code_limit:
     value: 50,000 characters per field
-    source: https://help.webflow.com/hc/en-us/articles/33961357265299
-    checked: 2026-12-16
+    source: https://webflow.com/integrations/google-tag-manager
+    checked: 2026-12-22
   code_plans:
     value: an active Site plan, or a Core, Growth, Agency or Freelancer Workspace
-    source: https://help.webflow.com/hc/en-us/articles/33961357265299
-    checked: 2026-12-16
+    source: https://webflow.com/integrations/google-tag-manager
+    checked: 2026-12-22
+  integrations_path:
+    value: Site settings → Apps & Integrations
+    source: https://webflow.com/blog/google-tag-gateway-now-on-webflow
+    checked: 2026-12-22
+  publishing_options_path:
+    value: Site settings → Publishing → Advanced publishing options
+    source: https://university.webflow.com/resources/checklists/build-and-launch-checklist
+    checked: 2026-12-22

@@ -1,209 +1,103 @@
 ---
 title: Adobe Commerce (Magento)
-summary: A self-hosted PHP ecommerce platform, sold by Adobe as Adobe Commerce and free to run as Magento Open Source.
-status: imported
+summary: "A PHP store platform you run and maintain, free as Magento Open Source or paid as Adobe Commerce. You can change anything, and you do the upkeep."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/magento/magento2/blob/2.4.9/README.md
+    quotes:
+      - 'software delivers basic eCommerce capabilities to build a unique online store from the ground up.'
+      - 'which includes our optimized cloud architecture and hosting'
+      - 'licensed under OSL 3.0 or the terms and conditions of the applicable ordering document'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-admin/systems/action-logs/action-log-report
+    quotes:
+      - 'This is an exclusive feature that is available only in Adobe Commerce and is not available in Magento Open Source.'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-admin/marketing/google-tools/google-tag-manager
+    quotes:
+      - 'This is an exclusive feature that is available only in Adobe Commerce and is not available in Magento Open Source.'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-operations/release/planning/lifecycle-policy
+    quotes:
+      - 'Adobe offers one year of additional support at no additional cost for Adobe Commerce customers on versions 2.4.6 and 2.4.7.'
+      - 'Adobe offers a three-year standard support window from the General Availability (GA) date for each version'
+  - url: https://experienceleague.adobe.com/en/docs/commerce/cloud-service/overview
+    quotes:
+      - 'Adobe Commerce as a Cloud Service does not support Luma storefronts.'
+      - 'The continuous delivery of new features and updates eliminates the need for manual patching'
+  - url: https://en.wikipedia.org/wiki/Magento
+    quotes:
+      - 'The first general-availability release of Magento was published on March 31, 2008.'
+      - 'originally developed by Varien'
+  - url: https://www.sec.gov/Archives/edgar/data/0000796343/000079634318000160/adbe10qq318.htm
+    quotes:
+      - 'On June 18, 2018, we completed our acquisition of Magento Commerce'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-operations/release/versions
+    quotes:
+      - 'Regular support for the 2.4.9 release line ends on May 31, 2029.'
+      - 'Regular support for the 2.4.8 release line ends on May 31, 2028.'
+      - 'Regular support for the 2.4.7 release line ends on May 31, 2027.'
+      - 'Regular support for the 2.4.6 release line ended on August 11, 2026.'
+      - 'Extended support for the 2.4.7 release line ends on May 31, 2028.'
+      - 'Extended support for the 2.4.6 release line ends on August 31, 2027.'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-operations/installation-guide/system-requirements
+    quotes:
+      - 'Adobe supports only the system requirement combinations listed in the following tables.'
+  - url: https://docs.hyva.io/welcome/technical-vision.html
+    quotes:
+      - 'we use Tailwind CSS and Alpine.js to build beautiful, fast, and flexible frontend themes for Magento.'
+      - 'got rid of the parts we would gladly live without (Knockout, RequireJS, and jQuery)'
+  - url: https://docs.hyva.io/hyva-themes/compatibility-modules/index.html
+    quotes:
+      - 'Modules based on the Magento luma or blank themes require a Compatibility Module to work with Hyvä.'
+  - url: https://developer.adobe.com/commerce/php/development/cache/page/public-content
+    quotes:
+      - 'By default, all pages in Adobe Commerce and Magento Open Source are cacheable'
+  - url: https://developer.adobe.com/commerce/php/development/cache/page/private-content
+    quotes:
+      - 'Use our customer-data JS library to store private data in local storage'
+      - 'The application invalidates the cache on a POST or PUT request.'
+  - url: https://developer.adobe.com/commerce/php/development/security/content-security-policies
+    quotes:
+      - 'CSP is configured in restrict-mode by default for payment pages in the storefront and admin areas'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-operations/configuration-guide/cli/configure-cron-jobs
+    quotes:
+      - 'Commerce depends on proper cron job configuration for many important system functions, including indexing.'
 ---
 
-Magento runs online stores, from one shop to many brands, languages and currencies on one installation. There are two editions on the same code base:
+Magento is a PHP ecommerce platform whose source code you can change. You run it on your own servers, or on Adobe's cloud hosting with the paid edition.[^1] It suits stores with unusual catalogs, prices or checkout rules, and a developer to look after them. If nobody on the team can apply patches and run cron jobs, choose a hosted platform instead.
 
-- **Magento Open Source** is free. You host and maintain it.
-- **Adobe Commerce** is the paid edition. It adds features such as built-in Tag Manager support, and can run on Adobe's cloud.
+## Which edition you have
 
-It suits stores that need deep customization and have developers to look after it. Updates, security patches and hosting are ongoing work. A small shop without that support is usually better off on a hosted platform such as [BigCommerce](doc:bigcommerce).
+| Edition | What it is |
+|---|---|
+| Magento Open Source | The free core, under the OSL 3.0 license[^1] |
+| Adobe Commerce | The paid edition: the same core plus features such as [admin action logs](doc:magento/admin/access-overview)[^2] and a [Tag Manager setting](doc:magento/with/google-tag-manager)[^3] |
+| Adobe Commerce as a Cloud Service | Adobe's newer hosted service. Adobe ships the updates, and the Luma storefront is not supported[^5] |
 
-## How pages are built
+This book covers the first two. The Cloud Service has another storefront, so the script, theme and checkout advice here does not apply to it.
 
-These parts decide how tracking behaves on a Magento store.
+## Versions and support
 
-**Layout XML.** XML files decide which blocks and scripts appear on which page. `default.xml` applies everywhere. Files such as `catalog_product_view.xml` apply to one page type. A script in the wrong file does not appear where you expect.
+Adobe's policy is three years of standard support from a version's release. For 2.4.6 and 2.4.7 it adds a year of extended support, for Adobe Commerce customers.[^4] These are the published dates.[^8]
 
-**RequireJS and Knockout.** The standard Luma front end loads its JavaScript through RequireJS. Checkout is a Knockout app that moves between steps without a page load; only the part of the address after `#` changes.
+| Version | Regular support ends | Extended support ends |
+|---|---|---|
+| 2.4.9 | May 31, 2029 | Not announced |
+| 2.4.8 | May 31, 2028 | Not announced |
+| 2.4.7 | May 31, 2027 | May 31, 2028 |
+| 2.4.6 | Ended August 11, 2026 | August 31, 2027 |
 
-**Full page cache.** Every visitor gets the same stored HTML. Cart contents and customer names arrive later through a request to `/customer/section/load/`. A script that reads them from the HTML gets nothing.
+Adobe supports only listed combinations of PHP, database, search engine and cache for each version.[^9] Check that table with your host before you plan an upgrade.
 
-**Hyvä.** Many stores replace Luma with this theme, which uses Alpine.js and drops RequireJS and Knockout. Extensions written for Luma often fail there. Check compatibility before buying one.
+## What makes it different
 
-## Ecommerce Data Layer
+**The theme decides what your scripts can use.** The standard themes, Blank and Luma, rely on RequireJS, Knockout and jQuery. Hyvä, a replacement theme, removes all three and uses Alpine.js and Tailwind CSS.[^10] An extension built for Luma or Blank needs a compatibility module to work on Hyvä.[^11] Ask which theme a store runs before you buy an extension or write code.
 
-### Product Page Data
+**Pages are cached whole.** Pages are cacheable by default,[^12] so names and cart contents are not in the HTML. The browser keeps them in local storage, and Magento marks them out of date when the visitor submits something, such as an add to cart.[^13] Tracking code must read them [from there](doc:magento/setup/add-scripts#caching-and-checkout).
 
-Push `view_item` on product detail pages. The `ecommerce: null` push prevents data bleed from previous events:
+**Checkout is stricter than the rest of the store.** From 2.4.7, payment pages block scripts that are not on an [allowed list](doc:magento/setup/add-scripts#content-security-policy).[^14]
 
-```javascript
-window.dataLayer = window.dataLayer || [];
-dataLayer.push({ ecommerce: null });
-dataLayer.push({
-    'event': 'view_item',
-    'ecommerce': {
-        'currency': 'USD',
-        'value': 49.99,
-        'items': [{
-            'item_id': 'MAG-SKU-001',
-            'item_name': 'Wireless Headphones',
-            'item_brand': 'AudioCo',
-            'item_category': 'Electronics',
-            'item_category2': 'Audio',
-            'item_variant': 'Black',
-            'price': 49.99,
-            'quantity': 1
-        }]
-    }
-});
-```
+**Background work needs cron.** Indexing and many other functions stop without it,[^15] often [with no visible error](doc:magento/troubleshoot/common-problems#cron-is-not-running).
 
-### Checkout Tracking
+## Where it came from
 
-Use mixins to intercept actions at the model level. Track step progression via the step navigator:
-
-```javascript
-// view/frontend/web/js/step-navigator-mixin.js
-define(['mage/utils/wrapper'], function (wrapper) {
-    'use strict';
-    return function (stepNavigator) {
-        stepNavigator.navigateTo = wrapper.wrap(
-            stepNavigator.navigateTo,
-            function (originalFn, code, scrollToElement) {
-                window.dataLayer = window.dataLayer || [];
-                dataLayer.push({
-                    'event': 'checkout_step',
-                    'checkout_step_name': code
-                });
-                return originalFn(code, scrollToElement);
-            }
-        );
-        return stepNavigator;
-    };
-});
-```
-
-Register in `requirejs-config.js`:
-
-```javascript
-var config = {
-    config: {
-        mixins: {
-            'Magento_Checkout/js/model/step-navigator': {
-                'Vendor_Analytics/js/step-navigator-mixin': true
-            }
-        }
-    }
-};
-```
-
-### Order Success Page
-
-Build a Block class to retrieve order data from the checkout session:
-
-```php
-<?php
-namespace Vendor\Analytics\Block;
-
-use Magento\Framework\View\Element\Template;
-use Magento\Checkout\Model\Session as CheckoutSession;
-
-class OrderSuccess extends Template
-{
-    private CheckoutSession $checkoutSession;
-
-    public function __construct(
-        Template\Context $context,
-        CheckoutSession $checkoutSession,
-        array $data = []
-    ) {
-        parent::__construct($context, $data);
-        $this->checkoutSession = $checkoutSession;
-    }
-
-    public function getOrderData(): ?array
-    {
-        $order = $this->checkoutSession->getLastRealOrder();
-        if (!$order->getId()) {
-            return null;
-        }
-
-        $items = [];
-        foreach ($order->getAllVisibleItems() as $item) {
-            $items[] = [
-                'item_id' => $item->getSku(),
-                'item_name' => $item->getName(),
-                'price' => (float) $item->getPrice(),
-                'quantity' => (int) $item->getQtyOrdered(),
-                'discount' => abs((float) $item->getDiscountAmount()),
-            ];
-        }
-
-        return [
-            'transaction_id' => $order->getIncrementId(),
-            'value' => (float) $order->getGrandTotal(),
-            'currency' => $order->getOrderCurrencyCode(),
-            'tax' => (float) $order->getTaxAmount(),
-            'shipping' => (float) $order->getShippingAmount(),
-            'coupon' => $order->getCouponCode() ?: '',
-            'items' => $items,
-        ];
-    }
-}
-```
-
-The PHTML template (`JSON_HEX_TAG | JSON_HEX_APOS` prevents XSS via malicious product names):
-
-```php
-<?php
-$orderData = $block->getOrderData();
-if ($orderData): ?>
-<script>
-    window.dataLayer = window.dataLayer || [];
-    dataLayer.push({ ecommerce: null });
-    dataLayer.push({
-        'event': 'purchase',
-        'ecommerce': <?= json_encode($orderData, JSON_HEX_TAG | JSON_HEX_APOS) ?>
-    });
-</script>
-<?php endif; ?>
-```
-
-## Full Page Cache and Tracking
-
-Read cart and customer data with the `customer-data` library, which works whether or not the page came from cache:
-
-```javascript
-require([
-    'Magento_Customer/js/customer-data'
-], function (customerData) {
-    'use strict';
-
-    var cart = customerData.get('cart');
-    cart.subscribe(function (data) {
-        if (!data || !data.items || !data.items.length) {
-            return;
-        }
-        var items = data.items.map(function (item) {
-            return {
-                'item_id': item.product_sku,
-                'item_name': item.product_name,
-                'price': parseFloat(item.product_price_value),
-                'quantity': item.qty
-            };
-        });
-        window.dataLayer = window.dataLayer || [];
-        dataLayer.push({
-            'event': 'cart_view',
-            'ecommerce': {
-                'value': parseFloat(data.subtotalAmount),
-                'items': items
-            }
-        });
-    });
-});
-```
-
-This fires on initial load when section data is fetched and on every subsequent update, reading from the AJAX response regardless of FPC status. Non-personalized product data (SKU, name, base price) can live in cached HTML, but tier pricing and customer-group pricing must go through sections.
-
-## Common Errors
-
-| Error | Cause | Fix |
-|-------|-------|-----|
-| `RequireJS: Script error for: gtm-module` | RequireJS cannot resolve the module path | Verify the module name in `requirejs-config.js` maps to an existing file in `web/js/`. Check for typos in `map` or `paths`. |
-| `Uncaught TypeError: Cannot read property 'getItems' of undefined` | Checkout quote data read before Knockout bindings initialize | Use `quote.getItems.subscribe(function(items) { ... })` instead of calling `quote.getItems()` directly. |
-| `product.getFinalPrice() returns 0 for configurable products` | Configurable parents carry no price; pricing comes from the selected simple | Use `product.getMinimalPrice()` or get the price from the selected child via `getTypeInstance()->getUsedProducts()`. |
-| `dataLayer is undefined in GTM preview mode` | The dataLayer init script loads after the GTM container | Move `window.dataLayer = window.dataLayer || [];` to a `<script>` in `<head>` before the GTM snippet. Use `before="-"` in layout XML. |
+Varien released the first general version on March 31, 2008, according to Wikipedia.[^6] Adobe completed its purchase of Magento on June 18, 2018.[^7]

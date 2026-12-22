@@ -1,528 +1,141 @@
 ---
 title: Events not firing
-summary: Fix GA4, GTM, and pixel events not firing on HubSpot — CMS Hub module placement, HubL template conflicts, and HubSpot tracking code coexistence debugging
-status: imported
+summary: On HubSpot, missing events usually come from the cookie banner, a domain override, an excluded IP address or listening for the wrong kind of form.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://knowledge.hubspot.com/website-and-landing-pages/add-the-google-tag-manager-code-to-hubspot-content
+    quotes:
+      - "the container may not load until a visitor accepts consent"
+      - "code added to a specific domain overrides code in Default settings for all domains"
+      - "Click the search bar and enter gtm.js."
+  - url: https://knowledge.hubspot.com/reports/how-do-i-know-if-my-hubspot-tracking-code-is-working
+    quotes:
+      - "Click the search bar and enter __ptq.gif"
+      - "HubSpot-hosted pages are tracked by default and do not need manual tracking-code installation."
+      - "including cookie consent tools, ad or script blockers, Content Security Policy restrictions, or tag manager rules"
+  - url: https://knowledge.hubspot.com/reports/exclude-traffic-from-your-site-analytics
+    quotes:
+      - "no visits, page views, submissions, or events data originating from that IP address or domain will be recorded in your HubSpot analytics"
+      - "Click the Advanced Tracking tab."
+      - "In the IP Addresses to Exclude text box"
+  - url: https://knowledge.hubspot.com/privacy-and-consent/consent-banner-faq
+    quotes:
+      - "If you've accepted cookies, the banner may not appear again on the page because it has already received and remembered your consent."
+      - "You've targeted specific countries and visitors are using location-altering tools like a VPN."
+  - url: https://developers.hubspot.com/docs/api-reference/latest/marketing/forms/global-form-events
+    quotes:
+      - "The functionality described in this article only pertains to forms created through the updated forms editor in HubSpot's UI."
+      - "you should define any hs-form-event:on-ready listeners on your page before the form embed code is executed"
+  - url: https://developers.hubspot.com/docs/cms/start-building/features/forms/legacy-forms
+    quotes:
+      - "event.data.type === \"hsFormCallback\""
+  - url: https://knowledge.hubspot.com/forms/troubleshoot-hubspot-forms
+    quotes:
+      - "the thank you message set in the page editor will override the form editor"
+      - "The most common would be the OtAutoBlock.js script from One Trust."
+      - "By default, forms will not render on any pages where this script runs until cookies are accepted by visitors."
+  - url: https://developers.hubspot.com/docs/api-reference/latest/account/settings/tracking-code/track-event
+    quotes:
+      - "trackEvent has been deprecated and no longer works. Use trackCustomBehavioralEvent instead"
+      - "formatted as pe{HubID}_{name}"
+  - url: https://developers.hubspot.com/docs/api/events/tracking-code
+    quotes:
+      - "Use the setPath and trackPageView functions to update and track the current page"
+      - "The HubSpot tracking code automatically records a page view when the code is first loaded."
+  - url: https://knowledge.hubspot.com/analytics-tools/create-codeless-custom-behavioral-events
+    quotes:
+      - "Marketing Hub Professional, Enterprise"
+      - "Clicked element and Visited URL events can be created without code."
+      - "track when a free demo CTA or PDF download link is clicked"
+  - url: https://developers.hubspot.com/docs/api-reference/latest/marketing/ctas-sdk/guide
+    quotes:
+      - "Events will also be posted to the parent window"
+      - "data.type === \"hsCallsToActionCallback\""
+      - "A link was clicked within the CTA."
+      - "A form within the CTA was submitted. When triggered, the event payload will include the formId."
+  - url: https://gist.github.com/ablatner88/81f156a48d57b4a8b5c611f446c4f0df
+    quotes:
+      - "if ( event.data.meetingBookSucceeded ) {"
+  - url: https://knowledge.hubspot.com/reports/install-the-hubspot-tracking-code
+    quotes:
+      - "If there are multiple HubSpot tracking codes installed, the first one to load on the page will fire; any subsequent HubSpot tracking codes will not load."
+  - url: https://developers.hubspot.com/docs/api-reference/latest/conversations/chat-configuration/chat-widget-sdk
+    quotes:
+      - "The conversationStarted event triggers when a new conversation has been successfully started."
+      - "The object is created by the HubSpot tracking code, but may not be available immediately on page load."
+      - "This field takes an array functions to be executed once the API has been initialized."
+      - "The widgetLoaded event is triggered when the widget iframe is loaded."
 order: 2
 ---
 
-When analytics events don't fire correctly on your HubSpot site, it impacts your ability to measure performance and optimize campaigns. This guide covers HubSpot-specific troubleshooting for GA4, GTM, Meta Pixel, and other tracking tools.
+Test on the published page in a private window, not in the editor or a preview. Open the browser's Network panel, accept the cookie banner and reload. Then filter for the tool you are checking: `gtm.js` for Tag Manager,[^1] or `__ptq.gif` for HubSpot's own tracking.[^2]
 
-## Common Symptoms
+## Nothing arrives at all
 
-- GA4 events not appearing in Realtime reports
-- GTM tags not firing in Preview mode
-- Meta Pixel events missing in Events Manager
-- Form submissions not tracked
-- HubSpot analytics showing data but external tools don't
+| Check | Why |
+|---|---|
+| Did you accept the banner? | A container or Google Analytics tag connected through HubSpot's settings may wait for consent[^1] |
+| Which domain is it? | Code set on one domain overrides the [defaults for all domains](doc:hubspot-cms/setup/add-scripts#every-page-on-a-domain),[^1] so an override without your tag switches it off there |
+| Is there a Content-Security-Policy? | It can [block scripts from other hosts](doc:hubspot-cms/setup/add-scripts#what-to-watch-for) |
+| Is only HubSpot's data missing? | Your address may be under **Settings > Tracking & Analytics > Tracking code > Advanced Tracking > IP Addresses to Exclude**. HubSpot records no visits or events from there[^3] |
 
-## Diagnosis Checklist
+If the banner does not show, you may have accepted it earlier, or it may be limited to certain countries.[^4]
 
-Work through this checklist systematically:
+You never need to add HubSpot's own tracking code to a page HubSpot hosts.[^2] If a second copy is there, only the first one to load runs.[^13]
 
-### 1. Verify Base Installation
+## Form submissions are missing
 
-**For GA4:**
-```javascript
-// Check in browser console
-console.log(typeof gtag); // Should return 'function'
-console.log(window.dataLayer); // Should return array
-```
+HubSpot has two generations of forms with different events. The `hs-form-event` events exist only for forms from the updated editor.[^5] Legacy forms post a `message` event with the type `hsFormCallback`.[^6] When a form is rebuilt in the new editor, a listener for the old event goes silent without an error. The [Tag Manager page](doc:hubspot-cms/with/google-tag-manager#track-form-submissions) has a listener for both.
 
-**For GTM:**
-```javascript
-console.log(typeof google_tag_manager); // Should return 'object'
-console.log(google_tag_manager); // Should show container ID
-```
+Other causes:
 
-**For Meta Pixel:**
-```javascript
-console.log(typeof fbq); // Should return 'function'
-console.log(window._fbq); // Should return pixel object
-```
+- **The container loaded too late or not at all.** Without consent, there is no listener.
+- **You count thank-you page views.** For a legacy form on a HubSpot page, the thank-you setting in the page editor overrides the one in the form editor.[^7] Check which page visitors reach.
+- **The form is not there.** OneTrust's auto-blocking script stops HubSpot forms from appearing until the visitor accepts cookies.[^7]
 
-### 2. Check for JavaScript Errors
+## CTA, chat and meeting clicks are missing
 
-1. Open DevTools (F12)
-2. Go to **Console** tab
-3. Reload page
-4. Look for red error messages
+Use HubSpot's own events for these. A click trigger in Tag Manager cannot see inside an iframe, and the chat widget is one.[^14]
 
-**Common errors:**
-- `gtag is not defined`
-- `dataLayer is not defined`
-- `fbq is not defined`
-- HubL syntax errors
+**CTAs** post a `message` event to the page with the type `hsCallsToActionCallback`. The `eventName` is `onCallToActionNavigated` when a link is clicked and `onCallToActionFormSubmitted` when a form inside the CTA is sent.[^11]
 
-### 3. Verify Tracking IDs
-
-**GA4 Measurement ID:**
-- Format: `G-XXXXXXXXXX` (starts with G-)
-- Find in GA4 → Admin → Data Streams
-
-**GTM Container ID:**
-- Format: `GTM-XXXXXX` (starts with GTM-)
-- Find in GTM → Admin → Container ID
-
-**Meta Pixel ID:**
-- Format: Numeric (e.g., `1234567890`)
-- Find in Meta Events Manager
-
-### 4. Check Ad Blockers
-
-**Temporarily disable:**
-- Browser ad blockers
-- Privacy extensions (uBlock Origin, Privacy Badger)
-- VPN/proxy that blocks tracking
-
-**Note:** 20-40% of users may have ad blockers; account for this in analytics.
-
-## GA4 Events Not Firing
-
-### Issue: PageView Not Tracking
-
-1. **Verify GA4 code in Site Header:**
-   - Go to Settings → Website → Pages → Site Header HTML
-   - Confirm GA4 gtag.js script is present
-   - Verify Measurement ID is correct
-
-2. **Check Network Requests:**
-   - DevTools → Network tab
-   - Filter by "collect"
-   - Reload page
-   - Should see requests to `google-analytics.com/g/collect`
-
-3. **Use GA4 DebugView:**
-   - GA4 → Admin → DebugView
-   - Visit your site
-   - Should see events appear in real-time
+**Chat** has a `conversationStarted` event. The chat object may not exist yet when your script runs, so register the listener through `hsConversationsOnReady`.[^14] We have not run this Custom HTML tag against a live account:
 
 ```html
-<!-- Ensure code is properly formatted -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-XXXXXXXXXX');
-</script>
-```
-
-### Issue: Custom Events Not Tracking
-
-**Problem:** PageView works but custom events (forms, clicks) don't fire
-
-1. **Event listener code placement:**
-   - Must be AFTER GA4 base code
-   - Should be in Site Header HTML (not footer)
-   - Ensure no JavaScript syntax errors
-
-2. **Test event manually:**
-```javascript
-// In browser console
-gtag('event', 'test_event', {
-  'test_parameter': 'test_value'
-});
-// Check DebugView - should appear immediately
-```
-
-3. **Verify event name format:**
-   - Use lowercase and underscores (e.g., `form_submission`)
-   - Max 40 characters
-   - No spaces or special characters
-
-**Common issue: Form events**
-
-```html
-<!-- Check form event listener is correct -->
-<script>
-  window.addEventListener('message', function(event) {
-    // Add debug logging
-    console.log('Message received:', event.data);
-
-    if (event.data.type === 'hsFormCallback' && event.data.eventName === 'onFormSubmitted') {
-      console.log('Form submitted:', event.data.id);
-
-      gtag('event', 'generate_lead', {
-        'form_id': event.data.id
-      });
+  window.addEventListener('message', function (e) {
+    if (e.data && e.data.type === 'hsCallsToActionCallback' && e.data.eventName === 'onCallToActionNavigated') {
+      dataLayer.push({ event: 'hubspot_cta_click' });
     }
   });
-</script>
-```
-
-### Issue: Events Firing Multiple Times
-
-**Problem:** Same event tracked 2-3 times
-
-**Causes:**
-1. GA4 code in multiple locations (Site Header + GTM + Template)
-2. Event listener fires multiple times
-3. Duplicate GTM tags
-
-**Check all locations:**
-```
-1. Site Header HTML
-2. Site Footer HTML
-3. Page-specific code
-4. GTM tags
-5. HubSpot apps
-```
-
-**Remove duplicates, keep only one instance.**
-
-**Prevent duplicate form events:**
-```javascript
-var formSubmitted = {};
-
-window.addEventListener('message', function(event) {
-  if (event.data.type === 'hsFormCallback' && event.data.eventName === 'onFormSubmitted') {
-    var formId = event.data.id;
-
-    // Only track once per form
-    if (!formSubmitted[formId]) {
-      formSubmitted[formId] = true;
-
-      gtag('event', 'generate_lead', {
-        'form_id': formId
-      });
-    }
+  function listenForChat() {
+    window.HubSpotConversations.on('conversationStarted', function () {
+      dataLayer.push({ event: 'hubspot_chat_start' });
+    });
   }
-});
-```
-
-## GTM Issues
-
-### Issue: GTM Container Not Loading
-
-1. **Container code in Site Header:**
-```javascript
-// Should see this in page source
-<script>(function(w,d,s,l,i){w[l]=w[l]||[];...})(window,document,'script','dataLayer','GTM-XXXXXX');</script>
-```
-
-2. **Container is published:**
-   - In GTM, check top-right corner
-   - Should say "Latest Workspace Changes Published"
-   - If not, click Submit → Publish
-
-3. **Test in browser console:**
-```javascript
-console.log(google_tag_manager['GTM-XXXXXX']); // Your container ID
-```
-
-### Issue: Tags Not Firing in Preview Mode
-
-**Problem:** Preview mode can't connect or tags don't fire
-
-1. **Disable browser extensions:**
-   - Ad blockers
-   - Privacy tools
-   - Try incognito mode
-
-2. **Check trigger conditions:**
-   - In Preview, click tag
-   - View "Why didn't this tag fire?"
-   - Adjust trigger conditions
-
-3. **Verify data layer variables:**
-```javascript
-// In console during Preview
-console.log(dataLayer);
-// Check if expected values are present
-```
-
-### Issue: Data Layer Variables Undefined
-
-**Problem:** Variables show "undefined" in GTM
-
-**Causes:**
-1. Data layer pushed AFTER GTM loads
-2. Variable name mismatch
-3. HubL variable empty
-
-**Ensure data layer comes first:**
-```html
-<!-- Data layer FIRST -->
-<script>
-  window.dataLayer = window.dataLayer || [];
-  dataLayer.push({
-    'pageType': '{{ content.type }}',
-    'contactId': '{{ contact.vid }}'
-  });
-</script>
-
-<!-- GTM container SECOND -->
-<script>(function(w,d,s,l,i){...})</script>
-```
-
-**Check variable names match exactly:**
-```javascript
-// Data layer push
-dataLayer.push({ 'formId': '12345' });
-
-// GTM variable configuration
-Data Layer Variable Name: formId  // Must match exactly
-```
-
-**Handle empty HubL variables:**
-```hubl
-{% if contact %}
-'contactId': '{{ contact.vid }}',
-{% else %}
-'contactId': 'anonymous',
-{% endif %}
-```
-
-## Meta Pixel Issues
-
-### Issue: Pixel Not Loading
-
-1. **Pixel code in Site Header:**
-```javascript
-// Should see in page source
-!function(f,b,e,v,n,t,s){...}
-fbq('init', 'YOUR_PIXEL_ID');
-fbq('track', 'PageView');
-```
-
-2. **Test in console:**
-```javascript
-console.log(typeof fbq); // Should be 'function'
-console.log(window._fbq); // Should be object with pixel info
-```
-
-3. **Use Meta Pixel Helper:**
-   - Install browser extension
-   - Visit your site
-   - Extension should show pixel ID and PageView event
-
-4. **Check Network tab:**
-   - Filter by "facebook"
-   - Should see requests to `facebook.com/tr`
-
-### Issue: Custom Events Not Firing
-
-**Problem:** PageView works but Lead/Contact events don't fire
-
-**Debug:**
-
-```html
-<script>
-  window.addEventListener('message', function(event) {
-    // Add logging
-    console.log('Event data:', event.data);
-
-    if (event.data.type === 'hsFormCallback' && event.data.eventName === 'onFormSubmitted') {
-      console.log('Firing Meta Pixel Lead event');
-
-      fbq('track', 'Lead', {
-        'content_name': 'Form Submission'
-      });
-
-      console.log('Meta Pixel event fired');
-    }
-  });
-</script>
-```
-
-**Check Events Manager:**
-- Meta Events Manager → Test Events
-- Enter your URL
-- Submit form
-- Event should appear within seconds
-
-## HubSpot-Specific Issues
-
-### Issue: Form Callback Not Triggering
-
-**Problem:** HubSpot form event listener doesn't fire
-
-**Possible causes:**
-
-1. **Form is non-HubSpot form** (custom HTML form)
-2. **Event listener added after form loads**
-3. **Form is in iframe** (different message format)
-
-**Test form callback:**
-```javascript
-// Add to console to see ALL messages
-window.addEventListener('message', function(event) {
-  console.log('Message:', event.data);
-});
-// Submit form and check console
-```
-
-**Ensure listener is in Site Header:**
-- Site Header HTML loads on all pages
-- Loads before forms
-- Always available
-
-**Check form type:**
-```html
-<!-- HubSpot form will have this -->
-<div class="hbspt-form">
-  <form id="hsForm_..." ...>
-  </form>
-</div>
-```
-
-### Issue: CTA Clicks Not Tracked
-
-**Problem:** Click event listeners don't catch CTA clicks
-
-**Debug:**
-
-```javascript
-// Test click detection
-document.addEventListener('click', function(event) {
-  console.log('Clicked:', event.target);
-  console.log('Classes:', event.target.className);
-
-  var ctaElement = event.target.closest('.cta_button, [class*="hs-cta"]');
-  console.log('CTA element:', ctaElement);
-});
-```
-
-```javascript
-// Ensure selector matches your CTA classes
-document.addEventListener('click', function(event) {
-  // Try multiple selectors
-  var ctaElement = event.target.closest(
-    '.cta_button, ' +
-    '[class*="hs-cta"], ' +
-    'a[data-hs-cta-id], ' +
-    '.hs-cta-wrapper a'
-  );
-
-  if (ctaElement) {
-    // Track event
+  if (window.HubSpotConversations) {
+    listenForChat();
+  } else {
+    window.hsConversationsOnReady = (window.hsConversationsOnReady || []).concat(listenForChat);
   }
-});
-```
-
-### Issue: HubL Variables Not Working
-
-**Problem:** Variables like `\{\{ contact.email \}\}` return empty
-
-**Causes:**
-1. Visitor not identified (anonymous)
-2. Contact property doesn't exist
-3. HubL syntax error
-
-**Debug:**
-
-```hubl
-{# Test variable output #}
-<script>
-  console.log('Contact email:', '{{ contact.email }}');
-  console.log('Contact ID:', '{{ contact.vid }}');
-  console.log('Page type:', '{{ content.type }}');
 </script>
 ```
 
-**Fix with conditionals:**
-```hubl
-{% if contact %}
-  {# Contact exists - use variables #}
-  dataLayer.push({
-    'contactId': '{{ contact.vid }}'
-  });
-{% else %}
-  {# Anonymous visitor #}
-  dataLayer.push({
-    'contactId': 'anonymous'
-  });
-{% endif %}
-```
+To record a click in HubSpot instead, create a **clicked element** event. It needs no code, but it does need a Professional or Enterprise plan.[^10]
 
-## Advanced Debugging
+For embedded meeting calendars, we found no documented event. A public code sample listens for a `message` event whose data has `meetingBookSucceeded`.[^12] It is not HubSpot's and could stop working without notice, so test it regularly if you rely on it.
 
-### Enable Debug Mode
+## Custom events sent to HubSpot are missing
 
-**GA4:**
-```javascript
-gtag('config', 'G-XXXXXXXXXX', {
-  'debug_mode': true
-});
-```
-
-**GTM:**
-- Use Preview mode (built-in debugging)
-
-**Meta Pixel:**
-- Use Test Events feature in Events Manager
-
-### Monitor Network Requests
-
-```
-DevTools → Network tab:
-
-For GA4: Filter "collect"
-For GTM: Filter "gtm"
-For Meta Pixel: Filter "tr?id"
-```
-
-Check:
-- Request URL
-- Request payload (contains event data)
-- Response status (200 = success)
-
-### Use Debugging Extensions
-
-- **Google Tag Assistant** - GTM debugging
-- **Meta Pixel Helper** - Facebook pixel verification
-- **GA Debugger** - Google Analytics debugging
-- **Omnibug** - Multi-platform tag debugging
-
-## Common Fixes Summary
-
-### Quick Checks
-
-1. **Clear browser cache** (hard refresh: Ctrl+Shift+R)
-2. **Disable ad blockers** (for testing)
-3. **Check console for errors**
-4. **Verify tracking IDs are correct**
-5. **Ensure code is in Site Header** (not footer)
-
-### Code Order
+Old code that calls `trackEvent` no longer works. Use `trackCustomBehavioralEvent`, with the event's internal name in the form `pe{HubID}_{name}`.[^8]
 
 ```html
-<!-- Correct order in Site Header HTML -->
-
-<!-- 1. Data Layer (if using GTM) -->
 <script>
-  window.dataLayer = window.dataLayer || [];
-  dataLayer.push({...});
-</script>
-
-<!-- 2. GTM Container (if using) -->
-<script>(function(w,d,s,l,i){...})</script>
-
-<!-- 3. GA4 (if not using GTM) -->
-<script async src="...gtag/js..."></script>
-<script>gtag(...);</script>
-
-<!-- 4. Meta Pixel -->
-<script>fbq(...);</script>
-
-<!-- 5. Event Listeners -->
-<script>
-  window.addEventListener('message', ...);
+  var _hsq = window._hsq = window._hsq || [];
+  _hsq.push(['trackCustomBehavioralEvent', { name: 'pe1234567_example_event' }]);
 </script>
 ```
 
-## Prevention Best Practices
-
-1. **Test before publishing** - Use preview/debug modes
-2. **Document all tracking** - Keep list of what's installed where
-3. **Use version control** - Save old versions before changes
-4. **Monitor regularly** - Check analytics weekly
-5. **Use GTM** - Centralized management reduces errors
-
-## Next Steps
-
-- **[Performance Troubleshooting](doc:hubspot-cms/troubleshoot/slow-loading)** - Optimize site speed
-- **[GTM Data Layer](doc:google-tag-manager/setup/install)** - Implement data layer correctly
-- **[Event Tracking Guide](doc:google-analytics/setup/install)** - Set up events properly
-
-For general debugging concepts, see Analytics Debugging Guide.
+If the page is a single-page app, HubSpot records only the first view by itself. Push `setPath` and then `trackPageView` on each route change.[^9]

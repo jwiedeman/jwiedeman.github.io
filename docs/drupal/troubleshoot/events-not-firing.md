@@ -1,716 +1,111 @@
 ---
 title: Events not firing
-summary: Fix GA4, GTM, and pixel events not firing on Drupal — module conflicts, BigPipe rendering issues, aggressive page caching, and library attachment debugging
-status: imported
+summary: "Missing or doubled events on Drupal usually come from scripts that ran before late content arrived, cached values, or lists that rewrite the address."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/big_pipe/src/Render/Placeholder/BigPipeStrategy.php
+    quotes:
+      - 'BigPipe works for all authenticated users and for anonymous'
+      - 'users that have a session (typical example: a shopping cart).'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/misc/ajax.js
+    quotes:
+      - 'Drupal.attachBehaviors(element, settings);'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/misc/drupal.js
+    quotes:
+      - 'their solutions should also call this function after new page content has'
+      - 'attached only once to a given element.'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/views/src/Plugin/views/display/DisplayPluginBase.php
+    quotes:
+      - 'Change whether or not this display will use AJAX.'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/views/js/ajax_view.js
+    quotes:
+      - 'window.history.replaceState(null, '''', response.url);'
+  - url: https://github.com/drupal/drupal/blob/11.3.0/core/modules/views/js/ajax_view.js
+    quotes:
+      - 'window.history.replaceState(null, '''', response.url);'
+  - url: https://github.com/drupal/drupal/blob/11.2.0/core/modules/views/js/ajax_view.js
+    quotes:
+      - 'Attaches the AJAX behavior to exposed filters forms and key View links.'
+  - url: https://developers.google.com/analytics/devguides/collection/ga4/views?hl=en
+    quotes:
+      - 'Whenever someone loads a page of your website or their browser history state is changed by the active site'
+  - url: https://developers.google.com/analytics/devguides/collection/ga4/single-page-applications?hl=en
+    quotes:
+      - 'pushState() and replaceState() method to update screens'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/lib/Drupal/Core/PageCache/RequestPolicy/NoSessionOpen.php
+    quotes:
+      - 'A policy allowing delivery of cached pages when there is no session open.'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/core.services.yml
+    quotes:
+      - 'required_cache_contexts: [''languages:language_interface'', ''theme'', ''user.permissions'']'
+  - url: https://git.drupalcode.org/project/google_tag/-/raw/2.1.0/src/EventCollector.php
+    quotes:
+      - '$this->session->set(''google_tag_events'', $delayed_events);'
+  - url: https://git.drupalcode.org/project/asset_injector/-/raw/8.x-2.25/src/Form/AssetInjectorJsForm.php
+    quotes:
+      - 'Not all pages load jQuery by default.'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/system/src/Form/PerformanceForm.php
+    quotes:
+      - '''#title'' => $this->t(''Aggregate JavaScript files''),'
 order: 2
 ---
 
-## **Overview**
+First see who is affected. Compare a private window with a logged-in one, because Drupal serves the two in different ways.
 
-Analytics events may fail to fire on Drupal sites due to caching, JavaScript errors, module conflicts, or BigPipe issues. This guide provides systematic troubleshooting steps for Google Analytics, GTM, Meta Pixel, and custom tracking implementations.
+| What you see | Likely cause |
+|---|---|
+| Works logged out, fails logged in or with a cart | [Content that arrives late](#content-that-arrives-late) |
+| Works once, then stops after filtering or submitting | [Content that arrives late](#content-that-arrives-late) |
+| Page views too high on listing pages | [Filtered lists](#extra-page-views-from-filtered-lists) |
+| Everyone has the same user ID or role | [Values stored in the cache](#values-stored-in-the-cache) |
+| `jQuery is not defined` or `$ is not a function` | [jQuery is absent](#jquery-is-absent) |
 
-## **Common Symptoms**
+If an event was promised by a module, check that it exists. [The Google Tag module](doc:drupal/with/google-analytics#events-it-sends) names some it never sends by itself.
 
-- ✗ PageView events not appearing in analytics
-- ✗ Custom events not triggering
-- ✗ E-commerce transactions not tracked
-- ✗ Form submissions not recording
-- ✗ Data layer empty or incomplete
-- ✗ Duplicate events firing
+## Content that arrives late
 
-## **Diagnostic Checklist**
+For logged-in users, and for visitors with a session such as those with a cart, Drupal's BigPipe module sends the personal parts of a page after the rest.[^1] Ajax forms and lists replace parts of the page later still. A script that looked for a button at page load never sees the new one.
 
-### **Step 1: Verify Script Loading**
+There are two good fixes. In Tag Manager, use a click trigger with a CSS selector instead of a script that is bound to the button. In your own code, use a Drupal behavior. Drupal runs behaviors again on content that Ajax adds,[^2][^3] so wrap the element in `once()`, or the listener is attached twice.[^3] We have not run this sample on a live site:
 
-**Check in Browser DevTools:**
-
-1. Open DevTools (F12)
-2. Go to **Network** tab
-3. Reload page
-4. Filter by domain:
-   - `google-analytics.com` or `googletagmanager.com` (GA/GTM)
-   - `facebook.com` or `connect.facebook.net` (Meta Pixel)
-
-**Expected Results:**
-- `gtag/js?id=G-XXXXXXX` or `gtm.js?id=GTM-XXXXX`
-- `collect` or `/tr` requests with event data
-- Status 200 (successful)
-
-**If scripts don't load:**
-- Check module is enabled
-- Verify tracking ID is correct
-- Clear Drupal cache
-- Check for JavaScript errors
-
-### **Step 2: Check Browser Console**
-
-Look for JavaScript errors:
-
-```
-Uncaught ReferenceError: gtag is not defined
-Uncaught ReferenceError: fbq is not defined
-Uncaught TypeError: Cannot read property 'push' of undefined
-```
-
-**Common causes:**
-- Script blocked by ad blocker
-- Script load order incorrect
-- Typo in tracking code
-- Module conflict
-
-## **Issue 1: Cache-Related Problems**
-
-### **Symptoms**
-
-- Events work in incognito but not in normal browser
-- Changes to tracking code don't appear
-- Old tracking ID still being used
-
-### **Solutions**
-
-**1. Clear all Drupal caches:**
-
-```bash
-drush cr
-# Or
-drush cache:rebuild
-```
-
-**2. Clear specific cache bins:**
-
-```bash
-drush cache:clear css-js
-drush cache:clear render
-drush cache:clear page
-```
-
-**3. Check cache contexts:**
-
-Ensure proper cache contexts are set:
-
-```php
-<?php
-
-function mytheme_page_attachments(array &$attachments) {
-  // Add tracking library
-  $attachments['#attached']['library'][] = 'mytheme/analytics';
-
-  // Critical: Set cache contexts
-  $attachments['#cache']['contexts'][] = 'user.roles';
-  $attachments['#cache']['contexts'][] = 'url.path';
-
-  // For user-specific tracking
-  $attachments['#cache']['contexts'][] = 'session';
-
-  // Force no cache for testing (remove in production)
-  // $attachments['#cache']['max-age'] = 0;
-}
-```
-
-**4. Bypass page cache for testing:**
-
-```php
-// settings.local.php (development only)
-$config['system.performance']['cache']['page']['max_age'] = 0;
-```
-
-**5. Clear browser cache:**
-
-- Chrome: Ctrl+Shift+Del → Clear browsing data
-- Or use incognito mode
-
-## **Issue 2: BigPipe Conflicts**
-
-### **Symptoms**
-
-- Events fire inconsistently
-- Data layer is empty initially
-- Scripts load after page render
-- Events work without BigPipe
-
-### **Solutions**
-
-**1. Load tracking scripts before BigPipe:**
-
-```php
-<?php
-
-function mytheme_page_attachments(array &$attachments) {
-  // Use html_head for critical tracking
-  $attachments['#attached']['html_head'][] = [
-    [
-      '#type' => 'html_tag',
-      '#tag' => 'script',
-      '#attributes' => [
-        'src' => 'https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX',
-        'async' => TRUE,
-      ],
-      '#weight' => -1000, // Load very early
-    ],
-    'google_analytics_script'
-  ];
-
-  // Inline initialization (critical)
-  $attachments['#attached']['html_head'][] = [
-    [
-      '#type' => 'html_tag',
-      '#tag' => 'script',
-      '#value' => "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-XXXXXXXXXX');",
-      '#weight' => -999,
-    ],
-    'google_analytics_init'
-  ];
-}
-```
-
-**2. Use BigPipe-compatible placeholders:**
-
-```php
-<?php
-
-function mytheme_page_attachments(array &$attachments) {
-  // Create lazy builder for tracking
-  $attachments['tracking'] = [
-    '#lazy_builder' => ['mytheme.tracking_builder:build', []],
-    '#create_placeholder' => FALSE, // Don't use placeholder for tracking
-  ];
-}
-```
-
-**3. Disable BigPipe on specific pages:**
-
-```php
-<?php
-
-function mytheme_page_attachments_alter(array &$attachments) {
-  $route_match = \Drupal::routeMatch();
-
-  // Disable on checkout pages where tracking is critical
-  if ($route_match->getRouteName() === 'commerce_checkout.form') {
-    foreach ($attachments['#attached']['library'] as $key => $library) {
-      if ($library === 'big_pipe/big_pipe') {
-        unset($attachments['#attached']['library'][$key]);
-      }
-    }
-  }
-}
-```
-
-## **Issue 3: JavaScript Execution Order**
-
-### **Symptoms**
-
-- `gtag is not defined` error
-- `dataLayer is not defined` error
-- Events fire before pixel loads
-
-### **Solutions**
-
-**1. Ensure proper load order:**
-
-```yaml
-# mytheme.libraries.yml
-analytics:
-  js:
-    # External script loads first
-    https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX:
-      type: external
-      attributes:
-        async: true
-      weight: -10
-    # Your tracking code loads second
-    js/analytics.js:
-      weight: -5
-  dependencies:
-    - core/drupal
-    - core/drupalSettings
-```
-
-**2. Wait for scripts to load:**
-
-```javascript
-// js/analytics.js
-(function (Drupal) {
-  'use strict';
-
-  // Wait for gtag to be available
-  function waitForGtag(callback) {
-    if (typeof gtag !== 'undefined') {
-      callback();
-    } else {
-      setTimeout(function() {
-        waitForGtag(callback);
-      }, 100);
-    }
-  }
-
-  Drupal.behaviors.analytics = {
-    attach: function (context, settings) {
-      waitForGtag(function() {
-        // Now safe to use gtag
-        gtag('event', 'page_view', {
-          page_title: document.title,
-          page_location: window.location.href
-        });
-      });
-    }
-  };
-
-})(Drupal);
-```
-
-**3. Use script callbacks:**
-
-```javascript
-// Load GTM with callback
-(function() {
-  var gtmScript = document.createElement('script');
-  gtmScript.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-XXXXXXX';
-  gtmScript.async = true;
-  gtmScript.onload = function() {
-    console.log('GTM loaded');
-    // Safe to push events now
-    dataLayer.push({'event': 'gtm_loaded'});
-  };
-  document.head.appendChild(gtmScript);
-})();
-```
-
-## **Issue 4: Module Conflicts**
-
-### **Symptoms**
-
-- Tracking worked, then stopped
-- Multiple tracking codes present
-- Different behavior with modules disabled
-
-### **Solutions**
-
-**1. Check for multiple tracking implementations:**
-
-```bash
-# Search for tracking IDs in code
-grep -r "G-XXXXXXXXXX" themes/ modules/
-
-# Search for GTM containers
-grep -r "GTM-" themes/ modules/
-
-# Check enabled modules
-drush pm:list --status=enabled | grep -i "analytics\|google\|tag\|pixel"
-```
-
-**2. Identify conflicting modules:**
-
-```bash
-# Disable modules one by one
-drush pmu module_name -y
-drush cr
-
-# Test tracking
-
-# Re-enable
-drush en module_name -y
-```
-
-**3. Check hook implementation order:**
-
-```php
-<?php
-
-/**
- * Implements hook_module_implements_alter().
- */
-function mytheme_module_implements_alter(&$implementations, $hook) {
-  if ($hook === 'page_attachments') {
-    // Ensure our implementation runs last
-    $group = $implementations['mytheme'];
-    unset($implementations['mytheme']);
-    $implementations['mytheme'] = $group;
-  }
-}
-```
-
-**4. View all page attachments:**
-
-```php
-<?php
-
-// Temporary debug code
-function mytheme_page_attachments(array &$attachments) {
-  // Log all libraries being attached
-  if (!empty($attachments['#attached']['library'])) {
-    \Drupal::logger('mytheme')->debug('Libraries: @libs', [
-      '@libs' => print_r($attachments['#attached']['library'], TRUE)
-    ]);
-  }
-}
-```
-
-## **Issue 5: Data Layer Not Populating**
-
-### **Symptoms**
-
-- `window.dataLayer` is undefined or empty
-- GTM tags not firing
-- Data layer variables missing
-
-### **Solutions**
-
-**1. Initialize data layer before GTM:**
-
-```javascript
-// Must run before GTM script
-window.dataLayer = window.dataLayer || [];
-```
-
-**2. Check data layer module configuration:**
-
-```bash
-drush config:get datalayer.settings
-```
-
-**3. Verify data layer output:**
-
-```php
-<?php
-
-function mytheme_page_attachments(array &$attachments) {
-  // Add data layer data
-  $data_layer = [
-    'pageType' => 'article',
-    'userId' => \Drupal::currentUser()->id(),
-  ];
-
-  $attachments['#attached']['html_head'][] = [
-    [
-      '#type' => 'html_tag',
-      '#tag' => 'script',
-      '#value' => 'window.dataLayer = window.dataLayer || []; dataLayer.push(' . json_encode($data_layer) . ');',
-      '#weight' => -1000,
-    ],
-    'datalayer_init'
-  ];
-}
-```
-
-**4. Debug data layer in console:**
-
-```javascript
-// View entire data layer
-console.log(window.dataLayer);
-
-// Monitor all pushes
-var originalPush = dataLayer.push;
-dataLayer.push = function() {
-  console.log('DataLayer Push:', arguments[0]);
-  return originalPush.apply(dataLayer, arguments);
-};
-```
-
-## **Issue 6: Events Fired But Not Recorded**
-
-### **Symptoms**
-
-- Network requests show events being sent
-- No errors in console
-- Events don't appear in analytics
-
-### **Solutions**
-
-**1. Check tracking ID:**
-
-```javascript
-// Verify correct tracking ID
-console.log(gtag.getAll()); // For GA4
-
-// Or check dataLayer
-console.log(dataLayer.filter(function(item) {
-  return item.event === 'gtm.js';
-}));
-```
-
-**2. Verify event parameters:**
-
-```javascript
-// GA4 events must follow naming conventions
-gtag('event', 'purchase', { // Lowercase, underscores
-  transaction_id: '12345',
-  value: 99.99,
-  currency: 'USD'
-});
-
-// Not:
-gtag('event', 'Purchase', { // ✗ Uppercase
-  transactionId: '12345', // ✗ camelCase
-  price: 99.99 // ✗ Wrong parameter name
-});
-```
-
-**3. Check filters in analytics:**
-
-- GA4: Check data filters
-- GTM: Check tag filters and triggers
-- Meta: Check event deduplication
-
-**4. Wait for processing:**
-
-- GA4: Can take 24-48 hours for events to appear
-- Use DebugView for real-time validation
-
-## **Issue 7: AJAX Form Submission Events**
-
-### **Symptoms**
-
-- Standard forms tracked correctly
-- AJAX forms not tracked
-- Events fire on page load but not AJAX
-
-### **Solutions**
-
-**1. Use Drupal AJAX events:**
-
-```javascript
+```js
 (function (Drupal, once) {
-  'use strict';
-
-  Drupal.behaviors.ajaxFormTracking = {
-    attach: function (context, settings) {
-      // Listen for AJAX form success
-      once('ajax-form-tracking', 'body', context).forEach(function() {
-        $(document).on('ajaxSuccess', function(event, xhr, ajaxSettings) {
-          // Check if this is a form submission
-          if (ajaxSettings.url.indexOf('/webform/') !== -1) {
-            gtag('event', 'form_submit', {
-              event_category: 'webform',
-              event_label: 'ajax_form',
-              transport_type: 'beacon'
-            });
-          }
+  Drupal.behaviors.myTagsQuote = {
+    attach(context) {
+      once('my-tags-quote', '.js-quote-button', context).forEach((button) => {
+        button.addEventListener('click', () => {
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({ event: 'quote_click' });
         });
       });
-    }
+    },
   };
-
 })(Drupal, once);
 ```
 
-**2. Track before AJAX submission:**
+The library needs `core/drupal` and `core/once` as dependencies. [Add scripts and tags](doc:drupal/setup/add-scripts) shows how to declare one.
 
-```javascript
-Drupal.behaviors.webformAjaxTracking = {
-  attach: function (context, settings) {
-    once('webform-tracking', 'form.webform-submission-form', context).forEach(function(form) {
-      form.addEventListener('submit', function(event) {
-        // Track immediately
-        gtag('event', 'form_submit', {
-          event_category: 'webform',
-          event_label: form.id,
-          transport_type: 'beacon' // Ensures event sends even if page unloads
-        });
-      });
-    });
-  }
-};
-```
+## Extra page views from filtered lists
 
-## **Issue 8: Commerce Events Not Firing**
+A Views list with **Use AJAX** on[^4] changes without a page load. In Drupal 12 it also rewrites the address in the browser when someone filters or pages through it.[^5] We found this in the code from 11.3 on,[^6] but not in 11.2.0.[^7]
 
-### **Symptoms**
+GA4 enhanced measurement counts a change of browser history as a page view,[^8] and Google names `replaceState()`,[^9] the call Drupal uses. So listing pages can gain page views after an update from 11.2 although nothing in the tracking changed. The same applies to a [History Change trigger](doc:google-tag-manager/setup/single-page-apps#use-a-history-change-trigger) in Tag Manager.
 
-- Product views tracked, but not purchases
-- Add to cart events missing
-- E-commerce data incomplete
+Decide what a filtered list means to you. If it is not a page view, turn off counting by browser history in the GA4 data stream. [Single-page apps in Google Analytics](doc:google-analytics/setup/single-page-apps) explains the setting.
 
-### **Solutions**
+## Values stored in the cache
 
-**1. Check event subscriber priority:**
+Visitors without a session get a stored copy of the page.[^10] If a template or hook prints a user ID, a campaign name or a time into the data layer, everyone gets the first visitor's value.
 
-```php
-<?php
+Logged-in pages have a quieter version of the fault. By default Drupal separates stored parts by language, theme and permissions,[^11] not by person. Fetch personal values with a separate request from the browser, or declare the right cache context in the code. Turning the cache off hides the mistake and slows the site.
 
-class CommerceTrackingSubscriber implements EventSubscriberInterface {
-  public static function getSubscribedEvents() {
-    return [
-      // Use negative priority to run after other subscribers
-      CartEvents::CART_ENTITY_ADD => ['onCartAdd', -100],
-    ];
-  }
-}
-```
+## Events after a form
 
-**2. Verify session storage:**
+A form that redirects leaves no page to run the event on. The Google Tag module keeps such events in the session and sends them with the next page.[^12] In your own setup, trigger on the confirmation page, and give it an address that people reach only by submitting.
 
-```php
-<?php
+## jQuery is absent
 
-// Ensure session is started
-if (session_status() === PHP_SESSION_NONE) {
-  session_start();
-}
+Drupal does not load jQuery on every page.[^13] A pasted snippet can therefore work for you as an administrator and fail for visitors. Rewrite it in plain JavaScript, or declare `core/jquery` as a dependency of the library.
 
-$_SESSION['tracking_events'][] = [
-  'event' => 'purchase',
-  'data' => $order_data
-];
-```
-
-**3. Debug order state transitions:**
-
-```bash
-drush watchdog:show --filter="commerce"
-```
-
-## **Debugging Tools**
-
-### **Browser Extensions**
-
-**Google Tag Assistant Legacy:**
-- Shows all Google tags on page
-- Identifies errors and warnings
-- Validates implementation
-
-**Meta Pixel Helper:**
-- Shows Meta Pixel events
-- Identifies errors
-- Shows event parameters
-
-**DataSlayer:**
-- Inspects data layer
-- Shows all events
-- Validates GTM implementation
-
-### **Enable Debug Mode**
-
-**GA4:**
-```javascript
-gtag('config', 'G-XXXXXXXXXX', {
-  'debug_mode': true
-});
-```
-
-**GTM:**
-Use Preview mode: GTM → Preview
-
-**Meta Pixel:**
-```javascript
-fbq('init', 'XXXXXXXXXX', {}, {
-  debug: true
-});
-```
-
-### **Drupal Debug Configuration**
-
-```bash
-# Enable Devel module
-composer require --dev drupal/devel
-drush en devel devel_generate webprofiler -y
-```
-
-**Check JavaScript settings:**
-```php
-// Add to page
-dpm(\Drupal::request()->attributes->get('_route'));
-dpm($attachments['#attached']);
-```
-
-## **Testing Workflow**
-
-### **1. Local Testing**
-
-```bash
-# Clear cache
-drush cr
-
-# Check for errors
-drush watchdog:show --severity=Error
-
-# View recent logs
-drush watchdog:show --count=20
-```
-
-### **2. Browser Testing**
-
-1. Open incognito window
-2. Open DevTools
-3. Go to Network tab
-4. Perform action (form submit, purchase, etc.)
-5. Check for tracking requests
-6. Verify parameters
-
-### **3. Validation**
-
-**GA4 DebugView:**
-1. GA4 → Configure → DebugView
-2. Enable debug mode in browser
-3. Perform actions
-4. View events in real-time
-
-**GTM Preview:**
-1. GTM → Preview
-2. Enter site URL
-3. Navigate and interact
-4. View tags, triggers, variables
-
-## **Common Fixes Summary**
-
-```bash
-# Quick diagnostic checklist
-✓ Clear Drupal cache: drush cr
-✓ Check browser console for errors
-✓ Verify scripts load (Network tab)
-✓ Test in incognito mode
-✓ Disable ad blocker
-✓ Check tracking ID is correct
-✓ Verify module is enabled
-✓ Check hook implementation order
-✓ Test data layer initialization
-✓ Review cache contexts
-```
-
-## **Production Deployment Checklist**
-
-- [ ] Test in local/dev environment
-- [ ] Clear all caches
-- [ ] Test in staging environment
-- [ ] Verify with browser dev tools
-- [ ] Check GA4/GTM debugger
-- [ ] Test all event types
-- [ ] Verify e-commerce tracking
-- [ ] Check mobile responsiveness
-- [ ] Monitor for 24 hours post-deploy
-- [ ] Review analytics reports
-
-## **Getting Help**
-
-### **Collect Debug Information**
-
-```bash
-# Drupal info
-drush core:status
-drush pm:list --status=enabled | grep -i "analytics\|google\|tag"
-
-# Check logs
-drush watchdog:show --count=50
-
-# Configuration export
-drush config:export
-```
-
-### **Community Resources**
-
-- Drupal Slack: #analytics channel
-- Drupal.org forums
-- Stack Exchange: drupal.stackexchange.com
-
-## **Resources**
-
-- [GA4 Measurement Protocol](https://developers.google.com/analytics/devguides/collection/protocol/ga4)
-- [GTM Developer Guide](https://developers.google.com/tag-manager/devguide)
-- [Meta Pixel Documentation](https://developers.facebook.com/docs/meta-pixel)
-- [Drupal Cache API](https://www.drupal.org/docs/drupal-apis/cache-api)
-
-## **Next Steps**
-
-- [Fix LCP Performance →](doc:drupal/troubleshoot/slow-loading)
-- [Fix CLS Issues →](doc:drupal/troubleshoot/layout-shift)
-- [Back to Troubleshooting Overview →](doc:drupal/troubleshoot/common-problems)
+If the console shows an error in a file with a long random name, several scripts have been combined. Turn off **Aggregate JavaScript files**[^14] on a test copy to see which one fails.

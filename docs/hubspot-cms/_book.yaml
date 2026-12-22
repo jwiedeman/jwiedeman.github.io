@@ -8,4 +8,8 @@ facts:
   site_code_path:
     value: Content > Pages
     source: https://knowledge.hubspot.com/website-and-landing-pages/use-code-snippets-with-hubspot-content
-    checked: 2026-12-16
+    checked: 2026-12-22
+  users_path:
+    value: Settings > Users & Teams
+    source: https://knowledge.hubspot.com/settings/add-and-remove-users
+    checked: 2026-12-22

@@ -1,149 +1,93 @@
 ---
 title: Common problems
-summary: Troubleshoot common Ecwid issues including tracking problems and performance issues.
-status: imported
+summary: Separate carts on different pages, stores that vanish on menus without page loads, broken product links after a URL change, and settings that do not take effect.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.ecwid.com/api-reference/rest-api/storefront-widget-details/set-base-url-for-storefront-widgets.md
+    quotes:
+      - "They'll have separate carts and the `/gift-card` page will have a popup checkout."
+      - "Ecwid.setStorefrontBaseUrl('example.com/store');"
+      - "The script must be added right after the widget integration code on your website"
+  - url: https://docs.ecwid.com/api-reference/rest-api/storefront-widget-details/dynamic-loading-for-storefront-widget.md
+    quotes:
+      - "you need to dynamically create and destroy the storefront widget on the website"
+      - "if (typeof Ecwid != 'undefined') Ecwid.destroy();"
+      - "Dynamic embedding supports only the main store widget"
+      - "window.ecwid_dynamic_widgets = true;"
+  - url: https://docs.ecwid.com/api-reference/rest-api/storefront-widget-details/optimize-custom-website-seo-with-better-urls/enable-clean-store-urls-on-a-custom-website.md
+    quotes:
+      - "Access to its server rewrite rules"
+      - "RewriteRule ^checkout/.+$ shop.html"
+  - url: https://docs.ecwid.com/storefronts/store-configuration-settings/design-configs.md
+    quotes:
+      - "line to apply the changes"
+      - "(https://docs.ecwid.com/storefronts/store-configuration-settings/behavioral-configs.md) do not require it."
+      - "Ecwid.refreshConfig && Ecwid.refreshConfig();"
+      - "window.ec.config.chameleon.colors = 'auto'; Ecwid.refreshConfig && Ecwid.refreshConfig();"
+  - url: https://retail-support.lightspeedhq.com/hc/en-us/articles/47308832111259-Using-the-eCom-E-Series-site-builder-editor-and-themes
+    quotes:
+      - "All the changes you make in the editor are saved automatically."
+      - "Changes won’t go live until you click Publish in the top right corner."
+      - "Changing your theme may override updates you’ve made to content or images in your current theme."
+  - url: https://docs.ecwid.com/get-started/add-more-features-to-your-custom-app.md
+    quotes:
+      - "Update token values on your end as old access tokens become unusable after that"
+  - url: https://plugins.svn.wordpress.org/ecwid-shopping-cart/trunk/readme.txt
+    quotes:
+      - "Improved compatibility with the Jetpack plugin to ensure storefront scripts load correctly when 'Defer Non-Essential JavaScript' is enabled."
+      - "We have improved compatibility with caching plugins such as WPRocket and Autoptimize, fixing many known issues."
 order: 1
 ---
 
-Common issues you may encounter with your Ecwid store and how to diagnose and fix them.
+Tracking, speed and moving content have their own pages: [events not firing](doc:ecwid/troubleshoot/events-not-firing), [slow loading](doc:ecwid/troubleshoot/slow-loading) and [layout shift](doc:ecwid/troubleshoot/layout-shift).
 
-## Performance Issues
+## The cart is empty on another page
 
-Ecwid performance affects user experience and conversions.
+If you put Ecwid widgets on several pages, such as `/store`, `/sale` and `/gift-card`, each page has its own cart by default. A page with a single product opens its checkout in a popup.[^1]
 
-### [Largest Contentful Paint (LCP)](doc:ecwid/troubleshoot/slow-loading)
+Tell the secondary pages where the main store is. Put this right after the widget code on each of them:[^1]
 
-LCP measures loading performance. Ecwid-specific LCP issues include:
-- Slow store widget initialization
-- Large product images
-- Host website blocking Ecwid load
-- Too many products on category pages
-
-### [Cumulative Layout Shift (CLS)](doc:ecwid/troubleshoot/layout-shift)
-
-CLS measures visual stability. Ecwid-specific CLS issues include:
-- Store widget container without dimensions
-- Dynamic product loading
-- Category navigation changes
-
-### General Performance Best Practices
-
-**Store Configuration:**
-- Limit products per page
-- Optimize product images before upload
-- Use Ecwid's built-in image optimization
-
-**Host Website:**
-- Ensure host website loads quickly
-- Don't block Ecwid with slow scripts
-- Use lazy loading for store below fold
-
-## Tracking & Analytics Issues
-
-### [Events Not Firing](doc:ecwid/troubleshoot/events-not-firing)
-
-Common causes of tracking failures on Ecwid:
-- Analytics not configured in Ecwid admin
-- Plan limitations (analytics requires Venture+)
-- Cross-domain tracking not configured
-- Ad blockers
-- SPA navigation not tracked
-
-### Tracking Best Practices
-
-**Verify Configuration:**
-- Check analytics settings in Ecwid admin
-- Verify correct GA4 Measurement ID
-- Confirm plan includes analytics features
-
-**Test Thoroughly:**
-- Use GA4 DebugView
-- Check Network tab for tracking requests
-- Test in incognito mode
-- Verify across store navigation
-
-## Common Ecwid-Specific Issues
-
-### Cross-Domain Tracking
-
-**Problem**: Sessions breaking between host site and Ecwid.
-
-**Cause**: Ecwid may load from different domain than host.
-
-**Fix:**
-1. Configure cross-domain tracking in GA4
-2. Add domains to linker configuration
-3. Test session continuity
-
-### SPA Navigation Not Tracked
-
-**Problem**: Page views not firing when navigating store.
-
-**Cause**: Ecwid is a single-page application.
-
-**Fix:**
-Use Ecwid's JavaScript API:
-```javascript
-Ecwid.OnPageLoaded.add(function(page) {
-  gtag('event', 'page_view', {
-    page_title: page.name,
-    page_location: window.location.href
-  });
-});
+```html
+<script>
+  Ecwid.setStorefrontBaseUrl('example.com/store');
+</script>
 ```
 
-### Embedded Widget Not Loading
+All of them then use the checkout on the main store page.[^1]
 
-**Problem**: Store widget doesn't appear on host website.
+## The store disappears when a visitor uses the menu
 
-**Diagnosis:**
-1. Check browser console for errors
-2. Verify embed code is correct
-3. Check for JavaScript conflicts
+This happens on sites that change pages without reloading, such as React sites and some themes. The page element that held the store is gone, but Ecwid's script is still running and does not know it.
 
-**Fix:**
-- Re-copy embed code from Ecwid
-- Check host website for blocking scripts
-- Contact Ecwid support
+The site has to remove the store and create it again on each visit to the page. Ecwid documents a dynamic embed for this, using `window.ecwid_dynamic_widgets` and `Ecwid.destroy()`.[^2] It has two costs: it handles only the main store widget, not the search box or cart icon,[^2] and it [loads more slowly](doc:ecwid/troubleshoot/slow-loading#embed-it-the-direct-way) than the normal embed.
 
-### Purchase Tracking Missing
+If the theme lets you turn off its page transitions, do that instead.
 
-**Problem**: Purchase events not appearing in GA4.
+## Product links return "not found"
 
-**Causes:**
-- Thank you page not loading properly
-- Cross-domain tracking issues
-- GA4 not connected properly
+Clean store URLs look like real pages, but your server has no file for them. On a custom site, the server must send every product, cart and checkout address to the page that holds the store.[^3] If links work when clicked inside the store and fail when opened directly or refreshed, the rewrite rules are missing or were lost in a server move. Ecwid publishes a template for Apache.[^3]
 
-**Fix:**
-1. Verify GA4 Measurement ID in Ecwid
-2. Test complete checkout flow
-3. Check GA4 DebugView during purchase
+## A design setting has no effect
 
-## Debugging Tools
+Design settings need one more line after them. That means everything under `window.ec.storefront`, and the fonts and colors under `window.ec.config.chameleon`:[^4]
 
-### Ecwid Tools
+```html
+<script>
+  Ecwid.refreshConfig && Ecwid.refreshConfig();
+</script>
+```
 
-**Ecwid Admin > Reports:**
-View native analytics and sales data.
+The behavioral settings under `window.ec.config`, such as a redirect after purchase, do not need it.[^4]
 
-**Store Dashboard:**
-Check for configuration issues and alerts.
+## Instant Site still shows the old version
 
-### Browser Developer Tools
+The editor saves your work by itself, which looks like publishing but is not. Nothing goes live until you click **Publish**. Changing the theme can overwrite text and images, so copy them somewhere first.[^5]
 
-- **Console**: Check for JavaScript errors
-- **Network**: Filter for "analytics" or "collect"
-- **Application**: Check cookies for _ga values
+## The WordPress store is blank
 
-### Analytics Tools
+Look first at plugins that delay or combine JavaScript. Ecwid's changelog records fixes for WP Rocket, Autoptimize and Jetpack's "Defer Non-Essential JavaScript".[^7] Update the Ecwid plugin, clear every cache, then turn the optimization plugin off. If the store returns, exclude `app.ecwid.com` in that plugin's settings.
 
-- GA4 DebugView
-- Google Tag Assistant
-- Meta Pixel Helper
+## An integration stopped after a permission change
 
-## Getting Help
-
-- [Ecwid Help Center](https://support.ecwid.com/)
-- [Ecwid Community Forum](https://community.ecwid.com/)
-- Ecwid Support (chat available in admin)
+When the access scopes of a custom app change, the app has to be reinstalled. That creates new tokens, and the old ones stop working.[^6] Put the new token in every system that uses the app.

@@ -1,347 +1,56 @@
 ---
 title: How access works
-summary: Manage Wix site contributors and member accounts with role assignments, invitation workflows, and per-feature access permissions.
-status: imported
+summary: One account owns each Wix site, collaborators get a role on it, and site members are visitors with a login and no access to the dashboard.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://dev.wix.com/docs/overview/auth-permissions/identities
+    quotes:
+      - "A Wix user is a site owner or collaborator."
+      - "can belong to multiple Wix accounts, for example as a collaborator on another Wix user's site"
+      - "Sites, domains, and installed apps belong to an account"
+      - "A member is an authenticated identity."
+      - "a site collaborator can appear as a member when browsing the site and as a Wix user when working in the dashboard or editor"
+      - "that member session carries an extra Admin role on top of their member roles"
+  - url: https://dev.wix.com/docs/go-headless/project-management/invite-collaborators
+    quotes:
+      - "Go to Settings > Roles & Permissions."
+      - "Adding someone as a collaborator gives them access to your project's dashboard and settings, but not to your frontend code."
+  - url: https://dev.wix.com/docs/api-reference/account-level/studio-workspace/skills/hand-over-a-site-to-a-client
+    quotes:
+      - "Only the site owner can transfer a site. A Co-Owner can't."
+  - url: https://dev.wix.com/docs/api-reference/business-solutions/cms/collection-management/data-permissions/sample-flows.md
+    quotes:
+      - "Can manage and edit all sites and apps in the account, including billing, domains and inviting people, but cannot close account."
+  - url: https://dev.wix.com/docs/overview/auth-permissions/authentication-methods
+    quotes:
+      - "Account owners and co-owners can create keys."
+      - "all sites in the account, or specific sites only"
 order: 1
 ---
 
-Managing who can access and edit your Wix site is crucial for security and collaboration. This guide covers Wix's user management system, including contributors (site editors) and site members (customers/users).
+A Wix site belongs to an account, and so do its domains and installed apps.[^1] Everyone else who works on it is a collaborator with a role. Each person has their own Wix login, and one login can work on sites owned by many different people.[^1]
 
-## Two Types of Users in Wix
+## Three kinds of people
 
-### 1. Contributors (Site Team)
+| Who | What they are | Where you manage them |
+|---|---|---|
+| Owner | The account the site belongs to | [Transfer the site](doc:wix/admin/add-users#transfer-the-site-to-someone-else) to change it |
+| Collaborator | A Wix user with a role on the site | [[fact:wix#roles_path]] [^2] |
+| Site member | A visitor who has a login on the published site[^1] | Not on the roles page |
 
-People who can **edit and manage** your Wix site.
+The same person counts as a Wix user in the dashboard and as a member on the live site. An owner or collaborator who logs in to the live site is a member with an extra Admin role, so some things work for them that fail for other members.[^1] Test a members-only page with a separate member account that has no role on the site.
 
-**Access includes:**
-- Wix Editor/Studio access
-- Dashboard management
-- Content editing
-- App configuration
-- Analytics viewing
-- Billing (depending on role)
+## Site access and account access
 
-**Used for:**
-- Team members
-- Designers/developers
-- Agencies
-- Marketing staff
-- Store managers
+A role can cover one site or the whole account. An Account Admin (Co-Owner) manages every site in it, with billing and domains.[^4] An agency that wants to give a client one site should invite them to that site and not to the account.
 
-### 2. Site Members (End Users)
+## What the owner alone can do
 
-People who **register on your site** as customers or community members.
+Only the owner can transfer the site; a co-owner cannot.[^3] An account co-owner cannot close the account either.[^4] If an agency or a former employee owns the site, the business depends on that person to get it back. Make the business the owner, and invite the agency.
 
-**Access includes:**
-- Member area login
-- Profile management
-- Subscription content
-- Community forums
-- Member-only pages
+## Access that is not on the roles page
 
-**Used for:**
-- Customers
-- Newsletter subscribers
-- Community members
-- Course students
-- Premium content users
-
-## This Guide Focuses On: Contributors
-
-This documentation covers **contributor management** (site team access).
-
-For **site member** management (customer accounts), see [Wix Members documentation](https://support.wix.com/en/article/wix-members).
-
-## Wix Site Access Levels
-
-### Organization-Level vs Site-Level Access
-
-**Wix Organization:**
-- Container for multiple sites
-- Shared billing
-- Centralized user management
-
-**Individual Site:**
-- Single website
-- Site-specific permissions
-- Can be part of organization or standalone
-
-### Permission Scopes
-
-| Scope | Description | Use Case |
-|-------|-------------|----------|
-| Organization Owner | Full access to all organization sites | Business owner, primary account |
-| Site Owner | Full control over one site | Client sites, individual projects |
-| Admin | Site management, limited billing | Site managers |
-| Contributor | Content editing, no settings | Writers, designers |
-| Viewer | Read-only analytics | Stakeholders, reports-only |
-
-## Common Access Scenarios
-
-### 1. Small Business / Solo Site Owner
-
-**Setup:**
-- One Owner (you)
-- Optional: 1-2 Contributors for content updates
-- No organization structure needed
-
-**Best practice:**
-- Keep Owner access limited
-- Use Contributor roles for most team members
-
-### 2. Agency Managing Client Sites
-
-**Setup:**
-- Organization with multiple client sites
-- Agency team has access across sites
-- Clients have limited access to their own site
-
-**Best practice:**
-- Create organization for agency
-- Add client sites to organization
-- Grant clients site-specific Contributor access
-- Retain organization ownership
-
-### 3. Enterprise / Multi-Site Business
-
-**Setup:**
-- Organization structure
-- Multiple sites (regional, brand, etc.)
-- Team members with varying access levels
-
-**Best practice:**
-- Use organization for centralized billing
-- Assign role-based access
-- Regular access audits
-- Document who has access to what
-
-### 4. Client Handoff
-
-**Setup:**
-- Transfer site ownership to client
-- Retain access for support (optional)
-
-**Best practice:**
-- Transfer ownership properly (see below)
-- Client creates their own Wix account
-- Remove agency access after handoff (or keep as Contributor)
-
-## Wix User Management Locations
-
-### Where to Manage Contributors
-
-**For individual sites:**
-1. Wix Dashboard → **Settings**
-2. **Roles & Permissions**
-3. **Contributors** tab
-
-**For organizations:**
-1. Wix Account Dashboard
-2. **Organization Settings**
-3. **Team** section
-
-### Where to Manage Site Members
-
-1. Wix Dashboard → **Members**
-2. Or: **Community** → **Members**
-
-**Note:** This is separate from contributor management.
-
-## Key Concepts
-
-### 1. Roles vs Permissions
-
-**Role:** Predefined set of permissions
-- Owner, Admin, Contributor, etc.
-
-**Permissions:** Individual capabilities
-- Edit pages, manage apps, view analytics, etc.
-
-**Wix uses role-based access control (RBAC)** - you assign roles, not individual permissions.
-
-### 2. Invitations
-
-Contributors must be **invited** via email:
-1. You send invitation from Wix Dashboard
-2. They receive email
-3. They accept and create/use Wix account
-4. They get access to site
-
-**Important:** Invitee must have or create a Wix account (free).
-
-### 3. Site vs Dashboard Access
-
-**Site access:** Can edit site in Wix Editor/Studio
-
-**Dashboard access:** Can view analytics, manage apps, settings
-
-Most contributor roles have both, but can be restricted.
-
-### 4. Pending vs Active Contributors
-
-**Pending:** Invitation sent, not yet accepted
-
-**Active:** Invitation accepted, actively has access
-
-Regular audits should remove stale pending invitations.
-
-## Access Control Best Practices
-
-### 1. Principle of Least Privilege
-
-Give users the **minimum access** needed to do their job.
-
-**Example:**
-- Content writer → Contributor (not Admin)
-- Marketing analyst → Viewer (not Contributor)
-- Developer → Admin (for app management)
-
-### 2. Regular Access Reviews
-
-**Monthly:** Review active contributors
-**Quarterly:** Full access audit
-**On offboarding:** Remove access immediately
-
-### 3. Separate Personal and Work Accounts
-
-Don't use personal Wix account for client sites.
-
-**Better:**
-- Agency has organization account
-- Individuals use work email for site access
-- Clean handoff when employee leaves
-
-### 4. Document Access
-
-Maintain a spreadsheet:
-
-| User | Email | Role | Sites | Added | Review Date |
-|------|-------|------|-------|-------|-------------|
-| John | john@agency.com | Admin | Client A | 2024-01-15 | 2024-07-15 |
-| Mary | mary@agency.com | Contributor | Client B | 2024-02-01 | 2024-08-01 |
-
-## Common Issues & Solutions
-
-### Issue: Can't Remove Contributor
-
-**Cause:** May be Owner or only Admin
-
-**Solution:**
-- Owner cannot be removed (must transfer ownership)
-- Add another Admin before removing last Admin
-
-### Issue: Invitation Not Received
-
-**Cause:** Spam folder, wrong email
-
-**Solution:**
-- Check spam/junk folder
-- Resend invitation
-- Verify email address spelling
-- Use different email if persistent
-
-### Issue: User Has Wrong Permissions
-
-**Cause:** Incorrect role assigned
-
-**Solution:**
-- Edit user role in Settings → Roles & Permissions
-- Or remove and re-invite with correct role
-
-### Issue: Former Employee Still Has Access
-
-**Cause:** Access not revoked on offboarding
-
-**Solution:**
-- Immediately remove from all sites
-- Review all organization sites for access
-- Rotate API keys if they had access
-
-## Security Considerations
-
-### 1. Two-Factor Authentication (2FA)
-
-**Require 2FA for sensitive roles:**
-- Organization Owners
-- Site Owners
-- Anyone with billing access
-
-**Enable:**
-- Wix Account Settings → Security
-- Enable Two-Factor Authentication
-
-### 2. SSO (Single Sign-On)
-
-Available on Enterprise plans.
-
-**Benefits:**
-- Centralized access control
-- Automatic deprovisioning
-- Better security
-
-### 3. IP Allowlisting
-
-Not available natively in Wix.
-
-**Workaround:**
-- Use VPN for team access
-- Monitor access logs
-
-### 4. API Access & Tokens
-
-**Secure API keys and tokens:**
-- Store in password manager
-- Rotate regularly (quarterly minimum)
-- Separate keys per environment
-- Revoke on employee offboarding
-
-## Wix Plan Considerations
-
-| Feature | Available On |
-|---------|-------------|
-| Add contributors | All plans |
-| Number of contributors | Varies by plan |
-| Organization structure | Business/Premium+ |
-| Custom roles | Enterprise only |
-| SSO | Enterprise only |
-| Advanced permissions | Enterprise only |
-
-**Check your plan:** Dashboard → Upgrade
-
-## Next Steps
-
-- [Understand Wix roles and permissions](doc:wix/admin/roles)
-- [Add or remove contributors](doc:wix/admin/add-users)
-
-## Quick Reference
-
-### Add a Contributor
-1. Dashboard → Settings → Roles & Permissions
-2. Contributors tab → Invite
-3. Enter email, select role
-4. Send invitation
-
-### Remove a Contributor
-1. Dashboard → Settings → Roles & Permissions
-2. Find user → Click options (...)
-3. Remove access
-4. Confirm
-
-### Transfer Site Ownership
-1. Dashboard → Settings → Roles & Permissions
-2. Transfer Ownership
-3. Enter new owner email
-4. Confirm transfer
-
-### Review Active Access
-1. Dashboard → Settings → Roles & Permissions
-2. View all contributors
-3. Check roles and permissions
-4. Remove unnecessary access
-
-## Additional Resources
-
-- [Wix Roles & Permissions Guide](https://support.wix.com/en/article/roles-permissions)
-- [Managing Contributors](https://support.wix.com/en/article/inviting-contributors-to-your-site)
-- [Transferring Site Ownership](https://support.wix.com/en/article/transferring-ownership-of-your-site)
-- [Wix Organizations](https://support.wix.com/en/article/about-wix-organizations)
+- **API keys.** Owners and co-owners can create keys that reach one site or every site in the account.[^5] Review them when a co-owner leaves.
+- **Code outside Wix.** For a Headless site, a role opens the dashboard and not the frontend code, which lives in your own repository.[^2]
+- **Marketing tools.** A role on the site gives no access to the Google Analytics property or Meta pixel connected to it. Those have their own users.

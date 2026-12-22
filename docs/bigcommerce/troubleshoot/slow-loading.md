@@ -1,546 +1,102 @@
 ---
 title: Slow loading (LCP)
-summary: Improve BigCommerce LCP by optimizing Stencil theme images, reducing app script overhead, and leveraging Akamai CDN caching.
-status: imported
+summary: Which speed work BigCommerce already does, and the theme and script settings that most often delay the main image.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://support.bigcommerce.com/articles/en_US/Knowledge/Content-Delivery-Network
+    quotes:
+      - 'BigCommerce partners with Cloudflare to power our platform''s CDN'
+      - 'All stores use BigCommerce''s CDN by default.'
+  - url: https://support.bigcommerce.com/articles/en_US/Knowledge/Optimizing-Your-Images
+    quotes:
+      - 'The BigCommerce CDN will compress images using the lossless setting.'
+      - 'This setting cannot be configured separately per store.'
+      - 'BigCommerce stores with Stencil themes based on Cornerstone 4.0 or newer use the srcset attribute to handle responsive images.'
+      - 'the optimal size for your product photos is 1280 x 1280 pixels'
+  - url: https://github.com/bigcommerce/cornerstone/blob/6.23.0/templates/components/common/responsive-img.html
+    quotes:
+      - 'it should be disabled for high-priority above-the-fold images'
+      - 'will load a low-res image which will be replaced by lazysizes'
+      - 'Use this for high-priority images that are above the fold.'
+  - url: https://github.com/bigcommerce/cornerstone/blob/6.23.0/templates/components/products/product-view.html
+    quotes:
+      - 'image=product.main_image class="productView-image--default" fallback_size=theme_settings.product_size lazyload=theme_settings.lazyload_mode'
+  - url: https://github.com/bigcommerce/cornerstone/blob/6.23.0/config.json
+    quotes:
+      - '"lazyload_mode": "lazyload+lqip"'
+      - '"version": "6.23.0"'
+      - '"author_name": "BigCommerce"'
+  - url: https://github.com/bigcommerce/cornerstone/blob/6.23.0/templates/components/carousel.html
+    quotes:
+      - '{{#if @first}} {{> components/common/responsive-img image=stencil_image class="heroCarousel-image" fallback_size=''1280w'' lazyload=''disabled'' }}'
+  - url: https://docs.bigcommerce.com/developer/docs/storefront/stencil/deployment/early-hints
+    quotes:
+      - 'If the store is not using the Cookie Consent feature, BigCommerce marks all scripts for preloading.'
+      - 'If a store uses the Cookie Consent feature, BigCommerce only marks scripts marked as Essential for preloading.'
+      - 'Assets loaded through the {{stylesheet}} or {{getFontsCollection}} Handlebars helpers are automatically marked for preloading.'
+      - 'theme developers must mark the highest-priority resources within their theme for preloading'
+  - url: https://support.bigcommerce.com/articles/en_US/Knowledge/Platform-Limits
+    quotes:
+      - 'Page load timeout 8 seconds'
+      - 'we recommend stores to have no more than 10,000 products per category'
+  - url: https://docs.bigcommerce.com/developer/docs/storefront/catalyst/development/cdn-and-images
+    quotes:
+      - 'The BigCommerce CDN already transforms images, so this component skips the Next.js transformation step.'
+      - 'From sizes, the component generates a srcset of CDN URLs'
+      - 'to get responsive images, query the urlTemplate field instead'
+  - url: https://docs.bigcommerce.com/developer/docs/storefront/catalyst/development/optimization
+    quotes:
+      - 'Each lookup is an additional blocking API request, so Catalyst caches the results in a KV store.'
+      - 'route data is cached only in memory, which isn''t shared across server instances'
+  - url: https://github.com/bigcommerce/cornerstone/blob/6.23.0/schemaTranslations.json
+    quotes:
+      - '"default": "Lazyloading Mode"'
+      - '"default": "Image Loading"'
+  - url: https://github.com/bigcommerce/cornerstone/blob/6.23.0/templates/components/products/card.html
+    quotes:
+      - 'lazyload=theme_settings.lazyload_mode'
 order: 3
 ---
 
-Largest Contentful Paint (LCP) measures how quickly the main content of a page loads. Google considers LCP a critical Core Web Vital, and poor LCP scores can negatively impact SEO rankings and user experience.
+BigCommerce runs the servers and the CDN, which is Cloudflare and is on for every store.[^1] It compresses images without loss, and there is no per-store setting for it.[^2] So the work is in the theme, the images and the scripts. For what LCP measures and how to find the element, see [Largest Contentful Paint](doc:concepts/web-performance/lcp).
 
-## Understanding LCP
+The file names below are from Cornerstone 6.23.0, BigCommerce's own base theme.[^5] Yours may differ.
 
-### What is LCP?
+## The product image loads late
 
-**LCP** measures the time from when a page starts loading to when the largest text block or image element becomes visible in the viewport.
+Cornerstone lazy-loads the main product image, although it is usually the largest thing on the page. The image follows a theme setting,[^4] and the default shows a low-resolution version until a script swaps in the real one.[^5] The theme's own notes say to turn this off for images at the top of the page.[^3]
 
-**Google's LCP Thresholds:**
-- **Good:** Less than 2.5 seconds
-- **Needs Improvement:** 2.5 - 4.0 seconds
-- **Poor:** Greater than 4.0 seconds
+You can fix it in two ways:
 
-### Common LCP Elements on BigCommerce
+- **In the theme file.** In `templates/components/products/product-view.html`, find the main image and change `lazyload=theme_settings.lazyload_mode` to `lazyload='disabled'`. Leave the thumbnails as they are. This is the better fix, but it makes the theme a [custom one that no longer updates](doc:bigcommerce/troubleshoot/common-problems#the-theme-stopped-getting-updates).
+- **In Page Builder.** Under the theme's Image Loading settings, set **Lazyloading Mode** to **Disabled**.[^11] No code, but the setting also covers product grids,[^12] so long category pages then load all their images at once.
 
-**Homepage:**
-- Hero banner images
-- Large promotional images
-- Featured product images
-- Video backgrounds
+The first slide of the home page carousel already loads at once.[^6] If the carousel is slow, look at the image itself.
 
-**Product Pages:**
-- Main product image
-- Product image gallery
-- Large promotional banners
+## Images are too large
 
-**Category Pages:**
-- Hero/banner images
-- First product grid images
+Themes based on Cornerstone 4.0 or later offer the browser several sizes and let it choose.[^2] It does nothing for an `<img>` tag you write yourself in a page, banner or HTML widget, so resize those images before you upload them. For product photos BigCommerce suggests 1280 by 1280 pixels.[^2]
 
-## Diagnosing LCP Issues on BigCommerce
+## Scripts compete with the page
 
-### Step 1: Identify Your LCP Element
+BigCommerce tells the browser about important files before the page is ready, through Early Hints. Stylesheets and fonts are included automatically.[^7]
 
-1. Visit [PageSpeed Insights](https://pagespeed.web.dev/)
-2. Enter your BigCommerce store URL
-3. Click **Analyze**
-4. Scroll to **Diagnostics > Largest Contentful Paint element**
-5. Note which element is causing slow LCP
+Script Manager entries are included too, and the rule is easy to miss. If the cookie banner is off, **every** script is marked for early loading. If it is on, only the Essential ones are.[^7] A store with no banner and twenty tags therefore asks for all of them at the start, ahead of the images.
 
-1. Open Chrome DevTools (F12)
-2. Go to **Performance** tab
-3. Click **Record** and reload page
-4. Stop recording after page loads
-5. Look for **LCP** marker in timeline
-6. Hover over marker to see LCP element
+- Remove tags nobody uses. Look for apps you uninstalled.
+- Give scripts their real category. One left as Essential loads early for everyone.
+- Move chat, review and survey tools to the footer with the **Defer** [load method](doc:bigcommerce/setup/add-scripts), so they do not hold up the page.
 
-### Step 2: Measure Current LCP
+Files your theme adds with the `{{cdn}}` helper are not hinted until you add `resourceHint='preload'`.[^7] Use it only for what draws the top of the page.
 
-**Real User Monitoring (RUM):**
-- Google Search Console > Core Web Vitals report
-- Google Analytics 4 with Web Vitals report
-- Real user data from actual customers
+## The server is slow to answer
 
-**Lab Testing:**
-- PageSpeed Insights
-- Chrome DevTools Lighthouse
-- GTmetrix
-- WebPageTest
+BigCommerce lists a page load timeout of 8 seconds. It recommends no more than 10,000 products in a category.[^8] On a slow category page, reduce the products shown per page and the product data the template asks for.
 
-### Step 3: Identify Root Causes
+If the store sits behind your own proxy, load the same page on its `mybigcommerce.com` address. A clear difference points to the proxy.
 
-Common LCP issues on BigCommerce:
+## Catalyst
 
-1. **Unoptimized Images:**
-   - Large file sizes (>500KB for hero images)
-   - Wrong format (JPEG instead of WebP)
-   - Missing Akamai Image Manager optimization
-
-2. **Render-Blocking Resources:**
-   - CSS files blocking page render
-   - JavaScript in `<head>` without async/defer
-   - Third-party scripts (apps, analytics, chat widgets)
-
-3. **Server Response Time (TTFB):**
-   - Slow BigCommerce server response
-   - Database query issues
-   - Too many product options or custom fields
-
-4. **Lazy Loading Issues:**
-   - LCP image incorrectly lazy-loaded
-   - Late discovery of critical images
-   - JavaScript-based image loading
-
-## BigCommerce-Specific LCP Fixes
-
-### 1. Enable Akamai Image Manager
-
-BigCommerce uses **Akamai CDN** with Image Manager for automatic image optimization.
-
-**Enable Image Optimization:**
-
-1. **Contact BigCommerce Support:**
-   - Request Akamai Image Manager activation
-   - Available on all plans but may need manual enablement
-   - Confirm Image Manager is active for your store
-
-2. **Verify Image Manager is Working:**
-   - Inspect image URLs in browser
-   - Should include Akamai transformation parameters
-   - Example: `https://cdn11.bigcommerce.com/s-abc123/images/stencil/1280w/products/123/456/image.jpg?c=2&imbypass=on&imwidth=1280`
-
-**Image Manager Benefits:**
-- Automatic WebP conversion for supported browsers
-- Responsive image sizing
-- Compression optimization
-- CDN caching globally
-
-### 2. Optimize Hero Images in Stencil
-
-**File:** `templates/components/common/carousel.html` or homepage template
-
-#### Add Width and Height Attributes
-
-```handlebars
-{{#each slides}}
-<div class="slide">
-  <img src="{{image.data}}"
-       alt="{{image.alt}}"
-       width="1920"
-       height="600"
-       fetchpriority="high"
-       {{#if @first}}
-       {{!-- Don't lazy load the first/LCP image --}}
-       {{else}}
-       loading="lazy"
-       {{/if}}>
-</div>
-{{/each}}
-```
-
-**Key Points:**
-- **First slide:** No lazy loading, add `fetchpriority="high"`
-- **Other slides:** Use `loading="lazy"`
-- **Always include:** `width` and `height` to prevent layout shift
-
-#### Preload LCP Image
-
-**File:** `templates/layout/base.html` (in `<head>`)
-
-```handlebars
-{{!-- Preload hero image --}}
-<link rel="preload"
-      as="image"
-      href="{{carousel.slides.[0].image.data}}"
-      fetchpriority="high">
-```
-
-**Important:** Only preload the actual LCP image. Preloading too many resources can hurt performance.
-
-#### Use Optimized Image Sizes
-
-BigCommerce Stencil allows dynamic image sizing:
-
-```handlebars
-{{!-- Use getImage helper for responsive sizes --}}
-<img src="{{getImage image 'hero' '1920w'}}"
-     srcset="{{getImage image 'hero' '640w'}} 640w,
-             {{getImage image 'hero' '1024w'}} 1024w,
-             {{getImage image 'hero' '1920w'}} 1920w"
-     sizes="100vw"
-     alt="{{alt}}"
-     width="1920"
-     height="600">
-```
-
-### 3. Optimize Product Page Images
-
-**File:** `templates/components/products/product-view.html`
-
-```handlebars
-{{#each images}}
-<div class="productView-image" data-image-gallery-item>
-  <img src="{{getImage this 'product' '1280w'}}"
-       srcset="{{getImage this 'product' '640w'}} 640w,
-               {{getImage this 'product' '1280w'}} 1280w,
-               {{getImage this 'product' '1920w'}} 1920w"
-       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 640px"
-       alt="{{data}}"
-       width="1280"
-       height="1280"
-       {{#if @first}}
-       fetchpriority="high"
-       {{else}}
-       loading="lazy"
-       {{/if}}>
-</div>
-{{/each}}
-```
-
-**Product Image Best Practices:**
-- Main product image: `fetchpriority="high"`, no lazy loading
-- Gallery images: `loading="lazy"`
-- Use srcset for responsive images
-- Square aspect ratio recommended (1:1)
-
-### 4. Reduce Render-Blocking CSS
-
-#### Inline Critical CSS
-
-**File:** `templates/layout/base.html`
-
-```handlebars
-<head>
-  {{!-- Inline critical CSS for above-the-fold content --}}
-  <style>
-    /* Critical CSS for hero section, header, navigation */
-    .header { /* ... */ }
-    .hero { /* ... */ }
-    .navigation { /* ... */ }
-  </style>
-
-  {{!-- Defer non-critical CSS --}}
-  <link rel="preload" href="{{cdn 'assets/css/theme.css'}}" as="style" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="{{cdn 'assets/css/theme.css'}}"></noscript>
-</head>
-```
-
-#### Use Stencil Asset Optimization
-
-**File:** `config.json`
-
-```json
-{
-  "settings": {
-    "css_compiler": "scss",
-    "autoprefixer_cascade": true,
-    "autoprefixer_browsers": [
-      "last 2 versions",
-      "ie >= 11"
-    ]
-  },
-  "css_compiler_options": {
-    "outputStyle": "compressed"
-  }
-}
-```
-
-### 5. Optimize Third-Party Scripts
-
-#### Defer Script Manager Scripts
-
-1. **Go to Script Manager:**
-   - Storefront > Script Manager
-
-2. **For Each Non-Critical Script:**
-   - Add `async` or `defer` attribute
-
-**Example: Analytics Script**
-
-```html
-<!-- Instead of blocking script -->
-<script src="https://example.com/analytics.js"></script>
-
-<!-- Use async loading -->
-<script async src="https://example.com/analytics.js"></script>
-```
-
-#### Load Scripts After LCP
-
-**File:** `templates/layout/base.html`
-
-```handlebars
-{{!-- Load scripts after page load --}}
-<script>
-  window.addEventListener('load', function() {
-    // Load non-critical scripts after page load
-    {{#each deferredScripts}}
-    var script = document.createElement('script');
-    script.src = '{{this}}';
-    script.async = true;
-    document.body.appendChild(script);
-    {{/each}}
-  });
-</script>
-```
-
-### 6. Optimize Akamai CDN Configuration
-
-#### Verify CDN is Serving Images
-
-Check image URLs:
-```
-https://cdn11.bigcommerce.com/s-HASH/images/...
-```
-
-Should be served from `cdn11.bigcommerce.com`, not your store domain.
-
-#### Enable HTTP/2
-
-BigCommerce automatically uses HTTP/2 with Akamai, but verify:
-
-1. Open Chrome DevTools > Network tab
-2. Right-click column headers > Add "Protocol"
-3. Reload page
-4. Verify images load via "h2" (HTTP/2)
-
-**HTTP/2 Benefits:**
-- Multiplexing (parallel resource loading)
-- Header compression
-- Faster resource delivery
-
-### 7. Reduce Server Response Time (TTFB)
-
-#### Minimize Product Options and Custom Fields
-
-**Heavy product configurations slow TTFB:**
-
-- Limit product options to essential variations
-- Reduce number of custom fields
-- Use simpler product configurations when possible
-
-#### Optimize Database Queries in Custom Code
-
-If using custom BigCommerce apps or integrations:
-
-- Cache API responses
-- Minimize GraphQL query complexity
-- Use Storefront API efficiently
-- Batch API requests when possible
-
-#### Use BigCommerce's Storefront API (GraphQL)
-
-GraphQL Storefront API is faster than REST:
-
-**Example: Efficient Product Query**
-
-```javascript
-const query = `
-  query ProductById($productId: Int!) {
-    site {
-      product(entityId: $productId) {
-        entityId
-        name
-        prices {
-          price {
-            value
-          }
-        }
-        defaultImage {
-          url(width: 1280)
-        }
-      }
-    }
-  }
-`;
-
-fetch('/graphql', {
-  method: 'POST',
-  credentials: 'same-origin',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    query,
-    variables: { productId: 123 }
-  })
-})
-.then(res => res.json())
-.then(data => console.log(data));
-```
-
-## Advanced LCP Optimization
-
-### Implement Early Hints (103 Status)
-
-BigCommerce doesn't natively support Early Hints, but Akamai CDN can be configured.
-
-**Contact BigCommerce Support or Enterprise Solutions team** to enable Early Hints for:
-- Critical CSS preloading
-- Font preloading
-- LCP image preloading
-
-### Use Modern Image Formats
-
-**WebP:**
-- Automatically served by Akamai Image Manager to supported browsers
-- 25-35% smaller than JPEG
-- No manual conversion needed
-
-**AVIF (Future):**
-- Not yet supported by BigCommerce/Akamai by default
-- Consider for custom implementations
-
-### Optimize Fonts for LCP
-
-If text is your LCP element:
-
-**File:** `templates/layout/base.html`
-
-```handlebars
-<head>
-  {{!-- Preload critical fonts --}}
-  <link rel="preload"
-        href="{{cdn 'assets/fonts/main-font.woff2'}}"
-        as="font"
-        type="font/woff2"
-        crossorigin>
-
-  {{!-- Use font-display: swap to prevent invisible text --}}
-  <style>
-    @font-face {
-      font-family: 'MainFont';
-      src: url('{{cdn "assets/fonts/main-font.woff2"}}') format('woff2');
-      font-display: swap;
-    }
-  </style>
-</head>
-```
-
-## Testing and Validation
-
-### Before and After Testing
-
-1. **Establish Baseline:**
-   - Run PageSpeed Insights 3 times
-   - Average the LCP scores
-   - Document current LCP element and time
-
-2. **Apply Fixes**
-
-3. **Measure Improvements:**
-   - Clear all caches (store, browser, CDN)
-   - Wait 10 minutes for CDN propagation
-   - Run PageSpeed Insights 3 times
-   - Average new LCP scores
-   - Compare to baseline
-
-### Real User Monitoring
-
-Monitor actual user LCP in Google Search Console:
-
-1. **Google Search Console > Core Web Vitals**
-2. **Review LCP trends over 28 days**
-3. **Filter by device type (mobile/desktop)**
-4. **Check "Poor" and "Needs Improvement" URLs**
-
-Allow 7-14 days after fixes to see real user impact.
-
-## Common LCP Pitfalls on BigCommerce
-
-### Lazy Loading the LCP Image
-
-**Problem:**
-```handlebars
-<img src="{{hero.image}}" loading="lazy">  {{!-- DON'T lazy load LCP image --}}
-```
-
-**Solution:**
-```handlebars
-<img src="{{hero.image}}" fetchpriority="high">  {{!-- Prioritize LCP image --}}
-```
-
-### Missing Image Dimensions
-
-**Problem:**
-```html
-<img src="hero.jpg" alt="Hero">  <!-- No width/height -->
-```
-
-**Solution:**
-```html
-<img src="hero.jpg" alt="Hero" width="1920" height="600">
-```
-
-### Too Many Preloads
-
-**Problem:**
-```html
-<link rel="preload" href="image1.jpg" as="image">
-<link rel="preload" href="image2.jpg" as="image">
-<link rel="preload" href="image3.jpg" as="image">  <!-- Too many! -->
-```
-
-**Solution:**
-Only preload the actual LCP image (usually just 1 image).
-
-### Not Using Akamai Image Manager
-
-**Problem:**
-- Serving unoptimized, full-size images
-- Missing automatic WebP conversion
-- No responsive image sizing
-
-**Solution:**
-- Enable Akamai Image Manager (contact support if not enabled)
-- Use Stencil `getImage` helper for proper sizing
-- Verify image URLs include Akamai parameters
-
-## LCP Optimization Checklist
-
-- [ ] Identify actual LCP element using PageSpeed Insights
-- [ ] Enable Akamai Image Manager
-- [ ] Add `width` and `height` to LCP image
-- [ ] Remove `loading="lazy"` from LCP image
-- [ ] Add `fetchpriority="high"` to LCP image
-- [ ] Preload LCP image in `<head>`
-- [ ] Use responsive images with `srcset`
-- [ ] Defer non-critical CSS
-- [ ] Add `async` or `defer` to Script Manager scripts
-- [ ] Minimize product options and custom fields
-- [ ] Audit and remove unnecessary apps
-- [ ] Enable HTTP/2 (automatic with BigCommerce)
-- [ ] Test with PageSpeed Insights
-- [ ] Monitor real user LCP in Google Search Console
-
-## Expected Results
-
-**Well-optimized BigCommerce stores should achieve:**
-
-- **Mobile LCP:** 1.5 - 2.5 seconds
-- **Desktop LCP:** 0.8 - 1.5 seconds
-- **Good CWV Status:** 75%+ of URLs passing LCP threshold
-
-**Typical improvements from optimization:**
-- 30-50% LCP reduction with image optimization
-- 20-30% reduction from removing render-blocking resources
-- 15-25% reduction from preloading LCP element
-
-## When to Seek Help
-
-Contact BigCommerce support or hire a developer if:
-
-- LCP remains above 4 seconds after optimizations
-- Akamai Image Manager isn't working properly
-- Server response time (TTFB) is consistently slow (>1 second)
-- Custom theme code is complex and needs refactoring
-- Need enterprise-level CDN configuration changes
-
-## Next Steps
-
-- **[Fix CLS Issues](doc:bigcommerce/troubleshoot/layout-shift)**
-- **[Troubleshoot Tracking Issues](doc:bigcommerce/troubleshoot/events-not-firing)**
-- **[Troubleshooting Overview](doc:bigcommerce/troubleshoot/common-problems)**
-
-## Additional Resources
-
-- [Web.dev LCP Guide](https://web.dev/lcp/)
-- [BigCommerce Image Optimization](https://support.bigcommerce.com/s/article/Optimizing-Images)
-- [Stencil Image Helpers](https://developer.bigcommerce.com/stencil-docs/reference-docs/handlebars-helpers-reference#getimage)
-- [Google PageSpeed Insights](https://pagespeed.web.dev/)
+- Use Catalyst's own `<Image>` component with the `urlTemplate` field, and set `sizes`. BigCommerce's CDN then does the resizing instead of your host.[^9]
+- On a host other than BigCommerce or Vercel, connect a shared key-value store such as Upstash. Without one, each server instance has to look up page addresses again, which blocks the page.[^10]

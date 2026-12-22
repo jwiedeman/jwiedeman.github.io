@@ -1,86 +1,82 @@
 ---
 title: HubSpot CMS
 summary: HubSpot's hosted website builder, sold as Content Hub, where pages, blogs, forms and the CRM share one account.
-status: imported
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.techtarget.com/searchCustomerExperience/news/366581939/HubSpot-embraces-GenAI-with-Service-Hub-updates-and-more
+    quotes:
+      - "Published April 24, 2024"
+      - "released a revamped Content Hub, formerly named CMS Hub"
+  - url: https://www.hubspot.com/company-news/hubspot-launches-cms-hub-to-take-the-pain-out-of-website-management
+    quotes:
+      - "April 15, 2020"
+      - "HubSpot, a leading growth platform, today launched CMS Hub"
+  - url: https://developers.hubspot.com/docs/cms/start-building/introduction/overview
+    quotes:
+      - "HubSpot takes care of hosting and maintaining your pages"
+      - "you can't alter or extend system fundamentals manually or via plugins, manipulate low-level rendering, or access and alter database content directly"
+      - "HubL is HubSpot's extension of Jinjava, a templating engine based on Jinja"
+      - "It's executed completely on the server-side when a page is rendered."
+      - "content, lead collection, and analytics are integrated with the HubSpot CRM"
+      - "Serverless Functions are a Content Hub Enterprise feature."
+      - "either in the left panel of the design manager or in folders synchronized locally using the local development tools"
+      - "access to the developer file system is through the HubSpot CLI tools rather than direct SSH or FTP access"
+  - url: https://developers.hubspot.com/docs/cms/best-practices/testing-staging-performance/prerendering
+    quotes:
+      - "HubSpot automatically creates static versions of pages, blog posts, and knowledge base articles when possible"
+      - "When a page contains certain HubL functions or variables, or uses certain page features, it will prevent the page from being prerendered."
+  - url: https://legal.hubspot.com/hubspot-product-and-services-catalog/products
+    quotes:
+      - "Dynamic pages don't count against your website page limit"
+      - "30 website pages"
+      - "10K website pages"
+  - url: https://legal.hubspot.com/hubspot-product-and-services-catalog/free-tools
+    quotes:
+      - "30 total website pages. Includes HubSpot branding."
+  - url: https://knowledge.hubspot.com/website-and-landing-pages/export-web-content-and-data
+    quotes:
+      - "Export HTML files for your pages, blog posts, and templates. Use these files to import content to another platform."
+      - "select Export all pages and blog posts (HTML)"
+      - "Super Admin or Publish permission is required to export HTML files"
+  - url: https://knowledge.hubspot.com/account-management/export-your-content-and-data
+    quotes:
+      - "all HubSpot forms will lose their paid features once your account is deactivated"
+      - "all HubSpot CTAs (legacy) will stop functioning once your account is deactivated. If you are canceling your HubSpot account, remove them from any external pages."
+  - url: https://knowledge.hubspot.com/reports/install-the-hubspot-tracking-code
+    quotes:
+      - "The tracking code is automatically included on HubSpot blog pages, landing pages, and website pages."
+  - url: https://developers.hubspot.com/docs/cms/best-practices/testing-staging-performance/speed
+    quotes:
+      - "Make your CMS Hub theme or site fast"
 ---
 
-HubSpot CMS is the website side of HubSpot. It was sold as CMS Hub and is now part of Content Hub. HubSpot hosts the site, serves it from its own CDN, and renders pages from templates written in HubL, its own template language.
+HubSpot CMS is the website side of HubSpot. It launched as CMS Hub in April 2020[^2] and was relaunched as Content Hub in April 2024.[^1] The old name still appears in HubSpot's developer documentation.[^10]
 
-Its main advantage is that pages, forms, calls to action and contact records live in the same account. Its main cost is lock-in: HubL templates and modules do not run anywhere else.
+HubSpot hosts and maintains the pages.[^3] Developers build themes, templates and modules in HubL, HubSpot's version of the Jinja template language, which runs on the server when a page is rendered.[^3] Marketers then fill those in with a visual editor.
 
-HubSpot prerenders pages when it can and serves the stored copy. Some HubL functions and page features prevent that. Append `?hsDebugOnly=true` to a page URL to see whether it can be prerendered and what stops it. Anything that differs per visitor is better done in the browser than in HubL.
+## Why people choose it
 
-HubSpot's own tracking runs on its hosted pages and feeds the CRM. It is separate from any other analytics tool, so the two will never report the same totals.
+Pages, forms, analytics and contact records share one CRM.[^3] A form on a page writes straight to a contact, with no connector to maintain. HubSpot's tracking code is already on every page it hosts,[^9] so do not add it again.
 
-To add scripts, see [add scripts and tags](doc:hubspot-cms/setup/add-scripts). For form submissions in a tag manager, see [Google Tag Manager on HubSpot](doc:hubspot-cms/with/google-tag-manager).
+## What you give up
 
-## Data Layer with HubL Templates
+- **Low-level control.** There are no plugins that extend the system and no access to the database.[^3] Theme files are edited in the design manager or through HubSpot's command-line tools, not over SSH or FTP.[^3]
+- **Server code, below Enterprise.** Serverless functions need Content Hub Enterprise.[^3]
+- **An easy exit.** You can export pages, posts and templates as HTML files: open **Actions > Export all pages and blog posts (HTML)** on the page or blog list.[^7] That preserves the words and markup. HubL templates and modules have to be rebuilt elsewhere. If you close the account, embedded HubSpot forms lose their paid features and legacy CTAs stop working, including those on other sites.[^8]
 
-HubL gives you access to page metadata, content properties, and CRM contact data. Build a data layer in your coded template or a global module:
+It makes sense for a company that already runs its marketing in HubSpot. If you do not need the CRM, you would be accepting the lock-in without getting the benefit.
 
-```hubl
-{# base.html or a global module #}
-<script>
-  window.dataLayer = window.dataLayer || [];
-  dataLayer.push({
-    'page_type': '{{ content.template_path }}',
-    'page_title': '{{ page_meta.html_title|escapejson }}',
-    'content_id': '{{ content.id }}',
-    'content_group': '{{ content_group.name|escapejson }}',
-    'language': '{{ content.language.languageTag }}',
-    'domain': '{{ request.domain }}',
-    'is_landing_page': {{ content.is_landing_page|lower }},
-    'publish_date': '{{ content.publish_date|datetimeformat("%Y-%m-%d") }}'
-  });
-</script>
-```
+## Page limits
 
-### Blog Post Data Layer
+| Plan | Website pages |
+|---|---|
+| Free tools | 30, with HubSpot branding[^6] |
+| Content Hub Starter | 30[^5] |
+| Content Hub Professional and Enterprise | 10,000[^5] |
 
-Blog posts expose additional metadata:
+Dynamic pages, generated from a HubDB table or CRM records, do not count.[^5]
 
-```hubl
-{# blog-post.html template #}
-{% if content.blog_post_author %}
-<script>
-  window.dataLayer = window.dataLayer || [];
-  dataLayer.push({
-    'event': 'blog_view',
-    'blog_title': '{{ content.name|escapejson }}',
-    'blog_author': '{{ content.blog_post_author.display_name|escapejson }}',
-    'blog_topic': '{{ content.topic_list|join(", ")|escapejson }}',
-    'blog_publish_date': '{{ content.publish_date|datetimeformat("%Y-%m-%d") }}',
-    'word_count': {{ content.post_body|striptags|wordcount }}
-  });
-</script>
-{% endif %}
-```
+## The idea that explains most behavior
 
-## CTA Click Tracking
-
-HubSpot CTAs are tracked natively, but if you need CTA click data in GA4:
-
-```javascript
-// GTM Custom HTML tag - Track HubSpot CTA clicks
-document.addEventListener('click', function(event) {
-  var ctaLink = event.target.closest('.hs-cta-wrapper a, .cta_button');
-  if (ctaLink) {
-    window.dataLayer = window.dataLayer || [];
-    dataLayer.push({
-      'event': 'cta_click',
-      'cta_id': ctaLink.closest('.hs-cta-wrapper')?.id || 'unknown',
-      'cta_text': ctaLink.textContent.trim(),
-      'cta_url': ctaLink.href
-    });
-  }
-});
-```
-
-## Common Errors
-
-| Error | Cause | Fix |
-|---|---|---|
-| HubL variables render as empty | Template variable does not exist for the content type | Check content type (blog vs page) and use `{% if %}` guards before accessing variables |
-| Blog post word count returns 0 | Using `content.post_body` instead of rendered body | Ensure the wordcount filter is applied to `content.post_body\|striptags` |
-| Scripts lost after template change | Code was in template-level injection, not site-wide | Use site-wide header/footer injection for persistent scripts |
-| Meeting booking not tracked in GA4 | Meeting embed uses iframe, events do not bubble to parent | Listen for HubSpot meeting callback via `window.addEventListener('message')` |
+HubSpot renders a page ahead of time and serves the stored copy when it can. Certain HubL variables and page features prevent that.[^4] It affects speed, and it means that anything that differs per visitor is usually better done in the browser. [Slow loading](doc:hubspot-cms/troubleshoot/slow-loading#check-that-the-page-is-prerendered) shows how to check a page.

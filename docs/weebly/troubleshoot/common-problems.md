@@ -1,221 +1,127 @@
 ---
 title: Common problems
-summary: Troubleshoot common Weebly issues including performance problems and tracking failures.
-status: imported
+summary: Changes that do not go live, a site that is offline, SSL and security warnings, missing form emails, faulty code or apps, and deleted content.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://squareup.com/help/us/en/article/7366-publish-your-weebly-site
+    quotes:
+      - "Whenever you make any changes to and want those changes to appear on your live site, click the Publish button."
+  - url: https://www.weebly.com/app/help/api/public/help-center/topics/changes-to-weebly-global-operations
+    quotes:
+      - "will be unpublished on **2026-09-27**"
+      - "you will no longer be able to publish any new pages starting **2026-06-29**"
+  - url: https://www.weebly.com/app/help/api/public/help-center/topics/enabling-ssl-for-your-site
+    quotes:
+      - "you don't have any AAAA records for your domain, as these records aren't supported by Weebly and having them in place will interfere with the SSL set up"
+      - "Even if your domain is already pointed to Weebly, you'll need to make these changes before you can set up SSL on your site."
+      - "scroll down to SSL in the General section, then click the Enable button"
+      - "come back and click the enable button to finish the process, then publish your website"
+  - url: https://www.weebly.com/app/help/api/public/help-center/topics/troubleshooting-ssl-issues
+    quotes:
+      - "being served over SSL, your visitors may see a warning in their browser that your website"
+      - "Check the SEO section of the Settings tab in the editor to see if code has been added to the header or footer fields"
+      - "Each page has its own header and footer fields"
+      - "you can check by temporarily changing to a standard theme and republishing your website"
+  - url: https://squareup.com/help/us/en/article/7269-i-m-not-receiving-my-contact-form-submissions-why-not
+    quotes:
+      - "the best bet is to switch to another address completely"
+      - "You can also view and manage form messages from your dashboard under Website > Form Entries."
+      - "Check the address shown on the"
+      - "First, check your Spam or Junk Mail folders"
+  - url: https://squareup.com/help/us/en/article/7341-create-widgets-embed-code-and-add-external-content
+    quotes:
+      - "Pasting invalid or incomplete code can cause problems with your website."
+      - "you can always delete the Embed code element from the page and try publishing again"
+  - url: https://squareup.com/help/us/en/article/7346-add-and-manage-apps
+    quotes:
+      - "Snippets add JavaScript that runs on every published page."
+      - "These won't be visible in the Editor; you must publish your site to see them live."
+      - "Weebly doesn't provide direct support for third-party apps"
+      - "Here you can remove or reconnect an app, get support from the developer"
+  - url: https://www.weebly.com/app/help/api/public/help-center/topics/how-can-i-undo-a-change
+    quotes:
+      - "Accidentally delete a website? We can also bring this back for you if you contact us."
+      - "We can restore deleted pages for you."
+      - "Blog posts or drafts that were deleted"
+      - "Contact Form entries that were deleted"
+      - "Uploaded images or files that were deleted"
+      - "Elements deleted from a page"
+      - "Sections deleted from a page"
+      - "What if you deleted your entire Weebly account?"
+      - "We can undo that for you, too!"
+      - "what we __can not__ restore for you"
+      - "Custom themes that have been deleted from the Themes tab"
+      - "Items or categories deleted from the Store"
+      - "You can go back to a previous theme easily"
+  - url: https://squareup.com/help/us/en/article/7249-adding-pictures-to-a-site
+    quotes:
+      - "If you upload an image with the same file name as a previously uploaded image, the original image will be overwritten"
+  - url: https://squareup.com/help/us/en/article/7000-browser-support-faq
+    quotes:
+      - "Weebly supports the last two versions of these browsers"
+  - url: https://www.weebly.com/app/help/api/public/help-center/topics/i-cant-upload-images-or-files
+    quotes:
+      - "Clearing your browser cache is often a great fix"
+      - "some extensions can interfere with programs like ours"
+  - url: https://www.weebly.com/app/help/api/public/help-center/topics/how-can-i-change-my-sites-address-or-domain-name
+    quotes:
+      - "Please note that it can take 24 to 48 hours for the DNS changes to propagate."
 order: 1
 ---
 
-## Performance Issues
+## A change does not show on the live site
 
-Weebly website performance directly impacts user experience and SEO rankings. Core Web Vitals are critical metrics that affect both.
+Click **Publish**. The editor holds your changes until you do, and that includes settings and code.[^1] If it is still missing, open the page in a private window to rule out your browser's cache.
 
-### [Largest Contentful Paint (LCP)](doc:weebly/troubleshoot/slow-loading)
+## The site is offline or cannot be published
 
-LCP measures loading performance. Weebly-specific LCP issues include:
-- Third-party app scripts loading synchronously
-- Unoptimized background images and banners
-- Weebly's built-in scripts blocking render
-- Large embedded media files
-- Weebly theme JavaScript overhead
+First rule out the 2026 withdrawal. In 67 countries, new pages could not be published from 29 June, and sites went offline on 27 September.[^2] No setting brings such a site back. Follow the [steps for leaving](doc:weebly/history/timeline#what-to-do-before-access-ends).
 
-### [Cumulative Layout Shift (CLS)](doc:weebly/troubleshoot/layout-shift)
+Elsewhere, look at the domain. After a DNS change, allow 24 to 48 hours.[^12]
 
-CLS measures visual stability. Weebly-specific CLS issues include:
-- Images without explicit dimensions
-- Dynamic app content loading
-- Font loading causing shifts
-- Weebly popup and banner elements
-- Embedded third-party widgets
+## SSL will not turn on
 
-### General Performance Best Practices
+The switch is under **Settings → General → SSL**. For a domain bought elsewhere, Weebly shows a specific IP address and you have to point the domain to it, even if the domain already reaches your site. Delete any AAAA records too. Weebly does not support them, and they get in the way of SSL. Then click **Enable** again and publish.[^3]
 
-**Image Optimization:**
-- Use Weebly's built-in image optimization
-- Compress images before uploading
-- Use appropriate image sizes (not oversized)
-- Enable lazy loading for below-fold content
+## The browser says the page is not fully secure
 
-**App Management:**
-- Remove unused Weebly apps
-- Audit App Center installations regularly
-- Consolidate functionality where possible
-- Use GTM instead of multiple tracking apps
+Something on the page still loads over `http://`. Search for that text in this order, change it to `https://` and publish:[^4]
 
-**Content Optimization:**
-- Minimize embedded videos (use thumbnails)
-- Limit custom fonts
-- Reduce page length when possible
-- Use Weebly's CDN for all assets
+1. Embed Code elements.
+2. The site-wide code: [[fact:weebly#header_code_path]], and Footer Code beside it.
+3. The header and footer code of the page itself.
+4. The theme, if it is a custom one. Switch to a standard theme for a moment and publish. If the warning goes away, the theme is the cause.
 
-## Tracking & Analytics Issues
+## Contact form emails do not arrive
 
-### [Events Not Firing](doc:weebly/troubleshoot/events-not-firing)
+The messages may not be lost. Look in the dashboard under **Website → Form Entries**. Then check the spam folder and the **Email to** address in the form's options. If mail is still blocked, Weebly's advice is to switch to another address, preferably at a provider like Gmail or Yahoo.[^5]
 
-Common causes of tracking failures on Weebly:
-- Header code not saving properly
-- Free plan limitations (no code injection)
-- JavaScript errors from apps
-- Ad blockers preventing pixel loads
-- Incorrect GTM container configuration
-- Consent management blocking scripts
+## Something broke after adding code or an app
 
-**Common scenarios:**
-- GA4 not tracking page views (header code missing)
-- Meta Pixel AddToCart not firing (ecommerce plan required)
-- GTM container not loading (code placement error)
-- Events firing on some pages but not others (selective code injection)
+**Embed code.** Incomplete code can upset the page around it. Delete the Embed Code element and publish. If that cures it, get a fresh copy of the code.[^6]
 
-### Tracking Best Practices
+**Apps.** Some apps add JavaScript to every published page, and you cannot see it in the editor.[^7] Remove apps one at a time and publish after each. Weebly does not support third-party apps, so report the fault to the developer.[^7]
 
-**Verify Code Placement:**
-- Go to Settings > SEO > Header Code
-- Confirm tracking code is properly saved
-- Check that code appears in page source
+## Something was deleted
 
-**Test Thoroughly:**
-- Use browser extensions (GTM debugger, GA debugger)
-- Test in incognito/private browsing mode
-- Test across different browsers
-- Verify in platform analytics (GA4, Meta Events Manager)
+Support can restore some things and not others.[^8]
 
-**Common Fixes:**
-1. Clear Weebly cache and republish site
-2. Verify you're on a paid plan (for code injection)
-3. Check for JavaScript errors in console
-4. Ensure code is properly formatted (no syntax errors)
+| Ask support | Gone for good |
+|---|---|
+| A page | Elements and sections on a page |
+| A whole website | Images and files |
+| The whole Weebly account | Blog posts and drafts |
+| | Contact form entries |
+| | Store items and categories |
+| | Custom themes |
 
-## Common Weebly-Specific Issues
+If you only changed theme, you can switch back yourself under **Recently Used**.[^8]
 
-### Free Plan Limitations
+## A picture changed by itself
 
-**Problem**: Cannot add tracking codes or custom JavaScript.
+You uploaded another image with the same file name. Weebly overwrites the first one.[^9] Give every file its own name.
 
-**Limitation**: Weebly Free plan doesn't allow header/footer code injection.
+## The editor or an upload misbehaves
 
-**Solutions**:
-- Upgrade to a paid Weebly plan
-- Use App Center apps that work on free plans (limited options)
-- Consider migrating to a platform with more flexibility
-
-### Header Code Not Saving
-
-**Problem**: Tracking code in Settings > SEO > Header Code doesn't persist.
-
-**Causes**:
-- JavaScript syntax errors in code
-- Copy/paste issues with special characters
-- Browser cache showing old version
-- Account permission issues
-
-**Fix**:
-1. Copy code to a text editor first (plain text)
-2. Remove any special characters or formatting
-3. Ensure proper opening and closing tags
-4. Clear browser cache and try again
-5. Try a different browser
-
-### Apps Breaking Site
-
-**Problem**: Weebly app causes JavaScript errors or visual issues.
-
-**Diagnosis**:
-1. Open browser console (F12)
-2. Look for JavaScript errors
-3. Disable apps one at a time
-4. Check app reviews for known issues
-
-**Fix**:
-- Contact app developer for support
-- Use alternative app
-- Remove app and implement functionality differently
-
-### Blog Tracking Not Working
-
-**Problem**: Analytics not tracking blog posts correctly.
-
-**Causes**:
-- Code not loading on blog pages
-- Different page structure for blog
-- Blog subdomain issues
-
-**Fix**:
-- Verify header code applies to all pages including blog
-- Check blog settings for additional configuration
-- Ensure blog and main site use same tracking code
-
-### Ecommerce Events Missing
-
-**Problem**: Product views, add to cart, or purchases not tracking.
-
-**Requirements**:
-- Performance plan or higher
-- Square connected for payments
-- Proper ecommerce tracking setup
-
-**Fix**:
-1. Verify you're on Performance plan
-2. Check that ecommerce tracking is enabled
-3. Configure enhanced ecommerce in GA4
-4. Test purchase flow completely
-
-## Debugging Tools
-
-### Browser Developer Tools
-
-**Chrome DevTools (F12):**
-- **Console**: Check for JavaScript errors
-- **Network**: Verify analytics requests sent
-- **Elements**: Confirm tracking code in `<head>`
-
-### Weebly-Specific Debugging
-
-**View Page Source:**
-```
-Right-click > View Page Source > Search for your tracking code
-```
-
-**Check Header Code:**
-```
-Settings > SEO > Header Code
-```
-
-### Performance Testing Tools
-
-- [Google PageSpeed Insights](https://pagespeed.web.dev/)
-- [WebPageTest](https://www.webpagetest.org/)
-- [GTmetrix](https://gtmetrix.com/)
-
-## Getting Help
-
-### Weebly Support Channels
-
-**Weebly Help Center:**
-- [Weebly Help Center](https://www.weebly.com/app/help)
-- Comprehensive documentation
-- Step-by-step guides
-
-**Square Seller Community:**
-- [squareup.com/community](https://www.sellercommunity.com/s/)
-- Community forums
-- User discussions
-
-**Weebly Support:**
-- Email and chat support for paid plans
-- Phone support for higher tiers
-
-### When to Consider Migration
-
-Consider migrating from Weebly when:
-- Free plan limitations block your needs
-- Advanced ecommerce features required
-- More tracking flexibility needed
-- Custom development required
-- Better performance needed
-
-## Next Steps
-
-**Prevention:**
-- Document your setup
-- Test before publishing
-- Monitor analytics regularly
-- Keep apps updated
+Weebly supports the last two versions of Chrome, Edge, Firefox and Safari.[^10] Clear the cache, turn off browser extensions and try another browser.[^11]

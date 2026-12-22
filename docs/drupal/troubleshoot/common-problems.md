@@ -1,445 +1,107 @@
 ---
 title: Common problems
-summary: Diagnose and fix common Drupal tracking issues.
-status: imported
+summary: "What to check when a Drupal site shows only an error sentence, ignores a change, rejects its own domain or loses modules after an upgrade."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/lib/Drupal/Core/EventSubscriber/FinalExceptionSubscriber.php
+    quotes:
+      - 'The website encountered an unexpected error. Try again later.'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/dblog/dblog.links.menu.yml
+    quotes:
+      - 'title: ''Recent log messages'''
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/dblog/config/install/dblog.settings.yml
+    quotes:
+      - 'row_limit: 1000'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/sites/example.settings.local.php
+    quotes:
+      - '$config[''system.logging''][''error_level''] = ''verbose'';'
+      - 'example the database connection failed, we rely only on this value.'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/system/system.links.menu.yml
+    quotes:
+      - 'title: Performance parent: system.admin_config_development'
+      - 'title: ''Maintenance mode'' parent: system.admin_config_development'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/system/src/Controller/PerformanceController.php
+    quotes:
+      - '$cache_clear = $this->formBuilder()->getForm(ClearCacheForm::class);'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/system/src/Form/ClearCacheForm.php
+    quotes:
+      - '''#value'' => $this->t(''Clear all caches''),'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/lib/Drupal/Core/Command/CacheRebuildCommand.php
+    quotes:
+      - 'name: ''cache:rebuild'','
+  - url: https://github.com/drupal/drupal/blob/12.0.1/sites/default/default.settings.php
+    quotes:
+      - 'you should specify all of the host patterns that are'
+      - 'Note that any values you provide in these variable overrides will not be'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/lib/Drupal/Core/DrupalKernel.php
+    quotes:
+      - 'The provided host name is not valid for this server.'
+  - url: https://www.drupal.org/api-d7/node/3645774.json
+    quotes:
+      - 'deprecated-and-obsolete-modules-and-themes#s-search'
+      - 'deprecated-and-obsolete-modules-and-themes#s-toolbar'
+      - 'deprecated-and-obsolete-modules-and-themes#s-contact'
+      - 'deprecated-and-obsolete-modules-and-themes#s-ban'
+      - 'Sites should also check their installed modules and themes against the following list, and either uninstall the extension or require the contributed version'
+      - 'do not uninstall the extension, since this would destroy the module or theme configuration.'
+      - 'The status report will display errors about missing modules after upgrading.'
+      - 'Drush may bypass warning and error messages that would be shown by'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/image/src/Controller/ImageStyleDownloadController.php
+    quotes:
+      - 'Unable to generate the derived image located at %path.'
+      - 'Don''t start generating the image if the derivative already exists'
+  - url: https://www.drupal.org/api-d7/node/3645755.json
+    quotes:
+      - 'generates a one-time login link for a user'
 order: 1
 ---
 
-## **Introduction**
+## Only an error sentence
 
-This section provides solutions to common issues encountered with Drupal sites, focusing on performance optimization and analytics tracking. Learn how to diagnose and fix issues specific to Drupal's caching system, BigPipe, and module ecosystem.
+"The website encountered an unexpected error. Try again later." is Drupal's public text for a PHP error that nothing else handled.[^1] The real message is in the log.
 
-## **Common Issue Categories**
+1. If you can still open the administration pages, go to **Reports > Recent log messages**.[^2] It keeps about the last 1,000 entries,[^3] so on a busy site look soon.
+2. If you cannot, read the PHP error log at your host.
+3. If neither helps, add this line to `settings.php` for a moment. It prints the full error on the page, and works even when the database is down:[^4]
 
-### **Performance Issues**
-
-Drupal's powerful caching and rendering system can sometimes impact Core Web Vitals:
-
-- **[Largest Contentful Paint (LCP)](doc:drupal/troubleshoot/slow-loading)** - Slow page loading, large images, unoptimized resources
-- **[Cumulative Layout Shift (CLS)](doc:drupal/troubleshoot/layout-shift)** - Layout shifts from dynamic content, missing dimensions
-- **First Input Delay (FID)** - JavaScript blocking, heavy client-side processing
-
-### **Tracking Issues**
-
-Analytics and marketing pixels may not work correctly due to:
-
-- **[Events Not Firing](doc:drupal/troubleshoot/events-not-firing)** - Cache issues, JavaScript errors, BigPipe conflicts
-- **Duplicate Events** - Multiple tracking implementations
-- **Data Layer Issues** - Incorrect structure, missing data
-
-## **Diagnostic Tools**
-
-### **Drupal-Specific Tools**
-
-**1. Drush**
-```bash
-# Clear all caches
-drush cr
-
-# Check module status
-drush pm:list
-
-# View watchdog logs
-drush watchdog:show
-
-# Generate database report
-drush core:status
-```
-
-**2. Devel Module**
-```bash
-# Install Devel for debugging
-composer require --dev drupal/devel
-drush en devel devel_generate webprofiler -y
-```
-
-Features:
-- Variable inspection (dpm, ddm functions)
-- Query logging
-- Memory usage tracking
-- Event subscriber inspection
-
-**3. Web Profiler**
-
-Included with Devel module:
-- Performance waterfall
-- Database queries
-- Cache operations
-- Event listeners
-- Route information
-
-Access at: `/_profiler`
-
-### **Browser Developer Tools**
-
-**Performance Tab:**
-- Record page load
-- Identify bottlenecks
-- Measure Core Web Vitals
-
-**Network Tab:**
-- View resource loading
-- Check for 404s
-- Verify tracking pixels
-- Analyze payload sizes
-
-**Console:**
-- Check for JavaScript errors
-- Inspect dataLayer
-- Debug tracking events
-
-### **External Tools**
-
-**Google PageSpeed Insights**
-```
-https://pagespeed.web.dev/
-```
-- Core Web Vitals scores
-- Performance recommendations
-- Field data vs lab data
-
-**WebPageTest**
-```
-https://www.webpagetest.org/
-```
-- Detailed performance metrics
-- Waterfall charts
-- Video recording
-- Multiple test locations
-
-**GTmetrix**
-```
-https://gtmetrix.com/
-```
-- Performance scores
-- Video playback
-- Historical tracking
-
-## **Common Drupal-Specific Issues**
-
-### **Cache-Related Problems**
-
-**Issue:** Changes not appearing after deployment
-```bash
-# Clear all caches
-drush cr
-
-# Or be more specific
-drush cache:rebuild
-
-# Clear specific cache bins
-drush cache:clear css-js
-drush cache:clear render
-```
-
-**Issue:** Tracking codes cached for authenticated users
 ```php
-// Add proper cache contexts
-$build['#cache']['contexts'][] = 'user.roles';
-$build['#cache']['contexts'][] = 'session';
+$config['system.logging']['error_level'] = 'verbose';
 ```
 
-### **BigPipe Conflicts**
+Remove the line as soon as you have the message. Visitors see it too, including file paths.
 
-**Issue:** Scripts loading in wrong order
+## A change does not show
+
+Open the page in a private window. If the change is there, your own browser had the old copy. If it is not, go to **Configuration > Development > Performance** and click **Clear all caches**.[^5][^6][^7] On Drupal 12 you can also run `vendor/bin/dr cache:rebuild`.[^8]
+
+If the change is still missing, the old copy is outside Drupal, in a CDN or at the host. Purge it there. Clearing caches makes the next visits slow, so do not make a habit of it on a busy site.
+
+A setting that goes back by itself after a deployment is something else: the deployment imported configuration over it. Export the change and commit it. If a setting has no effect at all, look for an override in `settings.php`. The administration pages do not show overridden values.[^9]
+
+## "The provided host name is not valid for this server"
+
+The domain is not on the list in `$settings['trusted_host_patterns']`.[^10] This happens after a site moves to a new domain or a copy is made for testing. Edit `settings.php` and list every name the site answers to, as patterns:[^9]
+
 ```php
-// Use html_head for critical scripts
-$attachments['#attached']['html_head'][] = [
-  [
-    '#type' => 'html_tag',
-    '#tag' => 'script',
-    '#attributes' => ['src' => $script_url],
-    '#weight' => -100,
-  ],
-  'critical_script'
+$settings['trusted_host_patterns'] = [
+  '^www\.example\.com$',
+  '^example\.com$',
 ];
 ```
 
-**Issue:** Dynamic content causing layout shifts
-```php
-// Disable BigPipe for specific pages
-if ($route_match->getRouteName() === 'problem.route') {
-  $attachments['#attached']['library'][] = 'core/drupal.bigpipe.disable';
-}
-```
+## Modules missing after moving to Drupal 12
 
-### **Module Conflicts**
+Nine modules and three themes left core in Drupal 12 and became separate projects.[^11] Search, Contact and Toolbar are among them. If the site used one and the code is not there, the status report lists it as missing.[^11]
 
-**Issue:** Module versions incompatible
-```bash
-# Check module requirements
-composer show drupal/module_name
+**Do not uninstall it to clear the error.** Uninstalling destroys its settings. Add the separate project with Composer instead. The right time is before the upgrade, while the site is still on 11.5.[^11] If you update with Drush, check the list by hand, because Drush may skip the warnings that the update page shows.[^11]
 
-# Update specific module
-composer update drupal/module_name --with-dependencies
+## Resized images are broken
 
-# Check for security updates
-composer audit
-drush pm:security
-```
+Drupal makes each resized copy the first time someone asks for it.[^12] If originals load and resized copies do not, look in the log for "Unable to generate the derived image".[^12] Usual causes are a files folder the web server cannot write to, and a server rule that answers missing image files itself, so that the request never reaches Drupal.
 
-**Issue:** Module hooks firing in wrong order
-```php
-// Use hook weights
-/**
- * Implements hook_module_implements_alter().
- */
-function mymodule_module_implements_alter(&$implementations, $hook) {
-  if ($hook === 'page_attachments') {
-    // Move our implementation to end
-    $group = $implementations['mymodule'];
-    unset($implementations['mymodule']);
-    $implementations['mymodule'] = $group;
-  }
-}
-```
+## Nobody can log in
 
-## **Performance Optimization Checklist**
+If the password is lost or email does not arrive, `vendor/bin/dr user:login` makes a one-time link. The command is in core from 11.5.[^13] [How access works](doc:drupal/admin/access-overview) covers the lockout after failed logins.
 
-### **Caching Configuration**
-
-```php
-// settings.php or settings.local.php
-
-// Enable caching for anonymous users
-$config['system.performance']['cache']['page']['max_age'] = 3600;
-
-// Enable CSS/JS aggregation
-$config['system.performance']['css']['preprocess'] = TRUE;
-$config['system.performance']['js']['preprocess'] = TRUE;
-
-// Enable render cache
-$settings['cache']['bins']['render'] = 'cache.backend.database';
-
-// Configure dynamic page cache
-$settings['cache']['bins']['dynamic_page_cache'] = 'cache.backend.database';
-```
-
-### **Database Optimization**
-
-```bash
-# Optimize database tables
-drush sql:query "OPTIMIZE TABLE cache_bootstrap, cache_config, cache_container, cache_data, cache_default, cache_discovery, cache_dynamic_page_cache, cache_entity, cache_menu, cache_render;"
-
-# Clear old cache entries
-drush sql:query "DELETE FROM cache_bootstrap WHERE expire > 0 AND expire < UNIX_TIMESTAMP();"
-drush sql:query "DELETE FROM cache_default WHERE expire > 0 AND expire < UNIX_TIMESTAMP();"
-```
-
-### **Image Optimization**
-
-```bash
-# Install Image Optimize module
-composer require drupal/imageapi_optimize
-drush en imageapi_optimize imageapi_optimize_webp -y
-
-# Configure image styles with WebP
-# Admin → Configuration → Media → Image styles
-```
-
-### **CDN Integration**
-
-```bash
-# Install CDN module
-composer require drupal/cdn
-drush en cdn -y
-```
-
-```php
-// settings.php
-$config['cdn.settings']['status'] = TRUE;
-$config['cdn.settings']['mapping']['domain'] = 'cdn.example.com';
-```
-
-## **Debugging Workflow**
-
-### **1. Identify the Problem**
-
-- Check browser console for errors
-- Review Drupal logs: `drush watchdog:show`
-- Check server error logs
-- Test in incognito mode (bypass cache)
-
-### **2. Isolate the Cause**
-
-- Disable modules one by one
-- Test with default theme
-- Clear all caches
-- Check recent code changes
-
-### **3. Test Fix**
-
-- Implement solution in development
-- Clear caches: `drush cr`
-- Test functionality
-- Check for side effects
-
-### **4. Deploy**
-
-- Update configuration
-- Deploy code changes
-- Clear production caches
-- Monitor for issues
-
-## **Performance Monitoring**
-
-### **Enable Performance Logging**
-
-```php
-// settings.php
-if ($settings['environment'] === 'dev') {
-  // Enable Twig debugging
-  $settings['container_yamls'][] = DRUPAL_ROOT . '/sites/development.services.yml';
-}
-```
-
-**File:** `sites/development.services.yml`
-```yaml
-parameters:
-  twig.config:
-    debug: true
-    auto_reload: true
-    cache: false
-```
-
-### **Query Performance**
-
-```bash
-# Enable query logging
-composer require --dev drupal/devel
-drush en devel -y
-```
-
-Navigate to: `/admin/config/development/devel`
-- Display query log
-- Display query execution time
-- Display memory usage
-
-### **New Relic Integration**
-
-```php
-// settings.php
-if (extension_loaded('newrelic')) {
-  newrelic_set_appname('Drupal Site', '', TRUE);
-
-  // Add custom parameters
-  if (function_exists('newrelic_add_custom_parameter')) {
-    $current_user = \Drupal::currentUser();
-    newrelic_add_custom_parameter('user_id', $current_user->id());
-    newrelic_add_custom_parameter('user_roles', implode(',', $current_user->getRoles()));
-  }
-}
-```
-
-## **Security Considerations**
-
-### **Update Management**
-
-```bash
-# Check for security updates
-composer audit
-drush pm:security
-
-# Update Drupal core
-composer update drupal/core-recommended --with-dependencies
-drush updb -y
-drush cr
-```
-
-### **Module Security**
-
-- Only install modules from drupal.org
-- Review module permissions
-- Check last update date
-- Monitor security advisories
-
-### **Configuration Security**
-
-```php
-// settings.php
-// Disable error display in production
-$config['system.logging']['error_level'] = 'hide';
-
-// Restrict access to update.php
-$settings['update_free_access'] = FALSE;
-
-// Hash salt (change this!)
-$settings['hash_salt'] = 'YOUR-UNIQUE-HASH-SALT';
-```
-
-## **Getting Help**
-
-### **Drupal Community Resources**
-
-- **Drupal.org Forums:** https://www.drupal.org/forum
-- **Drupal Slack:** https://www.drupal.org/slack
-- **Drupal Stack Exchange:** https://drupal.stackexchange.com/
-- **Issue Queues:** Project-specific on drupal.org
-
-### **Professional Support**
-
-- Acquia
-- Pantheon
-- Platform.sh
-- Drupal agencies (find at drupal.org/drupal-services)
-
-### **Debug Information to Collect**
-
-When seeking help, provide:
-
-```bash
-# Drupal status
-drush core:status
-
-# Module list
-drush pm:list --status=enabled
-
-# Recent logs
-drush watchdog:show --count=50
-
-# PHP info
-drush php:eval "phpinfo();" > phpinfo.txt
-
-# System requirements
-drush core:requirements
-```
-
-## **Quick Reference**
-
-### **Essential Drush Commands**
-
-```bash
-# Cache operations
-drush cr                           # Clear all caches
-drush cc css-js                    # Clear CSS/JS cache
-drush cc render                    # Clear render cache
-
-# Database operations
-drush sql:dump > backup.sql        # Backup database
-drush sql:cli                      # Open database CLI
-drush updb -y                      # Run database updates
-
-# Configuration
-drush config:export -y             # Export configuration
-drush config:import -y             # Import configuration
-drush cex -y                       # Short form export
-drush cim -y                       # Short form import
-
-# Maintenance
-drush watchdog:show                # View logs
-drush cron                         # Run cron
-drush core:requirements            # System status
-```
-
-## **Topic-Specific Guides**
-
-- **[LCP Performance Issues →](doc:drupal/troubleshoot/slow-loading)**
-- **[CLS Layout Issues →](doc:drupal/troubleshoot/layout-shift)**
-- **[Tracking Events Not Firing →](doc:drupal/troubleshoot/events-not-firing)**
-
-## **Resources**
-
-- [Drupal Performance Best Practices](https://www.drupal.org/docs/administering-a-drupal-site/optimizing-site-performance)
-- [Drupal Cache API](https://www.drupal.org/docs/drupal-apis/cache-api)
-- [Debugging Drupal](https://www.drupal.org/docs/develop/debugging)
-- [Drush Commands](https://www.drush.org/latest/commands/all/)
+If visitors see an "under maintenance" page and administrators do not, someone left **Configuration > Development > Maintenance mode** on.[^5]

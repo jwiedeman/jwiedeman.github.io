@@ -8,4 +8,4 @@ facts:
   ga_settings_path:
     value: WooCommerce → Settings → Integration → Google Analytics
     source: https://woocommerce.com/document/google-analytics-integration/
-    checked: 2026-12-16
+    checked: 2026-12-22

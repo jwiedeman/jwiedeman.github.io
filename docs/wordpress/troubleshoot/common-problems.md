@@ -1,366 +1,128 @@
 ---
-title: Common problems
-summary: Common issues and debugging strategies for WordPress performance and tracking problems
-status: imported
+title: 'Common problems'
+summary: 'Critical errors, stuck maintenance mode, pages that return 404, scheduled posts that never appear and email that never arrives: what WordPress is doing in each case, and the fix.'
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/WordPress/wordpress-develop/blob/7.2.0/src/wp-admin/menu.php
+    quotes:
+      - '__( ''Site Health %s'' )'
+  - url: https://github.com/WordPress/wordpress-develop/blob/7.2.0/src/wp-includes/class-wp-recovery-mode-email-service.php
+    quotes:
+      - 'if ( defined( ''RECOVERY_MODE_EMAIL'' ) && is_email( RECOVERY_MODE_EMAIL ) ) {'
+      - 'return get_option( ''admin_email'' );'
+      - 'a new link will be emailed to you if the error occurs again after it expires'
+  - url: https://github.com/WordPress/wordpress-develop/blob/7.2.0/src/wp-includes/class-wp-fatal-error-handler.php
+    quotes:
+      - 'There has been a critical error on this website. Please check your site admin email inbox for instructions.'
+      - 'if ( ! is_multisite() && wp_recovery_mode()->is_initialized() ) {'
+      - '} elseif ( is_protected_endpoint() && wp_recovery_mode()->is_initialized() ) {'
+  - url: https://github.com/WordPress/wordpress-develop/blob/7.2.0/src/wp-includes/class-wp-recovery-mode.php
+    quotes:
+      - 'return apply_filters( ''recovery_mode_email_rate_limit'', DAY_IN_SECONDS );'
+      - 'return new WP_Error( ''non_protected_endpoint'', __( ''Error occurred on a non-protected endpoint.'' ) );'
+      - 'Error not caused by a plugin or theme.'
+  - url: https://wordpress.org/documentation/article/faq-troubleshooting/
+    quotes:
+      - 'Rename it to something like plugins.hold. This will disable all plugins.'
+      - 'This restores the folder, but all plugins will remain deactivated, and you can reactivate them individually.'
+      - 'just delete the .maintenance file'
+      - 'WordPress uses the standard PHP mail() function'
+  - url: https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/
+    quotes:
+      - 'will log all errors, notices, and warnings to a file called debug.log in the wp-content directory'
+      - 'define( ''WP_DEBUG_DISPLAY'', false );'
+      - 'Alternatively, you can set it to a valid file path to have the file saved elsewhere.'
+  - url: https://wordpress.org/plugins/health-check/
+    quotes:
+      - 'been tested with the latest 3 major releases of WordPress.'
+      - 'It may no longer be maintained or supported'
+      - 'where all plugins are disabled, and a default theme is used, but only for your user'
+  - url: https://github.com/WordPress/wordpress-develop/blob/7.2.0/src/wp-includes/load.php
+    quotes:
+      - 'If the $upgrading timestamp is older than 10 minutes, consider maintenance over.'
+  - url: https://developer.wordpress.org/advanced-administration/wordpress/common-errors/
+    quotes:
+      - 'Reset your permalinks through Settings > Permalinks.'
+      - 'mod_rewrite may not be enabled in Apache by default'
+      - '“Error establishing a database connection” is usually caused by an error in your wp-config.php file.'
+      - 'Your database has met its quota and has been shut down.'
+  - url: https://developer.wordpress.org/plugins/cron/
+    quotes:
+      - 'WP-Cron does not run constantly as the system cron does; it is only triggered on page load.'
+      - 'checking for updates and publishing scheduled post, utilize WP-Cron'
+  - url: https://github.com/WordPress/wordpress-develop/blob/7.2.0/src/wp-admin/includes/class-wp-site-health.php
+    quotes:
+      - '$result[''label''] = __( ''A scheduled event has failed'' );'
+  - url: https://developer.wordpress.org/plugins/cron/hooking-wp-cron-into-the-system-task-scheduler/
+    quotes:
+      - 'define( ''DISABLE_WP_CRON'', true );'
+      - 'wget --delete-after http://YOUR_SITE_URL/wp-cron.php'
+  - url: https://github.com/WordPress/wordpress-develop/blob/7.2.0/src/wp-includes/pluggable.php
+    quotes:
+      - '$from_email = ''wordpress@'';'
+      - 'Some hosts will block outgoing mail from this address if it doesn''t exist,'
 order: 1
 ---
 
-WordPress-specific troubleshooting for performance issues, tracking problems, and integration conflicts. This guide addresses issues unique to the WordPress ecosystem.
+Start at **Tools → Site Health**.[^1] It tests several of the faults below by itself. For tags and analytics, see [Events not firing](doc:wordpress/troubleshoot/events-not-firing). For speed, see [Slow loading](doc:wordpress/troubleshoot/slow-loading).
 
-## Common WordPress Issues
+## "There has been a critical error on this website"
 
-### Performance Problems
-WordPress performance can be impacted by themes, plugins, hosting, and content:
-- **Largest Contentful Paint (LCP)** - Slow theme loading, large images, server response time
-- **Cumulative Layout Shift (CLS)** - Dynamic ad injection, web fonts, theme layout changes
-- **First Input Delay (FID)** - Heavy JavaScript from plugins, third-party scripts
-- **Total Blocking Time (TBT)** - Unoptimized theme code, excessive DOM manipulation
+A plugin, theme or custom snippet caused a fatal PHP error. WordPress can email the site's administration address [^2] a link into recovery mode, where you can log in and switch off the culprit. It does so only when a plugin or theme fails on the login page or in the admin area.[^4] An error that breaks only public pages sends nothing, so open `/wp-admin/` to trigger the email. Multisite networks never send it.[^3]
 
-See:
-- [LCP Troubleshooting](doc:wordpress/troubleshoot/slow-loading) - WordPress-specific LCP fixes
-- [CLS Troubleshooting](doc:wordpress/troubleshoot/layout-shift) - Layout shift solutions
+The email goes out at most once a day by default.[^4] If the address in **Settings → General** belongs to someone who left, nobody sees it. Set `RECOVERY_MODE_EMAIL` in `wp-config.php` to send it elsewhere.[^2]
 
-### Tracking and Analytics Issues
-WordPress's plugin ecosystem can create tracking conflicts:
-- **Events not firing** - Plugin conflicts, caching interference, JavaScript errors
-- **Duplicate tracking** - Multiple analytics plugins installed
-- **Missing data** - Caching plugins serving stale content
-- **Server-side tracking failures** - Blocked API calls, incorrect credentials
+If you have no email, switch the plugins off by hand. Over SFTP, rename `wp-content/plugins` to `plugins.hold`, open the Plugins screen, then rename the folder back. All plugins are now off but keep their settings. Turn them on one at a time until the error returns.[^5]
 
-See:
-- [Events Not Firing](doc:wordpress/troubleshoot/events-not-firing) - Debug tracking issues
+## See the real error
 
-## WordPress-Specific Debugging Tools
-
-### Browser Developer Tools
-Essential for diagnosing WordPress issues:
-
-**Console (JavaScript Errors):**
-```javascript
-// Check for common WordPress conflicts
-console.log(window.jQuery); // jQuery version
-console.log(window.wp); // WordPress API
-console.log(window.dataLayer); // GTM data layer
-console.log(window.gtag); // GA4
-console.log(window.fbq); // Meta Pixel
-```
-
-**Network Tab:**
-- Filter by `analytics.js`, `gtag/js`, `fbevents.js` to verify tracking scripts load
-- Check for 404 errors on plugin/theme assets
-- Monitor AJAX requests from WooCommerce
-
-**Performance Tab:**
-- Record page load
-- Identify slow WordPress plugins
-- Check for render-blocking resources
-
-### WordPress Debug Mode
-
-Enable debug mode to identify plugin/theme errors:
+Put this in `wp-config.php`, above the line that says to stop editing:
 
 ```php
-// Add to wp-config.php
-define('WP_DEBUG', true);
-define('WP_DEBUG_LOG', true);
-define('WP_DEBUG_DISPLAY', false); // Don't show errors to visitors
-@ini_set('display_errors', 0);
+define( 'WP_DEBUG', true );
+define( 'WP_DEBUG_LOG', true );
+define( 'WP_DEBUG_DISPLAY', false );
 ```
 
-Check debug log:
-```bash
-# View debug log
-tail -f /path/to/wordpress/wp-content/debug.log
+Errors go to `wp-content/debug.log` and stay off the page.[^6] If your server lets visitors open that file, it shows them your errors. Give `WP_DEBUG_LOG` a path outside the web folder instead of `true`,[^6] and turn it all off when you are done.
+
+## Find a plugin conflict
+
+The safe way is a staging copy with all plugins off. Many guides suggest the Health Check & Troubleshooting plugin instead, whose troubleshooting mode turns plugins off for you alone. WordPress.org now warns that it has not been tested with the latest three major releases,[^7] so try it on a copy first.
+
+## Stuck on "Briefly unavailable for scheduled maintenance"
+
+An update was interrupted and left a file called `.maintenance` in the site's main folder. Delete it and run the update again.[^5] WordPress itself ignores the file after 10 minutes,[^8] so if the message lasts longer, suspect a cache that stored it.
+
+## The home page works but other pages return 404
+
+The rewrite rules are missing, often after a move to another server. Go to **Settings → Permalinks** and save without changing anything. If that does not help, Apache's `mod_rewrite` may be off, which is a job for the host.[^9]
+
+## "Error establishing a database connection"
+
+Usually the database name, user, password or host in `wp-config.php` is wrong. If nothing changed on your side, ask the host. The database may be down or over its quota.[^9]
+
+## Scheduled posts do not appear
+
+WordPress has no clock of its own. It checks for due tasks when somebody loads a page.[^10] On a quiet site, or one where a page cache answers every visit, nothing triggers the check, and posts, updates and plugin jobs all run late. Site Health reports it as "A scheduled event has failed".[^11]
+
+Have the server call WordPress instead. Add this to the system's crontab, with your own address (this runs it every 15 minutes):
+
+```
+*/15 * * * * wget --delete-after https://example.com/wp-cron.php
 ```
 
-### Query Monitor Plugin
-
-Install [Query Monitor](https://wordpress.org/plugins/query-monitor/) to debug:
-- Database queries (slow queries, duplicate queries)
-- PHP errors and notices
-- HTTP API calls (for server-side tracking)
-- Enqueued scripts and styles
-- Hooks and actions fired
-- Environment information
-
-### Health Check Plugin
-
-Use [Health Check & Troubleshooting](https://wordpress.org/plugins/health-check/) to:
-- Test for plugin conflicts (Troubleshooting Mode)
-- Check server requirements
-- Verify file permissions
-- Test email delivery
-- Review PHP info
-
-## Common WordPress Conflicts
-
-### Plugin Conflicts
-
-**Symptoms:**
-- Tracking stops working after plugin update
-- JavaScript errors in console
-- Events fire multiple times
-- Admin dashboard errors
-
-**Diagnosis:**
-1. Enable WordPress Troubleshooting Mode (Health Check plugin)
-2. Disable all plugins except WordPress and tracking plugins
-3. Re-enable plugins one by one
-4. Identify conflicting plugin
-
-**Common Culprits:**
-- Multiple analytics plugins (MonsterInsights + GA Google Analytics)
-- Aggressive caching plugins (W3 Total Cache, WP Super Cache)
-- JavaScript optimization plugins (Autoptimize, WP Rocket)
-- Security plugins blocking external scripts
-
-### Caching Plugin Issues
-
-**Symptoms:**
-- Data layer doesn't update with new data
-- Tracking shows old product prices
-- Events don't fire on first page load
-- Different behavior logged in vs. logged out
-
-**WP Rocket:**
-```php
-// Exclude tracking scripts from optimization
-add_filter('rocket_exclude_js', 'exclude_tracking_scripts');
-function exclude_tracking_scripts($excluded) {
-    $excluded[] = 'googletagmanager.com/gtag/js';
-    $excluded[] = 'google-analytics.com/analytics.js';
-    $excluded[] = 'connect.facebook.net/en_US/fbevents.js';
-    return $excluded;
-}
-
-// Exclude dynamic pages from caching
-add_filter('rocket_cache_reject_uri', 'exclude_dynamic_pages');
-function exclude_dynamic_pages($uri) {
-    $uri[] = '/checkout/';
-    $uri[] = '/cart/';
-    $uri[] = '/my-account/';
-    return $uri;
-}
-```
-
-**W3 Total Cache:**
-```plaintext
-Performance → Minify → Never minify the following JS files:
-googletagmanager.com/gtag/js
-google-analytics.com/analytics.js
-connect.facebook.net/en_US/fbevents.js
-
-Performance → Page Cache → Never cache the following pages:
-/checkout/
-/cart/
-/my-account/
-```
-
-**LiteSpeed Cache:**
-```plaintext
-LiteSpeed Cache → Page Optimization → JS Excludes:
-googletagmanager.com
-google-analytics.com
-connect.facebook.net
-
-LiteSpeed Cache → Cache → Exclude → Do Not Cache URIs:
-checkout
-cart
-my-account
-```
-
-### Theme Conflicts
-
-**Symptoms:**
-- Tracking code doesn't appear in source
-- `wp_head` or `wp_footer` hooks not firing
-- Custom theme removes tracking on certain pages
-
-**Diagnosis:**
-Check if theme properly implements WordPress hooks:
+Then stop the check on page loads with a line in `wp-config.php`:[^12]
 
 ```php
-// In your theme's header.php, before </head>
-<?php wp_head(); ?>
-
-// In your theme's footer.php, before </body>
-<?php wp_footer(); ?>
+define( 'DISABLE_WP_CRON', true );
 ```
 
-If missing, tracking code added via hooks won't load.
+Set up the first part before the second, or no scheduled task runs at all.
 
-**Solution:**
-- Update theme to include proper hooks
-- Use child theme to add hooks
-- Switch to a well-coded theme
+## Emails do not arrive
 
-### WooCommerce Conflicts
+WordPress hands mail to PHP's `mail()` function.[^5] By default the sender is `wordpress@` your domain, an address that may not exist, and a comment in the code admits that some hosts block it.[^13] Password resets, form notifications and shop receipts can all vanish without an error.
 
-**Symptoms:**
-- E-commerce events don't fire
-- Purchase event fires on every thank-you page visit
-- Product data incorrect in tracking
-
-1. **AJAX Cart Updates:**
-```php
-// Ensure events fire on AJAX add-to-cart
-add_action('wp_footer', 'track_ajax_cart_events');
-function track_ajax_cart_events() {
-    ?>
-    <script>
-        jQuery(document.body).on('added_to_cart', function(event, fragments, cart_hash, $button) {
-            // Fire tracking event here
-            gtag('event', 'add_to_cart', {...});
-        });
-    </script>
-    <?php
-}
-```
-
-2. **Variable Products:**
-```javascript
-// Get selected variation data
-jQuery('.variations_form').on('found_variation', function(event, variation) {
-    console.log(variation); // Check variation data available
-});
-```
-
-## Testing WordPress Sites
-
-### Local Testing Environment
-
-Test changes before deploying to production:
-
-**Local WordPress Setup:**
-- [Local by Flywheel](https://localwp.com/) - Free local WordPress environment
-- [XAMPP](https://www.apachefriends.org/) - Apache, MySQL, PHP stack
-- [Docker](https://docs.docker.com/samples/wordpress/) - Containerized WordPress
-
-**Staging Environment:**
-Most WordPress hosts provide staging:
-- **WP Engine:** Automatic staging
-- **Kinsta:** One-click staging
-- **SiteGround:** Staging tool
-- **Cloudways:** Staging environment
-
-### Testing Checklist
-
-1. **Test with Caching Disabled**
-   - Disable all caching plugins
-   - Test tracking implementation
-   - Re-enable caching one by one
-
-2. **Test Logged Out vs. Logged In**
-   - Use incognito/private browsing for logged-out testing
-   - Verify admin tracking exclusion works
-
-3. **Test on Different Devices**
-   - Desktop browsers (Chrome, Firefox, Safari, Edge)
-   - Mobile devices (iOS Safari, Chrome Mobile)
-   - Tablet devices
-
-4. **Test WooCommerce Flows** (if applicable)
-   - Browse products → View product → Add to cart → Checkout → Purchase
-   - Verify each event fires correctly
-   - Check data accuracy (price, product ID, quantity)
-
-5. **Test Forms**
-   - Submit Contact Form 7, Gravity Forms, WPForms
-   - Verify Lead events fire
-   - Check form data doesn't include PII
-
-### Validation Tools
-
-**Google Analytics:**
-- **Real-Time Reports** - Immediate feedback
-- **DebugView** - Event-level debugging
-- **Google Analytics Debugger** Chrome extension
-
-**Meta Pixel:**
-- **Meta Pixel Helper** Chrome extension
-- **Events Manager → Test Events**
-
-**Google Tag Manager:**
-- **Preview Mode** - Step-through debugging
-- **Tag Assistant** - Visual debugging
-
-**General:**
-- **ObservePoint** - Automated tag auditing
-- **Tag Inspector** - Comprehensive tag analysis
-
-## Performance Debugging
-
-### WordPress Performance Profilers
-
-**Query Monitor:**
-Shows database queries, PHP errors, HTTP requests:
-```plaintext
-Install Query Monitor plugin
-Enable profiling
-View slow queries in admin bar
-```
-
-**New Relic:**
-APM for WordPress:
-- Server response time
-- Database query performance
-- External API calls
-- PHP function profiling
-
-**GTmetrix / PageSpeed Insights:**
-- Overall page performance
-- Core Web Vitals
-- Resource optimization recommendations
-
-### WordPress-Specific Performance Issues
-
-**Too Many Plugins:**
-- Deactivate unused plugins
-- Replace multiple single-purpose plugins with one comprehensive plugin
-- Use lightweight alternatives (Query Monitor vs. full APM)
-
-**Unoptimized Images:**
-- Install image optimization plugin (ShortPixel, Imagify, EWWW)
-- Use WebP format
-- Implement lazy loading (native browser or plugin)
-
-**Slow Theme:**
-- Switch to lightweight theme (GeneratePress, Astra, Kadence)
-- Remove unused theme features
-- Use child theme to remove bloat
-
-**Hosting Issues:**
-- Upgrade to better hosting (shared → VPS → managed WordPress)
-- Use WordPress-optimized hosts (WP Engine, Kinsta, Flywheel)
-- Enable server-side caching (Redis, Memcached)
-
-## Getting Help
-
-### WordPress Community Resources
-
-- [WordPress Support Forums](https://wordpress.org/support/forums/)
-- [WordPress Stack Exchange](https://wordpress.stackexchange.com/)
-- [WooCommerce Support](https://woocommerce.com/support/)
-
-### Plugin-Specific Support
-
-- **MonsterInsights:** [Support Portal](https://www.monsterinsights.com/docs/)
-- **PixelYourSite:** [Documentation](https://www.pixelyoursite.com/documentation)
-- **GTM4WP:** [GitHub Issues](https://github.com/duracelltomi/gtm4wp)
-
-### Performance Help
-
-- [WordPress Performance](https://wordpress.org/support/article/optimization/)
-- [WooCommerce Performance](https://woocommerce.com/document/woocommerce-performance/)
-
-## Next Steps
-
-- [LCP Issues](doc:wordpress/troubleshoot/slow-loading) - WordPress LCP optimization
-- [CLS Issues](doc:wordpress/troubleshoot/layout-shift) - Layout shift fixes
-- [Tracking Issues](doc:wordpress/troubleshoot/events-not-firing) - Debug events not firing
-
-## Related Resources
-
-- [Global Issues Hub](doc:concepts/tracking) - Universal troubleshooting concepts
-- [WordPress Integrations](doc:wordpress) - Set up tracking correctly from the start
-- [WordPress Performance Best Practices](https://developer.wordpress.org/advanced-administration/performance/optimization/)
+Use an SMTP plugin with a real mailbox or a sending service. Until then, do not treat the arrival of a form email as proof that the form works, or its absence as proof that it does not.
