@@ -61,10 +61,12 @@ Facts are for things that change and are mentioned in more than one place: menu 
 ---
 title: Add a user
 summary: One sentence that answers the question or says exactly what the page covers.
-status: reviewed           # imported = carried over, not yet rechecked
-checked: 2026-12-16        # reviewed pages only
+status: proven             # see "Proof"
+checked: 2026-12-22        # the day the sources were read
 sources:
-  - https://support.google.com/...
+  - url: https://support.google.com/...
+    quotes:
+      - "exact words from that page that prove the claim"
 order: 2                   # optional position on the shelf
 ---
 ```
@@ -72,6 +74,23 @@ order: 2                   # optional position on the shelf
 - Link by id: `[roles](doc:google-analytics/admin/roles)`. Print a fact: `[[fact:google-analytics#add_user_path]]`. A link or fact that does not exist fails the build.
 - The title is short and does not repeat the platform name (index and pair pages are the exceptions).
 - `status: reviewed` means the claims were compared with current primary sources, and those are listed. Where the vendor documents nothing, a reputable third party or a test of our own will do, if the page says so. Never mark a page reviewed on the strength of memory.
+
+## Proof
+
+| `status` | Means |
+|---|---|
+| `imported` | Carried over from older docs. Nothing has been checked |
+| `reviewed` | Rewritten from the listed sources, but not claim by claim. A stage on the way to `proven` |
+| `proven` | Every checkable claim has a `[^n]` marker, and source `n` carries the words that support it |
+
+- `[^2]` after a sentence points at the second entry in `sources`. One marker may cover a paragraph, a list or a table if a single source supports all of it. Put it in the lead-in sentence.
+- Needs a marker: limits, prices, dates, menu paths, role names, defaults, API names, behavior, and anything a reader would act on. Does not: our own advice, reasoning from cited facts, and what a code sample visibly does.
+- Quotes are exact and short (12 to 300 characters) and must support the claim, not only share its topic. Read the page with `node scripts/docs/source.mjs <url> [words]` and copy from its output.
+- Vendor documentation, changelogs, source code, specifications, laws and court or company filings come first. For a claim the vendor does not document, use a reputable third party and say so in the sentence.
+- A claim with no source is deleted, not softened. Never cite a page you did not open.
+- If the vendor's page blocks scripts, look for a public copy: its source repository, or web.archive.org. Failing that, cite something else.
+
+`node scripts/docs/verify.mjs <book>` opens the sources and looks for the quotes. It proves that the words are there. Whether they support the claim is for a second reader to judge.
 
 ## Links you do not write
 
@@ -103,4 +122,4 @@ Each needs a `group` from its area's `_book.yaml` (`groups` sets the order), a s
 
 ## Checking
 
-`node scripts/docs/check.mjs <book>` finds broken links and `#anchors`, missing facts, misplaced pages and passages copied between platforms. It must pass before a page is done.
+`node scripts/docs/check.mjs <book>` finds broken links and `#anchors`, missing facts, misplaced pages and passages copied between platforms. It and `verify.mjs` must pass before a page is done.
