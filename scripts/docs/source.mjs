@@ -46,6 +46,22 @@ function pdfText(buffer) {
   }
 }
 
+/** For the few sites (webflow.com) that send more than the 16 KB of response headers Node accepts. */
+function readWithCurl(url, file, timeout) {
+  try {
+    const out = execFileSync('curl', ['-sL', '--max-time', String(timeout / 1000), '-A', 'Mozilla/5.0 (compatible; docs-source-check)', '-H', 'accept-language: en-US,en;q=0.9', '-w', '\n%{http_code}', '--', url], { maxBuffer: 1 << 27 }).toString('utf8');
+    const cut = out.lastIndexOf('\n');
+    const status = Number(out.slice(cut + 1));
+    if (status !== 200) return { status, text: '' };
+    const text = toText(out.slice(0, cut));
+    mkdirSync(CACHE, { recursive: true });
+    writeFileSync(file, text);
+    return { status, text };
+  } catch {
+    return { status: 0, text: '', error: 'curl failed' };
+  }
+}
+
 /** { status, text } or { status: 0, error }. Failures are never cached. */
 export async function readSource(url, { timeout = 12000 } = {}) {
   const file = join(CACHE, createHash('sha1').update(url).digest('hex') + '.txt');
@@ -87,6 +103,7 @@ export async function readSource(url, { timeout = 12000 } = {}) {
     writeFileSync(file, text);
     return { status: 200, text };
   } catch (e) {
+    if (e.cause?.code === 'UND_ERR_HEADERS_OVERFLOW') return readWithCurl(target, file, timeout);
     return { status: 0, text: '', error: String(e.cause?.code ?? e.name) };
   }
 }
