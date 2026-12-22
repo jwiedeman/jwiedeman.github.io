@@ -172,9 +172,10 @@ function citations(html, page, where) {
       const tag = /^<(\/?)(code|pre)\b/.exec(part);
       if (tag) skip += tag[1] ? -1 : 1;
       if (skip || part[0] === '<') return part;
-      return part.replace(CITE, (_, n) => {
+      // The word joiner keeps a marker on the same line as the word before it.
+      return part.replace(/\s*\[\^(\d+)\]/g, (_, n) => {
         if (!page.sources[n - 1]) throw new Error(`${where}: [^${n}] has no matching source`);
-        return `<sup class="doc-cite" data-pagefind-ignore><a href="#source-${n}" aria-label="Source ${n}">${n}</a></sup>`;
+        return `\u2060<sup class="doc-cite" data-pagefind-ignore><a href="#source-${n}" aria-label="Source ${n}">${n}</a></sup>`;
       });
     })
     .join('');

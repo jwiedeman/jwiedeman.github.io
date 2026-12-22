@@ -71,8 +71,10 @@ function checkPage(filePath, content) {
     /<pre[^>]*>&lt;/gi,  // HTML escaped inside pre tags unexpectedly
   ];
 
+  // Quotes under Sources (<q>) may be template code, shown as text on purpose.
+  const prose = content.replace(/<q>[\s\S]*?<\/q>/g, '');
   for (const pattern of rawHtmlPatterns) {
-    if (pattern.test(content)) {
+    if (pattern.test(prose)) {
       pageIssues.push('Raw HTML tags rendered as text (possible markdown parsing issue)');
       break;
     }
