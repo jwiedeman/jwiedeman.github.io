@@ -90,7 +90,7 @@ order: 2                   # optional position on the shelf
 - A claim with no source is deleted, not softened. Never cite a page you did not open.
 - If the vendor's page blocks scripts, look for a public copy: its source repository, or web.archive.org. Failing that, cite something else.
 
-`node scripts/docs/verify.mjs <book>` opens the sources and looks for the quotes. It proves that the words are there. Whether they support the claim is for a second reader to judge.
+`node scripts/docs/verify.mjs <book>` opens the sources and looks for the quotes. It fails on a missing quote, a dead page, or a page scripts cannot read. "Try again" means a timeout or rate limit. PDFs work if `pdftotext` is installed. It proves that the words are there. Whether they support the claim is for a second reader to judge.
 
 ## Links you do not write
 
