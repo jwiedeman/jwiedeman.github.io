@@ -1,120 +1,76 @@
 ---
 title: Umbraco
-summary: Umbraco is an open-source content management system built on Microsoft .NET.
-status: imported
+summary: A free, open-source CMS built on .NET. A developer writes the templates, editors fill them in, and a new major version arrives every six months.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/umbraco/Umbraco-CMS/blob/release-19.0.0/LICENSE.md
+    quotes:
+      - 'The MIT License (MIT)'
+  - url: https://umbraco.com/products/umbraco-cms/
+    quotes:
+      - 'Umbraco is built on ASP.NET Core and uses C#. It runs on Windows, macOS, or Linux and can be deployed on your own infrastructure or in the cloud.'
+      - 'Umbraco Cloud is the managed hosting of Umbraco, with built-in tools for automated upgrades, deployments, CI/CD build pipelines, and team collaboration.'
+  - url: https://umbraco.com/about-us/
+    quotes:
+      - 'Headquartered in Odense, Denmark'
+      - 'Founded in 2003, Umbraco'
+  - url: https://docs.umbraco.com/umbraco-cms/19.latest/develop-with-umbraco/templating-and-rendering/templates
+    quotes:
+      - 'When tied to a Document Type, templates are used to render your Umbraco content on the frontend.'
+      - 'Each Template is a cshtml file in the Views folder of your project directory.'
+  - url: https://docs.umbraco.com/umbraco-cms/19.latest/develop-with-umbraco/headless-and-apis/content-delivery-api
+    quotes:
+      - 'It allows you to retrieve your content items in a JSON format'
+      - 'The Delivery API is an opt-in feature in Umbraco.'
+      - 'all your published content will be made available to the public by default'
+  - url: https://umbraco.com/products/knowledge-center/long-term-support-and-end-of-life/
+    quotes:
+      - 'Umbraco 19 Dec 10, 2026 STS Sep 10, 2027 Dec 10, 2027'
+      - 'Umbraco 18 Jun 25, 2026 STS Mar 25, 2027 Jun 25, 2027'
+      - 'Umbraco 17 Nov 27, 2025 LTS Nov 27, 2027 Nov 27, 2028'
+      - 'Umbraco 13 Dec 14, 2023 LTS Dec 14, 2025 Dec 14, 2026'
+      - 'By default, all new Umbraco Cloud projects are created using the latest LTS version of Umbraco CMS.'
+      - 'Keep your Umbraco projects secure and compliant past the End-of-Life date with XLTS for Umbraco. Available for LTS versions'
+  - url: https://docs.umbraco.com/umbraco-cms/19.latest/get-started/upgrading-and-migrating/version-specific
+    quotes:
+      - 'Umbraco 19 can only upgrade from Umbraco 16.4 or later'
+      - 'Umbraco 19 runs on .NET 11.'
+  - url: https://umbraco.com/pricing/
+    quotes:
+      - '€45 EUR/month'
+      - 'Forms Builder'
+      - 'Umbraco CMS Get all the core features Free'
+  - url: https://docs.umbraco.com/umbraco-cms/19.latest/get-started/installation/requirements
+    quotes:
+      - 'Umbraco can be installed with a SQLite or SQL Server database'
 ---
 
-Umbraco is an open-source content management system built on Microsoft .NET. Umbraco HQ in Odense, Denmark, develops it and sells hosting (Umbraco Cloud), support and add-ons such as Umbraco Commerce.
+Umbraco is an open-source CMS under the MIT license.[^1] It is an ASP.NET Core application written in C#, and it runs on Windows, macOS or Linux, on your own servers or in the cloud.[^2] It stores its content in SQL Server or SQLite.[^9] Umbraco the company is based in Odense, Denmark, and dates from 2003.[^3]
 
-It suits organizations that already work with .NET developers. It comes with no ready-made themes: a developer defines the content types and writes the templates. Choose something else if you want a site without a developer.
-
-To add tracking code, see [Add scripts and tags](doc:umbraco/setup/add-scripts).
+It suits teams that already have .NET developers. Choose something else if nobody on the project can edit and deploy code, because the design, and every new kind of page, is a code change.
 
 ## How it works
 
-Umbraco renders pages through ASP.NET Core Razor views with a layout hierarchy. The master layout (typically `_Layout.cshtml`) defines the outer HTML structure and calls `@await RenderSectionAsync("Head", required: false)` and `@RenderBody()`. Analytics scripts inject at two levels: the master layout for global scripts, and partial views for page-type-specific data.
+A developer defines **Document Types**, which are the kinds of page and the fields on each. A **template**, a Razor `.cshtml` file in the project's `Views` folder, turns a page of that type into HTML.[^4] Editors fill in the fields in the backoffice.
 
-**Razor view inheritance** in Umbraco follows ASP.NET Core conventions. `_Layout.cshtml` wraps all pages. Individual templates (e.g., `HomePage.cshtml`, `ArticlePage.cshtml`) set `Layout = "_Layout.cshtml"` and define sections. The `@RenderSection("Scripts", required: false)` pattern lets child templates inject page-specific scripts into the layout. For analytics, you place GTM in the layout and page-specific data layer pushes in sections or partial views.
+Tracking code therefore belongs in a template, not in a settings field. See [Add scripts and tags](doc:umbraco/setup/add-scripts).
 
-**Content models** in Umbraco define document types with properties (text, media, content picker, etc.). These properties are accessible in Razor views via strongly-typed models. When building a data layer, you pull values from `Model.Value<string>("propertyAlias")` or the strongly-typed `Model.PropertyAlias` syntax with ModelsBuilder. This means your data layer content comes directly from the CMS content tree.
+Umbraco can also run headless. The Content Delivery API returns content as JSON for a separate front end. It is off until you enable it, and once on, **all published content is public by default**.[^5]
 
-**Output caching** of rendered pages is optional and off by default. When it is on, anonymous visitors get a stored copy for a short time, including any data layer values printed into it. Previews and logged-in members are not cached.
+## Which version to use
 
-**Content Delivery API** (Umbraco 12+) enables headless delivery. When using the Delivery API, Umbraco serves JSON instead of HTML. Analytics implementation shifts entirely to the frontend framework consuming the API. The server-side Razor-based approaches described below do not apply to headless implementations.
+| Version | Type | Released | Security fixes end |
+|---|---|---|---|
+| 19 | Standard | December 10, 2026 | December 10, 2027 |
+| 18 | Standard | June 25, 2026 | June 25, 2027 |
+| 17 | Long-term | November 27, 2025 | November 27, 2028 |
+| 13 | Long-term | December 14, 2023 | December 14, 2026 |
 
-**ModelsBuilder** generates strongly-typed C# classes from document types. This gives you IntelliSense and compile-time checking when accessing content properties in Razor views. Use ModelsBuilder models in your data layer partial views for reliable property access.
+These dates are Umbraco's own.[^6] Pick 17 for a new site unless you need something in 19: it outlives 19 by almost a year, and it is what new Umbraco Cloud projects get by default.[^6]
 
-## Data Layer Implementation
+**Version 13 is now out of support.** Umbraco sells extended support for long-term versions.[^6] Otherwise move to 17. You cannot jump from 13 to 19, because 19 only upgrades sites on 16.4 or later.[^7] Version 19 also needs .NET 11 on the server.[^7]
 
-### Global Data Layer via Partial View
+## What it costs
 
-Create `Views/Partials/_DataLayer.cshtml` to push page metadata on every page. Place it before the GTM script in `_Layout.cshtml`:
-
-```html
-@using Umbraco.Cms.Core.Models.PublishedContent
-@{
-    var page = Model as IPublishedContent;
-    var contentType = page?.ContentType?.Alias ?? "unknown";
-    var pageTitle = page?.Name ?? "";
-    var createDate = page?.CreateDate.ToString("yyyy-MM-dd") ?? "";
-    var updateDate = page?.UpdateDate.ToString("yyyy-MM-dd") ?? "";
-    var parentName = page?.Parent?.Name ?? "";
-    var level = page?.Level ?? 0;
-}
-
-<script>
-window.dataLayer = window.dataLayer || [];
-window.dataLayer.push({
-    'contentType': '@contentType',
-    'pageTitle': '@Html.Raw(pageTitle.Replace("'", "\\'"))',
-    'pageCreateDate': '@createDate',
-    'pageUpdateDate': '@updateDate',
-    'pageLevel': @level,
-    'parentSection': '@Html.Raw(parentName.Replace("'", "\\'"))',
-    'pageId': '@page?.Id'
-});
-</script>
-```
-
-Include in `_Layout.cshtml` before the GTM partial:
-
-```html
-<head>
-    @await Html.PartialAsync("_DataLayer")
-    <!-- tag scripts go here -->
-    <!-- rest of head -->
-</head>
-```
-
-### Page-Type-Specific Data via Sections
-
-In an article template (`Views/Article.cshtml`), push article-specific metadata:
-
-```html
-@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage<ContentModels.Article>
-@using ContentModels = Umbraco.Cms.Web.Common.PublishedModels
-
-@{
-    Layout = "_Layout.cshtml";
-}
-
-@section Head {
-<script>
-window.dataLayer = window.dataLayer || [];
-window.dataLayer.push({
-    'articleAuthor': '@Html.Raw(Model.Author?.Replace("'", "\\'") ?? "")',
-    'articleCategory': '@Html.Raw(Model.Category?.Name?.Replace("'", "\\'") ?? "")',
-    'articleTags': [@Html.Raw(string.Join(",", (Model.Tags ?? Enumerable.Empty<string>()).Select(t => $"'{t}'")))],
-    'articlePublishDate': '@Model.CreateDate.ToString("yyyy-MM-dd")',
-    'wordCount': @(Model.BodyText?.ToString()?.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length ?? 0)
-});
-</script>
-}
-
-<article>
-    <h1>@Model.Name</h1>
-    @Model.BodyText
-</article>
-```
-
-## Common Issues
-
-| Issue | Cause | Fix |
-|-------|-------|-----|
-| Data layer is empty or undefined on first page load | `_DataLayer.cshtml` partial is included after the GTM script in the layout | Reorder: data layer partial must render before the GTM partial in `<head>` |
-| Same data layer values on every page | ASP.NET Core response caching is enabled and caching the full response including inline scripts | Disable response caching for pages with dynamic data layer content, or move user-specific data to a client-side AJAX call |
-| Tracking scripts missing on preview pages | Umbraco preview mode uses a different rendering path | Check `UmbracoContext.IsPreview` and conditionally skip analytics in preview mode to avoid polluting data |
-| ModelsBuilder model is null in partial view | Partial view was called without passing the model, or the document type does not match | Pass the model explicitly: `@await Html.PartialAsync("_DataLayer", Model)` |
-| Content Delivery API responses do not include tracking | Headless mode returns JSON, not HTML; server-side Razor views are not used | Implement analytics entirely in the frontend framework (React, Next.js, etc.) consuming the API |
-| Scripts render in Rich Text Editor output | A content editor pasted tracking code into a rich text property | Use content security policies and rich text editor configuration (`appsettings.json` > `Umbraco:CMS:RichTextEditor`) to strip `<script>` tags from RTE output |
-| Multi-language site sends all traffic to one GA4 stream | Data layer does not include language/culture information | Add `Model.GetCultureFromDomains()` or `Thread.CurrentThread.CurrentCulture.Name` to the data layer and use it as a GTM variable for stream routing |
-
-## Platform-Specific Considerations
-
-**Umbraco Cloud vs self-hosted.** Umbraco Cloud deployments use a CI/CD pipeline. Changes to Razor views must be committed to the Cloud repository and deployed through the pipeline. You cannot SSH into the server and edit files directly. Self-hosted Umbraco on IIS or Kestrel allows direct file editing but requires manual deployment.
-
-**Backoffice-configurable analytics.** For editor-managed tracking IDs, create a document type for site settings (a single-node content type at the root). Add properties for `gtmContainerId`, `ga4MeasurementId`, etc. Access these values in your layout via `Umbraco.ContentAtRoot().FirstOrDefault(x => x.ContentType.Alias == "siteSettings")?.Value<string>("gtmContainerId")`.
-
-**Block List and Block Grid editors.** Umbraco 10+ uses Block List and Block Grid for structured content. Each block renders via a partial view. If you need to track interactions with specific blocks (accordion opens, tab switches), add `data-*` attributes in the block partial views and use GTM click/visibility triggers.
-
-**Examine (Lucene) search tracking.** Umbraco uses Examine for internal search. To track search queries, hook into the search controller and push a `search` event to the data layer with the query term and result count.
+The CMS is free. Umbraco Cloud, the company's managed hosting, starts at €45 a month and includes the forms builder.[^8] The larger cost is developer time, including an upgrade every few years.

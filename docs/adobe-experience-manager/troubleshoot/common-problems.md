@@ -1,113 +1,92 @@
 ---
 title: Common problems
-summary: Diagnose and fix common Adobe Experience Manager tracking issues.
-status: imported
+summary: "Fixes for faults particular to AEM: styles missing on the live site, PDFs that download, images blocked by the Dispatcher, vanishing links and 429 errors."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://experienceleague.adobe.com/en/docs/experience-manager-cloud-service/content/implementing/developing/full-stack/clientlibs
+    quotes:
+      - 'the servlet allows for the content to be read via /etc.clientlibs/ if the allowProxy property is set to true'
+      - 'cannot be referenced on a publish instance'
+      - 'component generates a page of information about all client library folders on the system'
+      - 'From the dumplibs.html page, click the link in the Click here for output testing text.'
+      - 'append the debugClientLibs=true parameter to the URL of your web page'
+  - url: https://experienceleague.adobe.com/en/docs/experience-manager-cloud-service/content/sites/authoring/page-editor/templates
+    quotes:
+      - 'Publication of the changed template is still needed for visitors to see the changes.'
+      - 'These only apply to pages created after the changes to the template.'
+  - url: https://experienceleague.adobe.com/en/docs/experience-manager-cloud-service/content/implementing/content-delivery/caching
+    quotes:
+      - 'publishing or unpublishing pages clears the content from the Dispatcher cache'
+      - 'The Adobe CDN is not flushed when Dispatcher is invalidated.'
+      - 'After publishing content such as experience fragments or content fragments, invalidating published and cached content that references those elements.'
+  - url: https://experienceleague.adobe.com/en/docs/experience-manager-cloud-service/content/implementing/content-delivery/disp-overview
+    quotes:
+      - 'For the publish tier, the default for serving blobs is as an attachment.'
+      - 'Header set Content-Disposition inline'
+  - url: https://experienceleague.adobe.com/en/docs/experience-manager-core-components/using/developing/web-optimized-image-delivery
+    quotes:
+      - 'dispatcher rules may block the web-optimized image delivery service. URLs of image delivery service start with /adobe'
+  - url: https://experienceleague.adobe.com/en/docs/experience-manager-65/content/security/cug
+    quotes:
+      - 'the linkchecker will remove such links'
+      - 'it is advisable to create non-protected redirect pages that point to pages within the CUG area'
+  - url: https://experienceleague.adobe.com/en/docs/experience-manager-cloud-service/content/implementing/developing/development-guidelines
+    quotes:
+      - 'When the rate of incoming requests to AEM exceeds healthy levels, AEM responds to new requests with HTTP error code 429.'
+      - 'Before mid-August 2023, AEM responded to the same condition with HTTP error code 503.'
+      - 'Customers can access CRXDE lite on the author tier''s development environment, but not stage or production.'
+      - 'the Sling Logging OSGi configuration should be modified, followed by a full redeployment'
+      - 'The default log level is INFO, that is, DEBUG messages are not logged.'
+      - 'developers can download logs through Cloud Manager or use a command line tool to tail the logs'
+  - url: https://experienceleague.adobe.com/en/docs/experience-cloud-kcs/kbarticles/ka-43070
+    quotes:
+      - 'requests containing these parameters can bypass the cache and reach the origin server'
 order: 1
 ---
 
-This section covers common issues and solutions for analytics and tracking on Adobe Experience Manager (AEM).
+Tracking faults, slow pages and layout shift have their own pages: [events not firing](doc:adobe-experience-manager/troubleshoot/events-not-firing), [slow loading](doc:adobe-experience-manager/troubleshoot/slow-loading) and [layout shift](doc:adobe-experience-manager/troubleshoot/layout-shift). For login trouble, see [how access works](doc:adobe-experience-manager/admin/access-overview).
 
-## Common Issue Categories
+## Styles or scripts work on author but not on the live site
 
-### Performance Issues
+The client library is not open to visitors. Set `allowProxy` to `true` on its folder, and check that the page loads it from `/etc.clientlibs/`, not from `/apps/`. Fonts and pictures that the CSS uses must be in a subfolder called `resources`, or the publish servers will not serve them.[^1]
 
-- [LCP (Largest Contentful Paint)](doc:adobe-experience-manager/troubleshoot/slow-loading) - Slow page load issues
-- [CLS (Cumulative Layout Shift)](doc:adobe-experience-manager/troubleshoot/layout-shift) - Layout stability problems
+To see which libraries AEM knows about, open `/libs/granite/ui/content/dumplibs.html` on the author server. A link there leads to a test page, `dumplibs.test.html`, which shows the tags AEM writes for a category. Adobe's guide mixes up the two addresses. To see which files a page's libraries are made of, add `?debugClientLibs=true` to its address.[^1]
 
-### Tracking Issues
+## A published change does not show
 
-- [Events Not Firing](doc:adobe-experience-manager/troubleshoot/events-not-firing) - Missing or incomplete tracking
+| What you changed | Why visitors still see the old version |
+|---|---|
+| A page | Publishing clears the Dispatcher's copy but not the CDN's.[^3] Wait for it to expire |
+| An experience fragment or content fragment | Pages that use it may still be cached with the old version. Adobe lists this as a case for clearing them explicitly.[^3] Republishing those pages does it by hand |
+| A template's structure | The template has to be published as well[^2] |
+| A template's initial content | Only pages created afterwards get it. Existing pages keep what they had[^2] |
 
-## AEM-Specific Considerations
+## PDFs download instead of opening
 
-### Author vs Publish
-
-Tracking should behave differently in each mode:
-
-| Mode | Tracking | Purpose |
-|------|----------|---------|
-| Author (EDIT) | Disabled | Content editing |
-| Preview | Optional | Content preview |
-| Publish (DISABLED) | Enabled | Production |
-
-Check WCMMode in your models:
-
-```java
-import com.day.cq.wcm.api.WCMMode;
-
-public boolean shouldTrack() {
-    WCMMode mode = WCMMode.fromRequest(request);
-    return mode == WCMMode.DISABLED;
-}
-```
-
-### Dispatcher Caching
-
-Dispatcher can affect tracking:
-
-| Issue | Cause | Solution |
-|-------|-------|----------|
-| Stale data layer | Cached HTML | Use client-side API calls |
-| Missing cookies | Cache includes cookies | Configure Dispatcher rules |
-| CSP blocking | Cached headers | Update CSP configuration |
-
-### Sling Model Lifecycle
-
-Models are request-scoped by default:
-
-```java
-@Model(adaptables = SlingHttpServletRequest.class,
-       cache = true) // Cache within request
-public class TrackingModel {
-    // ...
-}
-```
-
-## Quick Diagnostic Checklist
-
-### Tracking Not Working
-
-- [ ] Check WCMMode (should be DISABLED on Publish)
-- [ ] Verify OSGi configuration is active
-- [ ] Check browser console for JS errors
-- [ ] Confirm GTM/GA scripts loading in Network tab
-- [ ] Validate dataLayer in console
-- [ ] Check Dispatcher cache headers
-
-### Performance Issues
-
-- [ ] Check clientlib loading order
-- [ ] Verify async/defer on scripts
-- [ ] Review Core Web Vitals
-- [ ] Check for render-blocking resources
-
-## Debugging Tools
-
-### AEM Developer Tools
-
-1. **OSGi Console**: /system/console/configMgr
-2. **Sling Log**: /system/console/slinglog
-3. **Query Debug**: /libs/granite/operations/content/diagnosis/tool.html
-
-### Enable Debug Logging
-
-In OSGi Console, set log level:
+On the Cloud Service, publish servers send files as attachments by default. Change it in the Dispatcher's virtual host configuration:[^4]
 
 ```
-com.mysite.core.models=DEBUG
+<LocationMatch "^\/content\/dam.*\.(pdf).*">
+  Header unset Content-Disposition
+  Header set Content-Disposition inline
+</LocationMatch>
 ```
 
-## Common Error Messages
+Keep the rule to PDFs. Opening uploaded HTML or SVG files in the browser lets any script inside them run on your domain.
 
-| Error | Cause | Solution |
-|-------|-------|----------|
-| `dataLayer is undefined` | Script order issue | Initialize dataLayer before GTM |
-| `gtag is not defined` | GA not loaded | Check script inclusion |
-| `Model not found` | Missing annotation | Add @Model annotation |
-| `Service unavailable` | OSGi not activated | Check component activation |
+## Images break after you enable web-optimized images
 
-## Support Resources
+The new image addresses start with `/adobe`, and the Dispatcher's filter rules may block them. Look for rejected requests in the Dispatcher log and allow that path.[^5]
 
-- [AEM Documentation](https://experienceleague.adobe.com/docs/experience-manager.html)
-- [AEM Core Components](https://experienceleague.adobe.com/docs/experience-manager-core-components/using/introduction.html)
-- [Global Issues Hub](doc:concepts/tracking) - Platform-agnostic troubleshooting
+## Links to a members-only page disappear
+
+AEM checks links as it builds a page and removes those that an anonymous visitor cannot open. That includes pages in a Closed User Group. Adobe's documentation for 6.5 suggests linking to an open page that redirects to the protected one.[^6]
+
+## Visitors get error 429
+
+On the Cloud Service, AEM answers with 429 when requests arrive faster than it can handle them. Before mid-August 2023 the code was 503,[^7] so old monitoring rules may look for the wrong number. One cause that Adobe describes is a burst of requests with [parameters that skip the cache](doc:adobe-experience-manager/troubleshoot/slow-loading#campaign-links-skip-the-cache).[^8] Check that before you look for an attack.
+
+## You cannot debug on production
+
+On the Cloud Service, CRXDE Lite, the tool for browsing the repository, works on development environments but not on stage or production. Logs are available through Cloud Manager. They leave out debug messages, and turning those on takes a configuration change and a full deployment.[^7] Reproduce the fault on a development environment first.

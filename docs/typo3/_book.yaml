@@ -1,5 +1,6 @@
 name: TYPO3
 category: cms
 status: active
-summary: An open-source PHP content management system, most used in German-speaking Europe.
+launched: 2000
+summary: An open-source PHP content management system for organizations that run several sites, languages and editor teams from one installation.
 facts: {}

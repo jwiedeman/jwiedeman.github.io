@@ -1,130 +1,57 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize Duda layouts by reserving widget containers, preloading custom fonts, and controlling dynamic section insertion in the editor.
-status: imported
+summary: "Duda reserves space for its own images and galleries, so look for the shift in custom code, custom widgets and heavy fonts."
+status: proven
+checked: 2026-12-22
 order: 4
+sources:
+  - url: https://www.duda.co/product-updates/core-web-vitals
+    quotes:
+      - "Duda automatically identifies the width and height of an image, and sets these attributes on the image HTML tag"
+      - "Duda sets the min-height CSS property of the Photo Gallery, to reserve space on the page"
+      - "embeds it directly into the HTML of the page (up to a max size of 50kb)"
+      - "The image width/height improvements described above are now implemented for images within widgets, too."
+      - "April 21, 2021"
+  - url: https://developer.duda.co/docs/javascript
+    quotes:
+      - "All the Javascript you include in the widget is executed when the widget is loaded on the page"
+  - url: https://www.duda.co/product-updates/lighthouse-tips-improvements
+    quotes:
+      - "Widgets that are above the fold are initialized immediately, whereas widgets placed further down the page are loaded on demand."
 ---
 
-> **General Guide:** See [CLS Overview](doc:concepts/web-performance/cls) for universal concepts and fixes.
+The usual causes of [Cumulative Layout Shift](doc:concepts/web-performance/cls) are handled by Duda. In 2021 it described these measures:[^1]
 
-## Duda-Specific Causes
+| Cause | What Duda does |
+|---|---|
+| Images without dimensions | Writes the width and height into the page, also for images inside widgets |
+| Photo galleries that grow | Sets a minimum height |
+| Fonts that swap in late | Puts the fonts used at the top of the page into the HTML itself, up to 50 KB |
 
-### Image Dimensions
-- Images without explicit dimensions
-- Responsive images causing reflow
-- Gallery images of varying sizes
+You do not need to set image sizes by hand. If a page still shifts, look at the three things below.
 
-### Dynamic Content
-- Widgets loading content asynchronously
-- Social embeds resizing
-- Form widgets appearing after load
+## Your own HTML and embeds
 
-### Font Loading
-- Web fonts swapping with fallback
-- Font weight changes causing reflow
-- Late-loading Google Fonts
-
-### Duda Elements
-- Pop-ups and modals appearing
-- Announcement bars loading late
-- Sticky headers transforming
-- Mobile menu animations
-
-## Duda-Specific Fixes
-
-### Fix 1: Set Image Dimensions
-
-In Duda editor:
-1. Select image widget
-2. Set fixed dimensions where possible
-3. For responsive images, use aspect ratio containers
-
-### Fix 2: Reserve Space for Dynamic Content
-
-For widgets that load content dynamically:
+Duda cannot know how tall a booking form, map or review feed will be once another company's script has filled it. Give the container a height yourself, in the HTML widget:
 
 ```html
-<!-- Add to Head HTML for custom widgets -->
-<style>
-  .dynamic-widget-container {
-    min-height: 300px; /* Reserve space */
-  }
-</style>
+<div style="min-height: 420px">
+  <!-- paste the embed code here -->
+</div>
 ```
 
-### Fix 3: Stabilize Embeds
+Measure the finished embed at phone and desktop width. If the heights differ a lot, use a class and a media query.
 
-For video/map embeds:
+## Custom widgets
 
-```html
-<style>
-  .embed-container {
-    position: relative;
-    padding-bottom: 56.25%; /* 16:9 aspect ratio */
-    height: 0;
-    overflow: hidden;
-  }
-  .embed-container iframe {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-  }
-</style>
-```
+A custom widget's JavaScript runs when the widget loads.[^2] Anything it builds then pushes the page down. Put the outer structure in the widget's HTML with a `min-height` in its CSS, and let the script only fill it.
 
-### Fix 4: Font Display Settings
+Position matters too. Widgets at the top of the page start at once, and those further down start on demand.[^3] A widget near the top shifts everything the visitor is looking at. One further down may shift the page while they scroll.
 
-Add to Head HTML:
+## Heavy fonts
 
-```html
-<style>
-  /* Prevent font swap flash */
-  @font-face {
-    font-family: 'Your Font';
-    font-display: optional; /* or 'swap' with size-matched fallback */
-  }
-</style>
-```
+The 50 KB limit is the thing to know. A heading font with several weights, or with characters for many languages, can go over it. We infer that such a font loads the ordinary way and swaps in late; Duda does not say so. Use fewer weights at the top of the page, then republish and compare.
 
-### Fix 5: Control Pop-ups and Overlays
+## Find the element
 
-1. Delay pop-ups until after page load stabilizes
-2. Use slide-in instead of overlay pop-ups
-3. Set announcement bars to load with page, not after
-
-### Fix 6: Consistent Image Sizes
-
-For galleries and grids:
-1. Use images with consistent aspect ratios
-2. Set fixed heights for gallery containers
-3. Use Duda's grid with fixed dimensions
-
-## Verification
-
-1. Run [PageSpeed Insights](https://pagespeed.web.dev/)
-2. Check CLS score (target: under 0.1)
-3. Use Chrome DevTools > Performance > Layout Shift regions
-4. Test on mobile devices
-5. Test with slow network connection
-
-## Debugging Layout Shifts
-
-In Chrome DevTools:
-1. Press F12
-2. Go to Performance tab
-3. Record page load
-4. Look for "Layout Shift" entries
-5. Click to see which elements shifted
-
-## Common CLS Culprits on Duda
-
-| Element | CLS Risk | Fix |
-|---------|----------|-----|
-| Images | High | Set dimensions/aspect ratio |
-| Widgets | Medium-High | Set container heights |
-| Embeds | Medium | Use aspect ratio containers |
-| Pop-ups | Medium | Delay or use slide-in |
-| Fonts | Low-Medium | Use font-display: optional |
-| Ads | High | Reserve ad slot space |
+Run the published page through PageSpeed Insights, which names the elements that moved. If the name is one of Duda's own widgets with no custom code near it, report it to Duda. You cannot fix that from the editor.

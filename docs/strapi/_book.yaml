@@ -3,4 +3,20 @@ category: headless-cms
 status: active
 owner: Strapi
 summary: Open-source headless CMS built on Node.js that you host yourself or run on Strapi Cloud.
-facts: {}
+facts:
+  admin_users_path:
+    value: Settings > Administration panel > Users
+    source: https://docs.strapi.io/cms/features/rbac
+    checked: 2026-12-22
+  admin_roles_path:
+    value: Settings > Administration panel > Roles
+    source: https://docs.strapi.io/cms/features/rbac
+    checked: 2026-12-22
+  api_tokens_path:
+    value: Settings > Global settings > API Tokens
+    source: https://docs.strapi.io/cms/features/api-tokens
+    checked: 2026-12-22
+  api_roles_path:
+    value: Settings > Users & Permissions plugin > Roles
+    source: https://docs.strapi.io/cms/features/users-permissions
+    checked: 2026-12-22

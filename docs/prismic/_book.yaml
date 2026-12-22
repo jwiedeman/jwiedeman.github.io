@@ -4,4 +4,20 @@ status: active
 owner: Prismic
 launched: 2013
 summary: Headless CMS in which editors build pages from developer-made sections called slices, rendered by a Next.js, Nuxt or SvelteKit site.
-facts: {}
+facts:
+  users_path:
+    value: Settings → Users
+    source: https://prismic.io/docs/users
+    checked: 2026-12-22
+  tokens_path:
+    value: Settings → API & Security
+    source: https://prismic.io/docs/repository-settings
+    checked: 2026-12-22
+  webhooks_path:
+    value: Settings → Webhooks
+    source: https://prismic.io/docs/webhooks
+    checked: 2026-12-22
+  role_plans:
+    value: Medium, Platinum and Enterprise
+    source: https://prismic.io/features/user-roles
+    checked: 2026-12-22

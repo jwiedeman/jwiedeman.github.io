@@ -1,114 +1,57 @@
 ---
 title: How access works
-summary: Manage account access and contributor permissions in Jimdo. Covers the single-owner model, Jimdo Creator vs.
-status: imported
+summary: One Jimdo login controls every website in the account, and there are no separate users. To share a site, give it an account of its own.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://support.jimdo.com/hc/en-us/articles/45335114875025-How-do-I-create-a-Jimdo-user-account
+    quotes:
+      - "it's not possible to share a website with multiple user accounts and/or to give different/special access rights"
+      - "you can create a new user Jimdo account to share with the people you wish to"
+      - "you are solely responsible for the risks involved in sharing your personal information and access to your website"
+  - url: https://support.jimdo-creator.com/hc/en-us/articles/45493520875665-How-do-I-manage-a-Jimdo-website-with-others
+    quotes:
+      - "Create a separate Jimdo account to share with the other managers and connect all applicable Jimdo website(s) to it."
+      - "using the same joint password"
+      - "sharing login data is done at your own risk"
+  - url: https://support.jimdo.com/hc/en-us/articles/45335128325649-How-can-I-create-another-website
+    quotes:
+      - "You can easily manage several websites from the dashboard of your Jimdo account."
+  - url: https://support.jimdo.com/hc/en-us/articles/45335462056465-How-do-I-log-in
+    quotes:
+      - "You will see an overview of all connected websites in your dashboard."
+      - "We recommend linking a second email address to your account"
+      - "If you're contacting us from an email address that isn't linked to your account, please also attach a copy of your ID to your request."
+  - url: https://support.jimdo.com/hc/en-us/articles/45335403453969-How-do-I-make-changes-to-my-contract-data
+    quotes:
+      - "Change of contract owner"
+      - "For a contract owner change , both parties must sign and date the form."
+  - url: https://support.jimdo-creator.com/hc/en-us/articles/45493508029457-How-do-I-move-a-Jimdo-Creator-website-to-another-user-account
+    quotes:
+      - "All contract and invoice details will remain the same after the website is moved."
+  - url: https://support.jimdo-creator.com/hc/en-us/articles/45493546863761-How-do-I-add-email-addresses-to-my-Jimdo-account
+    quotes:
+      - "Any email address added to your account can request a new password and make changes to your account and websites."
 order: 1
 ---
 
-Jimdo offers two distinct website builders -- Jimdo Dolphin (the AI-powered builder) and Jimdo Creator (the classic editor). Both use a single-owner account model with limited multi-user capabilities. Jimdo is designed for individuals and small businesses, so its user management features are minimal compared to enterprise platforms.
+Jimdo has no team accounts. A website belongs to one user account, and you cannot give anyone separate access rights.[^1] The same is true of Creator, where Jimdo's advice is a separate account that holds only the shared site and that everybody opens with one joint password.[^2] It recommends the same workaround for the Website Builder.[^1] In both cases Jimdo says that sharing is at your own risk.[^1][^2]
 
-## Permission model overview
+## What the login reaches
 
-Jimdo uses a **single-owner model** with optional contributor access:
+One account can hold several websites,[^3] and logging in shows all of them.[^4] Whoever has the login can therefore reach every site in the account, with its orders, contacts and billing. You cannot limit someone to one site, or to editing without publishing.
 
-- **Account Owner** -- One person owns the Jimdo account and has full control over all sites, billing, and settings
-- **Contributors** (Jimdo Creator only) -- Additional people can be granted limited editing access to specific sites
-- **No roles exist in Jimdo Dolphin** -- The AI builder has no multi-user or contributor feature at all
+This matters most to agencies. Do not keep several clients' sites in one account if any client might ever want to edit their own.
 
-There are no custom roles, permission toggles, or team workspaces.
+## Set up accounts so that one login does less harm
 
-## Jimdo Dolphin (AI Builder)
+- **One account per client or business.** The account is the only boundary there is. Let the client create it and own it.
+- **An address for the role, not the person.** Register with something like `web@example.com`, so the account does not leave with an employee.
+- **A second email address.** Jimdo recommends one as a way back in. If you have to write to support from an address that is not linked, it asks for a copy of your ID.[^4] Choose the address with care, because each linked one can request a new password.[^7]
+- **A password manager.** If several people use the login, keep it in a shared vault, where you can see who has it and change it in one place.
 
-Jimdo Dolphin is the newer, simplified builder. User management is extremely limited:
+## Login and contract are separate
 
-- One account owner with full control
-- No way to invite collaborators or share editing access
-- The only way to share access is to share the account email/password directly
-- No API access, no integrations portal, no developer tools
+The contract has its own owner, and changing that person takes a form signed by both sides.[^5] Moving a Creator site to another account does not change its contract.[^6] The steps for both are in [hand over a site for good](doc:jimdo/admin/add-users#hand-over-a-site-for-good).
 
-For team access on Dolphin sites, credential sharing through a password manager is the only option.
-
-## Jimdo Creator (Classic)
-
-Jimdo Creator has a basic contributor system:
-
-**Account Owner capabilities:**
-- Full access to all site editing, design, and layout tools
-- Manage domains, SEO settings, and shop configuration
-- Access billing and subscription management
-- Invite and manage contributors
-- Install and configure analytics
-
-**Contributor capabilities:**
-- Edit page content (text, images, basic widgets)
-- Add and manage blog posts
-- Manage store products and orders (if granted shop access)
-- Cannot modify site design, layout, or navigation structure
-- Cannot access billing, domain settings, or account settings
-- Cannot add or remove other contributors
-
-**Adding a contributor (Creator only):**
-1. Log in to your Jimdo Creator site admin
-2. Go to **Settings > Contributors** (or **Settings > User Management**)
-3. Enter the contributor's email address
-4. Select whether they get shop access in addition to content editing
-5. Send invitation -- the contributor receives an email to set up their access
-
-**Removing a contributor:**
-1. Go to **Settings > Contributors**
-2. Click the remove/delete icon next to the contributor
-3. Confirm -- their access is revoked immediately
-
-## Analytics and tracking
-
-**Jimdo Dolphin:**
-- Built-in statistics are available under the site dashboard (page views, visitor count). Only the account owner can view these.
-- Google Analytics can be connected on paid plans (Business or higher) under **Settings > Tracking > Google Analytics**. Enter the GA Measurement ID.
-- Custom script injection is not supported on Jimdo Dolphin -- you cannot add GTM, Facebook Pixel, or other custom tracking tags.
-
-**Jimdo Creator:**
-- Built-in statistics show page views and visitor data. Accessible to the account owner under **Statistics** in the admin menu.
-- Google Analytics is configured under **Settings > Edit Head** on Business and higher plans. Paste the full GA or GTM snippet into the head section.
-- Custom tracking code can be added via **Settings > Edit Head** (for header scripts) or by using the HTML widget within pages. This requires the account owner -- contributors cannot access head injection or HTML widgets.
-- Facebook Pixel, conversion tracking, and other scripts can be added through the head editor.
-
-Contributors cannot view analytics or install tracking code. All analytics management requires the account owner.
-
-## API access
-
-Neither Jimdo Dolphin nor Jimdo Creator provides a public API for site management:
-
-- No REST API, GraphQL API, or content API is available
-- No API keys or tokens can be generated
-- No OAuth or webhook integration is supported
-- For external integrations, Jimdo supports connecting specific services (Google Analytics, Google Search Console, Facebook) through the settings UI, but there is no programmatic access
-
-## Plan differences affecting user management
-
-| Feature | Free | Start | Grow | Business (Creator) |
-|---------|------|-------|------|-------------------|
-| Contributors | No | No | No | Yes (Creator only) |
-| Custom head code | No | No | No | Yes |
-| Google Analytics | No | No | Yes | Yes |
-| Custom domain | No | Yes | Yes | Yes |
-
-Jimdo Dolphin plans (Play, Start, Grow, Unlimited) do not include contributor features regardless of tier.
-
-## Security considerations
-
-- Jimdo does not support two-factor authentication for account login
-- There is no SSO, LDAP, or SCIM integration
-- Password reset is handled via email
-- Session management is controlled by Jimdo -- no configurable timeouts
-- No admin activity log or audit trail is available
-- If sharing credentials (the only option for Dolphin), change the password when revoking someone's access
-- Jimdo Creator contributor access is revoked instantly when removed, but shared account credentials (for Dolphin) require a password change
-
-## When Jimdo is not enough
-
-If your team needs multiple editors with different permission levels, role-based access control, or API integrations, Jimdo is likely not the right platform. Consider WordPress, Webflow, or a headless CMS that supports team collaboration natively.
-
-## Sub-pages in this section
-
-- [Roles and Permissions](doc:jimdo/admin/roles) -- Owner vs. contributor capability comparison and plan-level feature access
-- [Adding and Removing Users](doc:jimdo/admin/add-users) -- Contributor invitation workflow, credential sharing practices, and access revocation
+If several people need their own logins, for instance to write a blog or run a shop, choose another platform.

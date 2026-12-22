@@ -1,151 +1,88 @@
 ---
 title: Storyblok
 summary: Headless CMS with a visual editor; it stores content and serves it by API, and your own front end prints the pages.
-status: imported
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.storyblok.com/docs/concepts/technical-requirements
+    quotes:
+      - "It doesn’t render or host your website."
+      - "The frontend that turns that content into pages is your own application, deployed to a hosting provider of your choice."
+      - "The domain your visitors use."
+      - "The preview deployment that the Visual Editor loads."
+  - url: https://www.storyblok.com/about
+    quotes:
+      - "When we started Storyblok in 2017"
+  - url: https://techcrunch.com/2022/05/17/storyblok-raises-47m-to-build-out-its-headless-cms-aimed-at-non-technical-users-like-marketers
+    quotes:
+      - "Angerer and his co-founder Alexander Feiglstorfer came up with the idea in 2017"
+      - "CEO and co-founder Dominik Angerer"
+  - url: https://www.evi.gv.at/f/479743f
+    quotes:
+      - "Storyblok GmbH 4020 Linz"
+  - url: https://www.storyblok.com/docs/concepts/blocks
+    quotes:
+      - "A block can be an entire entry (a story) or one piece of an entry."
+      - "Nestable blocks are children of other blocks."
+  - url: https://www.storyblok.com/docs/api/content-delivery/v2/stories/the-story-object
+    quotes:
+      - "The content version to retrieve: draft or published. Default is published. Retrieving draft requires a preview access token."
+  - url: https://www.storyblok.com/docs/concepts/access-tokens
+    quotes:
+      - "Use the Management API’s personal access tokens to perform create, read, update, delete (CRUD) operations across spaces."
+  - url: https://www.storyblok.com/docs/concepts/visual-editor
+    quotes:
+      - "The Visual Editor loads your webpage in an iframe."
+      - "The @storyblok/preview-bridge handles most of the heavy lifting required for live editing."
+  - url: https://www.storyblok.com/docs/manuals/spaces
+    quotes:
+      - "Each space stores distinct stories, blocks, assets, datasources, and configurations (for example, workflows, users, roles, access tokens)"
+      - "A space's server location is permanent. To use a different server location, create a new space and migrate your content with the Storyblok CLI."
+      - "Duplicating a space doesn’t copy its assets."
+  - url: https://www.storyblok.com/pricing
+    quotes:
+      - "Starter Free Get Started for Free Growth $99.00 Try for Free Growth Plus $349.00 Try for Free Premium Custom Contact Sales Elite Custom Contact Sales"
+      - "Users/Seats included 1 5 15 Custom Custom"
+      - "API Requests per month 100,000 1,000,000 4,000,000 Custom Custom"
+      - "Monthly Traffic included 100GB 400GB 1TB Custom Custom"
+      - "Custom Roles --- Not available --- Not available --- Not available 10 Unlimited"
+      - "Releases --- Not available --- Not available --- Not available 20 Unlimited"
+      - "GraphQL Content Delivery API --- Not available --- Not available --- Not available Yes Yes"
+      - "Single Sign-On --- Not available --- Not available --- Not available Yes Yes"
+  - url: https://www.storyblok.com/docs/concepts/traffic
+    quotes:
+      - "Requests that the CDN cache serves count toward neither traffic nor the API request quota."
 ---
 
-Storyblok is a headless CMS. Editors build pages from reusable blocks in a visual editor, and an API delivers the result to a website or app that you build and host. Dominik Angerer and Alexander Feiglstorfer founded it in 2017; it is based in Linz, Austria.
+Storyblok is a headless CMS. Editors build pages from reusable blocks in a visual editor, and an API delivers the result to a website or app that you build and host.[^1] Dominik Angerer and Alexander Feiglstorfer started it in 2017,[^2][^3] and the company is registered in Linz, Austria.[^4]
 
-It suits a team with front-end developers whose editors still want to see the page while they work. Without developers it is the wrong choice, because Storyblok alone shows nothing to the public.
+It suits a team with front-end developers whose editors still want to see the page while they work. Without developers it is the wrong choice, because Storyblok does not render or host your site.[^1]
 
-How it works:
+## How the pieces fit
 
-- A **story** is one entry, usually a page. It is made of nested **blocks** whose fields you define.
-- The **Content Delivery API** returns stories. `version: "published"` is for visitors; `version: "draft"` needs a preview token.
-- The **Management API** creates and changes content.
-- The **Visual Editor** opens your real site in an iframe. A small script, the preview bridge, connects the two.
+- A **space** holds one project: its stories, blocks, assets, users, roles and tokens.[^9]
+- A **story** is one entry, often a page. It is itself a block, and other blocks nest inside it.[^5]
+- The **Content Delivery API** returns stories. It serves the published version by default, and the draft version only to a preview token.[^6]
+- The **Management API** creates and changes content, using a personal token.[^7]
+- The **Visual Editor** opens your real site in an iframe. A script, the preview bridge, connects the two.[^8]
 
-Everything about page loading, tags and consent belongs to your front end. [Add scripts and tags](doc:storyblok/setup/add-scripts) covers the parts Storyblok does affect.
+You own the code, the domain and the preview deployment that the Visual Editor loads.[^1] So page speed, tags and consent are mostly decided in your front end. [Add scripts and tags](doc:storyblok/setup/add-scripts) and [Slow loading](doc:storyblok/troubleshoot/slow-loading) cover the parts Storyblok does affect.
 
-## Data Layer from Storyblok Content
+## What each plan gives you
 
-Every Storyblok story object contains structured metadata. Push this data to the data layer on each page render so GTM tags can reference content attributes as variables.
+List prices in US dollars, billed monthly:[^10]
 
-```javascript
-// hooks/useStoryblokAnalytics.js
-import { useEffect } from 'react';
+| | Starter | Growth | Growth Plus | Premium, Elite |
+|---|---|---|---|---|
+| Price | Free | $99 | $349 | Custom |
+| Seats included | 1 | 5 | 15 | Custom |
+| API requests a month | 100,000 | 1,000,000 | 4,000,000 | Custom |
+| Traffic a month | 100 GB | 400 GB | 1 TB | Custom |
 
-export function useStoryblokAnalytics(story) {
-  useEffect(() => {
-    if (!story) return;
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({
-      event: 'storyblok_page_view',
-      content_type: story.content.component,
-      story_name: story.name,
-      story_id: story.id,
-      story_slug: story.full_slug,
-      first_published: story.first_published_at,
-      tag_list: story.tag_list?.join(',') || ''
-    });
-  }, [story?.id]);
-}
-```
+API requests answered by Storyblok's cache do not count toward either allowance,[^11] so a site that caches well can stay on a smaller plan.
 
-Use `story.id` as the `useEffect` dependency, not the full `story` object. The story object reference changes on every re-render even when the content has not changed, which would cause duplicate pushes.
+Custom roles, releases, the GraphQL API and single sign-on exist only on Premium and Elite.[^10] If you need any of them, budget for a sales contract from the start. No self-service plan has them as an add-on.[^10]
 
-In a page component, call the hook after fetching the story:
+## Decide before you start
 
-```jsx
-// app/[...slug]/page.tsx
-import { useStoryblokAnalytics } from '@/hooks/useStoryblokAnalytics';
-
-export default function StoryblokPage({ story }) {
-  useStoryblokAnalytics(story);
-  // render story content
-}
-```
-
-For Nuxt, the same logic applies in a composable using `watch` on the story ref with `{ immediate: true }`. The data layer keys remain identical across frameworks.
-
-If you use Storyblok's folder structure for content organization, `story.full_slug` will include the folder path (e.g., `blog/2024/my-post`). Decide whether to track the full slug or just the final segment based on your reporting needs.
-
-For multi-language sites using Storyblok's internationalization, add the locale to your data layer push. The story object includes a `lang` field (`default` for the primary language, or the locale code for translated versions). Track this as a custom dimension to segment analytics by language:
-
-```javascript
-window.dataLayer.push({
-  event: 'storyblok_page_view',
-  content_type: story.content.component,
-  story_id: story.id,
-  story_slug: story.full_slug,
-  content_language: story.lang === 'default' ? 'en' : story.lang
-});
-```
-
-## SPA Route Change Tracking
-
-Single-page applications do not trigger traditional page load events on navigation. Without explicit route change tracking, GA4 and other tools will only record the initial landing page.
-
-Create a provider component that listens for path changes:
-
-```jsx
-// app/providers.tsx
-'use client';
-import { usePathname } from 'next/navigation';
-import { useEffect } from 'react';
-
-export function AnalyticsProvider({ children }) {
-  const pathname = usePathname();
-  useEffect(() => {
-    window.dataLayer?.push({
-      event: 'virtual_page_view',
-      page_path: pathname
-    });
-  }, [pathname]);
-  return <>{children}</>;
-}
-```
-
-Wrap your layout with this provider:
-
-```jsx
-// app/layout.tsx
-import { AnalyticsProvider } from './providers';
-
-export default function RootLayout({ children }) {
-  return (
-    <html>
-      <body>
-        <AnalyticsProvider>{children}</AnalyticsProvider>
-      </body>
-    </html>
-  );
-}
-```
-
-In GTM, create a trigger on the custom event `virtual_page_view` and use the `page_path` data layer variable to set the page path on your GA4 page view tag. This replaces the built-in page view trigger, which only fires on full page loads.
-
-If you use Storyblok with Gatsby or another static site generator that pre-renders pages, route change tracking still applies. Gatsby performs client-side navigation after the initial static load, so subsequent page views are not full loads. The `gatsby-plugin-google-tagmanager` plugin handles this automatically by firing a `gatsby-route-change` event, but if you manage GTM manually, you need the same virtual page view pattern shown above.
-
-For search query parameters or UTM tracking, include `window.location.search` in the data layer push so campaign attribution is preserved across SPA navigations.
-
-## Storyblok Rendering Modes and Analytics Impact
-
-How you render your Storyblok site determines when and how analytics scripts execute.
-
-**Static Site Generation (SSG):** Pages are pre-built at deploy time. Analytics scripts are embedded in the HTML and load immediately. Data layer pushes must happen client-side because the story data is baked into the page at build time. Use `useEffect` or `onMounted` to push after hydration. Stale content is only updated on the next build, so the data layer reflects the content version at build time, not the latest draft.
-
-**Server-Side Rendering (SSR):** Pages are rendered on each request. The Storyblok API is called server-side, and the story object is available during rendering. However, `window.dataLayer` does not exist on the server. Any data layer pushes must still run client-side after hydration. The advantage of SSR is that the story data is always current, so the data layer reflects the latest published content.
-
-**Incremental Static Regeneration (ISR):** A hybrid of SSG and SSR. Pages are statically generated but revalidated at a configured interval. Analytics behavior matches SSG, but the content freshness depends on the revalidation period. If you track `first_published_at` in the data layer, it will update when the page is regenerated.
-
-For all three modes, the analytics script itself loads identically. The difference is in the story data available for the data layer push and the timing of that data relative to the analytics container initialization.
-
-When using ISR or SSG with Storyblok webhooks to trigger rebuilds, there is a delay between content publishing and the updated data layer appearing on the live site. This means analytics data will reflect the previous content version until the rebuild completes. For time-sensitive content tracking, SSR eliminates this delay at the cost of higher server load.
-
-If you use Storyblok's preview deployment feature (separate URL for draft content), run a separate analytics property or a GTM environment for the preview site to keep draft traffic out of production reports.
-
-## Common Errors
-
-| Error | Cause | Fix |
-|---|---|---|
-| Data layer empty on first render | SSR hydration timing pushes data before GTM loads | Push data layer in `useEffect` or `onMounted`, not during server render |
-| Duplicate page views | SPA re-renders trigger the effect multiple times | Use `story.id` as the dependency, not the full `story` object |
-| Draft content tracked in production | Preview mode is not filtered from analytics | Check for the `_storyblok` query parameter before pushing events |
-| Missing story data in data layer | Storyblok API rate limit or network error | Implement caching with ISR or SSG and add null checks before pushing |
-| Events fire in visual editor | Bridge loads the page in an iframe during preview | Check `window.location !== window.parent.location` and skip analytics |
-| GTM container not loading | Content Security Policy blocks inline scripts | Add a `nonce` attribute to the script tag or update the CSP `script-src` directive |
-| Wrong page path tracked | `full_slug` includes the Storyblok folder structure | Use `pathname` from the router instead of `story.full_slug` for page path |
-| Analytics blocked by ad blockers | Client-side GTM and GA scripts are on common blocklists | Use server-side GTM, a custom subdomain proxy, or the GA4 Measurement Protocol |
-
-Most of these issues stem from the headless architecture: the CMS and the frontend are separate systems, and the analytics layer must account for the gap between when content is fetched and when the page is interactive in the browser.
+The server location of a space is permanent. Moving means creating a new space and migrating the content with the command-line tool.[^9] Duplicating a space does not copy its assets either.[^9] Pick the region before anyone enters content.

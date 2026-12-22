@@ -1,114 +1,88 @@
 ---
 title: How access works
-summary: Manage team members, client permissions, and site-level access in Duda.
-status: imported
+summary: "Team members see every site unless you limit them, clients see only the sites you assign, and API credentials ignore both rules."
+status: proven
+checked: 2026-12-22
 order: 1
+sources:
+  - url: https://developer.duda.co/docs/access-permissions
+    quotes:
+      - "have access to every site under your Duda account, including future sites"
+      - "You can also limit a team member to specific sites"
+      - "always have access to all sites and cannot be restricted to specific sites"
+      - "own MCP or OAuth token still reaches every site through the rest of the Partner API"
+      - "Sites still in planning are not listed or assignable as specific sites."
+      - "an individual site may be accessible to one or more clients"
+      - "sites support a restricted subset of permissions"
+      - "are available only when Vibe client editing is enabled"
+  - url: https://www.duda.co/plans
+    quotes:
+      - "Client accounts only have access to the specific websites they're assigned to and cannot interact with any platform-level features, such as the Widget Builder."
+      - "there is no limit to the number of Client accounts you can create"
+      - "3 seats 6 seats 6 seats Custom"
+      - "Team Members have access to every site you've built"
+      - "With Duda's White Label and Custom plans, you can present the website editor, multi-site Dashboard, website preview pages, and platform emails under your own brand."
+  - url: https://developer.duda.co/docs/creating-team-members
+    quotes:
+      - "Their account will not be white-labeled and will see Duda-related content"
+  - url: https://developer.duda.co/reference/accounts-create-account
+    quotes:
+      - "All emails we send to customers are white-labeled fully and will not reference Duda."
+  - url: https://www.duda.co/product-updates/introducing-api-keys-for-more-secure-and-flexible-api-access
+    quotes:
+      - "Accounts with API can now generate multiple API keys instead of relying on a single shared API username and password across their account."
+      - "Choose read-only or read & write access for each key"
+      - "Your existing API username and password will continue to work as usual"
+      - "which will let you limit the keys you generate to specific projects and scopes"
+      - "Set individual expiration dates"
+  - url: https://www.duda.co/product-updates/make-your-duda-account-more-secure-with-2-step-verification
+    quotes:
+      - "made it possible for site admins to enforce 2-step verification on their team"
+      - "each existing team member will have to set it up for their account within 7 days"
+      - "April 8, 2024"
+  - url: https://www.duda.co/product-updates/site-overview-clients
+    quotes:
+      - "you can add, view and manage clients from the context of a site"
+      - "staff members who have the Client Management permission"
+      - "September 10, 2020"
+  - url: https://www.duda.co/vibe
+    quotes:
+      - "During the beta, clients can view Vibe projects but can't edit them."
 ---
 
-Duda is built as an agency-first website builder with a permission model designed for web professionals managing multiple client sites. Access control operates at two levels: account-level staff members who manage the agency dashboard, and site-level permissions that control what clients and collaborators can do within individual sites.
+A Duda account has two kinds of user. The API calls them `STAFF` and `CUSTOMER`; the screens say team member and client.
 
-## Permission model overview
+| | Team member | Client |
+|---|---|---|
+| Meant for | Your own colleagues | The site's owner |
+| Sees | Every site, present and future, unless limited[^1] | Only the sites assigned to them[^2] |
+| Permissions | One group of permissions across all their sites | A separate set for each site |
+| Branding | Always sees Duda's name[^3] | Emails do not mention Duda.[^4] The editor and dashboard carry your brand only on White Label and Custom[^2] |
+| How many | 3 seats on Team, 6 on Agency and White Label, none on Basic[^2] | No limit, but none on Basic[^2] |
 
-- **Account Owner** -- The primary agency account holder with full control over billing, staff, and all sites
-- **Staff Members** -- Team members within the agency account, each with a defined permission level
-- **Client Permissions** -- Per-site access granted to the end client, with configurable restrictions on what they can edit
-- **Site Contributors** -- Additional collaborators invited to specific sites
+So an outside contractor who needs one site is usually better added as a client. It costs no seat, and they never see your other customers.
 
-This two-tier model (agency staff vs. client access) is central to Duda's design.
+[Roles and permissions](doc:duda/admin/roles) lists what each can be allowed to do. [Add and remove users](doc:duda/admin/add-users) has the steps.
 
-## Staff member permission levels
+## Limiting a team member to some sites
 
-Staff accounts are managed under **Account Settings > Team**. Each staff member is assigned one of these roles:
+This can be done, although Duda's own pricing page still says team members see everything.[^2] It has three gaps:[^1]
 
-- **Owner** -- Full access to everything: billing, all sites, team management, white-label settings, and account configuration. Only one owner per account.
-- **Admin** -- Can manage all sites, view billing, manage team members, and access account settings. Cannot change the account owner or modify billing details.
-- **Designer** -- Can create, edit, and publish sites. Can access the site editor, manage site settings, and configure integrations. Cannot manage the team or access billing.
-- **Content Editor** -- Can edit existing site content (text, images) but cannot modify site structure, layouts, or design elements. Cannot add or remove pages or widgets.
+- Administrators, and anyone whose role includes an account-level permission, cannot be limited.
+- Sites still in planning cannot be assigned.
+- The limit covers the dashboard and editor only. The person's own token for the API or MCP server still reaches every site.
 
-Staff member limits depend on your Duda plan (Team plans include multiple seats; lower plans may be limited to the owner only).
+If a person must not be able to touch other customers' sites, make them a client.
 
-## Client access and permissions
+## Vibe projects
 
-For each site, you can grant the client access to a restricted version of the editor. This is configured per-site under **Site Settings > Client Permissions** (or from the site's management panel).
+While Vibe is in beta, Duda says clients can view projects but not edit them.[^8] Its API guide already describes a switch, Vibe client editing, without which the two editing permissions are refused.[^1] So test with a client account before you promise anyone access.
 
-Client permission toggles include:
+## API credentials are outside all of this
 
-- **Edit Content** -- Modify text, images, and other content within existing widgets
-- **Add/Remove Pages** -- Create new pages or delete existing ones
-- **Edit Design** -- Change colors, fonts, and layout options
-- **Manage Blog** -- Create, edit, and publish blog posts
-- **Manage Store** -- Manage eCommerce products, orders, and store settings
-- **Manage Forms** -- View form submissions and modify form settings
-- **Manage SEO** -- Edit page titles, meta descriptions, and SEO settings
-- **View Analytics** -- Access the built-in site analytics dashboard
-- **Publish Site** -- Push changes live (if disabled, changes require agency approval)
+Until December 2026 an account had one shared API username and password. Accounts with API access can now create several keys, each with its own expiry date and either read-only or read and write rights. A key cannot yet be limited to certain sites. The old username and password keep working after you create keys, so changing over does not close the old door by itself.[^5]
 
-Clients log in through a separate client portal URL (white-label configurable). They never see other sites or account-level settings.
+## Settings worth changing on day one
 
-## Managing users
-
-**Adding a staff member:**
-1. Go to **Account Settings > Team**
-2. Click **Add Team Member**
-3. Enter the person's email and select their role (Admin, Designer, or Content Editor)
-4. Send invitation -- they receive an email to set up their account
-
-**Granting client access:**
-1. Open the site's management panel
-2. Go to **Client Permissions** (or **Grant Access**)
-3. Enter the client's email
-4. Configure which permission toggles to enable
-5. Send invitation -- the client receives a branded login link
-
-**Removing access:**
-1. For staff: **Account Settings > Team** > remove the member
-2. For clients: Site management panel > **Client Permissions** > revoke access
-3. For contributors: Site management panel > **Contributors** > remove
-
-## API access
-
-Duda provides a REST API for agency and platform integrations:
-
-- **API credentials** are generated under **Account Settings > API Access** (or via the Duda partner/agency portal)
-- Authentication uses HTTP Basic Auth with an API user and key
-- API access is account-level -- it can manage all sites under the account
-- There are no per-site API scopes; the API inherits full account permissions
-- API endpoints cover site management, content injection, templates, and eCommerce
-
-For third-party integrations (app development), Duda uses OAuth 2.0 via the Duda App Framework.
-
-When offboarding a team member who had API access, regenerate the API credentials.
-
-## Analytics and tracking permissions
-
-Duda has built-in analytics and supports external tracking:
-
-- **Built-in analytics** -- Site traffic, page views, form submissions, and click data are available in the site dashboard. Clients with the **View Analytics** permission can see this data. Staff with Designer or Admin roles can always access it.
-- **Google Analytics** -- Connect a GA property under **Site Settings > Analytics**. Requires Designer or Admin staff role. Clients with the SEO/Analytics permission toggle can view but not modify the GA configuration.
-- **Custom tracking scripts** -- Add GTM, Facebook Pixel, or other scripts via **Site Settings > Head HTML** or through the widget editor's HTML embed. Requires Designer or Admin role.
-- **eCommerce tracking** -- Conversion tracking for the built-in store is configured under **eCommerce > Settings**. Requires store management permission.
-
-Content Editors and clients without analytics permissions cannot install or modify tracking code.
-
-## White-label considerations
-
-Duda's white-label feature (on Agency Premium and higher plans) affects user management:
-
-- The client login portal uses your custom domain and branding
-- Client-facing emails come from your brand
-- Clients never see "Duda" branding
-- Staff members always see the Duda interface (white-label applies to client-facing only)
-
-## Security notes
-
-- Duda supports Google SSO for staff account login
-- Two-factor authentication is available for staff accounts
-- Client accounts use email-based login with password (no SSO option for clients)
-- Session timeouts are controlled by Duda and not configurable per-account
-- There is no SCIM provisioning or LDAP integration
-- Activity logging is limited to content change history within the site editor
-
-## Sub-pages in this section
-
-- [Roles and Permissions](doc:duda/admin/roles) -- Staff role comparison, client permission toggle reference, and recommended configurations for agency teams
-- [Adding and Removing Users](doc:duda/admin/add-users) -- Staff onboarding, client access setup, and secure offboarding procedures
+- **Two-step verification.** An administrator can require it for the whole team. Existing members then have seven days to set it up, according to the 2024 announcement.[^6]
+- **Who can add clients.** In a site's overview, only the account owner and staff with the Client Management permission see the client list.[^7] Give it to the people who do handovers, not to everyone.

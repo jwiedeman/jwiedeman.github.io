@@ -1,289 +1,123 @@
 ---
 title: Events not firing
-summary: Fix GA4, GTM, and pixel events not firing on Adobe Experience Manager — WCMMode checks, clientlib conflicts, Dispatcher cache, and AEM SPA SDK debugging
-status: imported
+summary: "Tracking faults that come from AEM itself: the author environment, cached HTML, a data layer that is off, empty template values and Edge Delivery's consent gate."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developer.adobe.com/experience-manager/reference-materials/6-5/javadoc/com/day/cq/wcm/api/WCMMode.html
+    quotes:
+      - 'The WCM is disabled. This is usually the case on a ''publish'' instance'
+  - url: https://experienceleague.adobe.com/en/docs/experience-manager-cloud-service/content/sites/authoring/page-editor/templates
+    quotes:
+      - 'Publication of the changes is needed for visitors to see the changes.'
+  - url: https://experienceleague.adobe.com/en/docs/experience-manager-cloud-service/content/implementing/content-delivery/caching
+    quotes:
+      - 'The cache key for CDN resources contains the full request url, including query parameters'
+      - 'If a caching issue is suspected, you should republish the pages in question'
+      - 'the CDN will remove common marketing related query parameters'
+      - 'The Adobe CDN is not flushed when Dispatcher is invalidated.'
+      - 'by default, cached by the browser for five minutes, based on the cache-control header emitted by the Apache layer. The CDN also respects this value.'
+  - url: https://experienceleague.adobe.com/en/docs/experience-manager-dispatcher/using/configuring/dispatcher-configuration
+    quotes:
+      - 'When a request URL contains one or more parameters that are not ignored, the page is not cached.'
+      - 'all query parameters are ignored and only known or expected query parameters are exempt'
+      - 'When a parameter is ignored for a page, the page is cached the first time that the page is requested.'
+  - url: https://github.com/adobe/aem-core-wcm-components/blob/main/DATA_LAYER_INTEGRATION.md
+    quotes:
+      - 'The data layer is disabled by default.'
+      - 'When the data layer is enabled, the body element has a data-cmp-data-layer-enabled attribute.'
+      - 'in the custom component HTL add the data-cmp-clickable attribute to the element to be tracked'
+      - 'Experience Fragment | Form button | Core Form container |'
+      - 'Quick Search | Separator |'
+      - 'Download | Embed |'
+  - url: https://github.com/adobe/aem-core-wcm-components/blob/main/content/src/scripts/datalayer/v1/datalayer.js
+    quotes:
+      - 'document.querySelectorAll("[data-cmp-clickable]")'
+      - 'document.addEventListener("DOMContentLoaded", onDocumentReady);'
+  - url: https://github.com/adobe/htl-spec/blob/master/SPECIFICATION.md
+    quotes:
+      - 'For style and script contexts, it is mandatory to set a context. If the context isn''t set, the expression shouldn''t output anything.'
+      - '<script>var bar=''${someText @ context="scriptString"}'';</script>'
+      - 'Disables escaping and XSS protection completely.'
+  - url: https://experienceleague.adobe.com/en/docs/experience-manager-core-components/using/wcm-components/embed
+    quotes:
+      - 'Any unsafe tags such as scripts will be filtered from the entered HTML and will not be rendered on the resulting page.'
+  - url: https://github.com/adobe/aem-boilerplate/blob/main/scripts/consent-check.js
+    quotes:
+      - 'By default consent is declined, so consented scripts (analytics, martech, etc.)'
+      - '?consent=accept grant consent (loads consented.js)'
+  - url: https://www.aem.live/docs/csp-strict-dynamic-cached-nonce
+    quotes:
+      - 'you must add the nonce attribute marker (nonce="aem") to the scripts you trust in HTML'
+  - url: https://experienceleague.adobe.com/en/docs/experience-cloud-kcs/kbarticles/ka-35136
+    quotes:
+      - 'query parameters such as utm, gclid, and fbclid get removed during redirects'
+      - 'Update Dispatcher redirect rules to preserve query parameters using QSA'
+      - 'set reqProperty: url instead of reqProperty: path'
 order: 2
 ---
 
-> **General Guide:** See [Global Events Not Firing Guide](doc:concepts/tracking/events-not-firing) for universal concepts and fixes.
+This page covers causes that come from AEM. For consent tools, ad blockers and tag settings, start with [events not firing](doc:concepts/tracking/events-not-firing).
 
-## AEM-Specific Causes
+Open the **published** page and search its source for the tag's address. That splits the problem in two.
 
-### 1. WCMMode Not Checked
+## The tag is not in the page source
 
-Tracking fires in Author mode:
+### You are looking at the author environment
 
-```html
-<!-- Problem: No WCMMode check -->
-<script>
-    gtag('event', 'page_view');
-</script>
-```
+Tags are normally wrapped in a test for `wcmmode.disabled`, which is usually true only on publish servers.[^1] Test on the public address.
 
-### 2. Client Library Load Order
+### The code or policy was not published
 
-Scripts loaded before dependencies:
+A tag that comes from a client library in the page policy reaches visitors only when the changed template policy is published,[^2] even though authors see it at once. Pages made from other templates do not have it at all.
 
-```html
-<!-- Problem: tracking before dataLayer -->
-<sly data-sly-call="${clientlib.js @ categories='mysite.tracking'}"/>
-<script>window.dataLayer = [];</script>
-```
+### The page is an old copy
 
-### 3. Dispatcher Caching Headers
+The CDN and the browser keep HTML for five minutes by default on the Cloud Service, and the Dispatcher has its own copy.[^3] To look past them, add a made-up parameter, such as `?check=1`:
 
-Cached responses blocking cookies:
+- The CDN treats the new address as a different page.[^3]
+- The Dispatcher skips its cache too, unless it has been told to ignore that parameter.[^4] Adobe recommends ignoring every parameter the site does not use, and on a site set up that way the test proves nothing about the Dispatcher.[^4]
+- Do not use a name such as `utm_test`. The CDN may remove it.[^3]
 
-```
-Cache-Control: public, max-age=86400
-// Session cookies not set
-```
+If the tag appears with the parameter, republish the page and wait for the CDN's copy to expire. Publishing does not clear the CDN.[^3]
 
-### 4. CSP Blocking Analytics
+### Someone pasted the tag into an Embed component
 
-Content Security Policy too restrictive:
+The HTML option of the Embed component filters scripts out, so they never reach the page.[^8] Use one of the [supported ways](doc:adobe-experience-manager/setup/add-scripts).
 
-```
-Content-Security-Policy: script-src 'self'
-// Blocks googletagmanager.com
-```
+## The tag loads but events are missing
 
-### 5. HTL Context Escaping
+### The data layer is off
 
-XSS protection breaking JavaScript:
+Core Components send nothing until a developer enables the data layer. Look for `data-cmp-data-layer-enabled` on the `<body>` element.[^5] If it is there and Tag Manager still sees no events, the layer has [a different name](doc:adobe-experience-manager/with/google-tag-manager).
+
+### Some clicks are never sent
+
+`cmp:click` comes only from elements that have the `data-cmp-clickable` attribute, and custom components need it added by hand.[^5] The script also looks for them once, when the page has finished parsing.[^6] Anything added later, such as search results or a "load more" list, has no listener. Push those events from the code that adds the content.
+
+Forms, downloads and search are not in Adobe's list of components that support the data layer.[^5] Track them with your tag manager's own triggers or with custom code.
+
+### Values are empty
+
+AEM's template language prints nothing inside a `<script>` unless the expression names a context.[^7] For example:
 
 ```html
-<!-- Problem: Script content escaped -->
-<script>
-    var data = ${dataJson}; // Escaped as text
-</script>
+<!-- prints an empty string -->
+<script>var title = '${currentPage.title}';</script>
+
+<!-- works -->
+<script>var title = '${currentPage.title @ context="scriptString"}';</script>
 ```
 
-## AEM-Specific Fixes
+Do not fix it with `context='unsafe'`. That turns off all protection against script injection,[^7] so a quote mark in a page title can break the script, and a hostile value can run code.
 
-### Fix 1: Check WCMMode in HTL
+## Campaigns are missing from reports
 
-Only fire tracking on Publish:
+On the Cloud Service, a redirect can drop `utm` parameters and click IDs before the visitor's browser reaches the landing page. Those visits are then credited to the referring site, or to direct traffic if there is none. In a Dispatcher redirect, add the `QSA` flag. In a CDN redirect, use `reqProperty: url` instead of `path`.[^11]
 
-```html
-<sly data-sly-use.tracking="${'com.mysite.core.models.TrackingModel'}"
-     data-sly-test="${tracking.shouldTrack}">
+If your redirect rules or server code need to read the parameters, set `removeMarketingParams: false` in the CDN configuration, and expect [more pages to miss the cache](doc:adobe-experience-manager/troubleshoot/slow-loading#campaign-links-skip-the-cache). JavaScript tags do not need this. They read the address in the browser, which the CDN does not change.
 
-    <script>
-        gtag('event', 'page_view', {
-            'page_title': '${tracking.pageTitle}'
-        });
-    </script>
-</sly>
-```
+## Edge Delivery Services
 
-```java
-@Model(adaptables = SlingHttpServletRequest.class)
-public class TrackingModel {
-
-    @Self
-    private SlingHttpServletRequest request;
-
-    public boolean shouldTrack() {
-        WCMMode mode = WCMMode.fromRequest(request);
-        return mode == WCMMode.DISABLED;
-    }
-}
-```
-
-### Fix 2: Correct Client Library Order
-
-Ensure proper dependency chain:
-
-**Base clientlib (loads first):**
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<jcr:root xmlns:jcr="http://www.jcp.org/jcr/1.0"
-    jcr:primaryType="cq:ClientLibraryFolder"
-    categories="[mysite.datalayer]"/>
-```
-
-**Tracking clientlib (loads after):**
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<jcr:root xmlns:jcr="http://www.jcp.org/jcr/1.0"
-    jcr:primaryType="cq:ClientLibraryFolder"
-    categories="[mysite.tracking]"
-    dependencies="[mysite.datalayer]"/>
-```
-
-In page template:
-
-```html
-<sly data-sly-call="${clientlib.js @ categories='mysite.datalayer'}"/>
-<sly data-sly-call="${clientlib.js @ categories='mysite.tracking'}"/>
-```
-
-### Fix 3: Configure Dispatcher for Tracking
-
-Allow cookies in cached responses:
-
-**`dispatcher.any`**
-
-```
-/cache {
-    /rules {
-        /0001 { /type "allow" /glob "*.html" }
-    }
-
-    # Don't cache if tracking cookies present
-    /invalidate {
-        /0001 { /glob "*" /type "deny" }
-    }
-}
-
-# Pass through tracking parameters
-/filter {
-    /0100 { /type "allow" /url "/content/*" /query "*_ga=*" }
-}
-```
-
-### Fix 4: Configure CSP for Analytics
-
-Add analytics domains to CSP:
-
-**Dispatcher configuration:**
-
-```
-/headers {
-    "Content-Security-Policy" {
-        "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com;"
-        "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com;"
-        "img-src 'self' https://www.googletagmanager.com https://www.google-analytics.com;"
-    }
-}
-```
-
-**Or via Sling Rewriter:**
-
-```java
-@Component(service = TransformerFactory.class,
-           property = {
-               "pipeline.type=csp-transformer"
-           })
-public class CSPTransformerFactory implements TransformerFactory {
-    // Add CSP headers
-}
-```
-
-### Fix 5: Use Proper HTL Context
-
-Use `unsafe` context for JSON:
-
-```html
-<sly data-sly-use.data="${'com.mysite.core.models.DataLayerModel'}">
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        dataLayer.push(${data.json @ context='unsafe'});
-    </script>
-</sly>
-```
-
-```java
-@Model(adaptables = SlingHttpServletRequest.class)
-public class DataLayerModel {
-
-    private String json;
-
-    @PostConstruct
-    protected void init() {
-        ObjectMapper mapper = new ObjectMapper();
-        Map<String, Object> data = new HashMap<>();
-        data.put("pageType", getPageType());
-        data.put("pageName", getPageName());
-
-        try {
-            this.json = mapper.writeValueAsString(data);
-        } catch (JsonProcessingException e) {
-            this.json = "{}";
-        }
-    }
-
-    public String getJson() {
-        return json;
-    }
-}
-```
-
-### Fix 6: Debug with AEM Tools
-
-Add debug logging:
-
-```java
-@Model(adaptables = SlingHttpServletRequest.class)
-public class TrackingDebugModel {
-
-    private static final Logger LOG = LoggerFactory.getLogger(TrackingDebugModel.class);
-
-    @Self
-    private SlingHttpServletRequest request;
-
-    @PostConstruct
-    protected void init() {
-        LOG.debug("WCMMode: {}", WCMMode.fromRequest(request));
-        LOG.debug("Request URI: {}", request.getRequestURI());
-        LOG.debug("User: {}", request.getUserPrincipal());
-    }
-}
-```
-
-Enable in OSGi Console:
-
-```
-com.mysite.core.models=DEBUG
-```
-
-## Debugging Checklist
-
-### Step 1: Check WCMMode
-
-```javascript
-// In browser console on Author
-console.log('WCMMode from cookie:', document.cookie.includes('wcmmode'));
-```
-
-### Step 2: Verify Client Libraries
-
-```javascript
-// Check if tracking loaded
-console.log('dataLayer:', window.dataLayer);
-console.log('gtag:', typeof gtag);
-console.log('GTM:', typeof google_tag_manager);
-```
-
-### Step 3: Check Network Requests
-
-In DevTools Network tab:
-- Filter by "google"
-- Look for blocked requests (red)
-- Check CSP errors in Console
-
-### Step 4: Test on Publish
-
-Always test tracking on Publish instance:
-1. Deploy to Publish
-2. Clear Dispatcher cache
-3. Access page in incognito
-4. Check GTM Preview
-
-## Common Error Patterns
-
-| Symptom | Cause | Solution |
-|---------|-------|----------|
-| Events on Author only | Missing WCMMode check | Add publish mode validation |
-| No events at all | Client library order | Fix dependencies |
-| Intermittent events | Dispatcher caching | Configure cache rules |
-| CSP errors in console | Missing domains | Update CSP policy |
-
-## Next Steps
-
-- [GA4 Setup](doc:google-analytics/setup/install)
-- [GTM Setup](doc:google-tag-manager/setup/install)
-- [Global Tracking Issues](doc:concepts/tracking)
+- **Nothing in `consented.js` runs.** The boilerplate's consent check always declines until you connect a consent tool. Add `?consent=accept` to test.[^9]
+- **The console shows a Content-Security-Policy error.** A script written into the HTML needs `nonce="aem"`.[^10]

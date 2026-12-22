@@ -1,293 +1,102 @@
 ---
 title: Add and remove users
-summary: Step-by-step guide to managing team members, collaborators, and contributors in your Storyblok space
-status: imported
+summary: Invite people to a space under Settings → Users, understand which ones use a seat, and cut off everything a leaver had.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.storyblok.com/docs/manuals/spaces
+    quotes:
+      - "Open Settings → Users. Select Add new user and enter the details of the account receiving ownership."
+      - "Ownership of a space transfers to another account that already belongs to the space, so add the account as a user first."
+      - "Select the cog icon next to the Owner role, then choose Transfer ownership."
+      - "Enter the email address of the receiving account to confirm."
+      - "Space owners or admins have access to the Settings area"
+  - url: https://www.storyblok.com/docs/concepts/roles
+    quotes:
+      - "To assign roles to users, open Settings → Users and select the relevant person. Then, choose Single role or Multiple roles and select the appropriate roles from the drop-down."
+  - url: https://www.storyblok.com/docs/manuals/organizations
+    quotes:
+      - "can only invite a user to a specific space if the organization admin is already a member of that space with an admin or owner role within it"
+      - "The user management section includes a filterable list of users in the organization, along with options to add, remove, and edit them."
+      - "Internal users, external users, and pending invitations count toward the organization’s seats."
+      - "Only the organization spaces they’re added to, with the role assigned in each space"
+      - "To convert an external user to an internal user, add them to the organization and assign them an organization role (Member or Admin)."
+  - url: https://www.storyblok.com/pricing
+    quotes:
+      - "Users/Seats included 1 5 15 Custom Custom Costs per additional seat $15.00 $15.00 --- Not available Custom Custom Users/Seats Maximum max 2 max 10 max 15 Custom Custom"
+      - "SCIM - User Provisioning --- Not available --- Not available --- Not available Yes Yes"
+  - url: https://www.storyblok.com/docs/api/management/collaborators/delete-a-collaborator
+    quotes:
+      - "Delete a collaborator using their collaborator_id or sso_id."
+      - "https://mapi.storyblok.com/v1/spaces/:space_id/collaborators/"
+  - url: https://www.storyblok.com/docs/concepts/webhooks
+    quotes:
+      - "An admin removed a user from the space"
+      - "In your space, open Settings → Webhooks and select + New Webhook."
+  - url: https://www.storyblok.com/docs/concepts/visual-editor
+    quotes:
+      - "To replace a preview access token without interrupting previews, accept both the current and the new token while the change rolls out"
+  - url: https://www.storyblok.com/docs/concepts/sso-and-scim
+    quotes:
+      - "Storyblok automatically disables the user in your organization."
+      - "Storyblok doesn’t provision organization owners and admins through SCIM."
+      - "supports SCIM provisioning via two IdPs, Microsoft Entra ID and Okta"
+  - url: https://www.storyblok.com/docs/api/management
+    quotes:
+      - "The base URL for the Management API depends on the server location of the space."
+      - "https://api-us.storyblok.com/v1"
 order: 2
 ---
 
-Storyblok provides robust team collaboration features that allow you to invite users to your space and manage their access. This guide covers inviting users, managing permissions, and removing team members.
+Open the space, go to [[fact:storyblok#users_path]] and select **Add new user**.[^1] You need to be an owner or admin of that space.[^1] Being an organization admin is [not enough](doc:storyblok/admin/access-overview#organization-or-space).[^3]
 
-## Prerequisites
+## Add someone to a space
 
-- Have Owner or Admin role in Storyblok space
-- Have access to Storyblok Dashboard
-- Know the email addresses of users to invite
+1. In the space, open **Settings → Users** and select **Add new user**.[^1]
+2. Enter their details and give the narrowest [role](doc:storyblok/admin/roles) that covers the job.
+3. To change it later, select the person in the same list, choose **Single role** or **Multiple roles**, and pick from the drop-down.[^2]
 
-## Adding Users to Storyblok
+Someone added to a space without joining the organization is an external user. They reach only the spaces they were added to, which suits freelancers and agencies. To make them internal, add them to the organization as a Member or Admin.[^3]
 
-### Step 1: Access Settings
+## What a user costs
 
-1. Log in to [Storyblok Dashboard](https://app.storyblok.com/)
-2. Select your space
-3. Click **Settings** in left sidebar
-4. Navigate to **Collaborators**
+Internal users, external users and invitations nobody has accepted yet all use a seat.[^3] Withdraw stale invitations before buying more.
 
-### Step 2: Invite New User
+| Plan | Seats included | Maximum | Extra seat |
+|---|---|---|---|
+| Starter | 1 | 2 | $15 |
+| Growth | 5 | 10 | $15 |
+| Growth Plus | 15 | 15 | Not sold |
+| Premium, Elite | Custom | Custom | Custom |
 
-1. Click **Invite collaborator** button
-2. Enter collaborator's **email address**
-3. Select **role** from dropdown:
-   - **Admin**
-   - **Editor**
-   - **Developer**
-   - **Viewer** (read-only)
-4. (Optional) Select specific **folder permissions**
-5. Click **Invite**
+These are the figures on Storyblok's price list.[^4]
 
-### Step 3: User Accepts Invitation
+## Remove someone
 
-The invited user will:
-1. Receive email invitation from Storyblok
-2. Click **Accept Invitation** link in email
-3. Create Storyblok account (if new user) or log in
-4. Gain access to space with assigned role
+Remove them from each space and from the organization. The two memberships are separate, and the organization's **User management** section has its own remove option.[^3] Storyblok's manual does not spell out the clicks for a single space, but the Management API can do it, which helps when there are many spaces:[^5]
 
-## Inviting Multiple Users
+```bash
+# Not run against a live space. This host is for spaces in the EU.
+curl -X DELETE "https://mapi.storyblok.com/v1/spaces/SPACE_ID/collaborators/COLLABORATOR_ID" \
+  -H "Authorization: YOUR_PERSONAL_ACCESS_TOKEN"
+```
 
-To invite multiple users:
+The host depends on where the space is stored. A US space uses `https://api-us.storyblok.com/v1`.[^9]
 
-1. Go to **Settings** → **Collaborators**
-2. Click **Invite collaborator**
-3. Enter first email and select role
-4. Click **Invite**
-5. Repeat for additional users
+Then deal with what the account list does not show:
 
-**Note:** Storyblok doesn't currently support bulk CSV import for invitations.
+- **Space tokens.** Anyone who copied a preview token can still read drafts with it. [Replace it](doc:storyblok/admin/access-overview#tokens-for-websites); your site can accept the old and new tokens together during the change.[^7]
+- **Personal tokens.** Find out which scripts ran on the leaver's own token and move them before you remove the account.
+- **Ownership.** If they own the space, transfer it first.
 
-## Managing Existing Users
+A webhook, set up under **Settings → Webhooks**, can report when an admin removes someone from a space.[^6]
 
-### View Current Users
+## Transfer ownership of a space
 
-1. Navigate to **Settings** → **Collaborators**
-2. View list of all collaborators with:
-   - Name/Email
-   - Role (Owner, Admin, Editor, Developer, Viewer)
-   - Status (Active, Pending)
-   - Folder access (if restricted)
+1. Add the new owner as a user of the space, if they are not one already.
+2. Under **Settings → Users**, select the cog icon next to the Owner role and choose **Transfer ownership**.
+3. Enter the new owner's email address to confirm.[^1]
 
-### Change User Role
+## Let your identity provider do it
 
-To modify a collaborator's permissions:
-
-1. Go to **Settings** → **Collaborators**
-2. Find the user in the list
-3. Click **Edit** (pencil icon) next to their name
-4. Select new role:
-   - **Admin** - Full space access
-   - **Editor** - Content creation and editing
-   - **Developer** - Technical access
-   - **Viewer** - Read-only access
-5. Click **Save**
-6. Changes apply immediately
-
-**Note:** You cannot change the Owner's role. Ownership must be transferred separately.
-
-## Removing Users from Storyblok
-
-### Remove a Collaborator
-
-1. Navigate to **Settings** → **Collaborators**
-2. Find the user to remove
-3. Click **Remove** button (trash icon) next to their name
-4. Confirm removal in popup dialog
-5. User immediately loses access to space
-
-**Effects of removal:**
-- User cannot access space
-- User's published content remains in space
-- User's drafts remain in space
-- Cannot be undone (must re-invite if needed)
-
-### Remove Pending Invitation
-
-For invitations not yet accepted:
-
-1. Go to **Settings** → **Collaborators**
-2. Find pending invitation (shows "Pending" status)
-3. Click **Cancel invitation** button
-4. Invitation link becomes invalid
-
-## Special Cases
-
-### Transferring Space Ownership
-
-To transfer ownership to another user:
-
-1. Current Owner logs in to Storyblok
-2. Navigate to **Settings** → **Collaborators**
-3. Find the user to become new Owner
-4. Click **Transfer ownership**
-5. Confirm transfer
-
-**Important:**
-- Only the Owner can transfer ownership
-- Previous Owner becomes Admin after transfer
-- Cannot be undone
-- New Owner gains full billing and deletion rights
-
-**Best Practice:** Ensure new Owner accepts before transferring.
-
-### Removing Yourself
-
-If you're an Admin, Editor, or Developer (not Owner):
-
-1. Navigate to **Settings** → **Collaborators**
-2. Find your own name in list
-3. Click **Leave space**
-4. Confirm action
-
-**Note:** Owners cannot remove themselves; ownership must be transferred first.
-
-## Folder-Level Permissions
-
-Storyblok allows restricting user access to specific folders:
-
-### Assign Folder Access
-
-1. Go to **Settings** → **Collaborators**
-2. Click **Edit** next to user
-3. Under **Folder Access**, select:
-   - **All folders** - Full space access
-   - **Specific folders** - Limited to selected folders
-4. If **Specific folders**, check folders to grant access
-5. Click **Save**
-
-**Use Cases:**
-- Multi-brand spaces (restrict access by brand)
-- Agency spaces (restrict access by client)
-- Department-specific content areas
-
-## User Limits by Plan
-
-### Storyblok Plans and User Limits
-
-| Plan | Collaborator Limit |
-|------|-------------------|
-| **Community (Free)** | 1 user |
-| **Entry** | 5 users |
-| **Business** | 25 users |
-| **Enterprise** | Unlimited users |
-
-**Note:** Limits may vary. Check your plan details in Storyblok.
-
-## Collaboration Best Practices
-
-### Role Assignment Strategy
-
-**Assign Admin to:**
-- Technical leads managing integrations
-- Senior content strategists
-- Team members needing full space control
-
-**Assign Editor to:**
-- Content creators and writers
-- Marketing team members
-- Regular contributors
-
-**Assign Developer to:**
-- Front-end developers
-- Technical integrators
-- API users
-
-**Assign Viewer to:**
-- Stakeholders needing read-only access
-- External reviewers
-- New team members during onboarding
-
-### Security Recommendations
-
-1. **Principle of Least Privilege**
-   - Grant minimum role needed for job function
-   - Regularly review user roles quarterly
-
-2. **Offboarding Process**
-   - Remove users immediately upon departure
-   - Document removal in team notes
-
-3. **Periodic Audits**
-   - Monthly review of active collaborators
-   - Remove inactive users (6+ months)
-   - Verify roles match current responsibilities
-
-4. **Use Strong Passwords**
-   - Require team to use password managers
-   - Enable two-factor authentication
-
-5. **Separate Staging/Production**
-   - Use different spaces for staging and production
-   - Limit production access to essential users
-
-## Troubleshooting
-
-### Issue: Invitation Email Not Received
-
-**Possible Causes:**
-- Email in spam/junk folder
-- Typo in email address
-- Corporate email filter blocking
-
-**Solution:**
-1. Ask recipient to check spam folder
-2. Verify email address spelling
-3. Re-send invitation
-4. Try alternative email address
-5. Contact IT if corporate email blocks Storyblok
-
-### Issue: Cannot Remove Collaborator
-
-**Possible Causes:**
-- Insufficient permissions (not Owner or Admin)
-- User is the Owner (cannot be removed)
-
-**Solution:**
-1. Verify you have Admin role
-2. Transfer ownership if trying to remove Owner
-3. Clear browser cache and retry
-
-### Issue: User Has Access After Removal
-
-**Possible Causes:**
-- Browser cache
-- Session still active
-
-**Solution:**
-1. User should log out and log back in
-2. Clear browser cache/cookies
-3. Wait 5-10 minutes for changes to propagate
-
-## API Access Management
-
-### Creating Personal Access Tokens
-
-Users with technical needs may require API access:
-
-1. Navigate to **Settings** → **Access Tokens**
-2. Click **Generate new token**
-3. Enter **token name**
-4. Select **access level:**
-   - **Preview** (read draft content)
-   - **Public** (read published content only)
-5. Click **Create**
-6. Copy token immediately (won't be shown again)
-
-**Security Note:** Treat API tokens like passwords. Store securely and rotate regularly.
-
-### Removing API Tokens
-
-1. Go to **Settings** → **Access Tokens**
-2. Find token to revoke
-3. Click **Delete** button
-4. Confirm deletion
-5. Token immediately invalid
-
-## Next Steps
-
-- [Understand Storyblok Roles and Permissions](doc:storyblok/admin/roles)
-- [Set up GA4 for Storyblok](doc:google-analytics/setup/install)
-- [Configure GTM for Storyblok](doc:google-tag-manager/setup/install)
-
-## Related Resources
-
-- [Storyblok User Management Documentation](https://www.storyblok.com/docs/guide/in-depth/user-management)
-- [Storyblok Collaboration Features](https://www.storyblok.com/docs/guide/essentials/collaboration)
-- [Storyblok Security Best Practices](https://www.storyblok.com/docs/guide/in-depth/security)
+On Premium and Elite, SCIM can add and disable users from Microsoft Entra ID or Okta.[^4][^8] It does not cover organization owners and admins,[^8] so remove those by hand.

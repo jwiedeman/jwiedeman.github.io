@@ -1,7 +1,24 @@
 name: 'Tilda'
 category: site-builder
 status: active
+launched: 2014
 aliases:
   - 'Tilda Publishing'
 summary: 'A hosted site builder that assembles pages from ready-made blocks, with a free-form editor called Zero Block.'
-facts: {}
+facts:
+  site_head_path:
+    value: Site Settings → More → HTML code for the head section
+    source: https://help.tilda.cc/html
+    checked: 2026-12-22
+  page_head_path:
+    value: Page Settings → Additional → HTML code for the head section
+    source: https://help.tilda.cc/html
+    checked: 2026-12-22
+  collaborators_path:
+    value: Site Settings → Collaborators
+    source: https://help.tilda.cc/multi-user-access
+    checked: 2026-12-22
+  max_collaborators:
+    value: '25'
+    source: https://tilda.cc/en/answers/a/multi-user-access/
+    checked: 2026-12-22

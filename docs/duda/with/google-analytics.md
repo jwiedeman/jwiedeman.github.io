@@ -1,30 +1,70 @@
 ---
 title: Google Analytics on Duda
-summary: The Google Tools field loads GA4 through Google tag gateway and the Native Store adds its events automatically, except checkout start.
-status: reviewed
-checked: 2026-12-16
+summary: "Enter the G- ID in Google Tools. Duda then loads it through your own domain and sends forms, phone clicks and purchases by itself."
+status: proven
+checked: 2026-12-22
 sources:
-  - https://support.duda.co/hc/en-us/articles/26519964239767
-  - https://support.duda.co/hc/en-us/articles/30486602387607
-  - https://support.google.com/tagmanager/answer/14855153
+  - url: https://www.duda.co/product-updates/5-big-deal-seo-updates
+    quotes:
+      - "SEO & Site Settings"
+      - "Google Tools (formerly Google Analytics)"
+      - "June 5, 2023"
+  - url: https://www.duda.co/product-updates/two-powerful-new-vibe-updates-form-integration-seo-ai-search-optimization
+    quotes:
+      - "from the Optimization Center. These Google integrations are available for Editor sites as well, through the site dashboard."
+      - "September 4, 2026"
+  - url: https://developer.duda.co/reference/sites-update-site
+    quotes:
+      - "supports all types of Google IDs (such as G-####, GTM-####, AW-####, etc.) and accepts a maximum of 10 IDs"
+      - "The google_tracking_id field is obsolete."
+  - url: https://www.duda.co/product-updates/updated-google-analytics
+    quotes:
+      - "conversion events such as form submissions, eCommerce purchases, click-to-call, and more will be sent directly to it"
+      - "December 8, 2020"
+  - url: https://theomaupile.com/en/blog/freelance-paid-media-google-ads/google-tag-gateway-check-that-yours-is-actually-carrying-your-data/
+    quotes:
+      - "Webflow and Duda: gateway on by default for tags placed through the native integration."
+      - "incompatible with custom-code installs"
+      - "verified in August 2026"
+  - url: https://business.google.com/us/accelerate/announcements/google-tag-gateway/
+    quotes:
+      - "content management systems such as Google Cloud (beta), Fastly, Akamai, Webflow, Duda and Cloudflare"
+  - url: https://cookiequiet.com/platforms/duda
+    quotes:
+      - "If you entered a Google Analytics ID in Duda's settings, Duda prints that tag itself and you cannot mark it."
+      - "Turning it off stops Duda's own statistics and its Google Analytics integration"
+      - "route Google tags through Google Tag Manager with Consent Mode"
+  - url: https://converly.io/gtm-recipes/duda
+    quotes:
+      - "Duda's own event carries no form ID or name"
 ---
 
-Enter the `G-` ID at **[[fact:duda#google_tools_path]]**, press Enter, and republish. The field takes several IDs, including `AW-` and [GTM- containers](doc:duda/with/google-tag-manager).
+Enter the `G-` ID under **[[fact:duda#google_tools_path]]**, then republish. That is the name Duda gave the place in 2023; before that the section was called Google Analytics.[^1] In 2026 Duda described the Google connections as part of the site dashboard, and in Vibe projects they are in the Optimization Center.[^2] The field takes up to ten IDs of any Google type, including `AW-` and [`GTM-`](doc:duda/with/google-tag-manager).[^3]
 
-Use it in preference to pasted code. The native field routes measurement through your own domain with Google tag gateway, free and with no setup. Pasted code does not get this.
+## Why the field beats pasted code
 
-## Store events
+Google lists Duda among the platforms with a built-in [Google tag gateway](doc:google-tag-manager/setup/google-tag-gateway),[^6] which passes Google's traffic through the site's own domain. A consultant who checked the integrations in August 2026 found it on by default for IDs entered in Duda's field. It does not work with pasted code.[^5]
 
-Duda's Native Store sends these once the ID is in place:
+## What Duda sends by itself
 
-`view_item`, `add_to_cart`, `remove_from_cart`, `view_cart`, `add_shipping_info`, `add_payment_info`, `purchase`
+Duda says the field reports form submissions, store purchases, phone clicks "and more" without any tags from you. The announcement is from 2020,[^4] so confirm the names in GA4's Realtime report before you build on them.
 
-- **`begin_checkout` is not on the list.** Reports that start from it have an empty step. Build a funnel exploration from `view_cart` to `add_shipping_info` instead.
-- **`view_item_list` is not on the list**, so product list performance cannot be reported.
-- Sites on the older third-party store have a separate integration. Check which store the site uses before comparing events with this list.
+- **Do not add your own tags for the same actions.** Each would be counted twice.
+- **Forms are not told apart.** Duda's form event has no form name or ID.[^8] If a page has two forms, separate them by page address or give each its own page.
+- **Check the store funnel step by step.** Duda's list of store events is in its help center, which we could not read for this page. Place a test order and write down which events arrive, above all whether `begin_checkout` does. A funnel that starts from an event the store never sends stays empty and looks like a sales problem.
 
-## Problems
+## Consent
 
-- **Page views doubled.** The same ID is in Google Tools and in Head HTML, Body End HTML, an HTML widget or a Tag Manager container. Keep one.
-- **Nothing recorded.** The site was not republished. Tracking runs only on the live site, and reports can take a day.
-- **Consent.** Duda's article does not say how this field behaves with consent apps. Test it: refuse consent in a private window and look for requests to Google.
+Duda writes this tag into the page itself, so you cannot mark it for a consent banner to hold back.[^7] If visitors must agree first, use [Tag Manager](doc:duda/with/google-tag-manager) with consent mode instead, or paste a marked tag and give up the gateway.
+
+## Nothing is recorded
+
+Check in this order: the site was republished, you are looking at the live address, and **Enable cookie tracking on this site** is on in Privacy Settings. Turning that switch off stops Duda's Analytics connection.[^7]
+
+## Page views doubled
+
+The same ID is in the field and somewhere else: Head HTML, Body End HTML, an HTML widget, or a Tag Manager container in the same field. Keep one.
+
+## Setting IDs through the API
+
+Use `googletagmanager_container_id`, even for a `G-` ID. The field called `google_tracking_id` is obsolete.[^3]

@@ -1,700 +1,122 @@
 ---
 title: Slow loading (LCP)
-summary: Improve Strapi LCP by optimizing REST/GraphQL response sizes, using responsive image formats from uploads, and server-rendering your frontend.
-status: imported
+summary: "Most of the delay comes from calling Strapi while the visitor waits, asking it for too much, or serving the original upload as the main image."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://strapi.io/pricing-cloud
+    quotes:
+      - 'Runtime behavior Sleeps when idleSleeps when idle Always onAlways on Always onAlways on'
+      - 'Additional API requests: +$1.50 per 25k'
+      - '100k API requests'
+  - url: https://docs.strapi.io/cloud/getting-started/caching
+    quotes:
+      - 'Responses from dynamic apps served by Strapi Cloud are not cached by default.'
+      - 'you must set the Cache-Control header in the app''s HTTP response functions'
+  - url: https://support.strapi.io/articles/8544110758-why-populate-deep-plugins-are-not-recommended-in-strapi
+    quotes:
+      - 'Strapi Cloud does not provide built-in query caching'
+      - 'populate=deep is not recommended for production use'
+      - 'Avoid going deeper than 3 levels of population'
+  - url: https://docs.strapi.io/cms/api/rest/populate-select
+    quotes:
+      - 'In production, always use explicit population instead of wildcards like populate=*.'
+      - 'Combine fields and populate parameters to select specific fields on both the main entry and its relations.'
+  - url: https://strapi.io/blog/strapi-rest-cache-plugin-now-supports-strapi-v5
+    quotes:
+      - 'The plugin automatically invalidates (or "busts") cached entries when the underlying content changes'
+      - 'The Strapi Rest Cache plugin from the Strapi Community organization has been migrated to Strapi v5!'
+  - url: https://docs.strapi.io/cms/configurations/middlewares
+    quotes:
+      - 'compression No No'
+      - 'br Toggle Brotli compression Boolean true'
+      - 'gzip Toggle gzip compression Boolean false'
+  - url: https://support.strapi.io/articles/7160354578-why-sqlite-should-not-be-used-in-production
+    quotes:
+      - 'it is not recommended for production Strapi deployments'
+      - 'SQLite''s file-based architecture can lead to locking and write contention'
+  - url: https://docs.strapi.io/cms/features/media-library
+    quotes:
+      - 'large 1000px medium 750px small 500px'
+      - 'Breakpoint changes will only apply to new images, existing images will not be resized or have new sizes generated.'
+      - 'Apps scaffolded with create-strapi-app include a pre-configured security block in the generated config/plugins.* file.'
+      - 'Enabling this option will generate multiple formats (small, medium and large) of the uploaded asset.'
+  - url: https://github.com/strapi/strapi/blob/v5.67.0/packages/core/upload/server/src/services/image-manipulation.ts
+    quotes:
+      - 'if (breakpointSmallerThan(breakpoint, originalDimensions)) {'
+      - 'ext: file.ext, mime: file.mime,'
+      - 'quality: sizeOptimization ? 80 : 100'
+  - url: https://github.com/strapi/strapi/blob/v5.67.0/packages/core/upload/server/src/middlewares/upload.ts
+    quotes:
+      - 'koaStatic(strapi.dirs.static.public, { defer: true, ...localServerConfig })'
+  - url: https://github.com/koajs/static/blob/master/Readme.md
+    quotes:
+      - 'Browser cache max-age in milliseconds. defaults to 0'
+  - url: https://github.com/strapi/strapi/blob/v5.67.0/packages/core/upload/server/src/services/upload.ts
+    quotes:
+      - 'keep a constant hash and extension so the file url doesn''t change when the file is replaced'
+  - url: https://strapi.io/blog/running-strapi-self-hosted-vs-strapi-cloud
+    quotes:
+      - 'Free plan projects scale to zero after a period of inactivity, with cold starts up to a minute when traffic returns.'
 order: 3
 ---
 
-Largest Contentful Paint (LCP) measures how quickly the main content of your Strapi-powered site loads. Since Strapi is a headless CMS, LCP optimization focuses on both backend API performance and frontend rendering efficiency.
+[Largest Contentful Paint](doc:concepts/web-performance/lcp) explains the metric and how to measure it. With Strapi, first find out whether the visitor waits for the API at all. If the pages are built in advance or cached, Strapi's speed does not matter and you can go straight to [images](#send-the-right-image-file).
 
-## Strapi-Specific LCP Issues
+## Do not call Strapi for every visit
 
-### 1. Slow API Response Time (TTFB)
+Build pages ahead of time, or cache them in the front end, and let a [webhook](doc:strapi/troubleshoot/common-problems#published-content-does-not-appear-on-the-site) refresh them when someone publishes. This helps more than any setting inside Strapi.
 
-The most critical factor for Strapi-powered sites is Time to First Byte (TTFB) - how quickly your Strapi API responds.
+It matters most on Strapi Cloud:
 
-**Problem**: Slow Strapi API responses delay entire page render.
+- **The Starter plan sleeps when idle.** Pro and Business stay on.[^1] The first visitor after a quiet spell waits for the server to start. We found no published figure for Starter. For its former Free plan, Strapi spoke of up to a minute.[^13] Test yours after an idle night.
+- **API responses are not cached by default.** The Cloud CDN keeps one only if your code sets a `Cache-Control` header on it.[^2] Cloud has no cache for database queries either.[^3]
+- **Every call is counted.** Starter includes 100,000 a month, and more cost $1.50 per 25,000.[^1]
 
-**Diagnosis**:
-- Open Chrome DevTools → Network tab
-- Look for requests to your Strapi API
-- Check "Waiting (TTFB)" time
-- Target: TTFB under 200ms
+If the API has to answer live, the community REST Cache plugin stores responses and drops them when content changes.[^5] It is an extra dependency, not part of Strapi.
 
-#### A. Enable Strapi Response Caching
+## Ask for less
 
-```bash
-# Install Strapi cache plugin
-npm install @strapi/plugin-rest-cache
+`populate=*` loads every relation one level down, and plugins that add `populate=deep` go much further. Strapi advises against both in production.[^4][^3] The cost grows as editors add relations, so a page that was quick at launch gets slower without a code change.
+
+Name the fields and relations the page uses:[^4]
+
+```text
+/api/articles?fields[0]=title&fields[1]=slug&populate[cover][fields][0]=url&populate[cover][fields][1]=formats&populate[author][fields][0]=name
 ```
 
-```javascript
-// config/plugins.js
-module.exports = {
-  'rest-cache': {
-    enabled: true,
-    config: {
-      provider: {
-        name: 'memory',
-        options: {
-          max: 100,
-          maxAge: 3600000, // 1 hour
-        },
-      },
-      strategy: {
-        contentTypes: [
-          'api::article.article',
-          'api::category.category',
-          'api::author.author',
-        ],
-        maxAge: 3600000,
-      },
-    },
-  },
-};
-```
+Strapi suggests staying within three levels.[^3] If a page needs more, load the lower part separately.
 
-#### B. Optimize Strapi Database Queries
+## Server settings that are off by default
 
-Add indexes to frequently queried fields:
+- **Compression.** Strapi's compression middleware is not switched on in a new project.[^6] If your proxy or CDN does not compress JSON, add `strapi::compression` to `config/middlewares`. It uses Brotli, and gzip stays off unless you set it.[^6]
+- **Database.** SQLite is meant for development. Under real use it causes locking and slow responses, and Strapi advises against it in production.[^7]
 
-```javascript
-// Strapi model schema
-{
-  "kind": "collectionType",
-  "collectionName": "articles",
-  "info": {
-    "singularName": "article",
-    "pluralName": "articles"
-  },
-  "attributes": {
-    "slug": {
-      "type": "string",
-      "unique": true,
-      "index": true  // Add index for faster queries
-    },
-    "publishedAt": {
-      "type": "datetime",
-      "index": true  // Index for sorting/filtering
-    }
-  }
-}
-```
+## Send the right image file
 
-#### C. Use Field Selection to Reduce Payload
+The `url` of an image is the full-size upload. Strapi also makes smaller copies, listed under `formats`, whose longest side is 500, 750 or 1000 pixels.[^8] Three things to know about them:
 
-Only fetch needed fields:
+- **A copy exists only if the original is larger.**[^9] Code that reads `formats.large.url` fails on a small picture. Fall back to `url`.
+- **There is nothing between 1000 pixels and the original.** A wide banner on a large or sharp screen gets the whole upload. Add a size to the breakpoints:
 
-```javascript
-// Bad - fetches everything
-const response = await fetch(
-  `${STRAPI_URL}/api/articles?populate=*`
-);
-
-// Good - only fetch what you need
-const response = await fetch(
-  `${STRAPI_URL}/api/articles?fields[0]=title&fields[1]=slug&fields[2]=excerpt&populate[featuredImage][fields][0]=url&populate[featuredImage][fields][1]=alternativeText`
-);
-```
-
-#### D. Implement CDN for Strapi API
-
-Use a CDN like Cloudflare to cache API responses:
-
-```javascript
-// Add cache headers in Strapi
-// config/middlewares.js
-module.exports = [
-  // ...
-  {
-    name: 'strapi::public',
-    config: {
-      defer: false,
-      maxAge: 31536000, // 1 year for static assets
-    },
-  },
-];
-```
-
-Or use Next.js as a caching layer:
-
-```typescript
-// app/api/articles/[slug]/route.ts
-export async function GET(
-  request: Request,
-  { params }: { params: { slug: string } }
-) {
-  const response = await fetch(
-    `${process.env.STRAPI_URL}/api/articles?filters[slug][$eq]=${params.slug}&populate=*`,
-    {
-      next: { revalidate: 3600 }, // Cache for 1 hour
-    }
-  );
-
-  const data = await response.json();
-  return Response.json(data);
-}
-```
-
-### 2. Unoptimized Images from Strapi
-
-Images from Strapi's media library often lack proper optimization.
-
-**Problem**: Large, unoptimized images as LCP element.
-
-**Diagnosis**:
-- Run [PageSpeed Insights](https://pagespeed.web.dev/)
-- Check if Strapi images flagged as LCP element
-- Look for "Properly size images" warning
-
-#### A. Use Next.js Image Component
-
-```typescript
-// components/StrapiImage.tsx
-import Image from 'next/image';
-
-interface StrapiImageProps {
-  image: {
-    data: {
-      attributes: {
-        url: string;
-        alternativeText: string | null;
-        width: number;
-        height: number;
-      };
-    };
-  };
-  priority?: boolean;
-}
-
-export function StrapiImage({ image, priority = false }: StrapiImageProps) {
-  const { url, alternativeText, width, height } = image.data.attributes;
-
-  return (
-    <Image
-      src={`${process.env.NEXT_PUBLIC_STRAPI_URL}${url}`}
-      alt={alternativeText || ''}
-      width={width}
-      height={height}
-      priority={priority} // For LCP images
-      quality={80}
-      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-    />
-  );
-}
-```
-
-Usage:
-```tsx
-// app/articles/[slug]/page.tsx
-<StrapiImage
-  image={article.attributes.featuredImage}
-  priority={true} // Mark as LCP element
-/>
-```
-
-#### B. Configure Image Optimization Provider
-
-Use Cloudinary, ImageKit, or similar for Strapi:
-
-```bash
-npm install @strapi/provider-upload-cloudinary
-```
-
-```javascript
-// config/plugins.js
-module.exports = {
-  upload: {
-    config: {
-      provider: 'cloudinary',
-      providerOptions: {
-        cloud_name: process.env.CLOUDINARY_NAME,
-        api_key: process.env.CLOUDINARY_KEY,
-        api_secret: process.env.CLOUDINARY_SECRET,
-      },
-      actionOptions: {
-        upload: {},
-        uploadStream: {},
-        delete: {},
+  ```js
+  // config/plugins.js
+  module.exports = () => ({
+    upload: {
+      config: {
+        breakpoints: { xlarge: 1920, large: 1000, medium: 750, small: 500 },
       },
     },
-  },
-};
-```
-
-Then use Cloudinary transformations:
-
-```typescript
-const optimizedUrl = `https://res.cloudinary.com/${cloudName}/image/upload/f_auto,q_auto,w_800/${publicId}`;
-```
-
-#### C. Implement Responsive Images
-
-```tsx
-// Gatsby example
-import { GatsbyImage, getImage } from 'gatsby-plugin-image';
-
-export const ArticleTemplate = ({ data }) => {
-  const image = getImage(data.strapiArticle.featuredImage.localFile);
-
-  return (
-    <GatsbyImage
-      image={image}
-      alt={data.strapiArticle.featuredImage.alternativeText || ''}
-      loading="eager" // For LCP images
-    />
-  );
-};
-
-export const query = graphql`
-  query($slug: String!) {
-    strapiArticle(slug: { eq: $slug }) {
-      featuredImage {
-        alternativeText
-        localFile {
-          childImageSharp {
-            gatsbyImageData(
-              width: 1200
-              placeholder: BLURRED
-              formats: [AUTO, WEBP, AVIF]
-            )
-          }
-        }
-      }
-    }
-  }
-`;
-```
-
-#### D. Preload LCP Image
-
-```tsx
-// app/layout.tsx or page.tsx
-export default function ArticlePage({ article }) {
-  const featuredImageUrl = `${process.env.NEXT_PUBLIC_STRAPI_URL}${article.attributes.featuredImage.data.attributes.url}`;
-
-  return (
-    <>
-      <head>
-        <link
-          rel="preload"
-          as="image"
-          href={featuredImageUrl}
-          imageSrcSet={`${featuredImageUrl}?width=640 640w, ${featuredImageUrl}?width=1024 1024w, ${featuredImageUrl}?width=1920 1920w`}
-          imageSizes="100vw"
-        />
-      </head>
-      <article>
-        {/* Article content */}
-      </article>
-    </>
-  );
-}
-```
-
-### 3. Framework Rendering Strategy
-
-Choose the right rendering strategy for your use case.
-
-**Problem**: Wrong rendering strategy causes slow initial load.
-
-#### Next.js Rendering Options
-
-**Static Site Generation (SSG) - Best for LCP:**
-```typescript
-// app/articles/[slug]/page.tsx
-export async function generateStaticParams() {
-  const articles = await fetch(`${process.env.STRAPI_URL}/api/articles?fields[0]=slug`).then(r => r.json());
-
-  return articles.data.map((article: any) => ({
-    slug: article.attributes.slug,
-  }));
-}
-
-export default async function ArticlePage({ params }: { params: { slug: string } }) {
-  // This is generated at build time
-  const article = await fetch(
-    `${process.env.STRAPI_URL}/api/articles?filters[slug][$eq]=${params.slug}&populate=*`
-  ).then(r => r.json());
-
-  return <ArticleContent article={article.data[0]} />;
-}
-```
-
-**Incremental Static Regeneration (ISR) - Good balance:**
-```typescript
-export const revalidate = 3600; // Revalidate every hour
-
-export default async function ArticlePage({ params }: { params: { slug: string } }) {
-  const article = await fetch(
-    `${process.env.STRAPI_URL}/api/articles?filters[slug][$eq]=${params.slug}&populate=*`,
-    { next: { revalidate: 3600 } }
-  ).then(r => r.json());
-
-  return <ArticleContent article={article.data[0]} />;
-}
-```
-
-**Server-Side Rendering (SSR) - Use sparingly:**
-```typescript
-// Only use SSR when content must be fresh every request
-export const dynamic = 'force-dynamic';
-
-export default async function ArticlePage({ params }: { params: { slug: string } }) {
-  // Fetched on every request - slower LCP
-  const article = await fetch(
-    `${process.env.STRAPI_URL}/api/articles?filters[slug][$eq]=${params.slug}&populate=*`,
-    { cache: 'no-store' }
-  ).then(r => r.json());
-
-  return <ArticleContent article={article.data[0]} />;
-}
-```
-
-#### Gatsby - Optimized by Default
-
-Gatsby builds static pages at build time:
-
-```javascript
-// gatsby-node.js
-exports.createPages = async ({ graphql, actions }) => {
-  const { createPage } = actions;
-
-  const result = await graphql(`
-    query {
-      allStrapiArticle {
-        nodes {
-          id
-          slug
-        }
-      }
-    }
-  `);
-
-  result.data.allStrapiArticle.nodes.forEach(article => {
-    createPage({
-      path: `/articles/${article.slug}`,
-      component: require.resolve('./src/templates/article.js'),
-      context: {
-        id: article.id,
-      },
-    });
   });
-};
-```
+  ```
 
-### 4. Multiple API Calls Blocking Render
+  Add this to the `upload` block that is already there. A new project's file also holds the list of allowed upload types,[^8] and replacing the file removes that protection. New sizes apply to new uploads only,[^8] so upload the important images again.
+- **The file type does not change.** A JPEG gives JPEG copies.[^9] For WebP or AVIF, use the image service of your framework or CDN.
 
-**Problem**: Multiple sequential API calls delay LCP.
+Put the copies in `srcset`, as described under [responsive images](doc:concepts/mobile/responsive-images), and do not lazy-load the main image.
 
-**Bad - Sequential Calls:**
-```typescript
-// Each call waits for previous one
-const article = await fetch(`${STRAPI_URL}/api/articles/${id}`).then(r => r.json());
-const author = await fetch(`${STRAPI_URL}/api/users/${article.data.attributes.author}`).then(r => r.json());
-const category = await fetch(`${STRAPI_URL}/api/categories/${article.data.attributes.category}`).then(r => r.json());
-```
+## Uploads that are never cached
 
-**Good - Use Populate:**
-```typescript
-// Single call with all data
-const article = await fetch(
-  `${STRAPI_URL}/api/articles/${id}?populate[author]=*&populate[category]=*&populate[featuredImage]=*`
-).then(r => r.json());
-```
+With the default storage, Strapi serves uploads itself, through a library that sets a browser cache time of zero unless told otherwise.[^10][^11] Returning visitors check every image again. Set `providerOptions.localServer.maxage` for the upload plugin in `config/plugins`, in milliseconds, or put a CDN in front.
 
-**Best - Use GraphQL:**
-```typescript
-// Fetch exactly what you need in one request
-const { data } = await fetch(`${STRAPI_URL}/graphql`, {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    query: `
-      query GetArticle($slug: String!) {
-        articles(filters: { slug: { eq: $slug } }) {
-          data {
-            id
-            attributes {
-              title
-              content
-              author {
-                data {
-                  attributes {
-                    name
-                  }
-                }
-              }
-              category {
-                data {
-                  attributes {
-                    name
-                  }
-                }
-              }
-              featuredImage {
-                data {
-                  attributes {
-                    url
-                    alternativeText
-                    width
-                    height
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    `,
-    variables: { slug },
-  }),
-}).then(r => r.json());
-```
-
-### 5. Heavy JavaScript Bundles
-
-**Problem**: Large JavaScript bundles delay interactivity and LCP.
-
-**Diagnosis**:
-- Use bundle analyzer:
-
-```bash
-# Next.js
-npm install @next/bundle-analyzer
-
-# next.config.js
-const withBundleAnalyzer = require('@next/bundle-analyzer')({
-  enabled: process.env.ANALYZE === 'true',
-});
-
-module.exports = withBundleAnalyzer({
-  // config
-});
-
-# Run analysis
-ANALYZE=true npm run build
-```
-
-#### A. Code Splitting
-
-```typescript
-// Lazy load non-critical components
-import dynamic from 'next/dynamic';
-
-const Comments = dynamic(() => import('./Comments'), {
-  loading: () => <p>Loading comments...</p>,
-  ssr: false, // Don't render on server
-});
-
-const RelatedArticles = dynamic(() => import('./RelatedArticles'));
-
-export default function ArticlePage({ article }) {
-  return (
-    <article>
-      <h1>{article.attributes.title}</h1>
-      <div>{article.attributes.content}</div>
-
-      {/* Lazy loaded below fold */}
-      <RelatedArticles articles={article.attributes.related} />
-      <Comments articleId={article.id} />
-    </article>
-  );
-}
-```
-
-#### B. Optimize Dependencies
-
-```typescript
-// Bad - imports entire library
-import { format } from 'date-fns';
-
-// Good - import only what you need
-import format from 'date-fns/format';
-
-// Or use lighter alternatives
-import { formatDate } from '@/utils/dates'; // Custom lightweight utility
-```
-
-### 6. Font Loading
-
-**Problem**: Custom fonts block text rendering.
-
-**Solution - Next.js with next/font:**
-
-```typescript
-// app/layout.tsx
-import { Inter } from 'next/font/google';
-
-const inter = Inter({
-  subsets: ['latin'],
-  display: 'swap', // Use fallback font immediately
-  preload: true,
-});
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang="en" className={inter.className}>
-      <body>{children}</body>
-    </html>
-  );
-}
-```
-
-**Solution - Manual Font Loading:**
-
-```css
-/* Use font-display: swap */
-@font-face {
-  font-family: 'CustomFont';
-  src: url('/fonts/custom-font.woff2') format('woff2');
-  font-display: swap; /* Show fallback immediately */
-  font-weight: 400;
-  font-style: normal;
-}
-```
-
-## Framework-Specific Optimizations
-
-### Next.js
-
-```typescript
-// next.config.js
-module.exports = {
-  images: {
-    domains: [process.env.STRAPI_DOMAIN],
-    formats: ['image/avif', 'image/webp'],
-    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
-  },
-  compiler: {
-    removeConsole: process.env.NODE_ENV === 'production',
-  },
-  experimental: {
-    optimizeCss: true,
-  },
-};
-```
-
-### Gatsby
-
-```javascript
-// gatsby-config.js
-module.exports = {
-  plugins: [
-    {
-      resolve: 'gatsby-plugin-image',
-      options: {
-        defaults: {
-          formats: ['auto', 'webp', 'avif'],
-          placeholder: 'blurred',
-          quality: 80,
-        },
-      },
-    },
-    {
-      resolve: 'gatsby-source-strapi',
-      options: {
-        apiURL: process.env.STRAPI_URL,
-        collectionTypes: ['article'],
-        singleTypes: ['homepage'],
-        queryLimit: 1000,
-      },
-    },
-  ],
-};
-```
-
-### Nuxt
-
-```typescript
-// nuxt.config.ts
-export default defineNuxtConfig({
-  image: {
-    provider: 'strapi',
-    strapi: {
-      baseURL: process.env.STRAPI_URL,
-    },
-    formats: ['webp', 'avif'],
-  },
-  nitro: {
-    compressPublicAssets: true,
-    prerender: {
-      crawlLinks: true,
-      routes: ['/'],
-    },
-  },
-});
-```
-
-## Testing & Monitoring
-
-### Test LCP
-
-**Tools:**
-1. **[PageSpeed Insights](https://pagespeed.web.dev/)** - Lab and field data
-2. **[WebPageTest](https://www.webpagetest.org/)** - Detailed waterfall
-3. **Chrome DevTools Lighthouse** - Local testing
-
-**Test Different Pages:**
-- Homepage (often uses Strapi Single Type)
-- Article pages (Collection Type)
-- Category pages (List views)
-- Search results
-
-**Test Different Rendering Methods:**
-- SSG pages
-- ISR pages
-- SSR pages
-- Client-side rendered content
-
-### Monitor LCP Over Time
-
-**Real User Monitoring:**
-```typescript
-// app/layout.tsx
-'use client';
-
-import { useReportWebVitals } from 'next/web-vitals';
-
-export function WebVitals() {
-  useReportWebVitals((metric) => {
-    if (metric.name === 'LCP') {
-      // Send to analytics
-      fetch('/api/analytics', {
-        method: 'POST',
-        body: JSON.stringify({ metric }),
-      });
-    }
-  });
-}
-```
-
-## Quick Wins Checklist
-
-- [ ] Enable Strapi REST cache plugin
-- [ ] Use Next.js Image component (or framework equivalent)
-- [ ] Implement SSG/ISR instead of SSR
-- [ ] Use `populate` parameter to reduce API calls
-- [ ] Add `priority` prop to LCP images
-- [ ] Optimize Strapi database queries (add indexes)
-- [ ] Configure CDN for Strapi media
-- [ ] Use GraphQL for precise data fetching
-- [ ] Lazy load below-fold components
-- [ ] Implement code splitting
-- [ ] Use `font-display: swap` for custom fonts
-- [ ] Test with PageSpeed Insights
-
-## When to Hire a Developer
-
-Consider hiring a Strapi or frontend developer if:
-- LCP consistently over 4 seconds after optimizations
-- Complex SSR/SSG/ISR implementation needed
-- Custom Strapi plugin required for caching
-- Large-scale performance optimization project
-- Need to migrate rendering strategy
-
-## Next Steps
-
-- [Fix CLS Issues](doc:strapi/troubleshoot/layout-shift)
-- [Debug Tracking Issues](doc:strapi/troubleshoot/events-not-firing)
-- [Strapi Performance Guide](https://docs.strapi.io/dev-docs/performance-and-optimization)
+Do not choose a very long time. When an editor replaces a file, its address stays the same,[^12] so visitors keep the old picture until the time runs out.

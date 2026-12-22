@@ -1,622 +1,89 @@
 ---
 title: How access works
-summary: Complete guide to managing users in Craft CMS including user accounts, groups, permissions, authentication, and access control.
-status: imported
+summary: "The edition sets how many accounts you can have, groups and permissions set what they can do, and an account's status decides whether it can sign in."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://craftcms.com/docs/5.x/system/user-management.html
+    quotes:
+      - "Craft Solo is limited to a single admin user."
+      - "allows up to five users, and one user group"
+      - "Craft Pro has no limitations on the number of registered users or groups, and supports public registration."
+      - "must be granted permissions or added to groups to access the control panel or manage content"
+      - "Admin users are special accounts that can do everything within Craft"
+      - "New users and users that have been explicitly deactivated are marked as Inactive."
+      - "Suspended users have been manually locked out of the system"
+      - "An inactive user cannot log in, reset their password, or reactivate their account."
+      - "never activated their account with an activation link"
+      - "When a user makes too many unsuccessful login attempts"
+      - "Require two-step verification: Choose which user groups (if any) are required to configure a two-step verification method."
+      - "Individual users can elect to log in with a Passkey"
+      - "they can use one of the recovery codes generated at the time it was set up"
+      - "The control panel may require users to reauthorize to perform some actions"
+      - "By default, an IP address can make 10 of each request per minute; any more get a 429 response."
+      - "limits apply to each visitor’s IP address rather than the proxy’s"
+  - url: https://craftcms.com/docs/5.x/reference/config/general.html
+    quotes:
+      - "The number of invalid login attempts Craft will allow within the specified duration before the account gets locked."
+      - "3600 (1 hour) Defined by GeneralConfig::$invalidLoginWindowDuration"
+      - "300 (5 minutes) Defined by GeneralConfig::$cooldownDuration"
+      - "300 (5 minutes) Defined by GeneralConfig::$elevatedSessionDuration"
+      - "The URI segment Craft should look for when determining if the current request should route to the control panel"
+      - "5 Defined by GeneralConfig::$maxInvalidLogins"
+  - url: https://craftcms.com/docs/5.x/system/project-config.html
+    quotes:
+      - "User settings and user groups"
+      - "puts the Settings section of the control panel in read-only mode—even for admin users"
+  - url: https://craftcms.com/docs/5.x/reference/cli.html
+    quotes:
+      - "Removes user's two-step verification method(s)"
+      - "Unlocks a user's account."
+      - "Lists admin users."
 order: 1
 ---
 
-Comprehensive guide to managing users in Craft CMS, covering user accounts, user groups, permissions, registration, authentication, and security best practices.
+Editors, developers and public members are all the same kind of account in Craft. An account can sign in by itself, but it needs permissions, directly or through a group, before it can open the control panel or manage content.[^1] The control panel is at `/admin` unless the `cpTrigger` setting changes that.[^2]
 
-## Understanding Craft CMS Users
+## What the edition allows
 
-Craft CMS provides a robust user management system with:
-- **User Accounts** - Individual user profiles with custom fields
-- **User Groups** - Organize users into groups
-- **Permissions** - Granular access control
-- **Custom Fields** - Extend user profiles with custom data
-- **User Authentication** - Login, registration, password reset
-- **Multi-Site Support** - Per-site user access control
+| Edition | Accounts | Groups |
+|---|---|---|
+| Solo | One, always an admin | None |
+| Team | Up to five | One |
+| Pro | No limit | No limit, plus public registration |
 
-## User Types
+Those limits come from the license, not from settings.[^1] A site on Solo cannot give a second person their own login, so expect to find a shared password there. Moving to Team or Pro is the fix. [Prices are on the overview page](doc:craft-cms#what-it-costs).
 
-### **Admin Users**
-- Full Control Panel access
-- Can manage all content and settings
-- Can create/edit other users
-- Typically site administrators and developers
+## Admins and everyone else
 
-### **Content Editors**
-- Limited Control Panel access
-- Can create and edit content
-- No access to system settings
-- Typically content managers and editors
+An admin can do everything, including changing Settings and making other admins.[^1] Everyone else gets only what is granted. [Roles and permissions](doc:craft-cms/admin/roles) covers what to grant.
 
-### **Front-End Users**
-- No Control Panel access
-- Can log in to front-end features
-- Member areas, user profiles, comments
-- Typically site members and customers
+Two kinds of access sit outside Craft: the server or repository that holds the templates, and the account that holds the Craft license. Removing someone from the control panel does not touch either of them.
 
-### **Guest Users**
-- Not logged in
-- Public access only
-- No authentication required
+## What each status means
 
-## User Groups
+| Status | Can sign in? | How it gets there |
+|---|---|---|
+| Active | Yes, once a password is set | The person activated the account, or someone did it for them |
+| Pending | Not yet | Created, but never activated |
+| Inactive | No, and cannot reactivate it | New, or deactivated on purpose |
+| Suspended | No, and cannot reset the password | Locked out by a moderator |
+| Locked | Not until the wait ends or someone unlocks it | Too many wrong passwords |
 
-### **What are User Groups?**
+The statuses are defined in Craft's user documentation.[^1] By default an account locks after five wrong passwords within an hour and opens again after five minutes.[^2] Locking slows down guessing. To keep someone out, [suspend or deactivate the account](doc:craft-cms/admin/add-users#remove-someone).
 
-User groups organize users and define permissions:
-- Assign permissions to groups, not individual users
-- Users inherit permissions from all their groups
-- Groups can have custom fields
-- Useful for role-based access control (RBAC)
+Craft 5.12 also limits sign-in attempts to 10 a minute for each IP address. Behind a proxy that does not pass on visitor addresses, that limit can hit everyone at once, with a 429 error.[^1]
 
-### **Common Group Structures**
+## Stronger sign-in
 
-```
-Administrators
-├── Full control panel access
-└── All permissions
+Two-step verification with an authenticator app is built in, and you can require it for chosen groups in the user settings. Passkeys are optional for each person.[^1] A person who loses the app can use a recovery code. If the codes are gone too, a developer can run `php craft users/remove-2fa <user>`.[^4]
 
-Editors
-├── Edit all entries
-├── Edit assets
-└── Limited settings access
+Craft may ask for the password again before sensitive changes, such as altering permissions.[^1] That confirmation lasts five minutes by default.[^2]
 
-Authors
-├── Edit own entries
-├── Upload assets
-└── No settings access
+## Why Settings is locked on the live site
 
-Members (Front-end only)
-├── No control panel access
-├── Access to member area
-└── Can edit own profile
-```
+Groups and user settings are part of project config. Many projects turn off `allowAdminChanges` outside development, which makes Settings read-only there, even for admins.[^3] Accounts can still be created and assigned to groups. The groups themselves have to be changed in development and deployed.
 
-## User Permissions
+## Review access
 
-### **Permission Levels**
-
-Craft CMS offers granular permissions:
-
-#### **Control Panel Access**
-- Access the Control Panel
-- Access CP when offline
-- Perform Craft and plugin updates
-
-#### **General Permissions**
-- Edit entries
-- Edit assets
-- Edit categories
-- Edit users
-- Access specific sections/volumes
-
-#### **Entry Permissions**
-- Create entries
-- Edit entries (own/others)
-- Publish entries (own/others)
-- Delete entries (own/others)
-- Edit entry drafts
-
-#### **Asset Permissions**
-- View assets
-- Upload assets
-- Edit assets
-- Delete assets
-- Replace files
-- Edit image editor
-
-### **Permission Inheritance**
-
-Users can belong to multiple groups and inherit permissions:
-
-```php
-User: John Doe
-Groups: [Editors, Authors]
-Permissions: Editors permissions + Authors permissions
-```
-
-## Accessing User Management
-
-### **Control Panel**
-
-Navigate to: **Settings → Users**
-
-Options:
-- **Users** - Manage individual user accounts
-- **User Groups** - Create and manage groups
-- **User Fields** - Add custom fields to user profiles
-- **User Settings** - Configure registration, photos, etc.
-
-### **Programmatic Access**
-
-```twig
-{# Get all users #}
-{% set users = craft.users().all() %}
-
-{# Get users by group #}
-{% set editors = craft.users().group('editors').all() %}
-
-{# Get current logged-in user #}
-{% set currentUser = currentUser ?? null %}
-
-{# Check if user is logged in #}
-{% if currentUser %}
-  <p>Welcome, {{ currentUser.fullName }}!</p>
-{% endif %}
-```
-
-## User Fields
-
-### **Default User Fields**
-
-Every user has these built-in fields:
-- **Username** - Unique identifier
-- **Email** - Email address (can be used for login)
-- **First Name** - User's first name
-- **Last Name** - User's last name
-- **Photo** - Profile picture
-- **Password** - Hashed password
-- **Status** - Active, Pending, Suspended, Locked
-
-### **Custom User Fields**
-
-Extend users with custom fields:
-
-```
-User Fields Layout:
-├── Profile Information
-│   ├── Bio (Rich Text)
-│   ├── Company (Text)
-│   ├── Job Title (Text)
-│   └── Location (Text)
-├── Social Media
-│   ├── Twitter Handle (Text)
-│   ├── LinkedIn URL (URL)
-│   └── Website (URL)
-└── Preferences
-    ├── Newsletter Opt-in (Lightswitch)
-    ├── Preferred Language (Dropdown)
-    └── Time Zone (Dropdown)
-```
-
-Access custom fields in templates:
-
-```twig
-{% set user = currentUser %}
-
-{% if user %}
-  <h2>{{ user.fullName }}</h2>
-  <p>{{ user.bio }}</p>
-  <p>Company: {{ user.company }}</p>
-
-  {% if user.newsletterOptIn %}
-    <p>Subscribed to newsletter</p>
-  {% endif %}
-{% endif %}
-```
-
-## User Registration
-
-### **Enable Public Registration**
-
-Configure in: **Settings → Users → Settings**
-
-Options:
-- **Allow public registration** - Enable/disable
-- **Default User Group** - Auto-assign to group
-- **Validate email addresses** - Require email verification
-- **Require email verification** - Users must verify email
-
-### **Front-End Registration Form**
-
-```twig
-{# templates/account/register.twig #}
-
-<form method="post" accept-charset="UTF-8">
-  {{ csrfInput() }}
-  {{ actionInput('users/save-user') }}
-  {{ redirectInput('account/welcome') }}
-
-  <h2>Create Account</h2>
-
-  {# Username #}
-  <label for="username">Username</label>
-  <input type="text"
-         name="username"
-         id="username"
-         required
-         value="{{ user.username ?? '' }}">
-
-  {# Email #}
-  <label for="email">Email</label>
-  <input type="email"
-         name="email"
-         id="email"
-         required
-         value="{{ user.email ?? '' }}">
-
-  {# Password #}
-  <label for="password">Password</label>
-  <input type="password"
-         name="password"
-         id="password"
-         required>
-
-  {# First/Last Name #}
-  <label for="firstName">First Name</label>
-  <input type="text"
-         name="firstName"
-         id="firstName"
-         value="{{ user.firstName ?? '' }}">
-
-  <label for="lastName">Last Name</label>
-  <input type="text"
-         name="lastName"
-         id="lastName"
-         value="{{ user.lastName ?? '' }}">
-
-  {# Custom Fields #}
-  <label for="bio">Bio</label>
-  <textarea name="fields[bio]" id="bio">{{ user.bio ?? '' }}</textarea>
-
-  {# Submit #}
-  <button type="submit">Create Account</button>
-</form>
-
-{# Display errors #}
-{% if user is defined and user.hasErrors() %}
-  <ul class="errors">
-    {% for error in user.getErrors() %}
-      <li>{{ error }}</li>
-    {% endfor %}
-  </ul>
-{% endif %}
-```
-
-## User Login
-
-### **Login Form**
-
-```twig
-{# templates/account/login.twig #}
-
-{# Check if already logged in #}
-{% if currentUser %}
-  <p>You're already logged in as {{ currentUser.username }}.</p>
-  <a href="{{ url('account/logout') }}">Logout</a>
-{% else %}
-
-<form method="post" accept-charset="UTF-8">
-  {{ csrfInput() }}
-  {{ actionInput('users/login') }}
-  {{ redirectInput('account/dashboard') }}
-
-  <h2>Login</h2>
-
-  {# Login Name (username or email) #}
-  <label for="loginName">Username or Email</label>
-  <input type="text"
-         name="loginName"
-         id="loginName"
-         required
-         autocomplete="username">
-
-  {# Password #}
-  <label for="password">Password</label>
-  <input type="password"
-         name="password"
-         id="password"
-         required
-         autocomplete="current-password">
-
-  {# Remember Me #}
-  <label>
-    <input type="checkbox" name="rememberMe" value="1">
-    Remember me
-  </label>
-
-  {# Submit #}
-  <button type="submit">Login</button>
-
-  {# Forgot Password Link #}
-  <a href="{{ url('account/forgot-password') }}">Forgot your password?</a>
-</form>
-
-{# Display errors #}
-{% if errorMessage is defined %}
-  <p class="error">{{ errorMessage }}</p>
-{% endif %}
-
-{% endif %}
-```
-
-### **Logout**
-
-```twig
-{# templates/account/logout.twig #}
-
-<form method="post" accept-charset="UTF-8">
-  {{ csrfInput() }}
-  {{ actionInput('users/logout') }}
-  {{ redirectInput('') }}
-
-  <button type="submit">Logout</button>
-</form>
-
-{# Or as a link #}
-<a href="{{ url('account/logout') }}">Logout</a>
-```
-
-## Password Management
-
-### **Forgot Password Form**
-
-```twig
-{# templates/account/forgot-password.twig #}
-
-<form method="post" accept-charset="UTF-8">
-  {{ csrfInput() }}
-  {{ actionInput('users/send-password-reset-email') }}
-
-  <h2>Reset Password</h2>
-
-  <label for="loginName">Email or Username</label>
-  <input type="text"
-         name="loginName"
-         id="loginName"
-         required>
-
-  <button type="submit">Send Reset Link</button>
-</form>
-
-{% if message is defined %}
-  <p class="success">{{ message }}</p>
-{% endif %}
-```
-
-### **Set Password Form**
-
-```twig
-{# templates/account/set-password.twig #}
-
-{% requireLogin %}
-
-<form method="post" accept-charset="UTF-8">
-  {{ csrfInput() }}
-  {{ actionInput('users/set-password') }}
-  {{ redirectInput('account/profile') }}
-
-  <input type="hidden" name="userId" value="{{ currentUser.id }}">
-  <input type="hidden" name="code" value="{{ code }}">
-
-  <h2>Set New Password</h2>
-
-  {# New Password #}
-  <label for="newPassword">New Password</label>
-  <input type="password"
-         name="newPassword"
-         id="newPassword"
-         required
-         autocomplete="new-password">
-
-  <button type="submit">Set Password</button>
-</form>
-```
-
-## User Profile Management
-
-### **Edit Profile Form**
-
-```twig
-{# templates/account/profile.twig #}
-
-{% requireLogin %}
-
-<form method="post" accept-charset="UTF-8" enctype="multipart/form-data">
-  {{ csrfInput() }}
-  {{ actionInput('users/save-user') }}
-  {{ redirectInput('account/profile') }}
-
-  <input type="hidden" name="userId" value="{{ currentUser.id }}">
-
-  <h2>Edit Profile</h2>
-
-  {# Email #}
-  <label for="email">Email</label>
-  <input type="email"
-         name="email"
-         id="email"
-         value="{{ currentUser.email }}"
-         required>
-
-  {# First/Last Name #}
-  <label for="firstName">First Name</label>
-  <input type="text"
-         name="firstName"
-         id="firstName"
-         value="{{ currentUser.firstName }}">
-
-  <label for="lastName">Last Name</label>
-  <input type="text"
-         name="lastName"
-         id="lastName"
-         value="{{ currentUser.lastName }}">
-
-  {# Photo Upload #}
-  <label for="photo">Profile Photo</label>
-  {% if currentUser.photo %}
-    <img src="{{ currentUser.photo.url }}" width="100">
-    <label>
-      <input type="checkbox" name="deletePhoto" value="1">
-      Delete photo
-    </label>
-  {% endif %}
-  <input type="file" name="photo" id="photo" accept="image/*">
-
-  {# Custom Fields #}
-  <label for="bio">Bio</label>
-  <textarea name="fields[bio]" id="bio">{{ currentUser.bio }}</textarea>
-
-  {# Submit #}
-  <button type="submit">Save Profile</button>
-</form>
-```
-
-## Checking User Status
-
-### **In Templates**
-
-```twig
-{# Check if user is logged in #}
-{% if currentUser %}
-  <p>Welcome, {{ currentUser.fullName }}!</p>
-{% else %}
-  <a href="{{ url('account/login') }}">Login</a>
-{% endif %}
-
-{# Check if user is in a group #}
-{% if currentUser and currentUser.isInGroup('editors') %}
-  <p>Editor tools available</p>
-{% endif %}
-
-{# Check if user has permission #}
-{% if currentUser and currentUser.can('editEntries') %}
-  <a href="{{ cpUrl('entries') }}">Edit Entries</a>
-{% endif %}
-
-{# Get user by ID #}
-{% set user = craft.users().id(123).one() %}
-
-{# Get user by email #}
-{% set user = craft.users().email('user@example.com').one() %}
-
-{# Get user by username #}
-{% set user = craft.users().username('johndoe').one() %}
-```
-
-### **Require Login**
-
-```twig
-{# Require user to be logged in #}
-{% requireLogin %}
-
-{# Or redirect to specific URL #}
-{% requireLogin 'account/login' %}
-
-{# Rest of template only visible to logged-in users #}
-<h1>Members Area</h1>
-```
-
-## Multi-Site User Access
-
-### **Per-Site Permissions**
-
-Configure user access for multi-site installations:
-
-```php
-// User can access specific sites
-User: Jane Doe
-Sites Allowed: [Site 1, Site 3]
-Cannot access: Site 2, Site 4
-```
-
-### **In Templates**
-
-```twig
-{# Check if user can access current site #}
-{% if currentUser and currentUser.canAccessSite(currentSite) %}
-  <p>Access granted for {{ currentSite.name }}</p>
-{% endif %}
-```
-
-## Security Best Practices
-
-### **Password Requirements**
-
-```php
-// config/general.php
-return [
-    '*' => [
-        'minPasswordLength' => 12,
-        'maxInvalidLogins' => 5,
-        'invalidLoginWindowDuration' => 3600, // 1 hour
-        'cooldownDuration' => 300, // 5 minutes
-        'requireMatchingUserAgentForSession' => true,
-        'requireUserAgentAndIpForSession' => true,
-    ],
-];
-```
-
-### **Two-Factor Authentication**
-
-Install plugin:
-```bash
-composer require born05/craft-twofactorauthentication
-```
-
-### **Email Verification**
-
-Enable in: **Settings → Users → Settings**
-- Require email verification for new accounts
-- Validate email addresses
-
-### **User Photo Upload Settings**
-
-```php
-// config/general.php
-return [
-    '*' => [
-        'maxUploadFileSize' => '2M',
-        'allowedFileExtensions' => ['jpg', 'jpeg', 'png', 'gif', 'webp'],
-    ],
-];
-```
-
-## User Query Examples
-
-```twig
-{# Get all active users #}
-{% set activeUsers = craft.users()
-  .status('active')
-  .all() %}
-
-{# Get users by group #}
-{% set editors = craft.users()
-  .group('editors')
-  .all() %}
-
-{# Get users with custom field value #}
-{% set newsletterUsers = craft.users()
-  .newsletterOptIn(true)
-  .all() %}
-
-{# Search users #}
-{% set results = craft.users()
-  .search('john')
-  .all() %}
-
-{# Paginate users #}
-{% paginate craft.users().limit(20) as pageInfo, users %}
-
-{% for user in users %}
-  <p>{{ user.fullName }}</p>
-{% endfor %}
-
-{{ pageInfo.prevUrl }}
-{{ pageInfo.nextUrl }}
-```
-
-## Next Steps
-
-- **[Roles & Permissions](doc:craft-cms/admin/roles)** - Configure user groups and permissions
-- **[Adding/Removing Users](doc:craft-cms/admin/add-users)** - Manage user accounts
-
-## Resources
-
-- [Craft Users Documentation](https://craftcms.com/docs/4.x/users.html)
-- [User Permissions](https://craftcms.com/docs/4.x/user-management.html#permissions)
-- [User Element](https://craftcms.com/docs/4.x/element-types/users.html)
-- [Front-End User Accounts](https://craftcms.com/knowledge-base/front-end-user-accounts)
+`php craft users/list-admins` prints every admin.[^4] Run it when a project changes hands. Agencies often leave several behind.

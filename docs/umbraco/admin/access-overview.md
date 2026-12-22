@@ -1,92 +1,81 @@
 ---
 title: How access works
-summary: Umbraco back-office permission model covering user groups, content node permissions, section access, and analytics dashboard controls.
-status: imported
+summary: "Umbraco keeps five separate kinds of access: backoffice users, website members, API users, Umbraco Cloud team members and Umbraco Forms permissions."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.umbraco.com/umbraco-cms/19.latest/manage-and-publish-content/users-and-members
+    quotes:
+      - 'Members are front-end website users who register and log in on your public site.'
+      - 'They are separate concepts managed in different sections of the backoffice.'
+  - url: https://docs.umbraco.com/umbraco-cms/19.latest/manage-and-publish-content/users-and-members/users
+    quotes:
+      - 'User Group (determines the scope of access in the backoffice).'
+  - url: https://docs.umbraco.com/umbraco-cms/19.latest/manage-and-publish-content/users-and-members/users/api-users
+    quotes:
+      - 'It has no password. In fact, API Users are not allowed to log into the backoffice like regular Users.'
+      - 'API Users allow for authorizing external access to the Management API.'
+      - 'Since API Users are identical to regular Users their backoffice access can be controlled in the same way.'
+  - url: https://docs.umbraco.com/umbraco-cloud/begin-your-cloud-journey/project-features/team-members
+    quotes:
+      - 'Users added through the backoffice do not have access to the Umbraco Cloud Portal.'
+      - 'Team members are automatically added as users in the Backoffice of all environments for the project.'
+      - 'A backoffice user is only created once the user logs into the backoffice of the project for the first time.'
+      - 'By default, they are added as an admin in the backoffice so they can make changes in the backoffice.'
+      - 'You can assign backoffice user groups to the user for each environment.'
+      - 'They have access to the git repositories and can push local changes to the environment.'
+  - url: https://docs.umbraco.com/umbraco-forms/19.latest/developer/security
+    quotes:
+      - 'Details are managed in the Forms section of the backoffice, within a tree named Security.'
+      - 'it''s necessary to update the ManageSecurityWithUserGroups configuration setting to true'
+      - 'each user with a backoffice account is listed. Clicking on a user allows each functional permission to be set'
+      - 'users will automatically be granted access to them, unless the configuration setting DefaultUserAccessToNewForms has been set to a value of Deny'
+      - 'View Entries - user can view the submitted entries'
+  - url: https://docs.umbraco.com/umbraco-cms/19.latest/develop-with-umbraco/templating-and-rendering/managing-views-and-assets
+    quotes:
+      - 'In Production runtime mode, creating, editing, renaming, and deleting templates and partial views in the backoffice is blocked entirely.'
+  - url: https://docs.umbraco.com/umbraco-cms/19.latest/get-started/backoffice-essentials/tips-and-tricks/audit-trail
+    quotes:
+      - 'Here, you can get a quick overview of the actions performed on that node, by whom, when and any additional comments.'
+      - 'Go to the Info Workspace View.'
+      - 'Locate the History box.'
+  - url: https://docs.umbraco.com/umbraco-forms/18.latest/release-notes
+    quotes:
+      - 'Access to the Forms Security area now depends on a new Security permission.'
+      - 'The upgrade grants the permission to the built-in Administrators group only.'
 order: 1
 ---
 
-Umbraco uses a **section-and-node-based permission system** where back-office users are organized into **User Groups** that control which sections (Content, Media, Settings, etc.) they can access and what operations they can perform on individual content nodes. The system supports content-tree-level permissions with inheritance, making it possible to give editors access to only their department's content branch while restricting everything else.
+"Give her access to Umbraco" can mean five different things, and an account of one kind does nothing for the others.
 
-## Permission model
+| Account | Lets someone | Managed in |
+|---|---|---|
+| **User** | Log in to the backoffice and edit | **Users** section |
+| **Member** | Log in to the public website [^1] | **Members** section |
+| **API user** | Let another system call the Management API. It has no password and cannot log in [^3] | **Users** section |
+| **Cloud team member** | See the project in the Umbraco Cloud portal, and deploy or push code if given Write permission [^4] | **Edit Team** in the Cloud portal |
+| **Forms permissions** | See or change forms and their entries, per user [^5] | **Forms** section, under **Security** [^5] |
 
-Umbraco's access control operates at three levels:
+Since Forms 18.1.2 the Forms **Security** tree opens only for user groups with its **Security** permission, which an upgrade gives to Administrators alone.[^8]
 
-- **User Groups** -- containers that define section access and default content permissions. A user can belong to multiple groups; permissions are additive. Each group specifies which back-office sections are visible and what content node permissions apply by default.
-- **Section access** -- Umbraco's back office is divided into sections: Content, Media, Settings, Packages, Users, Members, Forms, Translation. Each group is granted access to specific sections.
-- **Content node permissions** -- granular permissions on individual content tree nodes: Browse, Create, Update, Delete, Publish, Unpublish, Move, Copy, Sort, Send to Publish, Rollback, Culture and Hostnames, Public Access. These can be set per group per node, with inheritance down the tree.
+What a user can do depends on their [user groups](doc:umbraco/admin/roles).[^2] To add or remove one, see [Add and remove users](doc:umbraco/admin/add-users).
 
-Start nodes (content and media) restrict which branch of the tree a group sees. Setting a start node to `/en/blog/` means users in that group only see the Blog section and its children.
+## Two defaults that give away too much
 
-## Built-in user groups
+**Cloud team members become backoffice administrators.** A team member gets a backoffice account in every environment, made at their first login there. Even someone invited with only Read permission is an administrator in it by default.[^4] Assign their backoffice group for each environment when you add them,[^4] and after their first login check the profile in the live site's backoffice. The reverse does not happen: a user added in the backoffice gets no access to the Cloud portal.[^4]
 
-| Group | Sections | Default permissions | Typical use |
-|---|---|---|---|
-| **Administrators** | All sections | All node permissions | Full back-office access |
-| **Writers** | Content | Browse, Create, Update, Send to Publish | Content authors who cannot publish |
-| **Editors** | Content, Media | Browse, Create, Update, Delete, Publish, Unpublish, Rollback | Content editors with publish rights |
-| **Translators** | Content (with language-specific start node) | Browse, Update | Translation workflows |
-| **Sensitive Data** (special group) | N/A | Grants access to properties marked as "sensitive" | GDPR/privacy compliance |
+**New forms are open to every user.** Each time a form is created, users are granted access to it unless `DefaultUserAccessToNewForms` is set to `Deny`. That is the default, per-user model. `ManageSecurityWithUserGroups` switches to permissions by user group.[^5] Form entries are often the most personal data on the site, so check who has **View Entries**.[^5]
 
-Custom groups are created at **Users > User Groups**. Umbraco 13+ also supports **Granular Permissions** at the document type level.
+## What someone needs to work on tracking
 
-## Admin UI paths
-
-| Task | Path |
+| Task | Access |
 |---|---|
-| Manage users | Users section > Users |
-| Create/edit User Groups | Users section > User Groups |
-| Invite users | Users > Users > Invite User |
-| Set content node permissions | Right-click content node > Permissions |
-| Set start nodes | User Group > Content Start Node / Media Start Node |
-| Section access | User Group > Sections checkboxes |
-| Member management | Members section |
-| Audit trail | Content node > Info tab > Audit Trail |
+| Change a tag ID stored in a page property | A user group with update and publish permission on that page |
+| Change the script itself | The code repository, and someone who can deploy. In Production mode the backoffice refuses template edits to everyone [^6] |
+| Same, on Umbraco Cloud | Write permission on the environment, which includes pushing to its Git repository [^4] |
 
-## API access management
+So an agency that manages tags usually needs no backoffice account at all if the site already loads a tag manager.
 
-**Umbraco Content Delivery API (v12+):**
-- Read-only RESTful API at `/umbraco/delivery/api/v2/content`
-- Enabled in `appsettings.json` under `Umbraco:CMS:DeliveryApi`
-- Public by default (serves published content without authentication)
-- Protected content can require API key or member authentication
-- API key configured in `appsettings.json`
+## See who changed a page
 
-**Management API (Umbraco 14+):**
-- Full CRUD back-office API at `/umbraco/management/api/v1/`
-- OAuth2 authentication via back-office user credentials
-- Permissions follow the authenticated user's group permissions
-- Swagger documentation at `/umbraco/swagger`
-
-**Custom API controllers:**
-- Extend `UmbracoApiController` for custom endpoints
-- Manually check permissions via `IAuthorizationService` or `[Authorize]` attributes
-- Back-office API controllers use `[Authorize(Policy = AuthorizationPolicies.BackOfficeAccess)]`
-
-**Webhook events (Umbraco 12+):**
-- Configured at Settings > Webhooks
-- Trigger on content publish/unpublish/delete, media upload/delete, member events
-- Include content payload in POST request
-- No secret signing; verify by source IP or custom header
-
-## Analytics-specific permissions
-
-Umbraco provides analytics integration points at several levels:
-
-- **Umbraco Analytics package** (community) -- packages like `Analytics.Umbraco` add a dedicated Analytics section to the back office. Access is controlled by adding the Analytics section to a user group's section access.
-- **Content node properties** -- if analytics metadata (tracking IDs, campaign tags) are added as document type properties, access follows content node permissions. Use the "Sensitive Data" property flag to restrict visibility to the Sensitive Data group.
-- **Settings section** -- global analytics configuration (GA tracking ID, GTM container) stored in Umbraco's Content or Settings section. Restrict the Settings section to admin groups only.
-- **Audit trail** -- every content node has an audit trail (Info tab) showing all publish, save, and permission changes. Available to any user with Browse permission on the node.
-- **uSync / config files** -- if tracking code is in view files (`.cshtml`), changes require file system access (deployed via CI/CD). This naturally restricts analytics code changes to developers.
-- **Umbraco Forms** -- form submission data and analytics are in the Forms section. Forms section access is controlled per user group.
-
-To create an analytics-only user:
-1. Create an "Analytics" user group
-2. Grant section access to Content (read only) and the Analytics section (if using an analytics package)
-3. Set content node permissions to Browse only (no Create, Update, Delete, Publish)
-4. Set the start node to the site root so they can browse content for context
-5. Do not grant Settings, Users, Packages, or Members sections
-
-## Sub-pages
-
-- [Roles and Permissions](doc:umbraco/admin/roles) -- user group configuration, node permissions, section access, and granular document type permissions
-- [Adding and Removing Users](doc:umbraco/admin/add-users) -- inviting users, assigning groups, and disabling accounts
+Open the page in **Content**, choose **Info** and look at **History**. It lists each action, who did it and when.[^7]

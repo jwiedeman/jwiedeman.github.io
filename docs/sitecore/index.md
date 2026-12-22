@@ -1,123 +1,100 @@
 ---
 title: Sitecore
 summary: An enterprise content platform sold as self-hosted XM and XP, and as the hosted SitecoreAI service.
-status: imported
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://doc.sitecore.com/xp/en/developers/105/platform-administration-and-architecture/enable-disable-the-xdb-and-the-tracker.html
+    quotes:
+      - 'The XM Scaled packages only contain CMS-specific components'
+  - url: https://doc.sitecore.com/xp/en/developers/105/platform-administration-and-architecture/tracking-and-personalization.html
+    quotes:
+      - 'the Sitecore Tracker can persist information on visitors and their activities on your channels as identifiable contacts and interactions'
+      - 'rules built into the Sitecore rendering engine to personalize and present content'
+  - url: https://doc.sitecore.com/xp/en/developers/104/what%27s-new/deprecated-features-in-xp-10-4.md
+    quotes:
+      - 'There will not be a new version of Sitecore Experience Commerce released with Sitecore XP 10.4.'
+      - 'will not be able to upgrade their SXP/XC solution to 10.4'
+      - 'support Sitecore XC releases up to 10.3'
+  - url: https://doc.sitecore.com/sai/en/developers/sitecoreai/index.html
+    quotes:
+      - 'SitecoreAI is a cloud-native, SaaS, hybrid headless digital experience platform (DXP).'
+      - 'The headless aspect means that the content and presentation (front-end) are kept separate.'
+      - 'The open-source Content SDK provides a starter Next.js application'
+      - 'integrate SitecoreAI content or Sitecore XM/XP content into their ASP.NET Core applications'
+      - 'In SitecoreAI, you publish your content to Experience Edge.'
+      - 'Every time you deploy, the CM instance is updated to the latest version.'
+  - url: https://developers.sitecore.com/sitecoreai/faq
+    quotes:
+      - 'The global launch of SitecoreAI takes place on November 10, 2025. All XM Cloud customers will be upgraded automatically.'
+      - 'XP and XM customers will continue to be fully supported'
+  - url: https://doc.sitecore.com/sai/en/developers/sitecoreai/sitecoreai/limitations-and-restrictions.html
+    quotes:
+      - 'XP/xConnect/xDB functionality including existing personalization rules (a new embedded personalization experience is available for SitecoreAI)'
+      - 'Marketing applications, including Experience Analytics, Experience Profile'
+      - 'SXA with MVC, and SXA Search components'
+      - 'Sitecore Forms. Use SitecoreAI Forms instead.'
+      - 'Custom search indexes'
+      - 'IP Geolocation. Alternatives include Personalization in SitecoreAI Page builder and the Sitecore Cloud SDK. MVC'
+      - 'Email Experience Manager (EXM)'
+  - url: https://developers.sitecore.com/downloads/Sitecore_Experience_Platform/105/Sitecore_Experience_Platform_105/Release_Notes
+    quotes:
+      - '2026-08-05: Released Sitecore Experience Platform 10.5.0.'
+      - 'Sitecore XP 10.5 targets .NET Framework 4.8.1.'
+      - 'Sitecore 10.5 container images are built on Windows Server 2022 (ltsc2022) and Windows Server 2025 (ltsc2025) only.'
+  - url: https://doc.sitecore.com/xp/en/developers/105/what%27s-new/deprecated-features-in-xp-10-5.html
+    quotes:
+      - 'Sitecore Experience Platform 10.5 supports SQL Server 2022 and SQL Server 2025.'
+      - 'Solr 8 and Solr 9 no longer supported'
+  - url: https://endoflife.ai/article-sitecore-10-0-10-1-eol
+    quotes:
+      - 'Sitecore 10.5: Mainstream Support ends 2029-12-31; Extended Support ends 2032-12-31'
+      - 'Sitecore 10.4: Mainstream Support ends 2027-12-31; Extended Support ends 2030-12-31'
+      - 'Sitecore 10.3: Mainstream Support ends 2025-12-31; Extended Support ends 2028-12-31'
+      - 'Sitecore 10.2: Mainstream Support ends 2024-12-31; Extended Support ends 2027-12-31'
+      - 'Sitecore 10.1: Mainstream Support ends 2023-12-31; Extended Support ends 2026-12-31'
+      - 'Sitecore 10.0: Mainstream Support ends 2023-12-31; Extended Support ends 2026-12-31'
+      - 'security updates in that phase are no longer listed as included'
 ---
 
-Sitecore is an enterprise content management and personalization vendor founded in 2001. "Sitecore" can mean quite different products, and the answer to most technical questions depends on which one you run:
+"Sitecore" can mean quite different products, and the answer to most technical questions depends on which one you run:
 
 | Product | What it is | Who renders the page |
 |---|---|---|
-| XM | Self-hosted .NET content management | Sitecore (MVC, SXA) or a separate front end |
-| XP | XM plus visitor tracking, personalization and the xDB contact database | Same as XM |
-| XC | Commerce add-on for XP. Its documentation stops at version 10.3, while XP's continues to 10.5 | Same as XP |
-| SitecoreAI | Hosted service. Some of its tooling still uses the earlier name, XM Cloud | A separate front end, normally Next.js with the Content SDK |
+| XM | Self-hosted .NET content management, without the marketing database[^1] | Sitecore, or a separate front end[^4] |
+| XP | XM plus the tracker, which stores visitors and their activity as contacts and interactions, and personalizes from them[^2] | Same as XM |
+| XC | Commerce add-on for XP. It stops at 10.3, and a site that uses it cannot move to XP 10.4[^3] | Same as XP |
+| SitecoreAI | Hosted service that keeps content and front end separate[^4] | Your front end. Sitecore's starter is a Next.js app built with the Content SDK[^4] |
 
-It suits large organizations with developers on hand, many sites or languages, and strict editorial workflow. A small team gets little from it that a simpler CMS would not give.
+SitecoreAI replaced XM Cloud on November 10, 2025, and existing customers were moved over automatically.[^5] Older documentation that says XM Cloud is about the same service. XM and XP remain supported products.[^5]
 
-To add scripts, see [add scripts and tags](doc:sitecore/setup/add-scripts).
+Sitecore suits large organizations with developers on hand, many sites or languages, and strict editorial workflow. A small team gets little from it that a simpler CMS would not give.
 
-The examples below are for self-hosted XM and XP.
+## Moving to SitecoreAI is a rebuild
 
-## Data Layer Setup
+The editing tools look familiar, but much of what surrounds them in XP does not exist in SitecoreAI. The following are absent:[^6]
 
-### MVC Rendering (Server-Side)
+- xDB, xConnect and existing personalization rules, which must be recreated in SitecoreAI's own personalization
+- Experience Analytics, Experience Profile and the other marketing applications
+- Email Experience Manager
+- SXA's MVC renderings and its search components
+- Sitecore Forms, which SitecoreAI Forms replaces
+- custom search indexes
 
-Create a dedicated rendering that pushes page-level metadata into the data layer. Register it in the `head` placeholder of your layout:
+A site rendered by Sitecore itself needs a new front end, because SitecoreAI has no MVC.[^6] Content goes to Experience Edge, a hosted API, and the front end reads it from there.[^4] There is no version to choose either: the environment gets the latest release each time you deploy.[^4]
 
-```csharp
-// Controllers/AnalyticsDataLayerController.cs
-using Sitecore.Mvc.Controllers;
-using Sitecore.Mvc.Presentation;
-using System.Web.Mvc;
+## Which self-hosted version
 
-public class AnalyticsDataLayerController : SitecoreController
-{
-    public ActionResult DataLayer()
-    {
-        var item = RenderingContext.Current.ContextItem
-                   ?? Sitecore.Context.Item;
+XP 10.5 came out on August 5, 2026, and targets .NET Framework 4.8.1.[^7] Check the servers before planning an upgrade: it needs SQL Server 2022 or 2025 and Solr 10,[^8] and its container images need a Windows Server 2022 or 2025 host.[^7]
 
-        var model = new
-        {
-            page_title = item.DisplayName,
-            page_id = item.ID.ToString(),
-            template_name = item.TemplateName,
-            language = Sitecore.Context.Language.Name,
-            site_name = Sitecore.Context.Site.Name,
-            is_authenticated = Sitecore.Context.User.IsAuthenticated
-        };
+These dates come from endoflife.ai, a third-party tracker that cites Sitecore's support article KB0641167:[^9]
 
-        ViewBag.DataLayerJson = Newtonsoft.Json.JsonConvert
-            .SerializeObject(model);
-
-        return View();
-    }
-}
-```
-
-```html
-<!-- Views/AnalyticsDataLayer/DataLayer.cshtml -->
-<script>
-  window.dataLayer = window.dataLayer || [];
-  dataLayer.push(@Html.Raw(ViewBag.DataLayerJson));
-</script>
-```
-
-### JSS Layout Service (Headless)
-
-In headless mode, the Layout Service returns JSON for each component. Extend the context data sent to the client by adding a custom Layout Service context extension:
-
-```csharp
-// Pipelines/GetLayoutServiceContext/AddAnalyticsContext.cs
-using Sitecore.JavaScriptServices.Configuration;
-using Sitecore.LayoutService.ItemRendering.Pipelines.GetLayoutServiceContext;
-
-public class AddAnalyticsContext : IGetLayoutServiceContextProcessor
-{
-    public void Process(GetLayoutServiceContextArgs args)
-    {
-        var item = args.RenderedItem;
-        args.ContextData.Add("analytics", new
-        {
-            pageId = item?.ID.ToString(),
-            templateName = item?.TemplateName,
-            language = Sitecore.Context.Language.Name,
-            siteName = Sitecore.Context.Site.Name
-        });
-    }
-}
-```
-
-On the Next.js frontend, read this context and push it:
-
-```tsx
-// src/lib/analytics.ts
-import { LayoutServiceData } from '@sitecore-jss/sitecore-jss-nextjs';
-
-export function pushPageData(layoutData: LayoutServiceData) {
-  const ctx = layoutData.sitecore.context as Record<string, unknown>;
-  const analytics = ctx.analytics as Record<string, string>;
-
-  window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({
-    page_id: analytics?.pageId,
-    template_name: analytics?.templateName,
-    language: analytics?.language,
-    site_name: analytics?.siteName,
-  });
-}
-```
-
-## Common Errors
-
-| Error | Cause | Fix |
+| Version | Mainstream support ends | Extended support ends |
 |---|---|---|
-| Scripts missing on some pages | Rendering cache serves static HTML without the data layer rendering | Set `Cacheable = false` on the analytics rendering or add `VaryByData` so cache keys include page context |
-| Data layer empty in JSS app | Layout Service context extension not patched into the pipeline | Add your processor to `getLayoutServiceContext` in a Sitecore config patch file |
-| GTM fires before data layer ready | GTM script loads ahead of the data layer push in the head placeholder | Move the data layer `<script>` above the GTM snippet in the layout view, or use a GTM trigger on `dataLayer` variable availability |
-| Personalized content skews analytics | Sitecore personalization rules swap components but analytics tracks the original rendering | Include the active personalization rule ID in the data layer so you can segment reports |
-| JSS hydration mismatch errors | Server-rendered data layer HTML differs from client render | Use `useEffect` to push data layer events client-side only, avoiding SSR/CSR mismatches |
-| Multi-site GTM container wrong | Sitecore multi-site setup loads the same layout for all sites | Use `Sitecore.Context.Site.Name` to conditionally render different GTM container IDs per site |
-| CSP blocks inline scripts | Sitecore's Content Security Policy header blocks inline `<script>` | Add a nonce to inline scripts and configure the CSP `script-src` directive to include `'nonce-{value}'` and GTM domains |
-| Layout Service returns 404 for components | Missing rendering definition in Sitecore or incorrect component name mapping | Verify the component is registered in both Sitecore and the JSS app manifest |
+| 10.5 | December 31, 2029 | December 31, 2032 |
+| 10.4 | December 31, 2027 | December 31, 2030 |
+| 10.3 | December 31, 2025 | December 31, 2028 |
+| 10.2 | December 31, 2024 | December 31, 2027 |
+| 10.0 and 10.1 | December 31, 2023 | December 31, 2026 |
+
+The same tracker reports that since June 2026 Sitecore no longer lists security updates as part of extended support.[^9] Confirm with Sitecore what your contract covers if you run 10.3 or older.

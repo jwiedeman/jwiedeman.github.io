@@ -1,88 +1,106 @@
 ---
 title: How access works
-summary: Sanity project-level roles, custom access control, and API token management for analytics teams.
-status: imported
+summary: People get roles in an organization and in each project, separately. Software gets robot tokens. Published content in a public dataset needs neither.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.sanity.io/docs/platform-management/platform-terminology
+    quotes:
+      - "Organization and project roles are two different sets of roles to control user access at different levels of granularity"
+      - "Organization members are not automatically granted access to projects owned by the organization."
+      - "Organization administrators don't automatically have access to every project in the organization. However, they do have the ability to fully manage user membership in projects (including their own membership)."
+      - "A member of one project is not automatically granted access to any other"
+  - url: https://www.sanity.io/docs/content-lake/ids
+    quotes:
+      - "Any document ID containing a dot is considered private and has restricted accessibility"
+      - "is accessible without authentication, while all subpaths are private"
+  - url: https://www.sanity.io/docs/user-guides/roles
+    quotes:
+      - "or through the project settings available at"
+      - "If your dataset is public all project members will have read access to your published content even if their role is set to no access"
+  - url: https://www.sanity.io/docs/content-lake/keeping-your-data-safe
+    quotes:
+      - "Assets stored in a dataset are public on the asset CDN, even when the dataset is private."
+      - "Per-asset visibility and signed URLs are available only for Media Library assets."
+      - "Never add an access token to JavaScript that is bundled for client-side use and served publicly unless you take extra precautions"
+      - "Delete the leaked token first, even if that interrupts service, and create its replacement afterward."
+  - url: https://www.sanity.io/docs/content-lake/datasets
+    quotes:
+      - "every private dataset is switched to public"
+      - "Datasets that were made public during the downgrade stay public until you set them back to private yourself."
+      - "either by downgrading manually or by letting a Growth trial expire"
+      - "Every dataset you want private has to be set back by hand."
+      - "sanity datasets visibility set <dataset-name> private"
+  - url: https://www.sanity.io/docs/content-lake/http-auth
+    quotes:
+      - "Your API token is personal, and gives complete access to the Sanity API as your user."
+      - "you must have developer, admin, or an equivalent custom role in the project"
+      - "then go to API > Tokens and use the Add new token"
+      - "it will be displayed exactly once"
+      - "Robot tokens last until deleted by default. As of June 2026, you can set an expiration date when you create a token"
+      - "Using a separate token for each application makes it easier to replace it or revoke access, if necessary."
+      - "shows Last used for each robot token, for both project and organization tokens"
+      - "Last used covers use since October 10, 2026."
+  - url: https://www.sanity.io/docs/cli-reference/tokens
+    quotes:
+      - "viewer-published reads only published documents, for production sites and apps. viewer also reads drafts and release versions, for previews and Visual Editing."
+  - url: https://www.sanity.io/docs/platform-management/activity-feed
+    quotes:
+      - "Membership, invitations, roles, and permissions."
+      - "Activity Feed does not provide a complete history of content changes."
+      - "API tokens, CORS origins, webhooks, and GraphQL configuration."
+  - url: https://www.sanity.io/pricing
+    quotes:
+      - "Activity feed: Event records Not included— 90 days 365 days"
+      - "2 datasets (public only)"
+  - url: https://www.sanity.io/docs/platform-management/plans-and-payments
+    quotes:
+      - "You must be an administrator in the project and the source organization, but can be a billing manager, administrator, or developer in the receiving organization."
+      - "The receiver will be responsible for paying any overage charges accrued on the project."
+      - "Team members with non-admin roles are converted to viewers."
 order: 1
 ---
 
-Sanity uses a **project-based access model** where users are invited to individual projects with assigned roles. The permission system has two tiers: built-in roles available on all plans, and a custom access control system (using GROQ filters) available on Enterprise plans. API tokens are managed separately from user roles and can be scoped to specific datasets.
+There are two sets of [roles](doc:sanity/admin/roles). Organization roles cover billing and shared settings, and project roles cover content and project settings. Being in the organization does not open its projects, and joining one project does not open another. Even an organization administrator has no automatic access to a project, although they can add themselves.[^1]
 
-## Permission model
+Both kinds are managed at `sanity.io/manage`, which Sanity calls Manage.[^3]
 
-Sanity's access control works at three levels:
+## What anyone can read
 
-- **Organization membership** -- users belong to an organization and can be granted access to one or more projects within it. Organization-level admins can manage billing and project creation.
-- **Project roles** -- each user gets a role per project. Roles define what operations (read, create, update, delete, publish) the user can perform on documents. Roles apply across all datasets in the project unless custom access control is used.
-- **Custom Access Control (Enterprise)** -- define granular rules using GROQ filters that restrict access based on document type, field values, or user attributes. Rules can scope permissions to specific datasets, document types, or even individual documents.
+In a public dataset, every published document can be read without signing in. Drafts cannot, because their IDs contain a dot and Sanity treats such IDs as private.[^2] A custom role set to "No access" does not change this: members can still read published content in a public dataset.[^3]
 
-Sanity's content model is document-based. Permissions apply to documents as a whole; there are no field-level read/write restrictions in the built-in role system (though custom access control can approximate this).
+So do not store private notes, unreleased prices or keys in ordinary fields of a public dataset, even if your site never shows them. The Free plan has public datasets only.[^9]
 
-## Built-in roles
+A private dataset hides documents, not files. An image or PDF stays public to anyone who has its URL. Restricting single files needs the separate Media Library product.[^4]
 
-| Role | Permissions | Notes |
-|---|---|---|
-| **Administrator** | Full project access: manage members, datasets, CORS origins, tokens, API settings, all document operations | Cannot manage organization billing unless also org admin |
-| **Editor** | Create, read, update, delete, publish documents across all datasets | No project settings, member management, or token creation |
-| **Viewer** | Read-only access to all documents across all datasets | Cannot create, edit, delete, or publish. Can use Studio in read-only mode |
-| **Deploy Studio** | Deploy Sanity Studio instances | Typically granted alongside another role; only controls deployment |
-| **Custom roles (Enterprise)** | Configurable per document type and dataset | Defined in project settings or via management API |
+## The downgrade trap
 
-Roles are assigned per project. A user can be an Administrator on Project A and a Viewer on Project B.
+When a project moves to the Free plan, every private dataset becomes public. This also happens when a Growth trial runs out. Upgrading again does not reverse it.[^5] Members with a role other than Administrator become Viewers at the same time.[^10]
 
-## Admin UI paths
+After any plan change, check each dataset. Only paid plans allow private ones, so upgrade first and then set each dataset back by hand:[^5]
 
-| Task | Location |
-|---|---|
-| Manage project members | sanity.io/manage > [Project] > Members |
-| Invite users | Members > Invite member (email + role) |
-| Change roles | Members > [User] > Change role |
-| API tokens | sanity.io/manage > [Project] > API > Tokens |
-| CORS origins | sanity.io/manage > [Project] > API > CORS Origins |
-| Datasets | sanity.io/manage > [Project] > Datasets |
-| Organization members | sanity.io/manage > [Organization] > Members |
-| Custom access control | sanity.io/manage > [Project] > Access (Enterprise) |
-| Usage/billing | sanity.io/manage > [Organization] > Usage |
+```sh
+sanity datasets visibility set <dataset-name> private
+```
 
-## API access management
+## Tokens for software
 
-**API tokens:**
-- Created at Project > API > Tokens
-- Three permission levels: **Viewer** (read-only GROQ/GraphQL), **Editor** (read + write), **Deploy Studio** (deploy only)
-- Tokens are project-scoped and apply to all datasets
-- No expiration date; rotate manually by deleting and recreating
-- Used as Bearer tokens in API requests: `Authorization: Bearer <token>`
+Do not use a person's own token in an application, because it can do whatever that person can do. Create a robot token instead, one for each application.[^6]
 
-**Content Lake API:**
-- GROQ queries at `https://<project-id>.api.sanity.io/v2024-01-01/data/query/<dataset>`
-- Mutations at `https://<project-id>.api.sanity.io/v2024-01-01/data/mutate/<dataset>`
-- Token permission level controls which operations succeed
+1. Go to [[fact:sanity#tokens_path]]. You need the Developer or Administrator role, or a custom role that allows it.
+2. Click **Add new token**, choose the permissions and set an expiry date if you can keep up with renewals.
+3. Copy it at once. It is shown only once.[^6]
 
-**Webhooks:**
-- Configured at Project > API > Webhooks
-- Trigger on document create/update/delete/publish events
-- Filter by document type or GROQ projection
-- Include a secret for HMAC signature verification
-- Each webhook has its own dataset scope
+For a website that reads a private dataset, choose the `viewer-published` role. The plain `viewer` role also reads drafts, which only a preview needs.[^7]
 
-**CORS origins:**
-- Control which domains can make browser-based API requests
-- Essential for Sanity Studio deployments and client-side queries
-- Manage at Project > API > CORS Origins
-- Add `allow credentials` for authenticated browser requests
+Robot tokens last until someone deletes them unless you set an expiry. The **Last used** column on the same page helps you find dead ones, but it only knows about use since October 10, 2026.[^6]
 
-## Analytics-specific permissions
+Never ship a token in browser code without extra precautions. If one leaks, delete it first and repair the application afterward.[^4]
 
-Sanity is a headless CMS, so analytics lives in your frontend. Sanity's role in analytics governance:
+## See who changed what
 
-- **Tracking configuration documents** -- store analytics settings (GA ID, GTM container, pixel IDs) as a Sanity document type. Editors can modify these; restrict to Administrators for production safety using custom access control on Enterprise, or use a dedicated dataset with limited editor access.
-- **Content analytics fields** -- if documents include UTM parameters, campaign tags, or A/B test variant fields, all Editors can modify them. Consider a publishing workflow where changes to analytics fields require Administrator approval.
-- **GROQ-powered analytics queries** -- use Viewer tokens to query content metadata for analytics pipelines (page views by content type, publish frequency, content freshness). Create a dedicated "Analytics Pipeline" token at Viewer level.
-- **Sanity Studio plugins** -- dashboard plugins like `@sanity/dashboard` can embed analytics widgets. Studio plugin access is controlled by deployment, not per-user roles -- all Studio users see the same plugins.
-- **Document history** -- Sanity tracks full revision history on all documents. Use the History API to audit who changed analytics-related fields. Query at `/data/history/<dataset>` with a token.
+The Activity Feed records invitations, role changes, tokens, webhooks and CORS origins. It is not a full record of content edits.[^8] Growth keeps 90 days of it and Enterprise 365. Free does not include it.[^9]
 
-For analytics teams that only need to read content data for reporting, assign the **Viewer** role and create a dedicated **Viewer** API token. This prevents any accidental content modifications while allowing full read access to the Content Lake.
+## Hand a project to a client
 
-## Sub-pages
-
-- [Roles and Permissions](doc:sanity/admin/roles) -- custom access control with GROQ filters, dataset-scoped permissions, and role assignment patterns
-- [Adding and Removing Users](doc:sanity/admin/add-users) -- inviting members, managing API tokens, and offboarding from projects and organizations
+A project can move to another organization. You must be an administrator of both the project and the organization it leaves, and hold a billing manager, administrator or developer role in the one that receives it. The receiver takes on any overage already run up that month, so check the usage first.[^10]

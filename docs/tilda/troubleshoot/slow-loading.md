@@ -1,543 +1,107 @@
 ---
-title: Slow loading (LCP)
-summary: Speed up Tilda LCP by compressing cover block images, reducing Zero Block animation complexity, and deferring custom HTML code.
-status: imported
+title: Slow loading
+summary: Tilda already resizes and delays images. What is left to fix is usually the cover image, hidden text while a font loads, entrance animation, and code you added.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://help.tilda.cc/website-speed
+    quotes:
+      - "make sure that the \"Disable Lazy Load for images\" box is unchecked"
+      - "check that the feature is not disabled in the Image and Shape settings in Zero Block"
+      - "This way, you can save 100-400KB"
+      - "in 95% of cases, the code added to the website is not optimized for the loading strategy"
+      - "connect and initialize the script 3 seconds after the main content has been rendered"
+      - "by default, we connect these counters 2 seconds after the page loads"
+      - "we do not recommend placing too many pictures at the top of the page"
+      - "add different blocks for the desktop and mobile versions of the website and upload images of different sizes and weights"
+      - "Connect CDN and display images via a distributed content delivery network."
+      - "Turn on the CSS/JS/HTML caching headers in the web server settings"
+      - "Enable Gzip or Brotli compression for CSS, JS, and HTML files."
+  - url: https://tilda.cc/lp/image-optimization/
+    quotes:
+      - "Adaptive Image Loading is active on all Tilda websites by default"
+      - "requests optimized images from the server"
+      - "You disabled Lazy Load in your website settings."
+      - "You disabled Lazy Load for an element in Zero Block."
+      - "An optimized version of an image has not been prepared yet."
+      - "This happens if you have just uploaded a new picture on your website"
+      - "Tilda automatically converts all website images to WebP."
+  - url: https://help.tilda.cc/photo-for-publishing
+    quotes:
+      - "When uploading to Tilda, all large images are automatically resized down to 1680 pixels."
+      - "its size will become 1.2MB"
+      - "you will get an 353KB image"
+  - url: https://static.tildacdn.com/js/tilda-lazyload-1.0.min.js
+    quotes:
+      - 'window.lazyload_cover=new window.LazyLoad({elements_selector:".t-cover__carrier",show_while_loading:!1,data_src:"content-cover-bg",placeholder:"",threshold:700})}),100)'
+  - url: https://help.tilda.cc/fonts
+    quotes:
+      - "By default, the text on a website is displayed after the font file is loaded"
+      - "You can set the system fallback font to show while the website is loading in Site Settings → Fonts and Colors → Advanced."
+  - url: https://static.tildacdn.com/css/tilda-animation-1.0.min.css
+    quotes:
+      - "@media screen and (min-width:980px){.t-animate[data-animate-style=fadein]"
+      - "{opacity:0;-webkit-transition-property:opacity,transform"
+      - ".t396 .t-animate[data-animate-style=fadein],.t396"
+  - url: https://web.dev/articles/lcp
+    quotes:
+      - "Elements with an opacity of 0, that are invisible to the user"
+      - "Elements that cover the full viewport, that are likely considered as background rather than content"
+  - url: https://tilda.cc/en/answers/a/pagespeed/
+    quotes:
+      - "The Tilda code itself cannot be modified or disabled."
+      - "try temporarily disabling it → republishing all project pages → clearing the browser cache → checking the load speed again"
+  - url: https://static.tildacdn.com/js/tilda-animation-1.0.min.js
+    quotes:
+      - "setTimeout(function(){t_animate__startAnimation()},1500)"
 order: 3
 ---
 
-Largest Contentful Paint (LCP) measures how quickly the main content of your Tilda website loads. Poor LCP directly impacts SEO rankings and conversion rates.
+Tilda delays images below the screen, resizes them for the visitor's device and converts them to WebP without any action from you.[^1][^2] You cannot change or remove Tilda's own scripts,[^8] so ignore the parts of a speed report that point at them. Work on what you control, in this order.
 
-## Tilda-Specific LCP Issues
+## Check that image optimization is on
 
-### 1. Hero Images in Cover Blocks
+Open **Site Settings → More** and make sure that **Disable Lazy Load for images** is not selected. Check the image and shape settings in Zero Block too, where it can be switched off for a single element.[^1] Turning off lazy loading also turns off the resizing and WebP versions, so it costs more than its name suggests.[^2]
 
-The most common LCP issue on Tilda sites is large hero images in cover blocks (blocks like CR, CV, etc.).
+## The cover image
 
-**Problem**: Large background images loading slowly.
+The cover is often the [largest element](doc:concepts/web-performance/lcp) on the first screen. Tilda does not load it as an ordinary image. A script adds it as a background after the page has started,[^4] so the browser cannot fetch it early. If the cover fills the whole screen, Chrome treats it as a background and measures something else, often the headline.[^7]
 
-**Diagnosis**:
-- Run [PageSpeed Insights](https://pagespeed.web.dev/)
-- Check if hero image is flagged as LCP element
-- Look for "Properly size images" warning
+- **Do not add a preload tag for the uploaded file.** Visitors usually get an optimized copy from another address,[^2] so the preload would download a second image.
+- **Compress before you upload.** Tilda shrinks large images to 1680 pixels. In its own example that alone gave 1.2 MB, while resizing and compressing by hand first gave 353 KB.[^3] This matters most just after publishing, because the optimized copy of a new image is not ready at once.[^2]
+- **Use a separate, lighter cover for phones.** Tilda suggests one block for desktop and one for mobile, each with its own image.[^1]
+- **Keep other pictures off the first screen.** They compete with the cover.[^1]
 
-#### A. Optimize Images Before Upload
+## Text that waits for a font
 
-Before uploading to Tilda:
-1. **Resize images** to maximum needed size:
-   - Desktop hero: 1920px width
-   - Mobile hero: 750px width
-2. **Compress images**:
-   - Use tools like TinyPNG, ImageOptim, Squoosh
-   - Target < 200KB for hero images
-   - < 500KB absolute maximum
-3. **Use correct format**:
-   - JPEG for photos
-   - PNG for graphics with transparency
-   - WebP when possible (Tilda supports it)
+By default, Tilda shows no text until the font file has loaded.[^5] On a cover without a picture, the headline is then what makes the page slow. You have two ways out:
 
-**Example workflow:**
-- Original: 5000px × 3000px, 3MB
-- Resize: 1920px × 1152px
-- Compress: ~150KB
-- Upload to Tilda
+- Use a system font such as Arial or Georgia. Tilda puts the saving at 100 to 400 KB.[^1]
+- Set a fallback font under **Site Settings → Fonts and Colors → Advanced**. Text appears at once and changes when the real font arrives.[^5] That can cause [layout shift](doc:tilda/troubleshoot/layout-shift).
 
-#### B. Use Tilda's Image Optimization
+## Animation on the first screen
 
-Tilda automatically optimizes uploaded images:
-1. Upload your image to a block
-2. Tilda generates multiple sizes
-3. Serves appropriate size based on device
-4. Uses CDN for faster delivery
+Elements with an entrance animation start fully transparent: in standard blocks on screens 980 pixels and wider, in Zero Block on phones too.[^6] The script that shows them waits another 1.5 seconds before it starts.[^9] Chrome does not count transparent elements as [largest contentful paint](doc:concepts/web-performance/lcp),[^7] so an animated headline or picture does not count at the moment it loads. Turn animation off for the first block and keep it further down.
 
-**To verify:**
-- Right-click image → Inspect
-- Check `src` URL contains Tilda CDN domain
-- Should see `static.tildacdn.com`
+## Code you added
 
-#### C. Avoid Overly Large Cover Blocks
+Tilda says that 95% of the added code it sees is not set up to load well.[^1] That is its own observation, not a published study. To find out whether it applies to you, remove your code, republish all pages, clear the browser cache and measure again.[^8]
 
-```
-Block Settings → Height
-- Desktop: 100vh (full screen) can hurt LCP
-- Try: 60vh-80vh for faster loading
-- Mobile: Often better at 70vh or fixed px
-```
-
-**Balance:**
-- Visual impact vs performance
-- Test different heights
-- Monitor LCP score
-
-#### D. Preload Hero Images
-
-For critical hero images, add to Site Settings → Analytics:
-
-```html
-<link rel="preload" as="image" href="https://static.tildacdn.com/path/to/hero-image.jpg">
-```
-
-**Note**: Only preload the single most important image (typically homepage hero).
-
-### 2. Zero Block Performance
-
-Zero Blocks can significantly impact LCP if not optimized.
-
-**Common Zero Block Issues:**
-
-#### A. Complex Animations on Load
-
-**Problem**: Animations blocking render.
-
-**Solutions:**
-- Delay animations until after page load
-- Use CSS animations instead of JavaScript
-- Reduce animation complexity
-- Start animations on scroll, not on load
-
-```javascript
-// In Zero Block HTML element
-<script>
-$(document).ready(function() {
-  // Delay animations
-  setTimeout(function() {
-    $('.tn-atom').addClass('animate');
-  }, 100);
-});
-</script>
-```
-
-#### B. Too Many Elements
-
-**Problem**: Zero Block with 100+ elements slows render.
-
-**Solutions:**
-- Simplify design
-- Use background images instead of multiple overlays
-- Combine elements when possible
-- Consider using standard Tilda blocks instead
-
-**Check element count:**
-- Edit Zero Block
-- Settings → Show panel
-- Look at element count
-- Aim for < 50 elements per block
-
-#### C. Large Background Images
-
-**Problem**: Zero Block backgrounds are often huge files.
-
-**Solutions:**
-- Upload optimized images (< 300KB)
-- Use solid colors or gradients when possible
-- Consider video alternatives (sometimes more efficient)
-- Use blur effect on smaller images instead of high-res
-
-#### D. Custom Fonts in Zero Block
-
-**Problem**: Multiple custom fonts delay render.
-
-**Solutions:**
-- Limit to 2 font families maximum
-- Use system fonts for body text
-- Preload critical fonts
-- Use `font-display: swap`
-
-### 3. Custom Code in HTML Blocks
-
-HTML blocks with heavy scripts impact LCP.
-
-#### A. Render-Blocking Scripts
-
-**Problem**: JavaScript in HTML blocks blocks page rendering.
-
-**Fix**: Add `defer` attribute:
-
-```html
-<!-- Before: Blocking -->
-<script src="https://example.com/script.js"></script>
-
-<!-- After: Deferred -->
-<script src="https://example.com/script.js" defer></script>
-```
-
-#### B. Inline JavaScript
-
-**Problem**: Large inline scripts in HTML blocks.
-
-**Fix**: Load after page ready:
+Load chat widgets and similar tools a few seconds late. Tilda suggests 3 seconds after the main content, and delays its own counters by 2 seconds:[^1]
 
 ```html
 <script>
-$(document).ready(function() {
-  // Your code here runs after DOM ready
-  // Doesn't block initial render
-});
+  document.addEventListener('DOMContentLoaded', function () {
+    setTimeout(function () {
+      var s = document.createElement('script');
+      s.src = 'https://example.com/widget.js';
+      s.async = true;
+      document.body.appendChild(s);
+    }, 3000);
+  });
 </script>
 ```
 
-#### C. External Resources
+## Exported sites
 
-**Problem**: Multiple external scripts loading synchronously.
-
-**Fix**: Use async or defer, and load only what's needed:
-
-```html
-<!-- Load tracking async -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX"></script>
-```
-
-### 4. Embedded Content
-
-Embeds (videos, widgets, forms) can delay LCP.
-
-#### A. Lazy Load Iframes
-
-For embeds below the fold:
-
-```html
-<iframe src="..." loading="lazy"></iframe>
-```
-
-**Note**: Don't lazy-load above-fold content!
-
-#### B. Use Tilda's Built-in Blocks
-
-Instead of embedding:
-- Use Tilda's video blocks (optimized)
-- Use Tilda's form blocks (faster)
-- Use Tilda's social feed blocks
-
-**Comparison:**
-- Embedded YouTube: 800KB+
-- Tilda video block: 200KB (with thumbnail)
-
-#### C. Delay Non-Critical Widgets
-
-Load chat widgets, social feeds after page load:
-
-```html
-<script>
-// Load chat widget after 3 seconds
-setTimeout(function() {
-  // Load widget code here
-}, 3000);
-</script>
-```
-
-### 5. Third-Party Scripts
-
-Analytics, pixels, and tracking scripts impact LCP.
-
-**Problem**: Multiple tracking pixels loading synchronously.
-
-#### A. Consolidate Through GTM
-
-Instead of multiple scripts:
-- Install GTM once
-- Add all tracking through GTM
-- Single container load
-- Better performance
-
-See [Install GTM on Tilda](doc:google-tag-manager/setup/install).
-
-#### B. Load Scripts Asynchronously
-
-Always use `async` for tracking:
-
-```html
-<!-- GA4 async -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX"></script>
-
-<!-- GTM is async by default -->
-```
-
-#### C. Defer Non-Critical Scripts
-
-For scripts that aren't needed immediately:
-
-```html
-<script defer src="https://example.com/widget.js"></script>
-```
-
-### 6. Web Fonts
-
-#### A. Use Tilda's Font Library
-
-Tilda's built-in fonts are optimized:
-- **Settings → Fonts & Colors**
-- Choose from Tilda's library
-- Fonts are preloaded automatically
-- Served from Tilda's CDN
-
-#### B. Limit Custom Fonts
-
-If using custom fonts:
-- Upload only fonts you use
-- Limit to 2 font families
-- Use only needed weights (e.g., 400 and 700)
-
-#### C. Font Display Swap
-
-For custom fonts in HTML blocks:
-
-```html
-<style>
-@font-face {
-  font-family: 'CustomFont';
-  src: url('font.woff2') format('woff2');
-  font-display: swap; /* Show fallback immediately */
-}
-</style>
-```
-
-#### D. Preload Critical Fonts
-
-Add to Site Settings → Analytics:
-
-```html
-<link rel="preload" as="font" type="font/woff2" href="https://static.tildacdn.com/font.woff2" crossorigin>
-```
-
-### 7. Tilda CDN and Hosting
-
-Tilda's CDN is generally fast, but optimization helps.
-
-#### A. Use Tilda's Asset Upload
-
-Upload images and files directly to Tilda:
-- Automatic CDN hosting
-- Optimized delivery
-- Multiple edge locations
-- Better than external hosting
-
-#### B. Clean Up Unused Media
-
-Regularly clean media library:
-- **Settings → Media Library**
-- Delete unused images
-- Remove old file versions
-- Reduces potential loading issues
-
-#### C. Custom Domain Setup
-
-Use custom domain correctly:
-- Configure DNS properly
-- Enable HTTPS
-- Use Tilda's CDN (included)
-
-### 8. Mobile Performance
-
-Mobile devices often show worse LCP.
-
-**Mobile-Specific Issues:**
-
-#### A. Mobile Images
-
-Tilda serves smaller images to mobile, but:
-- Still optimize source images
-- Test mobile LCP specifically
-- Consider mobile-specific designs
-
-**Check mobile LCP:**
-- PageSpeed Insights: Mobile tab
-- Chrome DevTools: Mobile throttling
-- Real device testing
-
-#### B. Mobile-Specific Blocks
-
-Use Tilda's responsive features:
-- **Settings → Show on devices**
-- Hide desktop blocks on mobile
-- Show mobile-optimized blocks
-- Reduces mobile payload
-
-#### C. Reduce Mobile Complexity
-
-For mobile versions:
-- Simpler layouts
-- Fewer animations
-- Smaller Zero Blocks
-- Less custom code
-
-## Testing LCP
-
-### Tools
-
-**1. [PageSpeed Insights](https://pagespeed.web.dev/)**
-- Lab data (simulated)
-- Field data (real users)
-- Identifies LCP element
-- Provides specific recommendations
-
-**2. Chrome DevTools**
-- **Performance** tab
-- Record page load
-- Find LCP in timeline
-- Identify delays
-
-**3. [WebPageTest](https://www.webpagetest.org/)**
-- Detailed waterfall
-- Filmstrip view
-- Compare before/after
-- Multiple locations
-
-**4. Chrome Extensions**
-- [Web Vitals](https://chrome.google.com/webstore/detail/web-vitals/)
-- Real-time LCP score
-- Overlay on page
-- Quick testing
-
-### Test Multiple Pages
-
-Different Tilda page types:
-- **Homepage** (usually slowest)
-- **Landing pages** (often image-heavy)
-- **Content pages** (text-focused, usually faster)
-- **Form pages** (check embedded forms)
-
-### Test Different Scenarios
-
-- **Fresh load** (cleared cache)
-- **Repeat visit** (with cache)
-- **Slow connection** (3G throttling)
-- **Different devices** (desktop, mobile, tablet)
-
-## Common LCP Elements in Tilda
-
-| Page Type | Common LCP Element | Optimization Priority |
-|-----------|-------------------|----------------------|
-| Homepage | Hero cover block background | Highest |
-| Landing | First cover block image | Highest |
-| Content | Header image or first image | High |
-| Portfolio | First gallery image | High |
-| Form | Background image or header | Medium |
-
-Optimize the LCP element for your highest-traffic pages first.
-
-## Tilda Block-Specific Optimizations
-
-### Cover Blocks (CR, CV, etc.)
-
-- Optimize background images (< 200KB)
-- Reduce block height if possible
-- Use solid colors instead of gradients/images when appropriate
-- Minimize overlay effects
-
-### Image Blocks (IM, etc.)
-
-- Upload pre-optimized images
-- Use Tilda's lazy loading (enabled by default for below-fold)
-- Set explicit dimensions
-- Avoid excessive image galleries on single page
-
-### Video Blocks (VD, etc.)
-
-- Use preview images (thumbnails)
-- Don't autoplay above-fold videos
-- Prefer Tilda's video blocks over embedded iframes
-- Consider background videos carefully (heavy)
-
-### Text Blocks (TX, etc.)
-
-- Usually fast (text is lightweight)
-- Watch for custom fonts
-- Minimize inline styles
-
-## Quick Wins Checklist
-
-- [ ] Optimize hero images (< 200KB)
-- [ ] Limit Zero Block elements (< 50)
-- [ ] Use async/defer for scripts
-- [ ] Consolidate tracking through GTM
-- [ ] Use Tilda's built-in fonts
-- [ ] Clean up unused media
-- [ ] Test on mobile devices
-- [ ] Remove unnecessary HTML blocks
-- [ ] Delay chat widgets and non-critical scripts
-- [ ] Preload hero image (homepage only)
-
-## Monitoring LCP Over Time
-
-**Chrome User Experience Report (CrUX)**:
-- Real user data in PageSpeed Insights
-- 28-day rolling average
-- Shows percentiles (p75)
-
-**Google Search Console**:
-- Core Web Vitals report
-- Shows pages failing LCP
-- SEO impact warnings
-- Group by page type
-
-**Third-Party Monitoring**:
-- SpeedCurve
-- Calibre
-- DebugBear
-- Set up alerts for LCP regressions
-
-## When to Get Help
-
-### Consider Hiring a Developer
-
-- LCP consistently over 4 seconds after optimizations
-- Complex Zero Blocks need optimization
-- Custom code causing performance issues
-- Multiple integrations impacting load time
-- Need advanced performance tuning
-
-**Find developers:**
-- [Tilda Experts](https://tilda.cc/experts/)
-- Freelance platforms
-- Performance specialists
-
-### Tilda Support
-
-Contact Tilda support for:
-- Publishing issues affecting performance
-- CDN problems
-- Media library issues
-- Platform-specific optimization questions
-
-## Advanced Optimizations
-
-### Critical CSS
-
-Extract critical CSS for above-fold content:
-
-```html
-<!-- Add to Site Settings → Analytics -->
-<style>
-  /* Critical styles for hero block */
-  .t-cover {
-    min-height: 100vh;
-    background: #000;
-  }
-  /* ... */
-</style>
-```
-
-### Resource Hints
-
-Help browser prepare for resources:
-
-```html
-<!-- Preconnect to external domains -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://www.google-analytics.com">
-
-<!-- DNS prefetch for third-party -->
-<link rel="dns-prefetch" href="https://connect.facebook.net">
-```
-
-### Service Workers
-
-For advanced users, implement service worker caching:
-- Cache Tilda assets
-- Faster repeat visits
-- Requires custom implementation
-
-## Next Steps
-
-- [Fix CLS Issues](doc:tilda/troubleshoot/layout-shift)
-- [Debug Tracking Issues](doc:tilda/troubleshoot/events-not-firing)
-- [Tilda Help Center](https://help.tilda.cc/)
+If you host an export yourself, you lose Tilda's servers and must set up compression, cache headers and a CDN for images on your own.[^1]

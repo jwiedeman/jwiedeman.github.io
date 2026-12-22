@@ -1,128 +1,87 @@
 ---
 title: Slow loading (LCP)
-summary: Improve Duda LCP by resizing hero and gallery images, reducing widget count per section, and leveraging Duda's built-in CDN.
-status: imported
+summary: "Duda already converts, resizes, preloads and lazy-loads images, so work on what you control: the top of the page and the code you add."
+status: proven
+checked: 2026-12-22
 order: 3
+sources:
+  - url: https://www.duda.co/product-updates/webp-images
+    quotes:
+      - "In addition to converting JPEG and PNG files to WebP, we're also adjusting the size of images so that they automatically fit their containers."
+      - "For all existing sites, simply republish the site and the images will be automatically converted."
+  - url: https://www.duda.co/product-updates/duda-sets-a-new-standard-in-web-performance
+    quotes:
+      - "Identifying and preloading LCP images"
+      - "Lazy loading of images and iframes only when scrolled to"
+      - "December 2, 2024"
+  - url: https://www.duda.co/website-builder/seo
+    quotes:
+      - "Load times are significantly reduced thanks to Duda's global CDN (Content Delivery Network), which hosts all static files"
+      - "All Duda websites are automatically optimized for Google PageSpeed upon publishing and republishing."
+  - url: https://www.duda.co/product-updates/lighthouse-tips-improvements
+    quotes:
+      - "Content in the header is loaded immediately so it's best to have as little content as possible here"
+      - "Widgets that are above the fold are initialized immediately, whereas widgets placed further down the page are loaded on demand."
+      - "place them low on the page"
+      - "wait a couple of minutes after publishing before you do so"
+      - "To make sure that your sites are benefitting from these ongoing updates, republish your sites."
+  - url: https://www.duda.co/product-updates/core-web-vitals
+    quotes:
+      - "Duda prioritizes loading the first image in the Image Slider, and then lazy loads the other images"
+  - url: https://developer.duda.co/docs/javascript-functions
+    quotes:
+      - "The best way to load external scripts is through the Duda loadScript function."
+      - "Mobile: 640px, Tablet: 1280px, Desktop: 1920px"
+      - "Using the standard device sizes results in a slight performance boost."
+      - "The original image must be stored in Duda."
+      - "Specifying a specific width results in images being resized at request time"
+  - url: https://developer.duda.co/docs/javascript-api
+    quotes:
+      - "If placed elsewhere on the page (ex. header or body), you risk the website not being"
+  - url: https://developer.duda.co/docs/best-practices
+    quotes:
+      - "Often font libraries are ~100kb in size, where a single SVG is a few hundred bytes."
 ---
 
-> **General Guide:** See [LCP Overview](doc:concepts/web-performance/lcp) for universal concepts and fixes.
+Most general advice about [Largest Contentful Paint](doc:concepts/web-performance/lcp) is already done for you here, or cannot be changed. The part you control is small: what you put at the top of the page, and what code you add.
 
-## Duda-Specific Causes
+## What Duda does by itself
 
-### Image Handling
-- Large hero images not optimized
-- Background images on sections
-- Gallery/slider images as LCP elements
-- Image widgets with oversized sources
+- Converts JPEG and PNG images to WebP and sizes them to fit their containers[^1]
+- Finds the largest image and preloads it, and loads other images and frames only when the visitor scrolls to them[^2]
+- Loads the first picture of a background slider before the rest[^5]
+- Serves images and other files from a content delivery network[^3]
 
-### Third-Party Code
-- Custom widgets loading synchronously
-- Tracking scripts in Head HTML
-- Embedded content (maps, videos, social)
-- Third-party form widgets
+So do not add your own `preload` tag for the hero image or a lazy-loading script. At best they repeat Duda's work. At worst they delay the image that matters.
 
-### Font Loading
-- Custom web fonts blocking render
-- Multiple font weights loaded
-- Font display settings
+## First, republish
 
-### Template Complexity
-- Heavy templates with many sections
-- Unused sections still loading
-- Complex animations and effects
+Duda applies its optimization when a site is published.[^3] A site nobody has touched for years misses the improvements made since, and Duda's advice is to republish for that reason.[^4] It costs nothing and is the only fix that needs no redesign.
 
-## Duda-Specific Fixes
+Wait a couple of minutes before you test, because the optimization runs after publishing.[^4]
 
-### Fix 1: Optimize Hero Images
+## Then clear the top of the page
 
-1. **Resize before uploading**: Max 1920px width for full-width images
-2. **Compress images**: Use TinyPNG, Squoosh, or similar tools
-3. **Use Duda's optimization**: Check image settings for compression level
-4. **Choose right format**: JPEG for photos, PNG for graphics with transparency
+Duda's tips here date from 2019, but they describe how the page is put together:[^4]
 
-**In Duda Editor:**
-1. Select image widget
-2. Check image dimensions
-3. Replace with optimized version if too large
+- **The header loads at once.** Everything in it competes with the hero. Keep the logo and menu, and move the rest.
+- **Widgets at the top start at once. Widgets further down wait.** Each one you move below the first screen stops slowing it.
+- **Widgets that call another company's server** belong near the bottom: social feeds, chat, reviews.
 
-### Fix 2: Preload Critical Assets
+A slider at the top is a poor trade even though its first picture gets priority. One still image shows as much without a script.
 
-Add to Head HTML:
+## Then look at your own code
+
+If one Duda site is slow and a similar one is not, compare their custom code. Duda warns that code using its JavaScript API outside the end of the body can keep the site from being optimized for speed.[^7] Move what you can to [Body End HTML](doc:duda/setup/add-scripts).
+
+Load outside libraries with Duda's own function, which waits until the page is ready:[^6]
 
 ```html
-<!-- Preload hero image -->
-<link rel="preload" as="image" href="YOUR_HERO_IMAGE_URL">
-
-<!-- Preload critical fonts -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script>
+dmAPI.loadScript('https://example.com/library.js', function () {
+  // start the library here
+});
+</script>
 ```
 
-### Fix 3: Defer Non-Critical Scripts
-
-Move tracking codes to Body HTML (loads after content):
-
-```html
-<!-- In Head HTML - only critical scripts -->
-<!-- Keep GTM head code only -->
-
-<!-- In Body HTML - non-critical tracking -->
-<!-- Move other analytics/pixel codes here -->
-```
-
-### Fix 4: Optimize Font Loading
-
-If using custom fonts:
-
-```html
-<style>
-  @font-face {
-    font-family: 'Custom Font';
-    font-display: swap; /* Show fallback immediately */
-  }
-</style>
-```
-
-Limit to 2-3 font weights maximum.
-
-### Fix 5: Reduce Widget Overhead
-
-1. Audit all widgets on the page
-2. Remove unused or redundant widgets
-3. Combine functionality where possible
-4. Use native Duda features vs third-party widgets
-
-### Fix 6: Lazy Load Below-Fold Content
-
-Duda supports lazy loading:
-1. Check Duda's image loading settings
-2. Enable lazy loading for below-fold images
-3. Defer video loading until visible
-
-## Verification
-
-1. Run [PageSpeed Insights](https://pagespeed.web.dev/)
-2. Check LCP score (target: under 2.5s)
-3. Identify LCP element
-4. Test on mobile (often slower)
-5. Clear Duda cache before testing
-
-## Duda Advantages
-
-Duda has built-in performance features:
-- Automatic image optimization
-- CDN delivery
-- Lazy loading support
-- Mobile-optimized rendering
-
-Leverage these before adding custom optimizations.
-
-## Common LCP Elements
-
-| Element | Typical Impact | Fix |
-|---------|---------------|-----|
-| Hero image | High | Optimize, preload |
-| Background image | High | Compress, lazy load |
-| Header image | Medium | Optimize size |
-| Above-fold gallery | Medium | Lazy load non-first images |
-| Video background | High | Use poster image, lazy load |
+In custom widgets, two things matter most. Use a single SVG in place of an icon font, which is often around 100 KB.[^8] And request images through `dmAPI.getOptimizedImageURL(url)` without a width. That returns a copy prepared in advance for the device, 640, 1280 or 1920 pixels wide. If you pass a width, the image is resized when it is requested, which is slightly slower. The original has to be stored in Duda.[^6]

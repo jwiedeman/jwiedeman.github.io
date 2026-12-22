@@ -1,501 +1,169 @@
 ---
 title: Common problems
-summary: Troubleshoot common Strapi-powered site issues including performance problems and tracking failures.
-status: imported
+summary: "Errors and gaps in the API, content that does not reach the site, admin logins that loop, and uploads that fail or vanish."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/strapi/strapi/blob/v5.67.0/packages/plugins/users-permissions/server/src/strategies/users-permissions.js
+    quotes:
+      - 'if (!isAllowed) { throw new ForbiddenError(); }'
+      - 'const publicPermissions = await getService(''permission'') .findPublicPermissions()'
+      - 'if (user.blocked) { return { error: ''Invalid credentials'' }; }'
+  - url: https://github.com/strapi/strapi/blob/v5.67.0/packages/core/core/src/services/auth/index.ts
+    quotes:
+      - 'return ctx.unauthorized(''Missing or invalid credentials'');'
+  - url: https://docs.strapi.io/cms/api/rest/populate-select
+    quotes:
+      - 'The REST API by default does not populate any relations, media fields, components, or dynamic zones.'
+      - 'If a role does not have access to a content-type, the content-type will not be populated'
+      - 'Populate everything, 1 level deep, including media fields, relations, components, and dynamic zones'
+  - url: https://docs.strapi.io/cms/configurations/api
+    quotes:
+      - 'New projects set rest.maxLimit to 100 in the generated config/api file.'
+      - 'Default limit parameter used in API calls'
+      - 'When true, only allowed query and body parameters are accepted on Content API routes; unknown top-level keys are rejected.'
+      - 'Apps scaffolded with create-strapi-app have both rest.strictParams and documents.strictParams set to true by default'
+  - url: https://docs.strapi.io/cms/migration/v4-to-v5/breaking-changes/new-response-format
+    quotes:
+      - 'Strapi 5 flattens REST API responses by removing the attributes wrapper'
+      - 'The Strapi-Response-Format: v4 header temporarily restores the Strapi v4 wrapping (data.attributes.*).'
+  - url: https://docs.strapi.io/cms/configurations/middlewares
+    quotes:
+      - '[''Content-Type'', ''Authorization'', ''Origin'', ''Accept'']'
+      - 'Configure the Access-Control-Allow-Headers header'
+      - 'Configure the Access-Control-Allow-Origin header String or Array or Function ''*'''
+  - url: https://docs.strapi.io/cms/api/rest/status
+    quotes:
+      - 'Related documents that were never published are left out.'
+      - 'published: targets the published version of documents (default)'
+  - url: https://docs.strapi.io/cms/api/rest/locale
+    quotes:
+      - 'If the locale parameter is not defined, it will be set to the default locale.'
+  - url: https://docs.strapi.io/cms/backend-customization/webhooks
+    quotes:
+      - 'Publishing an entry saves its draft first, so entry.update is sent just before entry.publish.'
+      - 'Triggered when a Content Type entry is published.*'
+      - 'Triggered when a Content Type entry is unpublished.*'
+      - 'Webhooks will not work for the User content-type'
+      - 'In the Settings > Webhooks form'
+      - 'Triggered when a Content Type entry is deleted.'
+      - 'on a content type that doesn''t have Draft & Publish enabled, since those events never occur for it'
+      - 'an event can be selected for one content type only'
+  - url: https://docs.strapi.io/cms/faq
+    quotes:
+      - 'Starting from v5.24.0, the Strapi admin panel relies on secure, HTTP-only cookies to store session data.'
+      - 'If you used --quickstart to create your Strapi project, by default this uses the SQLite database.'
+      - 'since both SQLite and local uploads are stored on the filesystem, any changes made to these since the last dyno reset will be deleted'
+      - 'there is no plan to allow model creating or updating while in a production environment'
+  - url: https://support.strapi.io/articles/1276365193-how-to-fix-admin-panel-login-issues-in-strapi-v5-behind-reverse-proxies
+    quotes:
+      - 'UI remains stuck on the login page instead of redirecting to the dashboard'
+      - 'proxy: { koa: true },'
+      - 'X-Forwarded-Proto: https'
+  - url: https://docs.strapi.io/cms/configurations/admin-panel
+    quotes:
+      - 'In Strapi 5.51 to 5.58, the admin authentication cookie path defaults to /admin regardless of url.'
+      - 'also set auth.cookie.path to the same value'
+      - 'After changing auth.cookie.path, rebuild the admin panel before starting Strapi'
+  - url: https://docs.strapi.io/cms/features/media-library
+    quotes:
+      - 'Request size limit of the strapi::body middleware, checked while parsing the request'
+      - 'File size limit of the Upload plugin, checked after parsing'
+      - 'Nginx has a configuration setting called client_max_body_size that must be adjusted, since its default is only 1mb'
+      - 'Since Strapi 5.52.2+, image/svg+xml is part of the deniedTypes generated by create-strapi-app, so SVG uploads are refused'
+      - 'The error codes and admin panel messages described below are available since Strapi 5.64.0.'
+      - 'On Strapi Cloud, upload size limits are enforced at the infrastructure level.'
+  - url: https://docs.strapi.io/cms/configurations/media-library-providers/amazon-s3
+    quotes:
+      - 'The default Strapi security middleware settings block S3 thumbnail previews in the Media Library.'
+  - url: https://github.com/strapi/strapi/blob/v5.67.0/packages/plugins/users-permissions/server/src/services/users-permissions.js
+    quotes:
+      - 'strapi.db.query(''plugin::users-permissions.permission'').create({'
+  - url: https://github.com/strapi/strapi/blob/v5.67.0/packages/core/utils/src/sanitize/index.ts
+    quotes:
+      - 'traverseQueryPopulate(visitors.removeRestrictedRelations(auth), { schema, getModel })'
+  - url: https://github.com/strapi/strapi/blob/v5.67.0/packages/core/admin/server/src/strategies/api-token-utils.ts
+    quotes:
+      - 'return new UnauthorizedError(''Token expired'');'
 order: 1
 ---
 
-Common issues you may encounter with Strapi-powered sites and how to diagnose and fix them. Since Strapi is a headless CMS, most issues occur in your frontend framework, not in Strapi itself.
-
-## Performance Issues
-
-Strapi-powered sites can face unique performance challenges due to their headless architecture, API calls, and frontend framework rendering strategies.
-
-### [Largest Contentful Paint (LCP)](doc:strapi/troubleshoot/slow-loading)
-
-LCP measures loading performance. Strapi-specific LCP issues include:
-- API response times affecting Time to First Byte (TTFB)
-- Unoptimized images from Strapi media library
-- Framework SSR/SSG rendering delays
-- Multiple API calls blocking initial render
-- Heavy JavaScript bundles in frontend frameworks
-
-### [Cumulative Layout Shift (CLS)](doc:strapi/troubleshoot/layout-shift)
-
-CLS measures visual stability. Strapi-specific CLS issues include:
-- Images loaded from Strapi without dimensions
-- Dynamic content causing layout shifts
-- Font loading in Next.js/Gatsby/Nuxt
-- Component hydration shifts
-- Lazy-loaded content from API
-
-### General Performance Best Practices
-
-**API Optimization:**
-- Use Strapi's REST API filtering and field selection
-- Implement GraphQL for precise data fetching
-- Enable Strapi response caching
-- Use CDN for Strapi media files
-- Minimize API calls with proper data fetching strategies
-
-**Frontend Framework Optimization:**
-- Choose appropriate rendering strategy (SSR/SSG/ISR/CSR)
-- Implement proper caching (SWR, React Query, etc.)
-- Code-split and lazy-load components
-- Optimize bundle size
-- Use modern image formats (WebP, AVIF)
-
-**Strapi Configuration:**
-- Enable Strapi's response cache plugin
-- Configure media library provider (S3, Cloudinary, etc.)
-- Use Strapi's image optimization features
-- Set up proper database indexes
-- Monitor Strapi server performance
-
-## Tracking & Analytics Issues
-
-### [Events Not Firing](doc:strapi/troubleshoot/events-not-firing)
-
-Common causes of tracking failures on Strapi-powered sites:
-- SSR/SSG timing issues (scripts running on server)
-- Client-side hydration delays
-- API data not loaded when tracking fires
-- Framework route changes not tracked
-- Missing window/browser checks in tracking code
-
-**Common scenarios:**
-- GA4 events fire before content data loads
-- Meta Pixel not initialized due to SSR
-- GTM container loads but events don't fire
-- Tracking works on hard refresh but not on client navigation
-- Events fire multiple times due to React re-renders
-
-### Framework-Specific Tracking Issues
-
-**Next.js:**
-- App Router vs Pages Router differences
-- Server Components can't run client-side tracking
-- Route changes not tracked in App Router
-- Middleware affecting tracking scripts
-
-**Gatsby:**
-- Build-time vs runtime data distinction
-- Page transitions not triggering events
-- Plugin conflicts with tracking
-
-**Nuxt.js:**
-- SSR hydration affecting pixel initialization
-- Nuxt modules conflicting with tracking
-- Client-side only code running on server
-
-**React SPA:**
-- Route library integration (React Router, etc.)
-- State management affecting tracking timing
-- Component lifecycle timing
-
-### Tracking Best Practices
-
-**Framework-Agnostic Principles:**
-- Always check for `window` object before tracking
-- Use `useEffect` (React) or `onMounted` (Vue) hooks
-- Implement route change listeners
-- Handle SSR/SSG appropriately
-- Test across rendering methods
-
-**Data Availability:**
-- Ensure Strapi API data loaded before tracking
-- Use loading states to delay tracking
-- Implement proper error handling
-- Verify API response structure
-
-**Testing:**
-- Test in development and production builds
-- Test SSR, SSG, and CSR pages separately
-- Use browser extensions (GA Debugger, Pixel Helper, GTM Assistant)
-- Check browser console for errors
-- Verify in analytics platforms (GA4, Meta Events Manager)
-
-## Common Strapi-Specific Issues
-
-### API Response Time
-
-**Problem**: Slow API responses affecting site performance.
-
-**Diagnosis**:
-- Check Strapi server response times in Network tab
-- Monitor Strapi server metrics
-- Identify slow database queries
-
-**Solutions**:
-- Enable Strapi's REST cache plugin
-- Optimize database queries and add indexes
-- Use GraphQL to fetch only needed data
-- Implement CDN for API responses
-- Scale Strapi server (vertical or horizontal)
-- Use Strapi's populate parameter strategically
-
-### Image Optimization
-
-**Problem**: Large images from Strapi media library.
-
-**Diagnosis**:
-- Check image sizes in Network tab
-- Audit Strapi media library
-- Review frontend image implementation
-
-**Strapi-side:**
-```javascript
-// Use Strapi's image service formats
-const imageUrl = `${STRAPI_URL}${image.url}?format=webp&width=800&quality=80`;
-```
-
-**Frontend-side (Next.js):**
-```jsx
-// Next.js Image component with Strapi
-<Image
-  src={`${process.env.NEXT_PUBLIC_STRAPI_URL}${image.url}`}
-  width={image.width}
-  height={image.height}
-  alt={image.alternativeText || ''}
-  loader={strapiLoader}
-/>
-
-const strapiLoader = ({ src, width, quality }) => {
-  return `${src}?format=webp&width=${width}&quality=${quality || 75}`;
-};
-```
-
-### CORS Errors
-
-**Problem**: Frontend can't access Strapi API due to CORS.
-
-**Diagnosis**:
-```
-Access to fetch at 'http://localhost:1337/api/articles' from origin 'http://localhost:3000'
-has been blocked by CORS policy
-```
-
-Update Strapi configuration:
-```javascript
-// config/middlewares.js
-module.exports = [
-  // ...
-  {
-    name: 'strapi::cors',
-    config: {
-      enabled: true,
-      origin: ['http://localhost:3000', 'https://yourdomain.com'],
-      credentials: true,
-    },
-  },
-];
-```
-
-### Populate/Relations Issues
-
-**Problem**: Related data not returned from Strapi API.
-
-**Diagnosis**:
-```javascript
-// Returns: { data: { id: 1, attributes: { title: 'Article', category: {} } } }
-// Expected: Full category data
-```
-
-**Solution**:
-```javascript
-// Use populate parameter
-fetch(`${STRAPI_URL}/api/articles/${id}?populate=*`)
-
-// Or populate specific fields
-fetch(`${STRAPI_URL}/api/articles/${id}?populate[category]=*&populate[author][populate][avatar]=*`)
-
-// GraphQL (more elegant)
-query {
-  article(id: "1") {
-    data {
-      attributes {
-        title
-        category {
-          data {
-            attributes {
-              name
-            }
-          }
-        }
-      }
-    }
-  }
-}
-```
-
-### Preview Mode Issues
-
-**Problem**: Draft content preview not working.
-
-**Solution** (Next.js example):
-```javascript
-// pages/api/preview.js
-export default async function handler(req, res) {
-  const { slug, secret } = req.query;
-
-  // Check secret
-  if (secret !== process.env.PREVIEW_SECRET) {
-    return res.status(401).json({ message: 'Invalid token' });
-  }
-
-  // Fetch draft content from Strapi
-  const article = await fetch(
-    `${process.env.STRAPI_URL}/api/articles?filters[slug][$eq]=${slug}&publicationState=preview`,
-    {
-      headers: {
-        Authorization: `Bearer ${process.env.STRAPI_API_TOKEN}`,
-      },
-    }
-  ).then(r => r.json());
-
-  if (!article.data[0]) {
-    return res.status(404).json({ message: 'Article not found' });
-  }
-
-  // Enable Preview Mode
-  res.setPreviewData({});
-  res.redirect(`/articles/${slug}`);
-}
-```
-
-### Authentication State
-
-**Problem**: User authentication state not synced between Strapi and frontend.
-
-**Solution**:
-```javascript
-// lib/auth.js
-export const checkAuth = async () => {
-  const jwt = localStorage.getItem('jwt');
-
-  if (!jwt) return null;
-
-  try {
-    const response = await fetch(`${STRAPI_URL}/api/users/me`, {
-      headers: {
-        Authorization: `Bearer ${jwt}`,
-      },
-    });
-
-    if (!response.ok) {
-      localStorage.removeItem('jwt');
-      return null;
-    }
-
-    return await response.json();
-  } catch (error) {
-    console.error('Auth check failed:', error);
-    return null;
-  }
-};
-```
-
-## Debugging Tools
-
-### Browser Developer Tools
-
-**Chrome DevTools (F12):**
-- **Console**: Check for JavaScript errors
-- **Network**: Monitor API requests to Strapi
-  - Filter by your Strapi URL
-  - Check response times
-  - Verify response data structure
-- **Application**: Check localStorage, cookies, session data
-- **Performance**: Record page load to identify bottlenecks
-
-### Strapi-Specific Debugging
-
-**Enable Strapi Debug Mode:**
-```bash
-# .env
-NODE_ENV=development
-STRAPI_LOG_LEVEL=debug
-```
-
-**Monitor Strapi Logs:**
-```bash
-# Watch Strapi console output
-npm run develop
-```
-
-**Strapi API Testing:**
-- Use [Postman](https://www.postman.com/) or [Insomnia](https://insomnia.rest/)
-- Test API endpoints directly
-- Verify populate parameters
-- Check authentication headers
-
-### Analytics Debugging Tools
-
-**Browser Extensions:**
-- [Google Analytics Debugger](https://chrome.google.com/webstore/detail/google-analytics-debugger/)
-- [Meta Pixel Helper](https://chrome.google.com/webstore/detail/meta-pixel-helper/)
-- [Tag Assistant Legacy](https://chrome.google.com/webstore/detail/tag-assistant-legacy-by-g/)
-- [dataLayer Inspector](https://chrome.google.com/webstore/detail/datalayer-inspector/)
-
-### Performance Testing Tools
-
-- [Google PageSpeed Insights](https://pagespeed.web.dev/)
-- [WebPageTest](https://www.webpagetest.org/)
-- [GTmetrix](https://gtmetrix.com/)
-- [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci)
-
-## Framework-Specific Debugging
-
-### Next.js
-
-```javascript
-// Enable React DevTools profiler
-// next.config.js
-module.exports = {
-  reactStrictMode: true,
-  compiler: {
-    removeConsole: process.env.NODE_ENV === 'production',
-  },
-};
-
-// Debug API routes
-// pages/api/strapi/[...slug].js
-export default async function handler(req, res) {
-  console.log('Strapi API Request:', req.query);
-  // Proxy to Strapi
-}
-```
-
-### Gatsby
-
-```bash
-# Gatsby build with verbose output
-gatsby build --verbose
-
-# Clear cache if issues
-gatsby clean && gatsby develop
-```
-
-### Nuxt
-
-```javascript
-// nuxt.config.js
-export default {
-  build: {
-    analyze: true, // Analyze bundle size
-  },
-  debug: process.env.NODE_ENV === 'development',
-};
-```
-
-## Common Error Messages
-
-### "Cannot read property 'attributes' of undefined"
-
-**Cause**: Strapi API response structure not handled properly.
-
-**Solution**:
-```javascript
-// Bad
-const title = article.attributes.title;
-
-// Good - with optional chaining
-const title = article?.attributes?.title || 'Default Title';
-
-// Better - with type checking
-if (article?.data?.attributes) {
-  const title = article.data.attributes.title;
-}
-```
-
-### "window is not defined"
-
-**Cause**: Client-side code running on server.
-
-**Solution**:
-```javascript
-// Check for window
-if (typeof window !== 'undefined') {
-  // Client-side code
-  window.gtag('event', 'page_view');
-}
-
-// Or use framework hooks
-useEffect(() => {
-  // Runs only on client
-}, []);
-```
-
-### "Hydration failed"
-
-**Cause**: SSR HTML doesn't match client-side render.
-
-**Solution**:
-```javascript
-// Use dynamic import for client-only components
-const ClientOnlyComponent = dynamic(() => import('./ClientOnly'), {
-  ssr: false,
-});
-
-// Or use suppressHydrationWarning
-<div suppressHydrationWarning>
-  {typeof window !== 'undefined' && <ClientComponent />}
-</div>
-```
-
-## Getting Help
-
-### Strapi Support Channels
-
-**Strapi Documentation:**
-- [Strapi Developer Docs](https://docs.strapi.io/)
-- [Strapi Community Forum](https://forum.strapi.io/)
-
-**Strapi Discord:**
-- [Strapi Discord Server](https://discord.strapi.io/)
-- Active community support
-- Direct help from Strapi team
-
-**GitHub Issues:**
-- [Strapi GitHub](https://github.com/strapi/strapi)
-- Report bugs
-- Request features
-
-### Frontend Framework Support
-
-**Next.js:**
-- [Next.js Documentation](https://nextjs.org/docs)
-- [Next.js GitHub Discussions](https://github.com/vercel/next.js/discussions)
-
-**Gatsby:**
-- [Gatsby Documentation](https://www.gatsbyjs.com/docs/)
-- [Gatsby Discord](https://gatsby.dev/discord)
-
-**Nuxt:**
-- [Nuxt Documentation](https://nuxt.com/docs)
-- [Nuxt Discord](https://discord.com/invite/ps2h6QT)
-
-### When to Hire a Developer
-
-Consider hiring a developer when:
-- Complex custom functionality needed
-- Multiple persistent errors you can't resolve
-- Performance issues despite optimizations
-- Large-scale migration to Strapi
-- Custom Strapi plugin development needed
-- Advanced SSR/SSG implementations required
-
-**Find Developers:**
-- [Strapi Partners](https://strapi.io/partners)
-- [Upwork](https://www.upwork.com/) - Search for Strapi + your framework
-- [Toptal](https://www.toptal.com/)
-
-## Next Steps
-
-**Prevention:**
-- Document your setup
-- Use TypeScript for type safety
-- Implement error boundaries
-- Set up monitoring (Sentry, LogRocket, etc.)
-- Test across different rendering methods
-- Keep Strapi and frameworks updated
+Tracking faults, slow pages and moving layouts have pages of their own: [events not firing](doc:strapi/troubleshoot/events-not-firing), [slow loading](doc:strapi/troubleshoot/slow-loading) and [layout shift](doc:strapi/troubleshoot/layout-shift). The details here are for Strapi 5 and were checked against 5.67.0.
+
+## The API answers 401 or 403
+
+The two codes point to different faults:
+
+| Code | Meaning | Fix |
+|---|---|---|
+| 401 | The token you sent is wrong,[^2] expired [^17] or belongs to a blocked user [^1] | Check the `Authorization` header and the token's expiry date |
+| 403 | The caller may not do this. A request with no token counts as Public [^1] | Tick the action for that [API role or token](doc:strapi/admin/access-overview#open-content-to-the-site) |
+
+If it works on your computer and not on the live site, remember that API permissions sit in the database.[^15] Deploying code does not carry them over. Set them again on the live server.
+
+## Images, relations or components are missing
+
+The response is fine but a field is not there. In order of likelihood:
+
+1. **You did not ask for it.** Strapi leaves out relations, media, components and dynamic zones unless the request has `populate`.[^3]
+2. **It is deeper than one level.** `populate=*` goes one level down and no further.[^3]
+3. **The role cannot read the related type.** Strapi then leaves the relation out [^3] without an error, because it removes the forbidden part from the request.[^16] Give the role `find` on that type too.
+4. **The related entry was never published.** It is dropped from published responses.[^7]
+
+## A list stops at 25 or 100 entries
+
+Without pagination parameters you get 25 entries. New projects also cap any request at 100, whatever page size you ask for.[^4] Sitemaps and static builds that request "all" entries therefore lose pages without a warning. Loop through the pages with `pagination[page]` until you reach `meta.pagination.pageCount`, or raise `rest.maxLimit` in `config/api`.
+
+## Every field is undefined after an upgrade
+
+Strapi 5 dropped the `data.attributes` wrapper. While you change the front end, send the header `Strapi-Response-Format: v4` to get the old shape back.[^5]
+
+Send it from the server. From a browser it runs into CORS, because Strapi allows only `Content-Type`, `Authorization`, `Origin` and `Accept` by default.[^6] To use it there, add it to `headers` in the `strapi::cors` settings.
+
+## A CORS error in the browser
+
+The default accepts every origin,[^6] so an error usually means that somebody restricted `origin` in `config/middlewares` and left out a domain, such as the `www` version or a preview address. If the list is right, look at the status code first. A proxy that answers with an error page of its own sends no CORS headers, and the browser reports that as a CORS fault. [CORS issues](doc:concepts/security/cors-issues) has the general method.
+
+## A query parameter is rejected
+
+New projects refuse parameters they do not know.[^4] Old tutorials then fail on names such as `publicationState`. Correct the name instead of turning `strictParams` off, because the check is what shows you a misspelled one.
+
+## Published content does not appear on the site
+
+Ask the API directly, for example `/api/articles?populate=*`. If the new text is there, Strapi has done its part and the front end is showing a stored copy.
+
+Add a webhook under **Settings > Webhooks** that starts a rebuild or clears the cache. Choose `entry.publish`, `entry.unpublish` and `entry.delete`. Do not add `entry.update` as well: publishing sends that event too, so every publication would trigger two builds.[^9] The exception is a content type without Draft & Publish. It never sends the publish events,[^9] so it needs `entry.create` and `entry.update`. Since 5.60 you can choose events for each content type.[^9] Changes to end-user accounts never send webhooks.[^9]
+
+If the text is not in the API, check that the entry is published and that you are asking for the right language. A request without `locale` returns the default one.[^8]
+
+## The admin login returns to the login page
+
+The password is accepted and nothing happens. Since version 5.24 the session is kept in a cookie that browsers accept only over HTTPS.[^10]
+
+- **Plain HTTP:** serve the panel over HTTPS.
+- **Behind Nginx or a load balancer:** set `proxy: { koa: true }` in `config/server`, and have the proxy send `X-Forwarded-Proto: https`.[^11]
+- **Admin panel moved from `/admin`, versions 5.51 to 5.58:** set `auth.cookie.path` to the same path and rebuild the panel, or update.[^12]
+
+## Uploads fail
+
+Since 5.64 an oversized file returns a 413 error with a code that names the limit:[^13]
+
+| Code | Raise this |
+|---|---|
+| `FileTooBig` | `formidable.maxFileSize` for `strapi::body` in `config/middlewares` |
+| `SizeLimitExceeded` | `sizeLimit` for the upload plugin in `config/plugins` |
+| Neither | A limit outside Strapi. Nginx allows 1 MB by default |
+
+On Strapi Cloud the limits are fixed by the platform and these settings do not raise them.[^13]
+
+**SVG files are refused** in projects created with 5.52.2 or later, because an SVG can carry scripts.[^13] To allow them, remove `image/svg+xml` from `deniedTypes`, and serve uploads from a domain separate from your site.
+
+**Thumbnails are blank after moving files to S3.** Strapi's own security header blocks images from other domains in the admin panel. Add the bucket's address to `contentSecurityPolicy` in the `strapi::security` settings.[^14]
+
+## Content and images disappear after a deployment
+
+Many app hosts wipe the disk on each restart. A project created with `--quickstart` uses SQLite, and both that database and local uploads sit on the disk.[^10] Move the database to PostgreSQL or MySQL and the files to an upload provider such as S3 before anyone enters real content.
+
+## The Content-Type Builder is missing
+
+This is intended on a live server. Change content types on a development copy and deploy the files. Strapi has said it has no plans to allow it in production.[^10]

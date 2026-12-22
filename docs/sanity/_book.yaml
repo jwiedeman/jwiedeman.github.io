@@ -3,5 +3,14 @@ autolink: false
 category: headless-cms
 status: active
 owner: Sanity
+launched: 2017
 summary: "Sanity is a hosted headless CMS: content lives in its cloud and your own front end displays it."
-facts: {}
+facts:
+  members_path:
+    value: Manage → your project → Members
+    source: https://www.sanity.io/docs/user-guides/roles
+    checked: 2026-12-22
+  tokens_path:
+    value: Manage → your project → API → Tokens
+    source: https://www.sanity.io/docs/content-lake/http-auth
+    checked: 2026-12-22

@@ -1,101 +1,93 @@
 ---
 title: How access works
-summary: Manage users, roles, and API keys in Contentful.
-status: imported
+summary: People get one role in the organization and separate roles in each space. API keys and personal tokens are a third way in, and API keys keep working after a person leaves.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://ejnlabs.com/technologies/contentful-security-review/
+    quotes:
+      - "Organisation roles, Owner, Admin, Developer and Member, control access to billing, apps and taxonomy at the organisation level, separately from the five default space roles"
+      - "decide what a user can create, edit or publish inside one space"
+      - "so a key or a role scoped to an alias can start serving a different environment’s content overnight"
+      - "A personal access token authenticates the Content Management API as the Contentful user who created it"
+  - url: https://github.com/contentful/contentful-management.js/blob/master/lib/entities/space-membership.ts
+    quotes:
+      - "admin: boolean roles: SysLink[]"
+  - url: https://github.com/contentful/contentful-management.js/blob/master/lib/entities/team-space-membership.ts
+    quotes:
+      - "sys: MetaSysProps & { team: { sys: MetaLinkProps }; space: { sys: MetaLinkProps } }"
+  - url: https://github.com/contentful/skills/blob/main/skills/contentful-api/references/authentication.md
+    quotes:
+      - "| Content Delivery API (CDA) token | CDA, GraphQL, Images (optional) | Read published content | Settings → API keys |"
+      - "| Content Preview API token | Preview API | Read draft + published content | Settings → API keys |"
+      - "| Content Management API (CMA) token | CMA | Read/write all content and settings | Settings → CMA tokens |"
+      - "CDA tokens are safe for client-side use (read-only, published content)"
+      - "CMA and Preview tokens must be kept server-side only"
+  - url: https://github.com/contentful/skills/blob/main/skills/contentful-env-analysis/references/security.md
+    quotes:
+      - "a token is not automatically restricted to the space selected by this tool"
+      - "CMA tokens inherit their owner's access rights"
+  - url: https://docs.mia-app.co/en/connectors/contentful
+    quotes:
+      - "An active but unauthorized token cannot access that organization."
+  - url: https://learn.microsoft.com/en-us/entra/identity/saas-apps/contentful-provisioning-tutorial
+    quotes:
+      - "has a subscription that supports System for Cross-domain Identity Management (SCIM) provisioning"
+      - "Organization settings > Access Tools > User provisioning"
+      - "Provision groups and group memberships in Contentful"
+  - url: https://github.com/contentful/apps/blob/master/apps/audit-log-viewer/README.md
+    quotes:
+      - "(Organization settings → Audit logs) to your S3 bucket"
+      - "Install it only into a restricted, admin-only space."
+      - "any member of a space where the app is installed can invoke the action and read the whole org's audit logs"
+      - "Contentful org on a plan with **Functions** (Premium) and **Audit Logs**"
+  - url: https://github.com/contentful/skills/blob/main/skills/contentful-guide/references/lexicon.md
+    quotes:
+      - "**Space**: Project container for content, settings, and API keys."
+  - url: https://www.stitchflow.com/user-management/contentful/manual
+    quotes:
+      - "Being an Organization Member does not grant any space access by default; space roles must be assigned explicitly."
+  - url: https://growthx.ai/docs/product/connections/contentful
+    quotes:
+      - "A Contentful token can do everything its user can, in every space that user reaches."
 order: 1
 ---
 
-Contentful uses a two-level permission model: Organization-level roles control who can manage billing and create spaces, while Space-level roles control what users can do within individual content spaces. Custom roles with granular policies are available on higher-tier plans.
+There are three layers, and removing someone properly means checking all of them.
 
-## Permission model overview
+| Layer | Where | What it controls |
+|---|---|---|
+| Organization role | Organization settings | Billing, apps and the account as a whole |
+| Space role | Each space | What a person can create, edit or publish there |
+| Tokens | Space settings | What code can read or change |
 
-Contentful structures access as:
+The first two are independent.[^1] A new colleague who is a Member of the organization and has no space role, directly or through a team, cannot open any space.[^10]
 
-- **Organization** -- Top-level account container. Controls billing, space creation, and SSO settings. Each organization has Organization-level roles.
-- **Spaces** -- Individual content repositories. Each space has its own set of users, roles, and API keys. Users must be invited to each space separately.
-- **Environments** -- Branches within a space (master, staging, dev). Environment access can be restricted per role on Enterprise plans.
+## People and teams
 
-Permissions in Contentful are **deny-by-default**. Users have no access until explicitly granted a role in a space.
+A person's membership of a space is either admin or a list of one or more roles.[^2] A team can be given a space in the same way,[^3] so access can follow a team rather than each person. [Roles](doc:contentful/admin/roles) explains what each one can do, and [add and remove users](doc:contentful/admin/add-users) has the steps.
 
-## Organization-level roles
+## Tokens
 
-- **Owner** -- Full control over the organization including billing, subscription changes, SSO configuration, and all spaces. Only one owner per organization.
-- **Admin** -- Can manage organization settings, create and delete spaces, and invite members to the organization. Cannot change billing or transfer ownership.
-- **Member** -- Basic organization membership. Cannot manage organization settings. Must be separately invited to specific spaces to do anything useful.
+| Token | Can | Made in |
+|---|---|---|
+| Delivery | Read published content | Settings → API keys |
+| Preview | Read drafts too | Settings → API keys |
+| Management | Read and write content and settings | Settings → CMA tokens |
 
-## Space-level roles (built-in)
+These locations and rights are from Contentful's own guide, which allows only the delivery token in browser code.[^4] API keys belong to the space, not to a person.[^9]
 
-Each space has these predefined roles:
+**A management token acts as the person who made it.**[^1] It has that person's rights in every space they can reach.[^5][^11] So a token made by an organization owner for a small import script is a key to everything that owner can reach. Make such tokens from a dedicated account that belongs to one space.
 
-- **Admin** -- Full access within the space: manage content types, entries, assets, API keys, webhooks, locales, and user roles. Can invite and remove space members.
-- **Editor** -- Create, edit, and publish all entries and assets. Cannot modify content types, manage API keys, or change space settings.
-- **Author** -- Create and edit entries. Can only publish their own entries. Cannot modify other users' content or manage assets beyond uploading.
-- **Translator** -- Edit specific fields on existing entries (typically localized fields). Cannot create entries or modify non-translatable fields.
+An organization can also require each token to be authorized. A valid token that has not been authorized gets no access to it.[^6]
 
-## Custom roles (Team and Enterprise plans)
+## Watch the alias
 
-Custom roles use a **policy-based system** where you define allow/deny rules for specific actions on specific content types:
+A role or key can be tied to an environment alias such as `master`. When someone points the alias at another environment, everything tied to it follows, with no change to the role or key.[^1]
 
-Configurable actions include:
-- Create, Read, Update, Delete, Publish, Unpublish, Archive, Unarchive for entries
-- Scoped by content type (e.g., "can only edit Blog Post entries")
-- Scoped by field (e.g., "can edit the body field but not the slug")
-- Filtered by entry state (draft, published, archived)
-- Asset management (upload, edit, delete, publish)
+## Larger organizations
 
-Create custom roles under **Space Settings > Roles & Permissions > Add Role**.
+- **Provisioning.** On subscriptions that support SCIM, an identity provider such as Microsoft Entra ID can create users, remove them and manage groups. It is under **Organization settings → Access Tools → User provisioning**.[^7]
+- **Audit logs.** On plans that include them, they are set up under **Organization settings → Audit logs** and delivered to your own cloud storage. Contentful also has an app for reading them. It shows the whole organization's log to everyone who can use the space it is installed in, so Contentful says to install it only in an admin-only space.[^8]
 
-## Managing users
-
-**Inviting a user to the organization:**
-1. Go to **Organization Settings > Users** (`app.contentful.com/account/organizations/{orgId}/users`)
-2. Click **Invite Users**
-3. Enter email addresses and select the organization role
-4. The user receives an email invitation
-
-**Adding a user to a space:**
-1. Within a space, go to **Settings > Users and roles** (`/spaces/{spaceId}/settings/users`)
-2. Click **Add Users**
-3. Select existing organization members or invite new ones
-4. Assign a space role (Admin, Editor, Author, or custom)
-5. Save -- the user gains access immediately
-
-**Removing a user:**
-1. Remove from individual spaces under **Space Settings > Users and roles**
-2. Remove from the organization under **Organization Settings > Users**
-3. Review and rotate any API keys the user had access to
-
-## API keys and tokens
-
-Contentful has multiple API types with separate credentials:
-
-- **Content Delivery API (CDA) keys** -- Read-only access to published content. Created under **Space Settings > API Keys**. Each key has a space ID and access token.
-- **Content Preview API (CPA) keys** -- Read-only access to draft/preview content. Created alongside CDA keys.
-- **Content Management API (CMA) tokens** -- Read-write access for managing content, content types, and space configuration. Personal access tokens are created per-user under **Account Settings > Personal Access Tokens**. These inherit the permissions of the user who creates them.
-- **OAuth apps** -- For third-party integrations. Configured under Organization Settings.
-
-CDA and CPA keys are space-level and not tied to individual users. CMA tokens are user-specific -- when a user leaves, their personal tokens should be revoked.
-
-## Analytics and tracking permissions
-
-Contentful is a headless CMS, so analytics tracking is implemented in your frontend application, not in Contentful itself:
-
-- **Content modeling for analytics** -- Creating content types for tracking configuration (e.g., a "Tracking Scripts" content type) requires Admin or Editor roles with content type management permissions
-- **Webhook configuration** -- Contentful can trigger webhooks on content events (publish, unpublish, etc.) for analytics pipelines. Configured under **Space Settings > Webhooks**. Requires Space Admin.
-- **CDA tokens for analytics queries** -- To query content for analytics enrichment, create a dedicated CDA key with descriptive naming. Any space admin can create these.
-- **Usage analytics** -- Contentful provides usage statistics (API calls, asset bandwidth) under **Organization Settings > Usage**. Requires Organization Admin.
-
-Since frontend code handles the actual analytics implementation (GTM, GA, etc.), the relevant permission is who can edit template or configuration content in the space, not a Contentful-specific analytics permission.
-
-## SSO and security
-
-- **SSO via SAML 2.0** is available on Enterprise plans. Configured under **Organization Settings > SSO**.
-- **SCIM provisioning** is supported on Enterprise for automated user lifecycle management.
-- **Two-factor authentication** can be enforced organization-wide under **Organization Settings > Security**.
-- **Audit logs** are available on Premium/Enterprise plans under **Organization Settings > Audit Logs**, showing user actions across all spaces.
-- Personal access tokens can be viewed and revoked under **Account Settings > Personal Access Tokens**.
-
-## Sub-pages in this section
-
-- [Roles and Permissions](doc:contentful/admin/roles) -- Custom role policy configuration, environment-level access, and permission patterns for common team structures
-- [Adding and Removing Users](doc:contentful/admin/add-users) -- Invitation workflows, space onboarding, and secure offboarding procedures
+Some of this page rests on outside sources: a security firm, Microsoft and three other companies whose products connect to or cover Contentful. We could not read Contentful's help center for this check.

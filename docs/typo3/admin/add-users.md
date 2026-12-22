@@ -1,612 +1,106 @@
 ---
-title: Add and remove users
-summary: How to add and remove team members in Typo3.
-status: imported
+title: 'Add and remove users'
+summary: 'Go to Administration > Users, choose Create editor, assign a group and save. To remove someone, disable the account first, which ends their session.'
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/Administration/UserManagement/UserSetup/Index.html
+    quotes:
+      - 'Click the button "Create editor" (1) or "Create admin" (2)'
+      - 'Until TYPO3 V14 this module was called System > Backend Users.'
+      - 'Use the User menu on the top right to find the "Exit switch user mode" button'
+  - url: https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/Administration/UserManagement/BackendUsers/Index.html
+    quotes:
+      - 'Reset password - only available if the user has an email address in their settings.'
+      - 'Simulate the backend user to try out the permissions.'
+      - 'Compare the permissions of two or more backend users'
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/core/Documentation/Changelog/12.4.x/Feature-106743-IntroduceSudoModeEvents.rst
+    quotes:
+      - 'requires step-up authentication when attempting to manipulate backend user accounts'
+      - 'this behavior may pose challenges when integrating remote single sign-on (SSO) providers'
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/core/Configuration/DefaultConfiguration.php
+    quotes:
+      - '''minimumLength'' => 8, ''upperCaseCharacterRequired'' => true, ''lowerCaseCharacterRequired'' => true, ''digitCharacterRequired'' => true, ''specialCharacterRequired'' => true'
+  - url: https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/ApiOverview/Backend/AccessControl/PasswordReset/Index.html
+    quotes:
+      - 'The email address is used only once for all backend users of the instance.'
+      - 'The link is valid for 2 hours'
+      - 'no third-party login has been used'
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/core/Configuration/TCA/be_users.php
+    quotes:
+      - '''passwordGenerator'' => [ ''renderType'' => ''passwordGenerator'''
+      - '''disabled'' => ''disable'', ''starttime'' => ''starttime'', ''endtime'' => ''endtime'''
+      - '''timeRestriction'' => [ ''showitem'' => ''starttime, endtime'''
+      - '''delete'' => ''deleted'''
+  - url: https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/Administration/PermissionsManagement/GeneralRecommendations/Index.html
+    quotes:
+      - 'use the feature to set an expiration date on accounts'
+      - 'avoid usage of generic usernames like editor'
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/backend/Classes/Command/CreateBackendUserCommand.php
+    quotes:
+      - './bin/typo3 backend:user:create --no-interaction'
+      - 'Using this can be a security risk since the password may end up in shell history files.'
+      - 'in case a user was deleted and will be restored, this could cause duplicated usernames'
+  - url: https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/ApiOverview/Authentication/MultiFactorAuthentication/Index.html
+    quotes:
+      - 'Do not require multi-factor authentication (default)'
+      - 'Require multi-factor authentication only for admin users'
+      - 'MFA needs to be disabled by an administrator for this specific user'
+      - 'It is only meant as a fallback provider'
+      - 'The user TSconfig option overrules the global configuration.'
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/core/Classes/Authentication/AbstractUserAuthentication.php
+    quotes:
+      - '$userRecord = $this->getRawUserByUid($this->userSession->getUserId() ?? 0);'
+      - '$query->setRestrictions($this->userConstraints());'
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/beuser/Resources/Private/Language/locallang.xlf
+    quotes:
+      - '<source>End session</source>'
+      - '<source>Online users</source>'
+  - url: https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/Administration/Troubleshooting/TYPO3.html
+    quotes:
+      - 'You can also use command vendor/bin/typo3 install:password:set to change the install tool password.'
+  - url: https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/Administration/Troubleshooting/SystemModules.html
+    quotes:
+      - 'The TYPO3 CMS backend logs a number of actions performed by backend users'
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/backend/Classes/Utility/BackendUtility.php
+    quotes:
+      - 'Returns an array with be_users records of all user NOT DELETED sorted by their username'
 order: 2
 ---
 
-Learn how to create, configure, and remove both backend and frontend users in TYPO3, including permissions, user groups, and best practices for user management.
+Only an admin can do this. Set up a [group](doc:typo3/admin/roles) first, because an editor without one has nothing to edit.
 
-## Understanding TYPO3 User Types
+## Add an editor
 
-TYPO3 distinguishes between two user types:
+1. Go to **Administration > Users**. Before version 14 this was **System > Backend Users**.
+2. Click **Create editor**. **Create admin** is for people who run the site.[^1]
+3. Enter a username and password and choose the group. Use one account per person and a name you can recognize.[^7] The default password rule asks for at least eight characters with upper case, lower case, a digit and a special character.[^4] A button beside the field generates one.[^6]
+4. Fill in the email address. Without it nobody can send the person a reset link.[^2]
+5. For temporary staff, set a stop date on the Access tab.[^6] TYPO3 recommends this for students and temps.[^7]
+6. Save. TYPO3 may ask for your own password again, because changes to accounts have to be confirmed since a 2025 security fix. If you log in through single sign-on, that step can fail and needs an adjustment by a developer.[^3]
 
-- **Backend Users**: Access TYPO3 administration interface
-- **Frontend Users**: Access restricted frontend content
+Do not mail a password. Generate one, keep it to yourself, and use **Reset password** in the user list so the person receives a link. The link works for two hours, and only if no other back-end account uses the same address.[^5]
 
-## Backend User Management
+On the server, `vendor/bin/typo3 backend:user:create` asks the same questions. Let it prompt for the password, since one given on the command line can stay in the shell history.[^8]
 
-### Accessing User Management
+## Check what they see
 
-**Backend → System → Backend Users**
+In the user list, click the switch-user button to work as that person, and leave through **Exit switch user mode** in the user menu.[^1] The list also shows a combined view of a user's rights and can compare two users.[^2] If pages are missing, read [what a user needs to edit a page](doc:typo3/admin/access-overview#what-a-user-needs-to-edit-a-page).
 
-Or navigate to:
-- **List Module** → Select root page (ID 0) → Backend Users
+## Require a second factor
 
-### Adding a Backend User
-
-#### Method 1: Via Backend Users Module
-
-1. **Navigate to Backend Users**
-   - **System → Backend Users**
-   - Click **Create new record** (+ icon)
-
-2. **General Tab**
-   ```
-   Username: john.doe
-   Password: [Set strong password]
-   User Group: Editor
-   Real name: John Doe
-   Email: john.doe@example.com
-   ```
-
-3. **Access Lists Tab**
-   - **Limit to languages**: Select allowed languages
-   - **Mount points**: Select page tree access
-   - **File mounts**: Select file folder access
-   - **Allowed excludefields**: Select specific fields
-
-4. **Options Tab**
-   ```
-   DB Mounts: Select root pages user can access
-   File Mounts: Select fileadmin folders
-   TSconfig: Add custom TypoScript configuration
-   ```
-
-5. **Save and Close**
-
-#### Method 2: Via List Module
-
-1. **List Module** → Root page (ID 0)
-2. Click **Create new record**
-3. Select **Backend User**
-4. Fill in required fields (same as above)
-5. **Save**
-
-### Backend User Required Fields
-
-| Field | Required | Description |
-|-------|----------|-------------|
-| Username | Yes | Unique identifier for login |
-| Password | Yes | Minimum 8 characters recommended |
-| User Group | No | But highly recommended |
-| Email | No | For password reset functionality |
-
-### Setting User Permissions
-
-#### Via User Groups (Recommended)
-
-1. **System → Backend User Groups**
-2. **Create new group** or edit existing
-3. **General Tab**:
-   ```
-   Title: Content Editors
-   Description: Can edit pages and content
-   Subgroup: [Optional] Inherit from other groups
-   ```
-
-4. **Access Lists Tab**:
-   ```
-   Modules: Web > Page, Web > List, File > Filelist
-   Tables (listing): pages, tt_content, sys_file
-   Tables (modify): pages, tt_content
-   Page types: Standard, Folder
-   Allowed excludefields: [Select specific fields]
-   ```
-
-5. **Mounts and Workspaces**:
-   ```
-   DB Mounts: Select accessible page trees
-   File Mounts: Select accessible folders
-   ```
-
-6. **Assign group to users**:
-   - Edit backend user
-   - **General Tab** → User Group
-   - Select the group(s)
-
-#### Direct User Permissions (Not Recommended)
-
-Individual permissions can be set on user, but groups are more maintainable.
-
-### Common Backend User Configurations
-
-#### Content Editor
-
-**Permissions:**
-```
-Modules: Page, List, Filelist
-Tables (listing): pages, tt_content, sys_file_metadata
-Tables (modify): pages, tt_content, sys_file_metadata
-Excludefields: Hidden, Start/End time
-DB Mounts: Content section (e.g., page ID 10)
-File Mounts: /user_upload/
-```
-
-**TSconfig:**
-```typoscript
-# Limit page types
-options.pageTree.doktypesToShowInNewPageDragArea = 1,4
-
-# Hide modules
-options.hideModules = web_layout, web_ts
-
-# RTE configuration
-RTE.default.preset = minimal
-```
-
-#### Administrator (Full Access)
-
-**Permissions:**
-```
-Admin: Yes (checkbox on General tab)
-```
-
-Note: Admin users have full system access, bypassing all restrictions.
-
-#### Translation Manager
-
-**Permissions:**
-```
-Modules: Page, List
-Allowed languages: German, French, Spanish
-Tables (modify): pages, tt_content (all languages)
-DB Mounts: All content pages
-```
-
-**TSconfig:**
-```typoscript
-# Show only translation fields
-mod.web_layout.tt_content.translationView = 1
-
-# Limit to specific languages
-options.workspaces.considerWorkspaceLanguageRestrictions = 1
-```
-
-### Removing Backend Users
-
-#### Disable User (Recommended)
-
-1. **System → Backend Users**
-2. Edit user
-3. **General Tab** → Check **Disable**
-4. **Save**
-
-**Advantages:**
-- Preserves user history
-- Can be re-enabled
-- Maintains audit trail
-
-#### Delete User (Permanent)
-
-1. **System → Backend Users**
-2. Find user in list
-3. Click **Delete** icon (trash can)
-4. **Confirm deletion**
-
-**Warning:** This permanently removes the user and cannot be undone.
-
-#### Via CLI
-
-```bash
-# Disable user
-./vendor/bin/typo3 backend:user:disable john.doe
-
-# Delete user
-./vendor/bin/typo3 backend:user:delete john.doe
-```
-
-## Frontend User Management
-
-### Accessing Frontend User Management
-
-**Web → List** → Navigate to user storage folder (typically sys_folder)
-
-### Adding a Frontend User
-
-#### Method 1: Via List Module
-
-1. **Create User Storage Folder**
-   - **Web → Page**
-   - Create **Folder** page type (doktype 254)
-   - Title: "Website Users"
-
-2. **Create Frontend User**
-   - **Web → List**
-   - Select user storage folder
-   - Click **Create new record**
-   - Select **Website User**
-
-3. **General Tab**
-   ```
-   Username: customer1
-   Password: [Set password]
-   User Group: Customers
-   Name: John Smith
-   Email: john@example.com
-   ```
-
-4. **Extended Tab** (Optional)
-   ```
-   Title: Mr.
-   First Name: John
-   Last Name: Smith
-   Address: 123 Main St
-   ZIP: 12345
-   City: Springfield
-   Country: USA
-   Phone: +1-555-0123
-   ```
-
-5. **Save**
-
-#### Method 2: Frontend Registration Form
-
-Using **felogin** or **femanager** extension:
-
-**Install femanager:**
-```bash
-composer require in2code/femanager
-```
-
-**Configure TypoScript:**
-```typoscript
-plugin.tx_femanager {
-    settings {
-        # Storage PID for new users
-        new.userGroup = 1
-        new.redirectAfterRegistration = 15
-
-        # Email confirmation
-        new.confirmByUser = 1
-        new.confirmByAdmin = 0
-    }
-}
-```
-
-**Add plugin to page:**
-1. Create page for registration
-2. Add **Content Element** → **Plugin** → **femanager: Registration**
-3. Configure plugin settings
-
-### Frontend User Groups
-
-**Create Frontend User Group:**
-
-1. **Web → List** → User storage folder
-2. **Create new record** → **Website User Group**
-3. Configure:
-   ```
-   Title: Premium Members
-   Description: Full access to premium content
-   Subgroup: [Optional] Base Members
-   ```
-
-### Setting Frontend Access Restrictions
-
-#### Page Access
-
-1. **Web → Page** → Select page
-2. **Edit page** → **Access Tab**
-3. Configure:
-   ```
-   Visibility:
-   - Show at login: Yes
-   - Hide at login: No
-
-   Access:
-   - User Group: Premium Members
-   ```
-
-#### Content Element Access
-
-1. **Web → Page** → Edit content element
-2. **Access Tab**
-   ```
-   User Group: Premium Members
-   ```
-
-### Frontend User Login
-
-**Install and Configure felogin:**
-
-```bash
-composer require typo3/cms-felogin
-```
-
-**Add Login Plugin:**
-
-1. Create login page
-2. Add **Content Element** → **Plugin** → **Login Form**
-3. Configure:
-   ```
-   User Storage Page: [Select folder with users]
-   Redirect After Login: [Target page]
-   Redirect After Logout: [Login page]
-   Show logout form: Yes
-   ```
-
-**TypoScript Configuration:**
-
-```typoscript
-plugin.tx_felogin_pi1 {
-    # Storage page
-    storagePid = 123
-
-    # Redirects
-    redirectMode = groupLogin
-    redirectPageLogin = 25
-    redirectPageLogout = 1
-
-    # Templates
-    templateFile = EXT:your_sitepackage/Resources/Private/Templates/FELogin.html
-}
-```
-
-### Removing Frontend Users
-
-#### Disable User
-
-1. **Web → List** → User storage folder
-2. Edit user
-3. Check **Disable**
-4. **Save**
-
-#### Delete User
-
-1. **Web → List** → User storage folder
-2. Find user
-3. Click **Delete** icon
-4. Confirm deletion
-
-#### Bulk Operations
-
-**Using List Module:**
-
-1. **Web → List** → User storage folder
-2. Enable clipboard (top of list)
-3. Select multiple users
-4. Choose action: Delete, Disable, Move
-
-## User Session Management
-
-### View Active Sessions
-
-**System → Backend User Sessions**
-
-Shows:
-- Currently logged-in backend users
-- Session start time
-- Last activity
-- IP address
-
-### Force User Logout
-
-**CLI:**
-```bash
-# Kill all backend sessions
-./vendor/bin/typo3 backend:session:cleanup
-
-# Specific user
-./vendor/bin/typo3 backend:session:destroy john.doe
-```
-
-**Database:**
-```sql
--- View backend sessions
-SELECT * FROM be_sessions;
-
--- Delete specific session
-DELETE FROM be_sessions WHERE ses_userid = 123;
-```
-
-## Password Management
-
-### Password Reset (Backend)
-
-#### Admin Reset
-
-1. **System → Backend Users**
-2. Edit user
-3. **General Tab** → Password
-4. Enter new password
-5. **Save**
-
-#### User Self-Reset
-
-Enable password reset link:
-
-**Install/Settings → Extension Configuration → backend**
-```php
-[BE][showRefreshLoginPopup] = 1
-```
-
-Add to login screen template.
-
-### Password Policies
-
-**LocalConfiguration.php:**
+Users can set up an authenticator app themselves, but nothing makes them.[^9] To require it of admins, add this to `config/system/additional.php`:
 
 ```php
-'BE' => [
-    'passwordPolicy' => [
-        'minimumLength' => 12,
-        'upperCaseCharacterRequired' => true,
-        'lowerCaseCharacterRequired' => true,
-        'digitCharacterRequired' => true,
-        'specialCharacterRequired' => true,
-    ],
-],
+$GLOBALS['TYPO3_CONF_VARS']['BE']['requireMfa'] = 3;
 ```
 
-**Or via TypoScript for FE:**
+The other values are 1 for everyone, 2 for users who are not admins and 4 for maintainers only. The user TSconfig option `auth.mfa.required = 1` does the same for one group and overrides the global value. Tell people to turn on recovery codes too. Someone who has lost their device and has no codes needs an admin to turn the second factor off in their user record.[^9]
 
-```typoscript
-plugin.tx_femanager {
-    settings {
-        validation {
-            password {
-                minimumLength = 10
-                upperCaseCharacterRequired = 1
-                lowerCaseCharacterRequired = 1
-                digitCharacterRequired = 1
-            }
-        }
-    }
-}
-```
+## Remove someone
 
-## Security Best Practices
+1. **Disable the account** in the user list. TYPO3 reads the account again on each request and skips disabled ones,[^10] so an open session stops working too. To end a session without disabling the account, use **End session** in the **Online users** view.[^11]
+2. **If they were a maintainer**, change the installation password with `vendor/bin/typo3 install:password:set` (version 14 and later).[^12] It is shared, not tied to an account. Together with access to the server's files it is [enough to create a new admin](doc:typo3/admin/access-overview#get-in-when-no-admin-can).
+3. **Delete later, or not at all.** A deleted user is only marked as deleted in the database,[^6] but the change history of a record looks up names only among accounts that are not deleted.[^14] Disabling keeps the name next to old changes. **Administration > Log** shows what an account did.[^13]
 
-### 1. Use Strong Passwords
-
-- Minimum 12 characters
-- Mix of upper/lowercase, numbers, symbols
-- No dictionary words
-- Different for each user
-
-### 2. Regular Account Reviews
-
-- Audit users quarterly
-- Remove/disable inactive accounts
-- Review permissions regularly
-
-### 3. Limit Admin Accounts
-
-- Create admin accounts only when necessary
-- Use specific permissions instead
-- Separate accounts for different roles
-
-### 4. Enable Two-Factor Authentication
-
-**Install TOTP extension:**
-```bash
-composer require r3h6/typo3-oauth2-server
-```
-
-Configure in User Settings → Enable TOTP
-
-### 5. Monitor User Activity
-
-**Enable logging:**
-
-```php
-'BE' => [
-    'debug' => true,
-    'loginSecurityLevel' => 'normal',
-],
-'SYS' => [
-    'systemLog' => 1,
-],
-```
-
-**Check logs:**
-```bash
-# Backend user login attempts
-grep "backend user" var/log/typo3_*.log
-```
-
-## Automation and Bulk Management
-
-### CLI User Creation
-
-**Create script:** `create_users.sh`
-
-```bash
-#!/bin/bash
-
-# Create backend user via CLI
-./vendor/bin/typo3 backend:user:create \
-    --username=john.doe \
-    --password=SecurePass123! \
-    --email=john@example.com \
-    --real-name="John Doe" \
-    --user-group=2
-
-echo "User created successfully"
-```
-
-### Import Users from CSV
-
-**Using Extension:** `ig_ldap_sso_auth` or custom import script
-
-**Custom PHP Script:**
-
-```php
-<?php
-use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Core\DataHandling\DataHandler;
-
-// Read CSV
-$csv = array_map('str_getcsv', file('users.csv'));
-
-foreach ($csv as $row) {
-    $data = [
-        'be_users' => [
-            'NEW123' => [
-                'pid' => 0,
-                'username' => $row[0],
-                'password' => password_hash($row[1], PASSWORD_DEFAULT),
-                'email' => $row[2],
-                'realName' => $row[3],
-                'usergroup' => $row[4],
-            ],
-        ],
-    ];
-
-    $dataHandler = GeneralUtility::makeInstance(DataHandler::class);
-    $dataHandler->start($data, []);
-    $dataHandler->process_datamap();
-}
-```
-
-## Troubleshooting
-
-### User Cannot Login
-
-**Check:**
-1. Username/password correct
-2. User not disabled
-3. User group assigned
-4. DB mounts configured
-5. No IP restrictions
-6. Session not expired
-
-**Debug:**
-```bash
-# Check user in database
-./vendor/bin/typo3 backend:user:list
-
-# View user details
-./vendor/bin/typo3 backend:user:show john.doe
-```
-
-### User Cannot See Pages/Content
-
-**Check:**
-1. DB mounts assigned
-2. User group has table permissions
-3. Page not hidden
-4. Access restrictions on page
-5. Start/end time not exceeded
-
-### Cannot Delete User
-
-**Possible reasons:**
-- User is referenced in logs
-- User owns content
-- Database constraints
-
-**Solution:** Disable instead of delete
-
-## Next Steps
-
-- [Configure Roles and Permissions](doc:typo3/admin/roles)
-- [Set Up TYPO3 Analytics](doc:typo3)
-- [TYPO3 Security Best Practices](https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/Security/)
-
-## Related Resources
-
-- [TYPO3 User Management Documentation](https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/AccessControl/)
-- [Backend User Administration](https://docs.typo3.org/m/typo3/tutorial-getting-started/main/en-us/UserManagement/)
-- [Frontend User Management](https://docs.typo3.org/c/typo3/cms-felogin/main/en-us/)
+Access to the server, the code repository and the hosting panel is outside TYPO3. Remove that separately.

@@ -1,212 +1,85 @@
 ---
 title: Common problems
-summary: Troubleshoot common Duda issues including performance problems and tracking failures.
-status: imported
+summary: "Changes that do not appear, settings that seem to be missing, custom code that broke a site, and sites that refuse to load in a frame."
+status: proven
+checked: 2026-12-22
 order: 1
+sources:
+  - url: https://developer.duda.co/reference/client-permissions-object
+    quotes:
+      - "Can republish a live site to make any editor changes live online."
+      - "Can create, preview, restore, and delete site backup versions."
+      - "Can add new flex sections to sites built with the Classic editor."
+  - url: https://developer.duda.co/docs/partner-api-concepts-collections
+    quotes:
+      - "By default, Duda caches the data for an external collection to help with performance. By default, we cache a collection up to 2hrs."
+      - "If you want to update the data in the site immediately, you can use one of the"
+  - url: https://www.duda.co/product-updates/lighthouse-tips-improvements
+    quotes:
+      - "This process can take up to two minutes"
+  - url: https://www.duda.co/product-updates/two-powerful-new-vibe-updates-form-integration-seo-ai-search-optimization
+    quotes:
+      - "Google Tag Manager"
+      - "from the Optimization Center."
+      - "The image alt text, internal, and external links tools are not yet available in the Optimization Center for Vibe projects."
+  - url: https://www.duda.co/plans
+    quotes:
+      - "Code access Code export"
+  - url: https://developer.duda.co/reference/site-backups-create-backup
+    quotes:
+      - "A site keeps up to 50 manual backups, plus up to 50 created automatically on publish."
+  - url: https://developer.duda.co/reference/site-backups-restore-site
+    quotes:
+      - "Duda backs up the site automatically before the restore starts."
+  - url: https://developer.duda.co/reference/sites-update-site.md
+    quotes:
+      - "Allowlisted parent origins when return_xframe_headers is true"
+      - "When true, the site sends X-Frame-Options / frame-ancestors style restrictions."
+  - url: https://developer.duda.co/docs/access-permissions
+    quotes:
+      - "For a Vibe site, requesting any permission outside the Vibe list"
+      - "InvalidInput"
+  - url: https://support.corksy.io/articles/7514782574-site-settings
+    quotes:
+      - "To enable your site to be embedded in an iframe on another site, click the Allow site to be loaded in an iframe toggle."
+      - "To create a backup, in the left panel, click Settings, and then click Backup Site."
 ---
 
-Common issues you may encounter with Duda websites and how to diagnose and fix them.
+Tracking has its own page: [events not firing](doc:duda/troubleshoot/events-not-firing). So do [slow loading](doc:duda/troubleshoot/slow-loading) and [layout shift](doc:duda/troubleshoot/layout-shift).
 
-## Performance Issues
+## A change does not show on the live site
 
-Duda is known for good performance, but issues can still arise from customizations and third-party code.
+1. **Republish.** Edits stay in the editor until someone does.[^1] Saving is not enough.
+2. **Wait two minutes.** Duda optimizes the site after each publish, which it said in 2019 can take up to two minutes.[^3]
+3. **Open the public address in a private window.** This rules out your browser's cache and the preview address.
+4. **Is it data from outside?** Content from an external collection, such as a connected database, is cached for up to two hours.[^2] It arrives late even though nothing is wrong. Duda's API has "revalidate" calls that refresh it at once.
 
-### [Largest Contentful Paint (LCP)](doc:duda/troubleshoot/slow-loading)
+If one page is right and another is wrong, compare the code on both before you suspect Duda's cache.
 
-LCP measures loading performance. Duda-specific LCP issues include:
-- Large hero images and banners
-- Third-party widgets loading synchronously
-- Custom fonts blocking render
-- Video backgrounds
-- Excessive widget usage
+## A setting or button is missing
 
-### [Cumulative Layout Shift (CLS)](doc:duda/troubleshoot/layout-shift)
+| Cause | How to tell |
+|---|---|
+| Wrong editor | Classic, Editor 2.0 and Vibe have different screens. In Vibe, Google tools are in the Optimization Center, and its image and link tools are not available yet[^4] |
+| Plan | Duda's plan table ticks access to the site's HTML and CSS from Team upward and code export from Agency upward[^5] |
+| Permission | Ask an administrator to compare your role with [the permission list](doc:duda/admin/roles) |
 
-CLS measures visual stability. Duda-specific CLS issues include:
-- Images without explicit dimensions
-- Dynamic widget content
-- Font loading causing shifts
-- Pop-ups and modals
-- Lazy-loaded content above fold
+For a client who cannot find something, open the site with **View as client** first. It is quicker than asking for screenshots.
 
-### General Performance Best Practices
+## Custom code broke the site
 
-**Image Optimization:**
-- Duda auto-optimizes images, but source quality matters
-- Use appropriate image sizes (don't upload 5000px images for 500px display)
-- Enable lazy loading for below-fold content
-- Use Duda's image optimization settings
+Restore a backup, then add the code again in smaller pieces. Duda makes a backup each time the site is published and keeps up to 50 of these, plus up to 50 you make yourself.[^6] The state before the last publish is therefore usually there, even if nobody planned for it.
 
-**Widget Management:**
-- Remove unused widgets
-- Consolidate functionality where possible
-- Avoid heavy third-party embeds above fold
-- Test widget impact on performance
+Restoring is safe to try: according to the API reference, Duda first backs up the current state.[^7] A client needs the `BACKUPS` permission to do it.[^1]
 
-**Code Optimization:**
-- Minimize custom Head HTML
-- Use async/defer for non-critical scripts
-- Consolidate tracking through GTM
-- Remove unused custom code
+Make a named backup under **Settings → Backup Site** before you touch site-wide code.[^10] On a site that is published often, 50 automatic ones do not go back very far.
 
-## Tracking & Analytics Issues
+## The site will not load inside another page
 
-### [Events Not Firing](doc:duda/troubleshoot/events-not-firing)
+Heatmap tools, preview tools and some client portals show a site in a frame. A Duda site can be set to refuse this. The switch is **Allow site to be loaded in an iframe**, in the site's settings, according to a reseller's copy of the help text.[^10]
 
-Common causes of tracking failures on Duda:
-- Code placement errors (Head vs Body)
-- Native integration not configured
-- JavaScript errors from widgets
-- Consent management blocking
-- GTM container misconfiguration
+The refusal protects against [clickjacking](doc:concepts/security/clickjacking), so do not give it up for good to suit one tool. With API access you can be more exact: `return_xframe_headers` comes with a list of allowed domains.[^8]
 
-**Common scenarios:**
-- GA4 not tracking (integration not enabled)
-- Meta Pixel missing events (code in wrong location)
-- Ecommerce events not firing (data layer issues)
-- Tracking works in preview but not live (cache issues)
+## An API call to a Vibe site fails with InvalidInput
 
-### Tracking Best Practices
-
-**Use Native Integrations:**
-- Go to Site Settings for supported platforms
-- More reliable than manual code
-- Automatic updates and maintenance
-
-**Test Before Publishing:**
-- Use Duda's preview mode
-- Enable debug extensions
-- Verify in platform dashboards
-
-**Clear Cache After Changes:**
-- Duda caches aggressively
-- Clear site cache after tracking changes
-- Test in incognito mode
-
-## Common Duda-Specific Issues
-
-### Publishing Not Reflecting Changes
-
-**Problem**: Code changes not appearing on live site.
-
-**Causes**:
-- Site not republished
-- CDN/browser cache
-- Preview vs live URL mismatch
-
-**Fix**:
-1. Republish site (not just save)
-2. Clear Duda's CDN cache (Site Settings > Advanced)
-3. Clear browser cache
-4. Test on different device/browser
-
-### Widget Conflicts
-
-**Problem**: Custom code conflicts with Duda widgets.
-
-**Diagnosis**:
-1. Check browser console for errors
-2. Disable custom widgets one by one
-3. Test in different browsers
-
-**Fix**:
-- Adjust code to not conflict with widget scripts
-- Contact widget developer
-- Use alternative widget
-
-### Ecommerce Data Layer Empty
-
-**Problem**: Ecommerce events not populating correctly.
-
-**Causes**:
-- Ecommerce not enabled
-- Wrong page type
-- Data layer not initialized
-
-**Fix**:
-1. Verify ecommerce is enabled
-2. Check you're on a product/cart/checkout page
-3. Use Duda's dmAPI for product data:
-
-```javascript
-// Check product data availability
-console.log(window.dmAPI.getProductInfo());
-```
-
-### Multi-Language Site Tracking
-
-**Problem**: Analytics not tracking correctly across language versions.
-
-**Causes**:
-- Separate tracking needed per language
-- URL structure affecting tracking
-- Incorrect language parameter passing
-
-**Fix**:
-- Use single GA4 property with language dimension
-- Configure cross-domain if using subdomains
-- Pass language as custom dimension
-
-## Debugging Tools
-
-### Browser Developer Tools
-
-**Chrome DevTools (F12):**
-- **Console**: Check for JavaScript errors
-- **Network**: Verify analytics requests
-- **Elements**: Confirm code in head/body
-
-### Duda-Specific Debugging
-
-**Check Head/Body HTML:**
-```
-More > Settings > Head HTML (contains the Head HTML and Body End HTML fields)
-```
-
-**View Page Source:**
-```
-Right-click on live site > View Page Source > Search for tracking code
-```
-
-### Performance Testing
-
-- [Google PageSpeed Insights](https://pagespeed.web.dev/)
-- [WebPageTest](https://www.webpagetest.org/)
-- [GTmetrix](https://gtmetrix.com/)
-- Duda's built-in performance insights
-
-## Getting Help
-
-### Duda Support
-
-**Duda Help Center:**
-- [support.duda.co](https://support.duda.co)
-- Comprehensive documentation
-- Video tutorials
-
-**Duda Community:**
-- [community.duda.co](https://community.duda.co)
-- User forums
-- Best practice discussions
-
-**Duda Support:**
-- Chat and email support
-- Priority support for higher plans
-- Agency partner support
-
-### When to Hire a Developer
-
-Consider hiring a Duda expert when:
-- Complex custom functionality needed
-- Performance optimization required
-- Multi-site management
-- API integrations
-- White-label customizations
-
-## Next Steps
-
-**Prevention:**
-- Document all customizations
-- Test in preview before publishing
-- Clear cache after changes
-- Monitor analytics regularly
+Vibe sites reject any client permission outside their short list with this error.[^9] Code that grants the same permissions to every site works on drag-and-drop sites and fails here. Check the site's `editor` value first.
