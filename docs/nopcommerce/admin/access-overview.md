@@ -1,81 +1,65 @@
 ---
 title: How access works
-summary: nopCommerce ACL and customer role system covering admin permissions, store-scoped access, and analytics plugin controls.
-status: imported
+summary: Staff, vendors and shoppers are all customer records. Roles decide which of them can open the admin area and what they see there.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/running-your-store/customer-management/managing-customers.md
+    quotes:
+      - 'In nopCommerce, customers include all users, such as administrators, vendors, and buyers.'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/running-your-store/customer-management/access-control-list.md
+    quotes:
+      - 'go to **Configuration → Access control list**'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Libraries/Nop.Services/Security/DefaultPermissionConfigManager.cs
+    quotes:
+      - 'new ("Access admin area", StandardPermission.Security.ACCESS_ADMIN_PANEL, nameof(StandardPermission.Security), NopCustomerDefaults.AdministratorsRoleName, NopCustomerDefaults.VendorsRoleName)'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/running-your-store/vendor-management.md
+    quotes:
+      - 'Each vendor can be provided with administrator panel access to manage their products, review sales reports and order details regarding their products.'
+      - 'Vendors can''t see each other''s activities.'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/developer/web-api/index.md
+    quotes:
+      - 'a special "Access Web API Backend" permission is required. By default, this permission is provided for the administrator role only.'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/getting-started/advanced-configuration/security-settings.md
+    quotes:
+      - 'In the **Admin area allowed IP** field, enter the IP addresses that are allowed to access the back end.'
+      - 'Use commas between the IP addresses'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Presentation/Nop.Web.Framework/Mvc/Filters/ValidateIpAddressAttribute.cs
+    quotes:
+      - 'ipAddresses.Any(ip => ip.Equals(currentIp, StringComparison.InvariantCultureIgnoreCase))'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/getting-started/advanced-configuration/multi-factor-authentication.md
+    quotes:
+      - 'By default, the Google Authenticator plugin is not installed.'
+      - 'Go to **Configuration → Authentication → Multi-factor authentication**.'
+      - 'a customer should visit the **My account - Multi-factor authentication** page'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/running-your-store/customer-management/activity-log.md
+    quotes:
+      - 'go to **Customers → Activity log**'
 order: 1
 ---
 
-nopCommerce uses a **Customer Role** system as its permission model. Every user -- whether a storefront shopper or a back-office administrator -- is a "customer" assigned to one or more roles. Permissions are granted per role through an Access Control List (ACL) that governs both admin panel features and storefront visibility. Multi-store installations can scope roles to specific stores.
+There is no separate list of staff users. Everyone with an account is a customer, administrators included.[^1] An account gets its rights from its customer roles, and each role is given permissions in one table under **Configuration → Access control list**.[^2]
 
-## Permission model
+So anyone's shopping account can become a staff account by adding a role, and it keeps its order history and address book. We suggest a separate account for admin work.
 
-The nopCommerce permission system has three layers:
+## Who can get in
 
-- **Customer Roles** -- named groups (Administrators, Registered, Guests, Forum Moderators, Vendors). A customer can hold multiple roles simultaneously; permissions are additive across all assigned roles.
-- **ACL (Access Control List)** -- a matrix of permission records mapped to customer roles. Each permission record controls access to a specific admin area or action (e.g., `ManageProducts`, `ManageOrders`, `AccessAdminPanel`).
-- **Store mapping** -- in multi-store setups, individual entities (products, categories, manufacturers) can be restricted to specific stores. This is separate from the role ACL but interacts with it for content visibility.
-
-Permission checks use `IPermissionService.AuthorizeAsync()` throughout the codebase. If none of a customer's roles grant a particular permission, access is denied.
-
-## Built-in customer roles
-
-| Role | Purpose | Key default permissions |
-|---|---|---|
-| **Administrators** | Full back-office access | All permissions including `ManageACL`, `ManagePlugins`, `ManageSettings` |
-| **Registered** | Authenticated storefront customers | Place orders, manage account, write reviews |
-| **Guests** | Unauthenticated visitors | Browse catalog, add to cart (if enabled) |
-| **Forum Moderators** | Community management | Edit/delete forum posts, manage topics |
-| **Vendors** | Marketplace sellers | Manage own products and orders via vendor portal |
-
-Custom roles are created at **Customers > Customer Roles > Add New**. After creating, assign permissions via **Configuration > Access Control List**.
-
-## Admin UI paths
-
-| Task | Path |
+| Way in | What controls it |
 |---|---|
-| Manage customers | Customers > Customers |
-| Create/edit Customer Roles | Customers > Customer Roles |
-| Configure ACL permissions | Configuration > Access Control List |
-| Multi-store role mapping | Customers > Customer Roles > [Role] > "Limited to stores" checkbox |
-| Activity log | Customers > Activity Log |
-| Online customers | Customers > Online Customers |
-| GDPR requests | Customers > GDPR Requests |
-| External auth providers | Configuration > Authentication > External Authentication |
+| Admin area | The permission **Access admin area**. By default the Administrators and Vendors roles have it[^3] |
+| Vendor access | A vendor account sees its own products and orders, not those of other vendors[^4] |
+| Web API for the admin area, if that plugin is installed | The permission **Access Web API Backend**, by default only for administrators[^5] |
+| The server, its files and the database | Your hosting accounts. nopCommerce has no say over these |
 
-## API access management
+The last row is easy to forget when someone leaves. Anyone who can write to the database can give an account the Administrators role.
 
-**nopCommerce Web API (plugin-based):**
-- The official `Nop.Plugin.Api` exposes REST endpoints for customers, products, orders
-- Authentication via OAuth 2.0 Bearer tokens
-- API clients are registered at **Configuration > Web API > Clients** with a client ID and secret
-- Scopes control which resources a client can access (`nop_api` scope for full access)
-- Rate limiting is configurable per client
+## Protect the admin area
 
-**Direct database access:**
-- Customer records in `Customer` table, roles in `CustomerRole`, mapping in `Customer_CustomerRole_Mapping`
-- Permission records in `PermissionRecord` with mappings in `PermissionRecord_Role_Mapping`
-- External auth tokens in `ExternalAuthenticationRecord`
+- **Limit it by address.** Under **Configuration → Settings → General settings**, the field **Admin area allowed IP** lists the addresses that may open it, separated by commas.[^6] Each entry is compared with the visitor's address as a whole,[^7] so ranges do not work. Add your own address first, or you lock yourself out.
+- **Add a second factor.** The Google Authenticator plugin comes with nopCommerce but is not installed by default. After installing it, activate it under **Configuration → Authentication → Multi-factor authentication**. That only makes it available: each staff member then has to turn it on under **My account → Multi-factor authentication** in the store.[^8]
+- **Look at who did what** under **Customers → Activity log**.[^9]
 
-**Webhook/integration tokens:**
-- Plugins like Zapier or custom integrations use API keys stored in plugin settings
-- Manage at Configuration > Plugins > [Plugin] > Configure
-- No built-in API key rotation; requires manual update in plugin settings
+## Next
 
-## Analytics-specific permissions
-
-nopCommerce does not ship a dedicated analytics permission. Analytics access is controlled through:
-
-- **`AccessAdminPanel`** -- required for any back-office access including report viewing
-- **`ManageReports`** (custom) -- create a custom permission record for report-only users by adding an entry via a plugin
-- **Built-in reports** -- Sales reports, Customer reports, and Low Stock reports at **Reports > [Category]** require admin panel access
-- **Google Analytics plugin** (`Widgets.GoogleAnalytics`) -- configuration requires `ManageWidgets` permission. The tracking code is injected via widget zones and only configurable by roles with widget management access.
-- **Third-party analytics plugins** -- plugins like Nop Google Analytics 4, Facebook Pixel, or custom tracking typically register their own permissions or fall under `ManagePlugins`
-
-To create a report-only user: create a custom "Analytics Viewer" role, grant only `AccessAdminPanel`, and use a plugin to add a custom permission for report pages. Deny `ManageProducts`, `ManageOrders`, and all configuration permissions.
-
-The Activity Log at **Customers > Activity Log** tracks admin actions including configuration changes -- use it to audit who modified analytics settings.
-
-## Sub-pages
-
-- [Roles and Permissions](doc:nopcommerce/admin/roles) -- ACL configuration, custom permission records, and multi-store role scoping
-- [Adding and Removing Users](doc:nopcommerce/admin/add-users) -- customer creation, role assignment, vendor onboarding, and account deactivation
+- [Roles and permissions](doc:nopcommerce/admin/roles): which permission opens what, and a role for a marketer or analyst.
+- [Add and remove users](doc:nopcommerce/admin/add-users): the steps, and what to do when someone leaves.

@@ -1,178 +1,84 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize Voog layouts by sizing Liquid template images, preloading custom web fonts, and reserving space for content area components.
-status: imported
+summary: Images placed in the editor hold their space. Images printed by a layout, product sliders and late banners may not.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.voog.com/developers/markup/basics/smarter-media
+    quotes:
+      - 'All images and videos are wrapped in special container elements .edy-texteditor-container.'
+      - 'while preserving aspect ratio if wrapping content gets smaller than the media'
+  - url: https://www.voog.com/developers/markup/tags/image
+    quotes:
+      - '{% image object %} #=> <img src="//site_root/photos/photo_path.jpg" srcset="..." sizes="..." />'
+      - 'height the height of the image width the width of the image'
+  - url: https://www.voog.com/developers/markup/objects/image
+    quotes:
+      - 'width Return width in pixels for current image. height Return height in pixels for current image.'
+      - 'Returns an array of image size variants sorted by width.'
+      - 'These methods return best image variant for desired size'
+  - url: https://www.voog.com/developers/markup/tags/gallery
+    quotes:
+      - '{% gallery product layout="product_slider" %}'
+      - 'edys-gallery-product-slider-item-not-loaded'
+  - url: https://www.voog.com/developers/markup/objects/site
+    quotes:
+      - 'It is advised to add this property on all page templates at the end of the HTML document.'
+  - url: https://www.voog.com/support/stats-and-maintenance/cookies-notification
+    quotes:
+      - 'paste the code into the External tracking code field.'
+  - url: https://raw.githubusercontent.com/Voog/design-boilerplate/master/components/html-head.tpl
+    quotes:
+      - 'Google fonts for Design Editor'
+      - 'https://fonts.googleapis.com/css?family=Anonymous+Pro:400,400i,700,700i|Arvo:400,400i,700,700i'
+  - url: https://raw.githubusercontent.com/Voog/design-boilerplate/master/layouts/common_page.tpl
+    quotes:
+      - '{% if editmode %} <button class="voog-bg-picker-btn js-background-settings"'
+  - url: https://www.voog.com/pricing
+    quotes:
+      - 'Contributors Redirect tool API access & developer tools Fully customizable design'
 order: 4
 ---
 
-## What is CLS?
+Test logged out. In edit mode the layouts print extra controls that visitors never get,[^8] and those can move the page. Then [find what moved](doc:concepts/web-performance/cls#find-what-moved) and match it to a cause below. The fixes in layouts need a plan with code access: [[fact:voog#code_plans]].[^9]
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. Voog generates CLS from content area editable regions rendering after the page frame, images in Liquid templates without dimensions, multi-language switcher loading, and web font loading in custom themes.
+## Images placed in the editor are usually safe
 
-## Voog-Specific CLS Causes
+Voog wraps images and videos in text areas in a container that keeps their proportions.[^1] On Voog's own help pages, checked on 22 December 2026, a box inside that container (`.edy-padding-resizer-wrapper`) reserves the height with a `padding-bottom` percentage in the HTML, before the image loads. Do not override that padding in your styles, or you lose this.
 
-- **Content area rendering** -- Voog's content areas inject editable markup that can shift surrounding elements, especially when the editing interface initializes
-- **Images without dimensions** -- images output via Liquid tags render without explicit `width`/`height` unless added manually
-- **Language switcher injection** -- the multi-language navigation bar loads and renders after the main content on multi-language sites
-- **Blog listing variability** -- blog post cards with optional images and variable excerpt lengths create inconsistent heights
-- **Google Fonts FOUT** -- custom fonts selected in the theme design settings load asynchronously
+## Images printed by a layout
 
-## Fixes
-
-### 1. Size Images in Liquid Templates
+`{% image %}` accepts `width` and `height`, but Voog's example output has neither when you leave them out.[^2] Without them, the browser learns the shape only when the file arrives. The image object knows its own size,[^3] so print it:
 
 ```liquid
-{% comment %} Hero image with dimensions {% endcomment %}
 {% if page.image %}
-  <div class="hero-wrapper" style="aspect-ratio: 16/9; overflow: hidden; background: #f0f0f0;">
-    <img
-      src="{{ page.image | image_url: width: 1200 }}"
-      width="1200" height="675"
-      alt="{{ page.title }}"
-      style="width: 100%; height: 100%; object-fit: cover;"
-    >
-  </div>
-{% endif %}
-
-{% comment %} Blog listing images {% endcomment %}
-{% for article in blog.articles limit: 6 %}
-  <div class="article-card" style="min-height: 280px; contain: layout;">
-    {% if article.image %}
-      <div style="aspect-ratio: 16/9; overflow: hidden; background: #f0f0f0;">
-        <img
-          src="{{ article.image | image_url: width: 400 }}"
-          width="400" height="225"
-          alt="{{ article.title }}"
-          loading="lazy"
-          style="width: 100%; height: 100%; object-fit: cover;"
-        >
-      </div>
-    {% else %}
-      <div style="aspect-ratio: 16/9; background: #f0f0f0;"></div>
-    {% endif %}
-    <h3><a href="{{ article.url }}">{{ article.title }}</a></h3>
-  </div>
-{% endfor %}
-```
-
-### 2. Reserve Space for Content Areas
-
-```css
-/* Voog content area containment */
-.content-area {
-  min-height: 200px;
-  contain: layout;
-}
-
-/* Sidebar content area */
-.sidebar .content-area {
-  min-height: 150px;
-}
-
-/* Footer content area */
-.footer .content-area {
-  min-height: 100px;
-}
-```
-
-For content body images:
-
-```css
-/* Fix unsized images in editable content */
-.content-area img {
-  max-width: 100%;
-  height: auto;
-}
-
-.content-area img:not([width]) {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  object-fit: cover;
-}
-
-/* Embedded iframes */
-.content-area iframe {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  height: auto;
-  border: 0;
-}
-```
-
-### 3. Stabilize Language Switcher
-
-```css
-/* Pre-reserve space for the language switcher */
-.language-switcher {
-  min-height: 40px;
-  min-width: 100px;
-  contain: layout;
-}
-```
-
-```liquid
-{% comment %} Render language switcher inline in the header {% endcomment %}
-<header style="display: flex; align-items: center; height: 64px;">
-  <nav class="main-nav">{{ site.navigation }}</nav>
-  {% if site.languages.size > 1 %}
-    <nav class="language-switcher" style="min-width: 80px;">
-      {% for lang in site.languages %}
-        <a href="{{ page.url | localize: lang.code }}">{{ lang.code | upcase }}</a>
-      {% endfor %}
-    </nav>
-  {% endif %}
-</header>
-```
-
-### 4. Fix Blog Listing Consistency
-
-```css
-/* Consistent blog card layout */
-.article-card {
-  min-height: 280px;
-  contain: layout;
-}
-
-.article-card .excerpt {
-  max-height: 4.5em;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-}
-```
-
-### 5. Preload Theme Fonts
-
-```liquid
-{% comment %} In your layout <head> {% endcomment %}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-{% if theme.font_file %}
-  <link rel="preload" href="{{ theme.font_file }}" as="font" type="font/woff2" crossorigin>
+<img
+  src="{{ page.image.for-width-1280.schemeless_url }}"
+  srcset="{% for size in page.image.sizes %}{{ size.schemeless_url }} {{ size.width }}w{% unless forloop.last %}, {% endunless %}{% endfor %}"
+  sizes="100vw"
+  width="{{ page.image.width }}"
+  height="{{ page.image.height }}"
+  style="max-width: 100%; height: auto;"
+  alt="{{ page.title | escape }}">
 {% endif %}
 ```
 
+This is built from Voog's reference and was not run on a live site. Set `sizes` to the real width of the image in your design.
+
+## Product sliders
+
+In Voog's sample, the product slider arrives as empty boxes marked `not-loaded`, with the image addresses in data attributes.[^4] A script has to fill them. If the area below jumps, reserve the space on the element that wraps the gallery:
+
 ```css
-@font-face {
-  font-family: 'ThemeFont';
-  src: url('fonts/theme.woff2') format('woff2');
-  font-display: swap;
-  size-adjust: 103%;
-}
+.gallery-block { aspect-ratio: 4 / 3; }
 ```
 
-## Measuring CLS on Voog
+`gallery-block` is the wrapper in Voog's sample.[^4] Use your own class and the shape of your photos.
 
-1. **Chrome DevTools Performance tab** -- record page load and filter for layout-shift entries
-2. **Test multi-language pages** -- language switcher loading is a unique CLS source on Voog
-3. **Test blog listings** -- pages with variable article cards have the highest CLS risk
-4. **Compare published vs. editor** -- the editing interface adds its own CLS that does not affect published pages
+## Fonts
 
-## Analytics Script Impact
+Voog's boilerplate design loads Google Fonts through an address without a `display` setting,[^7] and several standard designs use the same line. The text can reflow when the font replaces the fallback. [Stop the text from moving](doc:concepts/web-performance/font-loading#stop-the-text-from-moving) covers the cure, and [slow loading](doc:voog/troubleshoot/slow-loading#remove-the-fonts-you-do-not-use) shows where the line is.
 
-- Add analytics via Liquid layout templates or Voog's code injection, not inline in content areas
-- Ensure scripts use `async`/`defer` and do not inject visible DOM elements
-- Cookie consent implementations should use `position: fixed` overlay
-- Voog's built-in analytics are server-side and cause no CLS
+## Cookie banners
+
+Voog tells you to paste a cookie banner in the External tracking code field,[^6] which prints at the end of the page.[^5] The banner therefore appears after the content. Choose one that floats over the page (`position: fixed`), not one that pushes the page down.

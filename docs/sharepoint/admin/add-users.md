@@ -1,246 +1,139 @@
 ---
 title: Add and remove users
-summary: Adding & Removing Users on SharePoint CMS — setup, configuration, and best practices for Sharepointcms.
-status: imported
+summary: Add people through the Microsoft 365 group on a team site or Share site on a communication site, and clean up the traces a deleted account leaves.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://support.microsoft.com/en-us/sharepoint/sharepoint-sharing-and-permissions/share-a-site
+    quotes:
+      - "Select Settings and then Site Permissions."
+      - "Select Share site."
+      - "Select Add members then Add members to group."
+      - "Select Add members then Share site only."
+      - "This will give users access to the site, but not other group resources such as calendars and conversations."
+      - "select their level of control (Read, Edit, Full Control)"
+      - "your invitation will generate an access request that can be either approved or declined by a site owner"
+      - "uncheck Send email to skip the email"
+  - url: https://learn.microsoft.com/en-us/sharepoint/modern-experience-sharing-permissions
+    quotes:
+      - "we recommend doing all permission management through Teams"
+      - "The visitors group is a good place to use security groups."
+      - "Nested security groups can cause performance issues and are not recommended."
+  - url: https://learn.microsoft.com/en-us/powershell/module/sharepoint-online/add-spouser
+    quotes:
+      - "Adds an existing Office 365 user or an Office 365 security group to a SharePoint group."
+      - "you must have the SharePoint Admin role and be a site collection administrator to use the Add-SPOUser cmdlet"
+  - url: https://learn.microsoft.com/en-us/microsoft-365/solutions/collaborate-in-site
+    quotes:
+      - "If guest sharing is disabled or restricted in Microsoft Entra External ID, this setting overrides any sharing settings that you configure in Microsoft 365."
+      - "Site settings can't be more permissive than the organization-level settings."
+      - "Guests can't be added to the Microsoft 365 group from the site."
+      - "Let group owners add people outside your organization to Microsoft 365 Groups as guests"
+      - "in the left navigation pane, under Policies, select Sharing"
+      - "On the Settings tab, select More sharing settings."
+  - url: https://learn.microsoft.com/en-us/sharepoint/manage-site-collection-administrators
+    quotes:
+      - "Select Membership on the command bar to open the details panel."
+      - "In the details panel, you can add or remove the owners, members, site admins, site owners, site members, and site visitors."
+  - url: https://learn.microsoft.com/en-us/powershell/module/sharepoint-online/remove-spouser
+    quotes:
+      - "If not specified, the cmdlet removes the user from all groups."
+  - url: https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-continuous-access-evaluation
+    quotes:
+      - "User Account is deleted or disabled"
+      - "within minutes after a critical event"
+      - "CAE doesn't support Guest user accounts."
+      - "group membership made by administrators could take up to one day to be effective"
+  - url: https://learn.microsoft.com/en-us/sharepoint/retention-and-deletion
+    quotes:
+      - "The default retention period for OneDrive is also 30 days"
+      - "By default, when a user is deleted, the user's manager is automatically given access to the user's OneDrive."
+      - "moved to the site collection recycle bin, where it's kept for 93 days"
+      - "No other action causes the cleanup process to occur, including blocking the user from signing in or removing the user's license."
+      - "All OneDrive accounts that don't have a valid OneDrive license are automatically archived on their 93rd unlicensed day."
+      - "After 12 month of Unpaid storage/archive the OneDrive Data might be deleted"
+  - url: https://learn.microsoft.com/en-us/microsoft-365/admin/add-users/delete-a-user
+    quotes:
+      - "You don't need to move their SharePoint files; you'll still have access to them."
+      - "You have 30 days to restore the account before the user's data is permanently deleted."
+  - url: https://learn.microsoft.com/en-us/sharepoint/remove-users
+    quotes:
+      - "When the user or guest is deleted, their related UserInfo information isn't removed."
+      - "/_layouts/15/people.aspx?MembershipGroupId=0"
+      - "on the Actions menu, select Delete Users from Site Collection"
+      - "This issue most frequently occurs when a user is deleted and the account is then re-created with the same user name."
+      - "which may cause confusion when people view the people picker"
+      - "the user has an incorrect ID"
+      - "only as advised by Microsoft Customer Support Services"
 order: 2
 ---
 
-SharePoint user management is deeply integrated with Microsoft 365 and Azure Active Directory (Entra ID). Users are not created "in SharePoint" directly -- they exist in Azure AD and are granted access to SharePoint sites through permissions, groups, and sharing. This guide covers both SharePoint Online (Microsoft 365) and SharePoint Server on-premises.
+Accounts live in Microsoft 365, not in SharePoint. A site only gives an existing account, or a guest, a [level of access](doc:sharepoint/admin/roles). The steps depend on the kind of site.
 
-## How SharePoint User Management Works
+## Add people to a team site
 
-SharePoint uses a layered permission model:
+1. On the site, select **Settings → Site permissions → Add members**.
+2. Choose one:
+   - **Add members to group** adds them to the Microsoft 365 group. They also get its calendar, conversations and other services.
+   - **Share site only** gives access to the site alone. Pick Read, Edit or Full Control.[^1]
 
-- **Azure AD / Entra ID** -- Source of truth for user identities
-- **Microsoft 365 Groups** -- Team-based access that creates a connected SharePoint site
-- **SharePoint Groups** -- Site-level permission groups (Owners, Members, Visitors)
-- **Sharing Links** -- Granular item/folder-level access for internal and external users
+Choose the group for people who belong to the team, and **Share site only** for readers. If the site belongs to a team in Microsoft Teams, Microsoft recommends managing everyone in Teams.[^2]
 
-Every SharePoint site has three default groups:
-- **Site Owners** -- Full control (manage structure, permissions, settings)
-- **Site Members** -- Edit access (create, edit, delete content)
-- **Site Visitors** -- Read-only access
+## Add people to a communication site
 
-## Adding Users to a SharePoint Site
+1. Select **Settings → Site permissions → Share site**.
+2. Enter people, Microsoft 365 groups or security groups, and pick Read, Edit or Full Control.
+3. Clear **Send email** if they should not be notified, then select **Add**.[^1]
 
-### Via SharePoint Site Settings
+For a large audience, put a security group in Visitors in place of single names. Avoid groups nested inside other groups, which can slow the site down.[^2]
 
-1. Navigate to the SharePoint site
-2. Click the **gear icon** (Settings) in the top-right corner
-3. Click **Site permissions**
-4. Click **Invite people** or **Share site**
-5. Enter the user's email address or name (searches Azure AD)
-6. Select a permission level:
-   - **Full control** (adds to Owners group)
-   - **Edit** (adds to Members group)
-   - **Read** (adds to Visitors group)
-7. Optionally add a message
-8. Click **Share**
+If someone who is not an owner invites a person, the invitation can turn into an access request for an owner to approve.[^1]
 
-### Via SharePoint Admin Center
+## Add many people
 
-For site collection administrators:
-
-1. Go to `https://admin.microsoft.com` or `https://yourtenant-admin.sharepoint.com`
-2. Navigate to **Sites > Active sites**
-3. Select the target site
-4. Click **Membership** tab
-5. Under the appropriate role (Owners, Members), click **Add members**
-6. Search for and select users
-7. Click **Save**
-
-## Adding Users via PowerShell
-
-PowerShell with the PnP module provides the most flexible user management:
+`Add-SPOUser` puts an existing user or security group into a site group. You need the SharePoint Administrator role **and** must be a site collection administrator of that site.[^3] This sample has not been run on a live tenant:
 
 ```powershell
-# Install PnP PowerShell module (one-time)
-Install-Module -Name PnP.PowerShell -Scope CurrentUser
+Connect-SPOService -Url https://contoso-admin.sharepoint.com
+$site = "https://contoso.sharepoint.com/sites/marketing"
 
-# Connect to SharePoint Online
-Connect-PnPOnline -Url "https://contoso.sharepoint.com/sites/marketing" -Interactive
-
-# Add a user to a SharePoint group
-Add-PnPGroupMember -LoginName "jane@contoso.com" -Group "Marketing Site Members"
-
-# Add a user with a specific permission level directly (no group)
-Set-PnPWebPermission -User "jane@contoso.com" -AddRole "Contribute"
-
-# Add an external user (requires external sharing enabled)
-Add-PnPGroupMember -LoginName "contractor@agency.com" -Group "Marketing Site Members"
-```
-
-**Bulk add users from a CSV:**
-
-```powershell
-# bulk-add-users.ps1
-Connect-PnPOnline -Url "https://contoso.sharepoint.com/sites/marketing" -Interactive
-
-$users = Import-Csv -Path ".\new-users.csv"
-# CSV format: Email,Group
-# jane@contoso.com,Marketing Site Members
-# john@contoso.com,Marketing Site Owners
-
-foreach ($user in $users) {
-    try {
-        Add-PnPGroupMember -LoginName $user.Email -Group $user.Group
-        Write-Host "Added $($user.Email) to $($user.Group)" -ForegroundColor Green
-    } catch {
-        Write-Host "Failed: $($user.Email) - $($_.Exception.Message)" -ForegroundColor Red
-    }
-}
-
-Disconnect-PnPOnline
-```
-
-### Microsoft Graph API
-
-```bash
-# Add a member to a Microsoft 365 Group (which grants SharePoint access)
-curl -X POST "https://graph.microsoft.com/v1.0/groups/{group-id}/members/\$ref" \
-  -H "Authorization: Bearer $ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "@odata.id": "https://graph.microsoft.com/v1.0/directoryObjects/{user-id}"
-  }'
-```
-
-```powershell
-# Using Microsoft Graph PowerShell
-Connect-MgGraph -Scopes "Group.ReadWrite.All"
-
-# Get the group ID for the SharePoint site's M365 Group
-$group = Get-MgGroup -Filter "displayName eq 'Marketing Team'"
-
-# Add a member
-New-MgGroupMember -GroupId $group.Id -DirectoryObjectId (Get-MgUser -UserId "jane@contoso.com").Id
-```
-
-## Bulk User Management
-
-### Bulk Permission Assignment via PnP
-
-```powershell
-# Assign permissions to multiple users across multiple sites
-$sites = @(
-    "https://contoso.sharepoint.com/sites/marketing",
-    "https://contoso.sharepoint.com/sites/sales",
-    "https://contoso.sharepoint.com/sites/engineering"
-)
-
-$newUsers = @("user1@contoso.com", "user2@contoso.com", "user3@contoso.com")
-
-foreach ($site in $sites) {
-    Connect-PnPOnline -Url $site -Interactive
-    foreach ($user in $newUsers) {
-        Add-PnPGroupMember -LoginName $user -Group "$((Get-PnPWeb).Title) Members"
-        Write-Host "Added $user to $site Members"
-    }
-    Disconnect-PnPOnline
+# users.csv has the columns Email and Group, for example:
+# jane@contoso.com,Marketing Visitors
+Import-Csv .\users.csv | ForEach-Object {
+  Add-SPOUser -Site $site -LoginName $_.Email -Group $_.Group
 }
 ```
 
-### Bulk External User Cleanup
+## Guests
 
-```powershell
-# Find and remove all external users from a site
-Connect-PnPOnline -Url "https://contoso.sharepoint.com/sites/marketing" -Interactive
+An invitation to someone outside the company fails unless each of these allows it:[^4]
 
-$externalUsers = Get-PnPUser | Where-Object { $_.LoginName -like "*#ext#*" }
+1. External collaboration settings in Microsoft Entra, which override the rest.
+2. The Microsoft 365 Groups setting that lets owners add guests, for group-connected sites.
+3. Sharing for the whole organization: SharePoint admin center → **Policies → Sharing**.
+4. Sharing for the site: **Active sites →** the site **→ Settings → More sharing settings**. It cannot be looser than the organization's setting.
 
-foreach ($ext in $externalUsers) {
-    Write-Host "External user: $($ext.Email) - $($ext.LoginName)"
-    # Remove-PnPGroupMember -LoginName $ext.LoginName -Group "Marketing Site Members"
-}
-```
+A guest cannot be added to the Microsoft 365 group from the site itself.[^4]
 
-## Removing and Deactivating Users
+## Remove access to one site
 
-### Removing Site Access
+In the SharePoint admin center, open **Active sites**, select the site, then **Membership**. Remove the person from every role they hold.[^5] In PowerShell, `Remove-SPOUser` without `-Group` takes them out of all the site's SharePoint groups at once.[^6]
 
-**Via SharePoint UI:**
-1. Navigate to **Site settings > Site permissions**
-2. Find the user in the appropriate group
-3. Click the **X** next to their name
-4. Confirm removal
+A change of group membership can take up to a day to reach SharePoint.[^7] To cut someone off quickly, act on the account.
 
-**Via PowerShell:**
+## When someone leaves
 
-```powershell
-Connect-PnPOnline -Url "https://contoso.sharepoint.com/sites/marketing" -Interactive
+Disable the account first. SharePoint Online reacts to a disabled or deleted account within minutes in Microsoft 365 apps, but this fast path does not cover guests.[^7]
 
-# Remove from a specific group
-Remove-PnPGroupMember -LoginName "jane@contoso.com" -Group "Marketing Site Members"
+Before you delete the account, know what happens to the files:
 
-# Remove all permissions (including direct permissions)
-Remove-PnPUser -LoginName "jane@contoso.com"
-```
+- **Files in SharePoint sites** stay where they are.[^9]
+- **OneDrive** is kept for 30 days by default, and the person's manager gets access to it. It then sits in a recycle bin for 93 days. Deleting the account starts that clock. Blocking sign-in or removing the license does not.[^8]
+- **Removing only the license** has its own limit: an unlicensed OneDrive is archived on day 93. After 12 months in the archive without payment, its data may be deleted.[^8]
+- The account itself can be restored for 30 days.[^9]
 
-### Disabling at Azure AD Level
+## A deleted person still shows up
 
-When an employee leaves the organization, disable their Azure AD account:
+Each site a person visited keeps a copy of their profile, and deleting the account does not remove it. The name can still appear in the people picker. Microsoft says to use the cleanup below only when its support team advises it. To clear the entry, open `/_layouts/15/people.aspx?MembershipGroupId=0` on each site, select the person and choose **Actions → Delete Users from Site Collection**, or run `Remove-SPOUser` for that site.[^10]
 
-```powershell
-# Disable the user account in Azure AD (blocks all M365 access including SharePoint)
-Connect-MgGraph -Scopes "User.ReadWrite.All"
-Update-MgUser -UserId "jane@contoso.com" -AccountEnabled:$false
-```
-
-This immediately blocks access to all SharePoint sites, OneDrive, Teams, and other Microsoft 365 services.
-
-### What Happens to Their Content
-
-- **Documents they uploaded** remain in document libraries with their name as the author
-- **Pages they created** retain the `Author` and `Editor` metadata fields
-- **OneDrive files** enter a 30-day retention period, then transfer to their manager (configurable)
-- **Checked-out documents** become locked -- an admin must check them in: `Set-PnPFileCheckedIn -Url "/sites/marketing/Shared Documents/locked-file.docx"`
-- **Workflow instances** they started continue running but approvals assigned to them stall
-- **List items** they created or modified retain their identity in the `Created By` and `Modified By` columns
-- **SharePoint site ownership** -- if they were the only owner, promote another member before removal
-
-### Removing External Users
-
-```powershell
-# Remove an external user from SharePoint Online tenant
-Connect-SPOService -Url "https://contoso-admin.sharepoint.com"
-Remove-SPOExternalUser -UniqueIDs (Get-SPOExternalUser -Filter "contractor@agency.com").UniqueId
-```
-
-## SSO and Azure AD Integration
-
-SharePoint Online uses Azure AD (Entra ID) natively for all authentication. No additional SSO configuration is needed for internal users.
-
-### Conditional Access Policies
-
-Control SharePoint access conditions in Azure AD:
-
-1. Go to **Azure Portal > Azure Active Directory > Security > Conditional Access**
-2. Create a new policy:
-   - **Users**: All users or specific groups
-   - **Cloud apps**: Office 365 SharePoint Online
-   - **Conditions**: Device state, location, client apps
-   - **Grant**: Require MFA, compliant device, or approved app
-3. Enable the policy
-
-### SharePoint Server On-Premises (LDAP/AD)
-
-For SharePoint Server, users come from Active Directory:
-
-```powershell
-# Add an AD user to a SharePoint Server site
-$web = Get-SPWeb "https://sharepoint.company.com/sites/intranet"
-$group = $web.SiteGroups["Intranet Members"]
-$group.AddUser("DOMAIN\jdeveloper", "jane@company.com", "Jane Developer", "Content Editor")
-$web.Dispose()
-```
-
-## Access Audit Checklist
-
-- Run `Get-PnPUser | Export-Csv users.csv` quarterly on each site to export all users with permissions
-- Check Azure AD Sign-in logs for SharePoint access from unexpected locations
-- Review external sharing settings in the SharePoint Admin Center
-- Audit site collection administrators: `Get-SPOSite | Get-SPOUser -Limit All | Where-Object { $_.IsSiteAdmin }`
-- Verify Conditional Access policies are enforced for SharePoint
-- Check for orphaned permissions using `Get-PnPSiteCollectionAdmin`
-- Review sharing links: **Site settings > Site usage > Shared with external users**
-- Document all permission changes in your IT service management tool
+The same cleanup applies when an account is recreated under the same user name. The new account has a different ID, so the person arrives at the site with one that does not match the old copy.[^10]

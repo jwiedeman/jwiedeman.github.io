@@ -1,593 +1,97 @@
 ---
-title: Slow loading (LCP)
-summary: Improve osCommerce LCP by compressing product images, enabling PHP opcode caching, and reducing legacy template includes.
-status: imported
+title: "Slow loading (LCP)"
+summary: "In osCommerce 4 the main banner is lazy-loaded whatever you choose, and testing with the browser cache off makes the server look slower than it is. In 2.3, compression and caching start switched off."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/frontend/design/Info.php
+    quotes:
+      - "if (is_file($filePath . $cssFile) && !self::isAdmin() && @$_SERVER['HTTP_CACHE_CONTROL'] != 'no-cache') {"
+      - "if (self::themeSetting('dev_mode')) {\n            $filePath .= date(\"U\");"
+      - "@$_SERVER['HTTP_CACHE_CONTROL'] != 'no-cache' && !self::themeSetting('dev_mode')) {"
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control
+    quotes:
+      - "Browsers usually add no-cache to requests when users are force reloading a page."
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/frontend/design/boxes/Banner.php
+    quotes:
+      - "$attributes['loading'] = 'lazy';"
+      - "if (@$this->settings[0]['preload']) {"
+      - "'rel' => 'preload', 'href' => $banners[0]['banners_image_url'], 'as' => 'image'"
+      - "if (!$dontUseWebp) {"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/backend/design/boxes/views/banner.tpl
+    quotes:
+      - "speed optimisation LCP"
+      - "{if $settings.designer_mode == 'expert'}"
+      - "{$smarty.const.LAZY_LOAD_IMAGES}:"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/sql/trueloaded.sql
+    quotes:
+      - "TEXT_PRELOAD','admin/main','Preload'"
+      - "LAZY_LOAD_IMAGES','admin/main','Lazy load images'"
+      - "BOX_IMAGE_SETTINGS','admin/main','Image Settings'"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/backend/themes/basic/design/settings.tpl
+    quotes:
+      - "Minimize javascript"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/common/classes/Images.php
+    quotes:
+      - "if (!function_exists('imagewebp')) return false;"
+      - "if (is_file($path . rawurldecode($webpName))) {"
+      - "stripos($_SERVER['HTTP_USER_AGENT'], 'Chrome') === false && stripos($_SERVER['HTTP_USER_AGENT'], 'Firefox') === false"
+  - url: https://github.com/osCommerce/oscommerce2/blob/v2.3.4.1/catalog/install/oscommerce.sql
+    quotes:
+      - "'GZIP_COMPRESSION', 'false'"
+      - "'USE_CACHE', 'false'"
+      - "'STORE_PAGE_PARSE_TIME', 'false'"
+      - "'STORE_DB_TRANSACTIONS', 'false'"
+      - "VALUES ('10', 'Logging'"
+      - "VALUES ('11', 'Cache'"
+      - "VALUES ('14', 'GZip Compression'"
+  - url: https://github.com/osCommerce/oscommerce2/blob/v2.3.4.1/catalog/product_info.php
+    quotes:
+      - "tep_image(DIR_WS_IMAGES . $product_info['products_image'], addslashes($product_info['products_name']))"
+  - url: https://github.com/osCommerce/oscommerce2/blob/v2.3.4.1/catalog/includes/modules/boxes/bm_categories.php
+    quotes:
+      - "if ((USE_CACHE == 'true') && empty($SID)) {"
 order: 3
 ---
 
-## Overview
+[Largest Contentful Paint](doc:concepts/web-performance/lcp) explains the measure and the general fixes. This page has what is particular to osCommerce, read in the code of 4.14 and 2.3.4.1.
 
-Largest Contentful Paint (LCP) measures how quickly the main content of a page loads. Google considers LCP a critical metric for page experience and SEO ranking.
+## osCommerce 4
 
-**LCP Targets:**
-- **Good:** < 2.5 seconds
-- **Needs Improvement:** 2.5 - 4.0 seconds
-- **Poor:** > 4.0 seconds
+### Measure with the browser cache on
 
-## Check Your LCP
+The shop saves the finished styles and scripts of each page type. It ignores the saved files and builds them again when the browser sends `Cache-Control: no-cache`.[^1] Browsers usually send that on a forced reload.[^2] Such a test is slower than a customer's normal visit. If you test with **Disable cache** ticked in the developer tools, look at the request headers of the page: with `no-cache` there, you are measuring a rebuild.
 
-### Method 1: PageSpeed Insights
+For a fair figure, open the page once, then test in a new private window with that box unticked. Compare with [field data](doc:concepts/web-performance/lcp) before you blame the server.
 
-```
-1. Go to https://pagespeed.web.dev/
-2. Enter your OSCommerce store URL
-3. Check LCP score under "Diagnostics"
-```
+### The first banner is lazy-loaded
 
-### Method 2: Chrome DevTools
+Every banner image gets `loading="lazy"`, including the one at the top of the home page. The setting **Lazy load images** does not control this. It adds a second kind of delay, in which a script swaps a placeholder for the picture.[^3] For the main banner that is the wrong way round, because the browser [finds out late](doc:concepts/web-performance/lazy-loading) that it needs the image.
 
-```
-1. Open page in Chrome
-2. Press F12 > Lighthouse tab
-3. Click "Generate report"
-4. Check LCP under "Performance"
-```
+In the theme designer, with **Expert** mode on, open the settings of the banner box:[^4]
 
-### Method 3: Web Vitals Extension
+1. Set **Preload** to **Yes** on the banner at the top, and only there. It tells the browser in `<head>` to fetch the first banner.[^3][^5]
+2. Leave **Lazy load images** at **No** for that box.
+3. If the banner has separate pictures for phones, look at the Network panel on a narrow screen. Preload names the main picture only, so a phone may load both.
 
-```
-1. Install Web Vitals Chrome extension
-2. Visit your store
-3. Click extension to see real-time LCP
-```
+To remove the attribute itself, a developer has to change `Banner.php`, and an update can overwrite that.
 
-## Common LCP Elements in OSCommerce
+### A setting left over from development
 
-Typical LCP elements on OSCommerce pages:
+In the settings of each theme, visible in **Expert** mode, **Minimize javascript** should be **Yes**.[^6] On **No**, the shop builds the scripts again for every page view, and the address of the script file changes every second, so no browser can reuse it.[^1]
 
-- **Homepage:** Hero banner image, featured product images
-- **Product Pages:** Main product image
-- **Category Pages:** First product images or banner
-- **Text Content:** Product descriptions, category headings
+### Images
 
-## Diagnosis: Identify Your LCP Element
+The shop serves a WebP version of a picture if one exists, and only to browsers that call themselves Chrome or Firefox. Safari gets the original. It can make WebP files only when PHP on the server supports them.[^7] If you see no `.webp` addresses in Chrome, ask your host for WebP support in the GD extension.
 
-```
-1. F12 > Performance tab
-2. Click Record (circle icon)
-3. Reload page
-4. Stop recording
-5. Look for "LCP" marker in timeline
-6. Hover to see which element is LCP
-```
+The sizes made for products are set in **Settings → Image Settings**.[^5] Make them match the width at which your theme shows them.
 
-## Fix 1: Optimize Images
+## osCommerce 2.3
 
-Images are the most common LCP element. Optimize them for faster loading.
+Three things are off in a new installation, all under **Configuration**:[^8]
 
-### Compress Images
+- **GZip Compression → Enable GZip Compression.** Turn it on, unless the web server compresses pages already.
+- **Cache → Use Cache.** It keeps parts such as the category box.[^10] Check first that the cache directory exists and can be written to.
+- **Logging → Store Page Parse Time** and **Store Database Queries.** Turn them on for an hour to find slow pages and the queries behind them, then off again, because the log grows with every visit.
 
-**Before uploading to OSCommerce:**
-
-```bash
-# Use image compression tools:
-# - TinyPNG (https://tinypng.com/)
-# - ImageOptim (Mac)
-# - Squoosh (https://squoosh.app/)
-
-# Target sizes:
-# Product images: < 100KB
-# Banner images: < 200KB
-# Thumbnails: < 30KB
-```
-
-### Convert to Modern Formats
-
-Use WebP for better compression:
-
-```php
-<?php
-// File: catalog/includes/functions/html_output.php
-
-// Add WebP support function
-function tep_image_webp($src, $alt = '', $width = '', $height = '', $parameters = '') {
-  $webp_src = preg_replace('/\.(jpg|jpeg|png)$/i', '.webp', $src);
-
-  if (file_exists($webp_src)) {
-    return '<picture>
-      <source srcset="' . $webp_src . '" type="image/webp">
-      <img src="' . $src . '" alt="' . $alt . '" width="' . $width . '" height="' . $height . '" ' . $parameters . '>
-    </picture>';
-  } else {
-    return tep_image($src, $alt, $width, $height, $parameters);
-  }
-}
-?>
-```
-
-### Serve Appropriately Sized Images
-
-**File:** `catalog/product_info.php`
-
-```php
-<?php
-// Don't load huge images that will be displayed small
-
-// BAD - Loading 2000x2000 image for 400px display
-echo tep_image(DIR_WS_IMAGES . $product_info['products_image'], $product_info['products_name']);
-
-// GOOD - Generate/use appropriately sized image
-$image_size = 600; // Display size
-echo tep_image(DIR_WS_IMAGES . $product_info['products_image'], $product_info['products_name'], $image_size, $image_size);
-?>
-```
-
-### Add Width and Height Attributes
-
-Prevent layout shifts and speed up rendering:
-
-```php
-<?php
-// File: catalog/includes/functions/html_output.php
-
-function tep_image($src, $alt = '', $width = '', $height = '', $parameters = '') {
-  // Always include width and height
-  if (!$width || !$height) {
-    $image_path = DIR_FS_CATALOG . $src;
-    if (file_exists($image_path)) {
-      list($width, $height) = getimagesize($image_path);
-    }
-  }
-
-  $image = '<img src="' . tep_output_string($src) . '" alt="' . tep_output_string($alt) . '"';
-
-  if ($width) {
-    $image .= ' width="' . tep_output_string($width) . '"';
-  }
-
-  if ($height) {
-    $image .= ' height="' . tep_output_string($height) . '"';
-  }
-
-  if ($parameters) {
-    $image .= ' ' . $parameters;
-  }
-
-  $image .= '>';
-
-  return $image;
-}
-?>
-```
-
-## Fix 2: Implement Lazy Loading
-
-Don't load images that aren't visible initially.
-
-### Native Lazy Loading
-
-**File:** `catalog/includes/functions/html_output.php`
-
-```php
-<?php
-function tep_image($src, $alt = '', $width = '', $height = '', $parameters = '', $lazy = true) {
-  $image = '<img src="' . tep_output_string($src) . '" alt="' . tep_output_string($alt) . '"';
-
-  if ($width) $image .= ' width="' . $width . '"';
-  if ($height) $image .= ' height="' . $height . '"';
-
-  // Add lazy loading for non-LCP images
-  if ($lazy) {
-    $image .= ' loading="lazy"';
-  }
-
-  if ($parameters) $image .= ' ' . $parameters;
-
-  $image .= '>';
-
-  return $image;
-}
-?>
-```
-
-```php
-<?php
-// Product page - main image should NOT be lazy loaded (it's LCP)
-echo tep_image($main_image, $alt, 600, 600, '', false); // lazy = false
-
-// Thumbnail images - should be lazy loaded
-foreach ($thumbnails as $thumb) {
-  echo tep_image($thumb, $alt, 100, 100, '', true); // lazy = true
-}
-?>
-```
-
-### Lazy Load Below the Fold
-
-```html
-<!-- Images in viewport: NO lazy loading -->
-<img src="hero-banner.jpg" alt="Banner" width="1200" height="400">
-
-<!-- Images below fold: YES lazy loading -->
-<img src="product-1.jpg" alt="Product" width="300" height="300" loading="lazy">
-<img src="product-2.jpg" alt="Product" width="300" height="300" loading="lazy">
-```
-
-## Fix 3: Preload LCP Image
-
-Tell the browser to load the LCP image as early as possible.
-
-**File:** `catalog/includes/header.php`
-
-```php
-<?php
-// Identify LCP image per page type
-$lcp_image = null;
-
-// Homepage - hero banner
-if (basename($_SERVER['PHP_SELF']) == 'index.php' && !isset($_GET['cPath'])) {
-  $lcp_image = 'images/hero-banner.jpg';
-}
-
-// Product page - main product image
-if (basename($_SERVER['PHP_SELF']) == 'product_info.php' && isset($product_info)) {
-  $lcp_image = DIR_WS_IMAGES . $product_info['products_image'];
-}
-
-// Category page - first product or category banner
-if (isset($_GET['cPath']) && isset($listing[0])) {
-  $lcp_image = DIR_WS_IMAGES . $listing[0]['products_image'];
-}
-
-// Preload LCP image
-if ($lcp_image) {
-?>
-<link rel="preload" as="image" href="<?php echo $lcp_image; ?>">
-<?php
-}
-?>
-```
-
-### Preload with fetchpriority
-
-For modern browsers:
-
-```html
-<link rel="preload" as="image" href="hero-banner.jpg" fetchpriority="high">
-
-<!-- Or directly on img tag -->
-<img src="hero-banner.jpg" fetchpriority="high" width="1200" height="400">
-```
-
-## Fix 4: Optimize Server Response Time
-
-Slow server = slow LCP.
-
-### Enable PHP OPcache
-
-**File:** `php.ini` or contact hosting provider
-
-```ini
-opcache.enable=1
-opcache.memory_consumption=128
-opcache.interned_strings_buffer=8
-opcache.max_accelerated_files=4000
-opcache.revalidate_freq=60
-```
-
-### Enable Database Query Caching
-
-**File:** `catalog/includes/configure.php`
-
-```php
-<?php
-// Enable MySQL query cache (if available)
-define('USE_PCONNECT', 'true'); // Persistent connections
-
-// Or implement object caching
-define('USE_CACHE', 'true');
-define('CACHE_LIFETIME', 3600); // 1 hour
-?>
-```
-
-### Implement Page Caching
-
-Cache generated pages to reduce server load:
-
-```php
-<?php
-// File: catalog/includes/application_top.php
-
-// Simple page cache
-$cache_file = 'cache/page_' . md5($_SERVER['REQUEST_URI']) . '.html';
-$cache_time = 3600; // 1 hour
-
-if (file_exists($cache_file) && (time() - filemtime($cache_file)) < $cache_time) {
-  // Serve cached version
-  readfile($cache_file);
-  exit;
-}
-
-// Generate page normally
-ob_start();
-
-// ... rest of OSCommerce code ...
-
-// At end of page:
-// File: catalog/includes/application_bottom.php
-$content = ob_get_contents();
-file_put_contents($cache_file, $content);
-ob_end_flush();
-?>
-```
-
-## Fix 5: Use a CDN
-
-Serve static assets from a CDN for faster delivery.
-
-### Implement CDN for Images
-
-**File:** `catalog/includes/configure.php`
-
-```php
-<?php
-// Define CDN URL
-define('CDN_URL', 'https://cdn.yourstore.com/');
-
-// Update image paths
-define('DIR_WS_IMAGES', CDN_URL . 'images/');
-define('DIR_WS_IMAGES_CATALOG', CDN_URL . 'images/catalog/');
-?>
-```
-
-### Popular CDN Options
-
-- **Cloudflare** - Free tier available
-- **BunnyCDN** - Affordable, fast
-- **CloudFront** - AWS CDN
-- **KeyCDN** - Pay-as-you-go
-
-## Fix 6: Optimize CSS
-
-Render-blocking CSS delays LCP.
-
-### Inline Critical CSS
-
-**File:** `catalog/includes/header.php`
-
-```html
-<head>
-<!-- Inline critical CSS -->
-<style>
-/* Above-the-fold styles only */
-body { margin: 0; font-family: Arial, sans-serif; }
-.header { background: #fff; padding: 20px; }
-.hero { width: 100%; height: 400px; }
-.product-main { max-width: 600px; }
-</style>
-
-<!-- Defer non-critical CSS -->
-<link rel="preload" href="stylesheet.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="stylesheet.css"></noscript>
-</head>
-```
-
-### Remove Unused CSS
-
-Eliminate CSS not used on the page:
-
-```bash
-# Use PurgeCSS or similar tool
-# https://purgecss.com/
-
-# Analyze with Coverage tool:
-# Chrome DevTools > More tools > Coverage
-# See which CSS is unused
-```
-
-### Minify CSS
-
-```php
-<?php
-// File: catalog/includes/header.php
-
-// Use minified CSS in production
-if (PRODUCTION_MODE) {
-  $stylesheet = 'stylesheet.min.css';
-} else {
-  $stylesheet = 'stylesheet.css';
-}
-?>
-<link rel="stylesheet" href="<?php echo $stylesheet; ?>">
-```
-
-## Fix 7: Optimize Web Fonts
-
-Web fonts can delay LCP if not loaded efficiently.
-
-### Use font-display: swap
-
-**File:** CSS file
-
-```css
-@font-face {
-  font-family: 'CustomFont';
-  src: url('fonts/customfont.woff2') format('woff2');
-  font-display: swap; /* Show fallback font immediately */
-}
-```
-
-### Preload Critical Fonts
-
-**File:** `catalog/includes/header.php`
-
-```html
-<link rel="preload" href="fonts/mainfont.woff2" as="font" type="font/woff2" crossorigin>
-```
-
-### Self-Host Google Fonts
-
-Instead of loading from Google:
-
-```html
-<!-- DON'T use Google CDN -->
-<link href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" rel="stylesheet">
-
-<!-- DO self-host fonts -->
-<link rel="preload" href="fonts/roboto.woff2" as="font" type="font/woff2" crossorigin>
-<style>
-@font-face {
-  font-family: 'Roboto';
-  src: url('fonts/roboto.woff2') format('woff2');
-  font-display: swap;
-}
-</style>
-```
-
-## Fix 8: Reduce JavaScript Impact
-
-JavaScript can block LCP rendering.
-
-### Defer Non-Critical JavaScript
-
-**File:** `catalog/includes/header.php`
-
-```html
-<!-- DON'T load JavaScript in head without defer -->
-<script src="jquery.js"></script>
-
-<!-- DO defer JavaScript -->
-<script src="jquery.js" defer></script>
-
-<!-- Or load at end of body -->
-</body>
-<script src="scripts.js"></script>
-</html>
-```
-
-### Load Analytics Asynchronously
-
-```html
-<!-- GA4 already loads async -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-
-<!-- GTM already loads async -->
-<script>(function(w,d,s,l,i){...})(window,document,'script','dataLayer','GTM-XXXXXX');</script>
-```
-
-## Fix 9: Upgrade Hosting
-
-Sometimes the problem is hosting performance.
-
-### Signs You Need Better Hosting
-
-- Server response time > 600ms
-- Frequent downtime
-- Limited resources (CPU, RAM)
-- Old PHP version (< 7.4)
-- No SSD storage
-- Shared hosting with resource limits
-
-### Recommended Hosting Options
-
-- **VPS** - More resources, better performance
-- **Managed WordPress/PHP hosting** - Optimized servers
-- **Cloud hosting** - AWS, Google Cloud, DigitalOcean
-- **Dedicated server** - Maximum performance
-
-## Testing Improvements
-
-### Before and After Comparison
-
-```
-1. Test before changes: https://pagespeed.web.dev/
-2. Record LCP score
-3. Implement fixes
-4. Test after changes
-5. Compare improvement
-```
-
-### Real User Monitoring
-
-Track actual user LCP:
-
-```javascript
-<script>
-new PerformanceObserver((list) => {
-  const entries = list.getEntries();
-  const lastEntry = entries[entries.length - 1];
-
-  // Send to analytics
-  gtag('event', 'web_vitals', {
-    'event_category': 'Web Vitals',
-    'event_label': 'LCP',
-    'value': Math.round(lastEntry.renderTime || lastEntry.loadTime),
-    'metric_value': Math.round(lastEntry.renderTime || lastEntry.loadTime)
-  });
-}).observe({type: 'largest-contentful-paint', buffered: true});
-</script>
-```
-
-## Quick Wins Checklist
-
-Fastest improvements with biggest impact:
-
-- [ ] Compress and optimize all images
-- [ ] Add width/height to all images
-- [ ] Preload LCP image
-- [ ] Enable gzip/brotli compression
-- [ ] Use browser caching
-- [ ] Defer non-critical JavaScript
-- [ ] Minify CSS and JavaScript
-- [ ] Enable OPcache
-- [ ] Use CDN for images
-- [ ] Remove unused CSS/JS
-
-## Advanced Optimizations
-
-### HTTP/2 Push
-
-Push LCP resources:
-
-```apache
-# .htaccess
-<IfModule mod_http2.c>
-  H2PushResource add css/stylesheet.css
-  H2PushResource add images/hero-banner.jpg
-</IfModule>
-```
-
-### Adaptive Image Loading
-
-Load different image sizes based on device:
-
-```html
-<picture>
-  <source media="(max-width: 640px)" srcset="hero-mobile.jpg">
-  <source media="(max-width: 1024px)" srcset="hero-tablet.jpg">
-  <img src="hero-desktop.jpg" alt="Hero" width="1200" height="400">
-</picture>
-```
-
-## Monitoring
-
-Set up continuous monitoring:
-
-```
-1. Google Search Console - Core Web Vitals report
-2. PageSpeed Insights - Regular tests
-3. Real User Monitoring - Track actual users
-4. Lighthouse CI - Automated testing
-```
-
-## Next Steps
-
-- [Fix CLS Issues](doc:oscommerce/troubleshoot/layout-shift)
-- [Debug Tracking Problems](doc:oscommerce/troubleshoot/events-not-firing)
-- [Optimize Images Further](https://web.dev/fast/#optimize-your-images)
-
-## Additional Resources
-
-- [Web.dev LCP Guide](https://web.dev/lcp/)
-- [Google's LCP Optimization](https://web.dev/optimize-lcp/)
-- [Image Optimization Guide](https://web.dev/fast/#optimize-your-images)
+The product page prints the uploaded picture itself, not a smaller copy.[^9] A photo straight from a camera is sent to every visitor at full size, so [resize pictures](doc:concepts/web-performance/image-optimization) before you upload them.

@@ -1,132 +1,94 @@
 ---
 title: Slow loading (LCP)
-summary: Reduce Liferay LCP by enabling portal page caching, optimizing Adaptive Media image variants, and minifying theme module CSS/JS.
-status: imported
+summary: Find slow fragments with Page Audit, give Adaptive Media a resolution as wide as your largest screens, and know what Liferay does not cache or compress.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/layout/layout-reports-web/src/main/java/com/liferay/layout/reports/web/internal/struts/GetLayoutReportsDataStrutsAction.java
+    quotes:
+      - "if (layout.isTypeContent() || layout.isTypeAssetDisplay()) {"
+      - '"id", "performance"'
+      - '"id", "page-speed-insights"'
+      - "if (_layoutReportsGooglePageSpeedConfigurationProvider.isEnabled("
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/portal-language/portal-language-lang/src/main/resources/content/Language.properties
+    quotes:
+      - "page-audit=Page Audit"
+      - "Render times are approximate and subject to slight variations due to server status and load."
+      - "Only check when developing a static fragment that does not use request handling, the CMS query API, or other dynamic features."
+      - "enable-lazy-loading=Enable Lazy Loading"
+      - "Connect with Google PageSpeed Insights from Site Settings > Pages > Google PageSpeed Insights."
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/fragment/fragment-impl/src/main/java/com/liferay/fragment/internal/renderer/FragmentEntryFragmentRenderer.java
+    quotes:
+      - "if (layout.isDraftLayout() || layout.isTypeAssetDisplay()) { return false; }"
+      - "fragmentEntryLink.isTypeInput()"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/adaptive-media/adaptive-media-image-impl/src/main/java/com/liferay/adaptive/media/image/internal/media/query/MediaQueryProviderImpl.java
+    quotes:
+      - 'new Condition("max-width", _getWidth(adaptiveMedia) + "px")'
+      - "int originalWidth = _getWidth(originalAdaptiveMedia) * 2;"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/adaptive-media/adaptive-media-image-web/src/main/java/com/liferay/adaptive/media/image/web/internal/html/AMImageHTMLTagFactoryImpl.java
+    quotes:
+      - "if (sourceElements.isEmpty()) { return originalImgTag; }"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/adaptive-media/adaptive-media-web/src/main/java/com/liferay/adaptive/media/web/internal/application/list/AMPanelApp.java
+    quotes:
+      - "PanelCategoryKeys.CONTROL_PANEL_CONFIGURATION"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/adaptive-media/adaptive-media-image-impl/src/main/java/com/liferay/adaptive/media/image/internal/configuration/AMImageConfiguration.java
+    quotes:
+      - "image/bmp|image/gif|image/jpeg|image/pjpeg|image/png|image/svg+xml|image/x-citrix-jpeg|image/x-citrix-png|image/x-ms-bmp|image/x-png"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/portal-impl/src/portal.properties
+    quotes:
+      - "browser.cache.disabled=true"
+      - "It will only disable the cache for the rendered HTML response."
+      - "com.liferay.portal.servlet.filters.gzip.GZipFilter=false"
+      - "theme.css.fast.load=true"
+      - "javascript.fast.load=true"
+      - "cdn.host.https="
+      - "The value must always include the full protocol."
+      - "Setting this to false allows the usage of CDNs that"
+      - "include-and-override=portal-ext.properties"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/layout/layout-reports-web/src/main/java/com/liferay/layout/reports/web/internal/configuration/LayoutReportsGooglePageSpeedGroupConfiguration.java
+    quotes:
+      - '@Meta.AD(deflt = "true", name = "enable-google-pagespeed", required = false)'
+      - "public String apiKey();"
 order: 3
 ---
 
-## What is LCP?
+First find out whether the server or the browser is slow. If the [time to first byte](doc:concepts/web-performance/ttfb) is high, start with the fragments and widgets. If it is low, start with the main image. [LCP](doc:concepts/web-performance/lcp) explains the measure. What follows describes 2026.Q3 and comes from its source code.
 
-Largest Contentful Paint measures when the largest content element becomes visible. Google recommends LCP under 2.5 seconds. Liferay DXP is a Java-based portal platform. LCP is driven by page cache configuration, Adaptive Media image processing, and theme/portlet asset loading.
+## Find the slow fragment
 
-## Liferay-Specific LCP Causes
+Liferay has a tool for this. Open the page while logged in as someone who can edit it, and choose **Page Audit** in the toolbar at the top. On content pages and display pages it has a **Performance** tab with the server time of each fragment.[^1] Liferay calls the times approximate,[^2] so run it more than once.
 
-- **Portal page cache disabled** -- without caching, Liferay renders every page through the full portlet lifecycle (init, processAction, render), resulting in 1-5s TTFB
-- **Adaptive Media not configured** -- Liferay's Adaptive Media module generates responsive image variants, but requires configuration
-- **Theme CSS/JS not minified** -- Liferay themes can include unminified frontend assets
-- **Portlet render chain** -- each portlet on a page renders independently, and slow portlets block the entire page
-- **Fragment rendering overhead** -- Liferay 7.x Content Pages use fragments that each require separate rendering
+A second tab shows Google's PageSpeed Insights. It is on by default,[^1][^9] but it needs a Google API key, which you enter for each site under **Site Settings → Pages → Google PageSpeed Insights**.[^2][^9]
 
-## Fixes
+## Let Liferay cache your fragments
 
-### 1. Enable Page Caching
+Each fragment has an option to be cacheable. It is safe for a fragment that shows the same thing to everybody. Liferay warns against it for one that reads the request or runs queries.[^2]
 
-Configure Liferay's built-in page cache:
+Even a cacheable fragment is built anew on a display page, the kind of page that shows one article or product, and form fields are never cached.[^3] On those pages, the work inside the fragment has to be fast.
 
-```properties
-# portal-ext.properties
-# Enable Ehcache-based page caching
-ehcache.multi.vm.config.location=/ehcache/liferay-multi-vm-clustered.xml
-layout.cache.enabled=true
+## Adaptive Media does less than you expect
 
-# Set cache size and TTL
-layout.cache.max.size=10000
-layout.cache.ttl=3600
-```
+Adaptive Media makes smaller copies of your images. You manage it in **Control Panel → Configuration → Adaptive Media**.[^6] Three things to know:
 
-Or use the Admin Panel: **Control Panel > Configuration > System Settings > Infrastructure > Cache**
+- **With no resolutions defined, nothing changes.** Visitors get the original file.[^5]
+- **Wide screens can still get the original.** Each copy is offered only to windows up to its own width.[^4] If your largest resolution is 1200 pixels, a 1400-pixel window loads the full upload. Add a resolution as wide as your widest layout.
+- **Sharp screens need a second size.** Liferay offers a high-density version only if you have a resolution twice as wide and twice as high.[^4]
 
-### 2. Configure Adaptive Media
+By default it processes JPEG, PNG, GIF, BMP and SVG. WebP and AVIF are not on the list,[^7] so size those files yourself before you upload them.
 
-Set up image resolutions at **Control Panel > Configuration > Adaptive Media**:
+An image also has the option **Enable Lazy Loading**.[^2] Leave it off for the main image at the top. See [lazy loading](doc:concepts/web-performance/lazy-loading).
 
-```
-Resolution: Hero (1920x600)
-Resolution: Thumbnail (400x300)  
-Resolution: Mobile Hero (640x320)
-```
+## Server settings
 
-In your theme's FreeMarker templates:
+These live in `portal.properties`. Put your changes in `portal-ext.properties`, not in the original file.[^8]
 
-```ftl
-<#-- Use Adaptive Media for responsive hero images -->
-<#assign heroImage = journalArticle.getDocument().selectSingleNode("//dynamic-element[@name='heroImage']/dynamic-content")>
-<#if heroImage?has_content>
-  <img
-    src="${heroImage.getText()}"
-    srcset="
-      ${adaptiveMedia.getAdaptiveMediaURL(heroImage.getText(), 640, 320)} 640w,
-      ${adaptiveMedia.getAdaptiveMediaURL(heroImage.getText(), 1024, 400)} 1024w,
-      ${adaptiveMedia.getAdaptiveMediaURL(heroImage.getText(), 1920, 600)} 1920w"
-    sizes="100vw"
-    width="1920" height="600"
-    alt="${title}"
-    loading="eager"
-    fetchpriority="high"
-  >
-</#if>
-```
+| Setting | Default | What it means |
+|---|---|---|
+| `com.liferay.portal.servlet.filters.gzip.GZipFilter` | `false` | Liferay does not compress its answers. Your web server or CDN must |
+| `browser.cache.disabled` | `true` | Browsers are told not to keep the HTML. Other files are not affected |
+| `theme.css.fast.load`, `javascript.fast.load` | `true` | Developers turn these off for debugging. Check that they are on in production |
+| `cdn.host.https` | empty | The address of a CDN for static files, including `https://` |
 
-### 3. Minify Theme Assets
+The defaults are Liferay's.[^8] If your CDN cannot fetch files on demand, also set `cdn.dynamic.resources.enabled` to `false`.[^8]
 
-In your Liferay theme's `liferay-look-and-feel.xml`:
-
-```xml
-<look-and-feel>
-  <theme id="mytheme" name="My Theme">
-    <settings>
-      <setting key="minified-css" value="true" />
-      <setting key="minified-js" value="true" />
-    </settings>
-  </theme>
-</look-and-feel>
-```
-
-Enable portal-wide minification:
-
-```properties
-# portal-ext.properties
-minifier.enabled=true
-theme.css.fast.load=true
-theme.images.fast.load=true
-javascript.fast.load=true
-```
-
-### 4. Optimize Portlet Rendering
-
-Identify slow portlets using Liferay's built-in profiling:
-
-```properties
-# Enable portlet render timing
-portlet.container.render.timeout=5000
-```
-
-Cache portlet output:
-
-```xml
-<!-- In portlet.xml -->
-<portlet>
-  <portlet-name>MyPortlet</portlet-name>
-  <expiration-cache>3600</expiration-cache>
-</portlet>
-```
-
-### 5. Preload Critical Assets
-
-```ftl
-<#-- In theme's portal_normal.ftl -->
-<link rel="preconnect" href="${themeDisplay.getCDNBaseURL()}" />
-<link rel="preload" as="image" href="${heroImageURL}" />
-<link rel="preload" as="style" href="${themeDisplay.getPathThemeCSS()}/main.css" />
-```
-
-## Measuring LCP on Liferay
-
-1. **Liferay's Performance tab** (Control Panel) -- shows page render times per portlet
-2. **Gogo Shell** -- `cache:listAll` shows cache statistics
-3. **PageSpeed Insights** -- test key portal pages
-4. **JMX monitoring** -- connect JConsole for JVM-level performance data
-
-## Analytics Script Impact
-
-Liferay's analytics integration (Analytics Cloud) is built-in and loads asynchronously. For third-party analytics, add via theme modules with `async`/`defer` attributes.
+Think twice before you let a CDN keep whole HTML pages. A portal shows different people different things, and a shared copy can show one customer's page to another. Limit it to pages that are the same for everyone.

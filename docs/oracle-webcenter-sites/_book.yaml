@@ -3,6 +3,7 @@ category: enterprise-dxp
 status: active
 owner: Oracle
 aliases:
+  - WebCenter Sites
   - FatWire
   - FatWire Content Server
 summary: "Oracle WebCenter Sites is a Java web content management system for large organizations, formerly FatWire Content Server."

@@ -1,195 +1,109 @@
 ---
 title: Optimizely CMS
-summary: An enterprise content management system for .NET teams, known as Episerver until 2021. Developers define content types in C# and editors work on the live page.
-status: imported
+summary: An enterprise content management system for .NET teams, known as Episerver until 2021. Developers define the content types and templates in code, and editors fill them in.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.optimizely.com/company/press/episerver-reintroduces-itself-as-optimizely
+    quotes:
+      - 'today announced it has rebranded to Optimizely'
+      - 'NEW YORK, January 27, 2021'
+  - url: https://www.optimizely.com/company/press/episerver-completes-acquisition-of-optimizely
+    quotes:
+      - 'NEW YORK, October 21, 2020'
+      - 'announced today that it has completed its acquisition of Optimizely, the leader in experimentation and optimization'
+      - 'platform continues to support customers as a standalone solution'
+  - url: https://docs.optimizely.com/cms-12/release-notes/cms-version-support-policy
+    quotes:
+      - 'The currently maintained versions are CMS 13 and CMS 12.'
+      - 'No new functionality will be built for earlier major versions.'
+      - 'Optimizely does not provide ongoing bug monitoring, bug fixes, security monitoring, or patch releases for older major versions (CMS 11 and earlier), except in cases involving severe security vulnerabilities'
+      - 'Optimizely does not enforce end-of-life through forced upgrades'
+  - url: https://docs.developers.optimizely.com/content-management-system/v13.0.0-CMS/docs/faqs-for-cms-13
+    quotes:
+      - 'CMS 13 reached general availability on March 31, 2026.'
+      - 'CMS 13 requires .NET 10.'
+      - 'CMS 12 will not officially support .NET 10.'
+      - 'CMS 13 is the PaaS version of Optimizely''s CMS.'
+      - 'The SaaS model does not allow custom code running in the process.'
+      - 'MVC remains fully supported in CMS 13.'
+      - 'The CMS can run without Graph, but key capabilities are unavailable, and functionality is significantly limited.'
+      - 'Search & Navigation is not supported in CMS 13.'
+      - 'Opti ID is required to unlock AI capabilities'
+      - 'Opti ID is only available in DXP (not on-prem or self-hosted Azure).'
+  - url: https://docs.optimizely.com/cms-12/docs/system-requirements-for-optimizely
+    quotes:
+      - 'CMS 12 runs on Microsoft ASP.NET Core with .NET 8 or .NET 10.'
+      - 'Microsoft ends support for .NET 8 on November 10, 2026.'
+      - 'For .NET 10 projects, use EPiServer.CMS.Core 12.24.0 or later and EPiServer.CMS.UI 12.34.5 or later.'
+  - url: https://docs.optimizely.com/cms-12/docs/breaking-changes-in-content-cloud-cms-12
+    quotes:
+      - 'Version 12 targets ASP.NET Core so breaking changes between ASP.NET and .NET Framework 4.x to ASP.NET Core apply to CMS projects also.'
+      - 'ending support for writing templates that use WebForms'
+  - url: https://docs.optimizely.com/cms-saas/docs/host-a-front-end-with-optimizely
+    quotes:
+      - 'Optimizely CMS (SaaS) is a headless system, so you must develop and host the frontend application separately.'
+  - url: https://docs.optimizely.com/cms-13/docs/render-content
+    quotes:
+      - 'rendering is based on controllers and views or Razor pages'
+      - 'Display options - Controls the content layout, such as in a content area.'
+      - 'public class TeaserBlock: BlockData {'
+  - url: https://docs.optimizely.com/cms-13/docs/audiences
+    quotes:
+      - 'An audience (formerly called a visitor group) consists of one or more personalization criteria.'
+      - 'Audiences do not work on headless sites'
+  - url: https://support.optimizely.com/hc/en-us/articles/44734633809037
+    quotes:
+      - 'Visual Builder replaces on-page edit as the default editing experience'
+  - url: https://github.com/episerver/content-templates/blob/main/README.md
+    quotes:
+      - 'dotnet new -i EPiServer.Templates'
+      - 'dotnet new epi-alloy-mvc'
+  - url: https://docs.optimizely.com/cms-12/docs/content-types
+    quotes:
+      - 'Page types and block types contain the properties where editors enter information'
+      - 'You can define page or block types in code or from the admin view.'
+      - 'Although you can create page types in the admin view, you should create them from code.'
 ---
 
-Optimizely CMS is the former Episerver CMS. Episerver bought the testing company Optimizely in 2020 and took its name in January 2021. Package names still start with `EPiServer`, and older guides use the old name for the same product. It is not the same thing as Optimizely's A/B testing tools.
+Optimizely CMS is the former Episerver CMS. Episerver bought the testing company Optimizely in October 2020[^2] and took its name in January 2021.[^1] Many package names still start with `EPiServer`,[^5] and older guides use the old name for the same product. Optimizely's A/B testing tool is a different product, which works without this CMS.[^2]
 
-It suits larger companies with .NET developers, often those that also use Optimizely Commerce. It is a poor choice without a development team, because every template and content type is code.
+It suits companies that have .NET developers. Without them it is a poor choice, because content types and templates are normally written in code,[^12] and changing them usually means a deployment.
 
-## Versions
+## Which version you have
 
-| Version | Built on | Notes |
+| Version | Runs on | State in December 2026 |
 |---|---|---|
-| CMS 13 | .NET 10 | Current |
-| CMS 12 | ASP.NET Core | Still supported |
-| CMS 11 and earlier | .NET Framework | Code samples for it often fail on 12 |
-| CMS (SaaS) | Hosted by Optimizely | Headless. Your front end draws the pages |
+| CMS 13 | .NET 10[^4] | Current, released March 31, 2026.[^4] Gets the new features[^3] |
+| CMS 12 | .NET 8 or .NET 10[^5] | Maintained, but no new features[^3] |
+| CMS 11 and earlier | The older .NET Framework[^6] | No routine bug or security fixes, only severe security holes[^3] |
+| CMS (SaaS) | Optimizely's own hosting | Headless. You build and host the front end separately[^7] |
+
+Optimizely does not switch old versions off,[^3] so sites on CMS 11 will stay around for years. Two things matter when you plan:
+
+- Microsoft ended support for .NET 8 on November 10, 2026.[^5] A CMS 12 site still on it needs to move to .NET 10. That does not require CMS 13, but use at least version 12.24.0 of `EPiServer.CMS.Core` and 12.34.5 of `EPiServer.CMS.UI`.[^5] Optimizely's FAQ from the CMS 13 launch still says that CMS 12 will not support .NET 10.[^4] The system requirements are the current answer.
+- Code from CMS 11 guides often fails on 12, because the move to ASP.NET Core dropped Web Forms and more.[^6]
+
+CMS 13 changes more than its number suggests. It no longer supports Search & Navigation, the older search product. Much of what is new depends on Optimizely Graph, a cloud service: the CMS runs without it, but with a lot missing. Opti ID, Optimizely's own login, is needed for the AI tools and is available only on Optimizely's hosting, not on your own servers.[^4]
 
 ## How a page is built
 
-- **Content types** are C# classes. Their properties become fields for editors.
-- **Razor views** draw the HTML. A shared layout wraps every page, which is where [scripts go](doc:optimizely-cms/setup/add-scripts).
-- **Content areas** hold blocks that editors arrange.
-- **Visitor groups** (called audiences in newer documentation) show different content to different visitors.
+This applies to CMS 12 and 13 when the .NET application draws the pages, the usual setup:
 
-## Data Layer with Content Properties
+- **Content types** are normally C# classes, though they can also be made in the settings. Optimizely advises code for page types. Their properties are the fields that editors fill in.[^12]
+- **Razor views** turn them into HTML.[^8] A shared layout wraps the page, and that is where [scripts go](doc:optimizely-cms/setup/add-scripts).
+- **Blocks** are smaller pieces that editors place in **content areas**. Display options control how wide or prominent each one is.[^8]
+- **Audiences**, called visitor groups in older versions, show different content to different visitors. They do not work on headless sites.[^9]
 
-Optimizely CMS pages are strongly typed content models. Push page properties to the data layer from the Razor view:
+In CMS 13 editors work in Visual Builder, which replaced editing directly on the page as the default.[^10]
 
-```cshtml
-@* Views/StandardPage/Index.cshtml *@
-@model StandardPageViewModel
+To see a working example, create Optimizely's Alloy demo site.[^11] Several pages here refer to its code.
 
-<script>
-    window.dataLayer = window.dataLayer || [];
-    dataLayer.push({
-        'page_type': '@Model.CurrentPage.GetOriginalType().Name',
-        'content_id': '@Model.CurrentPage.ContentLink.ID',
-        'content_name': '@Html.Raw(Model.CurrentPage.Name.Replace("'", "\\'"))',
-        'language': '@Model.CurrentPage.Language.Name',
-        'published_date': '@Model.CurrentPage.StartPublish?.ToString("yyyy-MM-dd")',
-        'content_area_count': @(Model.CurrentPage.MainContentArea?.FilteredItems?.Count() ?? 0)
-    });
-</script>
+```bash
+dotnet new -i EPiServer.Templates
+dotnet new epi-alloy-mvc
 ```
 
-### Data Layer from a View Component
+## PaaS or SaaS
 
-For a reusable analytics component across all page types:
-
-```csharp
-// ViewComponents/AnalyticsDataLayerViewComponent.cs
-public class AnalyticsDataLayerViewComponent : ViewComponent
-{
-    private readonly IContentLoader _contentLoader;
-    private readonly IPageRouteHelper _pageRouteHelper;
-
-    public AnalyticsDataLayerViewComponent(
-        IContentLoader contentLoader,
-        IPageRouteHelper pageRouteHelper)
-    {
-        _contentLoader = contentLoader;
-        _pageRouteHelper = pageRouteHelper;
-    }
-
-    public IViewComponentResult Invoke()
-    {
-        var currentPage = _pageRouteHelper.Page;
-        if (currentPage == null) return Content(string.Empty);
-
-        var model = new AnalyticsModel
-        {
-            PageType = currentPage.GetOriginalType().Name,
-            ContentId = currentPage.ContentLink.ID,
-            PageName = currentPage.Name,
-            Language = currentPage.Language.Name,
-            PublishDate = (currentPage as IVersionable)?.StartPublish?.ToString("yyyy-MM-dd")
-        };
-
-        return View(model);
-    }
-}
-```
-
-Use it in the layout:
-
-```cshtml
-@* _Layout.cshtml *@
-@await Component.InvokeAsync("AnalyticsDataLayer")
-```
-
----
-
-## Content Area Block Tracking
-
-Optimizely's Content Areas render editor-configured blocks. Track which blocks are displayed and their position:
-
-```cshtml
-@* Views/Shared/Blocks/_BlockWrapper.cshtml *@
-@model IContent
-
-<div class="block-wrapper"
-     data-block-type="@Model.GetOriginalType().Name"
-     data-block-id="@Model.ContentLink.ID"
-     data-block-name="@Model.Name">
-    @Html.PropertyFor(m => m)
-</div>
-
-<script>
-    window.dataLayer = window.dataLayer || [];
-    dataLayer.push({
-        'event': 'block_impression',
-        'block_type': '@Model.GetOriginalType().Name',
-        'block_id': '@Model.ContentLink.ID',
-        'block_name': '@Html.Raw(Model.Name.Replace("'", "\\'"))'
-    });
-</script>
-```
-
-For visibility-based tracking, use an IntersectionObserver on block wrappers rather than firing events on render. This prevents inflating impression counts for blocks below the fold.
-
----
-
-## Visitor group analytics
-
-The [Google Analytics add-on](doc:optimizely-cms/with/google-analytics) can send an event when a visitor matches a group, with no code. Tick **Statistics** on each group you want to see.
-
-## Optimizely Commerce Tracking
-
-For sites using Optimizely Commerce (B2C or B2B Commerce), track ecommerce events through the Commerce API events:
-
-```csharp
-// Services/CommerceAnalyticsService.cs
-[ServiceConfiguration(typeof(ICommerceAnalyticsService))]
-public class CommerceAnalyticsService : ICommerceAnalyticsService
-{
-    public string GeneratePurchaseDataLayer(IPurchaseOrder order)
-    {
-        var items = order.GetAllLineItems().Select(li => new {
-            item_id = li.Code,
-            item_name = li.DisplayName,
-            price = li.PlacedPrice,
-            quantity = (int)li.Quantity
-        });
-
-        var data = new {
-            @event = "purchase",
-            ecommerce = new {
-                transaction_id = order.OrderNumber,
-                value = order.GetTotal().Amount,
-                currency = order.Currency.CurrencyCode,
-                tax = order.GetTaxTotal().Amount,
-                shipping = order.GetShippingTotal().Amount,
-                items
-            }
-        };
-
-        return System.Text.Json.JsonSerializer.Serialize(data);
-    }
-}
-```
-
-Output on the order confirmation page:
-
-```cshtml
-@* Views/Checkout/OrderConfirmation.cshtml *@
-@inject ICommerceAnalyticsService AnalyticsService
-
-<script>
-    window.dataLayer = window.dataLayer || [];
-    dataLayer.push(@Html.Raw(AnalyticsService.GeneratePurchaseDataLayer(Model.Order)));
-</script>
-```
-
----
-
-## Common Errors
-
-| Error | Cause | Fix |
-|---|---|---|
-| Data layer values HTML-encoded | Razor auto-escapes output with `@` syntax | Use `@Html.Raw()` for JSON output, but sanitize input to prevent XSS |
-| Scripts missing in edit mode | Layout conditional skips analytics in CMS preview | Intended. Use `IContextModeResolver` to check the mode on CMS 12 and later |
-| Content Area blocks fire events on every render | No deduplication for blocks rendered multiple times | Track block impressions with IntersectionObserver, not inline scripts |
-| Commerce events fire for test orders | Development orders trigger purchase events | Check environment configuration or order status before pushing events |
-| Localized content sends wrong language | Using browser language instead of content language | Use `currentPage.Language.Name` from the content model, not `Request.Headers` |
-| GTM not loading on specific page types | Custom page controllers do not use the shared layout | Ensure all controllers return views that reference `_Layout.cshtml` |
-| Slow page load from inline scripts | Multiple data layer pushes in synchronous script blocks | Combine all pushes into a single script block at the end of `<body>` |
-| Block tracking counts hidden blocks | Collapsed or conditionally hidden Content Area blocks still render | Check `offsetParent !== null` or use `display` CSS property before tracking |
-
----
-
-## Caching
-
-Output caching stores the finished HTML. Values printed into a cached page are those of the first visitor. Load anything personal from the browser instead.
+CMS 13 is what Optimizely calls PaaS: you control the application and can run your own code in it. CMS 12 works the same way. CMS (SaaS) does not let your code run inside the CMS.[^4] Advice about Razor views, NuGet add-ons and `Startup.cs`, which is most of this guide, does not apply to it. Tags, page speed and layout are the job of whatever front end you build.

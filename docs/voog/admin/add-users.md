@@ -1,251 +1,78 @@
 ---
 title: Add and remove users
-summary: Adding & Removing Users on Voog — setup, configuration, and best practices for Voog.
-status: imported
+summary: Invite people under Team > Invite new person. Visitors who only need password-protected pages are a separate list.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.voog.com/support/setting-up-your-account/other-people-who-can-edit-your-website
+    quotes:
+      - "To send out the invites, open the Team > Invite new person menu and you'll be able to add all the necessary e-mails to the invitation list."
+      - 'can be only accepted via the link inside the invitation.'
+      - 'go to the Team > People menu. Find the user and click the three-dot icon at the end of their row. From the drop-down menu that opens, select Delete user.'
+      - 'the owner role can only be assigned to a user who is also an owner. If you want to give an editor owner rights'
+      - 'From the drop-down menu that opens select Make owner.'
+      - 'you should assign the owner role to at least one other user on the site before you leave the site.'
+      - 'go to the My Profile view via the Team > Profile menu and click the Remove account button.'
+  - url: https://www.voog.com/pricing
+    quotes:
+      - 'Contributors up to 1 up to 3 Unlimited Unlimited'
+      - 'API access & developer tools Fully customizable design Database tool Password protected pages'
+  - url: https://www.voog.com/developers/api/resources/people
+    quotes:
+      - '"status": "CREATED", "last_login_at": null, "owner": false'
+      - 'POST /admin/api/people/1/reinvite - send a new invitation email to a person.'
+      - 'CREATED - Person has been created but their account has not yet been activated.'
+      - 'DELETE /admin/api/people/1 - delete a person.'
+  - url: https://www.voog.com/support/managing-your-website-pages/password-protected-pages
+    quotes:
+      - 'This means the users you invite can see all password-protected pages on your site, not just a specific page.'
+      - 'Select Password protected from the Access menu and your page is protected.'
+      - 'Just click on the small recycle bin icon behind the invited email address.'
+      - 'an invite field opens up to which you can add as many mail addresses as you need.'
+  - url: https://www.voog.com/support/stats-and-maintenance/how-to-generate-an-api-token
+    quotes:
+      - 'a new API token will be generated and saved to your profile.'
+      - 'The API token can be removed by clicking the X button — the previous one is removed permanently and a new one will not be generated.'
+  - url: https://www.voog.com/developers/api
+    quotes:
+      - 'Authorization: Bearer 8712f9767e6a03ab6c8a80d53fc3ef6e'
 order: 2
 ---
 
-Voog is an Estonian-built multilingual website builder that manages users through its admin panel and REST API. It supports two user categories: **site editors** who manage content through the admin interface, and **membership area users** who access protected content on the front end.
+## Invite someone
 
-## How Voog User Management Works
+1. Open **Team > Invite new person**.
+2. Enter one or more email addresses and send.
+3. The person must accept through the link in the email.[^1]
 
-Voog's permission model is straightforward:
+A person created through the API starts as an editor.[^3] To give full control, an owner opens **[[fact:voog#people_path]]**, clicks the three dots on the person's row and picks **Make owner**.[^1] [Roles and permissions](doc:voog/admin/roles) explains the difference.
 
-- **Site Owner** -- The Voog account holder with full control over billing, design, and settings
-- **Editors** -- Invited collaborators who can edit content, pages, and blog posts
-- **Contributors** -- Users with limited editing capabilities (available on higher-tier plans)
-- **Membership Users** -- Front-end users who register for access to protected content areas
+The plan caps contributors: 1 on Starter, 3 on Standard, no limit on Plus and Premium.[^2] Voog's pricing page does not say whether the owner uses one of those places.
 
-The admin panel is accessed at `https://your-site.voog.com/admin` or your custom domain's admin path.
+## Remove someone
 
-## Adding Editors via Admin Panel
+1. Open **[[fact:voog#people_path]]**.
+2. Click the three dots on the person's row and choose **Delete user**.[^1]
 
-1. Log in to the Voog admin at `https://your-site.voog.com/admin`
-2. Navigate to **Settings** (gear icon in the sidebar)
-3. Click **Users** or **Team**
-4. Click **Add user** or **Invite editor**
-5. Enter the user's email address
-6. Select their role:
-   - **Editor** -- Can edit pages, blog articles, media, and languages
-   - **Contributor** -- Can edit content on assigned pages only
-7. Click **Send invitation**
+Before you do, look for integrations that run on that person's API token. Tokens are saved to a user's profile, and removing one is permanent.[^5] Voog does not say what happens to a token when its owner is deleted, so move the integration to another person's token first.
 
-The invited user receives an email to accept and set up their Voog account.
+To leave a site yourself, open **Team > Profile** and click **Remove account**. If you are the only owner, make someone else an owner first.[^1]
 
-### Managing Language-Specific Access
+## Let a visitor see a protected page
 
-Voog is built for multilingual websites. When adding editors:
+Clients who only need to read a private page should not get an editing account. Password-protected pages are listed for Plus and Premium only.[^2] In that page's settings, choose **Password protected** under **Access** and enter their email addresses. The bin icon beside an address removes it.[^4]
 
-1. Open the user's profile after they accept the invitation
-2. Under **Language access**, select which language versions they can edit
-3. This is useful for translation teams where each editor manages a specific language
+This is all or nothing: anyone you invite can open every password-protected page on the site, not only the one you invited them to.[^4] Do not use it to keep two clients' pages apart.
 
-## Adding Users via Voog API
+## With the API
 
-Voog provides a REST API for programmatic user management:
+Plans with API access ([[fact:voog#code_plans]])[^2] can manage people by script:[^3]
 
 ```bash
-# List all users on the site
-curl "https://your-site.voog.com/admin/api/users" \
-  -H "X-API-TOKEN: your_api_token" \
-  -H "Content-Type: application/json"
-
-# Invite a new editor
-curl -X POST "https://your-site.voog.com/admin/api/users" \
-  -H "X-API-TOKEN: your_api_token" \
+curl -X POST "https://example.com/admin/api/people" \
+  -H "Authorization: Bearer YOUR_API_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{
-    "email": "editor@company.com",
-    "role": "editor"
-  }'
+  -d '{"email": "person@example.com"}'
 ```
 
-**Get details for a specific user:**
-
-```bash
-curl "https://your-site.voog.com/admin/api/users/{user_id}" \
-  -H "X-API-TOKEN: your_api_token"
-```
-
-### Managing Membership Area Users
-
-For sites with protected content areas:
-
-```bash
-# Create a membership user
-curl -X POST "https://your-site.voog.com/admin/api/people" \
-  -H "X-API-TOKEN: your_api_token" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "member@example.com",
-    "first_name": "Jane",
-    "last_name": "Member",
-    "send_invite": true
-  }'
-
-# List all membership users
-curl "https://your-site.voog.com/admin/api/people" \
-  -H "X-API-TOKEN: your_api_token"
-```
-
-## Bulk User Management
-
-### Bulk Editor Invitations via API
-
-```javascript
-// Node.js script for bulk editor invitations
-const API_TOKEN = 'your_voog_api_token';
-const SITE_URL = 'https://your-site.voog.com';
-
-async function inviteEditor(email, role = 'editor') {
-  const response = await fetch(`${SITE_URL}/admin/api/users`, {
-    method: 'POST',
-    headers: {
-      'X-API-TOKEN': API_TOKEN,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ email, role }),
-  });
-
-  const data = await response.json();
-  if (response.ok) {
-    console.log(`Invited: ${email} as ${role}`);
-  } else {
-    console.error(`Failed: ${email} -`, data.message || response.status);
-  }
-  return data;
-}
-
-async function bulkInvite() {
-  const editors = [
-    { email: 'editor1@company.com', role: 'editor' },
-    { email: 'editor2@company.com', role: 'editor' },
-    { email: 'translator-fr@company.com', role: 'contributor' },
-    { email: 'translator-de@company.com', role: 'contributor' },
-  ];
-
-  for (const editor of editors) {
-    await inviteEditor(editor.email, editor.role);
-    // Respect rate limits
-    await new Promise(resolve => setTimeout(resolve, 500));
-  }
-}
-
-bulkInvite();
-```
-
-### Bulk Membership User Import
-
-```javascript
-// Bulk import membership area users
-async function importMembers(members) {
-  for (const member of members) {
-    const response = await fetch(`${SITE_URL}/admin/api/people`, {
-      method: 'POST',
-      headers: {
-        'X-API-TOKEN': API_TOKEN,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        email: member.email,
-        first_name: member.firstName,
-        last_name: member.lastName,
-        send_invite: true,
-      }),
-    });
-
-    if (response.ok) {
-      console.log(`Created member: ${member.email}`);
-    } else {
-      const err = await response.json();
-      console.error(`Failed: ${member.email} -`, err.message);
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 300));
-  }
-}
-
-importMembers([
-  { email: 'member1@example.com', firstName: 'Member', lastName: 'One' },
-  { email: 'member2@example.com', firstName: 'Member', lastName: 'Two' },
-  { email: 'member3@example.com', firstName: 'Member', lastName: 'Three' },
-]);
-```
-
-## Removing and Deactivating Users
-
-### Removing Editors
-
-**Via Admin Panel:**
-1. Navigate to **Settings > Users**
-2. Find the editor in the list
-3. Click the **Remove** icon or button next to their name
-4. Confirm the removal
-
-```bash
-# Remove an editor
-curl -X DELETE "https://your-site.voog.com/admin/api/users/{user_id}" \
-  -H "X-API-TOKEN: your_api_token"
-```
-
-The removed editor immediately loses access to the admin panel and editing interface. Their Voog account remains active for other sites they may manage.
-
-### Removing Membership Users
-
-**Via Admin Panel:**
-1. Navigate to your site's membership settings
-2. Find the member in the people list
-3. Click **Remove** or **Delete**
-
-```bash
-# Delete a membership user
-curl -X DELETE "https://your-site.voog.com/admin/api/people/{person_id}" \
-  -H "X-API-TOKEN: your_api_token"
-```
-
-### What Happens to Their Content
-
-- **Pages and articles** edited by the removed user remain unchanged. Voog attributes content to the site rather than individual editors.
-- **Blog posts** authored by the removed user stay published. The author name displayed on the front end may show as the removed user's name or default to the site name, depending on your template.
-- **Media uploads** (images, files) remain in the media library regardless of who uploaded them.
-- **Membership users** lose access to all protected content areas immediately. Their form submissions and any data collected through Voog forms remain in the system.
-- **Comments** on blog posts from membership users remain visible.
-
-### Deactivating Without Deleting
-
-Voog does not have a native "deactivate" toggle for editors. To effectively block access without deleting:
-
-1. Change the user's role to the most restricted level available
-2. Or remove them entirely and re-invite when needed
-
-For membership users, some Voog plans support marking members as inactive through the admin panel.
-
-## SSO and Enterprise Authentication
-
-Voog does not natively support SAML, LDAP, or OpenID Connect for admin or editor authentication. All users authenticate through Voog's built-in email/password system.
-
-**Available security features:**
-- Two-factor authentication for admin accounts (if available on your plan)
-- API token authentication for programmatic access
-- Invite-only editor access (no self-registration for admin users)
-
-**For membership areas**, Voog supports:
-- Email/password registration
-- Invite-only membership (disable public registration)
-- Custom registration forms with approval workflows
-
-For organizations requiring centralized identity management, consider:
-- Using API tokens with a secrets manager to control programmatic access
-- Implementing a reverse proxy with authentication (e.g., Cloudflare Access) for additional security
-- Maintaining a separate user directory and syncing membership users via the Voog API
-
-## Access Audit Checklist
-
-- Review all editors under **Settings > Users** quarterly
-- Verify each editor's language access matches their current translation responsibilities
-- Check membership user lists for inactive or expired accounts
-- Audit API tokens: regenerate tokens if team members with API access leave
-- Verify that the site owner account has a strong password and current email
-- Review blog post authorship to ensure accurate attribution
-- Check that invite-only mode is enabled if you do not want public editor registration
-- Document all editor and membership user changes in your access management log
+The sample follows Voog's reference[^6] and was not run against a live site. A `status` of `CREATED` means the person has not activated the account yet. `POST /admin/api/people/{id}/reinvite` sends the email again, and `DELETE /admin/api/people/{id}` removes the person.[^3]

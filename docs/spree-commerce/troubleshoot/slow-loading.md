@@ -1,149 +1,84 @@
 ---
 title: Slow loading (LCP)
-summary: Speed up Spree Commerce LCP by enabling Rails fragment caching, resizing product variant images, and optimizing Deface overrides.
-status: imported
+summary: "Why Spree product pages wait on the Store API, the December 2026 storefront fixes to merge, and the lazy-loaded banner in the older Rails storefront."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/spree/storefront/pull/398
+    quotes:
+      - 'poor time to first byte (1.9–3.3 s at p75)'
+      - 'the proxy asked the Store API whether the record exists, before sending anything, and that request was never cached'
+      - 'That change is not in this repository, so forks keep their own region.'
+      - 'An answer is reused per server instance: for 5 minutes when the record exists'
+      - 'commented Dec 18, 2026'
+      - 'An idle entry is now served stale for up to a day while a fresh copy renders in the background'
+  - url: https://github.com/spree/storefront/pull/399
+    quotes:
+      - 'On a throttled reload, LCP went from 4.8 s to 0.9 s'
+      - 'the order was fetched in an effect after hydration'
+  - url: https://spreecommerce.org/docs/developer/storefront/nextjs/customization
+    quotes:
+      - 'git merge upstream/main'
+  - url: https://nextjs.org/docs/app/api-reference/directives/use-cache-remote
+    quotes:
+      - 'If you''re self-hosting, see the cacheHandlers configuration reference to set up your cache storage.'
+  - url: https://raw.githubusercontent.com/spree/storefront/main/src/lib/data/products.ts
+    quotes:
+      - '"use cache: remote";'
+  - url: https://spreecommerce.org/docs/developer/deployment/caching
+    quotes:
+      - 'include every header listed above in that key, or it serves one market’s or store’s prices to another'
+      - 'Read-only Store API endpoints (products, categories, collections, markets, locales, currencies, policies, sellers) are HTTP-cacheable for guests'
+      - 'Vary: Accept, X-Spree-Api-Key, Authorization, X-Spree-Country, X-Spree-Currency, X-Spree-Locale, X-Spree-Channel'
+  - url: https://spreecommerce.org/docs/developer/deployment/cdn
+    quotes:
+      - '/rails/active_storage/representations/'
+  - url: https://raw.githubusercontent.com/spree/storefront/main/src/components/home/HeroSection.tsx
+    quotes:
+      - 'its name is the eyebrow, the `hero_headline` custom field the headline'
+      - 'image the background.'
+      - 'The first collection in the merchant''s order'
+      - 'sizes="100vw"'
+  - url: https://raw.githubusercontent.com/spree/spree-rails-storefront/main/storefront/app/views/themes/default/spree/page_sections/_image_banner.html.erb
+    quotes:
+      - 'class: "w-full h-full object-cover", loading: "lazy"'
+  - url: https://raw.githubusercontent.com/spree/spree-rails-storefront/main/storefront/app/helpers/spree/fonts_helper.rb
+    quotes:
+      - 'font_weights = (200..700).step(100).to_a'
+      - 'stylesheet_link_tag "https://fonts.googleapis.com/css2?'
 order: 3
 ---
 
-## What is LCP?
+For what the metric measures, see [Largest Contentful Paint](doc:concepts/web-performance/lcp). On Spree, look at the server's response time first: the Next.js storefront builds pages from the Store API, so a slow or distant API delays everything after it.
 
-Largest Contentful Paint measures when the largest content element becomes visible. Google recommends LCP under 2.5 seconds. Spree Commerce is a Ruby on Rails e-commerce framework with ERB/Slim templates, ActiveStorage or Paperclip for image handling, and Deface for storefront customization. LCP depends on Rails caching configuration, image variant processing, and the overhead of Deface template overrides.
+## Merge the December 2026 fixes
 
-## Spree Commerce-Specific LCP Causes
+The storefront is copied into your project, so Spree's fixes do not reach you until you merge them. Two of them, from December 18, 2026, matter here:
 
-- **No fragment caching by default** -- Spree views render full product listings and detail pages without Rails fragment caching unless explicitly configured
-- **Unprocessed product images** -- original uploaded images serve without server-side resizing unless ActiveStorage variants or Paperclip styles are configured
-- **Deface override overhead** -- Deface intercepts and modifies views at runtime, adding processing time to every request
-- **N+1 queries on listings** -- product listing pages often trigger N+1 queries for variants, prices, images, and taxons
-- **Asset pipeline bloat** -- Spree's default asset pipeline includes JavaScript and CSS for all storefront features, even unused ones
+- **Product, category, collection, policy and seller pages.** Every visit first asked the Store API whether the record exists, and that answer was never cached. Spree measured a time to first byte of 1.9 to 3.3 seconds at the 75th percentile. Each server instance now keeps the answer for five minutes.[^1]
+- **The order confirmation page.** The order was fetched only after the page's JavaScript had loaded. On a throttled reload, LCP fell from 4.8 to 0.9 seconds.[^2]
 
-## Fixes
+If your copy is older, add Spree's repository as a remote named `upstream`, run `git fetch upstream`, then `git merge upstream/main`.[^3]
 
-### 1. Enable Rails Fragment Caching
+## Put the storefront next to the API
 
-```ruby
-# config/environments/production.rb
-config.action_controller.perform_caching = true
-config.cache_store = :redis_cache_store, {
-  url: ENV['REDIS_URL'],
-  expires_in: 1.hour
-}
-```
+Spree also moved its demo's functions into the same region as its Store API. That is a hosting setting, so a copy of the storefront does not inherit it.[^1] On Vercel, set the function region in the project. Elsewhere, deploy both parts in one region.
 
-```erb
-<%# In your product listing partial (_product.html.erb) %>
-<% cache [product, product.updated_at] do %>
-  <div class="product-card">
-    <%= image_tag product.images.first&.url(:small),
-        width: 400, height: 400,
-        loading: 'lazy',
-        style: 'aspect-ratio: 1/1; width: 100%; height: auto; object-fit: cover;' %>
-    <h3><%= product.name %></h3>
-    <p><%= product.display_price %></p>
-  </div>
-<% end %>
-```
+## Give a self-hosted storefront a shared cache
 
-### 2. Configure Image Variants
+The storefront marks its catalog queries `use cache: remote`.[^5] Hosting providers usually supply the storage behind that. If you host it yourself, you configure it with Next.js's `cacheHandlers`.[^4] If product pages are quick on one request and slow on the next, check this first.
 
-For ActiveStorage (Spree 4+):
+## Cache the API and images at a CDN
 
-```ruby
-# app/models/spree/image_decorator.rb
-module Spree
-  module ImageDecorator
-    def self.prepended(base)
-      base.attachment_definitions[:attachment][:styles] = {
-        mini: '48x48>',
-        small: '400x400>',
-        product: '800x800>',
-        large: '1200x1200>'
-      }
-    end
-  end
-end
+Guest responses for products, categories and other read-only Store API endpoints can be cached at a CDN. If yours uses a custom cache key, it must include every header in the response's `Vary` list, among them country, currency and channel. Leave one out and shoppers can be shown another market's prices.[^6]
 
-Spree::Image.prepend(Spree::ImageDecorator)
-```
+For images, Spree's own Cloudflare example has a cache rule for `/rails/active_storage/representations/`.[^7]
 
-In your product detail template:
+## Check the home page image
 
-```erb
-<%# Product hero image with proper sizing %>
-<% if @product.images.any? %>
-  <% hero = @product.images.first %>
-  <img
-    src="<%= hero.url(:large) %>"
-    width="1200" height="1200"
-    alt="<%= @product.name %>"
-    loading="eager"
-    fetchpriority="high"
-    style="aspect-ratio: 1/1; width: 100%; height: auto; object-fit: contain;"
-  >
-<% end %>
-```
+The large image on the home page is the image of the first collection in your order.[^8] It is served at full screen width and is probably the page's LCP element. If the home page alone is slow, replace that image before you touch code.
 
-### 3. Optimize Database Queries
+## Rails storefront (Spree 5)
 
-```ruby
-# In your products controller or decorator
-# Fix N+1 queries on listing pages
-def index
-  @products = Spree::Product
-    .includes(:images, :variants_including_master, :taxons)
-    .includes(variants_including_master: [:prices, :images])
-    .where(available_on: ..Time.current)
-    .page(params[:page])
-    .per(12)
-end
-```
-
-### 4. Inline Critical CSS
-
-```erb
-<%# In your application layout (app/views/spree/layouts/spree_application.html.erb) %>
-<head>
-  <style>
-    /* Critical above-fold CSS */
-    body { font-family: system-ui, sans-serif; margin: 0; }
-    .header { display: flex; height: 64px; align-items: center; }
-    .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
-    .product-card img { aspect-ratio: 1/1; width: 100%; object-fit: cover; }
-  </style>
-
-  <%# Defer full storefront CSS %>
-  <link rel="preload" href="<%= asset_path('storefront/all.css') %>"
-        as="style" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript>
-    <link rel="stylesheet" href="<%= asset_path('storefront/all.css') %>">
-  </noscript>
-</head>
-```
-
-### 5. Reduce Deface Override Impact
-
-```ruby
-# Audit active Deface overrides
-# In Rails console:
-Deface::Override.all.each { |k, v| puts "#{k}: #{v.count} overrides" }
-
-# Convert heavy Deface overrides to proper view overrides
-# Instead of Deface:
-# app/overrides/add_hero_image.rb
-
-# Use a direct view override:
-# app/views/spree/products/show.html.erb (copy from gem, modify directly)
-```
-
-## Measuring LCP on Spree
-
-1. **Rails server logs** -- check render times: `Completed 200 OK in 450ms (Views: 200ms | ActiveRecord: 50ms)`
-2. **Bullet gem** -- install `gem 'bullet'` to detect N+1 queries on product pages
-3. **PageSpeed Insights** -- test homepage, product listings, and product detail pages
-4. **rack-mini-profiler** -- add `gem 'rack-mini-profiler'` for per-request performance breakdown in development
-
-## Analytics Script Impact
-
-- Place analytics scripts at the bottom of the layout before `</body>` with `async`/`defer`
-- Spree has built-in analytics event hooks (`spree:cart:add`, `spree:checkout:complete`) -- use these for conversion tracking instead of DOM scraping
-- Avoid synchronous e-commerce tracking scripts in the `<head>`
+- **The image banner section is lazy-loaded**, wherever you place it.[^9] At the top of a page it is usually the LCP image, and [lazy loading](doc:concepts/web-performance/lazy-loading) delays it. Override that partial for the first banner and use `loading: "eager"`.
+- **Fonts come from Google as a stylesheet**, with all six weights from 200 to 700 for each font you choose.[^10] If headings and body use different fonts, switching to one halves that.

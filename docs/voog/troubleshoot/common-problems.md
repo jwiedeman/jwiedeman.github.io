@@ -1,140 +1,101 @@
 ---
 title: Common problems
-summary: Debug analytics issues on Voog — Liquid template injection, built-in analytics, multi-language site structure, and custom JavaScript limitations.
-status: imported
+summary: Tags that vanish, pages that look fine only to you, and settings that take a Voog site offline.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.voog.com/support/stats-and-maintenance/cookies-notification
+    quotes:
+      - 'As anything written in the header and external statistics code blocks are run only in logged out view'
+  - url: https://www.voog.com/developers/markup/basic-examples/common-page
+    quotes:
+      - 'should almost always be present in all page layouts: site.stats_header, sitejs_include and site.analytics.'
+  - url: https://www.voog.com/developers/markup/basic-examples/blog-article
+    quotes:
+      - '{% stylesheet_link "style.css" %} {{ blog.rss_link }} </head>'
+      - '<title>{{ page.title }} - {{ article.title }}</title>'
+      - '<a href="{{ blog.rss_url }}">Subscribe to RSS feed</a> {% sitejs_include %} </body>'
+  - url: https://www.voog.com/developers/markup
+    quotes:
+      - 'If this layout is missing, then a system default Auto-generated product layout is used.'
+      - 'this means the page object refers to the listing page, not the article itself.'
+      - 'If this layout is missing, then a system default Error 404 layout is used.'
+      - 'output elements are being used to render variables and properties of objects to HTML'
+      - 'Scripts - for javascripts (.js files). These files are all available from path /javascripts.'
+  - url: https://www.voog.com/support/your-subscriptions/cancelling-your-subscriptions
+    quotes:
+      - "When your website's subscription expires, the public view will be closed. You can always access it by logging in"
+      - 'you can do so in the Settings > Billing menu'
+  - url: https://www.voog.com/support/your-website-addresses/ssl-certificate
+    quotes:
+      - 'Make sure the SSL certificate is activated before you force SSL.'
+      - 'Otherwise, you lose access to your website.'
+      - 'from the Settings > Domains > SSL certificates view'
+  - url: https://www.voog.com/support/seo/seo-optimization-in-voog
+    quotes:
+      - "Note that redirects don't work in edit mode"
+      - 'By default, the setting is off, and automatically generated product page links are not added to the sitemap.'
+      - 'SEO > Sitemap > Show automatically generated product pages in the sitemap'
+      - 'The product is in Live status.'
+  - url: https://www.voog.com/support/all-about-languages/choosing-the-default-language-for-your-visitors
+    quotes:
+      - "it will automatically detect your visitor's language based on their browser settings or location."
+      - 'go to Content > Structure and select the preferred language'
+      - 'click the Language settings button, then set the value of the What language visitor see? field to Always this language.'
+  - url: https://www.voog.com/support/your-websites-design/voog-design-editor
+    quotes:
+      - 'rolling back to a standard design will result in removing customizations such as social media widgets, stylesheet changes etc. from your design.'
+  - url: https://raw.githubusercontent.com/Voog/design-boilerplate/master/components/html-head.tpl
+    quotes:
+      - 'content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"'
+  - url: https://www.voog.com/developers/kit
+    quotes:
+      - 'kit pull downloads all files from the site provided'
 order: 1
 ---
 
-Voog is an Estonian website builder focused on multi-language sites, using a Liquid-based template engine. Analytics issues on Voog typically involve the Liquid template system, the platform's built-in analytics feature conflicting with third-party tracking, and the multi-language URL structure fragmenting data across language versions.
+Log out before you investigate anything. Several of these faults exist only in one of the two views, because Voog treats a logged-in editor differently from a visitor.
 
-## Voog-Specific Debugging Approach
+## A tag is missing from every page
 
-Voog uses Liquid templates (similar to Shopify). You can edit templates through the Voog admin design editor, which gives you control over the HTML structure including script injection.
+If you are logged in, this is normal: Voog runs the header and tracking code only in the logged-out view.[^1] Look again in a private window. If it is still missing, check whether a custom layout has lost the tags that print it. [Add scripts and tags](doc:voog/setup/add-scripts#if-nothing-appears) has the lines to restore.
 
-### Check Template Code Injection
+## Tags are missing on one type of page
 
-```javascript
-// In browser console, verify analytics is present
-console.log('GA loaded:', typeof gtag === 'function');
-document.querySelectorAll('script[src*="gtag"], script[src*="gtm"]').forEach(s => {
-  console.log('Analytics script:', s.src);
-});
+Each layout has to print the code from the site settings itself. Voog says `site.stats_header` and `site.analytics` belong in nearly all of them,[^2] but its own sample for a blog article contains neither.[^3] A layout copied from that sample prints none of that code.
 
-// Check for Voog's built-in analytics
-console.log('Voog analytics:', document.querySelector('script[src*="voog"]')?.src || 'none');
-```
+Check the layouts for blog lists, blog articles, products and error pages one by one. If the design has no layout for product pages or the 404 page, Voog uses a built-in one,[^4] so look at the source of a real product page and a made-up address too.
 
-### Verify via Voog Admin
+## Every blog article reports the same page title
 
-1. Log into Voog admin > **Design** > **Edit HTML/CSS**
-2. Check the layout file (usually `layout.tpl`) for analytics code
-3. Verify the code is in the `<head>` section, not inside a Liquid conditional that might exclude some pages
+In a blog article layout, `page` means the blog's listing page, not the article.[^4] A data layer that prints `{{ page.title }}` therefore sends the name of the blog for every post. Use `article.title` there.[^3]
 
-## Most Common Voog Analytics Issues
+## A script breaks when moved into a layout
 
-### 1. Liquid Template Variable Conflicts
+Voog's template language reads `{{ }}` as a value to print.[^4] A script that contains double braces, as many JavaScript templates do, is changed before it reaches the browser. Put a space between the braces where the script allows it, or move the code to a `.js` file. A design's own script files are served from `/javascripts`.[^4]
 
-**Symptoms:** Analytics code partially renders. JavaScript contains unexpected Liquid output or is missing portions.
+## Visitors cannot open the site, but you can
 
-**Root cause:** Voog's Liquid template engine processes all content in `.tpl` files. If your JavaScript contains patterns that look like Liquid tags (`{{ }}` or `{% %}`), they get processed.
+When the subscription expires, Voog closes the public view and still lets you in when you log in.[^5] Check **Settings > Billing** first.
 
-**Fix:** Use the `{% raw %}` tag to prevent Liquid processing:
-```liquid
-{% raw %}
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX"></script>
-<script>
-window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', 'G-XXXXXXX');
-</script>
-{% endraw %}
-```
+If the site stopped loading right after someone turned on **Force SSL**, the certificate was probably not active. Voog warns that this locks you out.[^6] Add the certificate under **Settings > Domains > SSL certificates**, confirm that the `https://` address opens, and only then force it.[^6]
 
-### 2. Built-in Voog Analytics Conflicting
+## A redirect does nothing
 
-**Symptoms:** Double-counted visits or inconsistent data between Voog's statistics and Google Analytics.
+Redirects do not work in edit mode.[^7] Test them logged out.
 
-**Root cause:** Voog includes its own analytics dashboard (accessible via the admin panel's Statistics section). While it typically does not conflict technically with GA, both systems track visitors independently.
+## Product pages are missing from Google
 
-**Fix:** Voog's built-in analytics cannot be disabled, but it should not interfere with GA. If you see actual script conflicts, check for third-party Voog plugins that may inject additional tracking.
+Automatically generated product pages are left out of the sitemap by default. Turn on **Show automatically generated product pages in the sitemap** under **SEO > Sitemap**. The store must be active and the product Live.[^7]
 
-### 3. Multi-Language URLs Splitting Data
+## The site opens in the wrong language
 
-**Symptoms:** Analytics shows separate entries for `/en/about`, `/et/about`, `/ru/about`. Traffic is fragmented by language.
+A site with several languages picks one from the visitor's browser settings or location.[^8] Two people testing the same address can therefore see different pages. To fix one language, open **Content > Structure**, select that language, click **Language settings** and set the field for what visitors see to **Always this language**.[^8]
 
-**Root cause:** Voog's core feature is multi-language support, creating separate URL paths per language. Each language version appears as a different page in GA.
+## Phone visitors cannot zoom
 
-**Fix:** Normalize URLs and track language as a custom dimension:
-```javascript
-// In your layout.tpl
-var pagePath = window.location.pathname.replace(/^\/(en|et|ru|de|fr|fi|lv|lt)\//, '/');
-gtag('config', 'G-XXXXXXX', {
-  page_path: pagePath,
-  custom_map: { dimension1: 'page_language' }
-});
-gtag('event', 'page_view', {
-  page_language: '{{ page.language_code }}'
-});
-```
+Voog's boilerplate design ships with a viewport tag that says `maximum-scale=1, user-scalable=no`,[^10] and a site built from it keeps that line until someone edits it. In a customized design, delete those two settings from the `html-head` component. [Zoom restrictions](doc:concepts/accessibility/viewport-zoom) explains who they hurt.
 
-### 4. Page-Specific Templates Missing Tracking
+## Custom design work disappeared
 
-**Symptoms:** Analytics works on most pages but blog posts, product pages, or specific page types are untracked.
-
-**Root cause:** Voog uses different layout templates for different page types. If analytics is in `layout.tpl` but blog posts use `blog_article.tpl` with a different layout, they may miss the tracking code.
-
-**Fix:** Ensure analytics is in the main layout that all page types reference:
-```liquid
-{%- comment -%} In layout.tpl - this is the base template for all pages {%- endcomment -%}
-<head>
-  {{ site.header }}
-  {% raw %}
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX"></script>
-  <script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-XXXXXXX');
-  </script>
-  {% endraw %}
-</head>
-```
-
-### 5. Voog's Preview Mode Tracking Visits
-
-**Symptoms:** Preview visits during content editing inflate pageview counts.
-
-**Fix:** Detect Voog edit/preview mode:
-```javascript
-// Detect Voog edit mode
-var isVoogEdit = document.querySelector('.edy-site-header') !== null ||
-  window.location.search.includes('editmode') ||
-  document.cookie.includes('voog_edit');
-
-if (isVoogEdit) {
-  window['ga-disable-G-XXXXXXX'] = true;
-}
-```
-
-## Environment Considerations
-
-- **Managed hosting:** Voog is a fully managed SaaS platform. No server access
-- **Liquid templates:** Similar to Shopify's Liquid but with Voog-specific objects and filters. Not all Shopify Liquid patterns work in Voog
-- **Estonian focus:** Voog is popular in the Baltic region. Default language options reflect this. Ensure your analytics handles Eastern European character sets
-- **Custom domains:** Voog supports custom domains with automatic SSL. DNS propagation during setup can cause temporary tracking gaps
-- **Ecommerce:** Voog has built-in ecommerce features. Product and order tracking requires Voog-specific Liquid variables
-
-## Performance Issues
-
-- **[LCP Issues](doc:voog/troubleshoot/slow-loading)** - Liquid template rendering and multi-language page resolution
-- **[CLS Issues](doc:voog/troubleshoot/layout-shift)** - Layout shifts from language switcher and dynamic content blocks
-
-## Tracking Issues
-
-- **[Events Not Firing](doc:voog)** - Debug Liquid template conflicts, multi-language URL routing, and edit mode leakage
-
-## Related Resources
-
-- [Voog developer documentation](https://www.voog.com/developers)
-- [Global Issues Hub](doc:concepts/tracking) for platform-agnostic solutions
+Switching from a customized design back to a standard one removes your changes to code and styles.[^9] Before anyone does that, save a copy with Voog's command-line kit: `kit pull` downloads the site's design files.[^11]

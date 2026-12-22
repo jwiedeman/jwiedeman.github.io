@@ -1,9 +1,9 @@
 name: nopCommerce
 category: ecommerce
 status: active
-summary: Free, source-available ecommerce platform for ASP.NET Core that you host and extend with plugins.
+summary: Free ecommerce platform for ASP.NET Core, with public source code, that you host yourself and extend with plugins.
 facts:
   custom_html_path:
     value: Configuration → Settings → General settings → Custom HTML
-    source: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Presentation/Nop.Web/Areas/Admin/Views/Setting/GeneralCommon.cshtml
-    checked: 2026-12-16
+    source: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/getting-started/advanced-configuration/custom-html.md
+    checked: 2026-12-22

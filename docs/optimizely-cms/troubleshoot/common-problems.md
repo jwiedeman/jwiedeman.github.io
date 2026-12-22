@@ -1,542 +1,159 @@
 ---
 title: Common problems
-summary: Comprehensive troubleshooting guide for common issues with Episerver CMS and Commerce (Optimizely)
-status: imported
+summary: Old content after publishing, forms that fail, code samples for the wrong version, missing roles and other faults particular to Optimizely CMS.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.optimizely.com/cms-13/docs/explore-caching-methods-in-optimizely-cms-13
+    quotes:
+      - 'Response caching can prevent content from updating instantly after publishing from CMS and cause differences among web instances of a load-balanced environment.'
+      - 'CMS has no built-in output caching of HTML responses.'
+  - url: https://docs.optimizely.com/dxp/docs/purging-cdn-cache
+    quotes:
+      - 'Enter the project details, and then select the Troubleshoot tab.'
+      - 'In the CDN Cache area, you can choose the environment whose cache you want to clear.'
+      - 'Click Purge cache.'
+  - url: https://docs.optimizely.com/dxp/docs/configure-cache-headers
+    quotes:
+      - 'editors might get confused if they upload a new image with the same name and the cache still shows the old image'
+      - 'then update the URL to include a version number that changes when new static files are uploaded'
+  - url: https://support.optimizely.com/hc/en-us/articles/360002915411-The-required-anti-forgery-cookie-RequestVerificationToken-is-not-present
+    quotes:
+      - 'The required anti-forgery cookie "__RequestVerificationToken" is not present.'
+      - 'If the [ContentOutputCache] attributes are set for pages that render forms, removing those allows the cookie to regenerate on page load and resolves the issue.'
+      - '<%= Html.GenerateAntiForgeryToken(Model) %>'
+  - url: https://world.optimizely.com/forum/developers-add-ons-forum/Forms/thread-container/2018/9/forms---sometimes-get-error-about-failed-to-validate-the-anti-forgery-token
+    quotes:
+      - 'If you load a cached version of the page, the form will not create the cookies required.'
+  - url: https://docs.optimizely.com/cms-12/docs/breaking-changes-in-content-cloud-cms-12
+    quotes:
+      - 'this includes ending support for writing templates that use WebForms or having WebForms views in MVC'
+  - url: https://docs.optimizely.com/cms-13/docs/content-management-and-repository-breaking-changes
+    quotes:
+      - 'Property FilteredItems was obsoleted.'
+      - 'PageReference is obsolete throughout CMS 13. Replace all usages with ContentReference.'
+  - url: https://docs.optimizely.com/cms-13/docs/framework-and-platform-breaking-changes
+    quotes:
+      - 'Service registration methods were moved from the namespace Microsoft.Extensions.DependencyInjection to EPiServer.DependencyInjection.'
+  - url: https://docs.optimizely.com/cms-13/docs/episerver-forms-addon
+    quotes:
+      - 'Call services.AddForms() in Program.cs.'
+      - 'The Forms.config XML file no longer exists.'
+      - 'Optimizely Forms 6.0.0 does not work with Experience.'
+  - url: https://docs.optimizely.com/cms-13/docs/on-page-editing-view
+    quotes:
+      - 'If you also want the On-page edit view, a developer must enable it in code.'
+      - 'options.SectionsVisibility.OnPageEditing = true;'
+      - 'Experiences use only Visual Builder.'
+  - url: https://world.optimizely.com/forum/developer-forum/Problems-and-bugs/Thread-Container/2026/10/episerver.cloudplatform.cms-1.8.0-renders-the-application-insights-snippet-twice
+    quotes:
+      - 'gets the Application Insights browser snippet twice'
+      - 'Telemetry is unaffected.'
+      - 'I created a bug to address the issue, CMS-58486.'
+      - 'the bug is specific to 1.8.0 on CMS 12'
+  - url: https://docs.optimizely.com/cms-13/docs/configure-cdn
+    quotes:
+      - 'requests to the web server often come from an edge server, not from the actual client'
+      - 'The default value is 1. Change this value when your deployment uses more than one CDN or proxy.'
+      - '"IPAddressHeaderProxyCount":"2"'
+  - url: https://docs.optimizely.com/cms-13/docs/audiences
+    quotes:
+      - 'Changing the name of an audience used for access rights breaks the access-rights settings for that audience.'
+  - url: https://docs.optimizely.com/dxp/docs/warming-up-sites
+    quotes:
+      - 'Sites behind a login may experience a 403/400 error on deployments during warm up'
+      - 'Removing the Everyone role from a root or home page may trigger authentication checks'
+  - url: https://support.optimizely.com/hc/en-us/articles/33309043090189
+    quotes:
+      - 'EPiServer.CloudPlatform.Cms 1.9.0'
+      - 'November 13-1.9.0 Enhancements Turned off browser Ajax (XMLHttpRequest) and Fetch request tracking in Application Insights by default.'
+      - 'December 9-1.10.0 Enhancement Added an opt-in IP restriction for the CMS UI'
+  - url: https://docs.optimizely.com/cms-12/docs/configuring-optimizely-forms
+    quotes:
+      - 'From version 5.4 onward, Optimizely Forms uses appsettings.json file to store its fundamental configuration.'
+  - url: https://support.optimizely.com/hc/en-us/articles/44734633809037
+    quotes:
+      - 'options.OnPageEditing = true;'
+  - url: https://world.optimizely.com/csclasslibraries/cms/EPiServer.Cms.Shell.UI.Configurations.CmsFeatureOptions?version=13
+    quotes:
+      - 'public SectionsVisibility SectionsVisibility { get; set; }'
 order: 1
 ---
 
-Common issues and solutions for Episerver (now Optimizely) CMS and Commerce implementations, including performance, tracking, and integration problems.
+Tracking faults, slow pages and layout shift have their own pages: [events not firing](doc:optimizely-cms/troubleshoot/events-not-firing), [slow loading](doc:optimizely-cms/troubleshoot/slow-loading) and [layout shift](doc:optimizely-cms/troubleshoot/layout-shift). If an editor cannot see or change something, read [how access works](doc:optimizely-cms/admin/access-overview).
 
-## Quick Diagnosis
+## Visitors see an old version
 
-### Performance Issues
+The CMS does not store finished HTML itself,[^1] so an old page comes from caching that your team switched on or from the CDN.
 
-| Symptom | Likely Cause | Solution |
-|---------|-------------|----------|
-| Slow page loads | Large scripts blocking render | [Optimize LCP](doc:optimizely-cms/troubleshoot/slow-loading) |
-| Content jumping | Async content loading | [Fix CLS](doc:optimizely-cms/troubleshoot/layout-shift) |
-| High server response time | Database queries, caching | Check caching configuration |
-| Large bundle sizes | Unoptimized assets | Enable bundling/minification |
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Old and new versions take turns as you reload | ASP.NET response caching. Each server keeps its own copy, and publishing does not clear it[^1] | Shorten the lifetime, or turn it off |
+| Everyone gets the old page | The CDN's copy has not expired | Purge it, as below |
+| A replaced image or PDF does not change | The file name is the same, so the cached copy still counts[^3] | Upload it under a new name, or purge |
+| The new design shows with old styles | The CSS address did not change[^3] | Put a version number in the address |
 
-### Tracking Issues
+On DXP, open the project in the management portal, go to the **Troubleshoot** tab, choose the environment under **CDN Cache**, and click **Purge cache**.[^2] This does not clear visitors' browsers.
 
-| Symptom | Likely Cause | Solution |
-|---------|-------------|----------|
-| No tracking in production | Edit mode check incorrect | Verify PageIsInEditMode logic |
-| Events not firing | JavaScript errors | Check browser console |
-| Duplicate events | Multiple implementations | [Events Not Firing](doc:optimizely-cms/troubleshoot/events-not-firing) |
-| Missing ecommerce data | Data layer incorrect | Check data layer structure |
+## Some form submissions fail
 
-### Edit Mode Issues
+The log says `The required anti-forgery cookie "__RequestVerificationToken" is not present`, and the form works whenever you test it. The usual reason is that the page is cached. Visitors who get the cached copy never receive the cookie that the form checks for.[^5] Optimizely's support site gives the same answer: remove output caching from pages that show a form.[^4] Both sources describe versions before CMS 12. On newer versions, check for a `public` cache header on those pages, since a shared copy of the page should cause the same fault.
 
-| Symptom | Likely Cause | Solution |
-|---------|-------------|----------|
-| Tracking in edit mode | Missing edit mode check | Add `PageIsInEditMode` check |
-| Scripts break editor | Conflicting JavaScript | Wrap in edit mode check |
-| Content blocks not editable | JavaScript interference | Disable scripts in edit mode |
+If every submission fails, and the site has its own version of the form's template, an upgrade of Forms may have left it behind. The template must print the anti-forgery token itself.[^4]
 
-## Performance Troubleshooting
+## A code sample does not work
 
-### Core Web Vitals
+Most samples online do not say which version they are for. Look for these signs:
 
-Episerver-specific guidance for optimizing Core Web Vitals:
+| In the sample | Written for |
+|---|---|
+| `.aspx`, `.ascx` or Web Forms | CMS 11 or older. Version 12 cannot run it[^6] |
+| `using Microsoft.Extensions.DependencyInjection` for CMS services | CMS 12. The methods moved to `EPiServer.DependencyInjection` in 13[^8] |
+| `ContentArea.FilteredItems` or `PageReference` | CMS 12 or older. Obsolete in 13[^7] |
+| `Forms.config` | Forms before 5.4, which moved the settings to `appsettings.json`.[^16] Forms 6, the version for CMS 13, no longer has the file, and you must call `services.AddForms()`[^9] |
 
-#### Largest Contentful Paint (LCP)
+## On-page editing is gone in CMS 13
 
-**Target**: < 2.5 seconds
+It is off by default. A developer can bring it back with this setting in `Startup.cs`:[^10]
 
-Common Episerver LCP issues:
-- Large hero images from Media Library
-- Render-blocking scripts in `<head>`
-- Slow server response times
-- Unoptimized content delivery
-
-[View LCP Troubleshooting Guide](doc:optimizely-cms/troubleshoot/slow-loading)
-
-#### Cumulative Layout Shift (CLS)
-
-**Target**: < 0.1
-
-Common Episerver CLS issues:
-- Content areas loading asynchronously
-- Block rendering causing shifts
-- Visitor group personalization
-- Dynamic content injection
-
-[View CLS Troubleshooting Guide](doc:optimizely-cms/troubleshoot/layout-shift)
-
-#### First Input Delay (FID) / Interaction to Next Paint (INP)
-
-**Target**: FID < 100ms, INP < 200ms
-
-Common causes:
-- Heavy JavaScript from tracking scripts
-- Large Episerver Forms
-- Edit mode JavaScript loading in view mode
-- Unoptimized event handlers
-
-### Page Load Performance
-
-#### Slow Server Response Time
-
-**Diagnosis:**
 ```csharp
-// Add timing header to see server processing time
-public class PerformanceHeaderFilter : ActionFilterAttribute
+using EPiServer.Cms.Shell.UI.Configurations;
+
+services.Configure<CmsFeatureOptions>(options =>
 {
-    private Stopwatch _stopwatch;
-
-    public override void OnActionExecuting(ActionExecutingContext filterContext)
-    {
-        _stopwatch = Stopwatch.StartNew();
-    }
-
-    public override void OnResultExecuted(ResultExecutedContext filterContext)
-    {
-        _stopwatch.Stop();
-        filterContext.HttpContext.Response.Headers.Add(
-            "X-Server-Timing",
-            $"app;dur={_stopwatch.ElapsedMilliseconds}"
-        );
-    }
-}
-```
-
-**Common Solutions:**
-1. Enable output caching
-2. Optimize database queries
-3. Use content delivery cache
-4. Implement Redis caching
-5. Review Find queries
-
-#### Render-Blocking Resources
-
-**Check for blocking scripts:**
-```html
-<!-- BAD: Blocking script in head -->
-<head>
-    <script src="/Scripts/large-library.js"></script>
-</head>
-
-<!-- GOOD: Async or deferred -->
-<head>
-    <script src="/Scripts/large-library.js" defer></script>
-</head>
-```
-
-**Episerver Client Resources:**
-```csharp
-// Load scripts at footer (non-blocking)
-context.Locate.Advanced.GetInstance<IClientResourceService>()
-    .RequireScript("/Scripts/app.js")
-    .AtFooter();
-```
-
-### Asset Optimization
-
-#### Bundling and Minification
-
-Enable in CMS 12+:
-```csharp
-// Startup.cs
-public void Configure(IApplicationBuilder app)
-{
-    app.UseStaticFiles(new StaticFileOptions
-    {
-        OnPrepareResponse = ctx =>
-        {
-            ctx.Context.Response.Headers.Append("Cache-Control", "public,max-age=31536000");
-        }
-    });
-
-    // Enable response compression
-    app.UseResponseCompression();
-}
-```
-
-For CMS 11:
-```xml
-<!-- web.config -->
-<system.web>
-  <compilation debug="false" targetFramework="4.7.2" />
-</system.web>
-```
-
-#### Image Optimization
-
-**Use Episerver ImageResizer:**
-```csharp
-@{
-    var imageUrl = Url.ContentUrl(Model.Image);
-    var optimizedUrl = $"{imageUrl}?width=800&quality=80&format=webp";
-}
-
-<img src="@optimizedUrl"
-     alt="@Model.ImageAlt"
-     width="800"
-     height="600"
-     loading="lazy" />
-```
-
-## Tracking Troubleshooting
-
-### Analytics Not Working
-
-#### Scripts Not Loading
-
-**Check 1: Edit Mode Detection**
-```csharp
-// Correct way (CMS 12+)
-var isEditMode = EPiServer.Editor.PageEditing.PageIsInEditMode;
-
-// Correct way (CMS 11)
-var isEditMode = PageEditing.PageIsInEditMode(HttpContext);
-```
-
-**Check 2: Content Security Policy**
-```xml
-<!-- web.config -->
-<system.webServer>
-  <httpProtocol>
-    <customHeaders>
-      <add name="Content-Security-Policy"
-           value="script-src 'self' 'unsafe-inline' https://*.googletagmanager.com https://*.google-analytics.com https://connect.facebook.net;" />
-    </customHeaders>
-  </httpProtocol>
-</system.webServer>
-```
-
-**Check 3: Browser Console**
-- Open DevTools (F12)
-- Check Console tab for errors
-- Look for "Refused to load" or "Refused to execute"
-
-#### Events Not Firing
-
-[View Events Not Firing Guide](doc:optimizely-cms/troubleshoot/events-not-firing)
-
-Common causes:
-- JavaScript errors
-- Incorrect event syntax
-- GTM trigger not configured
-- Ad blockers (expected behavior)
-
-#### Duplicate Events
-
-**Cause**: Multiple tracking implementations
-
-**Solution**: Search codebase
-```bash
-# Search for GA4
-grep -r "gtag('config'" .
-grep -r "googletagmanager.com/gtag" .
-
-# Search for Meta Pixel
-grep -r "fbq('init'" .
-grep -r "fbevents.js" .
-
-# Search for GTM
-grep -r "googletagmanager.com/gtm.js" .
-```
-
-### Ecommerce Tracking Issues
-
-#### Missing Purchase Data
-
-**Check 1: Order Confirmation Loading**
-```csharp
-var orderId = RouteData.Values["orderNumber"]?.ToString();
-if (string.IsNullOrEmpty(orderId))
-{
-    // Order ID not found - check routing
-}
-
-var order = _orderRepository.Load<IPurchaseOrder>(orderId);
-if (order == null)
-{
-    // Order not found - check order loading
-}
-```
-
-**Check 2: Duplicate Prevention**
-Ensure you're not preventing first-time tracking:
-```razor
-@if (order != null && HttpContext.Items["OrderTracked"] == null)
-{
-    <!-- Track purchase -->
-}
-```
-
-#### Incorrect Product Data
-
-**Check data layer structure:**
-```javascript
-// Browser console
-console.log(window.dataLayer);
-
-// Verify ecommerce object
-window.dataLayer.forEach((item, index) => {
-  if (item.ecommerce) {
-    console.log(`Item ${index}:`, item.ecommerce);
-  }
+    options.SectionsVisibility.OnPageEditing = true;
 });
 ```
 
-## Edit Mode vs. View Mode
+The CMS 13 release notes print `options.OnPageEditing = true` instead.[^17] The published class has no such property, only `SectionsVisibility`.[^18]
 
-### Tracking in Edit Mode
+On-page editing returns for pages and shared blocks. The new content type called *experience* can be edited only in Visual Builder,[^10] and Forms 6.0.0 does not work inside experiences.[^9]
 
-**Problem**: Analytics fire when editing content
+## Application Insights appears twice in the source
 
-**Solution**: Add edit mode checks
-```razor
-@{
-    var isEditMode = EPiServer.Editor.PageEditing.PageIsInEditMode;
-}
+A developer reported in October 2026 that version 1.8.0 of `EPiServer.CloudPlatform.Cms` prints Microsoft's monitoring script twice on CMS 12 sites whose layout renders the `Header` area. By the reporter's tests the second copy does nothing and the data stays correct, so there is no need to roll back. Optimizely has logged it as bug CMS-58486.[^11] The notes for 1.9.0 (November 13) and 1.10.0 (December 9) do not mention a fix.[^15] Do not remove the `Header` area to get rid of it, because add-ons need it.
 
-@if (!isEditMode)
-{
-    <!-- Tracking scripts here -->
-}
-```
+## Location-based content is wrong
 
-### Preview Mode Considerations
+Behind a CDN, the server sees the CDN's address instead of the visitor's. If you put a second CDN or firewall in front of the site, tell the CMS how many there are. The default is 1:[^12]
 
-**Decision**: Should tracking fire in preview mode?
-
-**Option 1**: Disable in preview
-```csharp
-var isPreviewMode = EPiServer.Web.ContextMode.Current == EPiServer.Web.ContextMode.Preview;
-if (!isEditMode && !isPreviewMode)
-{
-    // Load tracking
-}
-```
-
-**Option 2**: Enable in preview (to test)
-```csharp
-if (!isEditMode)
-{
-    // Load tracking (fires in preview)
-}
-```
-
-### Scripts Breaking Editor
-
-**Problem**: JavaScript interferes with edit mode
-
-**Solutions:**
-1. Wrap all scripts in edit mode check
-2. Use edit mode-aware event handlers
-3. Check `PageEditing.PageIsInEditMode` before DOM manipulation
-
-## Multi-Site Issues
-
-### Wrong Tracking ID
-
-**Problem**: Site A uses Site B's tracking ID
-
-**Diagnosis:**
-```csharp
-// Log current site info
-var currentSite = SiteDefinition.Current;
-_logger.Information($"Site: {currentSite.Name}, Host: {currentSite.SiteUrl.Host}");
-```
-
-**Solution**: Use site-based configuration
-```csharp
-public static string GetGATrackingId(this SiteDefinition site)
-{
-    return site.SiteUrl.Host switch
-    {
-        "www.site1.com" => "G-SITE1XXXX",
-        "www.site2.com" => "G-SITE2XXXX",
-        _ => null
-    };
-}
-```
-
-### Multi-Language Issues
-
-**Problem**: Language not tracked correctly
-
-**Solution**: Include language in data layer
-```razor
-@{
-    var language = (Model as ILocalizable)?.Language?.Name ?? "en";
-}
-
-<script>
-  window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({
-    'language': '@language',
-    'pageUrl': '@Url.ContentUrl(Model.ContentLink)'
-  });
-</script>
-```
-
-## Content Delivery API (Headless)
-
-### Tracking IDs Not Available
-
-**Problem**: Frontend doesn't have tracking IDs
-
-**Solution**: Return in API responses
-```csharp
-public class ContentApiModelConverter : IContentApiModelConverter
-{
-    public ConvertedContentApiModel Convert(IContent content, ConverterContext converterContext)
-    {
-        var model = new ConvertedContentApiModel();
-
-        model.Properties.Add("tracking", new
-        {
-            gaTrackingId = "G-XXXXXXXXXX",
-            gtmContainerId = "GTM-XXXXXXX",
-            metaPixelId = "1234567890"
-        });
-
-        return model;
-    }
-}
-```
-
-### CORS Issues
-
-**Problem**: API requests blocked by CORS
-
-**Solution**: Configure CORS (CMS 12+)
-```csharp
-public void ConfigureServices(IServiceCollection services)
-{
-    services.AddCors(options =>
-    {
-        options.AddPolicy("AllowFrontend", builder =>
-        {
-            builder.WithOrigins("https://frontend.example.com")
-                   .AllowAnyHeader()
-                   .AllowAnyMethod();
-        });
-    });
-}
-
-public void Configure(IApplicationBuilder app)
-{
-    app.UseCors("AllowFrontend");
-}
-```
-
-## Common Error Messages
-
-### "Cannot read property 'push' of undefined"
-
-**Cause**: dataLayer not initialized before GTM
-
-**Solution**: Initialize dataLayer before GTM script
-```html
-<script>
-  window.dataLayer = window.dataLayer || [];
-</script>
-<!-- GTM script here -->
-```
-
-### "gtag is not defined"
-
-**Solutions:**
-1. Check script is loading: Network tab → filter for `gtag`
-2. Verify not blocked by CSP
-3. Check ad blockers disabled (for testing)
-4. Ensure script loads before `gtag()` calls
-
-### "fbq is not defined"
-
-**Solutions:**
-1. Check script loading: Network tab → filter for `fbevents`
-2. Verify Pixel ID is correct
-3. Check CSP headers allow Facebook
-4. Test with ad blockers disabled
-
-## Debugging Tools
-
-### Browser Developer Tools
-
-**Console**: Check for JavaScript errors
-```javascript
-// Enable verbose logging
-localStorage.setItem('debug', 'true');
-```
-
-**Network**: Monitor requests
-- Filter: `google-analytics.com`, `googletagmanager.com`, `facebook.com`
-- Check for 200 status codes
-- Inspect request payloads
-
-**Application**: Check cookies and storage
-- Cookies: `_ga`, `_gid` for GA4
-- LocalStorage: `dataLayer` persistence
-
-### Extensions
-
-1. **Google Tag Assistant**: Verify GTM/GA4 setup
-2. **Meta Pixel Helper**: Check Meta Pixel events
-3. **DataLayer Inspector**: View GTM data layer
-4. **Lighthouse**: Performance auditing
-
-### Server-Side Debugging
-
-**Enable detailed logging:**
-```csharp
-// log4net.config or appsettings.json
+```json
 {
   "EPiServer": {
-    "Logging": {
-      "Level": "Debug"
+    "Cms": {
+      "ClientGeolocation": {
+        "IPAddressHeader": "X-Forwarded-For",
+        "IPAddressHeaderProxyCount": "2"
+      }
     }
   }
 }
 ```
 
-**Log tracking events:**
-```csharp
-_logger.Debug($"Tracking event: {eventName}, Parameters: {JsonConvert.SerializeObject(parameters)}");
-```
+## A restricted page changed after someone renamed an audience
 
-## Best Practices
+Access rights that use an audience break when the audience gets a new name.[^13] Set them again on every page that used it.
 
-1. **Always Check Edit Mode**: Prevent tracking in edit mode
-2. **Test Across Modes**: Test in view, edit, and preview modes
-3. **Use Configuration**: Store IDs in config, not hard-coded
-4. **Implement Error Handling**: Gracefully handle tracking failures
-5. **Monitor Performance**: Regular performance audits
-6. **Version Control**: Track changes to tracking implementations
-7. **Document Custom Events**: Maintain event documentation
-8. **Test Before Deploy**: Use staging environment for testing
+## Deployment fails at warm-up on a site behind a login
 
-## Getting Help
-
-### Episerver Resources
-
-- [Optimizely Documentation](https://docs.developers.optimizely.com/)
-- [Optimizely World](https://world.optimizely.com/)
-- [Community Forums](https://world.optimizely.com/forum/)
-- [GitHub Issues](https://github.com/episerver)
-
-### Analytics Resources
-
-- [GA4 Documentation](https://developers.google.com/analytics/devguides/collection/ga4)
-- [GTM Documentation](https://developers.google.com/tag-platform/tag-manager)
-- [Meta Pixel Documentation](https://developers.facebook.com/docs/meta-pixel)
-
-## Related Guides
-
-### Performance
-- [LCP Optimization](doc:optimizely-cms/troubleshoot/slow-loading)
-- [CLS Fixes](doc:optimizely-cms/troubleshoot/layout-shift)
-
-### Tracking
-- [Events Not Firing](doc:optimizely-cms/troubleshoot/events-not-firing)
-
-### Integration
-- [GTM Setup](doc:google-tag-manager/setup/install)
-- [GA4 Setup](doc:google-analytics/setup/install)
-- [Meta Pixel Setup](doc:meta-ads/setup/install)
+DXP opens the site without logging in and gets a 403 or 400 error. Removing **Everyone** from the root or home page can set this off.[^14] To keep a site private before launch, ask Optimizely support how to restrict the environment instead of changing page rights.

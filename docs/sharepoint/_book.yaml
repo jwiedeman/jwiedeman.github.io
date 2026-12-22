@@ -2,6 +2,7 @@ name: SharePoint
 category: enterprise-dxp
 status: active
 owner: Microsoft
+launched: 2001
 aliases:
   - SharePoint Online
   - SharePoint Server
@@ -10,4 +11,4 @@ facts:
   trusted_script_sources_path:
     value: SharePoint admin center → Advanced → Script sources
     source: https://learn.microsoft.com/en-us/sharepoint/dev/spfx/content-securty-policy-trusted-script-sources
-    checked: 2026-12-16
+    checked: 2026-12-22

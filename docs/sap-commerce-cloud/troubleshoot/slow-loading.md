@@ -1,246 +1,112 @@
 ---
 title: Slow loading (LCP)
-summary: Reduce SAP Commerce LCP by trimming Spartacus bundle size, enabling SSR with Angular Universal, and optimizing media CDN delivery.
-status: imported
+summary: "Keep pages rendered on the server and stored in a CDN, then tell the storefront which image matters most. Newer releases load every other image late."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://help.sap.com/http.svc/pagecontent?deliverable_id=33812507&buildNo=2098&file_path=077522217fef47589c5eaaf5d162cd3b.html
+    quotes:
+      - "you can enable default lazy loading for all images in"
+      - "the browser first downloads nearly-empty HTML"
+      - "This behavior ensures that the LCP image is loaded as soon as"
+      - "to avoid the need to preconnect altogether"
+      - "delay. This makes the lazy loading of such images ineffective."
+  - url: https://help.sap.com/http.svc/pagecontent?deliverable_id=33812507&buildNo=2098&file_path=c48860c28fbf443d906c682a2aed23b2.html
+    quotes:
+      - "If the engine falls back to CSR because the SSR render takes too long"
+      - "to ensure it is not cached by the caching layer"
+      - "values of the SSR optimization engine to see if this solves the issue"
+      - "This reduces the server load and reduces CSR fallbacks to the least amount possible."
+      - "concurrency increases (more renders being done at the same time) the slower the"
+  - url: https://github.com/SAP/spartacus/blob/2db8cb96f5361cb59c2d95ef80438df4630344f9/core-libs/setup/ssr/optimized-engine/ssr-optimization-options.ts
+    quotes:
+      - "concurrency: 10,"
+      - "timeout: 3_000,"
+      - "This default option disables server-side rendering (SSR) on pages such as 'checkout' and 'my-account'."
+      - "cache: false,"
+  - url: https://help.sap.com/http.svc/pagecontent?deliverable_id=33812507&buildNo=2098&file_path=5654f59df9ee464888baaf8ebdf20964.html
+    quotes:
+      - "time-intensive aspect of server-side rendering"
+      - "to continue serving the existing cache"
+  - url: https://help.sap.com/http.svc/pagecontent?deliverable_id=33812507&buildNo=2098&file_path=ef4bd8f9daf5479d82312ca96107f0e5.html
+    quotes:
+      - "allow you to configure a static list of CMS component IDs"
+      - "In this case, you don't need to configure"
+      - "ProductImagesComponent__cxLCP__"
+      - "Otherwise, all those images will be loaded eagerly with high priority, which is not recommended."
+  - url: https://help.sap.com/http.svc/pagecontent?deliverable_id=33812502&buildNo=2105&file_path=8ab47651d4e2446f9d0950866cd983ec.html
+    quotes:
+      - "lazyLoadImagesByDefault"
+      - "createMediaPreconnectLink"
+      - "Activated by Default (configurable)"
+      - "<p>2211.43</p>"
+      - "<p>221121.7</p>"
+      - "<p>221121.17</p>"
+  - url: https://help.sap.com/http.svc/pagecontent?deliverable_id=33812507&buildNo=2098&file_path=baaf419226424c22b8dbf5c113a7d93d.html
+    quotes:
+      - "contain a lot of data that you might not need"
+  - url: https://help.sap.com/http.svc/pagecontent?deliverable_id=33812507&buildNo=2098&file_path=a395608c40d94431ba245594f031d8a6.html
+    quotes:
+      - "This results in SSR being completely skipped."
+  - url: https://help.sap.com/http.svc/pagecontent?deliverable_id=28123410&buildNo=4392&file_path=22036ca169a74f0bb3b5f379190ce484.html
+    quotes:
+      - "For non-production loads, the integrated caching solution can help"
+      - "recommends that you use a Content Delivery Network (CDN)"
+  - url: https://help.sap.com/http.svc/pagecontent?deliverable_id=28123410&buildNo=4392&file_path=3311d06114594ae8a23ad725ef9f79d0.html
+    quotes:
+      - "might accidentally enable the"
+      - "avoid running any cronjobs on the storefront nodes"
+  - url: https://help.sap.com/http.svc/pagecontent?deliverable_id=28123410&buildNo=4392&file_path=37dcb0cbcfe64e9a85dfd1cffae52252.html
+    quotes:
+      - "No separate CDN on boarding is"
 order: 3
 ---
 
-## SAP Commerce-Specific LCP Causes
+Without server-side rendering a visitor first gets an almost empty page. The browser has to run the storefront's JavaScript, ask the backend for content and build the page before it even knows which image to load.[^1] So check rendering first, and images second. The [general page on LCP](doc:concepts/web-performance/lcp) explains how to split the time into parts.
 
-### 1. Spartacus Bundle Size
+## Keep pages rendered on the server
 
-Large JavaScript bundles delay hydration:
+[Test with `curl`](doc:sap-commerce-cloud/troubleshoot/common-problems#pages-arrive-empty-and-fill-in-late) whether the HTML has content. Even when rendering is set up, the server gives up on a page and sends the empty version in two cases:[^2]
 
-```
-Problem: Main bundle exceeds 500KB
-Impact: Delays interactive rendering
-```
+- the page takes longer than three seconds, or
+- too many pages are being rendered at once. The current default is ten.[^3]
 
-### 2. OCC API Response Time
+The empty version is marked `no-store`, so a CDN does not keep it.[^2] The slow visit is therefore rare and hard to reproduce, and worst when traffic is high. Search the server log for `SSR rendering exceeded timeout`.
 
-Slow Commerce API responses block content:
+SAP suggests a longer timeout as a first test. If pages then arrive complete, they were only slow, and visitors now wait longer for them. Raising the number of pages rendered at once usually makes each one slower.[^2] The lasting fix is less work:
 
-```typescript
-// Slow: Multiple sequential API calls
-this.productService.get(code).pipe(
-  switchMap(product => this.stockService.get(code))
-).subscribe();
-```
+1. **Store finished pages in a CDN.** Most requests then never reach the rendering server.[^2] Let the CDN go on serving the old copy while it fetches a new one.[^4] The server's own page cache is off by default.[^3]
+2. **Cache the backend's answers.** SAP names the API calls as the slowest part of rendering a page.[^4]
+3. **Ask for less.** API calls with `fields=FULL` contain a lot of data you may not need.[^7]
 
-### 3. Unoptimized Product Images
+Checkout and account pages are never rendered on the server by default.[^3] Do not judge the setup by them.
 
-Large product images without CDN optimization:
+### Where the CDN comes from
 
-```html
-<!-- Problem: Full-size images loaded -->
-<img [src]="product.images.PRIMARY.url" />
-```
+The Frontend Hosting Portal has one built in.[^11] On the older hosting, Cloud Portal's web caching is meant for test environments and stores only static files. For production SAP tells you to use your own CDN.[^9]
 
-### 4. SSR Hydration Delay
+## Name the most important image
 
-Angular Universal hydration blocking interactivity:
-
-```
-SSR HTML → Download JS → Hydrate → Interactive
-   └── LCP element visible but page frozen
-```
-
-## SAP Commerce-Specific Fixes
-
-### Fix 1: Optimize Spartacus Bundles
-
-Enable lazy loading for feature modules:
-
-**`src/app/spartacus/spartacus-features.module.ts`**
+Tell the storefront which content component holds the main image on each type of page:
 
 ```typescript
-import { NgModule } from '@angular/core';
-import {
-  ProductDetailsPageModule,
-  SearchResultsPageModule
-} from '@spartacus/storefront';
-
-@NgModule({
-  imports: [
-    // Lazy load heavy modules
-    ProductDetailsPageModule,
-    SearchResultsPageModule
-  ]
-})
-export class SpartacusFeaturesModule {}
+provideConfig({
+  lcpCmsComponents: {
+    ids: ['HomepageSplashBannerComponent', 'ProductImagesComponent'],
+  },
+}),
 ```
 
-Configure Angular build optimization:
+The IDs are examples; take yours from the CMS. You can also add `__cxLCP__` to a component's ID in the CMS, which needs no code. The storefront then loads that image with high priority. This works for the standard banner, product carousel and product image components. In your own component, mark one image only.[^5]
 
-**`angular.json`**
+**This matters more after an upgrade.** `lazyLoadImagesByDefault` makes every image load late unless it is marked as important.[^1] It arrived in 2211.43, is on by default from 221121.7 and permanent from 221121.17.[^6] A main banner that nobody marked is then delayed. If LCP got worse with an upgrade and nothing else changed, look here first.
 
-```json
-{
-  "build": {
-    "configurations": {
-      "production": {
-        "optimization": true,
-        "buildOptimizer": true,
-        "sourceMap": false,
-        "namedChunks": false,
-        "extractLicenses": true,
-        "vendorChunk": false,
-        "budgets": [
-          {
-            "type": "initial",
-            "maximumWarning": "500kb",
-            "maximumError": "1mb"
-          }
-        ]
-      }
-    }
-  }
-}
-```
+## Serve images from the shop's own domain
 
-### Fix 2: Optimize OCC API Calls
+A separate media domain costs an extra connection before the first image can load. SAP's advice is to serve images from the same domain as the storefront.[^1] If you cannot, `createMediaPreconnectLink` opens the connection early. It has the same release schedule as the setting above.[^6]
 
-Use parallel requests and caching:
+## Less obvious causes
 
-```typescript
-// Better: Parallel API calls with caching
-import { forkJoin } from 'rxjs';
-import { shareReplay } from 'rxjs/operators';
-
-const product$ = this.productService.get(code).pipe(
-  shareReplay(1)
-);
-
-const stock$ = this.stockService.get(code).pipe(
-  shareReplay(1)
-);
-
-forkJoin([product$, stock$]).subscribe(([product, stock]) => {
-  // Both available simultaneously
-});
-```
-
-Configure OCC caching in backend:
-
-```properties
-# hybris/config/local.properties
-occ.cache.enabled=true
-occ.cache.time.to.live=300
-```
-
-### Fix 3: Implement Image Optimization
-
-Use SmartEdit image optimization or CDN:
-
-```html
-<cx-media
-  [container]="product.images"
-  format="product"
-  [loading]="index === 0 ? 'eager' : 'lazy'"
-  width="400"
-  height="400">
-</cx-media>
-```
-
-Configure image CDN transformation:
-
-```typescript
-// Custom media service
-@Injectable()
-export class OptimizedMediaService extends MediaService {
-  getMedia(container: any, format?: string) {
-    const media = super.getMedia(container, format);
-
-    if (media?.url) {
-      // Add CDN transformation params
-      media.url = `${media.url}?w=400&q=80&f=auto`;
-    }
-
-    return media;
-  }
-}
-```
-
-### Fix 4: Optimize SSR Hydration
-
-Transfer critical state to avoid re-fetching:
-
-```typescript
-// app.server.module.ts
-import { TransferState, StateKey, makeStateKey } from '@angular/platform-browser';
-
-@Injectable()
-export class ServerTransferStateService {
-  constructor(
-    private transferState: TransferState,
-    @Inject(PLATFORM_ID) private platformId: Object
-  ) {}
-
-  setKey<T>(key: string, data: T): void {
-    if (isPlatformServer(this.platformId)) {
-      this.transferState.set(makeStateKey<T>(key), data);
-    }
-  }
-
-  getKey<T>(key: string): T | null {
-    if (isPlatformBrowser(this.platformId)) {
-      const stateKey = makeStateKey<T>(key);
-      const data = this.transferState.get(stateKey, null);
-      this.transferState.remove(stateKey);
-      return data;
-    }
-    return null;
-  }
-}
-```
-
-### Fix 5: Preload Critical Resources
-
-Add preload hints in SSR:
-
-```typescript
-// server.ts
-app.get('*', (req, res) => {
-  res.render('index', { req }, (err, html) => {
-    // Add preload hints
-    html = html.replace(
-      '</head>',
-      `<link rel="preconnect" href="https://api.your-commerce.com">
-       <link rel="preload" as="image" href="/assets/hero.webp">
-       </head>`
-    );
-    res.send(html);
-  });
-});
-```
-
-## Monitoring LCP
-
-```typescript
-// Track LCP with web-vitals
-import { onLCP } from 'web-vitals';
-
-if (isPlatformBrowser(this.platformId)) {
-  onLCP(metric => {
-    window.dataLayer?.push({
-      event: 'web_vitals',
-      vital_name: 'LCP',
-      vital_value: metric.value,
-      vital_rating: metric.rating
-    });
-  });
-}
-```
-
-## LCP Targets
-
-| Rating | LCP Value |
-|--------|-----------|
-| Good | ≤ 2.5s |
-| Needs Improvement | 2.5s - 4.0s |
-| Poor | > 4.0s |
-
-## Next Steps
-
-- [CLS Issues](doc:sap-commerce-cloud/troubleshoot/layout-shift)
-- [Global Performance Issues](doc:concepts/web-performance)
+- **An old service worker.** With the storefront's offline mode (PWA) on, returning visitors get a stored `index.html` and server rendering is skipped for them completely.[^8] Test with a browser that has visited before, not only with a clean one.
+- **Background jobs on storefront servers.** Scheduled jobs should not run on Accelerator storefront nodes, but shared properties can switch them on by accident. Set `task.engine.loadonstartup` to `false` in the storefront service's properties and restart.[^10]
+- **Moving content.** Late-loading images work only if the layout is stable. If images start with no height, the browser treats them all as visible and loads them at once.[^1] Fix [layout shift](doc:sap-commerce-cloud/troubleshoot/layout-shift) first.

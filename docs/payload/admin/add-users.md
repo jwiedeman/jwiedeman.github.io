@@ -1,441 +1,90 @@
 ---
 title: Add and remove users
-summary: Step-by-step guide to managing admin panel users in PayloadCMS including creating, editing, and removing user accounts.
-status: imported
+summary: Add people in the admin panel under Users. Payload sends no invitation, so you set the first password or have them reset it.
+applies_to: Payload 3
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/payloadcms/payload/blob/3.x/docs/getting-started/installation.mdx
+    quotes:
+      - "you can go to `http://localhost:3000/admin` to create your first Payload user!"
+  - url: https://github.com/payloadcms/payload/blob/3.x/packages/payload/src/auth/operations/registerFirstUser.ts
+    quotes:
+      - "if (doc) { throw new Forbidden(req.t) }"
+  - url: https://github.com/payloadcms/payload/blob/3.x/packages/translations/src/languages/en.ts
+    quotes:
+      - "createNew: 'Create New'"
+      - "newPassword: 'New Password'"
+      - "confirmPassword: 'Confirm Password'"
+      - "forgotPasswordQuestion: 'Forgot password?'"
+      - "forceUnlock: 'Force Unlock'"
+      - "changePassword: 'Change Password'"
+      - "delete: 'Delete'"
+  - url: https://github.com/payloadcms/payload/blob/3.x/packages/payload/src/collections/config/defaults.ts
+    quotes:
+      - "auth.verify = auth.verify ?? false"
+      - "auth.lockTime = auth.lockTime ?? 600000 // 10 minutes"
+      - "auth.maxLoginAttempts = auth.maxLoginAttempts ?? 5"
+      - "auth.tokenExpiration = auth.tokenExpiration ?? 7200"
+  - url: https://github.com/payloadcms/payload/blob/3.x/docs/authentication/overview.mdx
+    quotes:
+      - "require users to verify by email before they are allowed to log into your app"
+      - "Stateless JWTs cannot be revoked, so they stay valid until `tokenExpiration` even after a password change."
+      - "by default, Payload provides an auth-enabled `User` Collection"
+  - url: https://github.com/payloadcms/payload/blob/3.x/docs/authentication/operations.mdx
+    quotes:
+      - "such as an admin updating another user, ends all of that user's sessions"
+  - url: https://github.com/payloadcms/payload/blob/3.x/docs/authentication/api-keys.mdx
+    quotes:
+      - "Changing or resetting a password does not disable an existing API key"
+  - url: https://github.com/payloadcms/payload/blob/3.x/packages/payload/src/auth/strategies/jwt.ts
+    quotes:
+      - "const user = (await payload.findByID({ id: authenticationReference.id,"
+  - url: https://github.com/payloadcms/payload/blob/3.x/docs/access-control/collections.mdx
+    quotes:
+      - "determines whether or not the currently logged in user can access the admin UI"
+  - url: https://github.com/payloadcms/payload/blob/3.x/docs/access-control/overview.mdx
+    quotes:
+      - "Payload sets a default function that simply checks if a user is present on the request."
+  - url: https://github.com/payloadcms/payload/blob/3.x/packages/payload/src/auth/operations/forgotPassword.ts
+    quotes:
+      - "(collectionConfig.auth?.forgotPassword?.expiration ?? expiration ?? 3600000)"
+  - url: https://github.com/payloadcms/payload/blob/3.x/packages/payload/src/collections/operations/create.ts
+    quotes:
+      - "if (collectionConfig.auth && collectionConfig.auth.verify && result.email) {"
 order: 2
 ---
 
-Manage user access to your PayloadCMS admin panel by adding, editing, and removing user accounts. This guide covers user management for the built-in Users collection.
+Users are documents in a collection, normally called **Users**.[^5] You add, edit and delete them like any other content. Unless you wrote [access functions](doc:payload/admin/roles), every logged-in user can do this.[^10]
 
-## Prerequisites
+## The first user
 
-- PayloadCMS installed and configured
-- Admin access to Payload Admin Panel
-- Understanding of your Payload config (especially auth settings)
+Open `/admin` on a new project and Payload asks you to create the first account.[^1] It works only while there are no users.[^2] Do this straight after the first deployment. Until then, anyone who finds the address can claim the site.
 
-## Adding Users via Admin Panel
+## Add someone
 
-### Step 1: Access Users Collection
+1. In the admin panel, open **Users** and click **Create New**.
+2. Enter the email address, then a password in **New Password** and **Confirm Password**.[^3]
+3. Choose the role, if your project has one, and save.
 
-1. Log in to Payload Admin Panel (usually `/admin`)
-2. Navigate to **Users** in the sidebar
-3. Click **Create New**
+Payload emails the new person only if you turned on email verification.[^12] They need the address of the admin panel from you.
 
-### Step 2: Fill in User Details
+Rather than send a password, enter a long random one and tell them to use **Forgot password?** on the login page.[^3] The reset link works for one hour by default.[^11] This depends on [a working email setup](doc:payload/troubleshoot/common-problems#password-emails-do-not-arrive), which a new project does not have.
 
-**Required Fields:**
-- **Email:** User's email address (must be unique)
-- **Password:** Secure password
-- **Confirm Password:** Password confirmation
+Email verification is off by default.[^4] Turning it on with `auth.verify` stops people from logging in until they click a link.[^5] It confirms the address. It is not an invitation.
 
-**Optional Fields (depends on your config):**
-- **Name/First Name/Last Name**
-- **Role** (if roles are configured)
-- **Avatar/Profile Picture**
-- **Custom fields** you've added to Users collection
+## Unlock someone
 
-### Step 3: Set User Role
+Five failed logins lock an account for 10 minutes.[^4] To end the lock early, open the user and click **Force Unlock**.[^3]
 
-If you have roles configured:
+## Remove someone
 
-```typescript
-// Example: Your payload.config.ts might have
-const Users: CollectionConfig = {
-  slug: 'users',
-  auth: true,
-  fields: [
-    {
-      name: 'role',
-      type: 'select',
-      options: [
-        { label: 'Admin', value: 'admin' },
-        { label: 'Editor', value: 'editor' },
-        { label: 'Author', value: 'author' },
-      ],
-      required: true,
-      defaultValue: 'author',
-    },
-  ],
-};
-```
+1. Open the user and choose **Delete** from the document's menu.[^3]
+2. If the person knew any [integration's API key](doc:payload/admin/roles#give-integrations-their-own-user), replace it.
+3. Remove their access to the code, the hosting and the database. In Payload those give more power than an admin login does.
 
-Select appropriate role from dropdown.
+Access ends at once. Payload looks the user up on every request, and a deleted user is not found.[^8]
 
-### Step 4: Save User
+To keep the account, for example because articles name it as the author, use **Change Password**. That ends all of the person's sessions.[^6] Change the email address too, or they can set a new password through **Forgot password?**. An API key on the account keeps working, so remove that as well.[^7] If your project sets `useSessions: false`, a login that is already open lasts until it expires.[^5] The default is two hours.[^4]
 
-Click **Save** to create the user account.
-
-**Result:** User receives email with login credentials (if email is configured).
-
-## Adding Users Programmatically
-
-### Via Payload Local API
-
-**File:** `scripts/create-user.ts`
-
-```typescript
-import payload from 'payload';
-
-async function createUser() {
-  await payload.init({
-    secret: process.env.PAYLOAD_SECRET,
-    mongoURL: process.env.MONGODB_URI,
-    local: true,
-  });
-
-  const newUser = await payload.create({
-    collection: 'users',
-    data: {
-      email: 'newuser@example.com',
-      password: 'SecurePassword123!',
-      role: 'editor',
-      name: 'John Doe',
-    },
-  });
-
-  console.log('User created:', newUser.id);
-  process.exit(0);
-}
-
-createUser();
-```
-
-Run script:
-
-```bash
-ts-node scripts/create-user.ts
-```
-
-### Via REST API
-
-```bash
-curl -X POST http://localhost:3000/api/users \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer YOUR_AUTH_TOKEN" \
-  -d '{
-    "email": "newuser@example.com",
-    "password": "SecurePassword123!",
-    "role": "editor"
-  }'
-```
-
-**Note:** Requires authentication. Get token by logging in first.
-
-## Editing Existing Users
-
-### Via Admin Panel
-
-1. Go to **Users** collection
-2. Click on user to edit
-3. Modify fields as needed
-4. Click **Save**
-
-### Update User Password
-
-**As admin (in admin panel):**
-1. Navigate to user
-2. Scroll to **Password** field
-3. Enter new password
-4. Confirm password
-5. Save
-
-**User self-service (if enabled):**
-- Users can update their own password in their profile
-- Accessible via user menu (top right) > Account
-
-## Removing Users
-
-### Via Admin Panel
-
-1. Navigate to **Users**
-2. Find user to delete
-3. Click user to open
-4. Click **Delete** (usually bottom of form or in menu)
-5. Confirm deletion
-
-**Warning:** Deleting a user is permanent and cannot be undone.
-
-### Deactivate Instead of Delete
-
-Better practice: Add an "active" field instead of deleting:
-
-```typescript
-// collections/Users.ts
-{
-  name: 'active',
-  type: 'checkbox',
-  defaultValue: true,
-  admin: {
-    description: 'Uncheck to deactivate user',
-  },
-}
-```
-
-Then filter login by active status in access control.
-
-## Bulk User Management
-
-### Import Multiple Users
-
-**File:** `scripts/bulk-import-users.ts`
-
-```typescript
-import payload from 'payload';
-import fs from 'fs';
-import csv from 'csv-parser';
-
-async function importUsers() {
-  await payload.init({
-    secret: process.env.PAYLOAD_SECRET,
-    mongoURL: process.env.MONGODB_URI,
-    local: true,
-  });
-
-  const users = [];
-
-  // Read from CSV
-  fs.createReadStream('users.csv')
-    .pipe(csv())
-    .on('data', (row) => {
-      users.push({
-        email: row.email,
-        password: row.password,
-        name: row.name,
-        role: row.role || 'author',
-      });
-    })
-    .on('end', async () => {
-      for (const userData of users) {
-        try {
-          await payload.create({
-            collection: 'users',
-            data: userData,
-          });
-          console.log(`Created: ${userData.email}`);
-        } catch (error) {
-          console.error(`Failed: ${userData.email}`, error);
-        }
-      }
-      process.exit(0);
-    });
-}
-
-importUsers();
-```
-
-**CSV format (users.csv):**
-
-```csv
-email,password,name,role
-user1@example.com,Password123,John Doe,editor
-user2@example.com,Password456,Jane Smith,author
-```
-
-## User Invitations
-
-### Send Email Invitations
-
-If you have email configured:
-
-**File:** `collections/Invitations.ts`
-
-```typescript
-import { CollectionConfig } from 'payload/types';
-
-const Invitations: CollectionConfig = {
-  slug: 'invitations',
-  fields: [
-    {
-      name: 'email',
-      type: 'email',
-      required: true,
-      unique: true,
-    },
-    {
-      name: 'role',
-      type: 'select',
-      options: ['admin', 'editor', 'author'],
-      required: true,
-    },
-    {
-      name: 'token',
-      type: 'text',
-      admin: {
-        readOnly: true,
-      },
-    },
-    {
-      name: 'status',
-      type: 'select',
-      options: ['pending', 'accepted', 'expired'],
-      defaultValue: 'pending',
-    },
-  ],
-  hooks: {
-    beforeChange: [
-      async ({ operation, data }) => {
-        if (operation === 'create') {
-          // Generate unique token
-          data.token = generateToken();
-          // Send invitation email
-          await sendInvitationEmail(data.email, data.token);
-        }
-        return data;
-      },
-    ],
-  },
-};
-
-export default Invitations;
-```
-
-## Managing Your Own Account
-
-### Change Your Password
-
-1. Click user menu (top right)
-2. Select **Account**
-3. Update password fields
-4. Save
-
-### Update Profile
-
-1. Go to **Account**
-2. Modify name, email, or other profile fields
-3. Save changes
-
-## User Access Logs
-
-### Track User Activity
-
-Add activity logging:
-
-**File:** `collections/Users.ts`
-
-```typescript
-{
-  name: 'lastLogin',
-  type: 'date',
-  admin: {
-    readOnly: true,
-  },
-}
-```
-
-**Update on login:**
-
-```typescript
-// In auth hooks
-afterLogin: [
-  async ({ req, user }) => {
-    await req.payload.update({
-      collection: 'users',
-      id: user.id,
-      data: {
-        lastLogin: new Date(),
-      },
-    });
-  },
-],
-```
-
-## Security Best Practices
-
-### Password Requirements
-
-Configure strong passwords:
-
-**File:** `collections/Users.ts`
-
-```typescript
-const Users: CollectionConfig = {
-  slug: 'users',
-  auth: {
-    verify: true, // Email verification
-    maxLoginAttempts: 5,
-    lockTime: 600000, // 10 minutes
-    tokenExpiration: 7200, // 2 hours
-    depth: 0,
-  },
-  fields: [
-    {
-      name: 'password',
-      type: 'text',
-      required: true,
-      minLength: 8,
-    },
-  ],
-};
-```
-
-### Remove Inactive Users
-
-Regular cleanup of inactive accounts:
-
-```typescript
-// scripts/cleanup-users.ts
-async function removeInactiveUsers() {
-  const sixMonthsAgo = new Date();
-  sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
-
-  const inactiveUsers = await payload.find({
-    collection: 'users',
-    where: {
-      and: [
-        {
-          lastLogin: {
-            less_than: sixMonthsAgo,
-          },
-        },
-        {
-          role: {
-            not_equals: 'admin',
-          },
-        },
-      ],
-    },
-  });
-
-  for (const user of inactiveUsers.docs) {
-    await payload.delete({
-      collection: 'users',
-      id: user.id,
-    });
-    console.log(`Removed inactive user: ${user.email}`);
-  }
-}
-```
-
-## Troubleshooting
-
-### Issue: Can't Create User
-
-**Error:** "Email already exists"
-
-**Solution:** Email must be unique. Check if user already exists.
-
-### Issue: Password Reset Not Working
-
-**Solution:**
-1. Verify email configuration
-2. Check email is being sent (check logs)
-3. Ensure SMTP credentials are correct
-
-### Issue: User Can't Log In
-
-**Check:**
-1. Account is active
-2. Password is correct
-3. Account not locked (after failed login attempts)
-4. Email verified (if verification enabled)
-
-## Next Steps
-
-- [Configure Roles and Permissions](doc:payload/admin/roles)
-- [User Management Overview](doc:payload/admin/access-overview)
-
-## Additional Resources
-
-- [PayloadCMS Auth Documentation](https://payloadcms.com/docs/authentication/overview)
-- [User Collection Config](https://payloadcms.com/docs/authentication/config)
-- [Access Control](https://payloadcms.com/docs/access-control/overview)
+Taking away admin access through the `admin` function closes the panel only,[^9] not [the API](doc:payload/admin/access-overview#where-you-can-set-it).

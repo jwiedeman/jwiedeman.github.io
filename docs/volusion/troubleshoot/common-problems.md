@@ -1,165 +1,116 @@
 ---
 title: Common problems
-summary: Troubleshoot common Volusion issues including performance problems and tracking failures.
-status: imported
+summary: Changes that do not show, old images after an FTP upload, a slow admin, shoppers or staff locked out, an API that stops every three months, and a broken theme.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://help.volusion.com/s/thepublishbutton
+    quotes:
+      - 'By default, all stores are set to immediately publish changes automatically.'
+      - 'This usually means you''ve made changes under the Design menu that are not yet displayed on your storefront.'
+      - 'Go to Settings > Config Variables. Select the Enable Immediate Publish checkbox.'
+  - url: https://help.volusion.com/s/maintenancefeatures
+    quotes:
+      - 'if you FTP product images to your store you should click on this link afterward to refresh the cache immediately'
+      - 'Your store''s product image cache is refreshed every night'
+      - 'Click Reset next to Photo Cache.'
+      - 'From the Maintenance Toolbox list, click Refresh next to CDN Image Cache.'
+      - 'otherwise it could be 24 hours before these images can be seen'
+      - 'The store will be temporarily inaccessible while the re-indexing takes place.'
+      - 'Rebuilding the search index can take a few seconds to a minute'
+      - 'The Rebuild Search Index option should be used after you update the category table using one of the system''s import options.'
+      - 'Visitors to your storefront will be greeted with a default message stating that the site is temporarily down for maintenance'
+      - 'your Add to Cart buttons are disabled when your store is in maintenance mode'
+      - 'To re-open the store when your changes have been made, click Open My Store.'
+      - 'You will need to restart your browser and log back into your Volusion store after using this function.'
+  - url: https://help.volusion.com/s/troubleshootingwebsiteslowness
+    quotes:
+      - 'Click Rebuild beside Search Index'
+      - 'Click Refresh beside Store Admin Session'
+      - 'if you leave the columns open, it can ultimately slow everything down'
+  - url: https://help.volusion.com/s/allabouttheipfirewall
+    quotes:
+      - 'will automatically block the IP address from accessing the storefront for 24 hours when the limit to the number of failed transactions has been reached. By default, the value is set to 20'
+      - 'Max Orders Per Day Per IP'
+      - 'click the three-dot actions menu icon, and select IP Firewall Settings'
+      - 'Visitors attempting to log in to this portion of the site will see an Access Denied message.'
+  - url: https://help.volusion.com/s/customersettings
+    quotes:
+      - 'If the number of failed login attempts exceeds 15, the customer account will be locked'
+      - 'Merchants can unlock an account by clicking on the link available next to this field.'
+  - url: https://help.volusion.com/s/thevolusionapi
+    quotes:
+      - 'you will be automatically prompted to update your store''s administrator account password every 90 days'
+      - 'any URL string used to access your store through the Volusion API must be updated'
+  - url: https://help.volusion.com/s/howtorestoreorreinstallatheme
+    quotes:
+      - 'you must either request a costly site restore with a support ticket, or else reinstall your store''s original theme'
+      - 'Find the backed-up theme to reinstall in your Saved Themes.'
+      - 'Click Activate in that theme''s Action column.'
+  - url: https://help.volusion.com/s/howtoarchiveyourcurrenttheme
+    quotes:
+      - 'Go to Design > Theme and click on the Saved Themes tab'
+      - 'Click Duplicate'
+  - url: https://help.volusion.com/s/creatingpage-specificcssstyleorhtmlcode
+    quotes:
+      - 'you must ensure that the div ID of "content_area" is not inside either of the "if_homepage" or ''if_not_homepage" tags, or you will experience 500 errors on multiple pages of your site'
+      - 'Volusion does not provide support or troubleshooting of custom code'
+  - url: https://help.volusion.com/s/500internalservererror
+    quotes:
+      - 'Most likely, you''ve entered a character in a field that doesn''t accept it'
+      - 'Currency symbols in price fields (for example, $5.99)'
+  - url: https://help.volusion.com/s/site-designer-themes
+    quotes:
+      - 'a Theme is not live on your store until you click the Publish button'
 order: 1
 ---
 
-Common issues you may encounter with Volusion stores and how to diagnose and fix them.
+For tags that do not work, go to [events not firing](doc:volusion/troubleshoot/events-not-firing). For speed, go to [slow pages](doc:volusion/troubleshoot/slow-loading).
 
-## Performance Issues
+## A design change does not show
 
-Volusion store performance impacts conversion rates and SEO rankings.
+Classic stores publish design changes at once by default. If someone turned that off, a **Publish** button appears in the admin menu and your change waits behind it. Click it, or turn **Enable Immediate Publish** back on under **Settings → Config Variables**.[^1] Site Designer always needs its own **Publish**.[^11]
 
-### [Largest Contentful Paint (LCP)](doc:volusion/troubleshoot/slow-loading)
+## New images do not show after an FTP upload
 
-LCP measures loading performance. Volusion-specific issues include:
-- Large product images
-- Unoptimized theme templates
-- Third-party app scripts
-- Legacy Volusion Classic overhead
+Images you upload in the admin update by themselves. With FTP, two stored copies stay behind, both under **Settings → Maintenance**:[^2]
 
-### [Cumulative Layout Shift (CLS)](doc:volusion/troubleshoot/layout-shift)
+1. Click **Reset** next to **Photo Cache**. Otherwise the store refreshes it at night.
+2. Click **Refresh** next to **CDN Image Cache** and select the files. Otherwise the old ones can stay for 24 hours.
 
-CLS measures visual stability. Volusion-specific issues include:
-- Product images without dimensions
-- Dynamic pricing updates
-- Cart flyout animations
-- Late-loading promotional banners
+## Categories are wrong after an import
 
-### General Performance Tips
+Rebuild the search index: **Settings → Maintenance → Search Index → Rebuild**.[^3] Volusion says to do it whenever you import categories.[^2] The store cannot be reached while it runs, from a few seconds to a minute,[^2] so choose a quiet hour.
 
-**Image Optimization:**
-- Use Volusion's image sizing options
-- Compress images before upload
-- Set explicit dimensions in templates
-- Enable lazy loading where possible
+## The admin is slow or behaves oddly
 
-**Template Optimization:**
-- Remove unused template code
-- Minimize custom JavaScript
-- Consolidate CSS files
-- Use V2 templates for better performance
+Click **Refresh** beside **Store Admin Session** under **Settings → Maintenance**,[^3] then restart the browser and sign in again.[^2] In long tables, close columns you opened for editing. Open ones slow the page down.[^3]
 
-**App Management:**
-- Audit installed apps
-- Remove unused integrations
-- Consolidate tracking through GTM
+## The Add to Cart buttons are off
 
-For general concepts, see [performance issues](doc:concepts/web-performance).
+If shoppers get a message that the site is down for maintenance, while you can still browse the store but not add to the cart, the store is in maintenance mode.[^2] It also stops phone orders.[^2] Go to **Settings → Maintenance** and click **Open My Store**.[^2]
 
-## Tracking & Analytics Issues
+## Someone is locked out
 
-### [Events Not Firing](doc:volusion/troubleshoot/events-not-firing)
+| Who | Likely cause | Fix |
+|---|---|---|
+| A shopper, from the whole store | Too many failed payments from one address. The default limit is 20, and the block lasts 24 hours[^4] | **Settings → IP Firewall**, three-dot menu, **IP Firewall Settings**, **Max Orders Per Day Per IP**[^4] |
+| A customer who cannot sign in | More than 15 failed attempts in 24 hours | Open the account and click the unlock link next to **Login Attempts**[^5] |
+| Staff who see **Access Denied** at the admin | The admin accepts listed addresses only, and theirs is new | Add it to the IP Firewall[^4] |
 
-Common causes on Volusion:
-- Code not in correct template file
-- Template cache not cleared
-- Variable placeholders not working
-- JavaScript errors from other code
-- Consent blocking scripts
+The payment limit exists to stop criminals testing stolen cards.[^4] It counts by address, so people in one office can use it up together. Raise it only as far as you need.
 
-**Common scenarios:**
-- GA4 missing pageviews (template code missing)
-- Purchase events not tracking (wrong confirmation template)
-- Product views incomplete (variable syntax errors)
+## The API stops working every three months
 
-### Tracking Best Practices
+The connection uses an administrator's password, and Volusion asks for a new one every 90 days. Each change breaks every address made with the old one.[^6] [Use a separate account](doc:volusion/admin/access-overview#the-api-uses-an-administrators-login) and put the date in a calendar.
 
-**Template Placement:**
-- Use header.html for head scripts
-- Use footer.html for body scripts
-- Use confirmation templates for purchase events
+## An edit broke the theme
 
-**Testing:**
-- Clear template cache after changes
-- Test in incognito mode
-- Use debug extensions
-- Verify in analytics platforms
+If you duplicated the theme first, go to **Design → Theme**, find the copy under **Saved Themes** and click **Activate**. Without a copy, you can reinstall the original theme and lose every edit, or pay for a restore.[^7] Volusion does not support custom code.[^9]
 
-For general concepts, see [tracking issues](doc:concepts/tracking).
+Before the next edit, open **Saved Themes** and click **Duplicate**.[^8]
 
-## Common Volusion Issues
+## Error 500
 
-### Template Changes Not Appearing
-
-**Problem:** Code changes not reflecting on live site.
-
-**Causes:**
-- Template cache
-- CDN cache
-- Browser cache
-
-**Fix:**
-1. Clear Volusion template cache
-2. Hard refresh browser (Ctrl+Shift+R)
-3. Wait for CDN propagation
-4. Test in incognito mode
-
-### Volusion Variables Not Populating
-
-**Problem:** Variables like %product_name% showing as literal text.
-
-**Causes:**
-- Wrong page type
-- Incorrect variable syntax
-- Variable not available on page
-
-**Fix:**
-1. Verify you're on correct page type
-2. Check variable syntax (% signs)
-3. Use console to test variable availability
-
-### Checkout Tracking Issues
-
-**Problem:** Checkout or purchase events not tracking.
-
-**Causes:**
-- Code not in confirmation template
-- Order variables not loading
-- Redirect issues
-
-**Fix:**
-1. Edit order confirmation template
-2. Use correct Volusion order variables
-3. Test with actual purchase
-
-## Debugging Tools
-
-### Browser Tools
-- Chrome DevTools (F12)
-- Console for JavaScript errors
-- Network tab for requests
-- View Page Source
-
-### Analytics Tools
-- GA Debugger extension
-- Meta Pixel Helper
-- GTM Preview Mode
-- GA4 DebugView
-
-### Performance Tools
-- PageSpeed Insights
-- WebPageTest
-- GTmetrix
-
-## Getting Help
-
-### Volusion Support
-- Volusion Help Center
-- Support tickets
-- Community forums
-
-### Developer Resources
-- Template documentation
-- Variable reference
-- API documentation
-
-## Next Steps
-
-**Performance:**
-- [Troubleshoot LCP](doc:volusion/troubleshoot/slow-loading)
-- [Troubleshoot CLS](doc:volusion/troubleshoot/layout-shift)
-
-**Tracking:**
-- [Debug Events Not Firing](doc:volusion/troubleshoot/events-not-firing)
+- **On several store pages, such as checkout, after a template edit.** Look for `if_homepage` or `if_not_homepage`. These special `div` IDs must not wrap the `content_area` element.[^9]
+- **In the admin when you save.** A field contains something it does not accept, for example a currency sign in a price. Go back and correct it. Your entries are still there.[^10]

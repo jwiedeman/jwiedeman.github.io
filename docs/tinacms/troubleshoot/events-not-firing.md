@@ -1,90 +1,62 @@
 ---
 title: Events not firing
-summary: Fix GA4, GTM, and pixel events not firing on TinaCMS — Next.js/Astro frontend integration, Git-backed content timing, and visual editor isolation debugging
-status: imported
+summary: Four causes that come from Tina itself. The editor swallows clicks, rich text shows scripts as text, a component has no renderer, or a tag ID is still waiting for a build.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/tinacms/tinacms/blob/main/packages/tinacms/src/react.tsx
+    quotes:
+      - "document.addEventListener('click', mouseDownHandler, true);"
+      - "e.preventDefault(); e.stopPropagation();"
+      - "if (quickEditEnabled) {"
+  - url: https://github.com/tinacms/tinacms/blob/main/packages/@tinacms/mdx/src/parse/mdx.ts
+    quotes:
+      - "type: node.type === 'mdxJsxFlowElement' ? 'html' : 'html_inline',"
+      - "if (!template) {"
+  - url: https://github.com/tinacms/tinacms/blob/main/packages/tinacms/src/rich-text/index.tsx
+    quotes:
+      - "case 'html': case 'html_inline':"
+      - "return child.value;"
+      - "No component provided for"
+  - url: https://tina.io/docs/reference/types/rendering-markdown
+    quotes:
+      - "you need to register each element as a template in your TinaCMS schema"
+      - "The key should match the templates name property."
+  - url: https://tina.io/docs/features/data-fetching
+    quotes:
+      - "SSG sites pre-build all pages at deployment time"
+  - url: https://tina.io/docs/tinacloud/overview
+    quotes:
+      - "TinaCMS's build process will only pickup .env files (not .env.local or .env.development)"
+  - url: https://tina.io/docs/reference/config
+    quotes:
+      - "will be undefined"
+      - "setting it afterwards has no effect"
 order: 2
 ---
 
-## Quick Diagnosis
+Tina serves no pages to visitors, so most missing events have a cause in the front end or the tag. [Events not firing](doc:concepts/tracking/events-not-firing) covers those. The causes below belong to Tina.
 
-### 1. Check Tag Installation
+First, open the page in its own tab, outside `/admin`. If the event works there, nothing is wrong for visitors.
 
-Verify your tracking code is properly installed:
-- View page source and search for tracking ID
-- Use browser developer tools Network tab
-- Check for JavaScript errors in Console
+## Clicks do nothing inside the editor
 
-### 2. Browser Extensions
+On a React page with visual editing, Tina listens for every click before your components do, as long as click-to-edit is on. If the element, or anything around it, carries a `data-tina-field` marker, Tina cancels the click and selects the field instead.[^1] A click handler on the element never runs, and a tag manager's click trigger may miss it too.
 
-Common blockers:
-- Ad blockers (uBlock Origin, AdBlock)
-- Privacy extensions (Privacy Badger, Ghostery)
-- Brave browser shields
+Test clicks in a normal tab. If your scripts [check for the frame](doc:tinacms/setup/add-scripts#visual-editing-runs-your-scripts), as they should, no event of any kind fires in the editor.
 
-Test in incognito mode without extensions.
+## A script pasted into rich text
 
-### 3. Consent Management
+A `<script>` in an MDX body does not run. Tina turns any tag that is not in the field's templates into a piece of HTML text,[^2] and `TinaMarkdown` in React prints that text on the page.[^3] The visitor sees the code. We read this in the source and did not test every version.
 
-If using cookie consent:
-- Verify consent is granted before tags fire
-- Check consent mode implementation
-- Test with consent granted
+Put the script in the layout. For something that belongs in one article, such as a form or a video, make it a component.
 
-## TinaCMS-Specific Issues
+## A component that shows no content
 
-### Headless Architecture
-TinaCMS is a headless CMS — it does not serve HTML or restrict JavaScript. Tracking issues are in your frontend framework, not TinaCMS itself.
+A custom component is registered twice: as a template in the schema, and as a renderer passed to `TinaMarkdown`. The names must match.[^4] If the second is missing, a React page prints "No component provided for" and the name,[^3] and any tracking inside the component is missing with it. Search the built site for that phrase after you add a template.
 
-Common headless CMS tracking problems:
-- **SPA route changes not tracked** — Single-page apps (React, Vue, Next.js) don't trigger full page loads on navigation. You must fire `page_view` events manually on route changes or use GTM's History Change trigger.
-- **SSR hydration timing** — If using server-side rendering (Next.js, Nuxt), tracking scripts may fire before React hydrates. Place gtag/pixel initialization in a `useEffect` hook or `onMounted` lifecycle.
-- **Build-time vs. runtime** — Static site generators (Gatsby, Astro) pre-render pages at build time. Ensure tracking scripts are client-side only, not executed during the build.
+## The tag ID is empty or old
 
-### Framework-Specific Fixes
-
-**React / Next.js:**
-```javascript
-// Use next/script or useEffect for client-side only
-import Script from 'next/script';
-// or in _app.js useEffect to fire page_view on route change
-```
-
-**Vue / Nuxt:**
-```javascript
-// Use vue-gtag plugin or nuxt-gtag module for automatic route tracking
-```
-
-**Gatsby:**
-```javascript
-// Use gatsby-plugin-google-gtag for automatic page tracking on route changes
-```
-
-## Debugging Tools
-
-### Google Tag Assistant
-1. Install [Tag Assistant](https://tagassistant.google.com/)
-2. Start recording
-3. Navigate your site
-4. Review tag status and errors
-
-### Meta Pixel Helper
-1. Install the Chrome extension
-2. Visit your site
-3. Check for pixel status and events
-
-### Browser Developer Tools
-1. Open Console tab for errors
-2. Check Network tab for tracking requests
-3. Search for your tracking ID
-
-## Verification Steps
-
-1. Clear cache and cookies
-2. Test in multiple browsers
-3. Check from different networks
-4. Verify in analytics platform real-time reports
-
-## Related
-
-- [Global Events Not Firing Guide](doc:concepts/tracking/events-not-firing)
-- [GTM Setup](doc:google-tag-manager/setup/install)
+- **It is stored as content.** Static pages are built at deployment,[^5] so a new ID shows only after a build. Check the page source for the old value.
+- **It is in `.env.local`.** Of the env files, Tina's build reads only `.env`.[^6] If `tina/config.ts` or a field component uses the variable, it comes out undefined.
+- **It lacks a public prefix.** Code in the editor sees only variables that start with `TINA_PUBLIC_` or `NEXT_PUBLIC_`, apart from a couple of built-in ones, and only if they were set when the build ran.[^7]

@@ -1,393 +1,116 @@
 ---
 title: Common problems
-summary: Troubleshoot common Site123 issues including performance problems and tracking failures.
-status: imported
+summary: "Publishing is blocked, a domain does not connect, a page address gains a number, or form messages go missing: causes and fixes."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.site123.com/support/7210798-publish-the-website
+    quotes:
+      - "updates saved in the Editor will not appear online until you do so"
+      - "Published changes cannot be unpublished; changes can only be reverted to the last published point."
+  - url: https://www.site123.com/support/5686001-i-see-a-banner-saying-i-reached-my-bandwidth-limitation-what-does-that-mean
+    quotes:
+      - "it temporarily disables your ability to publish new content"
+      - "you can wait until the limit resets at the beginning of next month"
+      - "may even prevent access to your website"
+  - url: https://www.site123.com/support/8944971-check-the-technical-data-usage
+    quotes:
+      - "Select Technical Data from the settings list."
+  - url: https://www.site123.com/support/8060525-reset-changes-to-last-published-version
+    quotes:
+      - "Click the down-arrow next to the Publish button."
+      - "every unpublished modification is permanently removed and cannot be recovered"
+  - url: https://www.site123.com/support/7660063-why-am-i-seeing-this-domain-does-not-point-to-an-a-record-or-a-cname-on-our-servers-when-checking-my-domain
+    quotes:
+      - "First, check your domain expiration date"
+      - "If the domain was purchased through us, make sure the domain is verified"
+      - "this action will remove any external records that were added to the DNS settings"
+  - url: https://www.site123.com/support/5969988-connect-your-domain
+    quotes:
+      - "You must have an active Premium Package to connect or transfer a custom domain."
+      - "editing your CNAME (pointing to global-v1.loadweb.com) and A records (pointing to 166.117.120.15)"
+      - "can take up to 48 to 72 hours"
+      - "your existing external email services will be deactivated until you reconfigure your MX records"
+      - "you will need to log into that other account and disconnect the domain"
+  - url: https://www.site123.com/support/6025836-why-does-my-page-url-include-a-number-in-it
+    quotes:
+      - "since two pages with the same exact URL cannot exist"
+      - "The same applies to page thar are hidden from users"
+  - url: https://www.site123.com/support/5480532-the-301-redirect-tool
+    quotes:
+      - "Select Adviser from the side menu"
+      - "Click 301 Redirects."
+      - "A redirect must point from an inactive page"
+      - "301 redirects are only applicable to pages within the same domain"
+  - url: https://www.site123.com/support/5611783-check-your-form-messages
+    quotes:
+      - "Click the Messages card to enter the full message center."
+      - "it may mean that the message has been blocked"
+      - "Change the status of the message list to blocked messages and check there."
+      - "With the free plan, you can access the message content only from your site's dashboard."
+  - url: https://www.site123.com/support/7278318-when-does-the-order-limit-reset
+    quotes:
+      - "Each package has its own monthly order limit."
+      - "you will need to wait until the limit resets at the beginning of each month before managing new orders"
+  - url: https://www.site123.com/support/1565984-can-i-add-more-than-200-pages-to-the-website
+    quotes:
+      - "multi-section pages and the pages they contain also count toward the overall limit of 200 pages"
+  - url: https://www.site123.com/support/6043890-can-i-backup-my-website-to-an-external-service-or-download-it-to-my-computer
+    quotes:
+      - "the website cannot be downloaded locally"
+  - url: https://www.site123.com/support/6137125-duplicate-the-website
+    quotes:
+      - "click Manage and select Duplicate from the list"
+  - url: https://www.site123.com/support/4648129-how-do-i-save-changes-to-my-website
+    quotes:
+      - "When editing an individual page, be sure to click Save"
+      - "For everything else, your changes are saved automatically while you work."
+  - url: https://www.site123.com/support/8267671-what-is-bandwidth
+    quotes:
+      - "the more content your pages include (like high-resolution images, videos, and downloadable files), the more bandwidth your website may require"
+  - url: https://www.site123.com/support/6826855-how-to-edit-and-customize-your-website-with-the-ai-builder
+    quotes:
+      - "The Restore tool allows you to view recent versions of your website"
 order: 1
 ---
 
-## Performance Issues
-
-Site123 website performance directly impacts user experience, conversion rates, and SEO rankings. Core Web Vitals are critical metrics that affect search rankings.
-
-### [Largest Contentful Paint (LCP)](doc:site123/troubleshoot/slow-loading)
-
-LCP measures loading performance. Site123-specific LCP issues include:
-- Code injection scripts blocking render
-- Unoptimized images in Site123 galleries
-- Heavy third-party scripts and widgets
-- Custom fonts loading slowly
-- Multiple tracking scripts in code injection
-
-### [Cumulative Layout Shift (CLS)](doc:site123/troubleshoot/layout-shift)
-
-CLS measures visual stability. Site123-specific CLS issues include:
-- Images without dimensions in Site123 builder
-- Dynamic content from injected scripts
-- Font loading causing text shifts
-- Third-party widgets loading late
-- Ads or popups from code injection
-
-### General Performance Best Practices
-
-**Site123 Template Selection:**
-- Choose lighter templates with fewer animations
-- Avoid templates with heavy video backgrounds
-- Test template performance before committing
-- Regularly review Site123's updated templates
-
-**Code Injection Management:**
-- Minimize number of injected scripts
-- Use async/defer attributes for scripts
-- Place non-critical scripts in footer injection
-- Consolidate tracking through GTM
-- Remove unused tracking codes
-
-**Image Optimization:**
-- Use Site123's image compression features
-- Upload appropriately sized images
-- Use WebP format when possible
-- Enable lazy loading for galleries
-- Set explicit image dimensions
-
-**Third-Party Scripts:**
-- Audit all code injection scripts
-- Remove unused integrations
-- Delay non-critical scripts
-- Monitor script impact on performance
-
-## Tracking & Analytics Issues
-
-### [Events Not Firing](doc:site123/troubleshoot/events-not-firing)
-
-Common causes of tracking failures on Site123:
-- Code injection not saved properly
-- JavaScript errors from conflicting scripts
-- Ad blockers preventing pixel loads
-- Incorrect GTM container configuration
-- Scripts loading in wrong order
-- Site123 preview mode vs published site
-
-**Common scenarios:**
-- GA4 events not appearing in Realtime
-- Meta Pixel showing errors in Pixel Helper
-- GTM container not loading
-- Forms not tracked despite code injection
-- Duplicate events from multiple implementations
-
-### Tracking Best Practices
-
-**Consolidate Tracking:**
-- Use GTM as single source for all tags
-- Remove duplicate tracking codes
-- Document all code injections
-- Test before and after changes
-
-**Test Thoroughly:**
-- Use browser extensions (GTM debugger, GA debugger, Meta Pixel Helper)
-- Test in incognito/private browsing
-- Test across different browsers
-- Test on mobile devices
-- Verify in platform analytics (GA4, Meta Events Manager)
-- Test published site, not preview
-
-**Monitor Continuously:**
-- Set up alerts for tracking failures
-- Review data quality weekly
-- Check for bot traffic in analytics
-- Monitor conversion tracking accuracy
-- Verify events after Site123 updates
-
-## Common Site123-Specific Issues
-
-### Code Injection Not Working
-
-**Problem**: Code added to Site123's code injection doesn't execute.
-
-**Diagnosis**:
-1. Check browser console (F12) for JavaScript errors
-2. Verify code saved in Site123 settings
-3. Confirm site is published (not in preview)
-4. Check code syntax is valid
-5. Look for conflicting scripts
-
-**Fix**:
-- Ensure code is in correct injection area (head, body, footer)
-- Wrap code in `<script>` tags if needed
-- Use DOMContentLoaded for timing-dependent code
-- Remove conflicting or duplicate scripts
-- Clear browser cache and test in incognito
-
-### Preview Mode vs. Published Site
-
-**Problem**: Tracking works in preview but not on published site (or vice versa).
-
-**Cause**: Site123's preview mode may behave differently than published site.
-
-**Fix**:
-1. Always test on published site for final verification
-2. Clear Site123 cache after publishing
-3. Wait 5-10 minutes after publishing for changes to propagate
-4. Use incognito mode to avoid cached versions
-
-### Element Selectors Not Working
-
-**Problem**: JavaScript can't find Site123 page elements.
-
-**Cause**: Site123 may use dynamic classes or IDs that change.
-
-**Diagnosis**:
-1. Inspect element (right-click → Inspect)
-2. Check actual class names and IDs
-3. Verify element exists when script runs
-
-**Fix**:
-```javascript
-// Use more generic selectors
-document.querySelector('form') // Any form
-document.querySelectorAll('.s123-button') // Site123 button class
-
-// Wait for element to exist
-function waitForElement(selector, callback) {
-  const element = document.querySelector(selector);
-  if (element) {
-    callback(element);
-  } else {
-    setTimeout(() => waitForElement(selector, callback), 100);
-  }
-}
-
-waitForElement('form', function(form) {
-  // Your code here
-});
-```
-
-### Multiple Language Issues
-
-**Problem**: Tracking only works on one language version of site.
-
-**Cause**: Code injection may not apply to all languages.
-
-**Fix**:
-1. Ensure code injection is in global settings (not page-specific)
-2. Test each language version
-3. Use language-agnostic selectors
-4. Track current language in events:
-   ```javascript
-   const lang = document.documentElement.lang;
-   gtag('event', 'page_view', {
-     'language': lang
-   });
-   ```
-
-### Form Tracking Challenges
-
-**Problem**: Site123 contact forms don't trigger tracking events.
-
-**Cause**: Site123 forms may use AJAX submission or have custom behavior.
-
-**Diagnosis**:
-1. Check if form has submit event
-2. Look for AJAX requests in Network tab
-3. Verify form selector is correct
-
-**Fix**:
-```javascript
-document.addEventListener('DOMContentLoaded', function() {
-  // Try multiple approaches
-  const forms = document.querySelectorAll('form');
-
-  forms.forEach(function(form) {
-    // Standard submit event
-    form.addEventListener('submit', function(e) {
-      gtag('event', 'form_submission', {
-        'form_id': this.id || 'contact_form'
-      });
-    });
-
-    // Also track submit button click as backup
-    const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
-    if (submitBtn) {
-      submitBtn.addEventListener('click', function() {
-        gtag('event', 'form_attempt', {
-          'form_id': form.id || 'contact_form'
-        });
-      });
-    }
-  });
-});
-```
+For missing analytics, see [events not firing](doc:site123/troubleshoot/events-not-firing).
 
-### Mobile vs. Desktop Discrepancies
-
-**Problem**: Tracking works on desktop but not mobile.
-
-**Diagnosis**:
-1. Test on actual mobile device (not just DevTools)
-2. Check mobile browser console (use remote debugging)
-3. Verify scripts load on mobile (Network tab)
-4. Check for mobile-specific JavaScript errors
-
-**Fix**:
-- Ensure code injection applies to mobile pages
-- Test responsive behavior
-- Check for mobile-specific Site123 templates
-- Verify GTM loads on mobile
+## Changes do not show on the live site
 
-## Debugging Tools
+Click **Save** when you edit a single page. Everything else saves by itself.[^14] Either way, visitors see nothing new until you click **Publish**.[^1] If you do not want to keep the unpublished changes, click the arrow next to **Publish** and choose **Reset Website Changes**. That discards every unpublished edit for good.[^4]
 
-### Browser Developer Tools
+In the classic editor there is no way back past the last publish.[^1] The AI builder keeps recent versions under **Restore**.[^16] SITE123 also has no download of the site.[^12] Before a large change, make a copy: in the site's **Settings**, click **Manage > Duplicate**.[^13]
 
-**Chrome DevTools (F12):**
-- **Console**: Check for JavaScript errors
-- **Network**: Verify analytics requests sent
-- **Application**: Check localStorage, cookies
-- **Elements**: Inspect DOM structure
-
-### Site123-Specific Tools
-
-**Site123 Preview Mode:**
-Test changes before publishing, but always verify on published site.
+## Publishing is blocked by a bandwidth message
 
-**Site123 Cache:**
-If changes don't appear:
-1. Republish site
-2. Clear browser cache (Ctrl+Shift+Del)
-3. Test in incognito mode
-4. Wait 5-10 minutes for CDN propagation
+The site has used its bandwidth for the month. You can upgrade, or wait for the reset at the start of the next month. Until then you cannot publish, and visitors may find the site slow or unreachable.[^2] Usage is under **Settings > Technical Data** in the dashboard.[^3] Large images, videos and downloads use up the most,[^15] so start there: see [slow loading](doc:site123/troubleshoot/slow-loading).
 
-### Performance Testing Tools
+## The domain does not point to SITE123
 
-**Speed Testing:**
-- [Google PageSpeed Insights](https://pagespeed.web.dev/)
-- [WebPageTest](https://www.webpagetest.org/)
-- [GTmetrix](https://gtmetrix.com/)
+The message reads "This domain does not point to an A record or a CNAME on our servers."
 
-**Core Web Vitals:**
-- PageSpeed Insights (field and lab data)
-- Chrome User Experience Report
-- Google Search Console Core Web Vitals report
+Connecting your own domain needs a paid package.[^6] If you have one:
 
-## Common Error Messages
+- **Domain bought elsewhere:** at the registrar, point the CNAME to `global-v1.loadweb.com` and the A record to `166.117.120.15`. The change can take up to 72 hours.[^6] Compare these values with SITE123's help page before you use them, because addresses change.
+- **Domain bought from SITE123:** make sure it has been verified and has not expired. If that does not help, reset its DNS to the default. This deletes any records you added.[^5]
 
-### "gtag is not defined"
-
-**Cause**: GA4 script not loaded before gtag() call.
+Change only those two records if you use email on the domain. Moving the name servers instead stops outside email until you add the MX records again.[^6]
 
-**Fix**:
-- Ensure GA4 base script is in head code injection
-- Wrap custom events in DOMContentLoaded
-- Check script load order in Network tab
-
-### "fbq is not defined"
-
-**Cause**: Meta Pixel base code not loaded before fbq() call.
-
-**Fix**:
-- Ensure Meta Pixel base code is in head injection
-- Place custom events after pixel initialization
-- Check for ad blockers blocking fbevents.js
-
-### "Cannot read property 'push' of undefined"
-
-**Cause**: data layer not initialized before push attempt.
-
-**Fix**:
-```javascript
-// Initialize data layer before pushing
-window.dataLayer = window.dataLayer || [];
-dataLayer.push({...});
-```
-
-### "Mixed Content" Warnings
-
-**Cause**: Loading HTTP resources on HTTPS Site123 site.
-
-**Fix**:
-- Use HTTPS URLs for all external scripts
-- Update http:// to https:// in code injection
-- Verify third-party resources support HTTPS
-
-## Getting Help
-
-### Site123 Support
-
-**Site123 Help Center:**
-- [help.site123.com](https://www.site123.com/support)
-- Knowledge base articles
-- Video tutorials
-
-**Site123 Support:**
-- Live chat support (for paid plans)
-- Email support: support@site123.com
-- Community forums
-
-### Analytics Platform Support
-
-**Google Analytics:**
-- [GA4 Help Center](https://support.google.com/analytics)
-- [GA4 Community](https://support.google.com/analytics/community)
-
-**Meta Business:**
-- [Meta Business Help Center](https://www.facebook.com/business/help)
-- [Events Manager Troubleshooting](https://www.facebook.com/business/help/1695230020839502)
-
-### When to Hire a Developer
-
-Consider hiring help when:
-- Complex custom tracking requirements
-- Multiple JavaScript errors you can't resolve
-- Need custom integrations beyond Site123's capabilities
-- Performance issues persist despite optimizations
-- Require server-side tracking implementation
-
-**Where to find developers:**
-- [Upwork](https://www.upwork.com/) - Freelance developers
-- [Fiverr](https://www.fiverr.com/) - Quick tasks
-- Site123 community recommendations
-
-## Preventive Measures
-
-### Before Making Changes
-
-1. **Document current setup**
-   - List all code injections
-   - Note working tracking implementations
-   - Save backups of code snippets
-
-2. **Test in preview mode first**
-   - Use Site123's preview feature
-   - Verify changes work as expected
-   - Check for errors before publishing
-
-3. **Implement changes incrementally**
-   - Add one tracking code at a time
-   - Test after each addition
-   - Don't bulk-add multiple scripts
-
-### Regular Maintenance
-
-**Monthly:**
-- Review GA4 for data quality issues
-- Check Meta Events Manager for errors
-- Test key tracking events still firing
-- Review performance metrics
-
-**Quarterly:**
-- Audit all code injection scripts
-- Remove unused tracking codes
-- Update to latest tracking code versions
-- Test across browsers and devices
-
-**After Site123 Updates:**
-- Verify tracking still works
-- Check for console errors
-- Test forms and buttons
-- Review performance metrics
-
-## Next Steps
-
-**Prevention:**
-- Document your setup
-- Test before deploying
-- Monitor regularly
-- Keep code organized
+If SITE123 says the domain is already in a different account, log in to that account and disconnect it there.[^6]
+
+## A page address ends in a number
+
+`/services-1` means that another page has the same name, possibly a hidden one. Rename one of them.[^7] If the old address was already shared, go to **Adviser > 301 Redirects** in the dashboard and send it to the new one. The old address must no longer show a page, and both must be on the same domain.[^8]
+
+## Form messages do not arrive
+
+In the dashboard, click the **Messages** card and change the list's status to blocked messages, because SITE123 may have blocked them. On the free plan you can read a message only in the dashboard, not in the notification email.[^9]
+
+## New orders cannot be managed
+
+Each package has a monthly order limit. Once it is reached, you cannot manage new orders until the start of the next month.[^10]
+
+## No more pages can be added
+
+The limit is 200 per site. A multi-section page counts, and so does every page inside it.[^11] Move content into items such as blog posts or articles.

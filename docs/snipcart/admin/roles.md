@@ -1,77 +1,66 @@
 ---
 title: Roles and permissions
-summary: Snipcart e-commerce dashboard access -- account owner, team members, API key management, and webhook configuration.
-status: imported
+summary: Snipcart documents one Owner and ordinary users, with no limited roles. A secret API key opens everything too, so treat it like a login.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.snipcart.com/v3/dashboard/account-configuration
+    quotes:
+      - "By default, the Owner is the email address that created your Snipcart account in the first place."
+      - "The Owner receives Snipcart billing emails (fees paid to use the service) and can delete other users in the account."
+      - "It's already included in the code snippet you need to inject on your website"
+      - "create a secret API key for this specific third party. You will be able to revoke this access at any time afterward."
+  - url: https://snipcart.com/faq
+    quotes:
+      - "This'll give him/her full access to the account during development"
+  - url: https://docs.snipcart.com/v3/api-reference/authentication
+    quotes:
+      - "Anyone holding a secret key can access all of your account information."
+      - "You can create as many secret keys as you want."
+      - "A key created in Test mode cannot read your Live data, and vice versa."
+  - url: https://docs.snipcart.com/v3/mcp-server/installation
+    quotes:
+      - "Copy your Secret API key (starts with ST_ for test mode or SL_ for live mode)."
+  - url: https://docs.snipcart.com/v3/mcp-server/basics
+    quotes:
+      - "Discounts — Create coupon codes"
+      - "Refunds — View and create refunds"
+      - "The MCP Server uses your private API key"
+  - url: https://docs.snipcart.com/v3/release-notes
+    quotes:
+      - "Breaking: GET /api/refunds and GET /api/refunds/{id} require the secret API key"
+  - url: https://docs.snipcart.com/v3/dashboard/store-configuration
+    quotes:
+      - "Receive a copy of each invoice in BCC"
+      - "These notifications will be sent to the email address you enter in the field below that option."
+  - url: https://docs.snipcart.com/v3/dashboard/store-management
+    quotes:
+      - "You can export filtered orders as a .csv file."
 order: 3
 ---
 
-Snipcart is a headless e-commerce platform that adds a shopping cart to any website. It uses a dashboard-based access model with API key authentication.
+Snipcart has no limited roles that we could find in its documentation. There is one **Owner**, and there are users.
 
-## Permission Model
+| | Owner | User |
+|---|---|---|
+| Who | At first, the email that opened the account[^1] | Anyone added later |
+| Work in the dashboard | Yes | Yes. Snipcart calls it "full access"[^2] |
+| Gets Snipcart's billing emails | Yes[^1] | Not mentioned |
+| Can delete other users | Yes[^1] | Not mentioned |
 
-| Role | Dashboard Access | Orders | Products | Settings | API Keys | Billing |
-|------|:---------------:|:------:|:--------:|:--------:|:--------:|:-------:|
-| **Account Owner** | Full | Full | Full | Full | Full | Full |
-| **Team Member** | Yes | Full | Full | Partial | View | No |
+Do not add someone who should only see orders or pack parcels. Send them what they need instead: a hidden copy of each invoice, which can go to any email address,[^7] a CSV export of the orders,[^8] or a small tool of your own that reads the API. To hand the account to someone else, [transfer the ownership](doc:snipcart/admin/add-users#transfer-the-ownership).
 
-### Account Owner
+## API keys are access too
 
-Full control over the Snipcart account including billing, API keys, team management, and all e-commerce operations.
+| Key | Where it goes | What it opens |
+|---|---|---|
+| Public | In the page, inside the install snippet[^1] | The cart. Everyone can read it |
+| Secret | On a server only | All of your account information[^3] |
 
-### Team Members
+Secret keys start with `ST_` in Test mode and `SL_` in Live mode.[^4] If you see either in a page's source, revoke it. A key works only in the mode it was created in.[^3]
 
-Can manage orders, products, and discounts. Cannot modify billing, API keys, or critical account settings.
+You can create as many as you like,[^3] and each can be revoked by itself.[^1] So give every integration its own key. With one shared key, dropping one supplier breaks all the others.
 
-## API Key Types
+The same key connects an AI assistant to Snipcart's MCP server,[^5] whose tools can create refunds and discounts as well as read orders.[^5] Start with a Test key.
 
-```bash
-# Public API Key (used in frontend HTML, identifies your store)
-# Safe to include in client-side code
-<div id="snipcart" data-api-key="YOUR_PUBLIC_KEY" hidden></div>
-
-# Secret API Key (server-side only, full API access)
-curl "https://app.snipcart.com/api/orders" \
-  -H "Authorization: Basic $(echo -n 'YOUR_SECRET_KEY:' | base64)"
-
-# Test keys vs Live keys (separate environments)
-# Test: ST_... (public) / SK_... (secret)
-# Live: PK_... (public) / SK_... (secret)
-```
-
-| Key Type | Read Orders | Create Discounts | Refund Orders | Manage Products |
-|---------|:----------:|:----------------:|:-------------:|:---------------:|
-| **Public Key** | No | No | No | No |
-| **Secret Key** | Yes | Yes | Yes | Yes |
-
-## Analytics Integration
-
-Snipcart fires JavaScript events that can feed analytics:
-
-```javascript
-// Track Snipcart e-commerce events in GA4
-document.addEventListener('snipcart.ready', function() {
-  Snipcart.events.on('item.added', function(item) {
-    gtag('event', 'add_to_cart', {
-      currency: 'USD',
-      value: item.price,
-      items: [{ item_id: item.id, item_name: item.name }]
-    });
-  });
-
-  Snipcart.events.on('order.completed', function(order) {
-    gtag('event', 'purchase', {
-      transaction_id: order.token,
-      value: order.total,
-      currency: order.currency
-    });
-  });
-});
-```
-
-## Best Practices
-
-1. Never expose the Secret API key in client-side code -- only the Public key
-2. Use test keys during development and switch to live keys for production
-3. Set up Snipcart webhooks to sync order events to your analytics pipeline
-4. Rotate Secret API keys periodically and store them in environment variables
-5. Use team member access for staff who need order management without billing access
+On December 17, 2026, Snipcart began to require the secret key for reading refunds.[^6] If an old integration that used the public key stopped working around then, this may be why.

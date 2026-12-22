@@ -1,268 +1,104 @@
 ---
 title: Add and remove users
-summary: Adding & Removing Users on Textpattern — setup, configuration, and best practices for Textpattern.
-status: imported
+summary: A Publisher adds people under Admin > Users, and removes them by setting the role to None or deleting the account and reassigning its content.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/textpattern/textpattern/blob/4.9.3/textpattern/include/txp_admin.php
+    quotes:
+      - "if (has_privs('admin.edit')) {"
+      - "$buttons[] = sLink('admin', 'author_edit', gTxt('create_author'), 'txp-button');"
+      - "$ynr = Txp::get('\\Textpattern\\UI\\YesNoRadioSet', 'notify', 1);"
+      - "$password = ($new_pass === '') ? Txp::get('\\Textpattern\\Password\\Random')->generate(PASSWORD_LENGTH) : $new_pass;"
+      - "gTxt('warn_mail_unavailable'),"
+      - "$clause = \" AND last_access IS NOT NULL\";"
+      - "$clause = \" AND last_access IS NULL\";"
+      - "// Changing password invalidates all current open sessions."
+      - "$msg = array('must_reassign_assets', E_ERROR);"
+      - "// Can't change your own role."
+  - url: https://github.com/textpattern/textpattern/blob/4.9.3/textpattern/lang/en.ini
+    quotes:
+      - 'tab_admin="Admin"'
+      - 'tab_site_admin="Users"'
+      - 'create_author="New user"'
+      - 'login_name="Login"'
+      - 'real_name="Real name"'
+      - 'privileges="Role"'
+      - 'new_password="New password"'
+      - 'resend_activation="Send activation link"'
+      - 'resetpassword="Send reset password link"'
+      - 'changeprivilege="Change role"'
+      - 'go="Go" go_back="Go back"'
+      - 'assign_assets_to="Assign user’s content to"'
+  - url: https://github.com/textpattern/textpattern/blob/4.9.3/textpattern/lib/admin_config.php
+    quotes:
+      - "'admin.edit' => '1',"
+  - url: https://github.com/textpattern/textpattern/blob/4.9.3/textpattern/lib/constants.php
+    quotes:
+      - "define('ACTIVATION_EXPIRY_HOURS', '168');"
+      - "define('RESET_EXPIRY_MINUTES', '90');"
+  - url: https://docs.textpattern.com/administration/users-panel
+    quotes:
+      - "Login names (usernames) can not be edited here"
+  - url: https://github.com/textpattern/textpattern/blob/4.9.3/textpattern/lib/txplib_misc.php
+    quotes:
+      - "elseif (isset($txp_permissions[$res]) && $privs[$user] && $txp_permissions[$res]) {"
+  - url: https://github.com/textpattern/textpattern/blob/4.9.3/textpattern/lib/txplib_admin.php
+    quotes:
+      - "if (!$log || $r['privs'] > 0) {"
+  - url: https://docs.textpattern.com/administration/user-roles-and-privileges
+    quotes:
+      - "Content from such accounts will remain safely on the public side of the website under the account names"
+  - url: https://github.com/textpattern/textpattern/blob/4.9.3/textpattern/lib/txplib_admin.php
+    quotes:
+      - "'textpattern' => 'AuthorID',"
+      - "'txp_file' => 'author',"
+      - "'txp_image' => 'author',"
+      - "'txp_link' => 'author',"
+  - url: https://github.com/textpattern/textpattern/blob/4.9.3/HISTORY.txt
+    quotes:
+      - "Added: Publishers can set password for any user, and choose whether"
+      - "Changed: Setting a new password for a user invalidates all their sessions."
+      - "Added: PHPMailer for third-party SMTP delivery. See Admin>Preferences>Mail."
 order: 2
 ---
 
-Textpattern CMS manages users through its built-in admin panel. It uses a simple but effective role-based system with six privilege levels. Users are stored in the `txp_users` table in the MySQL/MariaDB database.
+Only a **Publisher** can add, change or remove users.[^3] [Roles and permissions](doc:textpattern/admin/roles) explains which role to give.
 
-## How Textpattern User Management Works
+## Add a user
 
-Textpattern has six built-in privilege levels, ordered from least to most access:
+1. Go to **Admin > Users** and click **New user**.
+2. Fill in **Login**, **Real name** and **Email**, and choose a **Role**.
+3. Leave **Send activation link** on to email an invitation, or turn it off and type a **New password** yourself.
+4. Save.[^2]
 
-| Level | Role | Capabilities |
-|-------|------|-------------|
-| 0 | **None** | Account exists but no access (effectively disabled) |
-| 1 | **Publisher** | Full admin access, can manage users and site settings |
-| 2 | **Managing Editor** | Can manage most content, sections, categories |
-| 3 | **Copy Editor** | Can edit and publish articles by any author |
-| 4 | **Staff Writer** | Can create and edit own articles, upload images |
-| 5 | **Freelancer** | Can create articles (draft only, cannot publish) |
-| 6 | **Designer** | Can edit pages, forms, and stylesheets |
+Choose the login name with care: it cannot be edited later on this panel.[^5]
 
-There is no concept of "groups" -- each user has exactly one privilege level.
+The activation link works for 168 hours, which is seven days.[^4] If you turn the email off and leave the password empty, Textpattern creates a random password[^1] and does not show it. Setting a password yourself needs 4.9.2 or later.[^10]
 
-## Adding Users via Admin Panel
+## If the email does not arrive
 
-1. Log in to the Textpattern admin at `https://your-site.com/textpattern/`
-2. Navigate to **Admin > Users**
-3. The "Add new author" form appears at the top of the page
-4. Fill in the fields:
-   - **Real name** (display name)
-   - **Login name** (username, must be unique)
-   - **Email address**
-   - **Privileges** -- select from the dropdown (Publisher, Managing Editor, etc.)
-5. Click **Save new author**
+The Users panel shows a warning when PHP has no `mail()` function.[^1] If there is no warning, check the spam folder, then consider sending through an SMTP service under **Admin > Preferences > Mail**, available since 4.9.0.[^10]
 
-Textpattern generates a random password and emails it to the new user's email address. The user can then change their password after logging in.
+To send another link, tick the user in the list, choose from the menu below it and click **Go**:
 
-## Adding Users via Database
+- **Send activation link** works only for people who have never logged in.
+- **Send reset password link** works only for people who have.[^1] It lasts 90 minutes.[^4]
 
-For automated provisioning or when the admin panel is inaccessible:
+If you pick the wrong one, nothing is sent. From 4.9.2 you can also open the account and set a password directly.[^10]
 
-```sql
--- Insert a new user directly into the database
--- Password must be hashed with Textpattern's algorithm (bcrypt as of Txp 4.7+)
-INSERT INTO txp_users (
-    name, pass, RealName, email, privs, last_access, nonce
-) VALUES (
-    'jdeveloper',
-    -- Generate bcrypt hash: password_hash('SecurePass123!', PASSWORD_BCRYPT)
-    '$2y$10$examplehashhere',
-    'Jane Developer',
-    'jane@company.com',
-    4,  -- Staff Writer privilege level
-    NOW(),
-    MD5(CONCAT(RAND(), NOW()))
-);
-```
+## Block someone but keep the account
 
-**Using PHP to generate the password hash:**
+Tick the user, choose **Change role**, pick **None** and click **Go**.[^2] Login is refused for that role,[^7] and a session that is already open loses its rights at the next request, because Textpattern reads the role from the database each time.[^6] Their articles stay public under their name.[^8]
 
-```php
-<?php
-// Generate a Textpattern-compatible password hash
-$password = 'SecurePass123!';
-$hash = password_hash($password, PASSWORD_BCRYPT);
-echo "INSERT hash: $hash\n";
-```
+If you suspect the account was misused, set a new password as well. Since 4.9.3 that ends all its sessions.[^10]
 
-### Adding Users via Textpattern API (Plugin)
+## Delete a user
 
-The `smd_user_manager` plugin extends Textpattern with advanced user management:
+1. Tick the user and choose **Delete**.
+2. Under **Assign user's content to**, pick who takes over. Textpattern refuses to delete without this.[^1]
+3. Click **Go**.
 
-```html
-<!-- Using smd_user_manager plugin tags in a Textpattern page -->
-<txp:smd_user_manager_register
-    form="registration_form"
-    privileges="5"
-    confirm_email="1"
-/>
+Articles, files, images and links move to the new owner,[^9] so the byline on old articles changes too. Use **None** instead if the name should stay.
 
-<!-- Registration form -->
-<txp:smd_user_manager_register_form>
-    <p>
-        <label for="real_name">Full Name</label>
-        <input type="text" name="RealName" id="real_name" required />
-    </p>
-    <p>
-        <label for="login_name">Username</label>
-        <input type="text" name="name" id="login_name" required />
-    </p>
-    <p>
-        <label for="email">Email</label>
-        <input type="email" name="email" id="email" required />
-    </p>
-    <p>
-        <label for="password">Password</label>
-        <input type="password" name="pass" id="password" required />
-    </p>
-    <button type="submit">Register</button>
-</txp:smd_user_manager_register_form>
-```
-
-## Bulk User Management
-
-### Bulk Import via SQL
-
-```sql
--- Bulk insert multiple users
--- Pre-generate bcrypt hashes for each password
-INSERT INTO txp_users (name, pass, RealName, email, privs, last_access, nonce)
-VALUES
-    ('editor1', '$2y$10$hash1...', 'Editor One', 'editor1@company.com', 3, NOW(), MD5(RAND())),
-    ('editor2', '$2y$10$hash2...', 'Editor Two', 'editor2@company.com', 3, NOW(), MD5(RAND())),
-    ('writer1', '$2y$10$hash3...', 'Writer One', 'writer1@company.com', 4, NOW(), MD5(RAND())),
-    ('writer2', '$2y$10$hash4...', 'Writer Two', 'writer2@company.com', 4, NOW(), MD5(RAND())),
-    ('freelancer1', '$2y$10$hash5...', 'Freelancer One', 'freelancer1@agency.com', 5, NOW(), MD5(RAND()));
-```
-
-### Bulk Import Script (PHP)
-
-```php
-<?php
-// bulk-import-users.php
-// Run from the Textpattern root directory
-
-define('txpath', __DIR__ . '/textpattern');
-require_once txpath . '/config.php';
-require_once txpath . '/lib/txplib_db.php';
-
-$users = [
-    ['name' => 'editor1', 'real' => 'Editor One', 'email' => 'editor1@company.com', 'privs' => 3],
-    ['name' => 'editor2', 'real' => 'Editor Two', 'email' => 'editor2@company.com', 'privs' => 3],
-    ['name' => 'writer1', 'real' => 'Writer One', 'email' => 'writer1@company.com', 'privs' => 4],
-    ['name' => 'designer1', 'real' => 'Designer One', 'email' => 'designer1@company.com', 'privs' => 6],
-];
-
-foreach ($users as $u) {
-    $tempPass = bin2hex(random_bytes(8));
-    $hash = password_hash($tempPass, PASSWORD_BCRYPT);
-    $nonce = md5(uniqid(mt_rand(), true));
-
-    $result = safe_insert('txp_users', "
-        name = '" . doSlash($u['name']) . "',
-        pass = '" . doSlash($hash) . "',
-        RealName = '" . doSlash($u['real']) . "',
-        email = '" . doSlash($u['email']) . "',
-        privs = " . intval($u['privs']) . ",
-        nonce = '" . doSlash($nonce) . "'
-    ");
-
-    if ($result) {
-        echo "Created: {$u['name']} ({$u['email']}) - Temp password: $tempPass\n";
-    } else {
-        echo "Failed: {$u['name']}\n";
-    }
-}
-```
-
-### Bulk Privilege Update
-
-```sql
--- Promote all Staff Writers to Copy Editors
-UPDATE txp_users SET privs = 3 WHERE privs = 4;
-
--- Demote all Managing Editors to Copy Editors (except specific users)
-UPDATE txp_users
-SET privs = 3
-WHERE privs = 2
-AND name NOT IN ('chief_editor', 'content_lead');
-```
-
-## Removing and Deactivating Users
-
-### Deactivation (Recommended)
-
-Set the user's privilege level to **None** (0) to block access without deleting:
-
-1. Navigate to **Admin > Users**
-2. Find the user in the list
-3. Change their **Privileges** dropdown to **None**
-4. Click **Save**
-
-**Via SQL:**
-
-```sql
--- Deactivate a user by setting privileges to 0
-UPDATE txp_users SET privs = 0 WHERE name = 'jdeveloper';
-
--- Deactivate multiple users
-UPDATE txp_users SET privs = 0 WHERE name IN ('contractor1', 'contractor2', 'old_editor');
-```
-
-Users with privilege level 0 cannot log in to the admin panel. Their account and all associated content remain intact.
-
-### Permanent Deletion
-
-**Via Admin Panel:**
-1. Navigate to **Admin > Users**
-2. Check the box next to the user(s) to delete
-3. Select **Delete** from the "With selected..." dropdown at the bottom
-4. Click **Go**
-5. Confirm the deletion
-
-**Via SQL:**
-
-```sql
--- Delete a single user
-DELETE FROM txp_users WHERE name = 'jdeveloper';
-```
-
-**What happens to their content:**
-- Articles authored by the deleted user remain in the `textpattern` table with the `AuthorID` column still referencing the deleted username as a string
-- Articles display with the author name intact on the front end (the name is stored as text, not a foreign key)
-- Images uploaded by the user remain in the `txp_image` table and on disk
-- File uploads remain in `txp_file`
-- The articles list in the admin may show the old username but clicking it yields no author filter results
-- Comments by site visitors are unaffected (stored separately)
-
-### Reassign Articles Before Deletion
-
-```sql
--- Reassign all articles from the departing user to another author
-UPDATE textpattern
-SET AuthorID = 'replacement_editor'
-WHERE AuthorID = 'departing_user';
-
--- Verify
-SELECT AuthorID, COUNT(*) AS article_count
-FROM textpattern
-WHERE AuthorID IN ('departing_user', 'replacement_editor')
-GROUP BY AuthorID;
-```
-
-## SSO and External Authentication
-
-Textpattern does not include built-in LDAP, SAML, or OAuth support. Authentication is handled entirely through its internal user database.
-
-For external authentication, options include:
-
-**HTTP Basic Auth overlay:**
-Use your web server (Apache, Nginx) to add an additional authentication layer in front of the Textpattern admin:
-
-```apache
-# Apache .htaccess for additional auth on /textpattern/
-<Location /textpattern>
-    AuthType Basic
-    AuthName "CMS Access"
-    AuthBasicProvider ldap
-    AuthLDAPURL "ldap://ldap.company.com:389/ou=People,dc=company,dc=com?uid"
-    Require valid-user
-</Location>
-```
-
-**Plugin-based SSO:**
-The `smd_user_manager` plugin supports custom authentication callbacks that can integrate with external systems.
-
-## Access Audit Checklist
-
-- Review all users under **Admin > Users** quarterly
-- Check for users with privilege level 0 (None) that should be permanently deleted
-- Verify that only necessary users have Publisher (level 1) access
-- Audit the `txp_users` table directly for any users not visible in the admin (corrupted records)
-- Check `last_access` column for users who have not logged in recently
-- Review the `txp_log` table for unusual admin access patterns
-- Verify the admin URL is not publicly discoverable (consider renaming `/textpattern/` directory)
-- Document all user additions and privilege changes
+You cannot change your own role.[^1] To hand a site over, make the new person a Publisher first and let them remove you.

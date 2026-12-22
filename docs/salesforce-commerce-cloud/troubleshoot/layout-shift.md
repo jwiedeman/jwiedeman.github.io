@@ -1,238 +1,83 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize SFCC layouts by reserving content slot containers, sizing DIS-transformed images, and preloading storefront toolkit fonts.
-status: imported
+summary: On SFRA, look first at the Einstein recommendation carousel, which is filled after the page loads. Then check image dimensions and fonts.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://salesforcecommercecloud.github.io/b2c-dev-doc/docs/current/sfrajsdoc/js/client/einsteinCarousel.js.html
+    quotes:
+      - '$parentElement.find(''.carousel-inner'').html(html);'
+      - 'if (recommendedProducts && recommendedProducts.length > 0) {'
+      - '$(document).ready(function () {'
+      - 'var $recommendationTiles = $(''.einstein-carousel'');'
+  - url: https://developer.salesforce.com/docs/commerce/b2c-commerce/guide/b2c-dynamic-imaging-service.html
+    quotes:
+      - 'The default parameter for scaleMode is cut.'
+      - 'The result is a smaller image in one dimension.'
+      - 'If you set scaleMode to fit, it scales the image to the box dimensions that you enter while maintaining the aspect ratio.'
+  - url: https://developer.salesforce.com/docs/commerce/sfnext/guide/sfnext-images.html
+    quotes:
+      - 'When heights is omitted, DIS preserves the original aspect ratio based on sw alone.'
+      - 'elements to prevent Cumulative Layout Shift (CLS)'
+      - 'Controls scaling behavior: fit (default, fits within sw×sh preserving aspect ratio), cut (fills sw×sh and crops overflow)'
+  - url: https://developer.salesforce.com/docs/commerce/pwa-kit-managed-runtime/guide/perf-tips.html
+    quotes:
+      - 'This allows the browser to reserve the correct space before the media loads, preventing annoying content jumps.'
+      - 'Personalized content (like a user''s name or cart quantity) must only render on the client.'
+  - url: https://developer.salesforce.com/docs/commerce/sfnext/guide/sfnext-performance.html
+    quotes:
+      - 'Use optional to eliminate the swap-induced layout shift entirely.'
+  - url: https://developer.salesforce.com/docs/commerce/b2c-commerce/guide/b2c-content-cache.html
+    quotes:
+      - 'all sections are assembled by Web Adapter and responded to client'
+  - url: https://developer.salesforce.com/docs/commerce/commerce-solutions/guide/caching-strategies-sk.html
+    quotes:
+      - 'Content slots are served within remote includes to allow independent cache control.'
 order: 4
 ---
 
-## SFCC-Specific CLS Causes
+Find what moved before you change anything. [Cumulative Layout Shift](doc:concepts/web-performance/cls) explains how to see the moving element in Chrome and what counts as a good score. This page lists the causes particular to Commerce Cloud.
 
-### 1. Dynamic Content Slots
+## Einstein recommendations on SFRA
 
-Content slots loading after page render:
+SFRA's recommendation carousel arrives empty. After the page is ready, a script asks Einstein for products, fetches their tiles and puts them into `.carousel-inner`.[^1] Everything below the carousel moves down at that moment.
 
-```html
-<!-- Problem: Slot content causes layout shift -->
-<div class="promo-area">
-    <isslot id="home-promo" context="global" description="Homepage Promo"/>
-</div>
-```
-
-### 2. Einstein Recommendations
-
-Einstein widgets injecting content dynamically:
-
-```html
-<!-- Einstein recommendations load async -->
-<div class="einstein-recs" data-einstein-type="recently-viewed"></div>
-```
-
-### 3. Lazy-Loaded Product Images
-
-Images without explicit dimensions:
-
-```html
-<!-- Missing dimensions cause shifts -->
-<img src="${product.image.url}" loading="lazy" alt="${product.name}">
-```
-
-### 4. Price Updates via AJAX
-
-Pricing updates based on customer group or promotions:
-
-```javascript
-// Dynamic price loading
-$.get('/Pricing-GetPrice', function(data) {
-    $('.price-display').html(data.formattedPrice); // Causes shift
-});
-```
-
-## SFCC-Specific Fixes
-
-### Fix 1: Reserve Space for Content Slots
-
-Add minimum height or aspect ratio:
+Reserve the height of one row of tiles in your cartridge's CSS. Measure your own tiles at each screen width, because these numbers are only an example:
 
 ```css
-/* Reserve space for promo slot */
-.promo-area {
-    min-height: 200px;
-}
-
-/* Or use aspect ratio */
-.promo-area {
-    aspect-ratio: 16/9;
-    width: 100%;
+.einstein-carousel .carousel-inner { min-height: 420px; }
+@media (max-width: 543.98px) {
+  .einstein-carousel .carousel-inner { min-height: 340px; }
 }
 ```
 
-```html
-<div class="promo-area" style="min-height: 200px;">
-    <isslot id="home-promo" context="global" description="Homepage Promo"/>
-</div>
-```
+If Einstein has nothing to recommend, the script adds no tiles,[^1] and the reserved space stays blank. A carousel low on the page is therefore a safer choice than one above the product details.
 
-### Fix 2: Pre-render Einstein Placeholders
+## Content slots arrive with the page
 
-Use skeleton screens for recommendations:
+A content slot is a remote include,[^7] which means the server puts it into the page before the browser gets it.[^6] The slot itself does not arrive late. What moves is usually inside it: a banner image without dimensions, or a slider that a script builds after loading.
 
-```html
-<div class="einstein-recs" data-einstein-type="recently-viewed">
-    <!-- Skeleton placeholder -->
-    <div class="recommendation-skeleton">
-        <div class="skeleton-item"></div>
-        <div class="skeleton-item"></div>
-        <div class="skeleton-item"></div>
-        <div class="skeleton-item"></div>
-    </div>
-</div>
+## Images that change shape
 
-<style>
-.recommendation-skeleton {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-    min-height: 300px;
-}
-.skeleton-item {
-    background: #f0f0f0;
-    border-radius: 8px;
-    animation: pulse 1.5s infinite;
-}
-</style>
-```
+Write `width` and `height` on every plain `<img>` so that the browser can keep the space free. Salesforce gives this advice for both PWA Kit[^4] and Storefront Next.[^3]
 
-### Fix 3: Set Image Dimensions
+The Dynamic Imaging Service can return a different shape from the one you wrote down. It depends on `scaleMode`:[^2]
 
-Always specify width and height in ISML:
+| `scaleMode` | What comes back when you ask for a width and a height |
+|---|---|
+| `cut` | The image is cropped to the shape you asked for |
+| `fit` | The whole image, smaller than the box on one side |
 
-```html
-<isscript>
-    var imgWidth = 400;
-    var imgHeight = 400;
-</isscript>
+Always set it yourself, because Salesforce's guides disagree about the default. The Dynamic Imaging guide says `cut`,[^2] and the Storefront Next guide says `fit`.[^3]
 
-<img
-    src="${product.getImages('medium')[0].getURL()}?sw=${imgWidth}&sh=${imgHeight}"
-    width="${imgWidth}"
-    height="${imgHeight}"
-    alt="${product.name}"
-    loading="lazy"
->
-```
+With `fit`, product photos of different shapes give tiles of different heights. Use `cut`, or give the image box a fixed `aspect-ratio` in CSS.
 
-For responsive images, use CSS aspect-ratio:
+On Storefront Next, `<DynamicImage>` keeps the shape of the original file unless you set `heights` as well as `widths`.[^3] Set both in grids where merchandisers upload mixed shapes.
 
-```css
-.product-image {
-    aspect-ratio: 1/1;
-    width: 100%;
-    height: auto;
-    object-fit: cover;
-}
-```
+## PWA Kit content that appears late
 
-### Fix 4: Inline Initial Price Display
+Cached PWA Kit pages must not contain a shopper's name or cart count, so these are drawn in the browser afterwards.[^4] Keep an empty space of the right size for them in the header.
 
-Render prices server-side initially:
+## Fonts
 
-```html
-<!-- Server-rendered price (no shift) -->
-<span class="price-display" data-product-id="${product.ID}">
-    <isprint value="${product.price.sales.formatted}"/>
-</span>
-
-<script>
-// Only update if different from server value
-$(document).ready(function() {
-    $('.price-display').each(function() {
-        var $el = $(this);
-        var productId = $el.data('product-id');
-        var serverPrice = $el.text().trim();
-
-        $.get('/Pricing-GetPrice?pid=' + productId, function(data) {
-            if (data.formattedPrice !== serverPrice) {
-                // Use transform to avoid layout shift
-                $el.css('transform', 'scale(1.05)');
-                $el.html(data.formattedPrice);
-                setTimeout(function() {
-                    $el.css('transform', 'scale(1)');
-                }, 200);
-            }
-        });
-    });
-});
-</script>
-```
-
-### Fix 5: Stabilize Header and Navigation
-
-Prevent header shifts from login state:
-
-```html
-<header class="site-header" style="height: 80px;">
-    <div class="user-account">
-        <isif condition="${customer.authenticated}">
-            <span class="welcome">Welcome, ${customer.firstName}</span>
-        <iselse>
-            <a href="${URLUtils.url('Login-Show')}">Sign In</a>
-        </isif>
-    </div>
-</header>
-
-<style>
-.site-header {
-    height: 80px; /* Fixed height prevents shift */
-}
-.user-account {
-    min-width: 150px; /* Reserve space for content */
-}
-</style>
-```
-
-### Fix 6: Handle Web Fonts Properly
-
-Prevent font-swap layout shifts:
-
-```css
-/* Use font-display: optional for critical text */
-@font-face {
-    font-family: 'StorefrontFont';
-    src: url('/fonts/storefront.woff2') format('woff2');
-    font-display: optional;
-}
-
-/* Fallback with similar metrics */
-body {
-    font-family: 'StorefrontFont', -apple-system, BlinkMacSystemFont, sans-serif;
-}
-```
-
-## Monitoring CLS on SFCC
-
-```javascript
-// Track CLS with web-vitals
-import {onCLS} from 'web-vitals';
-
-onCLS(function(metric) {
-    dataLayer.push({
-        'event': 'web_vitals',
-        'vital_name': 'CLS',
-        'vital_value': metric.value,
-        'vital_rating': metric.rating
-    });
-});
-```
-
-## CLS Targets
-
-| Rating | CLS Value |
-|--------|-----------|
-| Good | ≤ 0.1 |
-| Needs Improvement | 0.1 - 0.25 |
-| Poor | > 0.25 |
-
-## Next Steps
-
-- [LCP Issues on SFCC](doc:salesforce-commerce-cloud/troubleshoot/slow-loading)
-- [Global CLS Guide](doc:concepts/web-performance/cls)
+A web font that replaces the fallback font can change the length of lines. Salesforce's guide for Storefront Next says `font-display: optional` removes this shift completely.[^5] The cost is that some first-time visitors see the fallback font. More options are under [font loading](doc:concepts/web-performance/font-loading).

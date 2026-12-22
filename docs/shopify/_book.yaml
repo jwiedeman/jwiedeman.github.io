@@ -3,57 +3,57 @@ category: ecommerce
 status: active
 owner: Shopify Inc.
 launched: 2006
-summary: Hosted online store software. Shopify runs the servers, the checkout and the payments, and you control the theme, the products and the apps.
+summary: Hosted online store software. Shopify runs the servers and the checkout, and you control the theme, the products and the apps.
 facts:
   customer_events_path:
     value: Settings → Customer events
-    source: https://help.shopify.com/en/manual/promoting-marketing/pixels/custom-pixels/manage
-    checked: 2026-12-16
+    source: https://changelog.shopify.com/posts/new-default-setting-for-pixel-data-sharing
+    checked: 2026-12-22
   customer_privacy_path:
     value: Settings → Customer privacy
-    source: https://help.shopify.com/en/manual/privacy-and-security/privacy/customer-privacy-settings/privacy-settings
-    checked: 2026-12-16
+    source: https://help.pandectes.io/en/article/how-to-disable-shopifys-customer-privacy-banner-1730yzc/
+    checked: 2026-12-22
   edit_code_path:
     value: Online Store → Themes → … → Edit code
     source: https://shopify.dev/docs/storefronts/themes/tools/code-editor
-    checked: 2026-12-16
+    checked: 2026-12-22
   app_embeds_path:
     value: theme editor → Theme settings → App embeds
     source: https://shopify.dev/docs/apps/build/online-store/theme-app-extensions/configuration
-    checked: 2026-12-16
+    checked: 2026-12-22
   users_path:
     value: Settings → Users
-    source: https://help.shopify.com/en/manual/your-account/users/invite-users
-    checked: 2026-12-16
+    source: https://changelog.shopify.com/posts/unified-pos-staff-management
+    checked: 2026-12-22
   order_status_scripts_end_plus:
     value: August 28, 2025
     source: https://shopify.dev/docs/apps/build/online-store/script-tag-deprecation/order-status
-    checked: 2026-12-16
+    checked: 2026-12-22
   order_status_scripts_end_other:
     value: August 26, 2026
     source: https://shopify.dev/docs/apps/build/online-store/script-tag-deprecation/order-status
-    checked: 2026-12-16
+    checked: 2026-12-22
   script_tags_end:
     value: March 1, 2027
     source: https://shopify.dev/docs/apps/build/online-store/script-tag-deprecation/storefront
-    checked: 2026-12-16
+    checked: 2026-12-22
   users_basic:
     value: 0 (owner only)
-    source: https://help.shopify.com/en/manual/your-account/users/users-plan-requirements
-    checked: 2026-12-16
+    source: https://www.shopify.com/pricing
+    checked: 2026-12-22
   users_grow:
     value: "5"
-    source: https://help.shopify.com/en/manual/your-account/users/users-plan-requirements
-    checked: 2026-12-16
+    source: https://www.shopify.com/pricing
+    checked: 2026-12-22
   users_advanced:
     value: "15"
-    source: https://help.shopify.com/en/manual/your-account/users/users-plan-requirements
-    checked: 2026-12-16
+    source: https://www.shopify.com/pricing
+    checked: 2026-12-22
   users_plus:
     value: Unlimited
-    source: https://help.shopify.com/en/manual/your-account/users/users-plan-requirements
-    checked: 2026-12-16
+    source: https://www.shopify.com/pricing
+    checked: 2026-12-22
   collaborator_expiry:
     value: 90 days
-    source: https://help.shopify.com/en/manual/your-account/users/security/collaborator-accounts
-    checked: 2026-12-16
+    source: https://shopify.dev/docs/storefronts/themes/tools/collaborator-accounts
+    checked: 2026-12-22

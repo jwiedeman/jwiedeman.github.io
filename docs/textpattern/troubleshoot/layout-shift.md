@@ -1,184 +1,77 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize Textpattern layouts by sizing images via txp:image tags, preloading theme fonts, and constraining plugin-generated output sections.
-status: imported
+summary: Since 4.9.1 the image tags leave out width and height unless you ask for them, and the supplied theme's image form omits them too.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/textpattern/textpattern/blob/4.9.3/HISTORY.txt
+    quotes:
+      - "Changed: (Article)Image tags only output dimensions on demand."
+      - "Changes in 4.9.1 (14 Feb 2026)"
+  - url: https://docs.textpattern.com/tags/image
+    quotes:
+      - "The tag outputs the alt, width, and height attributes by default"
+      - "Whether to display the full-size (0), custom thumbnail-size (1), or an automatically-sized (2) image"
+      - "A width-to-height ratio, specified as two numbers separated by either x, : or ."
+  - url: https://github.com/textpattern/textpattern/blob/4.9.3/textpattern/vendors/Textpattern/Tag/Syntax/Image.php
+    quotes:
+      - "'height' => '0',"
+      - "'width' => '0',"
+      - "$width = ($width == '' || $width === true ? (($colPrefix && $thumb_w) ? ${$colPrefix.'w'} : $w) : $width);"
+      - "$out .= ' width=\"'.(int) $width.'\"';"
+  - url: https://github.com/textpattern/textpattern/blob/4.9.3/textpattern/publish/taghandlers.php
+    quotes:
+      - "$w = $width === true ? $w : $width;"
+      - "$h = $height === true ? $h : $height;"
+      - "$w = $width !== '' ? $width : 0;"
+      - "($w ? ' width=\"' . (int) $w . '\"' : '') ."
+  - url: https://github.com/textpattern/textpattern/blob/4.9.3/textpattern/setup/themes/four-point-nine/forms/misc/images.txp
+    quotes:
+      - "<img loading=\"lazy\" itemprop=\"url contentUrl\" src=\"<txp:image_url link='0' />\" alt=\"<txp:image_info type='alt' default='-' />\">"
+      - "<meta itemprop=\"width\" content=\"<txp:image_info type=\"w\" />\">"
+  - url: https://github.com/textpattern/textpattern/blob/4.9.3/textpattern/vendors/Netcarver/Textile/Parser.php
+    quotes:
+      - "if (!$this->dimensionless_images && $this->isRelUrl($url)) {"
+      - "$location = $this->getDocumentRootDirectory().ltrim($url, '\\/');"
+      - "$img->height($size[1])->width($size[0]);"
 order: 4
 ---
 
-## What is CLS?
+Images are the first thing to check, because Textpattern changed how it writes them. [Cumulative Layout Shift](doc:concepts/web-performance/cls) explains the score and the other causes.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. Textpattern generates CLS from images rendered without dimensions via Txp tags, plugin-injected content (comment forms, search widgets, related articles), theme font loading, and article listings with variable-height content.
+## Ask for the dimensions
 
-## Textpattern-Specific CLS Causes
+Up to 4.9.0, `<txp:image />` and `<txp:article_image />` wrote `width` and `height` by themselves. Since 4.9.1, of February 2026, they do so only on demand.[^1] The manual still describes the old behavior.[^2] A template that was stable can therefore start to shift after an update.
 
-- **Txp image tags without dimensions** -- `<txp:article_image />` and `<txp:image />` can output images without explicit `width`/`height` if not configured
-- **Plugin output injection** -- plugins like `smd_related_articles`, `com_connect` (forms), and search plugins inject content that shifts surrounding elements
-- **Variable article card heights** -- article listings with optional images and variable excerpt lengths create inconsistent card sizes
-- **Theme font loading** -- custom fonts loaded via CSS `@import` in Textpattern themes cause FOUT
-- **Comment section rendering** -- the `<txp:comments />` tag renders variable-height comment blocks that shift footer content
-
-## Fixes
-
-### 1. Size Images in Templates
-
-Use Textpattern's image info tags to include dimensions:
+Add both attributes without a value, and Textpattern fills in the stored size:[^3][^4]
 
 ```html
-<!-- Article image with dimensions from the database -->
-<txp:if_article_image>
-  <div class="article-hero" style="aspect-ratio: 16/9; overflow: hidden; background: #f0f0f0;">
-    <txp:images limit="1">
-      <img
-        src="<txp:image_url />"
-        width="<txp:image_info type="w" />"
-        height="<txp:image_info type="h" />"
-        alt="<txp:image_info type="alt" />"
-        style="width: 100%; height: 100%; object-fit: cover;"
-      >
-    </txp:images>
-  </div>
-</txp:if_article_image>
+<txp:article_image width height />
+<txp:image id="12" width height />
 ```
 
-For content body images:
+This works for images uploaded to Textpattern and chosen by ID. If the **Article image** field holds a web address, there is no stored size, and `<txp:article_image width height />` prints `width="1" height="1"`.[^4] Give numbers for those.
 
-```css
-/* Fix unsized images in article bodies */
-.article-body img {
-  max-width: 100%;
-  height: auto;
-}
-
-.article-body img:not([width]) {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  object-fit: cover;
-}
-```
-
-### 2. Constrain Plugin Output
-
-```css
-/* Related articles plugin */
-.smd_related {
-  min-height: 200px;
-  contain: layout;
-}
-
-/* Comment section */
-.comments-container {
-  min-height: 100px;
-  contain: layout;
-}
-
-/* Search results */
-.search-results {
-  min-height: 300px;
-  contain: layout;
-}
-
-/* Contact form plugin */
-.com_connect-form {
-  min-height: 400px;
-  contain: layout;
-}
-```
-
-### 3. Stabilize Article Listings
-
-```css
-/* Consistent article card heights */
-.article-list .article-card {
-  min-height: 200px;
-  contain: layout;
-}
-
-/* Fixed-height excerpts */
-.article-card .excerpt {
-  max-height: 4.5em;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-}
-
-/* Placeholder for articles without images */
-.article-card .image-placeholder {
-  aspect-ratio: 16 / 9;
-  background: #f0f0f0;
-}
-```
+For a resized image, give the numbers. `thumbnail="2"` makes an automatic thumbnail, and `crop` sets its ratio:[^2]
 
 ```html
-<!-- In your article list form -->
-<div class="article-card">
-  <txp:if_article_image>
-    <div style="aspect-ratio: 16/9; overflow: hidden;">
-      <txp:article_image />
-    </div>
-  <txp:else />
-    <div class="image-placeholder"></div>
-  </txp:if_article_image>
-  <h3><txp:permlink><txp:title /></txp:permlink></h3>
-  <p class="excerpt"><txp:excerpt /></p>
-</div>
+<txp:image id="12" thumbnail="2" width="800" height="450" crop="16x9" />
 ```
 
-### 4. Fix Font Loading
+We read these from the 4.9.3 code and did not run them. Check the page source after the change. Add `img { max-width: 100%; height: auto; }` to the stylesheet so that sized images still shrink on phones.
+
+## Fix the supplied theme
+
+The 4.9 theme prints article images through a form named `images`. It writes a plain `<img>` with no dimensions, and puts the size in `<meta>` elements,[^5] which reserve no space. Open **Presentation > Forms > images** and add the size to both `<img>` elements:
 
 ```html
-<!-- In your page template <head> -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" href="<txp:site_url />fonts/custom.woff2"
-      as="font" type="font/woff2" crossorigin>
+<img width="<txp:image_info type="w" />" height="<txp:image_info type="h" />"
+  itemprop="url contentUrl" src="<txp:image_url link='0' />"
+  alt="<txp:image_info type='alt' default='-' />">
 ```
 
-```css
-@font-face {
-  font-family: 'CustomFont';
-  src: url('fonts/custom.woff2') format('woff2');
-  font-display: swap;
-  size-adjust: 103%;
-}
+This version also drops `loading="lazy"`, which [delays the main image](doc:textpattern/troubleshoot/slow-loading#stop-lazy-loading-the-article-image).
 
-body { font-family: 'CustomFont', system-ui, sans-serif; }
-```
+## Images inside article text
 
-### 5. Handle Embedded Content
-
-```css
-/* Iframes in article content */
-.article-body iframe {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  height: auto;
-  border: 0;
-}
-
-/* Generic embed wrapper */
-.embed-container {
-  position: relative;
-  aspect-ratio: 16 / 9;
-}
-
-.embed-container iframe {
-  position: absolute;
-  top: 0; left: 0;
-  width: 100%; height: 100%;
-}
-```
-
-## Measuring CLS on Textpattern
-
-1. **Chrome DevTools Performance tab** -- record page load and filter for layout-shift entries
-2. **Test article pages with/without images** -- optional images in article listings cause the most CLS variability
-3. **Test with plugins disabled** -- deactivate plugins via Admin > Plugins one by one to isolate CLS sources
-4. **Mobile testing** -- Textpattern themes often have custom responsive CSS that introduces additional shifts
-
-## Analytics Script Impact
-
-- Textpattern has no built-in analytics -- all tracking is manually added to page templates
-- Ensure analytics scripts use `async`/`defer` and do not inject visible DOM elements
-- Cookie consent plugins should use `position: fixed` overlay, not push content
-- Avoid heatmap tools that inject feedback buttons without fixed positioning
+Textile adds dimensions to an image only if its address is relative and it finds the file under the web server's document root.[^6] A full `https://` address gets none, so images on a CDN or another domain shift. Use a relative address, or write the `<img>` in HTML with its size.

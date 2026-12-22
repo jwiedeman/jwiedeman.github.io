@@ -1,153 +1,103 @@
 ---
 title: Common problems
-summary: Debug analytics issues on SharePoint — SPFx web part injection, tenant-level script policies, modern vs classic page differences, and Microsoft 365 CDN...
-status: imported
+summary: Why a script, extension or page view goes missing on SharePoint, matched to the cause and the fix.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://learn.microsoft.com/en-us/sharepoint/dev/spfx/content-securty-policy-trusted-script-sources
+    quotes:
+      - "BlockedUrl: This indicates the URL of the script that violated the CSP configuration or contains “inline” when the violation came from loading an inline script."
+      - "DocumentUrl: This indicates the page in the SharePoint Online site where the CSP violation occurred."
+      - "if you want to \"force\" the reload refresh the page using SHIFT-F5 or CTRL-F5"
+      - "When you've configured the cdnBasePath without a trailing slash, then the added entry in Trusted script sources needs to be updated by adding the trailing slash."
+      - "Also note that https://cdn.jsdelivr.net/npm/* is not working."
+      - "If a browser extension rewrites the page HTML by adding CSP incompliant script then that will get blocked"
+      - "CSP is only enforced for scripts on non-classic pages"
+      - "The maximum number of entries in the Trusted Script Sources is 300."
+      - "uploading new solutions to your app catalog can be impacted"
+  - url: https://learn.microsoft.com/en-us/sharepoint/allow-or-prevent-custom-script
+    quotes:
+      - "After that time, the setting resets to Blocked for that specific site."
+      - "When custom scripts are blocked, the following web parts and features are unavailable to SharePoint site administrators and owners"
+      - "Every instance of a web part that was added to a page when custom scripts were previously allowed no longer surfaces in those pages."
+      - "SharePoint Framework web parts that have the requiresCustomScript value set to true"
+  - url: https://learn.microsoft.com/en-us/sharepoint/dev/spfx/extensions/basics/tenant-wide-deployment-extensions
+    quotes:
+      - "It may take up to 20 minutes before the functionality will be enabled after first entry added"
+      - "Is the entry enabled or disabled."
+      - "Can be used to target extension only to specific web template."
+      - "If you select another target environment, while the the ClientSideInstance.xml file is added to the project, it isn't included in the package-solution.json file."
+  - url: https://learn.microsoft.com/en-us/sharepoint/dev/spfx/tenant-scoped-deployment
+    quotes:
+      - "selecting the check box during deployment may create duplicate entries in the Tenant Wide Extension list"
+  - url: https://github.com/SharePoint/sp-dev-docs/issues/10642
+    quotes:
+      - "the OnInit method seems to be firing multiple times"
+  - url: https://learn.microsoft.com/en-us/answers/questions/294844/document-title-value-for-modern-sharepoint-pages
+    quotes:
+      - "my external system (very) often receives the title of previous page"
+      - "my issue is due to the partial page loading mechanism of Modern SharePoint pages"
+      - "If you wait few moment, it will be updated with the new version."
+  - url: https://eliostruyf.com/things-to-check-in-your-spfx-application-customizer-after-page-transitions
+    quotes:
+      - "Adding a setTimeout event to ensure that the navigation event is processed. Having a timeout lower than one second for this one is already enough."
+  - url: https://learn.microsoft.com/en-us/sharepoint/use-app-catalog
+    quotes:
+      - "Starting April 2, 2026, SharePoint add-ins will be retired for SharePoint in Microsoft 365 and users will no longer be able to use SharePoint add-ins."
+  - url: https://learn.microsoft.com/en-us/sharepoint/dev/spfx/compatibility
+    quotes:
+      - "Using incompatible React versions can cause silent runtime failures without clear error messages during the build process."
 order: 1
 ---
 
-SharePoint (as a CMS for public-facing or intranet sites) has unique analytics constraints imposed by Microsoft's security model. You cannot freely inject JavaScript on modern SharePoint pages. Analytics integration requires SPFx (SharePoint Framework) extensions, tenant-level custom script settings, or the built-in Microsoft Clarity/Application Insights integration.
+Start with the browser console on the page that fails. If it shows a `Content Security Policy` message, the script was blocked. If it shows nothing, the extension probably never ran.
 
-## SharePoint-Specific Debugging Approach
+## The script is blocked
 
-SharePoint Online and SharePoint Server have different capabilities. Modern SharePoint pages block inline scripts by default — this is the number one source of analytics failures.
+The script's address is not on the approved list, or the script is inline. The Purview audit entry tells you which: **BlockedUrl** holds the address, or the word "inline", and **DocumentUrl** the page.[^1] Approve the address, or move inline code into the package. Both are covered in [Add scripts and tags](doc:sharepoint/setup/add-scripts).
 
-### Check Custom Script Policy
+If the address is already on the list:[^1]
 
-```javascript
-// In browser console on your SharePoint site
-// Check if custom scripts are allowed
-console.log('Custom scripts:', _spPageContextInfo?.allowCustomScript || 'check tenant settings');
-console.log('Site type:', _spPageContextInfo?.isModernPage ? 'Modern' : 'Classic');
+- Remove a trailing `/*`. It does not match anything. A folder ends in `/`.
+- Check an entry that was added automatically from a package. If the package's `cdnBasePath` had no trailing slash, add it to the entry by hand.
+- On list and library pages, reload with Ctrl+F5. They are cached heavily and can keep the old policy.
 
-// Check for SPFx extensions
-console.log('SPFx extensions:', document.querySelectorAll('[data-sp-feature-tag]').length);
-```
+An inline violation on a page with no custom code may come from a browser extension on that one computer.[^1] Try another browser profile before you look further.
 
-### Verify Tenant-Level Settings
+## It works on one page and not on another
 
-For SharePoint Online, custom scripts must be enabled at the tenant level:
+The policy covers modern pages only.[^1] A tag that works on a classic page proves nothing about a modern one. Test on both kinds if the site has both.
 
-```powershell
-# PowerShell (SharePoint Online Management Shell)
-Connect-SPOService -Url https://yourtenant-admin.sharepoint.com
-Get-SPOSite -Identity https://yourtenant.sharepoint.com/sites/yoursite | Select CustomScriptSafeDomains
+## The extension never runs
 
-# Check if NoScript is set (blocks custom scripts)
-Get-SPOSite -Identity https://yourtenant.sharepoint.com/sites/yoursite | Select DenyAddAndCustomizePages
-# DenyAddAndCustomizePages = Enabled means custom scripts are BLOCKED
-```
+Open the **Tenant Wide Extensions** list in the app catalog site and check:[^3]
 
-## Most Common SharePoint Analytics Issues
+1. The row exists. If the project was created for a target other than SharePoint Online, the file that adds the row is left out of the package.
+2. **Disabled** is not set, and **Web Template** does not exclude the site.
+3. Up to 20 minutes have passed, if this is the first entry in the tenant.
 
-### 1. Modern Pages Blocking All Custom JavaScript
+## Everything is counted twice
 
-**Symptoms:** Analytics code added via Script Editor web part does not execute. No errors visible but tracking never fires.
+Look for two rows for the same extension in that list. Selecting "add it to all sites" again when you update a package can create a second one.[^4] Delete it.
 
-**Root cause:** SharePoint modern pages enforce the NoScript policy by default. Inline JavaScript, Script Editor web parts, and Content Editor web parts with scripts are all blocked on modern pages.
+With a single row, the cause may be `onInit` running more than once, as a developer reported in 2026.[^5] Check for an existing script tag before adding one, and [compare each page with the last](doc:sharepoint/setup/add-scripts#page-changes) before sending a view.
 
-**Fix:** Use one of these approved methods:
-```
-# Method 1: SPFx Application Customizer (recommended)
-# Build a custom SPFx extension that injects analytics
-# This is the Microsoft-approved way to add scripts to modern pages
+## Only the first page is counted
 
-# Method 2: Enable custom scripts (reduces security)
-# SharePoint Admin Center > Settings > Custom Script
-# Or via PowerShell:
-Set-SPOSite -Identity https://yourtenant.sharepoint.com/sites/yoursite -DenyAddAndCustomizePages 0
-# WARNING: Takes up to 24 hours to take effect
-```
+Modern pages often load only in part, without a full reload.[^6] Send a view from [the navigation event](doc:sharepoint/setup/add-scripts#page-changes).
 
-SPFx Application Customizer approach:
-```typescript
-// In your SPFx extension's onInit method
-export default class AnalyticsApplicationCustomizer extends BaseApplicationCustomizer {
-  public onInit(): Promise<void> {
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = 'https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX';
-    document.head.appendChild(script);
+## Every title belongs to the page before
 
-    window.dataLayer = window.dataLayer || [];
-    function gtag(...args: any[]) { window.dataLayer.push(args); }
-    gtag('js', new Date());
-    gtag('config', 'G-XXXXXXX');
-    return Promise.resolve();
-  }
-}
-```
+SharePoint loads only part of the page when someone follows a link, and `document.title` can change after your code has run. A short wait fixes it.[^6] A SharePoint developer wrote in 2019 that a delay of less than a second is enough.[^7] Microsoft documents no exact figure, so prefer the address to the title as the key in reports.
 
-### 2. Classic vs Modern Pages Having Different Tracking
+## It worked yesterday
 
-**Symptoms:** Analytics works on classic pages but not modern pages, or vice versa.
+| Symptom | Cause |
+|---|---|
+| The Script Editor web part disappears from a classic site's options | Custom script was allowed by hand. The setting goes back to blocked within 24 hours.[^2] |
+| An SPFx web part vanished from its pages | It is marked `requiresCustomScript`, and custom script is now blocked.[^2] |
+| An older add-in stopped | Microsoft set 2 April 2026 as the end of SharePoint add-ins in Microsoft 365.[^8] Replace it with an SPFx solution. |
+| New packages cause trouble in the app catalog | The list of script sources may be full at 300 entries.[^1] Combine entries. |
+| A web part fails after a rebuild with no clear error | The React version does not match the SPFx version. Install the exact one from Microsoft's table.[^9] |
 
-**Root cause:** Classic SharePoint pages allow Script Editor web parts and inline JavaScript. Modern pages do not. If your site has a mix of classic and modern pages, only one type may have working analytics.
-
-**Fix:** Use an SPFx Application Customizer that runs on both page types, or ensure all pages are converted to the same type.
-
-### 3. Microsoft 365 CDN Caching SPFx Extensions
-
-**Symptoms:** Updated SPFx analytics extension deployed but the old version still loads for users.
-
-**Root cause:** SharePoint uses the Microsoft 365 CDN (or a private CDN) to serve SPFx assets. CDN cache TTL can be 24+ hours.
-
-**Fix:**
-```powershell
-# Force CDN cache refresh
-# In SharePoint Online Management Shell:
-Set-SPOTenantCdnEnabled -CdnType Public -Enable $true
-# This does not clear cache, but forces a re-evaluation
-
-# Better approach: version your SPFx package
-# Update the version in package-solution.json before deploying
-```
-
-### 4. SPA Navigation in Modern SharePoint Not Tracked
-
-**Symptoms:** Only the first page load fires analytics. Navigating between modern pages produces no additional pageviews.
-
-**Root cause:** Modern SharePoint uses client-side page transitions (SPA behavior). Traditional pageview tracking misses these transitions.
-
-**Fix:** In your SPFx Application Customizer, listen for SharePoint navigation events:
-```typescript
-// In your SPFx extension
-import { SPEventArgs } from '@microsoft/sp-core-library';
-
-this.context.application.navigatedEvent.add(this, (args: SPEventArgs) => {
-  gtag('event', 'page_view', {
-    page_path: window.location.pathname,
-    page_title: document.title
-  });
-});
-```
-
-### 5. Intranet vs Public Site Analytics Separation
-
-**Symptoms:** Internal employee traffic is mixed with public website visitor data.
-
-**Root cause:** SharePoint is used for both intranets and public-facing communication sites. If the same GA property tracks both, internal and external traffic gets mixed.
-
-**Fix:** Use separate GA properties or filter by authentication status:
-```javascript
-// Detect authenticated SharePoint users
-var isInternalUser = _spPageContextInfo?.userId > 0;
-var gaPropertyId = isInternalUser ? 'G-INTERNAL' : 'G-PUBLIC';
-gtag('config', gaPropertyId);
-```
-
-## Environment Considerations
-
-- **SharePoint Online vs On-Premises:** Online has stricter script policies. On-premises SharePoint Server allows more customization but may lack modern page support
-- **Microsoft 365 compliance:** Enterprise SharePoint deployments may have DLP (Data Loss Prevention) policies that block external analytics scripts
-- **Azure AD authentication:** SharePoint uses Azure AD. All logged-in users have an identity, which affects how you filter internal vs external traffic
-- **Hub sites:** SharePoint hub sites aggregate multiple site collections. Analytics may need to span hub sites while maintaining per-site granularity
-- **Power Automate:** SharePoint integrates with Power Automate flows. Consider using flows for server-side analytics event tracking as an alternative to client-side scripts
-
-## Performance Issues
-
-- **[LCP Issues](doc:sharepoint/troubleshoot/slow-loading)** - SPFx extension loading and Microsoft 365 CDN latency
-- **[CLS Issues](doc:sharepoint/troubleshoot/layout-shift)** - Layout shifts from web part rendering and modern page SPA transitions
-
-## Tracking Issues
-
-- **[Events Not Firing](doc:sharepoint)** - Debug NoScript policies, SPFx deployment, and SPA navigation tracking
+For speed and movement on the page, see [Slow loading](doc:sharepoint/troubleshoot/slow-loading) and [Layout shift](doc:sharepoint/troubleshoot/layout-shift).

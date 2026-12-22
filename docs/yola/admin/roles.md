@@ -1,46 +1,33 @@
 ---
 title: Roles and permissions
-summary: Yola website builder access control -- single-owner model, site management, and analytics integration.
-status: imported
+summary: Yola gives each account one login and lists no roles on any plan. Limit access per service instead.
+status: proven
+checked: 2026-12-22
 order: 3
+sources:
+  - url: https://www.yola.com/terms
+    quotes:
+      - "you will be required to register an access ID and password. The access ID and password may only be used by you."
+      - "be responsible and liable for all activities occurring under your access ID"
+      - "Last updated Sep 23, 2025"
+  - url: https://www.yola.com/pricing
+    quotes:
+      - "25 websites Advanced Yola AI Mobile-optimized websites 5 GB storage 100 MB file size limit 500 pages"
+      - "Work with a dedicated expert who helps plan, build, and maintain your website."
+      - "Unlimited site backups Page password protection Show features"
+      - "Free Domain WHOIS Privacy Protection Free unlimited SSL Show features"
+      - "Set passwords to control access to specific pages on your website, ensuring only authorized users can view restricted content."
 ---
 
-Yola is a website builder with a single-owner account model. Each account can manage multiple sites.
+A Yola account has one login. The terms of service, last updated on September 23, 2025, say that only you may use it and that you are liable for whatever is done with it.[^1] The plan comparison counts websites, pages and storage.[^2] It lists no users, seats or roles on any plan, including Business Elite.
 
-## Permission Model
+That leaves these ways to divide the work:
 
-| Access Level | Edit Sites | Domain Management | Billing | Custom Code | Publishing |
-|-------------|:---------:|:-----------------:|:-------:|:-----------:|:----------:|
-| **Account Owner** | Yes | Yes | Yes | Yes (Premium) | Yes |
+| Someone needs to | Do this |
+|---|---|
+| See the traffic | Connect GA4 and [add them in Google Analytics](doc:google-analytics/admin/add-users), which has real roles |
+| Read a private page | Protect the page with a password. Listed for Business and Business Elite, not for Personal or Free[^2] |
+| Change the site for you | Business Elite includes a manager at Yola who builds and maintains the site[^2] |
+| Edit the site directly | Give them a site in an account of its own: see [Add and remove users](doc:yola/admin/add-users) |
 
-Yola does not support team collaboration or multiple user roles. The account owner has full control.
-
-## Analytics Integration
-
-Add tracking via the site editor's HTML widget or site settings:
-
-```html
-<!-- Yola: Use an HTML widget or Site Settings > Tracking Code -->
-<!-- Add to every page via the site-wide header: -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-XXXXXXXXXX');
-</script>
-```
-
-Yola may also offer a Google Analytics integration field in **Site Settings > SEO**.
-
-## Custom Roles
-
-Yola does not support custom roles or team collaboration.
-
-## Best Practices
-
-1. Use the built-in tracking code field when available
-2. For Premium plans, use the custom HTML header for GTM or additional analytics
-3. Yola provides basic built-in analytics -- use as a baseline before adding external tools
-4. Secure the account with a strong password since there are no per-site permission controls
-5. If managing multiple sites, track which sites have analytics configured
+If two or more people must edit the same site, choose a builder with user accounts. No plan in the comparison offers them.

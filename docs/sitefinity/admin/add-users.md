@@ -1,309 +1,124 @@
 ---
 title: Add and remove users
-summary: Adding & Removing Users on Sitefinity — setup, configuration, and best practices for Sitefinity.
-status: imported
+summary: Create accounts at Administration → Users, tick back-end access and pick roles; to remove someone, sign them out, then delete them or take away access.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.progress.com/documentation/sitefinity-cms/administration-create-and-delete-users
+    quotes:
+      - 'on Users page, click Create a user in the toolbar of the page'
+      - 'select This user can access site backend checkbox'
+      - 'In Roles checkboxes list, select the roles which you want to assign to the new user.'
+      - 'Sitefinity CMS passwords must be at least 7 characters long'
+      - 'The username, password, and email fields are always present and required.'
+      - 'Select one or more users and click Delete button.'
+      - 'This dropdown box appears only if you have more than one created membership provider.'
+  - url: https://www.progress.com/documentation/sitefinity-cms/overview-users
+    quotes:
+      - 'click Administration » Users'
+      - 'Only a user with the Manage Users permission can manage users.'
+      - 'You can also see when a user was registered in Sitefinity CMS and when they last logged in.'
+  - url: https://www.progress.com/documentation/sitefinity-cms/administration-modify-users
+    quotes:
+      - 'Non-administrator users can only create and manage users that have equivalent to their roles.'
+      - 'In the right side of the page, click Force logout link.'
+      - 'The link appears only if a user is logged in.'
+      - 'Define whether the user can access the site backend.'
+      - 'Non-administrator users need Manage Users and Manage Roles permissions'
+  - url: https://www.progress.com/documentation/sitefinity-cms/administration-set-password-requirements
+    quotes:
+      - 'In left menu click Security » Membership Providers.'
+      - 'minRequiredPasswordLength'
+      - 'By default, password recovery is disabled.'
+      - 'if you do not set it, password recovery will not work'
+      - 'To enable Sitefinity CMS to send e-mails, you must have configured the SMTP settings.'
+  - url: https://www.progress.com/documentation/sitefinity-cms/license-information
+    quotes:
+      - 'The maximum number of concurrent backend (content creators, editors, administrators, etc.) users permitted by your license type'
+      - 'navigate to Administration » Version & Licensing'
+  - url: https://www.progress.com/documentation/sitefinity-cms/overview-roles
+    quotes:
+      - 'Delete the last user in the Administrators role.'
+  - url: https://www.progress.com/documentation/sitefinity-cms/site-specific-users
+    quotes:
+      - 'By default, the user groups are disabled, and all user accounts can interact with all sites.'
+      - 'the administrators that belong to one of the groups can create other administrator accounts in the other user groups that the site uses'
+      - 'User groups are not a strict security boundary.'
+      - 'To avoid this, use only one user group per site.'
+      - 'Authentication with separate User groups is not working when your site has subfolders'
+  - url: https://www.progress.com/documentation/sitefinity-cms/enable-user-groups
+    quotes:
+      - 'Navigate to Administration » Settings » Advanced » Security » Users per site.'
+      - 'Select Allow separate users per site.'
+      - 'If you do not use Sitefinity CMS Enterprise license, the checkbox is visible, but inactive.'
+      - 'Restart your Sitefinity CMS instance.'
+      - 'All current users belong to the Default user group and have access to all existing sites.'
+  - url: https://www.progress.com/documentation/sitefinity-cms/administration-configure-external-identity-providers
+    quotes:
+      - 'You can also extend Sitefinity CMS to support any OpenId Connect external provider.'
+      - 'ADFS (Active Directory Federation Services)'
+      - 'Windows authentication (based on LDAP)'
+      - 'External authentication with Google is not supported for Google APIs created after the Google+ deprecation of March 2019.'
+  - url: https://www.progress.com/documentation/sitefinity-cms/associate-sitefinity-cms-roles-to-external-claims
+    quotes:
+      - 'expand Authentication » RelyingParty and click Claims to roles mappings'
+      - 'For example, enter BackendUsers , Administrators'
+      - 'all users that acquire the role in ADFS will be automatically assigned to the mapped role in Sitefinity CMS'
+  - url: https://www.progress.com/documentation/sitefinity-cms/insight/manage-users-in-data-centers-and-accounts
+    quotes:
+      - 'You can administer and manage all data centers and users in a particular account.'
+  - url: https://www.progress.com/documentation/sitefinity-cms/create-and-edit-user-groups
+    quotes:
+      - 'You can create a user group while you are creating a new site or editing an existing one.'
+      - 'Click Change user group » Create user group.'
 order: 2
 ---
 
-Sitefinity manages users through its built-in ASP.NET membership system, accessible via the backend Administration panel. Users can be sourced from Sitefinity's internal database, Active Directory, LDAP, or external identity providers via OpenID Connect and WS-Federation.
+Users live at **Administration → Users**. You need to be an administrator or have the **Manage Users** permission, plus **Manage Roles** to set roles.[^2][^3] People who are not administrators can only manage accounts at their own level.[^3]
 
-## How Sitefinity User Management Works
+## Add a user
 
-Sitefinity organizes identity into three layers:
+1. At **Administration → Users**, click **Create a user**.[^1]
+2. If a list of membership providers appears, choose where the account belongs. It shows only when there is more than one.
+3. Fill in the username, password and email, which are always required.
+4. Select **This user can access site backend** if the person will edit content or settings. Leave it clear for a site member.
+5. Select one or more [roles](doc:sitefinity/admin/roles).
+6. Click **Create this user**.
 
-- **Users** -- Individual accounts that log in to the backend or frontend
-- **Roles** -- Named permission sets (e.g., Administrators, BackendUsers, Editors)
-- **Membership Providers** -- Sources of user data (Default, Active Directory, LDAP)
+Passwords need at least seven characters by default.[^1] That is weak for a CMS login. Raise `minRequiredPasswordLength` at **Administration → Settings → Advanced → Security → Membership Providers**, under the provider's **Parameters**, then restart the application.[^4] Self-service password recovery is off until you turn it on and set a sender address there. It also needs working SMTP settings.[^4]
 
-Backend users (content authors, admins) belong to the `BackendUsers` role by default. Frontend users (site members, subscribers) exist in the default membership provider without backend roles.
+Your license limits how many people can use the back end at once, not how many accounts exist. The number is at **Administration → Version & Licensing**.[^5]
 
-## Adding Users via Backend
+## Remove a user
 
-1. Log in to Sitefinity backend at `https://your-site.com/Sitefinity`
-2. Navigate to **Administration > Users**
-3. Click **Create a user**
-4. Fill in the required fields:
-   - **First Name** and **Last Name**
-   - **Email** (also used as login by default)
-   - **Username** (auto-populated from email, can customize)
-   - **Password** (must meet password policy: minimum 7 characters, 1 non-alphanumeric)
-5. Under **Roles**, check the roles to assign:
-   - **Administrators** -- Full system access
-   - **BackendUsers** -- Access to the Sitefinity backend
-   - **Editors** -- Content editing permissions
-   - **Authors** -- Content creation without publishing
-   - **Designers** -- Template and widget management
-6. Click **Create this user**
+1. Open the user at **Administration → Users** and click **Force logout**. The link appears only while they are signed in.[^3]
+2. Go back to the list, select the user and click **Delete**.[^1]
 
-### Assigning Users to Specific Sites (Multisite)
+To keep the account, open it and clear its back-end access and roles instead.[^3] You cannot delete the last administrator.[^6]
 
-In Sitefinity Multisite environments:
+Progress's page on deleting users does not say what happens to the person's name on content they wrote.[^1] If that record matters, take away access and keep the account.
 
-1. After creating the user, click their name to edit
-2. Scroll to **Site access**
-3. Check the sites this user should have access to
-4. Each site can have different role assignments
-5. Click **Save changes**
+Two other places to check:
 
-## Adding Users via Sitefinity Web Services API
+- **Sitefinity Insight** has its own users and accounts.[^11] Removing someone from the CMS does not remove them there.
+- **External sign-in.** If people sign in through a company directory, close the account there too.
 
-Sitefinity provides OData-based REST APIs for user management:
+The Users page shows when each person last signed in,[^2] which makes a regular clean-up quick.
 
-```bash
-# Create a new user via Sitefinity Web Services
-curl -X POST "https://your-site.com/api/default/users" \
-  -H "Authorization: Bearer $SF_ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "FirstName": "Jane",
-    "LastName": "Developer",
-    "Email": "jane@company.com",
-    "UserName": "jane@company.com",
-    "Password": "SecurePass123!",
-    "IsBackendUser": true
-  }'
-```
+## Limit a user to some sites
 
-**Assign a role to a user:**
+By default every account works with every site on the installation.[^7] **User groups** change that, but need an Enterprise license:[^8]
 
-```bash
-# Get the role ID first
-curl "https://your-site.com/api/default/roles?\$filter=Name eq 'Editors'" \
-  -H "Authorization: Bearer $SF_ACCESS_TOKEN"
+1. Go to **Administration → Settings → Advanced → Security → Users per site** and select **Allow separate users per site**.
+2. Save, then restart Sitefinity.
+3. Edit each site and choose or create its group with **Change user group**.[^12] Existing accounts stay in the **Default** group, which can reach all current sites.
 
-# Assign the role
-curl -X POST "https://your-site.com/api/default/users({userId})/roles/\$ref" \
-  -H "Authorization: Bearer $SF_ACCESS_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "@odata.id": "https://your-site.com/api/default/roles({roleId})"
-  }'
-```
+Use one group per site. Where a site uses two, an administrator from one can create administrators in the other, including full administrators if that is the Default group.[^7] User groups also fail on sites that are subfolders of one domain, such as `example.com/eu`.[^7]
 
-### Creating Users via .NET API (Server-Side)
+Without that license, use [permissions](doc:sitefinity/admin/roles#several-sites-on-one-installation).
 
-```csharp
-using Telerik.Sitefinity.Security;
-using Telerik.Sitefinity.Security.Model;
+## Company sign-in
 
-// Create a new backend user programmatically
-UserManager userManager = UserManager.GetManager();
-RoleManager roleManager = RoleManager.GetManager();
+Sitefinity supports Windows authentication, ADFS and several social logins, and can be extended to any OpenID Connect provider. The built-in Google sign-in does not work with Google APIs created after March 2019.[^9]
 
-// Create the user
-MembershipCreateStatus status;
-User newUser = userManager.CreateUser(
-    "jane@company.com",    // username
-    "SecurePass123!",      // password
-    "jane@company.com",    // email
-    "Security question",   // password question
-    "Answer",             // password answer
-    true,                 // isApproved
-    null,                 // providerUserKey
-    out status            // creation status
-);
-
-if (status == MembershipCreateStatus.Success)
-{
-    // Set profile data
-    SitefinityProfile profile = UserProfileManager.GetManager()
-        .CreateProfile(newUser, typeof(SitefinityProfile).FullName) as SitefinityProfile;
-    profile.FirstName = "Jane";
-    profile.LastName = "Developer";
-
-    // Assign to BackendUsers and Editors roles
-    roleManager.AddUserToRole(newUser, "BackendUsers");
-    roleManager.AddUserToRole(newUser, "Editors");
-
-    userManager.SaveChanges();
-    roleManager.SaveChanges();
-    UserProfileManager.GetManager().SaveChanges();
-}
-```
-
-## Bulk User Management
-
-### CSV Import via Admin Panel
-
-Sitefinity does not have a built-in CSV import in the UI. Use the .NET API for bulk operations:
-
-```csharp
-// Bulk user import from a list
-using Telerik.Sitefinity.Security;
-
-var usersToCreate = new[]
-{
-    new { Email = "editor1@company.com", First = "Editor", Last = "One", Role = "Editors" },
-    new { Email = "editor2@company.com", First = "Editor", Last = "Two", Role = "Editors" },
-    new { Email = "author1@company.com", First = "Author", Last = "One", Role = "Authors" },
-};
-
-UserManager userManager = UserManager.GetManager();
-RoleManager roleManager = RoleManager.GetManager();
-
-foreach (var userData in usersToCreate)
-{
-    MembershipCreateStatus status;
-    User user = userManager.CreateUser(
-        userData.Email, "TempPass123!", userData.Email,
-        null, null, true, null, out status
-    );
-
-    if (status == MembershipCreateStatus.Success)
-    {
-        var profile = UserProfileManager.GetManager()
-            .CreateProfile(user, typeof(SitefinityProfile).FullName) as SitefinityProfile;
-        profile.FirstName = userData.First;
-        profile.LastName = userData.Last;
-
-        roleManager.AddUserToRole(user, "BackendUsers");
-        roleManager.AddUserToRole(user, userData.Role);
-    }
-}
-
-userManager.SaveChanges();
-roleManager.SaveChanges();
-UserProfileManager.GetManager().SaveChanges();
-```
-
-### Bulk Role Assignment
-
-```csharp
-// Add all users with 'Authors' role to also have 'Editors' role
-RoleManager roleManager = RoleManager.GetManager();
-var authorsRole = roleManager.GetRole("Authors");
-var usersInRole = roleManager.GetUsersInRole(authorsRole.Id);
-
-foreach (var user in usersInRole)
-{
-    if (!roleManager.IsUserInRole(user.Id, "Editors"))
-    {
-        roleManager.AddUserToRole(user, "Editors");
-    }
-}
-roleManager.SaveChanges();
-```
-
-## Removing and Deactivating Users
-
-### Deactivation (Recommended)
-
-Sitefinity supports user deactivation without deletion:
-
-1. Navigate to **Administration > Users**
-2. Find the user and click their name
-3. Uncheck **Is approved** (or click **Deactivate** if available in your version)
-4. Click **Save changes**
-
-```csharp
-UserManager userManager = UserManager.GetManager();
-User user = userManager.GetUser("jane@company.com");
-user.IsApproved = false;
-userManager.SaveChanges();
-```
-
-Deactivated users cannot log in to the backend or frontend. All their content remains intact.
-
-### Permanent Deletion
-
-**Via Backend:**
-1. Navigate to **Administration > Users**
-2. Select the user(s) by checking the checkbox
-3. Click **Delete** in the action bar
-4. Confirm the deletion
-
-```csharp
-UserManager userManager = UserManager.GetManager();
-User user = userManager.GetUser("jane@company.com");
-if (user != null)
-{
-    userManager.Delete(user);
-    userManager.SaveChanges();
-}
-```
-
-**What happens to their content:**
-- Content items (pages, news, blog posts, events) retain `CreatedBy` and `LastModifiedBy` as GUIDs. The display name may show as "Unknown" or the GUID after deletion.
-- Media library items uploaded by the user remain in the library
-- Workflow tasks assigned to the deleted user become orphaned -- reassign before deleting
-- Comments authored by the deleted user remain but display as anonymous
-- Form responses submitted by the deleted user are preserved
-- Version history entries retain the user GUID reference
-
-### Reassign Content Before Deletion
-
-```csharp
-using Telerik.Sitefinity.Modules.Pages;
-
-PageManager pageManager = PageManager.GetManager();
-var oldUserId = UserManager.GetManager().GetUser("departing@company.com").Id;
-var newUserId = UserManager.GetManager().GetUser("replacement@company.com").Id;
-
-// Find all pages by the departing user
-var pages = pageManager.GetPageDataList()
-    .Where(p => p.Owner == oldUserId);
-
-foreach (var page in pages)
-{
-    page.Owner = newUserId;
-}
-pageManager.SaveChanges();
-```
-
-## SSO and Enterprise Authentication
-
-### Active Directory Integration
-
-1. Navigate to **Administration > Backend Users > Membership Providers**
-2. Click **Add Provider**
-3. Select **Active Directory** as the provider type
-4. Configure the connection:
-   - **Connection String Name**: `ADConnection`
-   - **Domain**: `company.com`
-   - **Container**: `ou=Users,dc=company,dc=com`
-5. Map AD attributes to Sitefinity fields
-6. Click **Save**
-7. In `web.config`, add the AD connection string:
-
-```xml
-<connectionStrings>
-  <add name="ADConnection"
-       connectionString="LDAP://ldap.company.com/ou=Users,dc=company,dc=com" />
-</connectionStrings>
-```
-
-### OpenID Connect (Azure AD, Okta)
-
-Sitefinity supports OpenID Connect for SSO:
-
-1. Navigate to **Administration > Settings > Advanced > Authentication > OpenID Connect**
-2. Configure:
-   - **Client ID**: from your IdP application registration
-   - **Client Secret**: from your IdP
-   - **Authority**: `https://login.microsoftonline.com/{tenant-id}/v2.0` (Azure AD)
-   - **Redirect URI**: `https://your-site.com/Sitefinity/Authenticate/OpenID/signin-oidc`
-3. Enable **Auto-create users** for first-time SSO logins
-4. Map IdP claims to Sitefinity roles:
-
-```xml
-<!-- web.config claim-to-role mapping -->
-<sitefinityConfig>
-  <securityConfig>
-    <claimsToRoles>
-      <add claim="groups" value="cms-editors" role="Editors" />
-      <add claim="groups" value="cms-admins" role="Administrators" />
-    </claimsToRoles>
-  </securityConfig>
-</sitefinityConfig>
-```
-
-## Access Audit Checklist
-
-- Review **Administration > Users** quarterly, sorting by last login date
-- Audit role memberships: check each role under **Administration > Roles** for unexpected users
-- Verify AD/LDAP sync is working by checking for recently joined employees in the user list
-- Review **Administration > Users > Locked out users** for potential security issues
-- Check that deactivated users have `IsApproved = false` and no active sessions
-- For multisite environments, audit site-level access for each user
-- Review OpenID Connect claim mappings to ensure departed employees lose access when removed from IdP groups
-- Document all user provisioning and role changes in your ITSM system
+Roles can follow the directory. At **Administration → Settings → Advanced → Authentication → RelyingParty → Claims to roles mappings**, map a claim from the provider to one or more Sitefinity roles, then restart. Anyone who gets that role in the directory gets it in Sitefinity.[^10] Include **BackendUsers** in the mapping for people who need the back end.

@@ -1,87 +1,97 @@
 ---
 title: How access works
-summary: Silverstripe CMS permission model covering security groups, permission codes, page-level access, and analytics integration controls.
-status: imported
+summary: Groups hold permissions, and page settings limit who edits what. By default everyone who can open Pages can also edit and publish every page.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.silverstripe.org/en/6/developer_guides/security/permissions/
+    quotes:
+      - 'Permissions are defined on a group-by-group basis.'
+      - 'any user granted the ADMIN permission has all other permissions granted to them'
+      - 'The CMS_ACCESS_LeftAndMain permission grants access to every single area of the CMS, without exception.'
+  - url: https://github.com/silverstripe/silverstripe-siteconfig/blob/6.3.0/code/SiteConfig.php
+    quotes:
+      - '"CanEditType" => "LoggedInUsers",'
+      - 'Anyone who can log-in to the CMS'
+      - 'Who can edit pages on this site?'
+      - 'return Permission::checkMember($member, "EDIT_SITECONFIG");'
+  - url: https://github.com/silverstripe/silverstripe-cms/blob/6.3.5/code/Model/SiteTree.php
+    quotes:
+      - '// Default to relying on edit permission return $this->canEdit($member);'
+      - 'Who can edit this page?'
+      - 'Inherit from parent page'
+      - 'Only these groups (choose from list)'
+  - url: https://github.com/silverstripe/silverstripe-framework/blob/6.3.22/src/Security/Group.php
+    quotes:
+      - 'If you choose a parent group, this group will take all it\''s roles'
+      - 'Permission::grant($authorGroup->ID, ''CMS_ACCESS_CMSMain'');'
+      - 'Permission::grant($adminGroup->ID, ''ADMIN'');'
+  - url: https://docs.silverstripe.org/en/6/developer_guides/security/authentication/
+    quotes:
+      - 'password to be configured for a single special user outside of the normal membership system'
+      - 'This means that the password can be reset or changed by simply updating the .env file.'
+  - url: https://github.com/silverstripe/silverstripe-framework/blob/6.3.22/src/Security/MemberAuthenticator/MemberAuthenticator.php
+    quotes:
+      - '// If logging is as default admin, ensure record is setup correctly'
+      - 'findOrCreateDefaultAdmin()'
+  - url: https://github.com/silverstripe/silverstripe-reports/blob/6.3.2/code/SecurityReport/Reports/UserSecurityReport.php
+    quotes:
+      - 'Users, Groups and Permissions'
+      - 'Permission::checkMember($member, "CMS_ACCESS_SecurityAdmin")'
+      - 'unset($columns[''LastLoggedIn'']);'
+  - url: https://github.com/silverstripe/silverstripe-framework/blob/6.3.22/src/Security/Security.php
+    quotes:
+      - 'private static $login_recording = false;'
+  - url: https://docs.silverstripe.org/en/6/project_governance/supported_modules/
+    quotes:
+      - 'silverstripe/totp-authenticator'
+  - url: https://docs.silverstripe.org/en/6/changelogs/6.3.0/
+    quotes:
+      - 'whether those are assigned to the group directly, granted through a role, or inherited from an ancestor group'
 order: 1
 ---
 
-Silverstripe CMS uses a **group-based permission system** backed by a relational database. Users belong to one or more **Security Groups**, each group is assigned **Permission Codes** (string-based permissions), and content access is further refined with **page-level access controls** that restrict who can view, edit, or delete specific sections of the site tree. The system is extensible through PHP code, so developers can register custom permission codes and access checks.
+Permissions belong to groups, not to people.[^1] A person can do whatever any of their groups allows. A second set of controls, on the pages themselves, limits which pages they can touch.
 
-## Permission model
-
-Silverstripe's access control has three layers:
-
-- **Security Groups** -- named containers for users. Groups can be nested (a group can have a parent group), creating an inheritance hierarchy. A user's effective permissions are the union of all permissions from all groups they belong to.
-- **Permission Codes** -- string identifiers like `ADMIN`, `CMS_ACCESS_CMSMain`, `EDIT_SITECONFIG`, `VIEW_DRAFT_CONTENT`. Each group is assigned one or more codes. Codes are registered by modules and can be added by custom code via `Permission::declare_permissions()`.
-- **Page-level access** -- each SiteTree page has "Who can view" and "Who can edit" settings that can be set to "Anyone", "Logged-in users", "Only these groups", or "Inherit from parent". This provides content-tree-scoped permissions on top of global permission codes.
-
-Permission checks in code use `Permission::check('CODE_NAME')` or `$member->canEdit()` / `$member->canView()` on DataObjects.
-
-## Built-in groups and permission codes
-
-| Group / Code | Access level | Description |
+| Layer | Where | What it decides |
 |---|---|---|
-| **Administrators** (group) + `ADMIN` | Full system access | Bypass all permission checks, manage all settings |
-| **Content Authors** (group) + `CMS_ACCESS_CMSMain` | CMS page editing | Access to the Pages section, create/edit/publish pages |
-| `CMS_ACCESS_AssetAdmin` | File management | Upload, organize, and delete files in the Files section |
-| `CMS_ACCESS_SecurityAdmin` | User management | Manage users and groups in the Security section |
-| `CMS_ACCESS_ReportAdmin` | Reports access | View reports section (SEO, broken links, etc.) |
-| `CMS_ACCESS_LeftAndMain` | Base CMS access | Required to log into the CMS admin at all |
-| `EDIT_SITECONFIG` | Site settings | Modify global site settings (site name, theme, etc.) |
-| `VIEW_DRAFT_CONTENT` | Preview drafts | View unpublished content on the frontend |
-| `SITETREE_GRANT_ACCESS` | Page access control | Change "Who can view/edit" settings on pages |
+| Group | **Security > Groups** | Which sections and special powers its members have |
+| [Role](doc:silverstripe/admin/roles) | **Security > Roles** | A reusable set of permissions to give to groups |
+| Site settings | **Settings > Access** | Who can edit pages that set no rule of their own |
+| Page settings | A page's **Settings** tab | Who can view and edit that page and the pages below it |
 
-Custom permission codes are registered in `_config.php` or via the `providePermissions()` method on DataObject classes.
+A new site has two groups if none existed when the database was built. **Administrators** can do everything, and **Content Authors** can work with pages, files and reports.[^4] A group placed inside another also gets the parent's roles and permissions.[^10]
 
-## Admin UI paths
+## Editors can change every page by default
 
-| Task | CMS path |
-|---|---|
-| Manage users | Security section (left sidebar) > Users tab |
-| Manage groups | Security section > Groups tab |
-| Assign permission codes | Security > Groups > [Group] > Permissions tab |
-| Set group roles | Security > Groups > [Group] > Roles tab (if roles module installed) |
-| Page-level access | Pages > [Page] > Settings tab > Access section |
-| Site configuration | Settings section (left sidebar) |
-| Reports | Reports section (left sidebar) |
+In **Settings > Access**, "Who can edit pages on this site?" starts as "Anyone who can log-in to the CMS".[^2] Pages inherit that. There is also no separate right to publish: the CMS lets anyone who can edit a page publish it.[^3] So a new Content Author can put a change live on the home page.
 
-## API access management
+To limit a group to one part of the site:
 
-**Silverstripe GraphQL API:**
-- Built-in GraphQL server at `/graphql`
-- Schema defined in YAML config (`app/_graphql/`) and auto-generated from DataObject classes
-- Authentication via session cookie (CMS login) or custom authenticator middleware
-- Permissions enforced via `canView()`, `canEdit()`, `canCreate()`, `canDelete()` on DataObjects
-- Each query/mutation respects the authenticated user's group permissions
+1. Open the top page of that part and go to its **Settings** tab.
+2. Under "Who can edit this page?", choose "Only these groups (choose from list)" and pick the group.[^3]
+3. Leave the pages below on "Inherit from parent page".[^3]
+4. Do the same for the rest of the site, or change the default in **Settings > Access** to the groups that may edit everything.
 
-**RESTful API (via restfulserver module):**
-- Module `silverstripe/restfulserver` exposes DataObjects as REST endpoints
-- CRUD operations at `/api/v1/ClassName/ID`
-- Authentication via HTTP Basic Auth or session
-- Access controlled by DataObject permission methods
+Step 4 is the one people forget. Without it, the group is kept out of nothing.
 
-**Custom API endpoints:**
-- Created via `Controller` subclasses
-- Manually check permissions with `Permission::check()` in action methods
-- No built-in API key system; implement via custom middleware or token-based auth
+## Two permissions that open everything
 
-## Analytics-specific permissions
+`ADMIN` includes every other permission.[^1] `CMS_ACCESS_LeftAndMain`, shown as "Access to all CMS sections", opens every section without exception.[^1] That includes **Security**, where its holders can edit other users. **Settings** opens too, but changing anything there still takes `EDIT_SITECONFIG`.[^2] Do not use it as a basic "can log in" permission. Give access to single sections instead.
 
-Silverstripe's analytics access depends on how tracking is implemented:
+## The login that lives in .env
 
-- **Reports section** -- the built-in Reports admin lists SEO reports, broken links, and custom reports. Access requires `CMS_ACCESS_ReportAdmin` permission. Custom report classes extending `SilverStripe\Reports\Report` appear here automatically.
-- **Google Analytics module** (`silverstripe-google-analytics`) -- typically adds a SiteConfig field for the tracking ID. Modifying requires `EDIT_SITECONFIG` permission. Only Administrators or users with site settings access can change the tracking code.
-- **Template-level tracking** -- if analytics scripts are in `.ss` templates, changes require code deployment (file system access). This provides natural separation from CMS-managed content.
-- **Content blocks with tracking** -- if using Elemental or similar block modules, analytics code blocks can be created as page content. Page-level edit permissions control who can modify these blocks.
-- **Custom analytics dashboard** -- build a custom CMS section by extending `LeftAndMain`. Register a permission code like `CMS_ACCESS_AnalyticsDashboard` and assign it to a dedicated "Analytics" group.
+`SS_DEFAULT_ADMIN_USERNAME` and `SS_DEFAULT_ADMIN_PASSWORD` define one special user outside the normal list.[^5] Logging in with them creates the administrator record again if it is missing.[^6] Deleting that person in the CMS therefore does not lock them out.
 
-To create an analytics-only user:
-1. Create an "Analytics" group in Security > Groups
-2. Assign: `CMS_ACCESS_LeftAndMain` (base CMS access) + `CMS_ACCESS_ReportAdmin` (reports)
-3. Optionally add a custom `VIEW_ANALYTICS` permission if you have a custom analytics section
-4. Do not assign `CMS_ACCESS_CMSMain`, `CMS_ACCESS_SecurityAdmin`, or `EDIT_SITECONFIG`
+Use it to set up the site and to get back in when every administrator has left. Then remove both lines, and change the password whenever someone with server access leaves.
 
-## Sub-pages
+## Review who has access
 
-- [Roles and Permissions](doc:silverstripe/admin/roles) -- permission code reference, group inheritance, and page-level access configuration
-- [Adding and Removing Users](doc:silverstripe/admin/add-users) -- creating members, group assignment, and deactivation in the Security admin
+Open **Reports > Users, Groups and Permissions**. You need access to the Security section to see it.[^7] It leaves out the last login date unless login recording is on,[^7] and that is off by default.[^8] Turn it on with this setting, then flush. Dates are collected only from then on.
+
+```yaml
+SilverStripe\Security\Security:
+  login_recording: true
+```
+
+Multi-factor login comes as separate modules that a developer adds. The supported one for codes from an app is `silverstripe/totp-authenticator`.[^9]

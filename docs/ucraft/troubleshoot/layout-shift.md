@@ -1,113 +1,60 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize Ucraft layouts by sizing drag-and-drop element images, preloading selected Google Fonts, and constraining app widget containers.
-status: imported
+summary: Ucraft already reserves space for its Image and Logo elements, so look first at Custom HTML embeds, injected bars and fonts.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://static.ucraft.net/assets/css/public.css
+    quotes:
+      - ".module-container .module.ModuleImage .fixed-ratio{display:block;position:relative;height:0}"
+      - ".module-container .module.ModuleImage .fixed-ratio-content{position:absolute;top:0;left:0;width:100%;height:100%"
+      - ".module.ModuleLogo .fixed-ratio-content{position:absolute;top:0;left:0"
+      - ".ecwid-popup{height:100%;width:100%;position:fixed !important"
+  - url: https://support.ucraft.com/hc/ucraft-knowledge-base/articles/custom-html
+    quotes:
+      - "you can use our Custom HTML element"
+      - "The code will go active once you've connected a Custom Domain to your Ucraft website."
+  - url: https://static.ucraft.net/assets/js/ecommerce.js
+    quotes:
+      - "Ecwid.openPage('cart')"
+  - url: https://support.ucraft.com/hc/ucraft-knowledge-base/articles/fonts-app
+    quotes:
+      - "Located on Dashboard you'll find the Fonts App, which is integrated with Google Fonts."
+      - "hover over it, and you'll notice the '-' option to remove it from your fonts"
+  - url: https://support.ucraft.com/hc/ucraft-knowledge-base/articles/create-different-versions-of-your-website-for-mobile-tablet-and-desktop-views
+    quotes:
+      - "if you add any Elements on the Mobile version, the changes will only be applied to the mobile version"
 order: 4
 ---
 
-## What is CLS?
+Images are the usual suspect for [CLS](doc:concepts/web-performance/cls), but on Ucraft they are the wrong place to start. The builder's stylesheet places the picture of an Image or Logo element inside a box with its own proportions, so the download does not change the height.[^1] Look at what Ucraft does not size for you.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. Ucraft generates CLS from its builder framework applying responsive layout CSS after initial render, Google Fonts loading asynchronously causing text reflow, app marketplace widgets injecting content, and section background images loading without reserved dimensions.
+## Custom HTML
 
-## Ucraft-Specific CLS Causes
-
-- **Builder responsive reflow** -- Ucraft's layout engine recalculates block positions after initial render, especially on mobile where columns stack
-- **Google Fonts FOUT** -- custom font selections load asynchronously and cause visible text swap
-- **App widget injection** -- installed apps (cookie consent, live chat, email popups) inject DOM elements after page load
-- **Image section resizing** -- sections with background images or image elements resize as images load
-- **E-commerce product grid** -- product cards with variable-length titles and optional sale badges create inconsistent heights
-
-## Fixes
-
-### 1. Set Fixed Section Heights
-
-In the Ucraft editor:
-- Set explicit **minimum heights** on hero and image sections via Element Settings
-- Use the **Fixed Height** option on sections containing background images
-- Crop all images to consistent aspect ratios before uploading (16:9 for hero, 1:1 for thumbnails)
-
-### 2. Configure Popups and Widgets Properly
-
-For apps that inject visible content:
-- Set cookie consent banners to **fixed bottom** position in the app settings
-- Configure email popups to trigger **after scroll** or **after delay** instead of on page load
-- Set live chat widgets to load in a collapsed state
-
-If you have access to custom CSS (Ucraft Pro):
-
-```css
-/* Force cookie/consent banners to overlay */
-.cookie-notice, .gdpr-banner {
-  position: fixed !important;
-  bottom: 0 !important;
-  z-index: 9999 !important;
-}
-
-/* Prevent chat widgets from shifting content */
-.chat-widget-container {
-  position: fixed !important;
-  bottom: 20px !important;
-  right: 20px !important;
-}
-```
-
-### 3. Minimize Font-Related Shifts
-
-In **Design Settings > Typography**:
-- Limit to **2 font families** maximum
-- Choose fonts metrically similar to system fonts (Open Sans ~ Arial, Lora ~ Georgia)
-- Avoid display/decorative fonts for body text
-
-If using custom code injection:
+Review widgets, booking forms and ad code arrive through the Custom HTML element.[^2] Many are empty until their script answers, and then push the page down. Wrap them in a box with a minimum height close to the finished size:
 
 ```html
-<!-- Add to Header Code section -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<div style="min-height: 420px">
+  <!-- the widget's code -->
+</div>
 ```
 
-### 4. Stabilize Product Grids
+Images that you write into the element yourself do not get Ucraft's box, so give them `width` and `height`.
 
-For Ucraft e-commerce pages:
-- Use consistent product image aspect ratios (upload all product images at the same dimensions)
-- Keep product titles to 2 lines or fewer
-- Use a consistent description length or truncate via the editor
-- Set the product grid to a fixed number of columns rather than auto-fill
+Test on your own domain. The code in the element is inactive until a custom domain is connected,[^2] so a test on `ucraft.site` can miss the shift.
 
-```css
-/* If custom CSS is available */
-.product-card {
-  min-height: 380px;
-}
+## Bars added by a tag
 
-.product-card img {
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-}
+Cookie banners and announcement bars from [Code Injection](doc:ucraft/setup/add-scripts) shift the whole page if they are inserted above the header. Choose a version that floats over the page, usually at the bottom.
 
-.product-title {
-  max-height: 3em;
-  overflow: hidden;
-}
-```
+## The store
 
-### 5. Test Mobile Layout Carefully
+The cart is Ecwid's.[^3] Ucraft's stylesheet fixes its window over the page,[^1] so opening it should not push the content down. The product lists on the page are Ucraft's own elements, and we have not measured whether they reserve space. Test a page that has one.
 
-- Ucraft's responsive mode rearranges blocks for mobile viewports
-- Preview every page in the mobile editor before publishing
-- Check that stacked sections maintain proper spacing
-- Verify that images scale correctly and do not cause horizontal scrolling
+## Fonts
 
-## Measuring CLS on Ucraft
+Text can move when a web font replaces the fallback. Remove fonts you do not use in **Dashboard → Fonts**, with the **-** that appears when you point at one.[^4] For the ones you keep, [the font page](doc:concepts/web-performance/font-loading) explains the trade-offs. We found no setting in Ucraft's help that controls how a font is swapped.
 
-1. **PageSpeed Insights** -- test both desktop and mobile; compare CLS scores
-2. **Chrome DevTools Performance tab** -- record page load and look for layout-shift entries
-3. **Test with apps disabled** -- temporarily deactivate marketplace apps to isolate their CLS contribution
-4. **Product page testing** -- e-commerce pages with variable product data tend to have higher CLS
+## Check the mobile version separately
 
-## Analytics Script Impact
-
-- Add analytics via **Settings > Header/Footer Code** in the Footer section
-- Avoid analytics tools that inject visible survey widgets or feedback buttons
-- Ucraft's built-in analytics (if available) are server-side and cause no CLS
-- Limit to one analytics platform to reduce script overhead
+Elements added in the mobile editor exist only there,[^5] so a page can be steady on desktop and jump on a phone. Measure both.

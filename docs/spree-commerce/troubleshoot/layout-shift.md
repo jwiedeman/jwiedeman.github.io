@@ -1,179 +1,63 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize Spree Commerce layouts by sizing product variant images, preloading storefront fonts, and reserving Deface override containers.
-status: imported
+summary: "Layout shifts Spree fixed in its Next.js storefront in December 2026, how to tell if your copy still has them, and which changes of your own bring them back."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/spree/storefront/pull/399
+    quotes:
+      - 'commented Dec 18, 2026'
+      - 'Scrolling is not input, so each load added 0.6–0.8 to CLS.'
+      - 'the footer jumped into view and then back down'
+      - 'Account navigations measured 0.13 and 0.33 before and 0 after.'
+      - 'the express checkout buttons were client-only and pushed the form down as they appeared'
+      - 'CLS from 0.12 to 0'
+      - 'Load-time shift on a guest checkout fell from about 0.03 to 0.002 locally.'
+      - 'Added e2e/layout-shift.spec.ts'
+  - url: https://spreecommerce.org/docs/developer/storefront/nextjs/customization
+    quotes:
+      - 'git merge upstream/main'
+  - url: https://raw.githubusercontent.com/spree/storefront/main/src/components/products/ProductCard.tsx
+    quotes:
+      - 'relative aspect-square w-full overflow-hidden bg-muted'
+  - url: https://nextjs.org/docs/app/api-reference/components/font
+    quotes:
+      - 'A boolean value that sets whether an automatic fallback font should be used to reduce Cumulative Layout Shift. The default is true.'
+  - url: https://raw.githubusercontent.com/spree/storefront/main/src/components/layout/DocumentShell.tsx
+    quotes:
+      - 'import { Inter_Tight } from "next/font/google";'
+  - url: https://raw.githubusercontent.com/spree/spree-rails-storefront/main/storefront/app/helpers/spree/fonts_helper.rb
+    quotes:
+      - '&display=swap"'
+  - url: https://spreecommerce.org/docs/developer/core-concepts/data-privacy
+    quotes:
+      - 'Cookie consent belongs to your storefront, not to Spree.'
 order: 4
 ---
 
-## What is CLS?
+For how the score works, see [Cumulative Layout Shift](doc:concepts/web-performance/cls). On the Next.js storefront, first check how old your copy is. Spree fixed four shifts on December 18, 2026, and the storefront is your own code, so you have them only if you created or updated the project since.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. Spree Commerce generates CLS from product images loading without dimensions, variant selector changes that resize the product display, Deface overrides injecting content after initial render, and storefront font loading via the asset pipeline.
+## The four shifts Spree fixed
 
-## Spree Commerce-Specific CLS Causes
+All four, with the numbers Spree measured, are in one pull request:[^1]
 
-- **Product images without dimensions** -- Spree's default image helpers output `<img>` tags without `width`/`height` attributes
-- **Variant image swaps** -- selecting a product variant swaps the main image, potentially changing aspect ratio
-- **Product listing card variability** -- variable product name lengths and price formats create inconsistent card heights
-- **Deface-injected content** -- Deface overrides that add banners, badges, or promotional content shift surrounding elements
-- **Flash messages** -- Spree's flash notification system inserts messages at the top of the page, pushing all content down
+| Where | What moved | CLS before |
+|---|---|---|
+| Category, collection and seller listings | Infinite scroll inserted products above the count and footer. Scrolling is not input, so each load counted | 0.6 to 0.8 per load |
+| Account pages | The footer jumped up, then back down, on each navigation | 0.13 and 0.33 |
+| Checkout | Express payment buttons appeared late and pushed the form down | About 0.03, in a local test |
+| Order confirmation | The layout drew two columns, then one | 0.12 |
 
-## Fixes
+The listing shift is easy to miss, because a lab test loads the page and never scrolls. To check your copy, open a category, scroll to the end and watch whether the footer jumps. The file `e2e/layout-shift.spec.ts` also came with the fix,[^1] so if it is missing, you do not have the fix.
 
-### 1. Add Dimensions to Product Images
+To get the fixes, [merge Spree's repository](doc:spree-commerce/troubleshoot/slow-loading#merge-the-december-2026-fixes) into yours.[^2]
 
-```erb
-<%# Override Spree's image partial (app/views/spree/shared/_image.html.erb) %>
-<% if image %>
-  <div class="product-image-wrapper" style="aspect-ratio: 1/1; overflow: hidden; background: #f8f8f8;">
-    <img
-      src="<%= image.url(style) %>"
-      width="<%= image_width_for(style) %>"
-      height="<%= image_height_for(style) %>"
-      alt="<%= image.alt || product.name %>"
-      loading="<%= eager ? 'eager' : 'lazy' %>"
-      style="width: 100%; height: 100%; object-fit: contain;"
-    >
-  </div>
-<% end %>
-```
+## Changes that bring shifts back
 
-```ruby
-# Helper for consistent image dimensions
-# app/helpers/spree/image_helper_decorator.rb
-module Spree
-  module ImageHelperDecorator
-    def image_width_for(style)
-      { mini: 48, small: 400, product: 800, large: 1200 }[style.to_sym] || 800
-    end
+- **Fonts.** The storefront loads Inter Tight through `next/font`,[^5] which also prepares a fallback font to reduce the shift when the real one arrives.[^4] A font added with a `<link>` tag or by Tag Manager gets no such fallback. Load yours through `next/font` in `DocumentShell.tsx`.
+- **Product cards.** The image sits in a square box that holds its place before the file loads.[^3] If you replace the card, keep a fixed shape around the image.
+- **Things you add.** Cookie consent is left to you,[^7] so any banner is your own code or a Tag Manager tag. Place it over the page, not above the header.
 
-    def image_height_for(style)
-      image_width_for(style) # Square product images
-    end
-  end
-end
-```
+## Rails storefront (Spree 5)
 
-### 2. Stabilize Variant Image Swaps
-
-```javascript
-// In your storefront JS
-// Pre-set container dimensions before swapping variant images
-document.addEventListener('spree:variant:changed', function(event) {
-  const imageContainer = document.querySelector('.product-image-wrapper');
-  if (imageContainer) {
-    // Lock current dimensions
-    const rect = imageContainer.getBoundingClientRect();
-    imageContainer.style.minHeight = `${rect.height}px`;
-    imageContainer.style.minWidth = `${rect.width}px`;
-  }
-});
-```
-
-```css
-/* Consistent product image container */
-.product-image-wrapper {
-  aspect-ratio: 1 / 1;
-  overflow: hidden;
-  contain: layout;
-  background: #f8f8f8;
-}
-
-.product-image-wrapper img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  transition: opacity 0.2s ease;
-}
-```
-
-### 3. Fix Product Listing Card Heights
-
-```css
-/* Consistent product card layout */
-.product-card {
-  min-height: 380px;
-  contain: layout;
-  display: flex;
-  flex-direction: column;
-}
-
-.product-card .product-image {
-  aspect-ratio: 1 / 1;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-/* Clamp product names */
-.product-card .product-name {
-  max-height: 3em;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-
-/* Fixed-width price display */
-.product-card .price {
-  font-variant-numeric: tabular-nums;
-  min-height: 1.5em;
-}
-```
-
-### 4. Fix Flash Message CLS
-
-```css
-/* Flash messages should overlay, not push content */
-.flash {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 9999;
-  transform: translateY(-100%);
-  transition: transform 0.3s ease;
-}
-
-.flash.visible {
-  transform: translateY(0);
-}
-```
-
-```javascript
-// Auto-dismiss flash messages
-document.querySelectorAll('.flash').forEach(flash => {
-  flash.classList.add('visible');
-  setTimeout(() => flash.classList.remove('visible'), 5000);
-});
-```
-
-### 5. Preload Storefront Fonts
-
-```erb
-<%# In application layout <head> %>
-<link rel="preload"
-      href="<%= asset_path('fonts/storefront.woff2') %>"
-      as="font" type="font/woff2" crossorigin>
-```
-
-```css
-@font-face {
-  font-family: 'StorefrontFont';
-  src: url('fonts/storefront.woff2') format('woff2');
-  font-display: swap;
-  size-adjust: 103%;
-}
-```
-
-## Measuring CLS on Spree
-
-1. **Chrome DevTools Performance tab** -- record product listing and detail page loads, filter for layout-shift entries
-2. **Test variant selection** -- click through product variants to check for image swap CLS
-3. **Test cart actions** -- add items and check for flash message CLS
-4. **Mobile testing** -- Spree's default responsive layout stacks product grid items differently on mobile
-
-## Analytics Script Impact
-
-- Spree's built-in event system is JavaScript-based but injects no visible DOM elements
-- E-commerce tracking (enhanced e-commerce for GA) should fire on Spree's JS events, not DOM observation
-- Cookie consent banners should use `position: fixed` overlay
-- Avoid analytics tools that inject product recommendation widgets without reserved containers
+Its Google fonts load with `display=swap`,[^6] so text appears in a fallback font and is redrawn when the real one arrives. If lines wrap differently in the two, the page moves. Choose a theme font close in width to the fallback, or see [font loading](doc:concepts/web-performance/font-loading) for other ways.

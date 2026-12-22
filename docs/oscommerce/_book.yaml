@@ -1,6 +1,15 @@
 name: osCommerce
 category: ecommerce
 status: active
+owner: Holbi Group
 launched: 2000
-summary: "osCommerce is one of the oldest open-source online shops. Version 4 is a full rewrite and has little in common with version 2."
-facts: {}
+summary: "Open-source online shop that you host yourself, dating from 2000. Version 4 is a different product from version 2, and guides for one do not work on the other."
+facts:
+  analytics_path:
+    value: SEO → Analytics Tools
+    source: https://github.com/osCommerce/osCommerce-V4/blob/main/admin/includes/default_menu.xml
+    checked: 2026-12-22
+  themes_path:
+    value: Design and CMS → Themes
+    source: https://github.com/osCommerce/osCommerce-V4/blob/main/admin/includes/default_menu.xml
+    checked: 2026-12-22

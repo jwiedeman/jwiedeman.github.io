@@ -1,152 +1,130 @@
 ---
 title: Slow loading (LCP)
-summary: Improve ProcessWire LCP by enabling ProCache full-page caching, using built-in image resizing API, and optimizing selector queries.
-status: imported
+summary: "Usual ProcessWire causes: originals served instead of resized images, no page cache, and a session on every visit that keeps CDNs from storing the page."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://processwire.com/store/pro-cache/
+    quotes:
+      - '29 seconds: no cache enabled'
+      - '6 seconds: built-in cache enabled'
+      - '0.017 seconds: ProCache enabled'
+      - 'we recommend you stop using the built-in page caching features when you are using ProCache'
+      - 'It helps you get up and running with GZIP, Apache cache control headers and more.'
+      - 'ProCache runs for non logged-in guest users.'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Process/ProcessTemplate/ProcessTemplate.module
+    quotes:
+      - "$field->addOption(0, $this->_('Disabled'));"
+      - 'But caching should not be used on templates that need to process constantly changing data, like from forms or sessions.'
+      - '3600 = 1 hour'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/Pageimage.php
+    quotes:
+      - 'Allow image to be upscaled? (default=true)'
+      - "ProcessWire doesn't keep separate copies of images with different \"quality\" or \"upscaling\" values."
+      - "If you change these and a variation image at the existing dimensions already exists, then you'll still get the old version."
+      - 'To clear out an old version of an image, use the `Pageimage::removeVariations()` method'
+  - url: https://processwire.com/api/ref/pageimage/
+    quotes:
+      - 'URL to the WebP version (creates it if missing).'
+      - '// $thumb->webp->url -> 600x400.webp URL'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/config.php
+    quotes:
+      - "'webpAdd' => false, // set this to true"
+      - "'useSrcUrlOnSize' => true, // Fallback to source file URL when webp file is larger than source?"
+      - '$config->sessionAllow = function($session) use($config) {'
+      - "if(strpos($config->requestPath(), '/processwire/') === 0) return true;"
+      - 'if anything in the request calls upon $session->CSRF, then a session is'
+      - '$config->sessionAllow = true;'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Inputfield/InputfieldImage/config.php
+    quotes:
+      - 'The resize is performed at upload time, and thus does not affect any images in the system, or images added via the API.'
+      - "$this->_('Max width for uploaded images')"
+      - 'Enter the value in number of pixels or leave blank for no limit.'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Fieldtype/FieldtypeTextareaHelper.php
+    quotes:
+      - "$this->_('Image lazy loading:')"
+      - 'Populate loading="lazy" attribute to img tags at runtime'
+  - url: https://web.dev/articles/browser-level-image-lazy-loading
+    quotes:
+      - 'Always eager-load images visible in the first viewport'
+  - url: https://www.php.net/manual/en/function.session-cache-limiter.php
+    quotes:
+      - 'limiter to nocache disallows any client/proxy caching.'
+      - 'Cache-Control: no-store, no-cache, must-revalidate'
+  - url: https://www.php.net/manual/en/session.configuration.php
+    quotes:
+      - 'Defaults to nocache.'
+  - url: https://developers.cloudflare.com/cache/concepts/default-cache-behavior/
+    quotes:
+      - 'The Cloudflare CDN does not cache HTML or JSON by default.'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/Pages.php
+    quotes:
+      - 'where you want to retrieve specific things without having to load the entire page'
+      - 'the data returned from this method is raw and unformatted'
+      - 'to entity encode all string values'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/WireCache.php
+    quotes:
+      - 'also generates the cache value with function when expired'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/PagesRaw.php
+    quotes:
+      - "requires the PagePaths module be installed"
 order: 3
 ---
 
-## What is LCP?
+[Largest Contentful Paint](doc:concepts/web-performance/lcp) explains the metric. First find out whether the wait is the server or the picture: open the page signed out and look at the [time to first byte](doc:concepts/web-performance/ttfb). If that is slow, begin with caching. If it is fast, begin with images.
 
-Largest Contentful Paint measures when the largest content element becomes visible. Google recommends LCP under 2.5 seconds. ProcessWire is a PHP CMS with a powerful selector-based API, built-in image manipulation, and flexible template rendering. LCP depends on database query efficiency, image variation generation, and whether full-page caching is enabled.
+## Serve a resized image
 
-## ProcessWire-Specific LCP Causes
-
-- **No built-in page cache** -- ProcessWire executes PHP templates and database queries on every request unless ProCache or a custom cache is configured
-- **Unresized images** -- using `$image->url` directly serves full-resolution originals instead of generated variations
-- **Complex selector queries** -- `$pages->find()` with many conditions on large sites can be slow without proper indexes
-- **Template file includes** -- deeply nested `$files->include()` calls in template files add PHP overhead
-- **Module overhead** -- many active modules (FormBuilder, ProFields, etc.) add hooks that execute on every page load
-
-## Fixes
-
-### 1. Enable ProCache or Implement Page Caching
-
-ProCache (commercial module) provides static HTML caching:
+`$page->hero->url` is the address of the editor's original upload, however large. Ask for a size instead. ProcessWire makes the smaller file once and keeps it. We have not run this sample; it is for a field that holds one image.
 
 ```php
-// In /site/config.php
-$config->proCacheEnabled = true;
-$config->proCacheTime = 3600; // 1 hour
-
-// Manual cache alternative (free):
-// In your template file (e.g., home.php)
-$cacheKey = 'page_' . $page->id . '_' . $page->modified;
-$cached = $cache->get($cacheKey);
-if ($cached) {
-    echo $cached;
-    return;
-}
-ob_start();
-// ... your template rendering code ...
-$output = ob_get_contents();
-ob_end_flush();
-$cache->save($cacheKey, $output, 3600);
+<?php if($page->hero): $img = $page->hero->size(1600, 0, ['upscaling' => false]); ?>
+<img src="<?= $img->webp->url ?>" width="<?= $img->width ?>" height="<?= $img->height ?>"
+     alt="<?= $sanitizer->entities1($img->description) ?>" fetchpriority="high">
+<?php endif; ?>
 ```
 
-### 2. Use ProcessWire's Image Resizing API
+- `upscaling` is on by default, so a small original is blown up and gets heavier. The sample turns it off.[^3]
+- `webp->url` creates the WebP file if it is missing.[^4] If it turns out larger than the JPEG, you get the JPEG address.[^5] You do not need the `webpAdd` setting for this. That one makes a WebP copy of every new size, and it is off by default.[^5]
+- After changing `upscaling` or the quality, files already made at that size stay in use until you call `removeVariations()` on the image.[^3]
 
-Always generate appropriately sized variations instead of serving originals:
+The first visitor after an upload waits while the sizes are made. On a gallery page with many images, open the page once yourself.
+
+To stop 12-megapixel uploads at the source, open the image field under **Setup → Fields** and fill in **Max width for uploaded images**. It has no limit by default, and it does not change images that are already there.[^6]
+
+## Do not lazy-load the first image
+
+Text fields that hold HTML have an option called **Image lazy loading**, which adds `loading="lazy"` to every image in the text.[^7] That includes one at the top of the article, which should load at once.[^8] If your articles open with a picture, put it in its own image field and print it as above.
+
+## Cache whole pages
+
+Without a cache, every visit runs PHP and the database. In the vendor's own test, 500 requests for one home page took 29 seconds with no cache, 6 with the built-in cache and 0.017 with ProCache.[^1] Your figures will differ, but the order will not.
+
+**Built in, free.** Open **Setup → Templates → [template] → Cache**. It is disabled at first. Enable it and set a time in seconds, such as 3600 for an hour. Leave it off for templates with forms or a cart.[^2] Read [what the cache ignores](doc:processwire/troubleshoot/common-problems#a-search-or-filter-always-shows-the-same-result) before you turn it on.
+
+**ProCache, paid.** It writes static files that the web server sends without starting PHP. It works for signed-out visitors only, and the vendor advises against using the built-in page cache alongside it.[^1]
+
+## A CDN does not store your pages
+
+ProcessWire starts a session for every visitor by default.[^5] PHP then sends `Cache-Control: no-store`, which forbids any CDN or browser to keep the page.[^9][^10] Cloudflare does not store HTML without a rule in any case.[^11]
+
+To let a CDN keep pages, start sessions only where they are needed. This is the vendor's example for `/site/config.php`:[^5]
 
 ```php
-// In your template file
-$hero = $page->hero_image;
-if ($hero) {
-    // Create a resized variation (cached automatically)
-    $img = $hero->size(1200, 630, ['quality' => 80, 'upscaling' => false]);
-    echo "<img
-        src='{$img->url}'
-        width='{$img->width}' height='{$img->height}'
-        alt='{$page->title}'
-        loading='eager'
-        fetchpriority='high'
-        style='aspect-ratio: {$img->width}/{$img->height}; width: 100%; height: auto; object-fit: cover;'
-    >";
-}
+$config->sessionAllow = function($session) use($config) {
+  if($session->hasCookie()) return true;
+  if(strpos($config->requestPath(), '/processwire/') === 0) return true;
+  return false;
+};
 ```
 
-Generate WebP variations:
+Replace `/processwire/` with your admin address, because the admin needs sessions. A form with ProcessWire's CSRF protection turns the session on by itself,[^5] but a cart or language choice stored in `$session` does not. Test those, and set the CDN to skip visitors who have the session cookie.
 
-```php
-// In /site/config.php
-$config->imageSizerOptions('webpAdd', true);
-$config->imageSizerOptions('webpQuality', 80);
+## Slow lists and menus
 
-// In template -- ProcessWire auto-generates .webp alongside .jpg
-$img = $hero->size(1200, 630);
-echo "<picture>
-    <source srcset='{$img->webp->url}' type='image/webp'>
-    <img src='{$img->url}' width='{$img->width}' height='{$img->height}'
-         alt='{$page->title}' loading='eager' fetchpriority='high'>
-</picture>";
-```
+Two common fixes in template files:
 
-### 3. Optimize Selector Queries
+- **Store the slow part.** `$cache->get('menu', 3600, function() { ... })` runs the function only when the stored value is older than an hour.[^13]
+- **Fetch less.** `$pages->findRaw('template=post, limit=20, entities=1', ['title', 'url'])` returns plain arrays without loading whole pages. The values are unformatted, and `entities=1` escapes them for HTML.[^12] Asking for `url` fails unless the core module **Page Paths** is installed.[^14]
 
-```php
-// SLOW: Fetching all fields for a listing
-$posts = $pages->find("template=blog-post, sort=-date, limit=10");
-
-// FASTER: Only load fields you need
-$posts = $pages->find("template=blog-post, sort=-date, limit=10");
-// Use autojoin for frequently accessed fields
-// In /site/config.php:
-$config->dbCache = true;
-
-// Or use $pages->findRaw() for read-only listing data
-$posts = $pages->findRaw("template=blog-post, sort=-date, limit=10", [
-    'title', 'date', 'summary', 'hero_image'
-]);
-```
-
-### 4. Inline Critical CSS and Defer Theme Styles
-
-```php
-<!-- In your _main.php or head include -->
-<head>
-    <style>
-        /* Critical above-fold CSS */
-        body { font-family: system-ui, sans-serif; margin: 0; }
-        .header { display: flex; height: 64px; align-items: center; }
-        .hero { width: 100%; aspect-ratio: 16/9; }
-        .content { max-width: 800px; margin: 0 auto; padding: 1rem; }
-    </style>
-
-    <link rel="preload" href="<?= $config->urls->templates ?>styles/main.css"
-          as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript>
-        <link rel="stylesheet" href="<?= $config->urls->templates ?>styles/main.css">
-    </noscript>
-</head>
-```
-
-### 5. Add Server-Level Caching
-
-```apache
-# .htaccess in ProcessWire root
-<IfModule mod_expires.c>
-  ExpiresActive On
-  ExpiresByType image/jpeg "access plus 1 year"
-  ExpiresByType image/webp "access plus 1 year"
-  ExpiresByType image/png "access plus 1 year"
-  ExpiresByType text/css "access plus 1 month"
-  ExpiresByType application/javascript "access plus 1 month"
-</IfModule>
-
-<IfModule mod_deflate.c>
-  AddOutputFilterByType DEFLATE text/html text/css application/javascript
-</IfModule>
-```
-
-## Measuring LCP on ProcessWire
-
-1. **ProcessWire Debug Mode** -- enable `$config->debug = true` in config.php to see query count and render time in the admin footer
-2. **Tracy Debugger module** -- install for detailed profiling of selectors, hooks, and template render time
-3. **PageSpeed Insights** -- test homepage and content-heavy listing pages
-4. **TTFB check** -- `curl -w "TTFB: %{time_starttransfer}\n" -o /dev/null -s https://yoursite.com` -- if over 400ms without cache, implement ProCache
-
-## Analytics Script Impact
-
-- ProcessWire has no built-in analytics -- all tracking is manually added to templates
-- Place `<script async>` tags at the bottom of `_main.php` before `</body>`
-- Use ProcessWire's markup regions or `$config->scripts->append()` to manage script loading order
-- Avoid synchronous scripts in template header includes
+Always put a `limit` in a `find()` that can grow. A list of all posts gets slower with every one you publish.

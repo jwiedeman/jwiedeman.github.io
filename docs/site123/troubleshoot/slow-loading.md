@@ -1,523 +1,78 @@
 ---
 title: Slow loading (LCP)
-summary: Improve Site123 LCP by compressing uploaded images before adding, choosing lightweight templates, and limiting injected third-party code.
-status: imported
+summary: "SITE123's own scripts cannot be removed, so work on the homepage background, the number of sections, fonts and added code."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.site123.com/support/3070317-how-to-edit-the-website-code
+    quotes:
+      - "it's not possible to edit the source code of the website"
+  - url: https://www.site123.com/support/5686001-i-see-a-banner-saying-i-reached-my-bandwidth-limitation-what-does-that-mean
+    quotes:
+      - "exceeding your bandwidth limit can result in slower loading times for your visitors"
+  - url: https://www.site123.com/support/8944971-check-the-technical-data-usage
+    quotes:
+      - "Select Technical Data from the settings list."
+  - url: https://www.site123.com/support/4142805-edit-the-homepage-background
+    quotes:
+      - "Click the Plus icon to add up to 5 images that transition automatically"
+      - "File size limit: 100MB"
+      - "use images with a resolution of at least 1200x700, preferably 1920x1080 pixels"
+      - "Images: .jpeg, .jpg, .png, .gif, bmp, .svg, webp,.tiff, .avif, .heic"
+      - "Add an image that will only be displayed when the website is viewed from a mobile device"
+  - url: https://cdn-cms-s-8-4.f-static.net/versions/2/system_mini/js/minimize_scripts.js
+    quotes:
+      - "elements_selector: 'img.lazyload, .bgLazyload',threshold: 500"
+  - url: https://www.site123.com/support/4424326-change-the-website-type
+    quotes:
+      - "Displays all pages on one long, scrolling screen."
+      - "Select Website Type from the dropdown list."
+  - url: https://www.site123.com/support/8392949-control-where-a-page-appears
+    quotes:
+      - "Show on Homepage"
+      - "make sure your Website Type is set to Multi-page"
+      - "Hide from Mobile"
+  - url: https://www.site123.com/support/2598882-customize-the-website-fonts
+    quotes:
+      - "Individual font files are limited to a maximum size of 5MB."
+      - "Your font files must be in .woff or .woff2 format."
+  - url: https://www.site123.com/support/7168957-add-plugins-or-custom-code
+    quotes:
+      - "→ Before closing the body tag"
+  - url: https://www.site123.com/support/6137125-duplicate-the-website
+    quotes:
+      - "click Manage and select Duplicate from the list"
+      - "Every duplicated website starts on the Free Plan by default."
 order: 3
 ---
 
-Largest Contentful Paint (LCP) measures how quickly the main content of your Site123 website loads. Poor LCP directly impacts SEO rankings and conversion rates.
+You cannot edit a classic site's source,[^1] so SITE123's own scripts and styles stay as they are. What you control is the content, and the likeliest heavy item is the homepage background. For what the metric means, see [LCP](doc:concepts/web-performance/lcp).
 
-## Site123-Specific LCP Issues
+## Check the bandwidth first
 
-### 1. Heavy Site123 Templates
+A site that has gone over its monthly bandwidth can load slowly for everyone.[^2] Look at **Settings > Technical Data** in the dashboard before you change anything else.[^3]
 
-The template you choose significantly impacts LCP.
+## Shrink the homepage background
 
-**Problem**: Templates with complex animations, video backgrounds, or heavy styling load slowly.
+SITE123 accepts background files up to 100 MB, and up to five images that rotate.[^4] Neither is a good idea on the first screen.
 
-**Diagnosis**:
-- Run [PageSpeed Insights](https://pagespeed.web.dev/) on your Site123 site
-- Check if LCP time is high (over 2.5s)
-- Compare different templates using Site123's template preview
+1. Use one image, not a rotating set or a video.
+2. Resize it before you upload it. SITE123 recommends 1920 x 1080 pixels.[^4] There is no gain in going larger.
+3. Save it as WebP or AVIF, which SITE123 accepts,[^4] and see [image optimization](doc:concepts/web-performance/image-optimization) for target sizes.
+4. Click the gear icon next to the image and set a **Mobile Replacement**, a separate image shown only on phones.[^4] Make it smaller than the desktop one.
 
-#### A. Choose Lighter Templates
+Images further down matter less. SITE123's script waits to load its lazy images until they are within 500 pixels of the screen.[^5]
 
-When selecting a Site123 template:
-- Avoid templates with full-screen video backgrounds
-- Choose templates with simpler hero sections
-- Select templates with minimal animations
-- Test template load speed before committing
+## Put less on the homepage
 
-**Best performing template styles:**
-- Clean, minimal designs
-- Text-focused hero sections
-- Simple image headers
-- Lightweight navigation
+A **Single Page** site shows all its pages on one long screen.[^6] If it has grown, go to **Settings > Website Type** and switch to **Multipage**. Then click the gear icon next to a page and turn off **Show on Homepage** for anything that does not belong there. That setting needs the multipage type.[^7] **Hide from Mobile** removes a section from the homepage on phones only.[^7]
 
-#### B. Simplify Existing Template
+## Limit fonts
 
-If you're committed to your current template:
-1. **Remove video backgrounds**
-   - Replace with static images
-   - Or use lightweight image sliders
+You can upload your own fonts, as `.woff` or `.woff2` files of up to 5 MB each.[^8] That limit is far too generous for a web page. Use `.woff2`, keep only the characters you need, and see [font loading](doc:concepts/web-performance/font-loading).
 
-2. **Reduce animations**
-   - Disable parallax effects
-   - Remove fade-in animations on hero section
-   - Simplify hover effects
+## Review plugins and custom code
 
-3. **Minimize template sections**
-   - Remove unused sections from pages
-   - Simplify complex layouts
-   - Reduce number of widgets
+Open **Settings > Plugins** and switch off everything nobody uses. For custom code that is not urgent, such as a chat widget, choose the position before the closing body tag[^9] and add `async` to the script. Leave a consent tool in the head, because it has to run before the tags it controls.
 
-### 2. Unoptimized Hero Images
-
-The largest image on your page is typically the LCP element.
-
-**Problem**: Large, uncompressed hero images loading slowly.
-
-**Diagnosis**:
-- Run PageSpeed Insights
-- Check if hero image is flagged as LCP element
-- Look for "Properly size images" warning
-- Check image file size (should be < 200KB for hero images)
-
-#### A. Optimize Images Before Upload
-
-**Recommended Image Sizes:**
-- Hero images: 1920px width maximum
-- File size: Under 200KB (ideally under 100KB)
-- Format: JPG for photos, PNG for graphics, WebP for best compression
-
-**Tools for Optimization:**
-- [TinyPNG](https://tinypng.com/) - Free compression
-- [Squoosh](https://squoosh.app/) - Advanced compression with WebP
-- [ImageOptim](https://imageoptim.com/) - Desktop app (Mac)
-- Photoshop: "Export for Web" feature
-
-**Before uploading to Site123:**
-1. Resize to maximum needed dimensions (1920px width for full-width)
-2. Compress to reduce file size
-3. Convert to WebP if Site123 supports it
-4. Test file size (aim for < 200KB)
-
-#### B. Use Site123's Image Optimization
-
-Site123 may automatically optimize images:
-1. Upload high-quality images
-2. Site123 will compress and serve optimized versions
-3. Verify optimization in browser DevTools (Network tab)
-
-#### C. Replace Large Images
-
-If hero image is critical to LCP:
-- Use solid color backgrounds instead
-- Use gradient backgrounds
-- Use smaller, strategically placed images
-- Consider text-only hero sections
-
-### 3. Code Injection Scripts Blocking Render
-
-Scripts added via code injection can delay LCP.
-
-**Problem**: Render-blocking JavaScript/CSS in code injection.
-
-**Diagnosis**:
-Run PageSpeed Insights and look for:
-- "Eliminate render-blocking resources"
-- Scripts loaded in `<head>` section
-- Synchronous script loading
-
-#### A. Move Scripts to Footer
-
-Instead of adding scripts to **Head Code**, use **Footer Code**:
-
-**Before (Head Code):**
-```html
-<script src="https://example.com/heavy-script.js"></script>
-```
-
-**After (Footer Code):**
-```html
-<script src="https://example.com/heavy-script.js"></script>
-```
-
-This loads scripts after page content renders.
-
-#### B. Add Async/Defer Attributes
-
-For scripts that must be in head:
-
-```html
-<!-- Async: Downloads in parallel, executes when ready -->
-<script async src="https://example.com/analytics.js"></script>
-
-<!-- Defer: Downloads in parallel, executes after HTML parsed -->
-<script defer src="https://example.com/tracking.js"></script>
-```
-
-**When to use which:**
-- `async`: Independent scripts (analytics, ads)
-- `defer`: Scripts that depend on DOM (event tracking, form validation)
-
-#### C. Inline Critical CSS
-
-For critical styling needed immediately:
-
-```html
-<!-- In Head Code -->
-<style>
-  /* Only styles for above-fold content */
-  .hero-section {
-    background: #f0f0f0;
-    padding: 60px 20px;
-  }
-  .hero-title {
-    font-size: 48px;
-    color: #333;
-  }
-</style>
-```
-
-Load full CSS asynchronously:
-```html
-<link rel="preload" href="https://example.com/styles.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="https://example.com/styles.css"></noscript>
-```
-
-#### D. Consolidate Scripts with GTM
-
-Instead of multiple code injections:
-1. [Install GTM once](doc:google-tag-manager/setup/install)
-2. Add all tracking through GTM
-3. Control load timing via GTM triggers
-4. Single container load vs. multiple scripts
-
-**Before (multiple injections):**
-```html
-<!-- Head Code -->
-<script src="ga4.js"></script>
-<script src="meta-pixel.js"></script>
-<script src="hotjar.js"></script>
-<script src="analytics-tool.js"></script>
-```
-
-**After (single GTM):**
-```html
-<!-- Head Code -->
-<script>(GTM container code)</script>
-```
-
-### 4. Third-Party Scripts and Widgets
-
-External scripts and widgets can significantly delay LCP.
-
-**Problem**: Chat widgets, social feeds, review widgets loading synchronously.
-
-**Common Culprits:**
-- Live chat widgets (Intercom, Drift, LiveChat)
-- Social media feeds (Instagram, Facebook, Twitter)
-- Review widgets (Trustpilot, Yelp)
-- Email capture popups
-- Video embeds (non-YouTube/Vimeo)
-
-#### A. Delay Widget Loading
-
-Load widgets after main content:
-
-```html
-<!-- In Footer Code -->
-<script>
-  // Delay widget loading 3 seconds
-  setTimeout(function() {
-    // Load chat widget
-    var script = document.createElement('script');
-    script.src = 'https://widget.example.com/chat.js';
-    document.body.appendChild(script);
-  }, 3000);
-</script>
-```
-
-#### B. Load on User Interaction
-
-Load widgets only when user interacts:
-
-```html
-<script>
-  var widgetLoaded = false;
-
-  function loadWidget() {
-    if (widgetLoaded) return;
-
-    var script = document.createElement('script');
-    script.src = 'https://widget.example.com/widget.js';
-    document.body.appendChild(script);
-    widgetLoaded = true;
-  }
-
-  // Load on scroll, click, or mousemove
-  ['scroll', 'click', 'mousemove', 'touchstart'].forEach(function(event) {
-    window.addEventListener(event, loadWidget, { once: true });
-  });
-</script>
-```
-
-#### C. Use Lighter Alternatives
-
-- Replace heavy chat widgets with simple contact forms
-- Use native embeds for social content
-- Consider static testimonials instead of dynamic review widgets
-- Use lazy-loaded iframes for video embeds
-
-#### D. Remove Unused Widgets
-
-Audit all code injections and remove:
-- Unused tracking scripts
-- Inactive chat widgets
-- Deprecated tools
-- Duplicate implementations
-
-### 5. Custom Fonts Loading
-
-Custom fonts can delay text rendering and LCP.
-
-**Problem**: Fonts loading slowly or causing invisible text (FOIT).
-
-**Diagnosis**:
-- PageSpeed Insights: "Ensure text remains visible during webfont load"
-- Network tab: Large font file downloads
-- Flash of invisible text on page load
-
-#### A. Use System Fonts
-
-Fastest option - use system fonts instead:
-
-```css
-/* In Head Code */
-<style>
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
-  }
-</style>
-```
-
-#### B. Optimize Custom Font Loading
-
-If custom fonts are required:
-
-```html
-<!-- In Head Code -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
-```
-
-**Key parameter**: `&display=swap` ensures text is visible immediately with fallback font.
-
-#### C. Preload Critical Fonts
-
-For fonts absolutely needed for LCP:
-
-```html
-<link rel="preload" href="https://fonts.gstatic.com/s/opensans/v28/mem8YaGs126MiZpBA.woff2" as="font" type="font/woff2" crossorigin>
-```
-
-**Note**: Only preload fonts used above the fold.
-
-#### D. Limit Font Variations
-
-Reduce number of font weights and styles:
-
-**Before:**
-```
-Open Sans: 300, 400, 500, 600, 700, 800
-```
-
-**After:**
-```
-Open Sans: 400, 700 (regular and bold only)
-```
-
-Fewer variations = faster loading.
-
-### 6. Site123 CDN and Hosting
-
-Site123 uses CDN for content delivery, but optimization helps.
-
-**Site123 CDN Best Practices:**
-
-#### A. Let Site123 Handle Optimization
-
-Site123 automatically:
-- Serves content from nearest CDN edge
-- Compresses images
-- Minifies CSS/JS (for Site123-generated code)
-
-You don't need additional CDN configuration.
-
-#### B. Avoid External Hosting for Assets
-
-Keep all assets on Site123:
-
-**Good:**
-- Upload images directly to Site123
-- Use Site123's file manager
-- Use Site123's built-in features
-
-**Avoid:**
-- Linking to external image hosts
-- Loading CSS/JS from slow external servers
-- Embedding content from slow third-party sites
-
-### 7. Mobile-Specific LCP Issues
-
-Mobile LCP is often worse than desktop.
-
-**Problem**: Site123 mobile pages loading slowly.
-
-**Diagnosis**:
-- Test with PageSpeed Insights (mobile mode)
-- Check "Mobile" tab specifically
-- Test on actual mobile devices
-
-#### A. Optimize for Mobile
-
-- Upload mobile-optimized images (smaller dimensions)
-- Test mobile template variations in Site123
-- Simplify mobile layouts
-- Reduce mobile animations
-
-#### B. Responsive Images
-
-Ensure Site123 serves appropriately sized images for mobile:
-- Check image sizes on mobile (DevTools → Device Mode)
-- Verify Site123 responsive image serving
-- Consider uploading multiple image sizes if Site123 supports it
-
-#### C. Reduce Mobile Code Injection
-
-Some scripts may not be needed on mobile:
-
-```html
-<script>
-  // Only load on desktop
-  if (window.innerWidth > 768) {
-    // Load desktop-only widget
-  }
-</script>
-```
-
-## Testing & Monitoring
-
-### Test LCP
-
-**Tools:**
-1. **[PageSpeed Insights](https://pagespeed.web.dev/)** - Lab and field data
-2. **[WebPageTest](https://www.webpagetest.org/)** - Detailed waterfall
-3. **Chrome DevTools** - Local testing (Lighthouse)
-4. **[GTmetrix](https://gtmetrix.com/)** - Performance tracking
-
-**Test Multiple Pages:**
-- Homepage (usually worst LCP)
-- Main service/product pages
-- Blog posts
-- Contact page
-
-**Test Different Devices:**
-- Desktop
-- Mobile (both in DevTools and on real device)
-- Tablet
-
-### Monitor LCP Over Time
-
-**Chrome User Experience Report (CrUX):**
-- Real user data in PageSpeed Insights
-- Shows 28-day trends
-- Represents actual visitor experience
-
-**Google Search Console:**
-- Core Web Vitals report
-- Shows pages failing LCP
-- Indicates SEO impact
-
-**Regular Monitoring:**
-- Test monthly with PageSpeed Insights
-- Check after template changes
-- Verify after adding new code injections
-- Monitor after Site123 platform updates
-
-## Common LCP Elements in Site123
-
-Different pages have different LCP elements:
-
-| Page Type | Common LCP Element | Optimization Priority |
-|-----------|-------------------|----------------------|
-| Homepage | Hero banner image | Highest |
-| Service Pages | Header image | High |
-| Blog Posts | Featured image | Medium |
-| About Page | Team photo / hero image | Medium |
-| Contact Page | Map or header image | Low |
-
-Optimize the LCP element for your highest-traffic pages first.
-
-## Quick Wins Checklist
-
-- [ ] Optimize hero images (< 200KB, correct dimensions)
-- [ ] Move non-critical scripts to footer code injection
-- [ ] Add async/defer to remaining head scripts
-- [ ] Remove unused code injection scripts
-- [ ] Consolidate tracking through GTM
-- [ ] Use font-display: swap for custom fonts
-- [ ] Delay chat widgets and social feeds
-- [ ] Test with PageSpeed Insights
-- [ ] Verify improvements on mobile
-- [ ] Monitor Core Web Vitals in Search Console
-
-## Site123 Template-Specific Issues
-
-### Templates with Video Backgrounds
-
-**Issue**: Video backgrounds are always slow LCP.
-
-**Fix**:
-- Replace with static image
-- Use video only below the fold
-- Consider removing video entirely
-- Use lightweight GIF animations instead
-
-### Templates with Sliders/Carousels
-
-**Issue**: Image sliders can delay LCP.
-
-**Fix**:
-- Optimize first slide image (it's likely the LCP element)
-- Lazy load subsequent slides
-- Consider static hero instead of slider
-- Reduce slider JavaScript complexity
-
-### Templates with Parallax Effects
-
-**Issue**: Parallax scrolling adds JavaScript overhead.
-
-**Fix**:
-- Disable parallax on mobile
-- Use simpler scroll effects
-- Consider static backgrounds
-- Test impact with/without parallax
-
-## When LCP Still Won't Improve
-
-If you've optimized everything and LCP is still poor:
-
-### Consider Template Change
-
-- Test different Site123 templates
-- Choose simpler, performance-focused templates
-- Prioritize speed over visual effects
-
-### Evaluate Site123 Limitations
-
-Site123 has some inherent limitations:
-- Less control than custom-built sites
-- Platform-level code you can't modify
-- Shared hosting environment
-
-**Options:**
-- Accept current performance (if within acceptable range)
-- Upgrade Site123 plan if better performance tiers exist
-- Consider migration to faster platform for critical business sites
-
-### Professional Help
-
-Consider hiring a developer if:
-- LCP consistently over 4 seconds despite optimizations
-- Complex requirements beyond Site123's capabilities
-- Need custom performance tuning
-- Business impact justifies investment
-
-## Next Steps
-
-- [Fix CLS Issues](doc:site123/troubleshoot/layout-shift)
-- [Debug Tracking Issues](doc:site123/troubleshoot/events-not-firing)
-- [Optimize Code Injection](doc:google-tag-manager/setup/install)
+To see what the additions cost, go to **Settings > Manage > Duplicate**. The copy starts on the free plan.[^10] Switch off any plugins still enabled in it, publish it and test both sites. If the copy is just as slow, the cause is the content or SITE123 itself.

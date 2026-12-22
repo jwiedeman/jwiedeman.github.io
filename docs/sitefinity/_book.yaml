@@ -2,13 +2,17 @@ name: Sitefinity
 category: enterprise-dxp
 status: active
 owner: Progress Software
-summary: Commercial .NET content management system for mid-sized and large organizations.
+summary: Commercial .NET content management system, self-hosted or run by Progress as Sitefinity Cloud.
 facts:
   script_manager_path:
     value: Administration → Settings → Script manager
     source: https://www.progress.com/documentation/sitefinity-cms/script-manager
-    checked: 2026-12-16
+    checked: 2026-12-22
   trusted_sources_path:
     value: Administration → Settings → Web Security → Trusted sources
     source: https://www.progress.com/documentation/sitefinity-cms/script-manager
-    checked: 2026-12-16
+    checked: 2026-12-22
+  cache_profiles_path:
+    value: Administration → Settings → Global settings → Cache profiles
+    source: https://www.progress.com/documentation/sitefinity-cms/administration-configure-cache-profiles
+    checked: 2026-12-22

@@ -1,113 +1,65 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize Magnolia CMS layouts by reserving component area containers, sizing DAM image renditions, and preloading theme fonts.
-status: imported
+summary: Print width and height on images from theme variations, and measure on the public instance, since the page editor adds its own bars.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.magnolia-cms.com/product-docs/Developing/Templating/Template-scripts/How-to-work-with-images/How-to-work-with-images-using-damfn/
+    quotes:
+      - '<img src="${myMediumRendition.getLink()}"/>'
+      - 'If you define only height or width, the other property will be calculated using the aspect ratio of the original image.'
+      - 'If you define both height and width, the image will be sized down to the lower of the two and the rest will be cropped if necessary.'
+  - url: https://docs.magnolia-cms.com/product-docs/developing/templating/template-scripts/templating-functions/damfn/
+    quotes:
+      - 'width: ${myAssetMap.metadata.mgnl.width}'
+      - 'The existance of the metadata submaps (see lines 7, 8) depends on the implementation'
+      - 'If the Asset exists but the rendition is not defined, it returns the link to the default rendition which is the same as the original asset.'
+      - 'You should always check for existence of assets or provide a fallback when using the getAssetMap method.'
+  - url: https://docs.magnolia-cms.com/product-docs/developing/templating/template-scripts/directives/
+    quotes:
+      - 'On the author instance, the result on the page is an area bar and an end marker.'
+      - 'On the author instance, the directive renders a component toolbar.'
+  - url: https://docs.magnolia-cms.com/product-docs/Developing/headless/spa-development/personalization-of-headless-SPA-projects/
+    quotes:
+      - 'the endpoint will only return the winning variants where the Choose audience configuration matches the current request'
+      - 'It does not know or have to do anything about the personalization.'
+  - url: https://docs.magnolia-cms.com/product-docs/apps/list-of-apps/marketing-tags-app/
+    quotes:
+      - 'beginning of the body: right after the opening <body> element'
 order: 4
 ---
 
-## What is CLS?
+[Cumulative Layout Shift](doc:concepts/web-performance/cls) covers the general causes and fixes. These are the parts that are particular to Magnolia.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. Magnolia CMS generates CLS from component areas rendering at variable heights, DAM image rendition loading, and personalization variant swaps.
+## Images without dimensions
 
-## Magnolia-Specific CLS Causes
+Magnolia's own examples print an image with `src` only.[^1] Templates copied from them give the browser no size to reserve. What to add depends on how the theme defines the variation:
 
-- **Component area height variability** -- Magnolia areas contain components that render at different heights depending on content
-- **DAM rendition loading** -- images from Magnolia's DAM load at different sizes depending on the rendition
-- **Personalization module** -- Magnolia's personalization swaps content variants client-side after initial render
-- **Page editor overlay** -- if editor scripts leak to production, the page editor overlay shifts content
-- **FreeMarker conditional rendering** -- templates with `<#if>` blocks render different amounts of content, changing page height
+| Variation sets | Size of the result | What to print |
+|---|---|---|
+| Width and height, cropping on | The same shape for every image[^1] | Those two numbers |
+| Only width or only height | Follows the shape of the original[^1] | The original's own width and height |
 
-## Fixes
+For the second case, the asset's metadata has the original size.[^2] Those numbers are larger than the picture on the page, but the browser needs only the ratio, provided your CSS sets `height: auto`:
 
-### 1. Reserve Space for Component Areas
-
-```ftl
-<#-- In your area template -->
-<div class="content-area" style="min-height: 400px; contain: layout;">
-  [@cms.area name="main" /]
-</div>
-
-<div class="sidebar-area" style="min-height: 300px; contain: layout;">
-  [@cms.area name="sidebar" /]
-</div>
+```html
+[#if content.image?has_content && damfn.getAsset(content.image)?has_content]
+  [#assign meta = (damfn.getAssetMap(content.image).metadata.mgnl)!{}]
+  <img src="${damfn.getAssetLink(content.image, "medium")}"
+       [#if meta.width?? && meta.height??]width="${meta.width?c}" height="${meta.height?c}"[/#if] alt="">
+[/#if]
 ```
 
-```css
-/* Component-level containment */
-.magnolia-component { contain: layout; min-height: 50px; }
+This was written from the documentation and not run on a Magnolia instance. `medium` stands for a variation in your theme. The check matters, because `getAssetMap` is not safe with a missing asset, and assets from an outside provider may have no size metadata.[^2] If the variation name does not exist, Magnolia sends the original without an error,[^2] and a fixed width and height will then have the wrong shape.
 
-/* Specific component types */
-[data-component-type="hero"] { min-height: 500px; aspect-ratio: 16/6; }
-[data-component-type="text-image"] { min-height: 250px; }
-[data-component-type="carousel"] { min-height: 400px; }
-```
+## Measure on the public instance
 
-### 2. Set DAM Image Dimensions
+On the author instance, every area and component gets a bar for editors.[^3] They change the height of the page, so a CLS score from there means nothing.
 
-```ftl
-<#-- Always include dimensions from DAM metadata -->
-<#assign asset = damfn.getAsset(content.image)>
-<#if asset?has_content>
-  <#assign rendition = damfn.getRendition(asset, "thumbnail")>
-  <img
-    src="${rendition.getLink()}"
-    width="${rendition.getWidth()}"
-    height="${rendition.getHeight()}"
-    alt="${asset.getCaption()!''}"
-    loading="lazy"
-    style="aspect-ratio: ${rendition.getWidth()} / ${rendition.getHeight()};"
-  >
-</#if>
-```
+## Personalization is not a cause by itself
 
-### 3. Handle Personalization CLS
+Magnolia picks the variant on the server. In headless projects the delivery endpoint returns only the variant that matches the request, and the front end just renders it.[^4] Nothing is swapped in the browser. If personalized content does jump, look for a front end that fetches it after the first render, or for a separate testing tool.
 
-```css
-/* Reserve space for personalization slots */
-.personalization-slot {
-  min-height: 200px;
-  contain: layout;
-  transition: opacity 0.2s;
-}
+## Banners from marketing tags
 
-.personalization-slot.loading {
-  opacity: 0.8;
-}
-```
-
-### 4. Prevent Editor Overlay in Production
-
-```ftl
-<#-- Ensure editor scripts only load in author instance -->
-<#if !cmsfn.isEditMode()>
-  <#-- Production-only code -->
-</#if>
-```
-
-### 5. Preload Theme Fonts
-
-```ftl
-<link rel="preload" href="${ctx.contextPath}/themes/mytheme/fonts/brand.woff2"
-      as="font" type="font/woff2" crossorigin />
-```
-
-```css
-@font-face {
-  font-family: 'BrandFont';
-  src: url('fonts/brand.woff2') format('woff2');
-  font-display: swap;
-}
-```
-
-## Measuring CLS on Magnolia
-
-1. **Chrome DevTools Performance tab** -- look for layout-shift entries during component area rendering
-2. **Test pages with many components** -- more components in an area = higher CLS risk
-3. **Test personalized pages** -- personalization variant swaps cause CLS
-4. **Test author vs. public instance** -- author instance includes editor overlays that affect CLS
-
-## Analytics Script Impact
-
-- Magnolia's built-in analytics is server-side -- minimal CLS
-- Third-party analytics added via FreeMarker templates should use `async`/`defer`
-- Personalization A/B testing scripts that swap DOM elements are the biggest CLS risk
+In DX Core, editors can add a tag at the beginning of the body without a developer.[^5] A tag there that inserts a banner pushes the whole page down. Ask for banners that overlay the page, or reserve their height in the template.

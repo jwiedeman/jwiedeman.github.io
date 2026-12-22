@@ -8,4 +8,8 @@ aliases:
   - 'Magnolia CMS'
   - 'Magnolia DXP'
 summary: 'A Java content management system with a free Community Edition and a paid edition called DX Core.'
-facts: {}
+facts:
+  security_app_path:
+    value: 'App launcher → Admin → Security'
+    source: https://docs.magnolia-cms.com/product-docs/apps/list-of-apps/security-app/
+    checked: 2026-12-22

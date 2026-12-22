@@ -1,249 +1,90 @@
 ---
 title: Add and remove users
-summary: Adding & Removing Users on Miva Merchant — setup, configuration, and best practices for Mivamerchant.
-status: imported
+summary: Create the account, put it in a group, and check your licenses, which limit how many people can be signed in at once.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.miva.com/mm5/merchant.mvc?Screen=PROD&Product_Code=users
+    quotes:
+      - 'Click Add User'
+      - 'User May Create Additional Users'
+      - 'Force Password Change at Next Login'
+      - 'Optionally choose whether this account will expire'
+      - 'Assign the user you created to the Group.'
+      - 'Please note that these users exist in the admin interface and are not related to customer accounts'
+  - url: https://docs.miva.com/developer/developer-resources/mmt-command-line/getting-started/credentials/
+    quotes:
+      - 'Settings > User Management > API Tokens'
+      - 'The user must not be locked out, and its password can''t be expired or due to be changed.'
+  - url: https://docs.miva.com/mm5/merchant.mvc?Screen=PROD&Product_Code=admin-user-lics
+    quotes:
+      - 'the number of admin users who can login at the same time (concurrently) is limited to'
+      - 'Each Miva Merchant store that you own comes with a single concurrent license.'
+      - 'a reserved license is assigned to a specific user account'
+      - 'Both of these users have administrator rights, so they can close someone else''s session.'
+      - 'You can buy additional concurrent licenses for a monthly fee'
+      - 'Developer: A developer license can be used in any store, in any domain'
+      - 'A developer license has a special key that expires on the last day of each month.'
+      - 'The session used by a reserved license cannot be closed by an administrator.'
+  - url: https://docs.miva.com/mm5/merchant.mvc?Screen=PROD&Product_Code=user-groups
+    quotes:
+      - 'all new administrator users created must have 2 factor enabled'
+  - url: https://docs.miva.com/release-notes/miva10/miva-10-07-00-feature-list/
+    quotes:
+      - 'Administrators can now force another admin user''s 2-factor authentication to be reset. This will force them to set it up upon next login.'
+      - 'Admin users can now reset their password via a forgot password link'
+  - url: https://docs.miva.com/release-notes/miva10/miva-10-05-00-feature-list/
+    quotes:
+      - 'If a user with the Administrator privilege is created with an expiration date, that user can no longer self-extend or remove their expiration.'
+      - 'Another Administrator user is now required to make such a change.'
+  - url: https://docs.miva.com/developer/developer-resources/json-api/getting-started/create-api-token/
+    quotes:
+      - 'An API token identifies your integration to the store.'
+      - 'Treat both like passwords.'
+  - url: https://docs.miva.com/developer/developer-training/introduction-to-miva/architecture-ecosystem/
+    quotes:
+      - 'user permissions, are not isolated at the store level but are shared across the domain'
 order: 2
 ---
 
-Miva Merchant manages two distinct user types: **admin users** who access the Miva Admin interface, and **customer accounts** who interact with the storefront. Admin users are managed through the Admin Console, while customer accounts can be managed via the Admin Console or the Miva JSON API.
+Admin users are the people who run the store. They have nothing to do with customer accounts.[^1]
 
-## How Miva User Management Works
+## Add someone
 
-Miva Merchant uses a permission-based admin system where each admin user is assigned to one or more **groups**. Groups define which areas of the Admin Console the user can access. Customer accounts are separate and tied to storefront functionality (orders, wishlists, saved addresses).
+Miva's readable guide to this screen was written for version 9, so a label may have moved. The current docs put API tokens under **Settings → User Management**,[^2] so start there.
 
-The Admin Console is accessed at `https://your-store.com/mm5/admin.mvc` (path varies by installation).
+1. Open the list of users and click **Add User**.
+2. Enter a user name and a temporary password, and turn on **Force Password Change at Next Login**.
+3. Choose a license type, explained below.
+4. Leave **Administrator** off unless the person needs every feature in every store.
+5. Leave **User May Create Additional Users** off for most people.
+6. For a contractor, set **Account Expires on**.
+7. Save, then assign the user to a group.[^1] [Roles and permissions](doc:miva/admin/roles) lists what each group is for.
 
-## Adding Admin Users
+A new administrator must use two-factor authentication.[^4] Since version 10.05, an administrator created with an expiry date cannot extend it. Another administrator has to.[^6]
 
-1. Log in to the Miva Admin Console
-2. Navigate to **Settings > Users** in the left sidebar
-3. Click **Add User**
-4. Fill in the required fields:
-   - **Login** (username for admin access)
-   - **Name** (display name)
-   - **Email** (for password resets and notifications)
-   - **Password** and **Confirm Password**
-5. Under **Groups**, check the groups this user should belong to:
-   - **Store Administrators** -- Full access to all store functions
-   - **Order Processing** -- Access to order management only
-   - **Product Management** -- Access to catalog functions
-   - **Design/Template** -- Access to template and page editing
-   - Custom groups you have created
-6. Click **Save**
+## Someone cannot sign in
 
-### Creating Custom Admin Groups
+Miva limits how many people can be signed in at the same time, not how many accounts you create.[^3]
 
-1. Navigate to **Settings > Groups**
-2. Click **Add Group**
-3. Name the group (e.g., "Content Editors")
-4. In the group settings, enable specific permissions:
-   - Pages, Categories, Products, Orders, Customers, Reports, Settings
-   - Each section has sub-permissions (view, add, edit, delete)
-5. Click **Save**
-6. Assign users to this group from the Users screen
+| License | How it works |
+|---|---|
+| Concurrent | Taken from a shared pool. Each store comes with one, and more cost a monthly fee |
+| Reserved | Belongs to one named user, who can sign in even when the pool is full |
+| Developer | For people who build stores. Works in any store and sits outside the pool, but its key expires every month |
 
-## Adding Customer Accounts
+So a second person on a store with one license is turned away while the first is working. An administrator who meets that message can close the other session, unless it uses a reserved or developer license.[^3] The license page is also from version 9. Ask Miva how many licenses your contract includes.
 
-### Via Admin Console
+For other sign-in trouble, version 10.07 added two ways out:[^5]
 
-1. Navigate to **Customers > Add Customer**
-2. Fill in required fields:
-   - **Login** (email address)
-   - **Password**
-   - **First Name** and **Last Name**
-   - **Email** and **Phone**
-3. Add optional details: shipping address, billing address, customer notes
-4. Click **Save**
+- **Forgotten password:** use the forgot password link on the sign-in page.
+- **Lost phone:** an administrator can reset that user's two-factor setup. The person sets it up again at the next sign-in.
 
-### Via Miva JSON API
+## When someone leaves
 
-```bash
-# Create a customer account via Miva JSON API
-curl -X POST "https://your-store.com/mm5/json.mvc" \
-  -H "Content-Type: application/json" \
-  -H "X-Miva-API-Authorization: MIVA token_value" \
-  -d '{
-    "Store_Code": "STORE_CODE",
-    "Function": "CustomerInsert",
-    "Customer_Login": "jane@example.com",
-    "Customer_Password": "SecurePass123!",
-    "Customer_ShipFirstName": "Jane",
-    "Customer_ShipLastName": "Developer",
-    "Customer_ShipEmail": "jane@example.com",
-    "Customer_ShipPhone": "555-0100",
-    "Customer_BillFirstName": "Jane",
-    "Customer_BillLastName": "Developer",
-    "Customer_BillEmail": "jane@example.com"
-  }'
-```
+We found no public Miva page that describes deleting a user, so check the result on screen. Work through these:
 
-**Batch customer creation:**
-
-```bash
-# Miva JSON API supports batch requests
-curl -X POST "https://your-store.com/mm5/json.mvc" \
-  -H "Content-Type: application/json" \
-  -H "X-Miva-API-Authorization: MIVA token_value" \
-  -d '{
-    "Store_Code": "STORE_CODE",
-    "Operations": [
-      {
-        "Function": "CustomerInsert",
-        "Customer_Login": "user1@example.com",
-        "Customer_Password": "TempPass1!",
-        "Customer_ShipFirstName": "User",
-        "Customer_ShipLastName": "One",
-        "Customer_ShipEmail": "user1@example.com"
-      },
-      {
-        "Function": "CustomerInsert",
-        "Customer_Login": "user2@example.com",
-        "Customer_Password": "TempPass2!",
-        "Customer_ShipFirstName": "User",
-        "Customer_ShipLastName": "Two",
-        "Customer_ShipEmail": "user2@example.com"
-      }
-    ]
-  }'
-```
-
-## Bulk User Management
-
-### CSV Import
-
-1. Navigate to **Utilities > Import/Export**
-2. Select **Customer Import**
-3. Upload a CSV file with headers matching Miva field names:
-   ```
-   Customer_Login,Customer_Password,Customer_ShipFirstName,Customer_ShipLastName,Customer_ShipEmail
-   user1@example.com,TempPass1!,John,Doe,user1@example.com
-   user2@example.com,TempPass2!,Jane,Smith,user2@example.com
-   ```
-4. Map columns in the import wizard
-5. Choose whether to update existing customers or create new only
-6. Click **Import**
-
-### Batch Admin API Operations
-
-```javascript
-// Node.js script for bulk customer management via Miva JSON API
-const fetch = require('node-fetch');
-
-const MIVA_URL = 'https://your-store.com/mm5/json.mvc';
-const API_TOKEN = 'your_api_token';
-
-async function bulkCreateCustomers(customers) {
-  const operations = customers.map(c => ({
-    Function: 'CustomerInsert',
-    Customer_Login: c.email,
-    Customer_Password: c.tempPassword,
-    Customer_ShipFirstName: c.firstName,
-    Customer_ShipLastName: c.lastName,
-    Customer_ShipEmail: c.email,
-  }));
-
-  const response = await fetch(MIVA_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Miva-API-Authorization': `MIVA ${API_TOKEN}`,
-    },
-    body: JSON.stringify({
-      Store_Code: 'STORE_CODE',
-      Operations: operations,
-    }),
-  });
-
-  return response.json();
-}
-
-// Usage
-bulkCreateCustomers([
-  { email: 'new1@example.com', tempPassword: 'Temp123!', firstName: 'New', lastName: 'User1' },
-  { email: 'new2@example.com', tempPassword: 'Temp456!', firstName: 'New', lastName: 'User2' },
-]).then(result => console.log(JSON.stringify(result, null, 2)));
-```
-
-## Removing and Deactivating Users
-
-### Deactivating Admin Users
-
-Miva does not have a built-in "disable" toggle for admin users. To effectively deactivate:
-
-1. Navigate to **Settings > Users**
-2. Click on the admin user
-3. Remove all group assignments (uncheck all groups)
-4. Change their password to a random string
-5. Click **Save**
-
-The user record remains for audit purposes, but they cannot access any admin functionality.
-
-### Deleting Admin Users
-
-1. Navigate to **Settings > Users**
-2. Click the **Delete** icon next to the user
-3. Confirm the deletion
-
-**Note:** You cannot delete the primary admin account. At least one admin user must exist at all times.
-
-### Deactivating Customer Accounts
-
-Miva does not have a native "deactivate" status for customers. Options:
-
-**Change password to block access:**
-```bash
-curl -X POST "https://your-store.com/mm5/json.mvc" \
-  -H "Content-Type: application/json" \
-  -H "X-Miva-API-Authorization: MIVA token_value" \
-  -d '{
-    "Store_Code": "STORE_CODE",
-    "Function": "CustomerUpdate",
-    "Customer_Login": "jane@example.com",
-    "Customer_Password": "DISABLED_RANDOM_STRING_12345"
-  }'
-```
-
-### Deleting Customer Accounts
-
-**Via Admin Console:**
-1. Navigate to **Customers**
-2. Search for the customer
-3. Click the **Delete** icon
-4. Confirm
-
-**What happens to their data:**
-- Order history is preserved (orders reference the customer ID but remain accessible)
-- Saved addresses and payment methods are deleted
-- Wishlist items are removed
-- Newsletter subscriptions are removed
-- Product reviews authored by the customer remain but may lose attribution
-
-**Via API:**
-```bash
-curl -X POST "https://your-store.com/mm5/json.mvc" \
-  -H "Content-Type: application/json" \
-  -H "X-Miva-API-Authorization: MIVA token_value" \
-  -d '{
-    "Store_Code": "STORE_CODE",
-    "Function": "CustomerDelete",
-    "Customer_Login": "jane@example.com"
-  }'
-```
-
-## SSO and Enterprise Authentication
-
-Miva Merchant does not natively support SAML or LDAP for admin users. For enterprise environments, common approaches include:
-
-- **Reverse proxy SSO:** Use an identity-aware proxy (e.g., Azure AD Application Proxy, Cloudflare Access) in front of the Miva admin URL to enforce authentication before Miva's login screen
-- **Custom module:** Develop a Miva module that integrates with an OAuth2/OIDC provider for admin login
-- **Customer SSO:** For storefront customers, use Miva's template system to integrate social login (Google, Facebook) via JavaScript OAuth flows
-
-## Access Audit Checklist
-
-- Review all admin users under **Settings > Users** quarterly
-- Verify group assignments match current job responsibilities
-- Check that departed staff have been removed or had credentials changed
-- Audit API tokens under **Settings > Users > API Tokens** for unused or overly-permissioned tokens
-- Review customer account list for test accounts that should be cleaned up
-- Export the customer list periodically to compare against your CRM for consistency
-- Document all admin user changes and API token rotations
+1. Remove the account, or set it to expire. Users are shared by all the stores on a domain,[^8] so this is not a per-store job.
+2. Look at **Settings → User Management → API Tokens**.[^2] A token identifies an integration, not a person,[^7] so it does not depend on the account you removed. Replace any token whose access token or signing key the person knew.
+3. If they were a developer, their account may have held an SSH key. Those requests stop when the account is locked or its password has expired.[^2]
+4. Remove them from the services around the store, such as [Google Tag Manager](doc:miva/with/google-tag-manager), the payment provider and the domain registrar.

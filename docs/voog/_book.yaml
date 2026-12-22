@@ -6,4 +6,12 @@ facts:
   code_path:
     value: Settings > Site
     source: https://www.voog.com/support/stats-and-maintenance/cookies-notification
-    checked: 2026-12-16
+    checked: 2026-12-22
+  people_path:
+    value: Team > People
+    source: https://www.voog.com/support/setting-up-your-account/other-people-who-can-edit-your-website
+    checked: 2026-12-22
+  code_plans:
+    value: Plus and Premium
+    source: https://www.voog.com/pricing
+    checked: 2026-12-22

@@ -1,102 +1,133 @@
 ---
 title: How access works
-summary: Manage users, roles, and access rights in Optimizely CMS (formerly Episerver).
-status: imported
+summary: A role lets a person into the CMS, and access rights on the content tree decide what they can edit. With Opti ID, people and roles are managed outside the CMS.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.optimizely.com/cms-12/docs/access-rights-with-opti-id
+    quotes:
+      - 'You must create custom roles in Opti ID, and then define the custom role''s level of access in CMS 12.'
+      - 'The custom role syncs from Opti ID to CMS 12 when a user signs into CMS 12 with the custom role.'
+      - 'You can optionally assign the role to yourself, and then sign in to initiate the sync.'
+      - 'Go to Roles in the Opti ID Admin Center and click Add Role.'
+      - 'Membership in this group does not provide editing access to the content structure.'
+      - 'Add users to this group who need access to the editing functions. You can then add users to groups to give them editing rights to specific content.'
+      - 'An administrator can access every part of the system and can edit all application content.'
+      - 'This type of access does not provide access to the administrator page.'
+      - 'Read - Users with the role can access the content as a reader; otherwise, the content is invisible.'
+      - 'If you set conflicting access rights to content, selected access rights prevail over cleared access rights.'
+      - 'Content inherits access rights from its closest parent item by default.'
+      - 'Clear Inherit settings from parent item so you can create custom access rights for your selected branch'
+      - 'resets the Opti ID role Content access access rights on Mosey Bank Header to Read access only'
+      - 'Editors must have Create access rights to the global or site-specific folder'
+      - 'you must login to access content, even if it is published'
+      - 'In Opti ID, these user groups are called roles, which you assign to users or groups in Opti ID'
+      - 'If your application has content in multiple languages, you can define access rights for each language'
+      - 'Go to Group Access in the Opti ID Admin Center and click Add Group.'
+  - url: https://docs.optimizely.com/cms-13/docs/administer-users
+    quotes:
+      - 'These accounts authenticate locally in CMS rather than through Opti ID, and the two authentication paths can coexist.'
+      - 'If your organization migrated to Opti ID, you must manage users in Opti ID.'
+      - 'Roles managed inside CMS 13 (PaaS) are not available to Opti ID users.'
+      - 'Go to Settings > Administer Users.'
+      - 'Click Create User.'
+      - 'Deleted user accounts cannot be recovered.'
+      - 'Develop a customized role and membership provider.'
+  - url: https://docs.developers.optimizely.com/content-management-system/v13.0.0-CMS/docs/faqs-for-cms-13
+    quotes:
+      - 'Opti ID is only available in DXP (not on-prem or self-hosted Azure).'
+  - url: https://docs.optimizely.com/cms-13/docs/set-access-rights-with-opti-id
+    quotes:
+      - 'Go to Settings > Set Access Rights in CMS 13 and select the content tree item you want.'
+  - url: https://world.optimizely.com/csclasslibraries/cms/EPiServer.Authorization.Roles?version=13
+    quotes:
+      - 'A CmsAdmins can access admin view.'
+      - 'A CmsEditors can access edit view.'
+      - 'A WebAdmin can access both admin and edit views.'
+      - 'A WebEditors can access to the edit view.'
+      - 'A VisitorGroupAdmins can access visitor group definitions.'
+  - url: https://docs.optimizely.com/cms-13/docs/virtual-roles
+    quotes:
+      - 'Virtual roles extend the standard role concept in CMS 13 by evaluating membership at runtime instead of storing it in the database.'
+      - 'which maps groups to other groups'
+      - 'The following example configures MappedRoles in appsettings.json'
+  - url: https://docs.optimizely.com/cms-saas/docs/access-rights
+    quotes:
+      - 'CMS (SaaS) requires the Content Editors or Content Admins role for access to the editing functions. Configuration cannot remove this requirement.'
+      - 'Custom roles do not give this access.'
+      - 'This differs from CMS 12 and CMS 13 with Opti ID. There, you can configure CMS access without the Content Editors role.'
+  - url: https://docs.optimizely.com/cms-13/docs/set-access-rights-without-opti-id
+    quotes:
+      - 'Selecting Apply settings for all subitems applies the access rights of the parent item to its subitems, even if a subitem has inheritance cleared.'
+      - 'Content inherits access rights from its closest parent item by default.'
+      - 'If you set conflicting access rights to content, selected access rights prevail over cleared access rights.'
+      - 'When adding assets to a local For This Page folder, editors must have Create access rights to the current page instead.'
+      - 'To let an editor manage audiences without providing access to the entire admin view, make the editor a member of AudienceAdmins.'
+      - 'AudienceAdmins comes with Optimizely, but you must add it through Settings > Access Rights > Administer Groups > Create Group > AudienceAdmins.'
+  - url: https://docs.optimizely.com/cms-13/docs/audiences
+    quotes:
+      - 'Members of the VisitorGroupAdmins role manage audiences from the Audiences tab.'
+  - url: https://docs.optimizely.com/cms-12/docs/google-analytics-for-optimizely
+    quotes:
+      - 'The virtual roles GoogleAnalyticsGadget and GoogleAnalyticsAdministrators to authorize editors to the gadget and administrators to the admin view are added to the website context'
+      - 'map.MappedRoles.Add("CmsAdmins");'
 order: 1
 ---
 
-Optimizely CMS (formerly Episerver) uses a role-based access control system built on the ASP.NET Identity framework. Permissions operate at two levels: system-level roles that control access to admin and editorial features, and content-level access rights that control who can read, edit, publish, and administer individual pages and content trees.
+Two things have to be right before someone can edit a page:
 
-## Permission model overview
+1. **A role that lets them into the CMS**, such as Content Editors.
+2. **Access rights on the content**, given to a role or group for a branch of the page tree.
 
-- **Users** -- Accounts authenticated via ASP.NET Identity, Active Directory, or a configured identity provider
-- **Roles/Groups** -- Named collections of users. Roles grant access to system features (admin mode, edit mode) and are used to set content access rights.
-- **Virtual Roles** -- Dynamically evaluated roles based on conditions (e.g., "Everyone," "Authenticated," "Anonymous," "Creator"). These are defined in code and cannot be managed through the admin UI.
-- **Access Rights** -- Per-content-node permissions (Read, Create, Change, Delete, Publish, Administer) assigned to roles or individual users
+The first gives no rights to any page by itself. The same holds for administration: Content Admins opens the settings but gives no right to edit pages.[^1]
 
-## Key built-in roles
+## Find out where your users are managed
 
-- **Administrators** -- Full access to all CMS functionality: admin mode, edit mode, visitor groups, content deployment, and all settings. Maps to the ASP.NET `Administrators` role.
-- **CmsAdmins** -- Access to CMS-specific administration: manage content types, scheduled jobs, tool settings, and languages. Does not include Commerce or other product admin areas.
-- **CmsEditors** -- Access to the editorial interface (edit mode). Can create, edit, and publish content based on content-level access rights.
-- **WebAdmins** -- Full access to all Optimizely products (CMS, Commerce, Find, etc.). Broader than CmsAdmins.
-- **VisitorGroupAdmins** -- Can create and manage visitor groups used for personalization and A/B targeting.
-- **SearchAdmins** (if Optimizely Search & Navigation is installed) -- Manage search configuration, boosting rules, and synonyms.
+- **Opti ID** is Optimizely's own login. If your organization has moved to it, people and roles are managed there, and groups made inside the CMS do not work for those people.[^2] It is available only on Optimizely's hosting.[^3]
+- **Local accounts** are kept in the CMS, under **Settings → Administer Users**. A site can have both kinds.[^2] Self-hosted sites have only this, or a login that your developers connected.[^2]
 
-Additional roles are created through the admin interface or identity provider.
+## Give an editor access with Opti ID
 
-## Content access rights
+1. In the Opti ID Admin Center, go to **Roles → Add Role**. Create a role for the area of the site, for example Marketing.[^1]
+2. Go to **Group Access → Add Group**. Add the people, and give the group both Content Editors and your new role.[^1]
+3. Have someone with the new role sign in to the CMS once. Until then the CMS does not know the role and you cannot select it. You can give it to yourself for a moment to get past this.[^1]
+4. In the CMS, go to **Settings → Set Access Rights**, select the branch, and clear **Inherit settings from parent item**.[^4]
+5. Add the role, tick its rights, and save.
 
-Content access rights are set per-page or per-content-area and inherited down the content tree. Each access right entry specifies a role (or user) and which permissions they have:
+In CMS (SaaS), a custom role alone never opens the editor. Everyone who edits also needs Content Editors or Content Admins, and no setting changes that. CMS 12 and 13 can be configured to let people in without Content Editors.[^7]
 
-- **Read** -- View the content in edit mode and on the published site
-- **Create** -- Create child pages or content under this node
-- **Change** -- Edit the content properties and blocks
-- **Delete** -- Remove the content
-- **Publish** -- Transition content from draft/review to published state
-- **Administer** -- Modify the access rights on this content node (effectively a local admin)
+## Give an editor access with a local account
 
-Access rights are managed via the **Set Access Rights** dialog on any content node in edit mode, or under **Admin > Set Access Rights** for the entire content tree.
+Go to **Settings → Administer Users → Create User** and select the person's groups.[^2] Then set the group's rights on the page tree as in steps 4 and 5. When someone leaves, remember that a deleted account cannot be recovered.[^2]
 
-Rights are **inherited by default**. A page inherits its parent's access rights unless explicitly overridden. Breaking inheritance creates an independent ACL for that node.
+## The built-in roles
 
-## Admin UI paths
+| Role | What it opens |
+|---|---|
+| Administrators | Everything, including all content[^1] |
+| Content Admins (`CmsAdmins` in code) | The settings, not the content[^1][^5] |
+| Content Editors (`CmsEditors` in code) | The editing screens. Rights to content come separately[^1][^5] |
+| `WebAdmins`, `WebEditors` | Group names you will also meet in projects. The first opens settings and editing, the second only editing[^5] |
+| Everyone | All visitors. Take away its Read right and the page needs a login, even when published[^1] |
 
-- **Admin Mode** -- `/EPiServer/CMS/admin` -- System administration for content types, scheduled jobs, languages, property definitions, and tool settings
-- **User management** -- Depends on identity provider:
-  - **ASP.NET Identity** -- `/EPiServer/CMS/admin/` > **Users** and **Groups** tabs for managing local accounts and role assignments
-  - **Active Directory / Azure AD** -- Users are managed in the external directory; role mapping is configured in Optimizely via group synchronization
-- **Access Rights** -- **Admin > Set Access Rights** (`/EPiServer/CMS/admin/setaccess.aspx`) for tree-wide management, or right-click a page in edit mode > **Set Access Rights** for per-node configuration
-- **Visitor Groups** -- **CMS > Visitor Groups** for personalization segment management
+`CmsAdmins` and `CmsEditors` are *virtual* roles: a developer decides in `appsettings.json` which real groups count as members.[^6] If someone is in the right group and still cannot get in, ask for that mapping.
 
-## Managing users
+Audiences have a role of their own, but Optimizely's documentation uses two names for it. One page says `AudienceAdmins`, which you have to create as a group first.[^8] Another says `VisitorGroupAdmins`,[^9] and that is also the name in the CMS code.[^5] Try it first, before you make someone an administrator.
 
-**With local ASP.NET Identity:**
-1. Navigate to **Admin > Users > Create User**
-2. Enter username, email, and password
-3. Assign the user to one or more roles (CmsEditors, CmsAdmins, etc.)
-4. Save -- the user can log in immediately
+## Rights on content
 
-**With Active Directory / Azure AD:**
-1. Users are created in the external directory
-2. AD groups are mapped to Optimizely roles in the `web.config` or Startup configuration via `AddCmsAspNetIdentity` or OWIN middleware
-3. When a user logs in via SSO, they are automatically assigned roles based on their AD group membership
+The rights are Read, Create, Change, Delete, Publish and Administer. The last one allows a person to set rights and approval steps on that content. It does not open the settings.[^1]
 
-**Removing a user:**
-1. For local accounts: Admin > Users > delete or deactivate
-2. For AD-based accounts: disable in Active Directory; the user loses CMS access on next login attempt
-3. Review content ownership -- reassign pages owned by the departing user
+- **Children inherit from the parent** until you clear **Inherit settings from parent item**.
+- **A tick wins.** If one of a person's groups may publish and another may not, the person may.
+- **Apply settings for all subitems can take rights away.** Where a page below already lists the same role, its rights are replaced with the parent's. Giving a role Read at the top this way can remove its full rights further down.
+- **Images and blocks have folders with their own rights.** An editor who cannot upload to a shared folder needs Create on that folder. For a page's own folder, **For This Page**, the right on the page is what counts.[^8]
+- **Languages have rights too**, on sites with more than one.
 
-## API and integration access
+These rules are the same with Opti ID[^1] and with local accounts.[^8]
 
-- **Content Delivery API** -- Read-only headless API for published content. Authenticated via API keys or OAuth tokens. Configure under Admin > Content Delivery API settings.
-- **Content Management API** -- CRUD operations on content. Uses OAuth 2.0 with tokens scoped to the user's permissions.
-- **Service API (Commerce)** -- RESTful API for Commerce operations. Requires a service account with appropriate roles.
-- **Integration API** -- For scheduled imports and data synchronization. Typically runs under a service account with CmsAdmins or equivalent role.
+## Who can add a tracking script?
 
-API tokens inherit the permissions of the associated user or service account. Create dedicated service accounts with minimal roles for integrations.
+Normally only a developer, because [scripts go in the site's code](doc:optimizely-cms/setup/add-scripts). The exception is the [Google Analytics add-on](doc:optimizely-cms/with/google-analytics). Its settings are open to a role called `GoogleAnalyticsAdministrators`, which includes Content Admins by default, and its reports to `GoogleAnalyticsGadget`.[^10]
 
-## Analytics and experimentation permissions
-
-Optimizely is uniquely positioned as both a CMS and an experimentation platform:
-
-- **Optimizely Web Experimentation / Feature Experimentation** -- Managed in the Optimizely application (app.optimizely.com). Users need an Optimizely account with project-level permissions (Viewer, Editor, Project Owner) separate from CMS roles.
-- **Analytics dashboard** -- If Optimizely Data Platform (ODP) or Optimizely Analytics is configured, access is controlled through the Optimizely application, not the CMS admin.
-- **Tracking script installation** -- The Optimizely snippet is typically added to the site's master layout template. Modifying templates requires developer access to the codebase or CmsAdmins role to edit container pages.
-- **Google Analytics / GTM** -- Implemented in layout templates or via a custom add-on. Requires developer or template-admin access.
-- **Visitor Groups** -- Creating personalization segments that drive analytics requires the VisitorGroupAdmins role.
-- **A/B testing in CMS** -- The built-in A/B testing feature for content requires CmsEditors role with Publish permission on the tested content.
-
-Content editors can run A/B tests on their own content but cannot install tracking scripts or configure external analytics integrations.
-
-## Security and SSO
-
-- **Azure AD / OpenID Connect** is the standard SSO integration for Optimizely DXP (cloud)
-- **ADFS / SAML 2.0** is supported for on-premise deployments
-- **Mixed-mode authentication** allows some users to authenticate locally while others use SSO
-- MFA is configured at the identity provider level (Azure AD Conditional Access, ADFS policies)
-- Audit logging for content changes is available through the content version history. Administrative actions are logged in the event log.
-
-## Further Reading
-
-- [Optimizely (Episerver) Overview](doc:optimizely-cms) -- Platform overview and analytics integration guides
+An agency that manages your tags needs access to the tag manager, not to the CMS.

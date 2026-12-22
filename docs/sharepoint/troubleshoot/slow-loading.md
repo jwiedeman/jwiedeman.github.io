@@ -1,140 +1,105 @@
 ---
 title: Slow loading (LCP)
-summary: Improve SharePoint LCP by optimizing web part rendering, compressing Site Assets library images, and leveraging Office 365 CDN.
-status: imported
+summary: Run Microsoft's Page Diagnostics extension, then work through images, web parts, extensions and the CDN in that order.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://learn.microsoft.com/en-us/microsoft-365/enterprise/page-diagnostics-for-spo
+    quotes:
+      - "Page Diagnostics for SharePoint tool is a browser extension for the new Microsoft Edge"
+      - "and Chrome browsers that analyzes both SharePoint in Microsoft 365 modern portal and classic publishing site pages"
+      - "not system pages such as allitems.aspx"
+      - "This tool only works for SharePoint in Microsoft 365, and can't be used on a SharePoint system page or on a SharePoint App page."
+      - "SPRequestDuration is the time taken for SharePoint to process the page."
+      - "Page load time is the total time recorded by the page from the time of the request to the time the response was received and rendered in the browser."
+      - "Make sure that the page load has completed before you stop data collection"
+      - "clear browser cache, and then click Start as that will force a \"cold\" page load"
+  - url: https://learn.microsoft.com/en-us/microsoft-365/enterprise/modern-image-optimization
+    quotes:
+      - "Attention required (red): The page contains one or more images over 300 KB in size"
+      - "renditions of images are automatically provided and sized depending on the size of the browser window and the resolution of the client monitor"
+      - "You should always optimize images for web use prior to upload to SharePoint."
+  - url: https://learn.microsoft.com/en-us/microsoft-365/enterprise/modern-web-part-optimization
+    quotes:
+      - "Any custom web part that is visible in the viewport (screen visible portion of the page, which is loaded first) that takes longer than two seconds to load."
+      - "Any custom web parts outside of the viewport that take longer than four seconds to load."
+      - "Made by shows whether the web part is custom or Microsoft OOTB."
+      - "separate chunks using the import() statement"
+      - "Use of the Office 365 CDN is required for optimal static resource download."
+      - "Reuse frameworks like React and Fabric imports that come as part of the SharePoint Framework (SPFx)."
+  - url: https://learn.microsoft.com/en-us/microsoft-365/enterprise/modern-custom-extensions
+    quotes:
+      - "Any custom extension that takes longer than one second to load."
+      - "seven or more extensions are used on the page"
+      - "Application customizers may be executed in the early stage during the lifecycle of a page and it may influence the performance of other extensions on the page."
+  - url: https://learn.microsoft.com/en-us/microsoft-365/enterprise/modern-page-weight-optimization
+    quotes:
+      - "Attention required (red): Page weight exceeds 500KB"
+      - "Page weight is a measurement of this HTML code"
+  - url: https://learn.microsoft.com/en-us/microsoft-365/enterprise/modern-page-call-optimization
+    quotes:
+      - "Modern site pages should contain no more than 25 calls"
+  - url: https://learn.microsoft.com/en-us/microsoft-365/enterprise/modern-portal-limits
+    quotes:
+      - "We recommend using 20 or fewer total web parts per page"
+      - "should be limited to 4 per page"
+      - "The News web part is an example of a dynamic web part."
+      - "If you must use iFrames, limit their number to 2 or fewer per page."
+      - "edit permissions download additional controls and will therefore perform slower for those users"
+  - url: https://learn.microsoft.com/en-us/microsoft-365/enterprise/use-microsoft-365-cdn-with-spo
+    quotes:
+      - "Tenants in the US Government and China clouds don't currently support the Office 365 CDN."
+      - "Set-SPOTenantCdnEnabled -CdnType Public -Enable $true"
+      - "Get-SPOTenantCdnEnabled -CdnType Public"
+      - "This origin must be present in order for SharePoint Framework solutions in the CDN to work."
+      - "Assets exposed in a public origin are accessible by everyone anonymously."
+      - "the asset might continue to be available for up to 30 days from the cache"
+      - "you shouldn't hard code it to the current value"
 order: 3
 ---
 
-## What is LCP?
+Microsoft builds the page, so you control only what is on it: images, web parts, extensions and embedded frames. Its own browser extension, **Page Diagnostics for SharePoint**, shows which of them is slow. It works on SharePoint Online site pages in Edge and Chrome, but not on library pages or SharePoint Server.[^1]
 
-Largest Contentful Paint measures when the largest content element becomes visible. Google recommends LCP under 2.5 seconds. SharePoint Online (Modern) renders pages using SPFx web parts, Microsoft's CDN for framework assets, and the SharePoint page rendering pipeline. LCP depends on web part complexity, image library optimization, and whether the Office 365 CDN is enabled.
+The extension's headline figure is total page load time,[^1] not Largest Contentful Paint. For [LCP](doc:concepts/web-performance/lcp) use the browser's own performance tools while signed in, because an outside testing service sees only the sign-in page.
 
-## SharePoint-Specific LCP Causes
+## Run the test
 
-- **Heavy SPFx web part bundles** -- custom SPFx web parts often ship large JavaScript bundles that block rendering
-- **Unoptimized Site Assets images** -- images uploaded to document libraries serve at original resolution without automatic processing
-- **Office 365 CDN not enabled** -- without CDN, all assets are served from the SharePoint tenant origin, increasing latency
-- **Multiple web parts per page** -- each web part initializes independently, competing for rendering resources
-- **SharePoint framework overhead** -- the SPFx runtime, React bundle, and Fabric UI load before any custom code executes
+1. Open the page, clear the browser cache and select **Start** in the extension, so that you measure a first visit.
+2. Wait until the page has finished, then select **Stop**.
+3. Compare **SPRequestDuration**, the time SharePoint needed to process the page, with **Page load time**.[^1] If the first is small, the delay is in the browser or the network, and the sections below apply.
 
-## Fixes
+Test with a visitor's account as well. People with edit rights download extra controls and get a slower page.[^7]
 
-### 1. Enable Office 365 CDN
+## What the extension marks red
+
+| Check | Red when |
+|---|---|
+| Image size | An image is over 300 KB[^2] |
+| Custom web part in the visible area | It takes longer than 2 seconds[^3] |
+| Custom web part further down | It takes longer than 4 seconds[^3] |
+| One custom extension | It takes longer than 1 second[^4] |
+| Extensions on the page | There are 7 or more[^4] |
+| Page weight (the HTML alone) | Over 500 KB[^5] |
+| Requests to SharePoint, modern page | More than 25[^6] |
+
+## Fix the largest cause first
+
+**Images.** SharePoint makes smaller versions to fit the window, but Microsoft still tells you to optimize files before upload.[^2] Start with the banner image, which is often the largest element on screen.
+
+**Web parts.** For portal sites, Microsoft recommends at most 20 on a page, and at most 4 that fetch fresh data, such as News. Keep outside iframes to 2.[^7] The report's **Made by** column separates Microsoft's web parts from your own, and you can fix only your own. Load edit-mode code separately with `import()`, and use the copy of React that comes with SPFx.[^3]
+
+**Extensions.** An application customizer may start before the other extensions on the page and slow them down.[^4] Do little in `onInit`, and load outside scripts with `async`.
+
+## Turn on the CDN
+
+Microsoft says its content delivery network is needed for the best download times of SPFx files.[^3] Check whether it is on, and enable it if not.[^8] We have not run these commands on a live tenant:
 
 ```powershell
-# Connect to SharePoint Online Management Shell
-Connect-SPOService -Url https://yourtenant-admin.sharepoint.com
-
-# Enable public CDN for static assets
-Set-SPOTenantCdnEnabled -CdnType Public -Enable $true
-
-# Add origins for your site assets
-Add-SPOTenantCdnOrigin -CdnType Public -OriginUrl "sites/yoursite/SiteAssets"
-Add-SPOTenantCdnOrigin -CdnType Public -OriginUrl "sites/yoursite/ClientSideAssets"
-
-# Verify CDN is active (may take 15 minutes)
+Connect-SPOService -Url https://contoso-admin.sharepoint.com
 Get-SPOTenantCdnEnabled -CdnType Public
+Set-SPOTenantCdnEnabled -CdnType Public -Enable $true
 ```
 
-### 2. Optimize Hero Images
+Accept the default origins. One of them, `*/clientsideassets`, is required for SPFx solutions to use the CDN. US Government and China tenants cannot use it.[^8]
 
-Compress images before uploading to Site Assets:
-
-```bash
-# Pre-compress before uploading to SharePoint
-mogrify -strip -quality 80 -resize "1920>" hero.jpg
-cwebp -q 80 hero.jpg -o hero.webp
-```
-
-In SPFx web parts, use SharePoint's image rendition URLs:
-
-```typescript
-// In your SPFx web part
-const imageUrl = `${siteUrl}/_layouts/15/getpreview.ashx?` +
-  `path=${encodeURIComponent(originalImageUrl)}` +
-  `&resolution=6`;  // 1280px width rendition
-
-return (
-  <img
-    src={imageUrl}
-    width="1280" height="720"
-    alt={title}
-    loading="eager"
-    fetchPriority="high"
-    style={{ aspectRatio: '16/9', width: '100%', height: 'auto', objectFit: 'cover' }}
-  />
-);
-```
-
-### 3. Optimize SPFx Web Part Bundles
-
-```typescript
-// In gulpfile.js -- enable bundle analysis
-const bundleAnalyzer = require('webpack-bundle-analyzer');
-build.configureWebpack.mergeConfig({
-  additionalConfiguration: (config) => {
-    config.plugins.push(new bundleAnalyzer.BundleAnalyzerPlugin());
-    return config;
-  }
-});
-
-// Use dynamic imports for heavy dependencies
-const HeavyComponent = React.lazy(() =>
-  import(/* webpackChunkName: "heavy" */ './HeavyComponent')
-);
-```
-
-```json
-// In package-solution.json -- enable tree shaking
-{
-  "solution": {
-    "includeClientSideAssets": true,
-    "skipFeatureDeployment": true
-  }
-}
-```
-
-### 4. Preload Critical Resources
-
-In your SPFx application customizer:
-
-```typescript
-// In your ApplicationCustomizer onInit()
-const head = document.head;
-
-// Preconnect to CDN
-const preconnect = document.createElement('link');
-preconnect.rel = 'preconnect';
-preconnect.href = 'https://publiccdn.sharepointonline.com';
-head.appendChild(preconnect);
-
-// Preload hero image if on homepage
-if (this.context.pageContext.legacyPageContext.serverRelativeUrl === '/sites/home') {
-  const preload = document.createElement('link');
-  preload.rel = 'preload';
-  preload.as = 'image';
-  preload.href = '/sites/home/SiteAssets/hero.webp';
-  head.appendChild(preload);
-}
-```
-
-### 5. Reduce Web Part Count
-
-- Limit pages to 3-4 web parts above the fold
-- Use the Section Background feature instead of separate hero web parts
-- Replace multiple list web parts with a single custom web part that fetches consolidated data
-- Move non-critical web parts below the fold with `loading="lazy"` on their images
-
-## Measuring LCP on SharePoint
-
-1. **SharePoint Page Diagnostics tool** -- browser extension that shows page load metrics and identifies slow web parts
-2. **Chrome DevTools Performance tab** -- filter for LCP entries in the rendering timeline
-3. **Network waterfall** -- check for large SPFx bundle downloads blocking render
-4. **CDN verification** -- confirm assets load from `publiccdn.sharepointonline.com` rather than the tenant origin
-
-## Analytics Script Impact
-
-- SharePoint Online has no built-in public analytics (usage analytics are admin-only)
-- Add GA/GTM via SPFx Application Customizer with `async` loading
-- Avoid injecting tracking scripts via Script Editor web parts (blocks rendering)
-- Microsoft Clarity can be added via Application Customizer for session replay
+Think before you add a library of your own as a public origin. Anyone can open files in it without signing in, and a removed file can stay cached for up to 30 days. Do not write the CDN's address into your code either, because Microsoft may change it.[^8]

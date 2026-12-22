@@ -1,81 +1,44 @@
 ---
 title: How access works
-summary: Strikingly account access model covering single-owner control, collaborator features, and analytics integration management.
-status: imported
+summary: "Access is given per site, not per account. One owner holds the site and the plan, and teammates get a role on it."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.strikingly.com/content/blog/online-collaboration/
+    quotes:
+      - 'You can even send invites to up to 10 team members to each of your created websites.'
+  - url: https://www.strikingly.com/content/blog/collaboration-software/
+    quotes:
+      - 'All team members can access the website they are playing a role for on their Strikingly dashboard.'
+      - 'Simultaneous editing is allowed so all changes made by collaborators are reflected in the site editor in real-time.'
+  - url: https://static-assets.strikinglycdn.com/webpack/1287.e71ffd214aab95e92d1c-site-bundle.js
+    quotes:
+      - 'Please contact the site owner to unlock this feature.'
+      - 'Please ask the site owner to upgrade to Pro to unlock this feature.'
+      - 'Please make sure any teammates have quit the editor before you try to revert.'
+      - 'Their unsaved changes may be lost if you start editing!'
+  - url: https://www.strikingly.com/content/blog/the-power-of-online-collaboration-how-to-work-together-in-the-new-normal/
+    quotes:
+      - 'an administrator with almost the same access as you (site owner), except that they cannot delete the site and add/remove teammates'
+      - 'cannot access site analytics, settings, form responses, and the Simple Store Feature'
 order: 1
 ---
 
-Strikingly is a hosted website builder designed for single-page websites and simple multi-page sites. Its user management model is **account-owner-centric** with limited collaboration features. The platform prioritizes simplicity over granular access control -- there are no role hierarchies, no ACLs, and no per-section permissions. For teams, Strikingly offers basic collaborator invitations on paid plans, but the permission model remains binary: full edit access or no access.
+Every Strikingly site belongs to one account, the site owner. The owner invites teammates to that site, up to ten in Strikingly's 2021 instructions,[^1] and gives each one a [role](doc:strikingly/admin/roles). A teammate sees only the sites they have a role on.[^2] There is no invitation that covers a whole account, so an agency with 20 client sites [adds people](doc:strikingly/admin/add-users) 20 times.
 
-## Permission model
+## What stays with the owner
 
-Strikingly's access control is minimal:
+Only the owner can delete the site or add and remove teammates.[^4] When a feature needs a higher plan, teammates are told to ask the owner to upgrade.[^3]
 
-- **Account Owner** -- the account creator with full control over all sites, billing, domains, integrations, and settings. One owner per account.
-- **Collaborators** (Pro plans and above) -- invited users who can edit site content and design. Collaborators work within the same editor as the owner with nearly identical editing capabilities, but cannot manage billing, domains, or account settings.
-- **Team Sites** (Strikingly for Teams) -- enterprise offering with a team dashboard. Team admins can manage multiple sites and assign editors, but the permission model remains simple: team admin or site editor.
-- **No per-page permissions** -- all collaborators can edit all pages and sections on a site. There is no way to restrict a collaborator to specific pages or content blocks.
+This makes the choice of owner matter. If a freelancer builds a client's site in their own account, the client depends on them for the plan and for every later change of access. Create the site in the client's account and invite the freelancer as an admin.
 
-## Available roles
+## Working at the same time
 
-| Role | Access scope | Restrictions |
-|---|---|---|
-| **Account Owner** | Full control over all sites and account | None -- unrestricted |
-| **Collaborator** | Edit site content, design, pages, blog posts | No billing, no domain management, no account settings, no analytics configuration |
-| **Team Admin** (Teams plan) | Manage team sites, assign editors, view team dashboard | Billing may still be owner-only depending on plan |
-| **Team Editor** (Teams plan) | Edit assigned sites within the team | No team management, no account settings |
+Several teammates can edit one site together and see each other's changes.[^2] Two cases need care:[^3]
 
-## Admin UI paths
+- **Blog posts.** If you open a post that someone else is editing, their unsaved changes may be lost.
+- **Restoring an old version.** Everyone else has to leave the editor first.
 
-| Task | Location |
-|---|---|
-| Manage collaborators | Site Editor > Settings > Manage Collaborators |
-| Invite a collaborator | Settings > Manage Collaborators > Add (email invite) |
-| Remove a collaborator | Settings > Manage Collaborators > [User] > Remove |
-| Account settings | Dashboard > Account (top-right menu) |
-| Billing management | Dashboard > Account > Plan & Billing |
-| Domain settings | Site Editor > Settings > Domains |
-| Team management (Teams) | Team Dashboard > Members |
+## Access to the numbers
 
-## API access management
-
-Strikingly does not provide a public API for site management. Integration options:
-
-- **App Store integrations** -- Strikingly's App Store offers pre-built integrations (Google Analytics, Facebook Pixel, Mailchimp, etc.) configured through the editor. These are toggle-based and managed by the Owner.
-- **Custom code injection** -- paid plans allow custom HTML/CSS/JavaScript in the site header and footer via Settings > Custom Code. Only the Owner and Collaborators can access this.
-- **E-commerce API** -- Strikingly's Simple Store has limited integration capabilities. Order data can be exported but there is no REST API for programmatic access.
-- **No webhooks** -- there is no webhook system for real-time event notifications.
-- **No OAuth/SSO** -- authentication is Strikingly account credentials only (email + password or social login).
-
-## Analytics-specific permissions
-
-Strikingly's built-in analytics and integration management:
-
-- **Built-in Analytics** -- Strikingly shows basic visitor statistics (page views, unique visitors, traffic sources) in the site dashboard. This is visible to the Account Owner. Collaborators can also view the analytics dashboard in the editor.
-- **Google Analytics** -- configured at Site Editor > Settings > Services > Google Analytics. Enter the Measurement ID. Only the Account Owner can enable and configure this integration. Collaborators may not see the Services settings panel.
-- **Facebook Pixel** -- configured at Settings > Services > Facebook. Owner-only configuration.
-- **Google Tag Manager** -- can be added via custom header code injection (Settings > Custom Code > Header Code). Requires the Owner or a Collaborator with custom code access:
-
-```html
-<!-- Add to Strikingly: Settings > Custom Code > Header Code -->
-<!-- Google Tag Manager -->
-<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-XXXXXXX');</script>
-```
-- **Conversion tracking** -- e-commerce conversion tracking for Simple Store is configured in the Analytics or Services settings. Owner-only.
-- **Blog analytics** -- blog post view counts are shown in the blog management section. Accessible to anyone with editor access.
-
-For analytics teams that need data access without site editing rights:
-1. Grant access through the external analytics platform (e.g., add as Google Analytics viewers)
-2. Share Strikingly's built-in analytics screenshots or exports manually
-3. Do not share Strikingly account credentials -- there is no read-only role
-
-The primary limitation is that Strikingly's built-in analytics cannot be shared without granting edit access. Use the external analytics platform's own user management for collaborative analytics workflows.
-
-## Sub-pages
-
-- [Roles and Permissions](doc:strikingly/admin/roles) -- collaborator capabilities, team plan roles, and owner vs. collaborator feature comparison
-- [Adding and Removing Users](doc:strikingly/admin/add-users) -- inviting collaborators, managing team members, and revoking access
+No role is made only for viewing statistics, and an editor cannot open them at all.[^4] Give analysts access in [Google Analytics](doc:strikingly/with/google-analytics) instead.

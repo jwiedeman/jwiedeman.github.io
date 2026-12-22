@@ -1,30 +1,53 @@
 ---
 title: Add a user
-summary: Invite someone to the Shopify admin and give them a role. Needs the Grow plan or higher.
-status: reviewed
-checked: 2026-12-16
+summary: Give someone their own login to the Shopify admin, one at a time or from a CSV file. Needs the Grow plan or higher.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://help.shopify.com/en/manual/your-account/users/invite-users
-  - https://help.shopify.com/en/manual/your-account/users/users-plan-requirements
+  - url: https://www.shopify.com/pricing
+    quotes:
+      - "Additional staff accounts 5 15 Unlimited"
+      - "Up to 5 staff accounts"
+      - "Up to 15 staff accounts"
+  - url: https://changelog.shopify.com/posts/unified-pos-staff-management
+    quotes:
+      - "Set up POS users, assign roles, and manage PINs in Settings > Users instead of the POS channel"
+      - "Staff management for your entire team—POS and admin users—is now unified in Settings > Users"
+      - "Give staff members as many roles as they need"
+      - "Suspend or deactivate seasonal staff without deleting their accounts. When they return, reactivate them"
+      - "You may need to review and clean up your user and role lists as a result of this change"
+  - url: https://changelog.shopify.com/posts/bulk-staff-setup-with-csv-import
+    quotes:
+      - "bulk create admin or POS staff accounts with assigned PINs and suspend or reactivate existing users in one upload"
+      - "go to Settings > Users > Import in Shopify Admin. Download the sample CSV template there"
+  - url: https://www.shopify.com/legal/terms
+    quotes:
+      - "Each Staff Account must include a full legal name and a valid email account"
+      - "is responsible for the actions of others accessing the Account"
+  - url: https://shopify.dev/docs/storefronts/themes/tools/collaborator-accounts
+    quotes:
+      - "it doesn't count toward the store's staff limit"
+      - "If a staff member on the store uses your organization's partner business email, then your request fails"
 order: 3
 ---
 
-You must be the store owner or have the Administrator role, and the store needs a free place on its [plan](doc:shopify/admin/plans). On Basic there are none. For an agency or freelancer, use a [collaborator account](doc:shopify/admin/collaborators), which takes no place.
+Users are added under **[[fact:shopify#users_path]]**, which holds admin staff and point of sale staff in one list.[^2]
 
-1. Go to **[[fact:shopify#users_path]]** and click **Add users**.
-2. Make sure **Admin user** is selected.
-3. Enter the email address and click **Add**. Add more addresses if they should all have the same role.
-4. Leave **Secure sign-in method** on, so that the person must use a passkey or two-step authentication.
-5. Under **Roles**, click **Assign** and pick a [role](doc:shopify/admin/roles), or create one.
-6. Read the **Permission summary**, then click **Save**.
+## Before you add anyone
 
-The person gets an email and clicks **Accept invite**. Until then they show as **Pending**.
+- **Check that there is a free place.** Basic has none, Grow has [[fact:shopify#users_grow]] and Advanced [[fact:shopify#users_advanced]], not counting the owner.[^1] See [plans](doc:shopify/admin/plans).
+- **Use a collaborator account for an agency or freelancer.** It does not count toward the limit.[^5] Do not add an agency's Shopify Partner address as staff: that blocks its own access request.[^5] [Collaborators](doc:shopify/admin/collaborators) has the steps.
+- **Choose the role first.** A person can have several roles,[^2] so give the narrow ones that fit the job. [Roles](doc:shopify/admin/roles) has a starting list.
 
-## If it does not work
+## Add one person
 
-| Problem | Fix |
-|---|---|
-| **Add users** is missing or blocked | You are on Basic, the plan is full, or you are not an administrator |
-| The invitation expired | It lasts 7 days. Remove the user and add them again. There is no need to wait |
-| The email never came | Check the address and the spam folder, then remove and add the user again |
-| They can log in but a page is missing | Their roles do not include it. Add a role or edit one |
+1. Go to **[[fact:shopify#users_path]]** and add the person with their own work email. Shopify's terms require a full legal name and a valid email for each account,[^4] so a shared address such as `team@` is a poor choice.
+2. Assign one or more roles.
+3. Ask the person to log in and open the pages they need. If one is missing, add a role or a permission. Do not hand over a broader role to save time, because the store owner is responsible for what every user does.[^4]
+
+## Add many people
+
+1. Go to **[[fact:shopify#users_path]] → Import** and download the sample CSV file.[^3]
+2. Fill in one row for each person and upload it.
+
+The same file can create admin and point of sale accounts, assign PINs for point of sale, and suspend or reactivate people you already have.[^3] For staff who come back every season, reactivate the suspended account and keep its history instead of making a new one.[^2]

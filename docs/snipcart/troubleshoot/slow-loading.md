@@ -1,160 +1,78 @@
 ---
-title: Slow loading (LCP)
-summary: Reduce Snipcart LCP by deferring the cart JS SDK, optimizing product images on your static host, and preloading above-fold content.
-status: imported
+title: Slow loading
+summary: Set loadStrategy to on-user-interaction so the cart stays out of the first render. The price is that a very early click on a buy button is lost.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.snipcart.com/v3/setup/installation
+    quotes:
+      - "By default, when the loadStrategy property is omitted, Snipcart will load immediately."
+      - "If the user hasn't interacted with the page after 2,750 milliseconds, Snipcart will be loaded."
+      - "The timeoutDuration option can be used to change the time, in milliseconds, after which the cart is loaded."
+      - 'Setting the loadStrategy option to "manual" will allow you to load Snipcart when you want using JavaScript.'
+      - 'f=["focus","mouseover","touchmove","scroll","keydown"];window.LoadSnipcart=o;'
+      - "function o(){if(a)return;a=!0;"
+      - 'n=document.createElement("div"),n.id="snipcart"'
+      - 'document.body.appendChild(n)'
+  - url: https://docs.snipcart.com/v3/release-notes
+    quotes:
+      - "New way to install Snipcart that improves performance."
+  - url: https://cdn.snipcart.com/themes/v3.9.1/default/snipcart.js
+    quotes:
+      - 'this.document.addEventListener("click",this.documentClickEventListener)'
+      - '"snipcart-add-item":function(t,e)'
+      - 'cartSettings:{configAddProductBehavior:window.SnipcartSettings.addProductBehavior'
+      - 'https://cdn.snipcart.com/themes/v3.9.1/l10n/'
+  - url: https://docs.snipcart.com/v3/setup/products
+    quotes:
+      - "Avoid linking to a large image; try to use an optimized one."
+  - url: https://cdn.snipcart.com/themes/v3.9.1/default/snipcart.css
+    quotes:
+      - "@import url(https://fonts.bunny.net/css?family=Montserrat:300,500|Open+Sans:300,600)"
 order: 3
 ---
 
-## What is LCP?
+Snipcart does not serve your pages, so slow hosting and large photos are yours to fix; see [LCP](doc:concepts/web-performance/lcp). The cart adds a script and a stylesheet, which then fetch a translation file[^3] and web fonts from `fonts.bunny.net`.[^5] On December 22, 2026, we measured version 3.9.1 at about 270 KB of compressed script, which unpacks to 1 MB, and 13 KB of compressed styles. Every page with the snippet loads them, whether or not anyone buys.
 
-Largest Contentful Paint measures when the largest content element becomes visible. Google recommends LCP under 2.5 seconds. Snipcart is a JavaScript shopping cart that adds e-commerce to any website via HTML data attributes and a JS SDK. Since Snipcart is an overlay on your existing site (static, Jekyll, Hugo, Astro, etc.), LCP depends primarily on your host platform's performance, but Snipcart's SDK and CSS add overhead.
+## Hold the cart back
 
-## Snipcart-Specific LCP Causes
-
-- **Snipcart SDK blocks rendering** -- the `snipcart.js` script (~200KB) and `snipcart.css` (~50KB) load in the `<head>` by default and block rendering
-- **Product images on your host** -- since Snipcart relies on your site to render product pages, unoptimized product images are your responsibility
-- **Cart initialization overhead** -- Snipcart initializes its Vue.js-based cart UI on every page, even if no cart interaction occurs
-- **Multiple third-party scripts** -- Snipcart sites often combine the SDK with analytics, payment processors, and other scripts
-- **No CDN on static hosts** -- if hosting on a basic server without CDN, both your content and Snipcart assets load slowly
-
-## Fixes
-
-### 1. Defer Snipcart SDK Loading
-
-Move Snipcart scripts to load after LCP:
+Look at the settings in your snippet:
 
 ```html
-<!-- BEFORE: Blocking load in <head> -->
-<link rel="stylesheet" href="https://cdn.snipcart.com/themes/v3/default/snipcart.css" />
-<script src="https://cdn.snipcart.com/themes/v3/default/snipcart.js"></script>
-
-<!-- AFTER: Deferred loading -->
-<head>
-  <!-- Preconnect to Snipcart CDN -->
-  <link rel="preconnect" href="https://cdn.snipcart.com">
-
-  <!-- Defer Snipcart CSS -->
-  <link rel="preload" href="https://cdn.snipcart.com/themes/v3/default/snipcart.css"
-        as="style" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript>
-    <link rel="stylesheet" href="https://cdn.snipcart.com/themes/v3/default/snipcart.css">
-  </noscript>
-</head>
-<body>
-  <!-- ... your content ... -->
-
-  <!-- Load Snipcart JS at the bottom with defer -->
-  <script async src="https://cdn.snipcart.com/themes/v3/default/snipcart.js"></script>
-  <div hidden id="snipcart" data-api-key="YOUR_API_KEY"></div>
-</body>
+<script>
+  window.SnipcartSettings = {
+    publicApiKey: 'YOUR_API_KEY',
+    loadStrategy: 'on-user-interaction',
+    timeoutDuration: 5000
+  };
+  // Snipcart's loader code follows here
+</script>
 ```
 
-### 2. Optimize Product Images
+| `loadStrategy` | When the cart loads[^1] |
+|---|---|
+| Left out | At once. The slowest choice |
+| `on-user-interaction` | When the visitor moves the mouse, scrolls, swipes or presses a key, or after 2,750 milliseconds. `timeoutDuration` changes that limit |
+| `manual` | When your code calls `window.LoadSnipcart()` |
 
-Since you control the product images on your static site:
+Speed tests do not touch the page. So with the default limit, a test on a slow connection can still catch the cart loading at 2.75 seconds. Raise the limit if the cart shows up in your results, but remember that anything waiting for `snipcart.ready` waits as well.
+
+If your site has a plain `<script src=".../snipcart.js">` tag and a stylesheet link instead of a loader, it uses the older install. The loader came with version 3.4.0.[^2] Replace both tags with the current snippet. Move any `data-` settings, such as the API key, into `SnipcartSettings`, because the cart reads them from there once that object exists.[^3] The loader creates the `<div id="snipcart">` element if the page has none.[^1]
+
+## The price of waiting
+
+The cart starts listening for clicks on buy buttons only once it is running,[^3] and the loader does not remember earlier clicks. On a phone, a visitor whose first act is to tap **Add to cart** may see nothing happen.
+
+On pages where people buy straight away, load the cart at once and keep the delay everywhere else. On product pages, put this after the snippet, inside `<body>`:
 
 ```html
-<!-- Product card with optimized image -->
-<div class="product-card">
-  <picture>
-    <source srcset="/images/products/widget-400.webp" type="image/webp">
-    <img
-      src="/images/products/widget-400.jpg"
-      width="400" height="400"
-      alt="Widget Pro"
-      loading="lazy"
-      style="aspect-ratio: 1/1; width: 100%; height: auto; object-fit: cover;"
-    >
-  </picture>
-  <h3>Widget Pro</h3>
-  <p>$29.99</p>
-  <button class="snipcart-add-item"
-    data-item-id="widget-pro"
-    data-item-price="29.99"
-    data-item-url="/products/widget-pro"
-    data-item-name="Widget Pro"
-    data-item-image="/images/products/widget-pro-400.jpg">
-    Add to Cart
-  </button>
-</div>
+<script>
+  window.LoadSnipcart();
+</script>
 ```
 
-```bash
-# Generate optimized product images
-for img in images/products/*.jpg; do
-  # Create 400px thumbnail for listings
-  convert "$img" -strip -quality 80 -resize 400x400 "${img%.jpg}-400.jpg"
-  cwebp -q 80 "${img%.jpg}-400.jpg" -o "${img%.jpg}-400.webp"
-done
-```
+The function exists with every strategy, and calling it twice does no harm. Called from the `<head>` it fails, because it adds an element to a `<body>` that does not exist yet, and later calls then do nothing.[^1] We have not run this on a live store.
 
-### 3. Preload LCP Image
+## The product image in the cart
 
-```html
-<!-- Preload the hero/product image that will be the LCP element -->
-<head>
-  <link rel="preload" as="image" href="/images/hero-product.webp" type="image/webp">
-</head>
-```
-
-### 4. Optimize Your Static Site Build
-
-For common Snipcart host frameworks:
-
-```javascript
-// Hugo: In config.toml
-[imaging]
-  quality = 80
-  resampleFilter = "Lanczos"
-  anchor = "Smart"
-
-// Astro: Use astro:assets
-import { Image } from 'astro:assets';
-<Image src={productImage} width={400} height={400} format="webp" quality={80} />
-
-// Next.js: Use next/image
-import Image from 'next/image';
-<Image src="/products/widget.jpg" width={400} height={400} quality={80} />
-```
-
-### 5. Lazy-Load Snipcart on Interaction
-
-Only load Snipcart when a user interacts with a buy button:
-
-```javascript
-// Lazy-load Snipcart on first cart interaction
-let snipcartLoaded = false;
-
-document.addEventListener('click', (e) => {
-  if (e.target.closest('.snipcart-add-item') && !snipcartLoaded) {
-    e.preventDefault();
-    const script = document.createElement('script');
-    script.src = 'https://cdn.snipcart.com/themes/v3/default/snipcart.js';
-    script.onload = () => {
-      snipcartLoaded = true;
-      // Re-trigger the click after Snipcart loads
-      e.target.click();
-    };
-    document.body.appendChild(script);
-
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = 'https://cdn.snipcart.com/themes/v3/default/snipcart.css';
-    document.head.appendChild(link);
-  }
-});
-```
-
-## Measuring LCP on Snipcart Sites
-
-1. **PageSpeed Insights** -- test with and without Snipcart scripts to isolate its impact
-2. **Chrome DevTools Network tab** -- check `snipcart.js` and `snipcart.css` sizes and load timing
-3. **Lighthouse** -- run with "Simulated Throttling" to see Snipcart's impact on slower connections
-4. **Compare pages** -- test a product listing page vs. a non-commerce page to measure Snipcart overhead
-
-## Analytics Script Impact
-
-- Snipcart loads its own analytics for order tracking -- this is lightweight
-- Avoid loading GA + Snipcart + a heatmap tool + a chat widget all in the `<head>`
-- Sequence scripts: critical content first, then Snipcart, then analytics, then non-essential tools
-- Use GTM's trigger sequencing to load analytics after Snipcart initializes
+`data-item-image` is the picture shown in the cart. Snipcart asks you not to point it at a large file.[^4] Use a thumbnail, not the photo from the product page.

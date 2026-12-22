@@ -3,4 +3,16 @@ category: cms
 status: active
 launched: 2010
 summary: Open-source PHP content management system built around custom fields and a template API.
-facts: {}
+facts:
+  main_version:
+    value: 3.0.262
+    source: https://github.com/processwire/processwire/commit/fbd5f44a8782a54193f5f278638a1675b093fa2a
+    checked: 2026-12-22
+  users_path:
+    value: Access → Users
+    source: https://processwire.com/docs/user-access/permissions/
+    checked: 2026-12-22
+  roles_path:
+    value: Access → Roles
+    source: https://processwire.com/docs/user-access/roles/
+    checked: 2026-12-22

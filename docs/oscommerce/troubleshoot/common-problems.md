@@ -1,344 +1,127 @@
 ---
-title: Common problems
-summary: Diagnose and fix common Oscommerce tracking issues.
-status: imported
+title: "Common problems"
+summary: "Changes that do not show, a missing js menu, lockouts in version 4, and PHP 8 crashes, exposed installers and public database errors in version 2."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/backend/controllers/Cache_controlController.php
+    quotes:
+      - "public $acl = ['TEXT_SETTINGS', 'BOX_HEADING_CACHE_CONTROL'];"
+      - "//remove css cache"
+      - "$message = 'Theme cache flushed';"
+      - "$message = 'Opcode cache flushed';"
+      - "\\common\\helpers\\Hooks::rebuildHooks();"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/sql/trueloaded.sql
+    quotes:
+      - "BOX_HEADING_CACHE_CONTROL','admin/main','Cache control'"
+      - "TEXT_SETTINGS','admin/main','Settings'"
+      - "TEXT_SMARTY','admin/cache_control','Smarty'"
+      - "TEXT_ENABLE_USER','admin/main','Enable User'"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/backend/themes/basic/design/menu.tpl
+    quotes:
+      - "{if $designer_mode == 'expert'}"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/backend/controllers/LoginController.php
+    quotes:
+      - "$stamp = date('Y-m-d H:i:s', strtotime(\"-1 hour\"));"
+      - "if ($check_admin['login_failture'] >= 3) {"
+      - "$errorMessage = TEXT_LOGIN_BLOCK;"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/frontend/config/main.php
+    quotes:
+      - "'logFile' => '@app/runtime/logs/sql_error.log',"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/common/extensions/ErrorLogViewer/Setup.php
+    quotes:
+      - "This extension allows you to view error logs"
+      - "'parent' => 'BOX_HEADING_TOOLS',"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/README.md
+    quotes:
+      - "Make sure your web user has write permissions to the following directories"
+      - "forget delete subdirectory install after installation"
+  - url: https://github.com/osCommerce/osCommerce-V4/commits/main
+    quotes:
+      - "Commits on Jun 26, 2024"
+      - "Security fix - Stripe Checkout Plugin - Unauthorized Order Cancellation"
+      - "Commits on May 21, 2024"
+      - "Security fix - Unauthenticated Arbitrary File Upload"
+  - url: https://github.com/osCommerce/oscommerce2/blob/v2.2rc2a/catalog/includes/functions/database.php
+    quotes:
+      - "$$link = mysql_connect($server, $username, $password);"
+  - url: https://www.php.net/manual/en/migration70.incompatible.php
+    quotes:
+      - "ext/mysql functions were removed"
+  - url: https://github.com/osCommerce/oscommerce2/blob/v2.3.4.1/catalog/includes/functions/compatibility.php
+    quotes:
+      - "while (list($key, $value) = each($ar)) {"
+      - "if (!get_magic_quotes_gpc()) {"
+  - url: https://www.php.net/manual/en/migration80.incompatible.php
+    quotes:
+      - "each() has been removed."
+      - "get_magic_quotes_gpc()"
+      - "Methods with the same name as the class are no longer interpreted as constructors."
+  - url: https://github.com/osCommerce/oscommerce2/blob/v2.3.4.1/catalog/includes/classes/osc_template.php
+    quotes:
+      - "class oscTemplate {"
+      - "function oscTemplate() {"
+  - url: https://www.vulncheck.com/advisories/oscommerce-installer-unauth-config-file-injection-php-code-execution
+    quotes:
+      - "By default, the /install/ directory remains accessible after installation."
+      - "inject arbitrary PHP code into the configure.php file"
+  - url: https://github.com/osCommerce/oscommerce2/blob/v2.3.4.1/catalog/includes/functions/database.php
+    quotes:
+      - "$errno . ' - ' . $error . '<br /><br />' . $query"
+      - "<font color=\"#ff0000\">[TEP STOP]</font>"
 order: 1
 ---
 
-Comprehensive troubleshooting guides for resolving common issues with OSCommerce analytics tracking and performance optimization.
+Problems with tracking are on [their own page](doc:oscommerce/troubleshoot/events-not-firing).
 
-## Common Issue Categories
+## osCommerce 4
 
-### [Performance Issues](doc:webflow)
-Optimize Core Web Vitals and page load speed for better user experience and SEO.
+### A change does not show in the shop
 
-- **[LCP (Largest Contentful Paint)](doc:oscommerce/troubleshoot/slow-loading)** - Fix slow loading times
-- **[CLS (Cumulative Layout Shift)](doc:oscommerce/troubleshoot/layout-shift)** - Eliminate layout shifts
+The shop keeps compiled templates, styles and hooks. Go to **Settings → Cache control**, tick what fits, and flush:[^1][^2]
 
-### [Tracking Issues](doc:webflow)
-Debug and fix analytics tracking problems.
+| You changed | Flush |
+|---|---|
+| A template file | **Smarty**, which also removes the cached theme styles and scripts |
+| Styles in the theme designer | **Themes** |
+| An extension's hooks | **Hooks** |
+| A PHP file, and the old code still runs | **OPcache** |
 
-- **[Events Not Firing](doc:oscommerce/troubleshoot/events-not-firing)** - Diagnose tracking failures
+Do it at a quiet hour. The first visitor to each page waits while the shop [builds its files again](doc:oscommerce/troubleshoot/slow-loading).
 
-## Quick Diagnostics
+### The js, css or styles button is missing
 
-### Is My Tracking Working?
+They appear in the theme menu only in **Expert** mode.[^3] [Switch the mode](doc:oscommerce/setup/add-scripts) on the list of themes.
 
-**1. Check Browser Console**
-```
-F12 > Console tab
-Look for errors (red text)
-```
+### An admin is locked out
 
-**2. Check Network Requests**
-```
-F12 > Network tab
-Filter by: "collect" (GA4), "facebook" (Meta), "gtm" (GTM)
-```
+Three wrong passwords block the account. The block ends an hour after the last attempt.[^4] Another admin can end it sooner with **Enable User** on the member.[^2]
 
-**3. Use Browser Extensions**
-- **Meta Pixel Helper** - Verify Meta Pixel
-- **Google Analytics Debugger** - Check GA4
-- **Tag Assistant** - Validate GTM
+### A page is blank or shows an error
 
-### Is My Site Slow?
+Look at the log files in `lib/frontend/runtime/logs/`. Database errors are kept apart, in `sql_error.log`.[^5] The public code comes with an extension called Error Log Viewer, which adds the logs to the **Tools** menu.[^6]
 
-**Run PageSpeed Insights:**
-```
-https://pagespeed.web.dev/
-Enter your store URL
-Check mobile and desktop scores
-```
+If the shop broke right after a move or an update, check first that the web server can still write to the `assets`, `themes` and `runtime` folders that the readme lists.[^7]
 
-**Key Metrics:**
-- **LCP** - Should be < 2.5s
-- **CLS** - Should be < 0.1
-- **FID/INP** - Should be < 200ms
+### Is it safe to stay on an older 4.x?
 
-## OSCommerce-Specific Issues
+No. In May 2024 the public code received a fix for a hole that let anyone upload files without signing in, and in June 2024 one for unauthorized order cancellations through the Stripe plugin.[^8] Update anything older, and look for unknown PHP files afterwards. Delete the `install` folder too, as the readme asks.[^7]
 
-### Issue 1: Old PHP Version
+## osCommerce 2
 
-**Problem:** OSCommerce running on outdated PHP (5.x or older)
+### The shop broke after the host changed PHP
 
-**Impact:**
-- Security vulnerabilities
-- Incompatible with modern tracking scripts
-- Slow performance
+| Version | Breaks on | Why |
+|---|---|---|
+| 2.2 | PHP 7 | It uses the `mysql_` functions,[^9] which were removed[^10] |
+| 2.3.4.1 | PHP 8 | It calls `each()` and `get_magic_quotes_gpc()`,[^11] which were removed[^12] |
 
-**Solution:**
-```bash
-# Check current PHP version
-php -v
+Replacing the removed functions is not the end of it. Version 2.3 names its constructors after the class,[^13] and PHP 8 no longer runs those.[^12] The objects are then created half empty, often without an error message. Every add-on may have the same fault. Setting the host back to PHP 7.4 brings the shop up again, but only buys time to [move away from version 2](doc:oscommerce#version-2-has-reached-a-dead-end).
 
-# Upgrade to PHP 7.4+ or 8.0+
-# Contact hosting provider or update server
-```
+### The install folder is still there
 
-### Issue 2: File Permission Errors
+Delete it today. In 2.3.4.1 the folder stays reachable after installation, and a stranger can use it to write PHP code into the shop's configuration file and take over the server.[^14] If it was there, assume that somebody found it: compare the files with a clean copy, and change the database and admin passwords.
 
-**Problem:** Can't modify header.php or template files
+### Visitors see database errors
 
-**Solutions:**
-```bash
-# Set proper file permissions (FTP/SSH)
-chmod 644 catalog/includes/header.php
-chmod 644 catalog/includes/footer.php
-
-# Or for directories
-chmod 755 catalog/includes/
-```
-
-### Issue 3: Cache Issues
-
-**Problem:** Changes don't appear on site
-
-**Solutions:**
-1. Clear OSCommerce cache (if enabled)
-2. Clear browser cache (Ctrl+Shift+Delete)
-3. Clear server cache (contact hosting)
-4. Hard refresh (Ctrl+F5)
-
-### Issue 4: Database Errors
-
-**Problem:** Tracking queries fail due to database issues
-
-**Solutions:**
-```php
-// Check database connection
-// File: catalog/includes/configure.php
-define('DB_SERVER', 'localhost');
-define('DB_SERVER_USERNAME', 'username');
-define('DB_SERVER_PASSWORD', 'password');
-define('DB_DATABASE', 'database_name');
-
-// Test connection
-mysqli_connect(DB_SERVER, DB_SERVER_USERNAME, DB_SERVER_PASSWORD, DB_DATABASE)
-  or die('Database connection failed');
-```
-
-### Issue 5: Session Problems
-
-**Problem:** Cart items lost, customer not staying logged in
-
-**Impact:** Breaks conversion tracking, user experience
-
-**Solutions:**
-```php
-// File: catalog/includes/configure.php
-
-// Check session configuration
-define('STORE_SESSIONS', 'mysql');  // or 'files'
-
-// Ensure proper session path
-define('SESSION_WRITE_DIRECTORY', '/tmp');
-
-// Check session lifetime
-ini_set('session.gc_maxlifetime', 3600);
-```
-
-## Legacy Platform Challenges
-
-OSCommerce is an older platform with unique challenges:
-
-### Limited Modern Support
-
-- Fewer active developers
-- Outdated documentation
-- Limited extensions/modules
-- Security concerns
-
-### Recommendations
-
-1. **Keep Updated** - Use latest stable OSCommerce version
-2. **Regular Backups** - Before any modifications
-3. **Security Patches** - Apply critical updates
-4. **Consider Migration** - To modern platforms (WooCommerce, Shopify)
-
-## Common Error Messages
-
-### "Headers already sent"
-
-```
-Warning: Cannot modify header information - headers already sent
-```
-
-**Cause:** Output before header() call or PHP tags
-
-**Solution:**
-```php
-// Remove any whitespace before <?php
-// Check for echo/print before headers
-// Ensure no BOM in files
-```
-
-### "Call to undefined function"
-
-```
-Fatal error: Call to undefined function tep_db_query()
-```
-
-**Cause:** Missing includes or database connection
-
-**Solution:**
-```php
-// Ensure application_top.php is included
-require('includes/application_top.php');
-```
-
-### "Parse error"
-
-```
-Parse error: syntax error, unexpected '}'
-```
-
-**Cause:** Missing brackets, quotes, or semicolons
-
-**Solution:**
-- Check PHP syntax carefully
-- Use code editor with syntax highlighting
-- Validate PHP code before saving
-
-## Debugging Tools
-
-### PHP Error Logging
-
-Enable error logging to diagnose issues:
-
-**File:** `catalog/includes/configure.php`
-
-```php
-// Enable error reporting
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
-
-// Log errors to file
-ini_set('log_errors', 1);
-ini_set('error_log', '/path/to/error.log');
-```
-
-### JavaScript Console Logging
-
-Add debug output to track JavaScript issues:
-
-```javascript
-<script>
-console.log('Tracking initialized');
-console.log('Product ID:', productId);
-console.log('dataLayer:', dataLayer);
-</script>
-```
-
-### MySQL Query Debugging
-
-Log database queries to find issues:
-
-```php
-// Temporary debugging
-$query = "SELECT * FROM " . TABLE_PRODUCTS . " WHERE products_id = '" . (int)$id . "'";
-error_log('Query: ' . $query);
-$result = tep_db_query($query);
-```
-
-## Performance Testing Tools
-
-### PageSpeed Insights
-```
-https://pagespeed.web.dev/
-```
-
-### GTmetrix
-```
-https://gtmetrix.com/
-```
-
-### WebPageTest
-```
-https://www.webpagetest.org/
-```
-
-### Chrome DevTools
-```
-F12 > Lighthouse tab > Generate report
-```
-
-## When to Seek Help
-
-Consider professional help when:
-
-1. **Security breach** - Immediate action required
-2. **Site completely down** - Critical issue
-3. **Complex modifications** - Beyond your expertise
-4. **Migration needed** - Moving to new platform
-5. **Performance optimization** - Requires server expertise
-
-## Support Resources
-
-### Official Resources
-
-- **OSCommerce Forums** - [forums.oscommerce.com](https://forums.oscommerce.com/)
-- **OSCommerce Docs** - [docs.oscommerce.com](http://docs.oscommerce.com/)
-- **GitHub Repository** - [github.com/osCommerce](https://github.com/osCommerce)
-
-### Community Resources
-
-- **Stack Overflow** - Tag: [oscommerce]
-- **Reddit** - r/ecommerce
-- **Facebook Groups** - OSCommerce Community
-
-### Professional Services
-
-- OSCommerce developers for hire
-- Migration specialists
-- Security experts
-- Performance optimization services
-
-## Troubleshooting Checklist
-
-Before requesting help, complete this checklist:
-
-- [ ] Checked browser console for errors
-- [ ] Verified code syntax is correct
-- [ ] Cleared all caches (browser, server, OSCommerce)
-- [ ] Tested on different browser
-- [ ] Checked file permissions
-- [ ] Reviewed recent changes
-- [ ] Backed up site
-- [ ] Documented error messages
-- [ ] Checked PHP error logs
-- [ ] Tested with tracking disabled
-
-## Emergency Procedures
-
-### Site Is Down
-
-1. **Don't panic** - Check if it's just you (downforeveryoneorjustme.com)
-2. **Check hosting** - Server might be down
-3. **Review recent changes** - Restore from backup if needed
-4. **Check error logs** - Look for fatal errors
-5. **Contact support** - Hosting provider or developer
-
-### Data Not Tracking
-
-1. **Test immediately** - Use DebugView/Test Events
-2. **Check recent changes** - What was modified?
-3. **Verify tracking codes** - Still in header?
-4. **Test on different page** - Isolated issue?
-5. **Roll back if needed** - Restore from backup
-
-## Prevention Best Practices
-
-1. **Always backup** before changes
-2. **Test on staging** before production
-3. **Use version control** (Git)
-4. **Document changes** for future reference
-5. **Regular maintenance** and updates
-6. **Monitor performance** with tools
-7. **Review logs** regularly
-8. **Keep contact info** for support
-
-## Next Steps
-
-- [Fix LCP Issues](doc:oscommerce/troubleshoot/slow-loading)
-- [Fix CLS Issues](doc:oscommerce/troubleshoot/layout-shift)
-- [Debug Tracking Problems](doc:oscommerce/troubleshoot/events-not-firing)
+A failed query prints the error and the full SQL to the visitor, followed by `[TEP STOP]`.[^15] That shows table names to attackers. Search your access logs for the address that causes it. An unexpected character in an address, or an add-on that expects a missing table, is a common cause.

@@ -1,256 +1,99 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize SAP Commerce layouts by reserving Spartacus component containers, sizing media assets, and preloading SmartEdit-safe fonts.
-status: imported
+summary: "In Composable Storefront most shift comes from the switch between server-rendered and browser-rendered pages. SAP fixed the main causes in 2211.43, behind toggles that older apps had to turn on."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://help.sap.com/http.svc/pagecontent?deliverable_id=33812507&buildNo=2098&file_path=f27e70ed630840e59202921c619135e3.html
+    quotes:
+      - "heuristics assume the unknown client's viewport is"
+      - "It is no longer recommended to use breakpoint-specific layout configurations"
+      - "This carousel implementation caused layout shifts"
+      - "to dynamically change the layout"
+      - "of the page. The server-side rendered page is displayed first"
+      - "Although the back end does not return the"
+      - "you need to review your custom components"
+      - "Starting in version 2211.43"
+      - "can cause some components to be rendered only after a delay, even in server-side rendered pages"
+      - "you need to enable this feature manually"
+  - url: https://help.sap.com/http.svc/pagecontent?deliverable_id=33812502&buildNo=2105&file_path=8ab47651d4e2446f9d0950866cd983ec.html
+    quotes:
+      - "Activated by Default (configurable)"
+      - "<p>2211.43</p>"
+      - "<p>221121.7</p>"
+      - "<p>221121.17</p>"
+      - "Activated (non-configurable)"
+      - "all of the toggles are enabled by default"
+      - "Note that the following dates are subject to change."
+      - "defaultLayoutConfigWithoutPageFold"
+      - "rendered only after a small delay, even in SSR pages"
+      - "To fully enable this functionality, you also"
+      - "reserveSpaceForImagesOnPdpAndPlp"
+      - "unifiedDefaultHeaderSlotsAcrossBreakpoints"
+      - "useExtendedMediaComponentConfiguration"
+      - "productCarouselScrolling"
+  - url: https://github.com/SAP/spartacus/blob/2db8cb96f5361cb59c2d95ef80438df4630344f9/core-libs/storefront/recipes/config/layout-config.ts
+    quotes:
+      - "values are still present in the deprecated"
+      - "Use `layoutConfigFactory` and `provideConfigFactory(layoutConfigFactory)` instead."
 order: 4
 ---
 
-## SAP Commerce-Specific CLS Causes
+The server does not know how wide the visitor's screen is, so Composable Storefront renders the mobile layout. On a desktop, the browser then loads the JavaScript and rebuilds the page for the wide layout.[^1] That rebuild is the shift to look for. The [general page on layout shift](doc:concepts/web-performance/cls) covers how it is measured, and causes such as fonts and ads.
 
-### 1. Spartacus Component Loading
+## Turn on SAP's fixes
 
-Angular components rendering asynchronously:
+SAP repaired its own components step by step. Each repair is a feature toggle that starts off, is later on by default, and in the end cannot be turned off. SAP says the planned releases can change.[^2]
 
-```typescript
-// Problem: Async component causes shift
-<ng-container *ngIf="product$ | async as product">
-  <cx-product-summary [product]="product"></cx-product-summary>
-</ng-container>
-```
+| Toggle | What it stops | Available | On by default | Always on |
+|---|---|---|---|---|
+| `unifiedDefaultHeaderSlotsAcrossBreakpoints` | Header and top navigation moving on desktop | 2211.43 | 221121.7 | 221121.17 |
+| `defaultLayoutConfigWithoutPageFold` | Some components on the home, category and product pages appearing late | 2211.43 | 221121.7 | 221121.17 |
+| `productCarouselScrolling` | Product carousels being rebuilt | 2211.43 | 221121.7 | 221121.17 |
+| `reserveSpaceForImagesOnPdpAndPlp` | Product images pushing content down on product and listing pages | 2211.43 | 221121.7 | 221121.17 |
+| `useExtendedMediaComponentConfiguration` | Nothing by itself. It lets images carry a width and height | 2211.31 | 2211.41 | 221121.4 |
 
-### 2. OCC API Data Loading
+New storefront apps start with all toggles on.[^2] An app created earlier keeps the old behavior until you turn them on or upgrade far enough, so check the version first. Toggles are set with `provideFeatureToggles` in `spartacus-features.module.ts`.[^1]
 
-Late-loading product data causing layout shifts:
+## The header still moves after an upgrade
 
-```
-Initial render → API response → Content injection → Shift
-```
-
-### 3. Dynamic SmartEdit Content
-
-CMS content slots loading after page render.
-
-### 4. Price and Stock Updates
-
-Asynchronous pricing and availability updates.
-
-## SAP Commerce-Specific Fixes
-
-### Fix 1: Reserve Space for Components
-
-Use skeleton screens in Spartacus:
+The header and `pageFold` repairs need a second change that an upgrade may not make for you. Older projects contain `provideConfig(layoutConfig)`. That configuration is deprecated and still holds the old values.[^3] Replace it in `providers`:
 
 ```typescript
-// product-summary.component.html
-<div class="product-summary" [class.loading]="isLoading">
-  <ng-container *ngIf="product; else skeleton">
-    <h1>{{ product.name }}</h1>
-    <cx-product-price [product]="product"></cx-product-price>
-  </ng-container>
+import { provideConfigFactory } from '@spartacus/core';
+import { layoutConfigFactory } from '@spartacus/storefront';
 
-  <ng-template #skeleton>
-    <div class="skeleton-title"></div>
-    <div class="skeleton-price"></div>
-  </ng-template>
-</div>
+provideConfigFactory(layoutConfigFactory),
 ```
 
-```scss
-// product-summary.component.scss
-.product-summary {
-  min-height: 200px; // Reserve space
+The `pageFold` setting in the default page layouts delays some components even on a server-rendered page. The new configuration leaves it out.[^1]
 
-  .skeleton-title {
-    height: 32px;
-    width: 60%;
-    background: #f0f0f0;
-    margin-bottom: 16px;
-    animation: pulse 1.5s infinite;
-  }
-
-  .skeleton-price {
-    height: 24px;
-    width: 30%;
-    background: #f0f0f0;
-  }
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
-}
-```
-
-### Fix 2: Optimize Async Pipe Usage
-
-Pre-fetch data before route activation:
+If you cannot upgrade to 2211.43, override the desktop header instead:[^1]
 
 ```typescript
-// product.resolver.ts
-@Injectable({ providedIn: 'root' })
-export class ProductResolver implements Resolve<Product> {
-  constructor(private productService: ProductService) {}
-
-  resolve(route: ActivatedRouteSnapshot): Observable<Product> {
-    const code = route.params['productCode'];
-    return this.productService.get(code).pipe(
-      take(1),
-      tap(product => {
-        // Pre-populate component state
-        this.productService.setCurrentProduct(product);
-      })
-    );
-  }
-}
+provideConfig({
+  layoutSlots: { header: { lg: undefined } },
+});
 ```
 
-### Fix 3: Stabilize CMS Slots
+After either change, check the desktop header. All screen widths now share one list of header slots, so only CSS can arrange them differently.
 
-Reserve space for SmartEdit content:
+## Banners and other images
 
-```scss
-// Layout styles
-.content-slot {
-  &[data-slot="Section1"] {
-    min-height: 400px; // Hero banner area
-  }
+The backend does not send the width and height of an image, so the storefront cannot reserve the space for a banner.[^1] You have three choices:
 
-  &[data-slot="Section2A"] {
-    min-height: 300px; // Product carousel
-  }
+- Add the two values to the backend's response. This is the cleanest and needs a backend developer.
+- Put the size in the file name and read it in the storefront. SAP publishes an example of this and calls it a workaround.
+- Set `aspect-ratio` in CSS, if all banners in a slot have the same shape.
 
-  &[data-slot="BottomContent"] {
-    min-height: 200px; // Footer content
-  }
-}
-```
+The first two only work with `useExtendedMediaComponentConfiguration` on.[^1]
 
-### Fix 4: Handle Price Updates Gracefully
+## Your own components
 
-Prevent layout shift during price updates:
+- **Do not change the layout with `BreakpointService`.** It runs in JavaScript, after the page is already visible. Use CSS media queries.[^1]
+- **Do not give a page different slots for each screen width.** Use one list and arrange it with CSS.[^1]
+- **Check hydration.** Since 2211.43 Angular can take over the server's HTML without rebuilding it. New apps have this. Older ones must add `provideClientHydration` themselves, and every custom component has to follow Angular's rules for it.[^1] Hydration errors appear in the browser console of a development build.
 
-```typescript
-// price.component.ts
-@Component({
-  selector: 'cx-product-price',
-  template: `
-    <div class="price-container" [style.min-width.px]="minWidth">
-      <span *ngIf="price$ | async as price; else loading">
-        {{ price.formattedValue }}
-      </span>
-      <ng-template #loading>
-        <span class="price-loading">---</span>
-      </ng-template>
-    </div>
-  `,
-  styles: [`
-    .price-container {
-      display: inline-block;
-      min-width: 80px;
-      text-align: right;
-    }
-    .price-loading {
-      color: transparent;
-      background: #f0f0f0;
-    }
-  `]
-})
-export class PriceComponent {
-  @Input() product: Product;
-  minWidth = 80; // Reserve consistent width
-}
-```
+## Test it
 
-### Fix 5: Stabilize Product Grid
-
-Set fixed dimensions for product tiles:
-
-```scss
-// product-list.component.scss
-.product-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 24px;
-}
-
-.product-tile {
-  aspect-ratio: 3/4;
-  display: flex;
-  flex-direction: column;
-
-  .product-image {
-    flex: 1;
-    aspect-ratio: 1/1;
-
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-  }
-
-  .product-info {
-    padding: 16px;
-    min-height: 120px;
-  }
-}
-```
-
-### Fix 6: Handle Font Loading
-
-Prevent FOUT (Flash of Unstyled Text):
-
-```scss
-// styles.scss
-@font-face {
-  font-family: 'SAP-Icons';
-  src: url('/assets/fonts/SAP-Icons.woff2') format('woff2');
-  font-display: block; // Or 'optional' for less critical fonts
-}
-
-// Fallback with similar metrics
-body {
-  font-family: 'SAP 72', -apple-system, BlinkMacSystemFont, sans-serif;
-}
-```
-
-## Monitoring CLS
-
-```typescript
-// Track CLS in Spartacus
-import { onCLS } from 'web-vitals';
-import { isPlatformBrowser } from '@angular/common';
-
-@Injectable({ providedIn: 'root' })
-export class WebVitalsService {
-  constructor(@Inject(PLATFORM_ID) private platformId: Object) {
-    if (isPlatformBrowser(this.platformId)) {
-      this.trackCLS();
-    }
-  }
-
-  private trackCLS(): void {
-    onCLS(metric => {
-      window.dataLayer?.push({
-        event: 'web_vitals',
-        vital_name: 'CLS',
-        vital_value: metric.value,
-        vital_rating: metric.rating
-      });
-    });
-  }
-}
-```
-
-## CLS Targets
-
-| Rating | CLS Value |
-|--------|-----------|
-| Good | ≤ 0.1 |
-| Needs Improvement | 0.1 - 0.25 |
-| Poor | > 0.25 |
-
-## Next Steps
-
-- [LCP Issues](doc:sap-commerce-cloud/troubleshoot/slow-loading)
-- [Global CLS Guide](doc:concepts/web-performance/cls)
+Use a desktop window, throttle the connection and load the page signed out with an empty cache. Moving from page to page inside the storefront will not show the problem, because only the first page is rendered on the server.

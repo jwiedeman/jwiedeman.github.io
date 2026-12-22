@@ -2,10 +2,9 @@ name: 'Salesforce Commerce Cloud'
 category: ecommerce
 status: active
 owner: 'Salesforce'
-launched: 2004
 aliases:
   - 'Demandware'
   - 'B2C Commerce'
   - 'SFCC'
-summary: 'Salesforce''s hosted ecommerce platform for large retailers, formerly Demandware and now officially B2C Commerce.'
+summary: 'Salesforce''s hosted ecommerce platform for large retailers, formerly Demandware. Its documentation calls it B2C Commerce.'
 facts: {}

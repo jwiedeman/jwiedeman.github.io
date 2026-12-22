@@ -2,7 +2,6 @@ name: SAP Commerce Cloud
 category: ecommerce
 status: active
 owner: SAP
-launched: 1997
 aliases:
   - Hybris
 summary: Enterprise ecommerce platform, formerly Hybris, with a Java backend and a separate Angular storefront.

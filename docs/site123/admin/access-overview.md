@@ -1,85 +1,75 @@
 ---
 title: How access works
-summary: SITE123 account-level access model covering collaborator invitations, role limitations, and analytics integration management.
-status: imported
+summary: "One account owns each site, staff members help run it, and visitor access is a separate setting."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.site123.com/support/3221372-add-staff-members-to-your-website
+    quotes:
+      - "Staff members must have their own account."
+      - "Only the account owner can manage account-related tasks, such as renewing a website package, upgrading a website, managing the website domain, or updating user profile settings."
+  - url: https://www.site123.com/support/2020016-group-websites
+    quotes:
+      - "Edit Managers to share access with others."
+      - "Anyone you add as a group manager must have an existing account to accept the invitation."
+  - url: https://www.site123.com/support/4660733-transfer-the-website-to-another-account
+    quotes:
+      - "On the top of the settings page, locate your website name, click Manage, and select Transfer from the drop-down menu."
+      - "You can choose to remain a Staff Member on the website after the transfer is completed by toggling the option ON."
+      - "The recipient must have an account of their own to receive the website."
+      - "Because the action is now instant and final"
+  - url: https://www.site123.com/support/6801889-edit-your-user-profile-password-email-language-etc
+    quotes:
+      - "Select User Profile from the drop-down menu."
+      - "Choose between using an authenticator app or SMS to receive the 2FA code."
+      - "Review your login history and the IP addresses used to access your account"
+      - "Use the \"Remove Account\" option with extreme caution, as it permanently wipes all your sites and related data."
+  - url: https://www.site123.com/support/9497383-set-the-website-under-construction-and-limit-access
+    quotes:
+      - "Locate Access to the website and click the Edit button."
+      - "Public (Default)"
+      - "The site is hidden behind a password screen."
+      - "The site content is completely hidden from visitors."
+      - "Visitors must sign up for an account to view any content."
+      - "you must manually approve each registration before they can access the site"
+      - "prevents search engines from indexing the content"
 order: 1
 ---
 
-SITE123 is a hosted website builder with a **simplified, account-centric access model**. Unlike enterprise CMSes with granular permission systems, SITE123 operates primarily as a single-owner platform. The account holder has full control, and collaboration features are limited compared to platforms like WordPress or Shopware. Multi-user management is available on paid plans but with a constrained role system.
+Every SITE123 site belongs to one account. Other people join a site as [staff members](doc:site123/admin/roles), each with an account of their own.[^1] Nobody needs to share a password.
 
-## Permission model
+## What only the account owner can do
 
-SITE123's access model is straightforward:
+Staff cannot renew or upgrade the package, manage the domain or change the owner's profile, whatever permissions they have.[^1] If an agency's account owns the site, the client cannot do these things either. Put the site in the account of the business that pays for it, and add the agency as staff.
 
-- **Account Owner** -- the primary account holder with full control over all sites, billing, domain settings, and content. There is exactly one owner per account.
-- **Collaborators** (paid plans) -- invited users who can edit site content. Collaborators are invited per site and can modify pages, images, and text but cannot change account-level settings like billing, domain, or plan.
-- **No granular permissions** -- there is no per-page, per-section, or per-feature permission system. A collaborator either has edit access to the entire site or no access at all.
-- **No API access model** -- SITE123 does not expose a public API, so there are no API keys, tokens, or programmatic access controls.
+## Move a site to another account
 
-The model is designed for small businesses and personal sites where one person (or a small team) manages the website without needing complex role hierarchies.
+1. In the site's dashboard, click **Settings**.
+2. Next to the site name at the top, click **Manage > Transfer**.[^3]
+3. Enter the email address of the recipient, who must already have a SITE123 account.[^3]
+4. Switch on the option to remain as a staff member if you still need to work on the site.
+5. Click **Transfer Website**.
 
-## Available roles
+The transfer is instant and final,[^3] so check the address and settle any billing first.
 
-| Role | Access | Limitations |
-|---|---|---|
-| **Account Owner** | Full control: billing, domains, site content, design, settings, user management | One per account, cannot be transferred without support |
-| **Collaborator** | Edit site content: pages, text, images, forms | No billing access, no domain management, no design/template changes, no analytics settings |
-| **Store Manager** (e-commerce plans) | Manage orders, products, and inventory | Limited to e-commerce sections, no site design or account settings |
+## Share a group of sites
 
-There is no Administrator role between Owner and Collaborator. The Owner must handle all configuration, theme, and integration tasks personally.
+An account can sort its sites into groups. **Edit Managers** on a group shares access with other account holders.[^2] SITE123 does not say what a group manager may do, so use staff permissions when the limits matter.
 
-## Admin UI paths
+## Protect the owner's login
 
-| Task | Location |
+On the dashboard, click the profile icon and choose **User Profile**. Turn on two-factor authentication, with an app or SMS. The same screen has access logs with past logins and IP addresses.[^4] It also holds **Remove Account**, which deletes every site in the account for good.[^4]
+
+## Who can see the published site
+
+This is separate from staff access. In the dashboard, open **Settings** and click **Edit** next to **Access to the website**.[^5]
+
+| Mode | Visitors see |
 |---|---|
-| Manage collaborators | Dashboard > Settings > Manage Collaborators |
-| Invite a collaborator | Settings > Manage Collaborators > Add Collaborator (email invite) |
-| Remove a collaborator | Settings > Manage Collaborators > [User] > Remove |
-| Account settings | Dashboard > Account Settings |
-| Billing management | Dashboard > My Sites > Upgrade/Manage Plan |
-| Domain settings | Dashboard > Settings > Domains |
-| E-commerce user management | Dashboard > Store > Staff (if applicable) |
+| Public | The site. This is the default |
+| Password | A password screen |
+| Under Construction | None of the site's content |
+| Members Only | The site, once they sign up |
+| Confirmed Members Only | The site, once you approve them |
 
-## API access management
-
-SITE123 does not provide a public API. Integration options are limited to:
-
-- **Embed codes** -- Owner can add custom HTML/JavaScript via the "Custom Code" feature in site settings. This is the primary method for adding analytics scripts, chat widgets, and third-party integrations.
-- **Built-in integrations** -- SITE123 offers pre-built integrations (Google Analytics, Facebook Pixel, Google Tag Manager) configured through the dashboard. These are Owner-only settings.
-- **Webhooks** -- not available. Form submissions can be routed to email but not to custom endpoints.
-- **Export** -- site content cannot be exported via API. Manual backup is limited to what the dashboard provides.
-
-Since there is no API, there are no API keys to manage, rotate, or revoke.
-
-## Analytics-specific permissions
-
-SITE123's analytics capabilities are Owner-only:
-
-- **Google Analytics integration** -- configured at Dashboard > Settings > Integrations > Google Analytics. Enter the Measurement ID (G-XXXXXXX). Only the Account Owner can configure this. Collaborators cannot see or modify analytics settings.
-- **Google Tag Manager** -- add the GTM container ID at Dashboard > Settings > Integrations > Google Tag Manager. Owner-only configuration.
-- **Facebook Pixel** -- configured at Dashboard > Settings > Integrations > Facebook Pixel. Owner-only.
-- **Built-in statistics** -- SITE123 shows basic visitor counts and page views in the dashboard. Available to the Account Owner only. Collaborators do not see these statistics.
-- **Custom Code for tracking** -- the Owner can inject custom tracking scripts via Settings > Custom Code > Head/Body injection. This is the fallback for any analytics tool not supported by built-in integrations:
-
-```html
-<!-- SITE123: Settings > Custom Code > Head injection -->
-<!-- Example: GA4 + GTM dual deployment -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXX"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-XXXXXXXX');
-</script>
-```
-- **E-commerce analytics** -- order and revenue reports are available in the Store section on e-commerce plans. Access follows the Store Manager role if assigned.
-
-For teams that need analytics access without full site editing capability, the workaround is to:
-1. Share read-only access to the external analytics platform (e.g., add team members as Viewers in Google Analytics)
-2. Keep the SITE123 account credentials with the Owner only
-3. Use GA/GTM's own user management for analytics collaboration rather than trying to manage it through SITE123
-
-## Sub-pages
-
-- [Roles and Permissions](doc:site123/admin/roles) -- detailed collaborator capabilities, e-commerce role access, and Owner vs. Collaborator feature matrix
-- [Adding and Removing Users](doc:site123/admin/add-users) -- inviting collaborators, managing access, and transferring site ownership
+Password and Under Construction also keep the content out of search engines.[^5] If a live site disappears from Google, look here first.

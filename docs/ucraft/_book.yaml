@@ -8,4 +8,8 @@ facts:
   code_path:
     value: Dashboard → Site Settings → Code Injection
     source: https://support.ucraft.com/hc/ucraft-knowledge-base/articles/site-settings-app
-    checked: 2026-12-16
+    checked: 2026-12-22
+  store_tracking_path:
+    value: Dashboard → eCommerce App → Settings → General → Tracking & Analytics
+    source: https://support.ucraft.com/hc/ucraft-knowledge-base/articles/how-to-set-up-event-tracking-codes
+    checked: 2026-12-22

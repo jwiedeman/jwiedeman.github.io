@@ -1,77 +1,54 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize Webnode layouts by sizing section images in the editor, preloading selected fonts, and constraining widget block containers.
-status: imported
+summary: Webnode sizes the pictures you add with its own elements. Shifts are more likely to come from HTML you pasted, so give that code a fixed height.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://web.dev/articles/optimize-cls?hl=en
+    quotes:
+      - "Always include width and height size attributes on your images and video elements."
+      - "One approach is to add a min-height CSS rule to reserve space"
+      - "Minimize the size differences between the fallback font and the web font using the new size-adjust, ascent-override, descent-override, and line-gap-override APIs"
+  - url: https://webnode.freshdesk.com/en/support/solutions/articles/101000430797-how-to-restrict-html-code-according-to-cookie-settings
+    quotes:
+      - "A visitor who does not allow the collection of functional cookies will come to your website, so the widget will not be displayed (the code does not run)."
+  - url: https://duyn491kcolsw.cloudfront.net/files/01/01e/01efhl.css?ph=fc0345ae4f
+    quotes:
+      - "font-family:Abril-FatFace-Fallback;size-adjust:115%;ascent-override:89%"
+      - "font-family:\"Abril FatFace\";font-weight:400;font-style:normal;font-display:swap"
+  - url: https://webnode.freshdesk.com/en/support/solutions/articles/101000430775-how-to-add-html-code
+    quotes:
+      - "You will only be able to see the HTML added in the published version of your website, not directly in the editor."
 order: 4
 ---
 
-## What is CLS?
+We found nothing from Webnode about layout shift. This page rests on Webnode's font file and on a test of our own: we read the HTML of two published Webnode home pages, `dauphinemulder.com` and `pracevnebi.cz`, on 22 December 2026. [Cumulative Layout Shift](doc:concepts/web-performance/cls) explains the measurement.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. Webnode generates CLS from its builder framework applying responsive CSS after initial render, template fonts loading asynchronously, section images loading without reserved space, and widget blocks (maps, forms, galleries) initializing after page load.
+## What Webnode already does
 
-## Webnode-Specific CLS Causes
+**Pictures.** In our test, every picture placed with Webnode's own elements had a `width` and a `height` in the HTML. This is what a browser needs to keep the space free.[^1] The only pictures without them, 30 logos on one site, were in HTML the site's owner had pasted in.
 
-- **Builder responsive reflow** -- Webnode's layout engine recalculates section positions after initial render, particularly on mobile viewports
-- **Google Fonts FOUT** -- template font selections load asynchronously, causing visible text reflow
-- **Section background images** -- full-width sections with background images resize as the images download
-- **Widget initialization** -- map embeds, galleries, and form widgets render after the page frame loads, pushing surrounding content
-- **Webnode branding bar** -- on free plans, the Webnode branding bar at the top or bottom of the page loads after content and shifts layout
+**Fonts.** Webnode's stylesheet shows a standard font until the web font arrives, and adjusts that font to take up about the same room.[^3] This is the method Google recommends,[^1] so changing to another font is unlikely to help much.
 
-## Fixes
+## Fix the code you pasted
 
-### 1. Set Fixed Section Heights
+An HTML element is the first place to look. The editor does not show what is in it,[^4] so you see the jump only on the published page.
 
-In the Webnode editor:
-- Use the section settings to set **minimum heights** on hero and image sections
-- Enable **Fixed Height** mode on sections with background images
-- Crop images to consistent aspect ratios before uploading (16:9 for hero sections)
-
-### 2. Position Widgets Carefully
-
-- Place map embeds in their own dedicated section with adequate height
-- Put contact forms below main content, not between text sections
-- Use image galleries in full-width sections rather than inline with text
-- Remove widgets from above-the-fold sections when possible
-
-### 3. Choose Stable Templates
-
-- Prefer templates with simple, single-column hero sections
-- Avoid templates with animated sliders or carousels above the fold
-- Test the template's mobile layout in Webnode's preview mode
-- Templates with fixed-height headers cause less CLS than those with responsive/auto headers
-
-### 4. Minimize Font Shifts
-
-- Choose templates that use system fonts or common Google Fonts (already likely cached)
-- Limit to 2 font families in the template design settings
-- Avoid decorative/display fonts that have metrics very different from fallback fonts
-
-If you have access to code injection (premium plans):
+Give every pasted `<img>` a `width` and `height`. Put a widget that builds itself with a script in a box that is already the right height:[^1]
 
 ```html
-<!-- Add to Header Code -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<div style="min-height: 400px">
+  <!-- the widget's own code goes here -->
+</div>
 ```
 
-### 5. Handle E-Commerce Product Grids
+If you hold the widget back with a [cookie wrapper](doc:webnode/setup/add-scripts#cookie-consent), decide where the box goes:
 
-For Webnode online stores:
-- Upload all product images at the same dimensions (e.g., 800x800 square)
-- Keep product titles to 2 lines or fewer
-- Use consistent pricing formats across all products
-- Set the product grid to display a fixed number of items per page
+- **Box outside the wrapper.** The space is always there, so nothing moves when the widget appears. Visitors who refuse see an empty area, because the widget does not run for them.[^2] Put a sentence there that says why.
+- **Box inside the wrapper.** No empty area, but the content below may move for visitors who accept.
 
-## Measuring CLS on Webnode
+We have not run this sample on a live Webnode site. Measure the finished widget on a phone and a desktop before you choose the height.
 
-1. **PageSpeed Insights** -- test both desktop and mobile; compare CLS scores
-2. **Chrome DevTools Performance tab** -- record page load and look for layout-shift entries
-3. **Test page types separately** -- homepage, blog listing, product listing, and contact page will have different CLS profiles
-4. **Mobile-specific testing** -- Webnode's responsive stacking behavior is the most common CLS source
+## Find what moved
 
-## Analytics Script Impact
-
-- On premium plans, add analytics via **Settings > Header/Footer code** in the Footer section
-- Avoid analytics tools that inject visible elements (survey popups, NPS widgets)
-- On free plans, Webnode's branding scripts are non-removable and may contribute minor CLS
-- Cookie consent (if added via code injection) should use `position: fixed` overlay
+If the pasted code is not the cause, record a page load in Chrome DevTools and [see which element moved](doc:concepts/web-performance/cls#find-what-moved). If it belongs to Webnode's own header or a built-in block, the [template's code is closed to you](doc:webnode#who-it-suits). Try another header type or remove the block, and report it to Webnode's support.

@@ -1,417 +1,130 @@
 ---
-title: Common problems
-summary: Troubleshoot common MODX issues including performance problems and tracking failures.
-status: imported
+title: 'Common problems'
+summary: 'Critical security holes from late 2026, changes that do not show, a blank Manager or site, failed upgrades, and accounts that cannot sign in.'
+status: proven
+checked: 2026-12-22
+applies_to: MODX Revolution 3
+sources:
+  - url: https://community.modx.com/t/security-release-modx-revolution-3-2-5-and-2-8-10/9410
+    quotes:
+      - 'Someone who can reach an unfinished or unlocked setup wizard can run code on the server without logging in'
+      - 'Also delete any renamed copies, such as setup_old/ or setup.bak/.'
+      - 'Highest severity: Critical (CVSS 9.8)'
+  - url: https://community.modx.com/t/modx-tinymce-extra-sql-injection-and-account-takeover/9426
+    quotes:
+      - 'It has been exploited on at least one live site.'
+      - 'If its files are still on the server, the site is at risk.'
+      - 'TinyMCE is no longer maintained and will not be patched. Replace it with TinyMCE Rich Text Editor 3.1.8 or later.'
+      - 'is a separate Extra and does not have this vulnerability.'
+      - 'Plugins you don’t recognize, or existing plugins with unexpected code'
+      - 'Confirm that assets/components/tinymce/ and core/components/tinymce/ are gone or empty.'
+      - 'Restore the files and database from a backup made before the compromise'
+      - 'Reset the passwords of all manager users and end all active sessions.'
+  - url: https://community.modx.com/t/modx-gallery-extra-remote-code-execution/9341
+    quotes:
+      - 'Gallery 2.0.5 fixes a vulnerability that lets an unauthenticated remote visitor run code on the server. This has been exploited on at least one live site.'
+      - 'Empty assets/components/gallery/cache/.'
+  - url: https://community.modx.com/t/modx-ajaxupload-extra-remote-execution-and-others/9287
+    quotes:
+      - 'Four security vulnerabilities have been fixed in AjaxUpload 2.1.0. Two allow a remote visitor to run code on the server without logging in.'
+  - url: https://github.com/modxorg/Docs/blob/3.x/en/getting-started/faqs-and-troubleshooting.md
+    quotes:
+      - 'Clear or rename `core/cache/` (a corrupt cache is a frequent cause).'
+      - 'Check `core/cache/logs/error.log` for the real PHP error.'
+      - 'file locking while writing cache files can leave blank pages or 500s after saving until you clear `core/cache/`'
+      - '''use_flock'' => false,'
+      - 'Failed JS/CSS loading or a bad cache.'
+  - url: https://github.com/modxorg/Docs/blob/3.x/en/building-sites/elements/static-elements.md
+    quotes:
+      - 'MODX only checks the contents of the file when the element is requested uncached, so be sure to clear the cache while developing.'
+  - url: https://github.com/modxorg/Docs/blob/3.x/en/building-sites/settings/syncsite_default.md
+    quotes:
+      - 'Select "Yes" to empty the cache after you save a resource by default.'
+  - url: https://github.com/modxorg/Docs/blob/3.x/en/getting-started/maintenance/upgrading.md
+    quotes:
+      - 'outdated extras commonly cause fatal errors after a core update and can lock you out of the Manager.'
+      - 'your FTP program must *merge* folders, not replace them.'
+      - 'Choosing "New Installation" will overwrite your database.'
+      - 'setup''s own PHP system test still only fails below 7.4'
+  - url: https://github.com/modxorg/Docs/blob/3.x/en/getting-started/maintenance/upgrading/troubleshooting.md
+    quotes:
+      - 'This occurs when you erase the `core/config/config.inc.php` file.'
+  - url: https://github.com/modxorg/Docs/blob/3.x/en/getting-started/friendly-urls.md
+    quotes:
+      - 'Until rewrites work, enabling Friendly URLs in MODX will 404 on pretty paths.'
+  - url: https://github.com/modxorg/Docs/blob/3.x/en/getting-started/maintenance/session-garbage-collection.md
+    quotes:
+      - 'If `session.gc_probability` is `0`, `gc()` never runs.'
+      - 'That cron does **not** touch the MODX session table.'
+      - 'especially Debian and Ubuntu, `session.gc_probability` is `0` because the OS cleans **file** sessions with a cron job.'
+  - url: https://github.com/modxorg/Docs/blob/3.x/en/building-sites/client-proofing/security/troubleshooting-security/resetting-a-user-password-manually.md
+    quotes:
+      - 'In many cases, this can easily be resolved by having the user use the Forgot Password link on the login form.'
+      - 'Be extremely careful when using a script like this!'
+  - url: https://github.com/modxorg/Docs/blob/3.x/en/getting-started/server-requirements.md
+    quotes:
+      - 'The minimum was raised to **PHP 8.1 in MODX 3.2**'
+  - url: https://github.com/modxcms/revolution/blob/v3.2.5-pl/_build/data/transport.core.menus.php
+    quotes:
+      - '''text'' => ''eventlog_viewer'','
 order: 1
 ---
 
-## Performance Issues
+Start with the error log. In the Manager it is **Admin > Reports > Error Log**.[^14] If the Manager does not open, read `core/cache/logs/error.log` on the server.[^5]
 
-MODX site performance directly impacts conversion rates and SEO. Core Web Vitals are critical metrics that affect both user experience and search rankings.
+## Security holes to close first
 
-### [Largest Contentful Paint (LCP)](doc:modx/troubleshoot/slow-loading)
+Check these on any site you take over. All of them let a stranger take control without a login, and two were being used in attacks when they were announced in late 2026.
 
-LCP measures loading performance. MODX-specific LCP issues include:
-- Template rendering and parsing overhead
-- Unoptimized images in chunks and TVs
-- Heavy plugins executing on OnWebPagePrerender
-- Uncached resources slowing page generation
-- Multiple database queries for TVs and snippets
-- External scripts in template head
+| What to look for | Do this |
+|---|---|
+| A `setup/` folder in the site root, or a renamed copy such as `setup_old/` | Delete it. An unlocked installer lets anyone run code on the server[^1] |
+| `assets/components/tinymce/` | Uninstall the old TinyMCE Extra, then delete this folder and `core/components/tinymce/`, even if nobody uses the editor. It will not be fixed. Its replacement is TinyMCE Rich Text Editor (`tinymcerte`) 3.1.8 or later, a separate Extra without this fault[^2] |
+| Gallery 2.0.4 or older | Update to 2.0.5 or later, then empty `assets/components/gallery/cache/`, because the update leaves an attacker's files there[^3] |
+| AjaxUpload 2.0.6 or older | Update to 2.1.0 or later[^4] |
 
-### [Cumulative Layout Shift (CLS)](doc:modx/troubleshoot/layout-shift)
+Then update MODX to 3.2.5 or later. An update does not undo a break-in, so also look for plugins, users and PHP files that nobody recognizes. If you find any, restore a backup from before the break-in, reset every Manager password, end all sessions and change the database password.[^2]
 
-CLS measures visual stability. MODX-specific CLS issues include:
-- Images without dimensions in chunks
-- Dynamic content from snippets shifting layouts
-- Font loading in custom templates
-- JavaScript-based navigation menus
-- Uncached snippets causing variable load times
+## A change does not show
 
-### General Performance Best Practices
+Choose [[fact:modx#clear_cache_path]], then reload in a private window. If the change now shows, find out why the cache was not cleared:
 
-**Template Optimization:**
-- Use MODX caching effectively
-- Minimize uncached tags (`[[!placeholder]]`)
-- Cache snippets when possible
-- Avoid deep nesting of snippets
-- Use static chunks for common elements
+- **Someone unticked Empty Cache** when saving the page. It is on by default.[^7]
+- **The element is stored in a file.** MODX reads the file again only when the element is not cached, so a new version arriving by Git or SFTP stays invisible.[^6] Clear the cache as the last step of each deployment.
+- **Another cache sits in front of MODX**, such as a CDN or a static-page Extra. Clear that too.
 
-**Resource Management:**
-- Enable MODX cache for published resources
-- Set appropriate cache refresh intervals
-- Use partial cache clearing instead of full cache clears
-- Implement cache warming after updates
+If the old value belongs to a visitor or a form, the tag is cached when it should not be. See [values that are old](doc:modx/troubleshoot/events-not-firing#the-values-are-old-or-belong-to-someone-else).
 
-**Database Optimization:**
-- Index frequently queried TV fields
-- Optimize getResources queries with limits
-- Use prepare/process snippets for collections
-- Avoid n+1 query problems with TVs
+## Blank pages or error 500
 
-**Plugin Efficiency:**
-- Audit plugins executing on each request
-- Disable unused system event bindings
-- Profile plugin execution time
-- Consider moving logic to snippets when appropriate
+A damaged cache is a frequent cause. Delete the contents of `core/cache/`, but copy the error log out first, because it is stored in there.[^5]
 
-## Tracking & Analytics Issues
+If public pages go blank after a save and come back when you clear the cache, the host may handle file locks badly. Add `use_flock` to the existing `$config_options` array in `core/config/config.inc.php`:[^5]
 
-### [Events Not Firing](doc:modx/troubleshoot/events-not-firing)
-
-Common causes of tracking failures on MODX:
-- MODX placeholders not parsing correctly
-- JavaScript errors from template or plugins
-- Cache issues preventing dynamic values
-- Plugin execution order conflicts
-- Incorrect GTM container configuration
-- Data layer not populating before GTM
-- Multiple implementations causing conflicts
-
-**Common scenarios:**
-- GA4 events showing MODX placeholders as literal text
-- Meta Pixel not tracking due to cached chunks
-- GTM container not loading on all templates
-- Events firing with cached data instead of current resource
-
-### Tracking Best Practices
-
-**Consolidate Tracking:**
-- Use GTM as single source for all tags
-- Implement data layer in base template or plugin
-- Remove duplicate tracking code across templates
-- Document all tracking implementations
-
-**Test Thoroughly:**
-- Clear MODX cache before testing
-- Use browser extensions (GTM debugger, GA debugger, Meta Pixel Helper)
-- Test in incognito/private browsing
-- Test across different templates and resources
-- Verify in platform analytics (GA4, Meta Events Manager)
-
-**Monitor Continuously:**
-- Set up alerts for tracking failures
-- Review data quality weekly
-- Check for bot traffic in analytics
-- Monitor conversion tracking accuracy
-
-## Common MODX-Specific Issues
-
-### Cache-Related Problems
-
-**Problem**: Changes not appearing on live site.
-
-**Diagnosis**:
-- Check if MODX cache is enabled
-- Look for uncached tags that should be cached
-- Verify cache refresh settings
-
-**Fix**:
-1. Clear MODX cache: **Manage** → **Clear Cache**
-2. Check template/resource cache settings
-3. Use `[[!uncached]]` tags only when necessary
-4. Clear browser cache (Ctrl+Shift+Delete)
-
-### Template Placeholders Not Parsing
-
-**Problem**: MODX tags appear as literal text (e.g., `[[*pagetitle]]` shows on page).
-
-**Causes**:
-- Incorrect tag syntax
-- Tag in cached chunk that shouldn't be cached
-- Template not saved properly
-- Parser disabled
-
-**Fix**:
 ```php
-// Ensure correct syntax
-[[*id]]          // Resource field ✓
-{*id}           // Wrong ✗
-[*id]           // Wrong ✗
-
-// Use uncached if needed
-[[!*pagetitle]]  // Uncached
-[[*pagetitle]]   // Cached (default)
-
-// Check output filters
-[[*price:default=`0`]]              // With default
-[[*tv:notempty=`[[*tv]]`:default=`N/A`]]  // Conditional
+$config_options = array(
+    'use_flock' => false,
+);
 ```
 
-### Plugin Conflicts
+If only the Manager is blank or says "undefined", its scripts did not load or its cache is bad. Clear `core/cache/` and do a hard refresh in the browser.[^5]
 
-**Problem**: Plugins causing JavaScript errors or page issues.
+## The upgrade went wrong
 
-**Diagnosis**:
-1. Check MODX error log: **Reports** → **Error Log**
-2. Open browser console (F12) for JavaScript errors
-3. Disable plugins one at a time to identify culprit
-4. Check plugin system events for conflicts
+**Setup offers only "New Installation".** Stop, because that choice overwrites the database.[^8] Setup cannot find `core/config/config.inc.php`, usually because the upload replaced the `core` folder and did not merge into it. Restore that file from your backup and start again.[^9]
 
-**Fix**:
-- Review plugin execution order
-- Ensure plugins don't duplicate functionality
-- Check for compatibility with MODX version
-- Update or remove problematic plugins
-- Contact plugin developer for support
+**Fatal errors right after the upgrade.** An outdated Extra is a common cause, and it can lock you out of the Manager.[^8] Update all Extras before the core.
 
-### Snippet Not Displaying
+**Setup passed but the site fails on PHP.** Version 3.2 and later need PHP [[fact:modx#min_php]].[^13] The installer's own check still accepts 7.4,[^8] so confirm the version with your host.
 
-**Problem**: Snippet call returns nothing or shows error.
+## Only the home page works
 
-**Causes**:
-- Snippet name misspelled
-- Snippet not saved/installed
-- Error in snippet code
-- Missing required properties
+Friendly URLs need rewrite rules in the web server. If they are turned on in MODX without those rules, every other address returns 404.[^10]
 
-**Diagnosis**:
-```php
-// Check snippet is called correctly
-[[!snippetName]]  // Uncached
-[[snippetName]]   // Cached
+## Nobody can sign in
 
-// Check properties
-[[!snippetName? &property=`value`]]
+Try **Forgot Password** on the login form first. It needs working email. Without email, the MODX documentation has a [script that sets a new password](https://github.com/modxorg/Docs/blob/3.x/en/building-sites/client-proofing/security/troubleshooting-security/resetting-a-user-password-manually.md). Run it from the command line, outside the web root, and delete it afterward.[^12] Anyone who can open it in a browser can run it.
 
-// Enable error reporting temporarily
-[[!snippetName? &debug=`1`]]
-```
+## The database keeps growing
 
-**Fix**:
-1. Verify snippet name in **Elements** → **Snippets**
-2. Check snippet code for PHP errors
-3. Check MODX error log
-4. Test snippet with minimal properties
-5. Review snippet documentation
-
-### Template Variables (TVs) Not Populating
-
-**Problem**: TV values don't appear in tracking or on page.
-
-**Causes**:
-- TV not assigned to template
-- TV not set on resource
-- Incorrect TV tag syntax
-- TV output type misconfigured
-
-**Fix**:
-```php
-// Ensure TV is assigned to template
-// Elements → Templates → Template → Template Variables tab
-
-// Check TV value exists
-[[*tv_name:notempty=`[[*tv_name]]`:default=`Default Value`]]
-
-// Raw value (no output formatting)
-[[*tv_name:raw]]
-
-// Specific output type
-[[*tv_name:richtext]]
-```
-
-### Multi-Context Issues
-
-**Problem**: Tracking not working in all contexts.
-
-**Causes**:
-- GTM/tracking code only in web context template
-- Context-specific settings not configured
-- Resources not loading correct template
-
-**Fix**:
-```php
-// Context-aware tracking
-[[switch? &value=`[[!++context_key]]`
-  &case=`web=GTM-AAAAAAA`
-  &case=`mobile=GTM-BBBBBBB`
-  &default=`GTM-AAAAAAA`
-]]
-
-// Or in plugin
-$contextKey = $modx->context->get('key');
-$gtmId = match($contextKey) {
-    'web' => 'GTM-AAAAAAA',
-    'mobile' => 'GTM-BBBBBBB',
-    default => 'GTM-AAAAAAA'
-};
-```
-
-### Form Submissions Not Tracking
-
-**Problem**: FormIt submissions not triggering analytics events.
-
-**Causes**:
-- Form success condition not working
-- Event code not in correct location
-- Cache interfering with success detection
-
-**Fix**:
-```php
-// Ensure event fires on success
-[[!+fi.successMessage:notempty=`
-<script>
-  // Your tracking event here
-  gtag('event', 'form_submit', {...});
-  fbq('track', 'Lead', {...});
-</script>
-`]]
-
-// Or use custom FormIt hook
-[[!FormIt?
-  &hooks=`email,FormItSaveForm,customGAHook`
-]]
-```
-
-## Debugging Tools
-
-### MODX Built-in Tools
-
-**Error Log:**
-- **Reports** → **Error Log**
-- Shows PHP errors, plugin errors, snippet failures
-
-**System Settings:**
-```
-debug → Yes (temporarily for troubleshooting)
-log_level → MODX_LOG_LEVEL_INFO or MODX_LOG_LEVEL_DEBUG
-```
-
-**Cache Manager:**
-- **Manage** → **Clear Cache**
-- Clear specific cache partitions
-- Refresh URIs
-
-### Browser Developer Tools
-
-**Chrome DevTools (F12):**
-- **Console**: Check for JavaScript errors
-- **Network**: Verify analytics requests sent
-- **Application**: Check localStorage, cookies, session data
-- **Elements**: Inspect rendered HTML to see if MODX tags parsed
-
-### MODX-Specific Extensions
-
-**Console Plugin:**
-- Debug output to screen or log
-- Performance monitoring
-- Variable inspection
-
-**Debug Plugin:**
-- Shows MODX processing time
-- Lists executed snippets and plugins
-- Database query logging
-
-## Debugging Workflow
-
-### Step-by-Step Process
-
-1. **Identify the Issue**
-   - What's not working?
-   - Where does it occur? (all pages, specific template, specific resource)
-   - When did it start?
-
-2. **Check MODX Logs**
-   - Error log for PHP/plugin errors
-   - System log for MODX events
-   - Browser console for JavaScript errors
-
-3. **Clear Cache**
-   - Clear MODX cache
-   - Clear browser cache
-   - Test in incognito mode
-
-4. **Isolate the Problem**
-   - Disable plugins one by one
-   - Test with different template
-   - Check on different resource
-   - Compare working vs. non-working pages
-
-5. **Test Fix**
-   - Implement solution
-   - Clear cache
-   - Test thoroughly
-   - Monitor for regressions
-
-6. **Document**
-   - Note what was wrong
-   - Document solution
-   - Update documentation
-   - Share with team
-
-## Getting Help
-
-### MODX Community Resources
-
-**MODX Forums:**
-- [forums.modx.com](https://forums.modx.com)
-- Active community
-- Search existing threads
-- Post with details (MODX version, PHP version, error messages)
-
-**MODX Documentation:**
-- [docs.modx.com](https://docs.modx.com)
-- Official documentation
-- Tutorials and guides
-
-**MODX Slack:**
-- Real-time community chat
-- Quick questions and answers
-
-### When to Hire a Developer
-
-Consider hiring a MODX developer when:
-- Complex custom functionality needed
-- Multiple errors you can't resolve
-- Performance issues persist despite optimizations
-- Need custom snippet or plugin development
-- Migration or major upgrade required
-
-**Find MODX Developers:**
-- [MODX Professional Directory](https://modx.com/professionals)
-- MODX Slack #jobs channel
-- Freelance platforms (with MODX experience)
-
-### Support Channels
-
-**MODX Extras Developers:**
-- Contact developer via MODX Forums
-- Check Extra repository for issues/documentation
-- Email support if provided
-
-**Hosting Provider:**
-- Server configuration issues
-- PHP version compatibility
-- Database optimization
-- Performance tuning
-
-## Best Practices for Prevention
-
-### Regular Maintenance
-
-- **Weekly**: Review error logs
-- **Monthly**: Clear old cache files, review plugin performance
-- **Quarterly**: Update MODX core and extras, audit tracking implementation
-- **Annually**: Full performance audit, security review
-
-### Change Management
-
-- **Test locally** before deploying to production
-- **Backup** before major changes
-- **Document** all customizations
-- **Version control** for templates and custom code
-
-### Monitoring
-
-- Set up uptime monitoring
-- Monitor Core Web Vitals
-- Track analytics data quality
-- Log critical events
-
-## Next Steps
-
-**Prevention:**
-- Document your setup
-- Test before deploying
-- Monitor regularly
-- Keep MODX and extras updated
+Look at the size of the `modx_session` table. MODX stores visitor sessions there and relies on PHP to remove the old ones. On many Debian and Ubuntu servers, `session.gc_probability` is 0, so nothing is ever removed, and the system's own cleanup job does not touch this table. Set it to 1.[^11] If the public site has no logins or forms, you can also [stop sessions for visitors](doc:modx/troubleshoot/slow-loading#a-session-for-every-visitor).

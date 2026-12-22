@@ -5,5 +5,5 @@ owner: Optimizely
 aliases:
   - Episerver
   - EPiServer CMS
-summary: Enterprise .NET content management system, called Episerver until 2021, now also sold as a separate headless SaaS version.
+summary: Enterprise .NET content management system, called Episerver until 2021, also sold as a separate headless SaaS version.
 facts: {}

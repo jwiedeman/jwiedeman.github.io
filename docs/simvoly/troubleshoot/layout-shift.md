@@ -1,98 +1,47 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize Simvoly layouts by sizing funnel page images, preloading custom fonts, and reserving space for dynamic form and popup elements.
-status: imported
+summary: Simvoly's image widget, popups and cookie notice do not push content down. Web fonts and code you embed can.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://static.web-repository.com/styles/platform.client.min.css?v=1283
+    quotes:
+      - "#cookie-disclaimer-box{position:fixed;bottom:-1px;left:0;width:100%"
+      - ".popup-container{width:300px;max-width:100%;max-height:100%;position:fixed"
+  - url: https://intercom.help/swift-websites-ai/en/articles/11788305-add-a-pixel-analytics-scripts-html-to-your-pages
+    quotes:
+      - "To embed code directly on a page (e.g., forms, live chat, comments, iframes)"
+      - "Custom CSS - add lightweight design modifications."
+  - url: https://intercom.help/swift-websites-ai/en/articles/11788341-global-styling-fonts-colors-layout
+    quotes:
+      - "Click Add Font to choose from over 900 Google Fonts."
+      - "Global text styles can also be adjusted specifically for mobile devices."
 order: 4
 ---
 
-## What is CLS?
+Start by [finding what moved](doc:concepts/web-performance/cls#find-what-moved). On Simvoly the usual suspects are partly taken care of, so check fonts and embedded code first.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. Simvoly generates CLS from its drag-and-drop builder framework injecting layout CSS after initial render, Google Fonts loading causing text reflow, popup and form widget animations, and section background images loading without reserved space.
+## What Simvoly already handles
 
-## Simvoly-Specific CLS Causes
+- **Images.** The image widget puts the picture in a box with a fixed height-to-width ratio, so its space is kept while it loads. We saw this in the source of a published page, `moved.simvoly.com/landing-page`, on 2026-12-22. The `<img>` tag itself has no `width` or `height`, so a testing tool may complain although nothing moves.
+- **Cookie notice and popups.** Both are fixed over the page instead of being inserted into it.[^1] They can annoy visitors, but they push nothing down.
 
-- **Builder framework CSS injection** -- Simvoly's layout engine applies responsive styles after the initial HTML renders, causing elements to reposition
-- **Google Fonts FOUT** -- custom font selections load asynchronously, causing text to reflow when fonts swap
-- **Popup and notification bars** -- exit-intent popups, cookie banners, and promotional bars push page content when they appear
-- **Countdown timer rendering** -- countdown widgets calculate and render their display after page load
-- **Image sections without aspect ratios** -- full-width image sections resize as images load
+## Embedded code
 
-## Fixes
-
-### 1. Optimize Image Sections
-
-In the Simvoly editor:
-- Set explicit **section heights** in the section settings rather than relying on auto-height from image content
-- Use the **Fixed Height** option on hero sections to prevent resizing during image load
-- Crop images to consistent aspect ratios (16:9 for hero, 1:1 for profile photos) before uploading
-- Avoid using "auto" height on image-heavy sections
-
-### 2. Configure Popups and Bars Properly
-
-- Set notification bars to **overlay** mode instead of pushing content down
-- Configure popups to trigger **on scroll** or **after delay** rather than on page load
-- Use Simvoly's built-in cookie consent with the **bottom fixed** position option
-
-If using custom code for banners:
-
-```css
-/* Add via Simvoly Custom Code > Custom CSS */
-.notification-bar, .cookie-banner {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 9999;
-}
-```
-
-### 3. Minimize Font-Related Shifts
-
-- Limit to **2 font families** in Simvoly's design settings
-- Choose fonts with metrics close to system fonts (e.g., Open Sans is close to Arial)
-- If using custom fonts via Custom Code, add `font-display: swap`:
+A **Code** widget holds forms, comments and iframes from other companies.[^2] The page cannot know their height before they load, so everything below jumps. Wrap the embed and reserve the height it ends up with:
 
 ```html
-<!-- Add to Simvoly Custom Code > Header -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<div style="min-height: 480px">
+  <!-- the other company's snippet -->
+</div>
 ```
 
-### 4. Stabilize Dynamic Elements
+Measure the height on a phone and on a desktop. If they differ much, use a class instead of the inline style and set both heights in **Custom CSS**, next to the [custom code fields](doc:simvoly/setup/add-scripts).
 
-For countdown timers, forms, and interactive widgets:
-- Place dynamic elements (countdown timers, animated counters) in their own dedicated sections
-- Set minimum heights on sections containing forms or interactive elements
-- Avoid placing dynamic widgets adjacent to text content that could shift
+The same applies to a banner that your own script adds at the top of the page. Lay it over the page, or leave room for it.
 
-```css
-/* Add via Custom CSS */
-.countdown-section {
-  min-height: 150px;
-}
+## Fonts
 
-.form-section {
-  min-height: 400px;
-}
-```
+Fonts added in **Global Styling** come from Google Fonts.[^3] The published pages we inspected asked for them with `display=swap`: text appears in a fallback font first and changes when the real one arrives. If the two have different widths, lines wrap differently and the page moves.
 
-### 5. Test Mobile Layout Separately
-
-- Simvoly's responsive mode rearranges columns to stack vertically on mobile
-- Check that stacked sections have consistent heights
-- Use the mobile preview to verify that hero sections maintain proper aspect ratios
-- Reduce the number of sections visible above the fold on mobile
-
-## Measuring CLS on Simvoly
-
-1. **PageSpeed Insights** -- test both desktop and mobile, compare CLS scores
-2. **Chrome DevTools Performance tab** -- record page load and look for layout-shift entries
-3. **Test funnel pages vs. standard pages** -- funnel pages with forms and countdown timers typically have higher CLS
-4. **Popup testing** -- trigger popups/notification bars during recording to see their CLS impact
-
-## Analytics Script Impact
-
-- Add analytics via **Settings > Custom Code** in the Footer section to avoid blocking render
-- Avoid analytics scripts that inject visible elements (survey widgets, NPS popups)
-- Heatmap tools that add feedback buttons should use fixed positioning
-- Simvoly's built-in analytics cause no CLS since they are server-side
+We found no documented setting for this. Use fewer fonts, and prefer one close in width to Arial for long text and large headings. Check headings on a phone, where one extra line moves the most. **Global Styling** lets you set a smaller text size for phones.[^3] How swapping works is in [Font loading](doc:concepts/web-performance/font-loading).

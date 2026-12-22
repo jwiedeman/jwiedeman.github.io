@@ -1,82 +1,109 @@
 ---
 title: How access works
-summary: SFCC B2C Commerce user management covering Business Manager roles, OCAPI permissions, and analytics access across organizations and sites.
-status: imported
+summary: Account Manager decides who can sign in and to which instance. Roles inside each Business Manager decide what they can do there.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://trailhead.salesforce.com/content/learn/modules/b2c-configure-users-roles-permissions/b2c-admin-configure-business-manager-users
+    quotes:
+      - 'All B2C Commerce users require an account set up in Account Manager.'
+      - 'Account Manager roles pertain to actions within Account Manager, while Business Manager roles pertain to actions within Business Manager.'
+      - 'In Account Manager on the User tab, click Add User.'
+      - 'Only account admins for the primary organization can manage Peter''s account.'
+      - 'For most organizations, Salesforce has integrated MFA into the B2C Commerce login experience and you can''t disable MFA.'
+      - 'you can change all user account information, except the email address'
+      - 'Click the Add Instances Filters tab and select an organization.'
+      - 'Account admins can also create accounts, disable accounts, and so on.'
+      - 'The storefront password doesn''t expire.'
+  - url: https://trailhead.salesforce.com/content/learn/modules/b2c-configure-users-roles-permissions/b2c-admin-configure-roles-permissions
+    quotes:
+      - 'When you assign a user multiple roles, the user has all of the permissions of all the assigned roles.'
+      - 'Module permissions: Grant access to Business Manager modules.'
+      - 'Functional permissions: Grant permission to perform certain tasks.'
+      - 'select Administration | Organization | Roles & Permissions'
+      - 'From the merchandiser role, click the Locale Permissions tab.'
+      - 'Click the WebDAV Permissions tab.'
+      - 'You grant module permissions in the context of a site or organization'
+      - 'This role is what grants you the permissions to manage users and access roles.'
+  - url: https://developer.salesforce.com/docs/commerce/sfnext/guide/sfnext-users.html
+    quotes:
+      - 'The Business Manager User role lets a user log in to the instance.'
+      - 'Because roles are instance-specific, assign the role in every B2C Commerce instance where the user works, and then recreate or import the role into each instance.'
+      - 'On the Users tab, select the users to assign to this role, and then click Assign.'
+      - 'During the beta, storefront operations require this role.'
+      - 'Account Manager: The User Administrator or Account Administrator role'
+      - 'or a role with access to the Roles & Permissions and Users modules'
+      - 'Predefined project roles: Admin, Developer, Marketer, and Viewer'
+  - url: https://developer.salesforce.com/docs/commerce/pwa-kit-managed-runtime/guide/reports-and-dashboards.html
+    quotes:
+      - 'Have the Reports and Dashboards user role in Account Manager with the scopes of the permission set to the environments in your realm.'
+  - url: https://developer.salesforce.com/docs/commerce/pwa-kit-managed-runtime/guide/managed-runtime-administration.html
+    quotes:
+      - 'Users added at the organization level still need to be assigned specific project roles to access individual projects.'
+      - 'Click Users & Permissions from the left navigation.'
+  - url: https://developer.salesforce.com/docs/commerce/b2c-commerce/guide/b2c_cc_roles.html
+    quotes:
+      - 'An account administrator for your org then assigns the appropriate Control Center roles.'
+      - 'There are two predefined Control Center roles.'
+      - 'a Control Center Administrators can create fine-grained roles'
+  - url: https://developer.salesforce.com/docs/commerce/b2c-commerce/guide/b2c-github-repo-access.html
+    quotes:
+      - 'GitHub users who have been inactive for 90 days are removed from the org.'
+      - 'This connects your GitHub user account to your Account Manager user account.'
+  - url: https://developer.salesforce.com/docs/commerce/commerce-api/guide/authorization-for-shopper-apis.html
+    quotes:
+      - 'Shopper APIs are secured with the Shopper Login and API Access Service (SLAS), but SCAPI Admin APIs are secured with Account Manager (AM) instead.'
+      - 'It can take up to 15 minutes for role changes to propagate and take effect.'
 order: 1
 ---
 
-Salesforce Commerce Cloud (SFCC) B2C Commerce uses a **role-based access control system** managed through Business Manager (BM) and the Account Manager portal. Permissions are scoped to **organizations** and **sites**, with roles controlling access to specific Business Manager modules. The system is deeply integrated with Salesforce's broader identity infrastructure, including Account Manager for SSO across Salesforce products.
+A person needs access in two places, and each has its own roles.[^1]
 
-## Permission model
+1. **Account Manager** (`account.demandware.com`) holds the user's account. It decides whether they can enter Business Manager, and on which instances.
+2. **Business Manager** has roles of its own on each instance. They decide what the person sees once inside.
 
-SFCC access control has three layers:
+If someone can sign in but finds an empty menu, the second step is probably missing. The Account Manager role **Business Manager User** lets someone sign in to an instance.[^3] What they can open there comes from the Business Manager role.
 
-- **Account Manager (organization-level)** -- manages user identity, SSO, and organization membership. Users are created here and assigned to organizations. This is the Salesforce-wide identity layer.
-- **Business Manager roles** -- within an organization, users are assigned roles that control access to BM modules. Roles are scoped per site or across all sites in the organization.
-- **OCAPI / SCAPI permissions** -- API access is controlled through client credentials and permission documents that define which resources and methods each API client can access, independent of BM roles.
+## Give someone access to Business Manager
 
-A user must exist in Account Manager AND have BM roles assigned to access the storefront admin. The two systems are connected but managed separately.
+You need the **Account Administrator** or **User Administrator** role in Account Manager. In Business Manager you need the **Administrator** role, or one that includes the **Users** and **Roles & Permissions** modules.[^3]
 
-## Built-in Business Manager roles
+1. In Account Manager, open the **User** tab and click **Add User**. Enter the email address and the person's details.[^1]
+2. Under **Organizations**, add the organization and choose the primary one. Only account admins of the primary organization can manage the account later,[^1] so do not pick an agency's organization for your own staff.
+3. Under **Roles**, add **Business Manager User**. Use **Business Manager Administrator** only for people who should control everything.
+4. Click the filter icon beside the role and add the instances they need.[^1]
+5. In Business Manager on that instance, go to **Administration > Organization > Roles & Permissions** and open a role.[^2] On its **Users** tab, click **Assign**, select the person and click **Assign** again.[^2]
+6. Repeat step 5 on every other instance. Roles belong to one instance, so a role made on staging does not exist on production until you import or recreate it.[^3]
 
-| Role | Access level | Key modules |
-|---|---|---|
-| **Administrator** | Full access to all BM modules across all sites | All modules, user management, code deployment |
-| **Business Manager User** | Base role required for any BM access | Grants login capability; no module access alone |
-| **Merchant** | Catalog, pricing, promotions, content | Products, Catalogs, Price Books, Promotions, Content |
-| **Marketer** | Campaigns, SEO, analytics, A/B tests | Campaigns, SEO, Analytics, Active Data |
-| **Merchandiser** | Product assortment and search configuration | Search, Sorting Rules, Recommendations |
-| **Customer Service** | Customer lookup and order management | Customer Service Center, Order Management |
+## What a Business Manager role contains
 
-Roles are additive -- assign multiple roles to combine permissions. Custom functional roles can be created by Salesforce support or via metadata deployment.
-
-## Admin UI paths
-
-| Task | Location |
+| Permission | What it controls |
 |---|---|
-| Create/manage users | Account Manager (account.demandware.com) > Users |
-| Assign organization roles | Account Manager > [User] > Roles > Organization Roles |
-| Assign BM roles | Business Manager > Administration > Organization > Roles |
-| Site-specific role assignment | BM > Administration > Organization > Roles > [Role] > Site Assignment |
-| Manage API clients | Account Manager > API Client |
-| BM module permissions | BM > Administration > Organization > Roles > [Role] > Module Permissions |
-| User session management | BM > Administration > Organization > Users > Active Sessions |
-| Two-factor authentication | Account Manager > Security Policies |
+| Business Manager modules | Which parts of the menu open, set for one site or for the whole organization |
+| Functional permissions | Particular actions, such as `Manage_Site_Catalog` |
+| Locale permissions | Which languages the role can edit |
+| WebDAV permissions | Which file folders the role can read and write |
 
-## API access management
+These are separate tabs, and a job often needs more than one of them.[^2] Someone who edits products needs the catalog module, the functional permission to manage the catalog, and write access to the language.
 
-**OCAPI (Open Commerce API):**
-- REST API with two surfaces: Shop API (storefront) and Data API (back-office)
-- Client ID + client secret created in Account Manager under API Client
-- Permissions defined in `ocapi_settings.json` or BM > Administration > Site Development > Open Commerce API Settings
-- Granular resource-level permissions: specify allowed resources, HTTP methods, and read/write access per client ID
-- Separate permission documents for Shop API and Data API
+Roles add up. A person with two roles has everything both allow,[^2] so a narrow second role takes nothing away.
 
-**SCAPI (Salesforce Commerce API):**
-- Newer headless API replacing OCAPI for storefront use
-- Uses SLAS (Shopper Login and API Access Service) for authentication
-- Client credentials managed in Account Manager
-- Scopes define access boundaries (e.g., `sfcc.products.rw`, `sfcc.orders.ro`)
+## Access that is not a Business Manager role
 
-**Webdav/Code deployment:**
-- Code versions deployed via WebDAV or UX Studio
-- Access requires the `WebDAV_Client` role or equivalent in BM
-- Certificates or client credentials authenticate deployment tools
+| What they need | Where it is granted |
+|---|---|
+| Reports & Dashboards | The Account Manager role for Reports and Dashboards, limited to the right environments[^4] |
+| PWA Kit or Storefront Next hosting | **Managed Runtime User** or **Managed Runtime Admin** in Account Manager, then a role on each project under **Users & Permissions** in Runtime Admin[^5] |
+| Control Center | **Control Center Administrator** or **Control Center User**, given in Account Manager. An administrator can then add narrower roles inside Control Center[^6] |
+| The SFRA source code | A GitHub account linked to the person's Account Manager login. GitHub access ends after 90 days without activity[^7] |
+| APIs | Admin APIs use Account Manager. Shopper APIs use a separate service, SLAS, with its own admin screen. A new role can take 15 minutes to work there[^8] |
 
-## Analytics-specific permissions
+The four project roles in Managed Runtime are Admin, Developer, Marketer and Viewer. For Storefront Next, Salesforce is testing permissions inside Business Manager instead. During that beta, people need both.[^3]
 
-SFCC has built-in analytics capabilities with specific permission controls:
+## Changes and leavers
 
-- **Analytics module** -- BM > Merchant Tools > Analytics. Access controlled by the "Analytics" module permission on the user's role. The Marketer role includes this by default.
-- **Active Data** -- SFCC's real-time analytics feature tracking active sessions, baskets, and conversion. Access at BM > Merchant Tools > Analytics > Reports. Requires Analytics module permission.
-- **Einstein Analytics** -- AI-driven product recommendations and predictive insights. Configuration at BM > Merchant Tools > Einstein. Requires Merchandiser or Administrator role.
-- **A/B Testing** -- at BM > Merchant Tools > Analytics > A/B Tests. Creating and managing tests requires Marketer role or explicit A/B Test module permission.
-- **Google Analytics integration** -- configured in storefront cartridge code (e.g., `int_google_analytics`). Modifying the cartridge requires developer access (code deployment permissions). Configuration values may be stored in BM Site Preferences, editable by anyone with Custom Preferences access.
-- **Tag Manager** -- SFCC sites commonly use GTM via a custom cartridge. The container ID is typically a site preference. Grant Custom Preferences view/edit to marketing users who need to update the GTM container ID.
+An email address cannot be edited. If a company changes its domain, each person needs a new user record.[^1]
 
-To create a reporting-only user:
-1. Create the user in Account Manager
-2. Assign the Business Manager User base role
-3. Add module permission for Analytics only
-4. Scope to specific sites if needed
-5. Do not assign Merchant, Administrator, or any other role
+When someone leaves, an account admin disables their account in Account Manager.[^1] Then change any shared storefront password they knew, because it never expires.[^1] Review the API clients they set up as well.
+
+Multi-factor sign-in cannot be switched off for most organizations.[^1] Plan for it before you create a shared login for an agency.
