@@ -1,30 +1,42 @@
 ---
 title: "Add a user"
 summary: "Invite someone to an account or a container."
-status: reviewed
-checked: 2026-12-16
+status: proven
+checked: 2026-12-23
 sources:
-  - https://support.google.com/tagmanager/answer/6107011
+  - url: https://support.google.com/tagmanager/answer/6107011
+    quotes:
+      - "Select Administrator if the user should have the ability to create new containers and modify user permissions for accounts and containers."
+      - "You may only delegate access to Google accounts. These might be Gmail accounts, accounts managed through organizations using Google Workspace, or other accounts created at accounts.google.com."
+      - 'In the "Account" column, select User Management.'
+      - "Select Add users. Enter one or more email addresses."
+      - "User is selected by default, and this level allows the user to view basic account information."
+      - "Optional: Set Container permissions for each container that you would like the user to have access to."
+      - "Select Invite. Each invited user will receive an invitation to use the container."
+      - "In the Container column, select User Management."
+      - "The invited user will be notified through email, and an Invitations card will appear on Tag Manager's Accounts screen."
+      - "Select Accept to accept the invitation, or Decline to cancel the invitation."
+      - "No access: The user won't be able to view the container listed in the account."
 order: 3
 ---
 
-You need the Administrator role on the account. The person needs a Google Account; a work address can be [registered as one](https://accounts.google.com/signup) without Gmail.
+You need the Administrator role on the account.[^1] The person needs a Google Account. That can be Gmail, Google Workspace, or another address [registered as a Google Account](https://accounts.google.com/signup).[^1]
 
-1. Open [[fact:google-tag-manager#account_users_path]].
-2. Click **+ → Add users**.
-3. Enter the email address.
-4. Leave the account permission on **User**, unless they should manage other people.
-5. Set a permission for each container. The User role alone gives no containers. [Roles](doc:google-tag-manager/admin/roles) explains the levels.
-6. Click **Invite**.
+1. Open [[fact:google-tag-manager#account_users_path]].[^1]
+2. Click the add button, then **Add users**.[^1]
+3. Enter one or more email addresses.[^1]
+4. Leave the account permission on **User**, the default, unless they should create containers and manage other people.[^1]
+5. Set a permission for each container they need. GTM treats this step as optional,[^1] but someone invited without it has nothing to work on. [Roles](doc:google-tag-manager/admin/roles) explains the levels.
+6. Click **Invite**.[^1]
 
-They get an email, and an **Invitations** card on the Accounts screen at tagmanager.google.com. Access starts when they accept.
+They get an email, and an **Invitations** card on the Accounts screen at tagmanager.google.com. They open the card and choose **Accept**.[^1]
 
-To work on a single container, use [[fact:google-tag-manager#container_users_path]] instead. The steps are the same.
+To give access to a single container, start from [[fact:google-tag-manager#container_users_path]] instead. The steps are the same, without the account permission.[^1]
 
 ## If they cannot see it
 
 - They are signed in to a different Google Account from the one you invited.
 - They have not accepted the invitation.
-- They have account access but **No access** to the container.
+- They have account access but **No access** to the container, which hides it from them.[^1]
 
-Access to GTM does not include Google Analytics or Google Ads. [Add them there](doc:google-analytics/admin/add-users) separately.
+The invitation is for GTM. [Add them to Google Analytics](doc:google-analytics/admin/add-users) and other tools separately.

@@ -1,13 +1,15 @@
 ---
 title: "Templates"
 summary: "Add a template from the Community Template Gallery or build your own, and understand the permissions that limit what it can do."
-status: reviewed
-checked: 2026-12-16
+status: proven
+checked: 2026-12-23
 sources:
   - url: https://developers.google.com/tag-platform/tag-manager/templates
     quotes:
       - "a safer and more efficient alternative to custom HTML tags and JavaScript variables"
       - "Custom and Community Templates are only available for web and server-side properties at this time."
+      - "click Templates in the left navigation and click the New button under the Tag Templates section"
+      - "Click Run Code and look at the Console window for any problems."
       - "In Google Tag Manager, click Tags > New. Your new tag will appear in the Custom section of the New Tag window."
       - "Tag Manager will show relevant permissions in the Permissions tab"
       - "If the URL specified in your code does not match an allowed URL match pattern, the sendPixel call will fail."
@@ -18,10 +20,12 @@ sources:
       - "Select the .tpl file that you would like to import."
   - url: https://www.simoahava.com/analytics/introducing-tag-manager-template-gallery/
     quotes:
+      - "The red danger and the grey warning icons alert you"
       - "clicking the Search gallery button next to the Tag Templates and Variable Templates listings in the Templates section of the container"
       - "Anybody in the community can submit a template to the gallery"
       - "Here, you can take a final look at the permissions before choosing to add the template to the current workspace."
       - "You can click the author name to access their GitHub profile"
+      - "The green checkmark indicates that this organization has been verified in GitHub."
       - "There are direct links to the template repository in GitHub, and to the issues section of the repository"
       - "the template will load potentially hazardous code, and you should only add the template if you trust the author"
   - url: https://developers.google.com/tag-platform/tag-manager/templates/gallery
@@ -31,6 +35,14 @@ sources:
       - "the contents of the license file must be only Apache 2.0"
       - "typically within 2 to 3 days"
   - url: https://support.google.com/tagmanager/answer/9454109
+    quotes:
+      - "The content in the gallery is provided by third party developers, not by Google."
+      - "To add the template, click Add to workspace."
+      - "you will be alerted from within Tag Manager that an update is available via a notification bar"
+      - "A page that compares the differences between the current version and new version will appear."
+      - "Field values and configurations will be retained between versions."
+      - "If a template is modified, it will no longer be updated when the template publisher provides an update."
+      - "you can discard changes and re-import the desired template so that it stays up to date"
   - url: https://developers.google.com/tag-platform/tag-manager/templates/permissions
     quotes:
       - "Governs whether a custom template can inject JavaScript, and from what origin it can do so."
@@ -68,12 +80,14 @@ A template turns a script into a form with labeled fields. Its code runs in a sa
 ## Add one from the gallery
 
 1. **Templates**, then **Search Gallery** beside Tag Templates or Variable Templates.[^2]
-2. Open the entry and check who wrote it. Anybody can submit a template, and the author's name links to their GitHub profile.[^2] A vendor's name in the title does not prove the vendor wrote it.
+2. Open the entry and check who wrote it. Anybody can submit a template, and the author's name links to their GitHub profile.[^2] The gallery's content comes from third parties, not from Google.[^4] A vendor's name in the title does not prove the vendor wrote it. A green check beside the author means that GitHub has verified the organization.[^2]
 3. Follow the links to the repository and its issues.[^2] Look at the last update and what is still open.
-4. Add it to the workspace. The permissions are shown before you confirm.[^2]
+4. Click **Add to workspace**.[^4] The permissions are shown before you confirm.[^2]
 5. **Tags → New**. The template is in the **Custom** section.[^1]
 
-Updates are not automatic. Users are notified and can choose to update.[^3] If you edit a gallery template, it stops receiving updates.[^4]
+Updates are not automatic. A bar at the top of the container tells you about a new version, shows what changed, and lets you accept or skip it. Your field values are kept.[^4] Read the difference before you accept, because the update is new code from the same third party.
+
+If you edit a gallery template, it stops receiving updates. To get them back, discard your changes and import it again.[^4]
 
 ## Read the permissions
 
@@ -88,7 +102,7 @@ Most permissions can be narrowed to named values or addresses.[^5]
 | Accesses local storage | Which keys, and may it write? |
 | Injects hidden iframes | To which hosts? |
 
-The gallery marks templates that load potentially hazardous code with a red or gray icon.[^2] A template that asks for everything is Custom HTML with a nicer form. All permissions are listed in the [template reference](doc:google-tag-manager/reference/template-apis).
+In the gallery's permission list, a red or gray icon warns that the template loads potentially hazardous code.[^2] A template that asks for everything is Custom HTML with a nicer form. All permissions are listed in the [template reference](doc:google-tag-manager/reference/template-apis).
 
 ## Build your own
 
@@ -96,7 +110,7 @@ Worth it when several people configure the same script, or when a [security poli
 
 These steps follow Google's quick start:[^1]
 
-1. **Templates → New**.
+1. **Templates**, then **New** under Tag Templates.
 2. **Info**: name, description, icon.
 3. **Fields**: add a text input and name it `accountId`.
 4. **Code**: sandboxed JavaScript. To reach anything outside the code itself, `require` an API:[^6]
@@ -120,7 +134,7 @@ To move a template, open it and export it from the **More Actions** menu, then i
 
 ## Let the site overrule templates
 
-A page can approve or refuse what templates do, whatever the container says. Returning `false` or throwing an error refuses the request.[^9]
+Code on the page can refuse something a template asks to do, even if the container allows it. Returning `false` or throwing an error refuses the request.[^9] This example refuses every script that is not from one address:
 
 ```html
 <script>

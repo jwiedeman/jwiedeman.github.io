@@ -11,52 +11,52 @@ facts:
   install_path:
     value: "Admin → Install Google Tag Manager"
     source: https://support.google.com/tagmanager/answer/17070049
-    checked: 2026-12-16
+    checked: 2026-12-23
   container_settings_path:
     value: "Admin → Container Settings"
     source: https://support.google.com/tagmanager/answer/10718549
-    checked: 2026-12-16
+    checked: 2026-12-23
   account_users_path:
     value: "Admin → Account column → User Management"
     source: https://support.google.com/tagmanager/answer/6107011
-    checked: 2026-12-16
+    checked: 2026-12-23
   container_users_path:
     value: "Admin → Container column → User Management"
     source: https://support.google.com/tagmanager/answer/6107011
-    checked: 2026-12-16
+    checked: 2026-12-23
   external_links_path:
     value: "Admin → External Account Links"
     source: https://support.google.com/tagmanager/answer/17326492
-    checked: 2026-12-16
+    checked: 2026-12-23
   export_path:
     value: "Admin → Export Container"
     source: https://support.google.com/tagmanager/answer/6106997
-    checked: 2026-12-16
+    checked: 2026-12-23
   import_path:
     value: "Admin → Import Container"
     source: https://support.google.com/tagmanager/answer/6106997
-    checked: 2026-12-16
+    checked: 2026-12-23
   free_workspaces:
     value: "3"
     source: https://support.google.com/tagmanager/answer/7059647
-    checked: 2026-12-16
+    checked: 2026-12-23
   container_size_limit:
     value: 200 KB
     source: https://www.analyticsmania.com/post/google-tag-manager-limits/
-    checked: 2026-12-16
+    checked: 2026-12-23
   size_warning:
     value: 70%
     source: https://support.google.com/tagmanager/answer/2772488
-    checked: 2026-12-16
+    checked: 2026-12-23
   trash_retention:
     value: 30 days
     source: https://support.google.com/tagmanager/answer/7106144
-    checked: 2026-12-16
+    checked: 2026-12-23
   api_daily_quota:
     value: 10,000 requests per project per day
     source: https://developers.google.com/tag-platform/tag-manager/api/v2/limits-quotas
-    checked: 2026-12-16
+    checked: 2026-12-23
   api_rate_quota:
     value: 0.25 requests per second per project, counted as 25 in any 100 seconds
     source: https://developers.google.com/tag-platform/tag-manager/api/v2/limits-quotas
-    checked: 2026-12-16
+    checked: 2026-12-23

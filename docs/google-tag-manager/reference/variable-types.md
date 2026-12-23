@@ -1,8 +1,8 @@
 ---
 title: "Variable types"
 summary: "Every user-defined variable type in a web container, with what it returns and what to watch for."
-status: reviewed
-checked: 2026-12-16
+status: proven
+checked: 2026-12-23
 sources:
   - url: https://www.simoahava.com/analytics/variable-guide-google-tag-manager/
     quotes:
@@ -16,7 +16,6 @@ sources:
       - "The variable returns either True / False indicating if the element was visible or not, respectively, or a percentage"
       - "The Constant variable returns the string you choose to type in the Value field."
       - "The Custom Event variable returns the value of the 'event' key in the Data Layer."
-      - "It won't return anything for Live or Latest versions."
       - "can only be used in a Universal Analytics tag"
       - "the value lookup is always exact match and case-sensitive"
       - "The Random Number variable returns a random number between 0 and 2147483647."
@@ -42,10 +41,10 @@ sources:
   - url: https://www.analyticsmania.com/post/auto-event-variable-google-tag-manager/
     quotes:
       - "Returns the value of a particular attribute of the auto-event element."
-  - url: https://releasebot.io/updates/google/tag-manager
+  - url: https://support.google.com/tagmanager/answer/4620708
     quotes:
       - "Returns true or false based on whether a visitor's location matches your selected countries, regions, or predefined geographic groups"
-      - "Dec 8, 2026"
+      - "December 8, 2026"
   - url: https://ppc.land/google-tag-manager-hands-tags-the-visitors-country-and-region/
     quotes:
       - "Just note that as these are based on an IP lookup, they're not 100% accurate."
@@ -71,12 +70,40 @@ sources:
       - "Returns the value(s) of the header name from the incoming HTTP request."
       - "Set to the value of the first cookie that matches the name."
   - url: https://support.google.com/tagmanager/answer/7683362
+    quotes:
+      - "If a Measurement ID is provided, Google Tag Manager will return the single Session ID corresponding to that Measurement ID."
+      - "If no Measurement ID is provided, it returns a compound string containing IDs from all relevant Google Analytics session cookies."
+      - "Collects contact form information, such as email, phone, name, and address."
+      - "By default, patterns must match the full input string and are case insensitive."
+      - "If the optional attribute name is set, the variable's value will return the value specified from that attribute"
   - url: https://support.google.com/tagmanager/answer/9121006
+    quotes:
+      - "To use this feature click Format Value at the bottom of any user-defined web variable page"
+      - "Convert to number"
+      - "Convert to true/false"
+      - "Convert false to... (text or variable)"
+      - "If multiple options are selected, they will take effect in the order shown from top to bottom."
+      - "if there are exactly three digits after the separator, the separator will not be treated as a decimal"
+      - "'111,222' and '111.222' will both be converted to 111222"
   - url: https://support.google.com/tagmanager/answer/13438166
+    quotes:
+      - "You can reuse configuration settings across several Google tags using a Google tag: Configuration settings variable."
   - url: https://support.google.com/tagmanager/answer/13438771
+    quotes:
+      - "You can reuse event settings across several Google tags and GA4 Event tags using a Google Tag: Event Settings variable."
+      - "Optional: Add Google Analytics User Properties to your event"
   - url: https://www.simoahava.com/analytics/enrich-server-side-data-with-cloud-firestore/
     quotes:
       - "there's a new Firestore Lookup variable in server-side Google Tag Manager"
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie
+    quotes:
+      - "Forbids JavaScript from accessing the cookie"
+  - url: https://support.google.com/tagmanager/answer/17326492
+    quotes:
+      - "No data will be collected by destination products if that data is disallowed by that product's Terms of Service or if the terms required for collecting data from this feature aren't accepted."
+  - url: https://support.google.com/tagmanager/answer/7182738
+    quotes:
+      - "In all other cases it returns an empty string."
 order: 3
 ---
 
@@ -86,7 +113,7 @@ How to choose one is in [variables](doc:google-tag-manager/use/variables). Rows 
 |---|---|---|
 | HTTP Referrer | The previous page's address, or a part of it | By default browsers send only the domain when the visitor comes from another site.[^2] On single-page apps it does not change[^3] |
 | URL | A part of the page address: full, protocol, host, port, path, file extension, query, fragment | **URL Source** lets it parse another variable, such as Click URL |
-| 1st Party Cookie | A cookie's value | First one only if there are several. `HttpOnly` cookies are invisible |
+| 1st Party Cookie | A cookie's value | First one only if there are several. `HttpOnly` cookies are hidden from JavaScript[^20] |
 | Custom JavaScript | The result of your function | Needs `unsafe-eval` under a [security policy](doc:google-tag-manager/setup/content-security-policy)[^4] |
 | Data Layer Variable | A value from the [data layer](doc:google-tag-manager/setup/data-layer) | Version 2 reads nested keys and merges. Version 1 does neither[^5] |
 | JavaScript Variable | A global variable, such as `document.title` | Stops working if the site renames it |
@@ -97,22 +124,22 @@ How to choose one is in [variables](doc:google-tag-manager/use/variables). Rows 
 | Constant | Fixed text | |
 | Custom Event | The current event's name | Same as the built-in Event |
 | Undefined Value | `undefined` | Useful as a table output, to leave a field out |
-| Environment Name | The [environment](doc:google-tag-manager/use/environments) | Empty with the standard snippet |
+| Environment Name | The [environment](doc:google-tag-manager/use/environments) | Empty unless the container came from an environment snippet or a preview link[^22] |
 | Geographic Match | True if the visitor is in chosen countries, regions or groups | Added December 8, 2026.[^8] Based on an IP lookup, according to Simo Ahava, so it can be wrong[^9] |
 | Google Tag: Configuration Settings | Reusable tag settings[^10][^17] | |
 | Google Tag: Event Settings | Reusable event parameters and user properties[^10][^18] | |
 | Google Analytics Settings | Universal Analytics settings | Obsolete |
 | Lookup Table | An output for an exact input | Case-sensitive. Set a default value |
-| RegEx Table | An output for the first matching pattern[^11] | Full match and ignore case are on by default.[^15][^16] A broken pattern returns `false`[^11] |
+| RegEx Table | An output for the first matching pattern[^11] | Full match and ignore case are on by default.[^15] A broken pattern returns `false`[^11] |
 | Random Number | 0 to 2147483647 | |
-| User-Provided Data | Email, phone, name and address for enhanced conversions | Personal data: needs consent and accepted terms[^15] |
+| User-Provided Data | Email, phone, name and address[^15] for [enhanced conversions](doc:concepts/tracking/enhanced-conversions) | Personal data. Nothing is collected until you have accepted the terms of the receiving product[^21] |
 | Container ID, Container Version Number, Debug Mode | Facts about the container | Version shows `QUICK_PREVIEW` while previewing a workspace |
 
 ## Format Value
 
-Every type above has **Format Value** at the bottom: lowercase or uppercase, and replace `null`, `undefined`, `true` or `false` with another value.[^12] It can also convert to a number or to true/false. The conversions apply from top to bottom.[^15][^16]
+Every user-defined type has **Format Value** at the bottom:[^16] lowercase or uppercase, and replace `null`, `undefined`, `true` or `false` with another value.[^12] It can also convert to a number or to true/false. The conversions apply from top to bottom.[^16]
 
-For numbers, choose the decimal separator. "Automatic (currency)" treats three digits after a separator as thousands, so `1.234` becomes 1234.[^15][^16]
+For numbers, choose the decimal separator. "Automatic (currency)" treats three digits after a separator as thousands, so `1.234` becomes 1234.[^16]
 
 ## Server containers
 
