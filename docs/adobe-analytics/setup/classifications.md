@@ -44,6 +44,7 @@ sources:
       - 'The last rule determines the value for the classification if'
   - url: https://github.com/AdobeDocs/analytics.en/blob/main/help/export/data-warehouse/data-warehouse.md
     quotes:
+      - 'When segmenting on classified values, Analysis Workspace and Data Warehouse treat'
       - '''Unspecified'' in Workspace refers to values that are not classified, whereas ''Unspecified'' in Data Warehouse refers to values that you classified as "Unspecified"'
   - url: https://github.com/AdobeDocs/analytics.en/blob/main/help/admin/tools/manage-rs/edit-settings/marketing-channels/classifications-mchannel.md
     quotes:
@@ -99,6 +100,6 @@ If two rules set the same column, the last one wins, so put the most important r
 
 ## Gotchas
 
-- **"Unspecified" means different things.** In Workspace it means keys with no classification. In Data Warehouse it means keys you classified with the literal value "Unspecified".[^6]
+- **"Unspecified" means different things when you segment on classified values.** In Workspace it means keys with no classification. In Data Warehouse it means keys you classified with the literal value "Unspecified".[^6]
 - **Classify what you control.** The table is keyed on the collected value, so a product name that changes spelling becomes a new, unclassified key.
 - **Marketing channel** classifications apply to the first-touch and last-touch reports together. You cannot classify only one.[^7]

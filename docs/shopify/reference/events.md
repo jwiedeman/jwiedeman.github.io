@@ -116,10 +116,20 @@ sources:
   - url: https://shopify.dev/docs/api/web-pixels-api/standard-events/ui_extension_errored
     quotes:
       - "PixelEventsUiExtensionErroredData error"
+  - url: https://shopify.dev/docs/api/storefront-events-and-actions/events/listen
+    quotes:
+      - "You listen with addEventListener, the same as any other DOM event"
+      - "document.addEventListener('shopify:cart:lines-update', (event) => {"
+      - "Most of these events come from the storefront's own dispatch calls, so the theme decides which ones exist"
+      - "Calling updateCart emits them on any storefront"
+      - "Standard storefront events fire regardless if buyer has consented to tracking"
+      - "For analytics, use web pixels instead, which respect the buyer's consent choices"
 order: 1
 ---
 
-[Pixels](doc:shopify/setup/add-scripts#custom-pixel) receive these events by subscribing: `analytics.subscribe('event_name', (event) => { ... })`.[^1] Theme code cannot subscribe the same way: there Shopify offers only a method to publish.[^16] The events do not appear in [`window.dataLayer`](doc:shopify/setup/data-layer) either.
+[Pixels](doc:shopify/setup/add-scripts#custom-pixel) receive these events by subscribing: `analytics.subscribe('event_name', (event) => { ... })`.[^1] Theme code cannot subscribe the same way: there `Shopify.analytics` offers only a method to publish.[^16] The events do not appear in [`window.dataLayer`](doc:shopify/setup/data-layer) either.
+
+Theme and app code can listen to a separate set, the **storefront events**, on the page itself, for example `document.addEventListener('shopify:cart:lines-update', ...)`.[^22] Do not use them for tracking. They fire whether or not the visitor has consented, and Shopify says to use pixels for analytics. Most of them also exist only if the theme sends them; the cart events are the exception, because calling `updateCart` sends them on any storefront.[^22]
 
 ## Standard events
 
