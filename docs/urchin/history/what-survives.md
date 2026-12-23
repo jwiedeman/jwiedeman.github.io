@@ -4,10 +4,12 @@ summary: utm_ parameters are Urchin's and are used everywhere. The UA- prefix an
 status: reviewed
 checked: 2026-12-16
 sources:
+  - https://web.archive.org/web/20020621172545/http://www.urchin.com/__utm.js
   - https://web.archive.org/web/20040622151446/http://www.urchin.com/download/urchin5/download/utm-2/__utm.js
   - https://web.archive.org/web/20040622150744/http://www.urchin.com/download/urchin5/download/utm-3/__utm.js
   - https://web.archive.org/web/20040622151045/http://www.urchin.com/download/urchin5/download/utm-4/__utm.js
   - https://web.archive.org/web/20040313011823/http://www.urchin.com/__utm4.js
+  - https://web.archive.org/web/20040803104437/http://www.urchin.com/__utm6.js
   - https://web.archive.org/web/20050503220734/http://www.urchin.com/__utm63.js
   - https://web.archive.org/web/20051202015436/http://www.google-analytics.com/urchin.js
   - https://www.google-analytics.com/urchin.js
@@ -29,9 +31,19 @@ order: 3
 
 UTM stands for Urchin Tracking Module in the code, and Urchin Traffic Monitor in most of the help pages. The second version of the script, for Urchin 5, already read `utm_campaign`, `utm_term` and `utm_content`, along with names that did not last, such as `utm_program` and `utm_refsite`. The third replaced those with `utm_source` and `utm_medium`. The fourth added `utm_id`. Those six are still the core set. How to use them now is in [campaign links](doc:google-analytics/use/campaign-links).
 
+## Cookie names
+
+| Script | Cookies and other changes |
+|---|---|
+| UTM-1 (Urchin 4, 2002) | Three cookies, `__utm1` to `__utm3`, and the referrer |
+| UTM-2 (Urchin 5, 2003) | Cookies renamed `__utma`, `__utmb`, `__utmc`, the names Google Analytics kept |
+| UTM-5 and 6 (seen on Urchin's own site in 2004) | Page titles, Flash version, and a switch between local and hosted collection |
+
+What each version of the script did, and which Urchin could read it, is in [Tracking module](doc:urchin/setup/tracking-module#versions).
+
 ## The UA- prefix
 
-Urchin's own site used the account `UA-10004` in a script archived in March 2004, a year before the sale. The comment beside it reads "set up the Urchin Account". By 2005 it had a second number, `UA-10004-1`, the shape Google kept until GA4.
+Urchin's own site used the account `UA-10004` in a script archived in March 2004, a year before the sale. The account number identified a customer to the hosted service. The comment beside it reads "set up the Urchin Account". By 2005 it had a second number, `UA-10004-1`, the shape Google kept until GA4.
 
 People expand "UA" as Urchin Account, Urchin Analytics or Universal Analytics. We found no Urchin or Google page that says which was meant. The last cannot be the origin: the prefix is eight years older than Universal Analytics.
 

@@ -11,36 +11,36 @@ facts:
   standard_stop:
     value: 1 July 2023
     source: https://support.google.com/analytics/answer/11583528
-    checked: 2026-12-16
+    checked: 2026-12-23
   final_stop:
     value: 1 July 2024
     source: https://support.google.com/analytics/answer/11583528
-    checked: 2026-12-16
+    checked: 2026-12-23
   session_timeout:
     value: 30 minutes
     source: https://support.google.com/analytics/answer/2731565
-    checked: 2026-12-16
+    checked: 2026-12-23
   campaign_timeout:
     value: six months
     source: https://support.google.com/analytics/answer/11986666
-    checked: 2026-12-16
+    checked: 2026-12-23
   hits_per_session:
     value: "500"
-    source: https://web.archive.org/web/20230118142632/https://developers.google.com/analytics/devguides/collection/analyticsjs/limits-quotas
-    checked: 2026-12-16
+    source: https://support.google.com/analytics/answer/1033068
+    checked: 2026-12-23
   hits_per_month:
     value: 10 million
-    source: https://web.archive.org/web/20230118142632/https://developers.google.com/analytics/devguides/collection/analyticsjs/limits-quotas
-    checked: 2026-12-16
+    source: https://marketingplatform.google.com/about/analytics/terms/us/
+    checked: 2026-12-23
   custom_dimensions:
     value: "20"
     source: https://support.google.com/analytics/answer/2709828
-    checked: 2026-12-16
+    checked: 2026-12-23
   goals_per_view:
     value: "20"
     source: https://support.google.com/analytics/answer/1012040
-    checked: 2026-12-16
+    checked: 2026-12-23
   sampling_threshold:
     value: 500,000 sessions
     source: https://support.google.com/analytics/answer/2637192
-    checked: 2026-12-16
+    checked: 2026-12-23

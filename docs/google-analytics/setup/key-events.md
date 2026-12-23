@@ -1,62 +1,121 @@
 ---
 title: Key events and conversions
 summary: Mark an event as a key event to count it as a result in reports. Turn it into a conversion only if you want Google Ads to bid on it.
-status: reviewed
-checked: 2026-12-16
+status: proven
+checked: 2026-12-23
 sources:
-  - https://support.google.com/analytics/answer/13128484
-  - https://support.google.com/analytics/answer/13965727
-  - https://support.google.com/analytics/answer/13366706
-  - https://support.google.com/analytics/answer/10632359
-  - https://support.google.com/analytics/answer/9267744
-  - https://support.google.com/analytics/answer/13420269
+  - url: https://support.google.com/analytics/answer/13128484
+    quotes:
+      - "Make sure you're a marketer or above to mark an event as a key event in Google Analytics."
+      - "In addition to the number of events you can mark as key events, Google Analytics marks these events as key events by default"
+      - "You must be an Editor or above on the Google Analytics accountat the property level to mark an existing event as a key event."
+      - "You can mark up to 30 events as key events for standard properties and 50 events as key events for Analytics 360 properties."
+      - "In Admin, under Data display, click Events."
+      - "Mark the event as a key event by clicking the star icon next to it."
+      - "Enter the name of the new event, and click the toggle next to Mark as key event."
+      - "Select your preferred Default key event value and Counting method."
+      - "It doesn't change historic data."
+      - "allow for up to 24 hours for it to show up in standard reports"
+      - "Google Analytics marks these events as key events by default: purchase (web and app)"
+      - "When you enable Ads Personalization with a linked Google Ads account, these events are also marked as key events"
+      - "add_to_cart add_to_wishlist begin_checkout session_start view_item view_item_list view_search_results"
+  - url: https://support.google.com/analytics/answer/13965727
+    quotes:
+      - "A key event is an event that measures an action that's particularly important to the success of your business."
+      - "A conversion is created from a Google Analytics event"
+      - "A linked Google Ads account is required to create a new Google Analytics conversion from a key event."
+      - "Google Ads conversions don't appear in standard Google Analytics reports in the Reports or Explore sections of the product."
+      - "Google Analytics follows Google Ads' configuration limits."
+      - "Your property may have different settings governing reporting between conversions and key events."
+      - "Conversion window and Key event lookback window"
+      - "designed for analyzing traffic acquisition, user behavior, and site journeys"
+      - "making them ideal for measuring advertising ROI"
+      - "Use the Key event reports in the Advertising section as a fallback"
+      - "measure the performance of your ad campaigns and optimize your bidding strategy"
+  - url: https://support.google.com/analytics/answer/13420269
+    quotes:
+      - "March 27, 2024 Conversions and key events Recently, we announced"
+      - "events that measure actions that are important to the success of your business are now called 'key events.'"
+  - url: https://support.google.com/analytics/answer/13366706
+    quotes:
+      - "In the \"Key events\" tab, click to the far right of a key event row. Click Change counting method."
+      - "Once per event (Recommended): Counts a key event every time it's triggered."
+      - "Once per session (Legacy): Counts a key event only once within a particular session."
+      - "Once per session is the default counting method for all key events that were created from Universal Analytics goals"
+      - "Once per event is the default counting method for all other key events."
+      - "Any changes to the counting method apply to future key events only"
+  - url: https://support.google.com/analytics/answer/10632359
+    quotes:
+      - "Enable auto-tagging in your Google Ads account"
+      - "Be an administrator or editor of the Google Analytics property"
+      - "In Advertising, under \"Tools\", select Conversion management."
+      - "Click New conversion, then Next."
+      - "Select the Google Ads account in which you want to create conversions."
+      - "This feature may not be available to your Google Analytics property."
+      - "are set to \"secondary\" conversion actions to prevent counting the same event twice for bidding"
+      - "These settings can only be updated through Google Ads."
+  - url: https://support.google.com/analytics/answer/9164320
+    quotes:
+      - "When you accept these recommendations, we automatically create secondary conversions in your linked Google Ads account."
+  - url: https://support.google.com/analytics/answer/12195621
+    quotes:
+      - "An engaged session is a session that meets any of the following criteria: Lasts longer than 10 seconds Has a key event"
+      - "Events such as first_visit, first_open, and session_start are excluded from the calculation of your engaged sessions"
+  - url: https://developers.google.com/analytics/devguides/collection/ga4/reference/events
+    quotes:
+      - "If you set value then currency is required for revenue metrics to be computed accurately."
 order: 4
 ---
 
 | | Key event | Conversion |
 |---|---|---|
-| What it is | An event you marked as important | A key event shared with a linked Google Ads account |
-| Where it shows | Reports, Explore and Advertising | Advertising section and Google Ads only |
-| Use it for | Understanding behavior and channels | Ad performance and bidding |
-| Limit | [[fact:google-analytics#key_events_limit]] per property (50 in 360) | Google Ads limits apply |
+| What it is | An event you marked as important[^2] | An important action, created from a GA4 event and shared with a linked Google Ads account[^2] |
+| Where it shows | Reports, Explore and Advertising[^2] | Advertising section and Google Ads, not Reports or Explore[^2] |
+| Use it for | Understanding behavior and channels[^2] | Ad performance and bidding[^2] |
+| Limit | [[fact:google-analytics#key_events_limit]] per property (50 in 360), not counting those GA4 marks by itself[^1] | Google Ads limits apply[^2] |
 
-GA4 called key events "conversions" until March 2024. Older guides use the old word.
+GA4 called key events "conversions" until March 2024.[^3] Older guides use the old word.
 
 ## Mark a key event
 
-You need the Marketer role or higher.
+You need the Marketer role or higher. Google's page also asks for Editor in the steps for an event that has already arrived.[^1]
 
-1. Open [[fact:google-analytics#events_path]].
-2. If the event has already arrived, find it and click the star.
-3. If it has not, click **Create event**, type the exact name, switch on **Mark as key event** and save.
+1. Open [[fact:google-analytics#events_path]].[^1]
+2. If the event has already arrived, find it and click the star.[^1]
+3. If it has not, click **Create event**, type the exact name, switch on **Mark as key event** and click **Create**.[^1]
 
-It counts from that moment. Earlier events do not become key events. Allow up to 24 hours for standard reports.
+It counts from that moment. Earlier events do not become key events. Allow up to 24 hours for standard reports.[^1]
 
-`purchase` is always a key event. In apps, so are `first_open`, `in_app_purchase` and the store subscription events. Linking Google Ads with personalized advertising on also marks `add_to_cart`, `add_to_wishlist`, `begin_checkout`, `session_start`, `view_item`, `view_item_list` and `view_search_results`. This can inflate your total key events overnight, so filter reports to the event you mean.
+GA4 marks some events by itself:[^1]
+
+- `purchase`, always. In apps, also `first_open`, `in_app_purchase` and two store subscription events.
+- `add_to_cart`, `add_to_wishlist`, `begin_checkout`, `session_start`, `view_item`, `view_item_list` and `view_search_results`, if you link Google Ads with personalized advertising on.
+
+The second group can inflate your total key events overnight, so filter reports to the event you mean.
 
 ## Choose how it is counted
 
-In the **Key events** tab, open the menu at the end of the row and click **Change counting method**.
+In the **Key events** tab, open the menu at the end of the row and click **Change counting method**.[^4]
 
-- **Once per event**: every occurrence counts. Right for purchases. This is the default.
-- **Once per session**: at most one per visit. Right for leads, where a second submission is not a second customer. Properties migrated from Universal Analytics goals start here.
+- **Once per event**: every occurrence counts. This is the default and Google's recommendation.[^4] Right for purchases.
+- **Once per session**: at most one per visit. Google labels it legacy.[^4] We still suggest it for leads, where a second submission is not a second customer. Key events made from Universal Analytics goals start here.[^4]
 
-Changes affect future data only.
+Changes affect future data only.[^4]
 
 ## Give it a value
 
-Send `value` and `currency` with the event. For leads, use an average such as 50. If the event has no value you can set a default one when you create the key event.
+Send `value` and `currency` together; revenue is not computed correctly without the currency.[^8] For leads, use an average such as 50. If the event has no value you can set a default one when you create the key event.[^1]
 
 ## Create a Google Ads conversion
 
-1. [Link Google Ads](doc:google-analytics/admin/link-products) and turn on auto-tagging there.
-2. In GA4, go to **Advertising → Conversion management → New conversion**.
-3. Pick the Ads account and the events, then save. You need the Editor role.
+1. [Link Google Ads](doc:google-analytics/admin/link-products) and turn on auto-tagging there. You need the Editor role in GA4.[^5]
+2. In GA4, go to **Advertising → Tools → Conversion management** and click **New conversion**.[^5] Google says some properties do not have this yet; create the conversion in Google Ads instead.[^5]
+3. Pick the Ads account and the events, then save.[^5]
 
-Do not count the same action twice in Google Ads. If Ads already has its own tag for purchases, make one of the two conversions secondary.
+Do not count the same action twice. If your Ads account already has goals from an Analytics property, Google makes the new conversion "secondary" so that bidding does not count it twice, and you can change that only in Google Ads.[^5] Conversions you accept from GA4's suggestions are secondary too.[^6] If Ads has its own tag for the same action, check that one of the two is secondary.
 
-Conversion numbers will not equal key event numbers. They use different attribution, windows and time zones. Use conversions to judge ads, and key events to judge the site.
+Conversion numbers will not equal key event numbers. The two can use different attribution models, channels, time windows and counting methods.[^2] Use conversions to judge ads, and key events to judge the site.[^2]
 
 ## Choose few
 
-Mark results, not activity. If scrolling is a key event, every engaged visit looks like a success and the rate tells you nothing. A key event also makes its session "engaged", which changes [engagement rate](doc:google-analytics/reference/metrics).
+Mark results, not activity. A key event makes its session "engaged", unless it is one like `session_start` that Google leaves out.[^7] So if scrolling is a key event, every visit that scrolls looks like a success and [engagement rate](doc:google-analytics/reference/metrics) tells you nothing.

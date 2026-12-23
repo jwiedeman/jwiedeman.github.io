@@ -15,6 +15,9 @@ sources:
   - https://analytics.googleblog.com/2008/04/graduation-day-for-website-optimizer.html
   - https://analytics.googleblog.com/2009/02/urchin-65-is-now-available.html
   - https://analytics.googleblog.com/2010/09/urchin-7-64-bit-released.html
+  - https://www.infoworld.com/article/2333318/google-urchin-analytics-software-lives-2.html
+  - https://groups.google.com/g/urchin-help-6/c/Eft6fV9DCHo
+  - https://web.archive.org/web/20111005172132/http://www.google.com/urchin/faq.html
   - https://support.google.com/urchin/answer/2591281
   - https://support.google.com/urchin/answer/2591303
   - https://en.wikipedia.org/wiki/Urchin_(software)
@@ -29,16 +32,23 @@ sources:
 | 5.0 | 1 August 2003 | Interactive charts, optional ecommerce module, robot and download reports, built-in address database |
 | 5.5 to 5.7 | About December 2003 to late 2004 | Campaign tracking module and its refinements |
 | 6 On Demand | 2004 | Hosted service from Urchin. The ancestor of Google Analytics |
-| 6 | Beta by February 2008, released 16 April 2008 | First major software release under Google. Modules bundled, settings in MySQL or PostgreSQL, `urchin.js` in place of `__utm.js` |
-| 6.5 | February 2009 | Automatic import of AdWords costs |
+| 6 | Closed beta from 16 October 2007, released 16 April 2008 | First major software release under Google. Modules bundled, settings in MySQL or PostgreSQL, `urchin.js` in place of `__utm.js` |
+| 6.5 | 6 February 2009 | Automatic import of AdWords costs |
 | 6.6 | Not confirmed | AdWords tools, data API, LDAP sign-in, Yahoo cost import. Licenses with an expiry date |
-| 7 | September 2010 | 64-bit, parallel processing, new interface, event tracking, advanced segments |
+| 7 | 13 September 2010 | 64-bit, parallel processing, new interface, event tracking, advanced segments |
 | 7.2 | January 2012 | Last release, according to Wikipedia. We found no Google page to confirm it |
 
 Two things cause confusion:
 
 - **There were two products called Urchin 6.** The 2004 hosted service became Google Analytics. The software promised for late 2004 appeared under Google in 2008.
 - **Dates for 5.5 to 5.7 are estimates** from when installers first appeared in the Internet Archive.
+
+## Upgrade notes
+
+- Up to version 4, compressing a log after Urchin had read it could cause it to be read again.
+- Version 5 shipped with OpenSSL 0.9.7. Its scheduler process was called `urchind`.
+- When planning disk space, Google advised about 10 GB for every million page views a month.
+- The tracking script has to match the server version. The combinations that work are in [Tracking module](doc:urchin/setup/tracking-module#versions).
 
 ## Platforms
 

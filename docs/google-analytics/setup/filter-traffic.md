@@ -1,36 +1,62 @@
 ---
 title: Filter internal and spam traffic
 summary: Mark your own IP addresses as internal, then activate a data filter. Filtered data is gone for good, so test first.
-status: reviewed
-checked: 2026-12-16
+status: proven
+checked: 2026-12-23
 sources:
-  - https://support.google.com/analytics/answer/10104470
-  - https://support.google.com/analytics/answer/10108813
-  - https://support.google.com/analytics/answer/9164320
-  - https://support.google.com/analytics/answer/13420269
+  - url: https://support.google.com/analytics/answer/10104470
+    quotes:
+      - "the excluded data is never processed and will never be available in Analytics or BigQuery"
+      - "If you want to hide data from certain reports without permanently filtering out the data, use report filters instead."
+      - "You need the Editor role at the property level to identify internal traffic and create, edit, and delete data filters."
+      - "Click Show more. Click Define internal traffic. Click Create."
+      - "internal is the default value"
+      - "In IP address > Value, enter an address or range of addresses"
+      - "In Admin, under Data collection and modification, click Data filters."
+      - "Choose Exclude to filter out events where the value of the traffic_type parameter matches the name you entered"
+      - "Testing: Analytics identifies matching data with the \"Test data filter name\" dimension"
+      - "A data filter can take between 24 - 36 hours to apply."
+      - "You can't filter out internal traffic from app users."
+      - "You can also manually add the parameter to your events."
+      - "You can create up to 10 data filters per property."
+  - url: https://support.google.com/analytics/answer/10108813
+    quotes:
+      - "Developer traffic: Filter out activity from developers who use debug mode."
+      - "Web hostname traffic: Filter excluded domains where your property's event data comes from."
+      - "All active \"Include only\" data filters are unioned and applied first as a group, followed sequentially by any active \"Exclude\" filters."
+      - "Data filters do not affect historical data."
+  - url: https://support.google.com/analytics/answer/9164320
+    quotes:
+      - "September 21, 2026 Hostname filters Google Analytics now supports Include data filters for hostnames, allowing you to create an allowlist of approved domains"
+      - "Hostname Include filters will not be applied to events sent from the Measurement Protocol"
+      - "Include filters will automatically block events with empty hostnames"
+  - url: https://support.google.com/analytics/answer/13420269
+    quotes:
+      - "Bot traffic is identified using a combination of Google research and the International Spiders and Bots List"
+      - "to the best of our ability"
 order: 10
 ---
 
-A data filter throws events away before GA4 stores them. They will not be in reports or BigQuery, and cannot be restored. To hide data without losing it, use a filter in the report instead.
+A data filter throws events away before GA4 processes them. They will not be in reports or BigQuery, and cannot be restored. To hide data without losing it, use a filter in the report instead.[^1]
 
 ## Exclude your own visits
 
-You need the Editor role. Marking traffic and filtering it are separate steps, and the second is easy to miss.
+You need the Editor role.[^1] Marking traffic and filtering it are separate steps, and the second is easy to miss.
 
-**Mark it**
+**Mark it**[^1]
 
 1. Open [[fact:google-analytics#tag_settings_path]].
 2. Click **Show more → Define internal traffic → Create**.
-3. Keep `traffic_type` as `internal`, add your office IP address or range, and save.
+3. Name the rule, keep `traffic_type` as `internal`, add your office IP address or range, and click **Create**.
 
-**Filter it**
+**Filter it**[^1]
 
 1. Open [[fact:google-analytics#filters_path]].
 2. Click **Create filter → Internal traffic**, choose **Exclude**, and use the same `traffic_type` value.
 3. Set it to **Testing**. After 24 to 36 hours, open a free-form exploration with the **Test data filter name** dimension and check that only your visits are marked.
 4. Change it to **Active**.
 
-IP rules miss staff at home or on phones, and do not work for apps. For those on the web, set the parameter yourself when an employee is signed in:
+IP rules miss staff at home or on phones, and internal traffic from apps cannot be filtered at all.[^1] On the web you can set the parameter yourself[^1] when an employee is signed in. Put this above `gtag('js', ...)`, so that it applies to the first page view too:
 
 ```javascript
 gtag('set', 'traffic_type', 'internal');
@@ -38,18 +64,18 @@ gtag('set', 'traffic_type', 'internal');
 
 ## Exclude debug sessions
 
-Create a **Developer traffic** filter. It removes events sent in [debug mode](doc:google-analytics/troubleshoot/debugging) from reports.
+Create a **Developer traffic** filter. It removes events sent in [debug mode](doc:google-analytics/troubleshoot/debugging).[^2]
 
 ## Keep out other sites
 
-Anyone can copy your measurement ID onto their own site. Create a **Web hostname traffic** filter, choose **Include only** and list your domains.
+Anyone can copy your measurement ID onto their own site. Create a **Web hostname traffic** filter,[^2] choose the include option and list your domains. Include filters for hostnames arrived in September 2026; before that you could only exclude spam domains one by one.[^3]
 
-First list every domain that legitimately sends data: the shop, the booking tool, the translated site. Anything you forget is lost. Events without a hostname are blocked too. Measurement Protocol events are not affected.
+First list every domain that legitimately sends data: the shop, the booking tool, the translated site. Anything you forget is lost, so run this filter in **Testing** first too. Events without a hostname are blocked too. Measurement Protocol events are not affected.[^3]
 
 ## Bots
 
-Known bots are removed automatically, using Google's research and an industry list. Others get through. Look for a sudden rise in direct visits with almost no engagement from one city or screen size, and exclude them in reports.
+Known bots are removed automatically, using Google's research and an industry list, but only as far as Google can recognize them.[^4] For the rest, look for a sudden rise in direct visits with almost no engagement from one city or screen size, and exclude them in reports.
 
 ## Limits
 
-Ten filters per property. Include filters run first, then exclude filters. Filters never change past data.
+Ten filters per property.[^1] Include filters run first, then exclude filters. Filters never change past data.[^2]

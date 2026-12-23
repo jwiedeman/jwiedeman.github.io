@@ -1,36 +1,65 @@
 ---
 title: Add a user
 summary: In Admin, open Access management, click +, choose Add users, enter a Google account email, pick a role and click Add. You must be an Administrator.
-status: reviewed
-checked: 2026-12-16
+status: proven
+checked: 2026-12-23
 sources:
-  - https://support.google.com/analytics/answer/9305788
-  - https://support.google.com/analytics/answer/9305587
+  - url: https://support.google.com/analytics/answer/9305788
+    quotes:
+      - "In Admin, under Account or Property, click Access Management."
+      - "click +, then click Add users"
+      - "Select Notify new users by email to send a message to the user."
+      - "You can only add users whose email addresses are registered in Google accounts."
+      - "if you add a user at the account level, then that user also has access to all the properties in the account"
+      - "you need to have the Administrator role at the account or property level"
+      - "You can add as many users as you need."
+      - "become the Analytics login credentials for that user"
+      - "Click the user name, then add or remove permissions."
+      - "you cannot give a user fewer permissions than you assigned at higher levels"
+      - "To create a user group, your Analytics account has to belong to an organization."
+      - "Analytics walks you through that process of creating and linking to an organization when you create your first user group"
+      - "click +, then click Add user groups"
+  - url: https://support.google.com/analytics/answer/9305587
+    quotes:
+      - "In Admin, under Account, click Account access management."
+      - "In Admin, under Property, click Property access management."
+      - "Can see settings and data; can change which data appears in reports"
+      - "Can create, edit, and delete audiences, events, and key events."
+  - url: https://support.google.com/accounts/answer/27441
+    quotes:
+      - "You can also use a non-Gmail email address to create one instead."
+      - "Click Use your existing email."
+  - url: https://support.google.com/analytics/answer/15191460
+    quotes:
+      - "you need to prove your ownership of the sites and/or apps that are sending data to Google Analytics"
+      - "Add the analytics.txt file to the top-level domain"
+      - "Fill out the Google Analytics Contact us form."
+      - "If you cannot prove ownership of all the sites identified by Website URLs in the Analytics account, then we cannot grant access."
 order: 3
 ---
 
-1. Open [[fact:google-analytics#access_path]]. Choose **Property** unless the person needs every property in the account.
-2. Click **+**, then **Add users**.
-3. Enter the email address. It must belong to a Google Account.
-4. Tick **Notify new users by email**.
-5. Choose a [role](doc:google-analytics/admin/roles). Viewer is enough for reading reports.
+1. Open [[fact:google-analytics#access_path]].[^2] Choose **Property** unless the person needs every property in the account.[^1]
+2. Click **+**, then **Add users**.[^1]
+3. Enter the email address. It must belong to a Google Account.[^1]
+4. Select **Notify new users by email**.[^1]
+5. Choose a [role](doc:google-analytics/admin/roles). Viewer is enough for reading reports.[^2]
 6. Click **Add**.
 
-Access starts at once. The person signs in at [analytics.google.com](https://analytics.google.com) with that address. There is no invitation to accept and no charge per user.
+The person signs in at [analytics.google.com](https://analytics.google.com) with that address and its password. There is no limit on the number of users.[^1]
 
 ## If it does not work
 
-- **There is no + button.** You are not an Administrator at that level. Someone who is must do it.
-- **The address is refused.** It has no Google Account. A work address can get one free at [accounts.google.com/signup](https://accounts.google.com/signup) by choosing to use an existing email.
-- **They see nothing.** They are signed in with a different Google Account, or have the wrong property selected.
-- **Nobody is an Administrator.** If the only one has left, recover that person's Google Account through your company's Workspace administrator.
+- **You cannot add anyone.** Only an Administrator can, and only at the level where they hold that role.[^1] Ask someone who is.
+- **The address is refused.** Check that it has a Google Account. A work address can get one: at [accounts.google.com/signup](https://accounts.google.com/signup), click **Use your existing email**.[^3]
+- **They see nothing.** Check first that they are signed in with the address you added, then that they have picked the right property.
+- **The only Administrator has left.** Nobody else can add users.[^1] If your company manages that person's Google Account, ask its administrator to recover it. Otherwise ask Google: put an `analytics.txt` file with [Google's exact wording](https://support.google.com/analytics/answer/15191460) on your site, then send the contact form. You must prove that you own every site in the account.[^4]
 
 ## Change a role
 
-Open the same screen, click the person's name, change the role and click **Save**. You cannot lower a role on a property if it comes from the account; change it there.
+Open the same screen, click the person's name, change the role and click **Save**. You cannot give someone less on a property than they have on the account.[^1] Lower it on the account instead.
 
 ## Agencies and teams
 
-Add an agency by its own email addresses, on the property only, as Marketer or Editor. Never share a login: you cannot then tell who changed what, or remove one person.
+Add an agency by its own email addresses, on the property only. Marketer covers audiences, events and key events;[^2] give Editor only if the agency also changes settings. Never share a login: you cannot then tell who changed what, or remove one person.
 
-For larger teams, choose **+ → Add user groups**. Groups need a Google Marketing Platform organization, which GA4 offers to create. Membership is then managed in one place.
+For larger teams, choose **+ → Add user groups**. The account must belong to an organization, and GA4 walks you through creating one with the first group.[^1] Membership is then managed in one place.

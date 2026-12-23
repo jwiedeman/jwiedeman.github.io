@@ -14,11 +14,14 @@ sources:
   - https://web.archive.org/web/20050912052021/http://www.urchin.com/products/pricing.html
   - https://web.archive.org/web/20100926111343/http://www.google.com/urchin/pricing.html
   - https://analytics.googleblog.com/2008/04/graduation-day-for-website-optimizer.html
+  - https://groups.google.com/g/urchin-help-6/c/Eft6fV9DCHo
+  - https://www.seroundtable.com/archives/001889.html
+  - https://www.infoworld.com/article/2333318/google-urchin-analytics-software-lives-2.html
   - https://support.google.com/urchin/answer/2591282
   - https://web.archive.org/web/20040311192136/http://www.urchin.com/download/urchin5/LICENSE
 ---
 
-US list prices found in archived pages:
+US list prices, from archived price pages, Google posts and press reports:
 
 | Product | Price | Notes |
 |---|---|---|
@@ -27,11 +30,15 @@ US list prices found in archived pages:
 | Urchin ISP 2.0 (1999) | $995 | No adverts |
 | Urchin 5 base (2003) | $895 | One server, up to 100 sites |
 | Load balancing or ecommerce module (2003) | $695 each | Load balancing was needed once per extra web server |
+| Campaign tracking module for Urchin 5 | $3,995 | Price before the 2008 cut |
 | Urchin 5 Profit Suite (2003) | $4,995 | Base, ecommerce and campaign tracking |
-| Urchin 6 On Demand (2004) | From $495 a month | Hosted |
-| Urchin 6 On Demand under Google (September 2005) | $199 a month | 100,000 page views and 50 profiles; $99 per extra million page views |
+| Urchin 6 On Demand (2004) | From $495 a month | Hosted, one site |
+| Urchin 6 On Demand under Google (from 3 May 2005) | $199 a month | 100,000 page views and 50 profiles; $99 per extra million page views |
+| Urchin 5, any set of modules (2008) | $2,995 at most | Included a free upgrade to Urchin 6 |
 | Urchin 6 software (2008) | $2,995 | 1,000 domains, any number of logs, all modules |
 | Urchin 7 (2010) | $9,995 | 1,000 domains, any number of logs |
+
+What you had paid for Urchin 5 counted in full toward Urchin 6. Upgrades within version 6 were free, but later major versions were not.
 
 In November 2005 the hosted service became free as Google Analytics.
 
