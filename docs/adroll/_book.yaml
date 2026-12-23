@@ -8,29 +8,25 @@ summary: A retargeting and multichannel display advertising platform for small a
 facts:
   pixel_path:
     value: "Analytics → Insights → Website → View Pixel"
-    source: https://help.adroll.com/hc/en-us/articles/211846018-What-is-the-AdRoll-Pixel
-    checked: 2026-12-16
+    source: https://web.archive.org/web/20260830020103/https://help.adroll.com/hc/en-us/articles/211846018-What-is-the-AdRoll-Pixel
+    checked: 2026-12-22
   users_path:
     value: "Settings → Company → User Permissions"
-    source: https://help.adroll.com/hc/en-us/articles/212675587-Adding-and-Managing-Users
-    checked: 2026-12-16
+    source: https://web.archive.org/web/20250916133816/https://help.adroll.com/hc/en-us/articles/212675587-Adding-and-Managing-Users
+    checked: 2026-12-22
   consent_path:
     value: "Settings → Data Collection → Visitor Consent"
-    source: https://help.adroll.com/hc/en-us/articles/360007485291-Choose-how-you-gather-Visitor-Consent
-    checked: 2026-12-16
+    source: https://web.archive.org/web/20251114021304/https://help.adroll.com/hc/en-us/articles/360007485291-Choose-how-you-gather-Visitor-Consent
+    checked: 2026-12-22
   attribution_settings_path:
     value: "Analytics → AdRoll Attribution → Settings"
-    source: https://help.adroll.com/hc/en-us/articles/226109848-View-Through-Conversion-Window
-    checked: 2026-12-16
+    source: https://web.archive.org/web/20251007114954/https://help.adroll.com/hc/en-us/articles/226109848-View-Through-Conversion-Window
+    checked: 2026-12-22
   default_windows:
     value: "Retargeting: 30-day click, 7-day view. Brand awareness: 30-day click, 30-day view"
-    source: https://help.adroll.com/hc/en-us/articles/360049275352-What-is-AdRoll-s-attribution-model
-    checked: 2026-12-16
+    source: https://web.archive.org/web/20260819221415/https://help.adroll.com/hc/en-us/articles/360049275352-What-is-AdRoll-s-attribution-model
+    checked: 2026-12-22
   audience_duration:
     value: "1 to 120 days"
-    source: https://help.adroll.com/hc/en-us/articles/212013988-Audience-Duration
-    checked: 2026-12-16
-  click_id_window:
-    value: "30 days"
-    source: https://help.adroll.com/hc/en-us/articles/48086278746893-AdRoll-Conversions-and-Events-API
-    checked: 2026-12-16
+    source: https://web.archive.org/web/20251006002821/https://help.adroll.com/hc/en-us/articles/212013988-Audience-Duration
+    checked: 2026-12-22
