@@ -1,260 +1,100 @@
 ---
-title: WordPress
-summary: WordPress is free, open-source software for building websites, extended with themes and plugins.
-status: imported
+title: 'WordPress'
+summary: 'Free, open-source software for building websites, extended with themes and plugins. What the two versions of it are, how a page is built, and what upkeep it needs.'
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://wordpress.org/about/
+    quotes:
+      - 'WordPress started in 2003 when Mike Little and Matt Mullenweg created a fork of b2/cafelog.'
+      - 'WordPress is built on PHP and MariaDB, and licensed under the GPLv2.'
+  - url: https://wordpress.com/support/com-vs-org/
+    quotes:
+      - 'WordPress.com and WordPress.org both run on the same WordPress software'
+      - 'Updates, backups, and free domain SSL are all handled automatically.'
+      - 'you’ll need to find and pay for separate hosting and be more involved on the technical side'
+  - url: https://wordpress.com/support/plugins/install-a-plugin/
+    quotes:
+      - 'Installing plugins is available on all WordPress.com paid plans: Personal, Premium, Business, and Commerce plans.'
+  - url: https://developer.wordpress.org/themes/block-themes/
+    quotes:
+      - 'Block themes rely on HTML-based block templates that contain block markup.'
+      - 'Both creators and users can edit the templates in the Site Editor.'
+      - 'Classic themes use a PHP-based templating system, which is still supported in WordPress today.'
+  - url: https://developer.wordpress.org/plugins/hooks/
+    quotes:
+      - 'Hooks are a way for one piece of code to interact/modify another piece of code at specific, pre-defined spots.'
+  - url: https://developer.wordpress.org/themes/advanced-topics/child-themes/
+    quotes:
+      - 'can still receive updates to the parent theme without losing those modifications'
+  - url: https://endoflife.date/api/wordpress.json
+    quotes:
+      - '"cycle":"7.2","supportedPHPVersions":"7.4 - 8.6","releaseDate":"2026-12-08"'
+      - '"cycle":"7.1","supportedPHPVersions":"7.4 - 8.5","releaseDate":"2026-08-19"'
+      - '"cycle":"7.0","supportedPHPVersions":"7.4 - 8.5","releaseDate":"2026-05-20"'
+  - url: https://wordpress.org/documentation/article/supported-versions/
+    quotes:
+      - 'The only current officially supported version is the last major release of WordPress.'
+      - 'Security updates are only backported to older branches as a courtesy.'
+  - url: https://wordpress.org/about/requirements/
+    quotes:
+      - 'PHP version 8.3 or greater.'
+      - 'MariaDB version 10.11 or greater OR MySQL version 8.4 or greater.'
+      - 'WordPress also works with PHP 7.4+ and MySQL 5.5.5+'
+      - 'these versions have reached their official End Of Life'
+  - url: https://patchstack.com/whitepaper/state-of-wordpress-security-in-2026/
+    quotes:
+      - 'Overall 11,334 new vulnerabilities were found in the WordPress ecosystem in 2025'
+      - '91% of new vulnerabilities were found in plugins, and 9% were found in themes.'
+  - url: https://wordpress.org/news/2026/07/wordpress-7-0-2-release/
+    quotes:
+      - 'A REST API batch-route confusion and SQL injection issue leading to Remote Code Execution'
+      - 'have enabled forced updates via the auto-update system for sites running affected versions'
+  - url: https://wordpress.org/documentation/article/updating-wordpress/
+    quotes:
+      - 'Most sites are now able to automatically apply these updates in the background.'
 ---
 
-WordPress is free, open-source software for building websites. It started in 2003 as a blogging tool and now runs all kinds of sites. Features come from plugins, and the design comes from a theme.
+WordPress is free, open-source software for building websites, written in PHP and licensed under the GPL. It began in 2003 as a fork of a blogging tool called b2/cafelog.[^1] Plugins add features and a theme controls the design.
 
-There are two ways to get it, and they are often confused:
+Choose something else if nobody will keep it updated, or if you want hosting, software and support for every add-on from one company.
 
-- **Self-hosted WordPress** (the software from WordPress.org) runs on any web host. You have full control and do your own updates.
-- **WordPress.com** is a hosting service by Automattic that runs the same software. Free sites there cannot install plugins.
+## WordPress.org or WordPress.com
 
-Choose something else if nobody will keep plugins updated, since outdated plugins are the usual way these sites are broken into, or if you need a shop and do not want to maintain one.
+The same software comes in two ways, and instructions for one often fail on the other.
 
-## How it works
+| | Self-hosted (WordPress.org) | WordPress.com |
+|---|---|---|
+| Hosting | You find it, pay for it and look after it [^2] | Included [^2] |
+| Plugins | Any | Paid plans only: Personal, Premium, Business and Commerce [^3] |
+| Updates | Yours to manage | Managed for you [^2] |
 
-WordPress builds each page in PHP. Themes and plugins add to the page through **hooks**, named points where their code runs. The order on a normal page is `plugins_loaded`, `init`, `wp_enqueue_scripts`, `wp_head`, `wp_body_open`, `wp_footer`, `shutdown`. On each hook, a lower priority number runs first; the default is 10.
+This book describes self-hosted WordPress unless it says otherwise.
 
-To add tracking code, see [Add scripts and tags](doc:wordpress/setup/add-scripts).
+## How a page is built
 
-## Data Layer Implementation
+The **theme** supplies the templates. In a **classic theme** they are PHP files. In a **block theme** they are HTML files made of blocks, which users can change in the Site Editor.[^4] Much old advice, such as "paste this into header.php", applies only to classic themes.
 
-### WordPress Data Layer Variables
+**Plugins** and themes add to the page through **hooks**, named points where WordPress runs their code.[^5] That is why code can be added without editing a template, and why two plugins can both add the same tag without knowing of each other. Edits made straight in a theme you did not write are lost when it updates. A child theme keeps them.[^6]
 
-The data layer should be initialized before GTM loads. This means the `dataLayer.push()` call must happen at a lower `wp_head` priority than the GTM container snippet.
+WordPress has no built-in place for tracking code. See [Add scripts and tags](doc:wordpress/setup/add-scripts).
 
-```php
-add_action('wp_head', 'example_push_wp_datalayer', 1);
+## Versions and support
 
-function example_push_wp_datalayer() {
-    global $post;
+Dates are from endoflife.date, a third-party tracker.[^7]
 
-    $data = array(
-        'siteType'     => 'wordpress',
-        'wpVersion'    => get_bloginfo('version'),
-        'isLoggedIn'   => is_user_logged_in(),
-        'userRole'     => is_user_logged_in() ? wp_get_current_user()->roles[0] : 'visitor',
-        'pageTemplate' => is_singular() ? get_page_template_slug($post) : '',
-    );
+| Version | Released |
+|---|---|
+| 7.2 | December 8, 2026 |
+| 7.1 | August 19, 2026 |
+| 7.0 | May 20, 2026 |
 
-    // Page/post-specific data
-    if (is_singular()) {
-        $data['pageType']      = get_post_type();
-        $data['pageID']        = $post->ID;
-        $data['pageTitle']     = get_the_title($post);
-        $data['pageAuthor']    = get_the_author_meta('display_name', $post->post_author);
-        $data['publishDate']   = get_the_date('Y-m-d', $post);
-        $data['modifiedDate']  = get_the_modified_date('Y-m-d', $post);
+Only the latest major release is officially supported. Older branches may get security fixes, but the project calls that a courtesy and promises no timeframe.[^8] There is no long-term support version to settle on, so plan for several upgrades a year.
 
-        // Categories (posts only)
-        $categories = get_the_category($post->ID);
-        if ($categories) {
-            $data['pageCategory'] = array_map(function($cat) {
-                return $cat->slug;
-            }, $categories);
-        }
+WordPress still runs on PHP 7.4 and MySQL 5.5.5, both long out of support. The project recommends at least PHP 8.3, with MariaDB 10.11 or MySQL 8.4.[^9]
 
-        // Tags
-        $tags = get_the_tags($post->ID);
-        if ($tags) {
-            $data['pageTags'] = array_map(function($tag) {
-                return $tag->slug;
-            }, $tags);
-        }
+## The upkeep is mostly plugins
 
-        // Custom fields (ACF or native)
-        if (function_exists('get_field')) {
-            $content_group = get_field('content_group', $post->ID);
-            if ($content_group) {
-                $data['contentGroup'] = $content_group;
-            }
-        }
-    } elseif (is_archive()) {
-        $data['pageType'] = 'archive';
-        if (is_category()) {
-            $data['archiveType'] = 'category';
-            $data['archiveName'] = single_cat_title('', false);
-        } elseif (is_tag()) {
-            $data['archiveType'] = 'tag';
-            $data['archiveName'] = single_tag_title('', false);
-        } elseif (is_author()) {
-            $data['archiveType'] = 'author';
-            $data['archiveName'] = get_the_author();
-        }
-    } elseif (is_search()) {
-        $data['pageType']    = 'search';
-        $data['searchQuery'] = get_search_query();
-        $data['resultCount'] = $GLOBALS['wp_query']->found_posts;
-    } elseif (is_404()) {
-        $data['pageType'] = '404';
-    } else {
-        $data['pageType'] = 'other';
-    }
+Patchstack, a security vendor, counted 11,334 new vulnerabilities in the WordPress ecosystem in 2025, 91% of them in plugins.[^10] Each plugin is separate code from a separate author, so remove the ones you do not use, and look at when a plugin was last updated before you install it.
 
-    echo '<script>window.dataLayer = window.dataLayer || []; dataLayer.push(' . wp_json_encode($data) . ');</script>' . "\n";
-}
-```
-
-Use `wp_json_encode()` instead of `json_encode()` -- it handles UTF-8 encoding correctly for WordPress content with special characters.
-
-## Plugin Conflicts and Loading Order
-
-Analytics breakage on WordPress almost always comes down to plugin conflicts. The three most common sources:
-
-### Caching Plugins
-
-WP Rocket, W3 Total Cache, LiteSpeed Cache, and WP Super Cache all modify how JavaScript is delivered to the browser. The optimizations that break analytics are:
-
-Minification and combination: When a caching plugin combines multiple JS files into one bundle, it can break `gtag()` or `fbq()` function calls that depend on their parent scripts being loaded first. The concatenation changes execution order.
-
-Page caching: Full-page caching serves a static HTML snapshot to visitors. If your data layer variables are generated dynamically per user (logged-in status, user role), cached pages serve stale values. A logged-in admin sees the same data layer as an anonymous visitor because the cache does not distinguish between them.
-
-Delayed JavaScript execution: Some caching plugins (WP Rocket's "Delay JavaScript execution" feature) defer all JS until user interaction. This means no tracking fires on passive pageviews until the visitor scrolls or clicks.
-
-Exclude analytics scripts from caching optimizations:
-
-```php
-// WP Rocket: exclude analytics scripts from minification and combination
-add_filter('rocket_exclude_js', function($excluded_js) {
-    $excluded_js[] = 'googletagmanager.com/gtm.js';
-    $excluded_js[] = 'googletagmanager.com/gtag/js';
-    $excluded_js[] = 'connect.facebook.net/en_US/fbevents.js';
-    $excluded_js[] = 'snap.licdn.com/li.lms-analytics';
-    $excluded_js[] = 'analytics.tiktok.com';
-    return $excluded_js;
-});
-
-// WP Rocket: exclude from delay JS execution
-add_filter('rocket_delay_js_exclusions', function($exclusions) {
-    $exclusions[] = 'gtag';
-    $exclusions[] = 'dataLayer';
-    $exclusions[] = 'fbq';
-    $exclusions[] = 'gtm.js';
-    return $exclusions;
-});
-```
-
-For LiteSpeed Cache, add exclusions in the LiteSpeed Cache > Page Optimization > JS settings. Add each analytics domain on a separate line in the "JS Excludes" field.
-
-For W3 Total Cache, go to Performance > Minify > JS and add the analytics script URLs to the "Never minify the following JS files" list.
-
-### Security Plugins
-
-Wordfence, Sucuri, and iThemes Security can block outbound requests to analytics domains or add CSP headers that prevent tracking scripts from loading. If analytics stops working after installing a security plugin, check the plugin's firewall logs.
-
-### Consent Management Plugins
-
-Complianz, CookieYes, and Cookie Notice conditionally load tracking scripts based on user consent. They block all tracking on initial load, wait for cookie acceptance, then dynamically inject the scripts. If tracking is missing for a large percentage of users, verify the consent plugin is correctly re-enabling scripts after acceptance -- this is often working as intended under GDPR.
-
-## Security Headers and CSP
-
-WordPress sites that implement Content-Security-Policy headers (via a plugin like HTTP Headers, or in `.htaccess`) frequently break analytics without realizing it. Analytics requires connections to multiple external domains.
-
-A working CSP for a site using GA4 through GTM with Meta Pixel:
-
-```apache
-# .htaccess CSP that allows analytics
-Header set Content-Security-Policy "\
-    default-src 'self'; \
-    script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net; \
-    img-src 'self' data: https://www.google-analytics.com https://www.facebook.com https://googleads.g.doubleclick.net; \
-    connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://*.facebook.com; \
-    frame-src https://www.googletagmanager.com; \
-    font-src 'self' data:; \
-    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; \
-"
-```
-
-You can also set CSP headers via the `send_headers` action in `functions.php` using PHP's `header()` function with the same directives.
-
-When adding new tracking platforms, check the browser console for `Refused to load the script` errors. Each blocked domain needs to be added to the appropriate CSP directive.
-
-## Common Errors
-
-These are the exact error messages WordPress developers encounter when working with analytics and tracking:
-
-| Error | Cause | Fix |
-|-------|-------|-----|
-| `wp_enqueue_script was called incorrectly` | Calling `wp_enqueue_script()` outside of a proper hook, typically before `wp_enqueue_scripts` fires | Move the call inside an `add_action('wp_enqueue_scripts', ...)` callback |
-| `gtag is not defined` | Code calls `gtag()` before the gtag.js library has loaded, usually due to async loading or wrong script order | Ensure the inline config runs after gtag.js loads, or use `wp_add_inline_script()` with the gtag handle to guarantee order |
-| `fbq is not defined` | Meta Pixel base code failed to load -- blocked by CSP, ad blocker, or script was deferred past the point where `fbq()` is called | Check CSP headers for `connect.facebook.net`, verify script is not excluded by caching plugin, test without ad blocker |
-| `Cannot read properties of undefined (reading 'push')` | `dataLayer.push()` called before `dataLayer` array exists, common when GTM loads before data layer initialization | Add `window.dataLayer = window.dataLayer \|\| [];` at `wp_head` priority 1, before the GTM snippet |
-| `Refused to load the script 'https://www.googletagmanager.com/...'` | Content-Security-Policy header blocks the GTM domain | Add `https://www.googletagmanager.com` to the `script-src` directive in your CSP configuration |
-| `Warning: Cannot modify header information - headers already sent` | PHP output (whitespace, BOM, echo) happens before `wp_head`, preventing header-based operations | Check `functions.php` and plugin files for whitespace before the opening `<?php` tag, or a UTF-8 BOM character |
-| `REST API request failed: rest_no_route` | Site Kit or another analytics plugin cannot reach the WordPress REST API, often caused by custom permalink settings or security plugin blocking REST routes | Go to Settings > Permalinks and click Save (flushes rewrite rules). Check if a security plugin is blocking `/wp-json/` |
-| `The tag on this page is sending hits with the wrong Measurement ID` | Multiple GA4 installations are present -- a theme, a plugin, and manual code all loading gtag.js with different measurement IDs | Audit all active plugins and theme files for duplicate gtag installations; use a single source of truth |
-| `Tag Assistant: No Google tags found on this page` | GTM or gtag.js failed to load, is blocked, or was placed in the wrong location in the HTML | Verify the container snippet is present in page source (View Source, not Inspect), check for JavaScript errors that halt execution before GTM loads |
-| `Refused to frame 'https://www.googletagmanager.com/'` | CSP `frame-src` directive does not include GTM, which blocks the GTM preview/debug mode iframe | Add `https://www.googletagmanager.com` to the `frame-src` CSP directive |
-
-## Performance Impact
-
-WordPress sites often stack multiple tracking scripts that compound Core Web Vitals problems.
-
-### LCP (Largest Contentful Paint)
-
-Each tracking script that loads synchronously in `<head>` competes with critical resources for bandwidth and main thread time, delaying content rendering.
-
-Mitigation: load analytics scripts with `async` (for gtag.js) and add `preconnect` hints for analytics domains so the browser establishes connections early:
-
-```php
-add_action('wp_head', 'example_preconnect_analytics', 1);
-
-function example_preconnect_analytics() {
-    echo '<link rel="preconnect" href="https://www.googletagmanager.com" />' . "\n";
-    echo '<link rel="preconnect" href="https://www.google-analytics.com" />' . "\n";
-}
-```
-
-### CLS (Cumulative Layout Shift)
-
-Consent banners are the primary CLS offender on WordPress analytics sites. A banner that renders after the page is visible pushes content down. Fix by reserving space in CSS for the banner, or using a bottom-of-screen overlay that does not displace content.
-
-### INP (Interaction to Next Paint)
-
-Heavy event listeners from analytics code increase input delay. The most common offender is unbounded scroll tracking:
-
-```javascript
-// Bad: fires on every scroll pixel, blocks main thread
-window.addEventListener('scroll', function() {
-    dataLayer.push({'event': 'scroll', 'scrollDepth': window.scrollY});
-});
-
-// Better: debounced, fires at 25/50/75/100% thresholds only
-(function() {
-    var thresholds = [25, 50, 75, 100];
-    var fired = {};
-    window.addEventListener('scroll', function() {
-        var scrollPercent = Math.round(
-            (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100
-        );
-        thresholds.forEach(function(t) {
-            if (scrollPercent >= t && !fired[t]) {
-                fired[t] = true;
-                dataLayer.push({'event': 'scroll_depth', 'scrollThreshold': t});
-            }
-        });
-    }, {passive: true});
-})();
-```
-
-The `{passive: true}` option tells the browser the handler will not call `preventDefault()`, allowing smooth scrolling without waiting for the handler.
-
-## WordPress Multisite Considerations
-
-WordPress Multisite introduces additional tracking decisions. If each subsite is a distinct business, use separate GA4 properties. If subsites are sections of one brand (blog.example.com, shop.example.com), use a single GA4 property with cross-domain tracking. Subdirectory installations (example.com/blog, example.com/shop) share the same domain and do not need cross-domain setup.
-
-For GTM, network-activating GTM4WP gives every subsite the same container. For separate containers, activate GTM4WP per site individually. A middle ground is a single GTM container with site-specific triggers based on `hostname` or `page path` variables.
-
-```php
-// mu-plugin: push Multisite-specific data layer variables
-add_action('wp_head', function() {
-    $data = array(
-        'multisiteBlogId' => get_current_blog_id(),
-        'multisiteName'   => get_bloginfo('name'),
-        'multisiteDomain' => wp_parse_url(get_site_url(), PHP_URL_HOST),
-    );
-    echo '<script>window.dataLayer = window.dataLayer || []; dataLayer.push(' . wp_json_encode($data) . ');</script>' . "\n";
-}, 1);
-```
+The core is not immune. Version 7.0.2, in July 2026, fixed a flaw that allowed remote code execution, serious enough that WordPress.org forced the update on affected sites.[^11] Most sites can apply minor and security releases in the background.[^12] Leave that on.

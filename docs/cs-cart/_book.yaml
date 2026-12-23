@@ -3,4 +3,20 @@ category: ecommerce
 status: active
 launched: 2005
 summary: Self-hosted PHP store platform, with a Multi-Vendor edition for running a marketplace.
-facts: {}
+facts:
+  clear_cache_path:
+    value: Settings → Clear cache
+    source: https://docs.cs-cart.com/latest/user_guide/files/clear_cache.html
+    checked: 2026-12-22
+  user_groups_path:
+    value: Users → User groups
+    source: https://docs.cs-cart.com/latest/user_guide/users/user_groups/index.html
+    checked: 2026-12-22
+  addons_path:
+    value: Add-ons → Downloaded add-ons
+    source: https://docs.cs-cart.com/latest/user_guide/addons/google_analytics/set_google_analytics.html
+    checked: 2026-12-22
+  performance_booster_editions:
+    value: Store Builder Unlim, or Multi-Vendor Ultimate and higher
+    source: https://docs.cs-cart.com/latest/user_guide/addons/full_page_cache/technical_info.html
+    checked: 2026-12-22

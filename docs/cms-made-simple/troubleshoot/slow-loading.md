@@ -1,150 +1,137 @@
 ---
-title: Slow loading (LCP)
-summary: Reduce CMS Made Simple LCP by enabling Smarty template caching, compressing uploaded images, and consolidating module stylesheets.
-status: imported
+title: "Slow loading (LCP)"
+summary: "Turn on Smarty caching, resize images before they go in a page, and measure the server with the built-in timing line."
+status: proven
+checked: 2026-12-22
+applies_to: CMS Made Simple 2.2
+sources:
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/admin/siteprefs.php
+    quotes:
+      - "$use_smartycache             = 0;"
+      - "$use_smartycompilecheck      = 1;"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/admin/lang/en_US.php
+    quotes:
+      - "$lang['prompt_use_smartycaching'] = \"Enable Smarty Caching\";"
+      - "$lang['smarty_settings'] = \"Smarty Settings\";"
+      - "$lang['prompt_smarty_compilecheck'] = \"Do a Compilation Check\";"
+      - "$lang['cachable'] = \"Cachable\";"
+      - "$lang['thumbnail_width'] = \"Thumbnail Width\";"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/lib/lang/help/en_US.php
+    quotes:
+      - "This only applies to output on content pages marked as cachable, and only for non-Admin users."
+      - "user defined tags <em>(UDTs)</em> are never cached.  Additionally, content blocks are never cached."
+      - "If disabled, smarty will not check the modification dates of templates"
+      - "may require a cache clearing"
+      - "this functionality may interfere with the behaviour of some modules or plugins, or plugins that use non-inline forms"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/lib/classes/class.CMSModule.php
+    quotes:
+      - "final public function RegisterModulePlugin($forcedb = FALSE,$cachable = false)"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/modules/News/method.install.php
+    quotes:
+      - "$this->RegisterModulePlugin(TRUE);"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/modules/News/action.default.php
+    quotes:
+      - "$pagelimit = 1000;"
+      - "else if( isset( $params['number'] ) ) {"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/index.php
+    quotes:
+      - "isset($config['log_performance_info']) || (isset($config['show_performance_info']) && ($showtemplate == true))"
+      - "$filename = TMP_CACHE_LOCATION.'/performance.log';"
+      - "\"Time: $time / SQL: {$sql_time}s for $sql_queries queries"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/modules/FileManager/action.upload.php
+    quotes:
+      - "// remove image handling, we're gonna handle this another way"
+      - "$options['image_versions'] = array();"
+      - "if( $mod->GetPreference('create_thumbnails') ) {"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/modules/FileManager/lib/class.filemanager_utils.php
+    quotes:
+      - "$width = cms_siteprefs::get('thumbnail_width',96);"
+      - "$dest = $dn.'/thumb_'.$bn;"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/modules/FileManager/lang/en_US.php
+    quotes:
+      - "$lang['resizecrop'] = 'Resize/Crop';"
+      - "$lang['friendlyname'] = 'File Manager';"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/lib/lang/tags/en_US.php
+    quotes:
+      - "this plugin will accept any number of additional arguments and forward them directly to the generated img tag"
+      - "CSS minification is opt-in and disabled by default."
+      - "When a user is logged in, the system automatically disables minification, caching, and preload"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/v2.2.23/lib/plugins/function.cms_stylesheet.php
+    quotes:
+      - "if( !empty($params['minify']) ) $minify = cms_to_bool($params['minify']);"
+      - "$key = md5($mq);\n                    $all_media[$key][] = $one;"
+      - "// combine all matches into one stylesheet."
+      - "$stylesheet .= '<link rel=\"preload\" href=\"'.$root_url.$filename.'\" as=\"style\" onload=\"this.onload=null;this.rel=\\'stylesheet\\'\" />'.\"\\n\";\n\t\t\t\t$stylesheet .= '<link rel=\"stylesheet\""
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/lib/functions/misc.functions.php
+    quotes:
+      - "if(!@session_id()) session_start();"
+      - "header(\"Cache-Control: no-cache, no-store, must-revalidate\"); // HTTP 1.1."
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/doc/htaccess.txt
+    quotes:
+      - "It attempts to optimize traffic and configuration for your CMS Made Simple"
+      - "The following allows the browser to cache images, scripts, stylesheets and videos."
+      - "Header set Cache-Control \"public\""
+  - url: https://developers.cloudflare.com/cache/concepts/default-cache-behavior/
+    quotes:
+      - "The Cache-Control header is set to private, no-store, no-cache, or max-age=0."
+      - "The Set-Cookie header exists."
+      - "The Cloudflare CDN does not cache HTML or JSON by default."
+  - url: https://httpd.apache.org/docs/2.4/mod/mod_headers.html
+    quotes:
+      - "The response header is set, replacing any previous header"
+  - url: https://www.cmsmadesimple.org/about/roadmap
+    quotes:
+      - "Smarty Caching: fix or remove."
 order: 3
 ---
 
-## What is LCP?
+[Largest Contentful Paint](doc:concepts/web-performance/lcp) explains the metric. Test in a private window, because CMS Made Simple switches off its caches for anyone logged in to the admin.[^3]
 
-Largest Contentful Paint measures when the largest content element becomes visible. Google recommends LCP under 2.5 seconds. CMS Made Simple (CMSMS) uses the Smarty template engine with a MySQL backend, so LCP depends on Smarty template caching, module query performance, and theme asset loading.
+## Find out if the server is slow
 
-## CMSMS-Specific LCP Causes
-
-- **Smarty template compilation on every request** -- without caching, CMSMS compiles Smarty templates from scratch, adding 200-800ms to TTFB
-- **Module overhead** -- each active module (News, Gallery, FormBuilder) runs PHP and database queries on page load even if not used on that page
-- **No built-in image processing** -- uploaded images serve at original resolution from `uploads/images/`
-- **Render-blocking module CSS/JS** -- modules inject their own stylesheets and scripts into `{cms_head_css}` and `{cms_head_js}` tags synchronously
-- **Shared hosting limitations** -- CMSMS is commonly deployed on cheap shared hosting with slow PHP execution
-
-## Fixes
-
-### 1. Enable Smarty Template Caching
-
-Configure CMSMS to cache compiled Smarty templates. In `config.php`:
+Add this line to `config.php` for a few minutes:
 
 ```php
-// config.php -- enable Smarty caching
-$config['smarty_caching'] = true;
-$config['smarty_cache_lifetime'] = 3600; // 1 hour
-
-// Also enable content caching in Admin > Global Settings > Performance
-// Set "Cache content" to Yes
-// Set "Cache template compilations" to Yes
+$config['show_performance_info'] = 1;
 ```
 
-Additionally, enable CMSMS's built-in page caching at **Admin > Extensions > Page Caching**:
+Every page then ends with the time it took and the number and duration of its database queries. Visitors see the line too. Use `log_performance_info` instead to write the figures to `tmp/cache/performance.log`. Delete the line when you are done. Setting it to `false` does not turn it off, because the code only checks that the setting exists.[^7]
 
-```php
-// Or via config.php
-$config['page_cache'] = true;
-$config['page_cache_expiry'] = 3600;
-```
+If the time is short but the page is slow, go straight to the images.
 
-### 2. Optimize Images Before Upload
+## Turn on Smarty caching
 
-CMSMS has no image processing pipeline. Use server-side optimization or pre-process before uploading:
+It is off by default.[^1] Go to **[[fact:cms-made-simple#global_settings_path]]**, open **Smarty Settings** and set **Enable Smarty Caching**.[^2] It works only on pages whose **Cachable** option is ticked.[^2][^3]
 
-```bash
-# Server-side: optimize all uploaded images
-find uploads/images/ -name "*.jpg" -exec mogrify -strip -quality 80 -resize "1920>" {} \;
-find uploads/images/ -name "*.png" -exec optipng -o2 {} \;
-```
+The help text warns that it may upset some modules and forms,[^3] so test those pages after turning it on. The roadmap for version 3.0 says "fix or remove" about this cache.[^17] It is also not a full page cache:
 
-In your Smarty template, add responsive image attributes:
+- User Defined Tags and content blocks still run on every request.[^3]
+- Module tags are not cached unless the module asks for it,[^4] and News does not.[^5]
+
+If a page is still slow, look at its module and User Defined Tags. A common one is a `{News}` tag without a limit, which lists up to 1,000 articles. Write `{News number=5}`.[^6]
+
+The setting below it, **Do a Compilation Check**,[^2] is on by default.[^1] Turning it off saves some time, but you then have to clear the cache after changing a template.[^3]
+
+## Resize images before they go in a page
+
+The File Manager stores an upload at its original size. The only smaller copy it makes is a thumbnail named `thumb_...`, 96 pixels wide unless you change the setting.[^8][^9] A photo from a phone is therefore sent to every visitor in full.
+
+Shrink large photos before uploading, or select one in **Content > File Manager** and use **Resize/Crop**.[^10] There are no automatic sizes for phones. If the design needs them, a developer has to add an image module or write the `srcset` by hand. [Image optimization](doc:concepts/web-performance/image-optimization) covers sizes and formats.
+
+For a large image at the top of the page, give the template a `{content_image}` field and add the attributes you want. The tag passes any it does not know to the `<img>`:[^11]
 
 ```smarty
-{* In your page template *}
-{if $content_obj->GetPropertyValue('hero_image')}
-  <img
-    src="{uploads_url}/images/{$content_obj->GetPropertyValue('hero_image')}"
-    width="1200" height="630"
-    alt="{$content_obj->Name()|cms_escape}"
-    loading="eager"
-    fetchpriority="high"
-    style="aspect-ratio: 1200/630; width: 100%; height: auto; object-fit: cover;"
-  >
-{/if}
+{content_image block='hero' label='Top image' width='1600' height='900' fetchpriority='high' alt='Our workshop'}
 ```
 
-### 3. Reduce Module Load Overhead
+## Stylesheets
 
-Disable unused modules at **Admin > Extensions > Modules**. Common heavy modules to audit:
+`{cms_stylesheet}` already joins the stylesheets of a design, into one file for each media type or media query.[^12] From version 2.2.23 it can also shrink them, if you ask with `{cms_stylesheet minify=1}`.[^11][^12] The `preload=1` option will not stop CSS from delaying the page, since the normal blocking link is printed right after the preload.[^12]
 
-- **News** -- runs database queries even on non-news pages if loaded globally
-- **Gallery/Album** -- loads jQuery plugins on every page
-- **FormBuilder** -- injects validation scripts site-wide
+## Browser and shared caches
 
-For modules you keep, use conditional loading in templates:
+The file `doc/htaccess.txt` has ready rules for compression and for keeping images, scripts and CSS in the browser on Apache servers.[^14] They do nothing until you copy them into `.htaccess` in the site's folder.
 
-```smarty
-{* Only load Gallery assets on gallery pages *}
-{if $page_alias == 'gallery'}
-  {Gallery action='default' ...}
-{/if}
-```
+Read them first. One rule sets `Cache-Control: public` on every response,[^14] and Apache's `set` replaces the header that was there.[^16] That includes the `no-store` on pages that must not be kept, so take the rule out if the site has logins or forms. We read this in the file and did not test it.
 
-### 4. Consolidate and Defer Theme Assets
-
-CMSMS modules inject CSS/JS via `{cms_head_css}` and `{cms_head_js}`. Optimize your layout template:
-
-```smarty
-{* In your layout template *}
-<head>
-  {* Inline critical CSS *}
-  <style>
-    .header { display: flex; height: 64px; }
-    .hero { width: 100%; aspect-ratio: 16/9; }
-    body { font-family: system-ui, sans-serif; margin: 0; }
-  </style>
-
-  {* Preload hero image on homepage *}
-  {if $page_alias == 'home'}
-    <link rel="preload" as="image" href="{uploads_url}/images/hero.jpg">
-  {/if}
-
-  {* Load module CSS but defer non-critical *}
-  {cms_head_css}
-</head>
-<body>
-  {content}
-
-  {* Move JS to bottom and add defer *}
-  {cms_head_js}
-  <script defer src="{root_url}/themes/{$gCms->GetConfig()->smarty_cachedir}/../yourtheme/js/theme.js"></script>
-</body>
-```
-
-### 5. Add Server-Level Caching
-
-Configure `.htaccess` for asset caching:
-
-```apache
-# .htaccess in CMSMS root
-<IfModule mod_expires.c>
-  ExpiresActive On
-  ExpiresByType image/jpeg "access plus 1 year"
-  ExpiresByType image/png "access plus 1 year"
-  ExpiresByType image/webp "access plus 1 year"
-  ExpiresByType text/css "access plus 1 month"
-  ExpiresByType application/javascript "access plus 1 month"
-</IfModule>
-
-<IfModule mod_deflate.c>
-  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json
-</IfModule>
-```
-
-## Measuring LCP on CMSMS
-
-- **CMSMS Admin > Extensions > Page Caching** -- check cache hit rates to see how often pages are served from cache
-- **PageSpeed Insights** -- test homepage, content pages, and any pages using heavy modules (Gallery, News)
-- **TTFB check** -- `curl -w "TTFB: %{time_starttransfer}\n" -o /dev/null -s https://yoursite.com` -- if over 800ms, focus on caching before frontend optimization
-- **PHP profiling** -- if you have access, use Xdebug or Blackfire to profile which modules consume the most execution time
-
-## Analytics Script Impact
-
-CMSMS analytics are typically added via the CGSmartImage or custom User Defined Tags (UDTs):
-- Ensure any analytics UDT outputs `async` or `defer` attributes on script tags
-- If using the Google Analytics module from the Forge, verify it outputs async gtag.js
-- Place tracking code in the layout template after `{content}` rather than in `<head>`
+A CDN will speed up images and CSS but probably not the pages. Every page starts a PHP session, and any page not marked cachable is sent with `no-store`.[^13] Cloudflare, for one, does not cache HTML by default, and skips any response that has `no-store` or sets a cookie.[^15] If you add a rule to override that, leave out pages with forms or logins.

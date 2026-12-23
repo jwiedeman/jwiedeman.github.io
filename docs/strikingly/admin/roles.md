@@ -1,537 +1,78 @@
 ---
-title: Roles and permissions
-summary: How to manage user roles, permissions, and team access controls in Strikingly.
-status: imported
-order: 3
+title: 'Roles and access'
+summary: 'Access is given per site: one owner holds the site and the plan, and teammates get one of five roles, with a separate setting for publishing.'
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.strikingly.com/content/blog/online-collaboration/
+    quotes:
+      - 'You can even send invites to up to 10 team members to each of your created websites.'
+  - url: https://www.strikingly.com/content/blog/collaboration-software/
+    quotes:
+      - 'such as admin, editor, store manager, blogger, agent etc.'
+      - 'All team members can access the website they are playing a role for on their Strikingly dashboard.'
+      - 'Simultaneous editing is allowed so all changes made by collaborators are reflected in the site editor in real-time.'
+  - url: https://www.strikingly.com/content/blog/the-power-of-online-collaboration-how-to-work-together-in-the-new-normal/
+    quotes:
+      - 'You can make them an administrator with almost the same access as you (site owner), except that they cannot delete the site and add/remove teammates.'
+      - 'The Editor role can edit everything in the site but cannot access site analytics, settings, form responses, and the Simple Store Feature.'
+      - 'The Store Manager can edit only those items in the Simple Store Feature.'
+      - 'the blogger can write blogs and edit but cannot publish them'
+  - url: https://static-assets.strikinglycdn.com/webpack/1287.e71ffd214aab95e92d1c-site-bundle.js
+    quotes:
+      - 'Team|Can edit sections, styles, and blog'
+      - 'Team|Can edit products and process orders'
+      - 'Team|Can write blog posts, edit blog settings'
+      - 'Team|Can manage Audience and Live Chat'
+      - 'Team|If unchecked, this teammate can only save site as draft'
+      - 'Team|If unchecked, this teammate can only save blog posts as draft'
+      - 'Team|If unchecked, this teammate can only save new products as draft'
+      - 'Multi-language settings are only available for the site owner.'
+      - 'Please contact the site owner to unlock this feature.'
+      - 'Please ask the site owner to upgrade to Pro to unlock this feature.'
+      - 'Please make sure any teammates have quit the editor before you try to revert.'
+      - 'Their unsaved changes may be lost if you start editing!'
+  - url: https://www.strikingly.com/content/blog/team-update-store-manager-role-teammate-search/
+    quotes:
+      - 'Store Managers can edit products and process orders.'
+order: 1
 ---
 
-Guide to Strikingly's team member permission system, access levels, and collaboration features for effective website management.
+Every Strikingly site belongs to one account, the site owner. The owner invites teammates to that site, up to ten in Strikingly's 2021 instructions,[^1] and gives each of them one of five roles: admin, editor, store manager, blogger or agent.[^2]
 
-## Understanding Strikingly's Permission Model
+| Role | Can work on | Kept away from |
+|---|---|---|
+| Admin | Almost everything the owner can[^3] | Deleting the site, adding or removing teammates |
+| Editor | Sections, styles and the blog[^4] | Analytics, settings, form responses, the store[^3] |
+| Store Manager | Products and orders[^5] | Everything outside the store[^3] |
+| Blogger | Blog posts and blog settings[^4] | Not spelled out |
+| Agent | Audience and Live Chat[^4] | Not spelled out |
 
-### Simplified Access System
+Strikingly does not list what bloggers and agents are kept away from, so look at the site through a test account before you rely on it. No role is limited to certain pages: an editor can edit every section.
 
-Strikingly uses a straightforward permission model designed for ease of use:
+## Access is per site
 
-**Two primary user types**:
-1. **Owner** - Full control and billing access
-2. **Team Members** - Various levels of editing access
+A teammate sees only the sites they have a role on.[^2] No invitation covers a whole account, so an agency with 20 client sites [adds people](doc:strikingly/admin/add-users) 20 times.
 
-**Characteristics**:
-- Simple and intuitive
-- Plan-based availability
-- Easy to understand
-- Limited but effective customization
+## Choose the owner with care
 
-```plaintext
-Access Hierarchy
-└── Owner (Primary account)
-    └── Team Members
-        ├── Full Access
-        ├── Limited Access (sections)
-        ├── Blog Editor
-        └── Store Manager (e-commerce)
-```
+Only the owner can delete the site or add and remove teammates,[^3] and multi-language settings stay with the owner too.[^4] When a feature needs a higher plan, teammates are told to ask the owner to upgrade.[^4]
 
-## User Types
+If a freelancer builds a client's site in their own account, the client depends on them for the plan and for every later change of access. Create the site in the client's account and invite the freelancer as an admin.
 
-### Owner
+## Publishing is a separate choice
 
-**Primary account holder with complete control**:
+For teammates who edit the site, the blog or the store, the owner can also allow or refuse publishing. If the box is unchecked, that person can only save drafts of the site, of blog posts, or of new products.[^4] A Strikingly article from 2022 says bloggers cannot publish at all,[^3] which does not fit a checkbox made for blog posts. Look at the box itself when you invite a blogger.
 
-**Full permissions**:
-- ✓ Edit all site sections
-- ✓ Add/remove pages
-- ✓ Design and layout control
-- ✓ Settings and SEO
-- ✓ Domain management
-- ✓ Billing and subscription
-- ✓ Add/remove team members
-- ✓ Set team member permissions
-- ✓ Transfer site ownership
-- ✓ Delete website
-- ✓ Export website data
-- ✓ Analytics access
+## Pick a role for tracking work
 
-**Unique characteristics**:
-- Only one owner per site
-- Billing responsibility
-- Cannot be removed (must transfer)
-- Ultimate authority
+The tracking ID and custom code fields are in the site's settings, which an editor cannot open.[^3] Anyone who has to install a tag therefore needs to be an **Admin**, and that also gives them form responses and customer orders. For a contractor, it can be safer to paste the ID or code yourself.
 
-**Best practices**:
-- Keep credentials secure
-- Don't share owner login
-- Use strong password
-- Enable 2FA (if available)
+None of these roles is read-only. If someone only needs the numbers, add them to [Google Analytics](doc:google-analytics/admin/add-users) instead of to the site.
 
-### Team Members
+## Working at the same time
 
-**Invited collaborators with editing access**:
+Several teammates can edit one site together and see each other's changes.[^2] Two cases need care:[^4]
 
-**Available roles** (all plans, including Free — up to 10 teammates per site):
-- **Administrator** — Full access except cannot delete site or manage teammates
-- **Editor** — Can edit all content but cannot access analytics, settings, form responses, or Simple Store
-- **Store Manager** — Can edit only Simple Store items
-- **Blogger** — Can write blog posts but cannot publish them
-
-**Access controlled by**:
-- Role assigned by site owner
-- Only the site owner can add or remove collaborators
-- Specific permissions granted
-
-## Team Member Access Levels
-
-### Full Access
-
-**Comprehensive editing capability**:
-
-**Permissions**:
-- ✓ Edit all website sections
-- ✓ Add new pages
-- ✓ Remove pages
-- ✓ Modify navigation menu
-- ✓ Upload images to any section
-- ✓ Edit blog posts
-- ✓ Manage store products (if e-commerce)
-- ✓ Update SEO settings (basic)
-- ✓ Change design elements
-- ✓ Publish changes immediately
-- ✗ Access billing
-- ✗ Manage domain
-- ✗ Add/remove team members
-- ✗ Change subscription
-- ✗ Transfer site
-
-**Use cases**:
-- Website manager
-- Marketing director
-- Content manager
-- Agency partner
-- Co-administrator
-
-**Best for**: Trusted team members needing comprehensive site management.
-
-**Security note**: Can make significant changes; grant carefully.
-
-### Limited Access (Section-Specific)
-
-**Restricted to specific pages/sections**:
-
-**Permissions**:
-- ✓ Edit assigned sections only
-- ✓ Update content on permitted pages
-- ✓ Upload images for their sections
-- ✓ Change text and media
-- ✗ Add/remove pages
-- ✗ Edit navigation
-- ✗ Access other sections
-- ✗ Modify site design
-- ✗ Access settings
-
-**Configuration example**:
-```plaintext
-Team Member: John Doe
-Allowed sections:
-☑ About Us page
-☑ Services page
-☑ Team page
-☐ Home page (restricted)
-☐ Contact page (restricted)
-☐ Blog (restricted)
-```
-
-**Use cases**:
-- Department content managers
-- Regional managers
-- Specialized editors
-- Limited-scope contractors
-
-**Best for**: Team members responsible for specific content areas.
-
-**Availability**: Higher-tier plans (Pro, VIP, Enterprise)
-
-### Blog Editor
-
-**Blog-focused access**:
-
-**Permissions**:
-- ✓ Create blog posts
-- ✓ Edit blog posts
-- ✓ Delete blog posts
-- ✓ Manage blog categories/tags
-- ✓ Upload blog images
-- ✓ Publish/unpublish posts
-- ✓ Schedule posts (if available)
-- ✗ Edit website pages
-- ✗ Change blog design/layout
-- ✗ Access site settings
-
-**Use cases**:
-- Content writers
-- Bloggers
-- Marketing team (content)
-- Guest contributors
-
-**Best for**: Content creators focused on blog management.
-
-**Workflow**: Create and publish directly or submit for review (owner can set).
-
-### Store Manager (E-commerce)
-
-**E-commerce store management**:
-
-**Permissions**:
-- ✓ Add/edit products
-- ✓ Manage product categories
-- ✓ Update pricing and inventory
-- ✓ Upload product images
-- ✓ Manage product descriptions
-- ✓ View orders
-- ✓ Process orders and shipments
-- ✗ Change payment settings
-- ✗ Modify shipping settings
-- ✗ Access payout information
-- ✗ Edit non-store pages
-
-**Use cases**:
-- Store manager
-- Inventory coordinator
-- Product manager
-- Customer service
-
-**Best for**: E-commerce operations without full site access.
-
-**Availability**: Sites with Strikingly store enabled.
-
-## Permission Matrix
-
-### Detailed Permission Comparison
-
-| Feature/Action | Owner | Full Access | Limited Access | Blog Editor | Store Manager |
-|----------------|-------|-------------|----------------|-------------|---------------|
-| **Content** |
-| Edit all pages | ✓ | ✓ | Assigned only | ✗ | ✗ |
-| Add/remove pages | ✓ | ✓ | ✗ | ✗ | ✗ |
-| Edit navigation | ✓ | ✓ | ✗ | ✗ | ✗ |
-| Upload images | ✓ | ✓ | Limited | Blog only | Products only |
-| **Blog** |
-| Create posts | ✓ | ✓ | ✗ | ✓ | ✗ |
-| Edit posts | ✓ | ✓ | ✗ | ✓ | ✗ |
-| Delete posts | ✓ | ✓ | ✗ | ✓ | ✗ |
-| Blog settings | ✓ | Limited | ✗ | ✗ | ✗ |
-| **E-commerce** |
-| Add products | ✓ | ✓ | ✗ | ✗ | ✓ |
-| Manage orders | ✓ | ✓ | ✗ | ✗ | ✓ |
-| Payment settings | ✓ | ✗ | ✗ | ✗ | ✗ |
-| Shipping settings | ✓ | ✗ | ✗ | ✗ | ✗ |
-| **Design & Settings** |
-| Change design | ✓ | ✓ | ✗ | ✗ | ✗ |
-| SEO settings | ✓ | Basic | ✗ | ✗ | ✗ |
-| Site settings | ✓ | ✗ | ✗ | ✗ | ✗ |
-| Domain settings | ✓ | ✗ | ✗ | ✗ | ✗ |
-| **Administration** |
-| Add team members | ✓ | ✗ | ✗ | ✗ | ✗ |
-| Billing access | ✓ | ✗ | ✗ | ✗ | ✗ |
-| Transfer site | ✓ | ✗ | ✗ | ✗ | ✗ |
-| Analytics | ✓ | Limited | ✗ | ✗ | Limited |
-
-**Note**: All four roles (Administrator, Editor, Store Manager, Blogger) are available on all Strikingly plans including Free. Each site supports up to 10 team members.
-
-## Permission Scenarios
-
-### Small Business (2-3 people)
-
-**Setup**:
-```plaintext
-Owner: Business owner
-├── Full Access: Marketing manager
-└── Blog Editor: Content writer
-```
-
-**Rationale**:
-- Owner maintains control
-- Marketing manager handles site updates
-- Writer focuses on blog content
-
-### Marketing Agency
-
-**Setup**:
-```plaintext
-Owner: Client
-├── Full Access: Agency lead
-├── Limited Access: Copywriter (Services + About pages)
-└── Blog Editor: Content team
-```
-
-**Rationale**:
-- Client retains ownership
-- Agency manages site development
-- Limited access for specific tasks
-- Clear responsibility boundaries
-
-### E-commerce Store
-
-**Setup**:
-```plaintext
-Owner: Store owner
-├── Full Access: Store manager
-├── Store Manager: Inventory coordinator
-└── Store Manager: Customer service
-```
-
-**Rationale**:
-- Owner oversees business
-- Manager handles site operations
-- Inventory team manages products
-- Support processes orders
-
-### Content Team (Blog/Magazine)
-
-**Setup**:
-```plaintext
-Owner: Publisher/Editor-in-chief
-├── Full Access: Managing editor
-├── Blog Editor: Writer 1
-├── Blog Editor: Writer 2
-└── Blog Editor: Writer 3
-```
-
-**Rationale**:
-- Publisher controls platform
-- Managing editor oversees site
-- Writers create content
-- Editorial workflow maintained
-
-## Plan-Based Limitations
-
-### Free Plan
-
-**Team member access**:
-- ✗ No team member support
-- Owner only
-- No collaboration
-
-**Upgrade to**: Pro or higher
-
-### Limited Plan
-
-**Team member access**:
-- ✗ No team collaboration
-- Owner only
-
-**Upgrade to**: Pro plan minimum
-
-### Pro Plan
-
-**Team member capabilities**:
-- ✓ Up to 2 team members
-- ✓ Basic permission types
-- ✓ Invitation system
-- Limited section control
-
-### VIP Plan
-
-**Enhanced capabilities**:
-- ✓ Up to 10 team members
-- ✓ Advanced permissions
-- ✓ Section-specific access
-- ✓ Better collaboration tools
-- ✓ Activity tracking
-
-### Enterprise Plan
-
-**Maximum capabilities**:
-- ✓ Custom team size
-- ✓ Advanced permission control
-- ✓ Priority support
-- ✓ Custom workflows
-
-## Best Practices
-
-### Assigning Access Levels
-
-**Principle of least privilege**:
-- ✓ Start with minimum access
-- ✓ Grant only what's needed
-- ✓ Blog editor before full access
-- ✓ Section-specific before full site
-- ✗ Don't default to full access
-
-**Decision guide**:
-1. What does user need to edit? → Specific sections or all?
-2. Need to add pages? → Full access
-3. Only blog? → Blog editor
-4. Only products? → Store manager
-5. Temporary? → Set review date
-
-### Security Practices
-
-**Account security**:
-- ✓ Strong passwords
-- ✓ Don't share owner credentials
-- ✓ Individual team member accounts
-- ✓ Regular access reviews
-- ✓ Remove inactive users
-- ✗ Don't share logins
-- ✗ Don't use generic accounts
-
-**Access management**:
-- Document who has access
-- Quarterly access reviews
-- Remove departing members immediately
-- Monitor activity
-- Set expiration dates for temporary access
-
-### Communication
-
-**When adding members**:
-- Explain access level
-- Set clear expectations
-- Provide training
-- Document responsibilities
-- Share content guidelines
-
-**When removing**:
-- Inform in advance (if appropriate)
-- Thank for contributions
-- Explain timeline
-- Answer questions
-
-## Limitations and Workarounds
-
-### No Granular Field Permissions
-
-**Limitation**: Cannot set permissions per field or content type.
-
-**Example**: Can't grant "edit text but not images" or "view but not publish."
-
-**Workarounds**:
-- Use section-based access control
-- Editorial guidelines
-- Regular content reviews
-- Trust-based collaboration
-
-### No Approval Workflow
-
-**Limitation**: No built-in content approval process.
-
-**Workarounds**:
-- Manual review process
-- Communication before publishing
-- Regular content audits
-- External approval tools
-- Team protocols
-
-### No Custom Roles
-
-**Limitation**: Cannot create custom permission sets beyond defaults.
-
-**Workarounds**:
-- Choose closest role
-- Document responsibilities
-- Training on limitations
-- Clear communication
-
-## Troubleshooting
-
-### Team Member Cannot Edit Assigned Page
-
-**Check**:
-1. Invitation accepted
-2. Correct access level
-3. Page included in their sections
-4. Logged in correctly
-5. Browser cache cleared
-
-**Solutions**:
-- Verify section assignment
-- Log out and back in
-- Clear browser cache
-- Check access level
-
-### Team Member Has Too Much Access
-
-**Fix**:
-1. **Settings → Team**
-2. **Edit member**
-3. **Change to more restrictive level**
-4. **Save**
-
-**Immediate effect**: Next login
-
-### Need More Control Than Provided
-
-**Options**:
-1. **Upgrade plan** for advanced features
-2. **Use section access** for page-level control
-3. **Communication and training**
-4. **Regular reviews**
-
-## Comparing to Other Platforms
-
-### Translating Roles
-
-**From WordPress**:
-- Administrator → Owner
-- Editor → Full Access
-- Author → Blog Editor
-- Contributor → Blog Editor (limited)
-
-**From Shopify**:
-- Owner → Owner
-- Staff (full) → Full Access
-- Staff (orders) → Store Manager
-- Staff (blog) → Blog Editor
-
-## Next Steps
-
-- [Adding and Removing Users](doc:strikingly/admin/add-users) - User management procedures
-- [Strikingly User Management](doc:strikingly/admin/access-overview) - Overview
-- [Strikingly Help Center](https://support.strikingly.com) - Official documentation
-
-## Related Resources
-
-- [Strikingly Plans & Features](https://www.strikingly.com/s/pricing)
-- [Team Collaboration Guide](https://support.strikingly.com)
-- [Strikingly Security](https://support.strikingly.com)
-
-## Quick Reference
-
-### Permission Decision Tree
-
-```plaintext
-What does user need?
-
-Blog only?
-├─ YES → Blog Editor
-└─ NO → Continue
-
-Specific pages only?
-├─ YES → Limited Access
-└─ NO → Continue
-
-Products/orders only?
-├─ YES → Store Manager
-└─ NO → Continue
-
-Full site editing?
-├─ YES → Full Access
-└─ NO → Re-evaluate
-
-Billing and settings?
-└─ YES → Must be Owner (transfer if needed)
-```
-
-### Access Level Quick Guide
-
-| Need | Recommended Role |
-|------|-----------------|
-| Billing access | Owner only |
-| Full site editing | Full Access |
-| Specific pages | Limited Access |
-| Blog management | Blog Editor |
-| Product management | Store Manager |
-| View only | Not supported* |
-
-*For view-only, share preview link instead.
+- **Blog posts.** If you open a post that someone else is editing, their unsaved changes may be lost.
+- **Restoring an old version.** Everyone else has to leave the editor first.

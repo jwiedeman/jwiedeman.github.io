@@ -1,42 +1,78 @@
 ---
 title: Woopra
-summary: A customer journey analytics tool, owned by Appier since 2022, that builds a profile per person from web, server and connected-app events and can act on them with triggers; plans start at $999 a month.
-status: reviewed
-checked: 2026-12-16
+summary: A customer journey analytics tool, owned by Appier since 2022, that builds a profile per person from web, server and connected-app events and can act on them with triggers. Plans start at $999 a month.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://docs.woopra.com/docs/introduction
-  - https://docs.woopra.com/docs/types-of-tracked-data
-  - https://docs.woopra.com/docs/profile-id-system
-  - https://docs.woopra.com/docs/estimating-total-event-count
-  - https://docs.woopra.com/docs/triggers
-  - https://docs.woopra.com/reference/woopraidentify
-  - https://docs.woopra.com/docs/unique-identifiers-and-profile-merging
-  - https://www.woopra.com/pricing
-  - https://www.appier.com/en/press-media/appier-finalizes-acquisition-of-woopra-to-create-the-next-gen-ai-powered-customer-data-platform
+  - url: https://docs.woopra.com/docs/unique-identifiers-and-profile-merging
+    quotes:
+      - "Woopra will track them as an anonymous user until they are identified in some way"
+      - "Woopra will automatically merge these profiles based on a unique id or cookie and based on the ID hierarchy"
+      - "Even though they share the same email, in this example, email has a lower priority in the ID hierarchy compared to ID."
+  - url: https://docs.woopra.com/docs/triggers
+    quotes:
+      - "This allows you to run a custom script in your user browser whenever they perform a specified event."
+      - "Woopra can send HTTP requests to different tools whenever a user triggers an event."
+  - url: https://docs.woopra.com/docs/custom-actions-and-visitor-data
+    quotes:
+      - "Woopra has three data scopes or types of data that it tracks: event or action data, session data (aka visit data ), and user data ."
+      - "To track custom actions and identifying users requires some custom coding"
+  - url: https://docs.woopra.com/docs/integrations
+    quotes:
+      - "Snippets include SDKs for Javascript, Android, iOS, Node.js, Python, Java, and PHP."
+  - url: https://www.woopra.com/integrations
+    quotes:
+      - "Import current and historical data from HubSpot to enrich profiles and send data back to HubSpot"
+      - "Import current and historical data from Salesforce to enrich profiles"
+      - "Import your current historical Shopify orders"
+  - url: https://www.woopra.com/pricing
+    quotes:
+      - "Starting at $999/mo"
+      - "beginning at 5 million events per month"
+      - "Woopra stores your data for 24 months, with optional extended retention available for AIRIS (Enterprise) plan."
+      - "Each time a property is updated"
+      - "Journey Reports"
+      - "Attribution Reports"
+      - "Retention Reports"
+  - url: https://docs.woopra.com/docs/profile-id-system
+    quotes:
+      - "This can be a very complex process and it is not really reversible."
+  - url: https://docs.woopra.com/reference/woopraidentify
+    quotes:
+      - "Calling identify() does not send anything to Woopra"
+  - url: https://github.com/Woopra/browser-tracker/blob/0e4aea7e785b0dfa1856874014717c18bc0bb67b/src/tracker.js
+    quotes:
+      - "this._processQueue('config'); this._setupCookie();"
+  - url: https://www.appier.com/en/press-media/appier-finalizes-acquisition-of-woopra-to-create-the-next-gen-ai-powered-customer-data-platform
+    quotes:
+      - "today announced that it has completed the acquisition of Woopra"
+      - "next-gen, AI-powered Customer Data Platform 2022/10/11"
 ---
 
-Woopra keeps a timeline for each person. A browser starts as an anonymous profile keyed by a cookie; when your code sends an email or user ID, Woopra merges what it knows into one profile. Reports (journeys, trends, retention, cohorts, attribution) are built from those profiles, and **triggers** can act on them as events arrive, for example by sending a webhook, emailing you, or running a script in the visitor's browser.
+Woopra keeps a timeline for each person. A browser starts as an anonymous profile tied to a cookie. When your code sends an email or user ID, Woopra merges what it knows into one profile.[^1] Journey, trend, retention, cohort and attribution reports are built on those profiles.[^6] **Triggers** act on events as they arrive, for example by calling a webhook or running a script in the visitor's browser.[^2]
 
-Data comes in three scopes: **events** (actions, with properties), **visits** (session data such as browser, location and referrer, filled in automatically) and **user** properties (email, name, company). Sources are the JavaScript tracker, the HTTP tracking API, mobile and server SDKs, CSV and warehouse imports, and integrations such as HubSpot, Salesforce and Shopify.
+Data comes in three scopes: events, visits and user properties.[^3] It arrives through the JavaScript tracker, SDKs for mobile and servers,[^4] an HTTP API, imports, and integrations such as HubSpot, Salesforce and Shopify.[^5]
+
+Appier bought Woopra in October 2022.[^10] It calls the Enterprise plan AIRIS,[^6] and AIRIS has its own help site, which is often more complete than Woopra's.
 
 ## Who it suits
 
-- Mid-sized software and ecommerce companies that want marketing, product and sales activity on one customer timeline.
-- Teams that will act on the data, not only report it, through triggers and audience syncs.
-- Companies with a developer who can add `identify` and custom events. The default snippet gives page views and little else.
+- Software and ecommerce companies that want marketing, product and sales activity on one timeline per customer.
+- Teams that will act on the data through triggers, not only report on it.
+- Companies with a developer. Identifying people and tracking your own events takes code.[^3]
 
 ## When to use something else
 
-- **A small site or a tight budget.** There is no free plan; Pro starts at [[fact:woopra#pro_price]] for [[fact:woopra#pro_events]].
-- **Mostly anonymous traffic.** Every page view, property change and segment change is a billed event, so a content site pays a lot for profiles it can never name.
-- **Data kept for years on a standard plan.** Pro keeps [[fact:woopra#pro_retention]]; longer needs Enterprise.
-- **Strict data residency or self-hosting.** Woopra's documentation names no hosting regions.
+- **A small site or a tight budget.** There is no free plan. Pro starts at [[fact:woopra#pro_price]] for [[fact:woopra#pro_events]].[^6]
+- **Mostly anonymous traffic.** Page views and property changes all count toward the quota,[^6] so a content site pays for profiles it can never name.
+- **Long history on a standard plan.** Pro keeps [[fact:woopra#pro_retention]]. Longer needs Enterprise.[^6]
+- **Self-hosting or a guaranteed data region.** Woopra is a hosted service, and its documents [do not say where your data is stored](doc:woopra/setup/consent#where-the-data-goes).
 
 ## What surprises people
 
-- `identify()` sends nothing by itself. Follow it with `track()` or `push()`.
-- Merging two profiles is effectively permanent, and the highest identifier wins: a matching email does not merge two profiles with different IDs.
-- Event and property names should be lowercase; Woopra's guidance is snake case such as `signup_completed`.
-- Woopra keeps collecting after you pass your quota and bills the overage.
+- The tracker sets its cookie as soon as it loads, before you track anything.[^9] That matters for [consent](doc:woopra/setup/consent).
+- `identify()` sends nothing by itself.[^8] Follow it with `track()` or `push()`.
+- Merging two profiles cannot really be undone.[^7]
+- The highest identifier wins. Two profiles with different IDs stay apart even if the email matches.[^1]
 
 Start with [Install](doc:woopra/setup/install).

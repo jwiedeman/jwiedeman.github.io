@@ -3,454 +3,80 @@ title: "CORS"
 group: "Headers"
 order: 6
 terms: ["CORS"]
-summary: Diagnose and fix Cross-Origin Resource Sharing (CORS) errors that block API requests and third-party integrations
-status: imported
+summary: "Why browsers block requests to another domain, which tracking requests are exempt, and how to set up a collection endpoint of your own."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS
+    quotes:
+      - "let servers describe which origins are permitted to read that information from a web browser"
+      - "The only way to determine what specifically went wrong is to look at the browser's console for details."
+      - "Not all browsers currently support following redirects after a preflighted request."
+      - "the browser will block access to the response, and report a CORS error in the devtools console"
+      - "application/x-www-form-urlencoded"
+      - "The only type/subtype combinations allowed for the media type specified in the Content-Type header are"
+      - "The response to a preflight request must specify Access-Control-Allow-Credentials: true to indicate that the actual request can be made with credentials."
+      - "CORS-preflight requests must never include credentials."
+      - "preflighted\" requests the browser first sends an HTTP request using the OPTIONS method"
+      - "Third-party cookie policies may prevent third-party cookies being sent in requests"
+  - url: https://www.w3.org/TR/beacon/
+    quotes:
+      - "then the request mode is no-cors—similar to an image beacon or"
+      - "Otherwise, a CORS preflight is made and the server needs to first allow such requests by returning the appropriate set of CORS headers"
+      - "credentials mode include"
+  - url: https://cheatsheetseries.owasp.org/cheatsheets/CORS_Security_Cheat_Sheet.html
+    quotes:
+      - "CORS is not access control."
+      - "any other client can send whatever Origin it likes"
+      - "CORS doesn't prevent CSRF."
+      - "Don't reflect the Origin header without checking it."
+      - "a cache can serve a response with one origin's CORS headers to a different origin"
+      - "A suffix check for example.com also allows attackerexample.com"
+  - url: https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy
+    quotes:
+      - "Cross-origin embedding is typically allowed."
+      - "Here are some examples of resources which may be embedded cross-origin"
 ---
 
-## What This Means
+A script on your page may send a request to another domain, but the browser lets it read the answer only if that domain agrees. Cross-Origin Resource Sharing (CORS) is the set of response headers that express the agreement.[^1] The fix for a CORS error is therefore on the server that was called, not in the page.
 
-Cross-Origin Resource Sharing (CORS) is a security mechanism that controls how web pages from one domain can access resources from another domain. CORS errors occur when browsers block cross-origin requests due to missing or incorrect CORS headers, preventing your frontend from communicating with APIs, loading fonts, or integrating third-party services.
+## Why most tracking works without it
 
-### Common CORS Problems
+Browsers normally let a page embed files from other domains without CORS, and script tags and pixel images fall in that group.[^4] A beacon with a simple content type needs no permission either: it goes out in "no-cors" mode, like an image beacon.[^2] The tag does not care about the answer.
 
-**Missing CORS Headers:**
-- No `Access-Control-Allow-Origin` header
-- Headers not sent from API/server
-- Wrong header format or values
-- Headers missing for preflight requests
+A tag starts to need CORS when it does one of these:
 
-**Configuration Errors:**
-- Wildcard `*` with credentials
-- Wrong origin specified
-- Missing allowed methods/headers
-- Preflight requests failing
+- It reads the response, as consent and personalization tools do.
+- It sends a content type other than `text/plain`, `multipart/form-data` or `application/x-www-form-urlencoded`.[^1] JSON is the usual case.
+- It adds a header of its own, for example an API key.
 
-**Common Error Messages:**
-```
-Access to fetch at 'https://api.example.com' from origin 'https://example.com'
-has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is
-present on the requested resource.
+The last two cause a preflight: the browser first asks with an `OPTIONS` request, and sends the data only if the answer is right.[^1]
 
-Access to XMLHttpRequest has been blocked by CORS policy: Response to preflight
-request doesn't pass access control check: No 'Access-Control-Allow-Origin'
-header is present on the requested resource.
-```
+## Setting up your own collection endpoint
 
-### Impact on Your Business
+This is where marketing teams meet CORS, for example with a tagging server, a webhook or a lead form that posts to another domain.
 
-**Functionality Breaks:**
-- API calls fail completely
-- Forms don't submit
-- Data doesn't load
-- Third-party integrations broken
-- Fonts don't load (slow fallback fonts)
+1. Answer `OPTIONS` as well as `POST`. The preflight never carries a login,[^1] so an endpoint that demands one first rejects it. Return the CORS headers on error responses too, or every fault looks like a CORS fault in the browser.
+2. Name the origin. `sendBeacon` always includes credentials,[^2] and a response with `Access-Control-Allow-Origin: *` is blocked for such requests.[^1] So a JSON beacon to an endpoint that answers `*` fails, although the same address works in a test tool.
+3. Send `Access-Control-Allow-Credentials: true` if requests carry credentials, as a JSON beacon does. The preflight has to say so, or the data is never sent.[^1] For plain `fetch` calls that need no cookies, leave it out. It does not guarantee cookies either: [third-party cookie](doc:concepts/tracking/cookie-deprecation) rules may still keep them out.[^1]
+4. Post straight to the final address. Not all browsers follow a redirect after a preflight,[^1] so an endpoint that moves from `http` to `https` or adds a slash can lose data in some of them.
 
-**User Experience:**
-- Features appear broken
-- Error messages shown to users
-- Page functionality missing
-- Slow page loads (font fallback)
-
-**Business Impact:**
-- Lost conversions from broken forms
-- Customer frustration
-- Support tickets increase
-- Revenue loss from broken features
-- Abandoned integrations
-
-**Development:**
-- Delayed deployments
-- Complex workarounds needed
-- Testing difficulties
-- Security vulnerabilities if misconfigured
-
-## How to Diagnose
-
-### Method 1: Browser Console (Recommended)
-
-1. Open DevTools (`F12`)
-2. Navigate to "Console" tab
-3. Trigger the failing request
-4. Look for CORS error messages
-
-**What to Look For:**
-```
-Access to fetch at 'https://api.example.com/data' from origin
-'https://mysite.com' has been blocked by CORS policy:
-No 'Access-Control-Allow-Origin' header is present on
-the requested resource.
-```
-
-### Method 2: Network Tab Analysis
-
-1. Open DevTools → "Network" tab
-2. Make the failing request
-3. Click on failed request
-4. Check "Headers" tab
-
-**What to Look For:**
-- Status Code: 200 but CORS error
-- Missing `Access-Control-Allow-Origin` in Response Headers
-- OPTIONS request (preflight) failing
-
-**Response Headers should include:**
-```
-Access-Control-Allow-Origin: https://example.com
-Access-Control-Allow-Methods: GET, POST, OPTIONS
-Access-Control-Allow-Headers: Content-Type, Authorization
+```text
+Access-Control-Allow-Origin: https://www.example.com
+Access-Control-Allow-Methods: POST, OPTIONS
+Access-Control-Allow-Headers: Content-Type
 Access-Control-Allow-Credentials: true
+Vary: Origin
 ```
 
-### Method 3: cURL Testing
+Often you can avoid the matter altogether. Serve the endpoint from a path on your own domain, as [server-side tracking](doc:concepts/tracking/server-side-tracking) can, or send the JSON as `text/plain` and parse it on the server.
 
-**Test from command line:**
+## Do not open it to everyone
 
-```bash
-# Simple request
-curl -H "Origin: https://example.com" \
-     -H "Access-Control-Request-Method: POST" \
-     -H "Access-Control-Request-Headers: Content-Type" \
-     -X OPTIONS \
-     --verbose \
-     https://api.example.com/endpoint
+A tempting quick fix is to copy the request's `Origin` into the response. Together with credentials, that lets any website read what your users can read. Compare the origin with a fixed list, as a whole: a check for the ending `example.com` also accepts `attackerexample.com`. Send `Vary: Origin`, or a cache may hand one site's permission to another.[^3]
 
-# Look for headers in response
-```
+CORS is not access control. Only browsers obey it, and anything else can send whatever origin it likes. It does not stop forged form submissions either.[^3] An open collection endpoint still needs its own checks against [fake traffic](doc:concepts/security/domain-spoofing).
 
-**What to Look For:**
-- HTTP 200 OK for OPTIONS
-- CORS headers in response
-- Correct origin in Allow-Origin
+## Find the cause
 
-### Method 4: Online CORS Testers
-
-1. Visit [test-cors.org](https://test-cors.org/)
-2. Enter your API endpoint
-3. Test different origins
-4. Review results
-
-**What to Look For:**
-- Which origins are allowed
-- Which methods are allowed
-- Whether credentials are supported
-
-### Method 5: Check Preflight Requests
-
-**Preflight requests happen for:**
-- POST/PUT/PATCH/DELETE methods
-- Custom headers (Authorization, etc.)
-- Content-Type other than form data
-
-**In Network tab:**
-- Look for OPTIONS request before actual request
-- OPTIONS must return 200
-- Must include CORS headers
-
-## General Fixes
-
-### Fix 1: Configure Server CORS Headers
-
-**Express.js (Node.js):**
-
-```javascript
-const express = require('express');
-const cors = require('cors');
-const app = express();
-
-// Simple usage - allow all origins (development only)
-app.use(cors());
-
-// Production - specific origins
-app.use(cors({
-  origin: 'https://example.com',
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-  credentials: true,
-  maxAge: 86400 // 24 hours
-}));
-
-// Multiple origins
-const allowedOrigins = [
-  'https://example.com',
-  'https://www.example.com',
-  'https://staging.example.com'
-];
-
-app.use(cors({
-  origin: function(origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
-    }
-  },
-  credentials: true
-}));
-```
-
-**Manual headers (Express.js):**
-
-```javascript
-app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', 'https://example.com');
-  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.header('Access-Control-Allow-Credentials', 'true');
-
-  // Handle preflight
-  if (req.method === 'OPTIONS') {
-    res.sendStatus(200);
-  } else {
-    next();
-  }
-});
-```
-
-### Fix 2: Configure Apache CORS
-
-**Apache (.htaccess):**
-
-```apache
-<IfModule mod_headers.c>
-  # Allow from specific origin
-  Header set Access-Control-Allow-Origin "https://example.com"
-
-  # Allow credentials
-  Header set Access-Control-Allow-Credentials "true"
-
-  # Allowed methods
-  Header set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
-
-  # Allowed headers
-  Header set Access-Control-Allow-Headers "Content-Type, Authorization, X-Requested-With"
-
-  # Preflight cache
-  Header set Access-Control-Max-Age "86400"
-</IfModule>
-
-# Handle preflight OPTIONS requests
-<IfModule mod_rewrite.c>
-  RewriteEngine On
-  RewriteCond %{REQUEST_METHOD} OPTIONS
-  RewriteRule ^(.*)$ $1 [R=200,L]
-</IfModule>
-```
-
-**Multiple origins:**
-
-```apache
-<IfModule mod_headers.c>
-  SetEnvIf Origin "^https://(www\.)?example\.com$" ORIGIN=$0
-  SetEnvIf Origin "^https://staging\.example\.com$" ORIGIN=$0
-
-  Header always set Access-Control-Allow-Origin "%{ORIGIN}e" env=ORIGIN
-  Header always set Access-Control-Allow-Credentials "true" env=ORIGIN
-  Header always set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS" env=ORIGIN
-  Header always set Access-Control-Allow-Headers "Content-Type, Authorization" env=ORIGIN
-</IfModule>
-```
-
-### Fix 3: Configure Nginx CORS
-
-**Nginx configuration:**
-
-```nginx
-# Add CORS headers
-location /api/ {
-  # Simple requests
-  add_header 'Access-Control-Allow-Origin' 'https://example.com' always;
-  add_header 'Access-Control-Allow-Credentials' 'true' always;
-  add_header 'Access-Control-Allow-Methods' 'GET, POST, PUT, DELETE, OPTIONS' always;
-  add_header 'Access-Control-Allow-Headers' 'Content-Type, Authorization' always;
-
-  # Preflight requests
-  if ($request_method = 'OPTIONS') {
-    add_header 'Access-Control-Allow-Origin' 'https://example.com';
-    add_header 'Access-Control-Allow-Credentials' 'true';
-    add_header 'Access-Control-Allow-Methods' 'GET, POST, PUT, DELETE, OPTIONS';
-    add_header 'Access-Control-Allow-Headers' 'Content-Type, Authorization';
-    add_header 'Access-Control-Max-Age' 86400;
-    add_header 'Content-Type' 'text/plain charset=UTF-8';
-    add_header 'Content-Length' 0;
-    return 204;
-  }
-
-  proxy_pass http://backend;
-}
-```
-
-**Multiple origins:**
-
-```nginx
-map $http_origin $cors_origin {
-  default "";
-  "~^https://(www\.)?example\.com$" $http_origin;
-  "~^https://staging\.example\.com$" $http_origin;
-}
-
-location /api/ {
-  if ($cors_origin != "") {
-    add_header 'Access-Control-Allow-Origin' $cors_origin always;
-    add_header 'Access-Control-Allow-Credentials' 'true' always;
-  }
-
-  # ... rest of config
-}
-```
-
-### Fix 4: Handle Credentials Properly
-
-**Cannot use wildcard with credentials:**
-
-```javascript
-// Wrong - doesn't work
-res.header('Access-Control-Allow-Origin', '*');
-res.header('Access-Control-Allow-Credentials', 'true');
-
-// Correct - specific origin
-res.header('Access-Control-Allow-Origin', 'https://example.com');
-res.header('Access-Control-Allow-Credentials', 'true');
-
-// Or dynamically match origin
-const allowedOrigins = ['https://example.com', 'https://staging.example.com'];
-if (allowedOrigins.includes(req.headers.origin)) {
-  res.header('Access-Control-Allow-Origin', req.headers.origin);
-  res.header('Access-Control-Allow-Credentials', 'true');
-}
-```
-
-**Client-side (fetch):**
-
-```javascript
-// Include credentials
-fetch('https://api.example.com/data', {
-  method: 'POST',
-  credentials: 'include', // Important!
-  headers: {
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify(data)
-});
-```
-
-### Fix 5: Fix Preflight Request Issues
-
-**Ensure OPTIONS requests succeed:**
-
-```javascript
-// Express.js
-app.options('*', cors()); // Enable preflight for all routes
-
-// Or manually handle OPTIONS
-app.use((req, res, next) => {
-  if (req.method === 'OPTIONS') {
-    res.header('Access-Control-Allow-Origin', 'https://example.com');
-    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-    res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-    res.header('Access-Control-Max-Age', '86400');
-    return res.sendStatus(200);
-  }
-  next();
-});
-```
-
-### Fix 6: Use Proxy for Development
-
-**Development proxy to avoid CORS:**
-
-**React (package.json):**
-
-```json
-{
-  "proxy": "http://localhost:3001"
-}
-```
-
-**Vue (vue.config.js):**
-
-```javascript
-module.exports = {
-  devServer: {
-    proxy: {
-      '/api': {
-        target: 'http://localhost:3001',
-        changeOrigin: true
-      }
-    }
-  }
-};
-```
-
-**Webpack:**
-
-```javascript
-module.exports = {
-  devServer: {
-    proxy: {
-      '/api': {
-        target: 'http://localhost:3001',
-        pathRewrite: {'^/api': ''},
-        changeOrigin: true
-      }
-    }
-  }
-};
-```
-
-### Fix 7: Use CORS Proxy (Last Resort)
-
-**Only for development/testing:**
-
-```javascript
-// Using cors-anywhere or similar
-const API_URL = process.env.NODE_ENV === 'production'
-  ? 'https://api.example.com'
-  : 'https://cors-anywhere.herokuapp.com/https://api.example.com';
-
-fetch(`${API_URL}/data`)
-  .then(res => res.json())
-  .then(data => console.log(data));
-```
-
-**Note:** Don't rely on third-party CORS proxies in production!
-
-## Verification
-
-After fixing CORS issues:
-
-1. **Browser console:**
-   - No CORS errors
-   - Requests succeed
-   - Data loads properly
-
-2. **Network tab:**
-   - 200 OK status
-   - CORS headers present
-   - OPTIONS requests succeed
-
-3. **Test all scenarios:**
-   - Simple GET requests
-   - POST with JSON
-   - Requests with credentials
-   - Custom headers
-
-4. **Test from production domain:**
-   - Not just localhost
-   - Verify actual domain works
-
-5. **Cross-browser testing:**
-   - Chrome, Firefox, Safari
-   - Mobile browsers
-
-## Common Mistakes
-
-1. **Using wildcard with credentials** - Doesn't work
-2. **Only allowing localhost** - Production breaks
-3. **Missing preflight handling** - OPTIONS requests fail
-4. **Wrong origin format** - Include protocol and port
-5. **Not testing with credentials** - Different configuration needed
-6. **Allowing all origins in production** - Security risk
-7. **Missing headers on errors** - CORS headers needed on all responses
-8. **Case sensitivity** - Headers are case-insensitive but origins aren't
-9. **Not caching preflight** - Performance impact
-10. **Relying on CORS proxies** - Not a production solution
+JavaScript only learns that the request failed. The reason appears in the browser's console and nowhere else.[^1] Then look at the network panel: a failed `OPTIONS` request points to the preflight, and a missing header on a 500 response means that the server broke first.

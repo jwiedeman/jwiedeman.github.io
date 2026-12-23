@@ -1,366 +1,92 @@
 ---
 title: Add and remove users
-summary: Adding & Removing Users on GraphCMS — setup, configuration, and best practices for Graphcms.
-status: imported
+summary: Invite someone to a project or an organization, change their role, and close what stays open after you remove them.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://hygraph.com/docs/admin-guides/project/team-members
+    quotes:
+      - "To access this screen, navigate to Project Settings > Team > Members."
+      - "If your project is in an organization, the organization's Owners and Admins add people to the project and remove them."
+      - "Click Invite members at the top right of the Project Members screen."
+      - "Click Add to list to add the user to the invite queue."
+      - "The person gets an email and accepts the invitation from My Projects."
+      - "wait at least 15 minutes before resending an invitation"
+      - "a maximum of three times within a 24-hour period"
+      - "Open the context menu for that user and select Change role."
+      - "Open the context menu for that user and select Remove from project."
+      - "The user will lose access to the project immediately."
+  - url: https://hygraph.com/docs/admin-guides/project/project-roles
+    quotes:
+      - "All Developer rights, and the ability to manage team members"
+  - url: https://hygraph.com/docs/admin-guides/project/update-billing
+    quotes:
+      - "In an organization, the Seats limit below doesn't apply."
+  - url: https://hygraph.com/pricing
+    quotes:
+      - "Seats 3 10 200"
+  - url: https://hygraph.com/docs/admin-guides/organization/organization-members
+    quotes:
+      - "go to Settings > Members and click Invite members"
+      - "An invitation expires 14 days after it's first sent."
+      - "Resending doesn't restart the 14 days."
+      - "Pending invitations count toward seats in use."
+      - "You can also skip this and give access later."
+      - "Removing someone takes away their access to every project in the organization."
+      - "Admins can remove Members only."
+      - "open the member's actions menu and select Remove from organization"
+      - "To take away access to a project, click × next to it, then click Save."
+      - "You can invite up to 20 people at once."
+      - "Until it finishes, the member shows as Removing… and keeps their seat."
+  - url: https://hygraph.com/docs/api-reference/basics/troubleshooting
+    quotes:
+      - "No invite found with this code, ensure you are logged in with the right account"
+  - url: https://hygraph.com/docs/developer-guides/api-access/permanent-auth-tokens
+    quotes:
+      - "A token belongs to the project, not to the person who created it."
+      - "the token keeps working until you delete it"
+  - url: https://hygraph.com/docs/developer-guides/webhooks/trigger-builds-with-webhooks
+    quotes:
+      - "Build hook URLs don't require any authentication, so anyone with the URL can trigger a build of your site."
 order: 2
 ---
 
-GraphCMS (now rebranded as **Hygraph**) is a headless GraphQL-native CMS. Team members are managed per-project through the Hygraph dashboard at `app.hygraph.com` and the Hygraph Management API. All user operations use GraphQL mutations.
+Open [[fact:hygraph#members_path]].[^1] You need the Admin or Owner [role](doc:hygraph/admin/roles).[^2] If the project belongs to an organization, people are added and removed [there instead](#in-an-organization).[^1]
 
-## Adding Users via the Dashboard
+## Invite someone to a project
 
-### Inviting Team Members
+1. Click **Invite members**.
+2. Enter the email address and choose a role.
+3. Click **Add to list**. Repeat for more people.
+4. Click **Invite**.
 
-1. Log in to [app.hygraph.com](https://app.hygraph.com)
-2. Select the target project
-3. Click **Project Settings** (gear icon in the sidebar)
-4. Navigate to **Access > Team Members**
-5. Click **Invite Member**
-6. Enter the invitee's email address
-7. Select a role:
-   - **Owner** -- Full access including billing, project deletion, and team management
-   - **Admin** -- Full access to content, schema, and settings; cannot manage billing
-   - **Developer** -- Schema management, webhooks, API playground, and content access
-   - **Content Editor** -- Create, edit, and publish content; no schema or settings access
-   - **Viewer** -- Read-only access to content; cannot edit or publish
-8. Click **Send Invite**
+Step 3 only puts the person in a queue. Nothing is sent until you click **Invite**. They get an email and accept the invitation under **My Projects**.[^1]
 
-The invited user receives an email to join the project. They must create a Hygraph account or log in with an existing one.
+Hobby has 3 seats and Growth has 10.[^4]
 
-### Plan-Based User Limits
+If they see "No invite found with this code", they are signed in with a different account from the one you invited.[^6] If the email never arrived, you can send it again after 15 minutes, up to three times in 24 hours, when the person has no Hygraph account yet.[^1]
 
-| Plan | Team Members |
-|------|-------------|
-| Community (Free) | 3 |
-| Professional | 10 |
-| Scale | 25 |
-| Enterprise | Custom |
+## Change a role
 
-## Adding Users via the Management API (GraphQL)
+Open the menu beside the person, choose **Change role**, pick the roles and click **Update**. One person can have several roles, so remove the old one with **×** when you add its replacement.[^1]
 
-Hygraph provides a Management API that uses GraphQL for all operations:
+## In an organization
 
-```graphql
-# Invite a team member via the Management API
-mutation InviteTeamMember {
-  sendInvite(
-    data: {
-      email: "jsmith@example.com"
-      role: ContentEditor
-    }
-  ) {
-    id
-    email
-    role
-    status
-  }
-}
-```
+Go to the organization's **Settings → Members** and click **Invite members**. Choose an organization role, then add projects with a role for each. Everyone in the same invitation gets the same access, so invite different jobs separately.[^5]
 
-```bash
-# Execute the mutation via curl
-curl -X POST "https://management.hygraph.com/graphql" \
-  -H "Authorization: Bearer YOUR_MANAGEMENT_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "query": "mutation { sendInvite(data: { email: \"jsmith@example.com\", role: ContentEditor }) { id email role status } }"
-  }'
-```
+- Project access is optional on the form. If you skip it, a Member joins but can open nothing.
+- An invitation takes a seat as soon as it is sent. It expires after 14 days, and sending it again does not extend that.
 
-### Using the Hygraph Management SDK
+Both rules are in Hygraph's organization guide.[^5] The seat limit is the organization's own, not that of each project's plan.[^3]
 
-```javascript
-// Install: npm install @hygraph/management-sdk
+## Remove someone
 
-const { Client } = require('@hygraph/management-sdk');
+**From one project:** open the menu beside the person and choose **Remove from project**. They lose access at once.[^1]
 
-const client = new Client({
-  authToken: process.env.HYGRAPH_MANAGEMENT_TOKEN,
-  endpoint: 'https://management.hygraph.com/graphql',
-});
+**From an organization:** in **Settings → Members**, choose **Remove from organization**. This closes every project in that organization, one at a time. Until it finishes, the person is listed as "Removing…" and keeps their seat. Admins can remove only Members, so ask an Owner to remove an Admin. To close one project only, open the member, click **×** beside the project and save.[^5]
 
-// Invite a team member
-async function inviteMember(email, role) {
-  const result = await client.run({
-    query: `
-      mutation InviteMember($email: String!, $role: MemberRole!) {
-        sendInvite(data: { email: $email, role: $role }) {
-          id
-          email
-          role
-          status
-        }
-      }
-    `,
-    variables: { email, role },
-  });
-  console.log(`Invited: ${email} as ${role}`, result);
-}
+Then close what removal does not touch:
 
-// List all team members
-async function listTeam() {
-  const result = await client.run({
-    query: `
-      query TeamMembers {
-        viewer {
-          project {
-            members {
-              id
-              email
-              role
-              createdAt
-            }
-            pendingInvites {
-              id
-              email
-              role
-              status
-            }
-          }
-        }
-      }
-    `,
-  });
-  return result.viewer.project;
-}
-
-inviteMember('jsmith@example.com', 'ContentEditor');
-```
-
-### Custom Roles (Enterprise)
-
-Enterprise plans support custom roles with granular permissions:
-
-```graphql
-# Create a custom role
-mutation CreateCustomRole {
-  createRole(
-    data: {
-      name: "Blog Editor"
-      description: "Can manage blog posts and authors only"
-      permissions: {
-        content: {
-          models: ["BlogPost", "Author"]
-          actions: [READ, CREATE, UPDATE, PUBLISH]
-        }
-        asset: {
-          actions: [READ, CREATE]
-        }
-      }
-    }
-  ) {
-    id
-    name
-  }
-}
-```
-
-## Removing Users
-
-### Removing via the Dashboard
-
-1. Go to **Project Settings > Access > Team Members**
-2. Find the team member
-3. Click the **three-dot menu** next to their name
-4. Select **Remove**
-5. Confirm the removal
-
-### Removing via the Management API
-
-```graphql
-# Remove a team member
-mutation RemoveMember {
-  removeMember(where: { id: "MEMBER_ID" }) {
-    id
-    email
-  }
-}
-```
-
-```bash
-curl -X POST "https://management.hygraph.com/graphql" \
-  -H "Authorization: Bearer YOUR_MANAGEMENT_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "query": "mutation { removeMember(where: { id: \"MEMBER_ID\" }) { id email } }"
-  }'
-```
-
-### What Happens to Their Content
-
-When you remove a Hygraph team member:
-
-- **All content they created remains intact** -- published, draft, and scheduled content is unaffected
-- Content delivered via the Content API and GraphQL endpoints continues without interruption
-- The `createdBy` and `updatedBy` system fields on content entries retain the user's reference
-- **Assets** (images, files) uploaded by the user remain in the asset library
-- The removed user immediately loses dashboard and API access to the project
-- Their Hygraph account continues to exist but is disconnected from your project
-- **Webhooks** configured by the user remain active
-
-### Revoking Pending Invitations
-
-```graphql
-# Revoke a pending invitation
-mutation RevokeInvite {
-  revokeInvite(where: { id: "INVITE_ID" }) {
-    id
-    email
-    status
-  }
-}
-```
-
-## Bulk User Management
-
-### Bulk Invite Script
-
-```javascript
-// bulk-invite.js -- Invite multiple users from a JSON file
-const { Client } = require('@hygraph/management-sdk');
-
-const client = new Client({
-  authToken: process.env.HYGRAPH_MANAGEMENT_TOKEN,
-  endpoint: 'https://management.hygraph.com/graphql',
-});
-
-const invites = [
-  { email: 'alice@example.com', role: 'ContentEditor' },
-  { email: 'bob@example.com', role: 'Developer' },
-  { email: 'carol@example.com', role: 'Viewer' },
-];
-
-async function bulkInvite() {
-  for (const invite of invites) {
-    try {
-      const result = await client.run({
-        query: `
-          mutation InviteMember($email: String!, $role: MemberRole!) {
-            sendInvite(data: { email: $email, role: $role }) {
-              id email status
-            }
-          }
-        `,
-        variables: invite,
-      });
-      console.log(`OK: ${invite.email} (${invite.role})`);
-    } catch (err) {
-      console.error(`FAIL: ${invite.email} -- ${err.message}`);
-    }
-  }
-}
-
-bulkInvite();
-```
-
-### Audit Team Members
-
-```javascript
-// audit-team.js -- Export team members to CSV
-const { Client } = require('@hygraph/management-sdk');
-
-const client = new Client({
-  authToken: process.env.HYGRAPH_MANAGEMENT_TOKEN,
-  endpoint: 'https://management.hygraph.com/graphql',
-});
-
-async function auditTeam() {
-  const result = await client.run({
-    query: `
-      query {
-        viewer {
-          project {
-            members { id email role createdAt }
-            pendingInvites { id email role status createdAt }
-          }
-        }
-      }
-    `,
-  });
-
-  const { members, pendingInvites } = result.viewer.project;
-
-  console.log('email,role,status,created');
-  members.forEach(m => console.log(`${m.email},${m.role},active,${m.createdAt}`));
-  pendingInvites.forEach(i => console.log(`${i.email},${i.role},${i.status},${i.createdAt}`));
-}
-
-auditTeam();
-```
-
-## SSO and Enterprise Authentication
-
-### Available Authentication Methods
-
-- **Email/password** -- Standard Hygraph account login
-- **GitHub OAuth** -- Sign in with GitHub
-- **Google OAuth** -- Sign in with Google
-- **SAML 2.0** -- Enterprise plans only (Okta, Azure AD, OneLogin, etc.)
-
-### Configuring SAML SSO (Enterprise)
-
-1. Go to **Project Settings > Access > SSO**
-2. Enable **SAML Single Sign-On**
-3. Configure:
-   - **Identity Provider SSO URL**: Your IdP's login endpoint
-   - **Identity Provider Entity ID**: Your IdP's entity identifier
-   - **X.509 Certificate**: Paste the IdP's signing certificate
-   - **Default Role**: Role assigned to new SSO users
-4. Copy the **ACS URL** and **SP Entity ID** and configure them in your IdP
-5. Test with a non-admin user
-6. Enable **Enforce SSO** to require all users to authenticate via SAML
-
-### SSO Auto-Provisioning
-
-With SAML SSO and auto-provisioning enabled, new users are automatically added to the project on first login:
-
-```
-SSO Settings:
-├── Auto-provisioning: Enabled
-├── Default role: Content Editor
-├── Domain restriction: @yourdomain.com only
-└── Enforce SSO: Yes (blocks email/password login)
-```
-
-## API Token Management
-
-Hygraph uses Permanent Auth Tokens (PATs) and API endpoints that are separate from user accounts. When offboarding, also manage tokens:
-
-```graphql
-# List all API tokens
-query ListTokens {
-  viewer {
-    project {
-      permanentAuthTokens {
-        id
-        name
-        token
-        createdAt
-        permissions {
-          model
-          actions
-        }
-      }
-    }
-  }
-}
-
-# Delete a specific token
-mutation DeleteToken {
-  deletePermanentAuthToken(where: { id: "TOKEN_ID" }) {
-    id
-    name
-  }
-}
-```
-
-## Offboarding Checklist
-
-1. **Remove the team member** from Project Settings > Access > Team Members
-2. **Rotate API tokens** -- Delete any PATs the departing user created and regenerate if needed
-3. **Review webhooks** -- Check for webhooks the user configured that may point to their personal endpoints
-4. **Audit schema changes** -- If the user had Developer or Admin access, review recent schema modifications
-5. **Check integrations** -- Remove any connected services (Netlify, Vercel, etc.) using the departing user's credentials
-6. **Update SSO** -- If using SAML, deactivate the user in your identity provider
-7. **Review content stages** -- Ensure no content is stuck in a workflow stage assigned to the removed user
-8. **Transfer project ownership** if the departing user is the project Owner
+1. **API tokens.** They belong to the project and keep working.[^7] If the person could see them, create a new token, put it in your site, then delete the old one.
+2. **Projects outside the organization.** Each has its own member list.
+3. **Build hook addresses.** Anyone who has one can start a build of your site.[^8] Replace it at your hosting company.

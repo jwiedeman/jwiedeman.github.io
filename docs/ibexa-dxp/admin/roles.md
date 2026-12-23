@@ -1,100 +1,97 @@
 ---
 title: Roles and permissions
-summary: eZ Platform (Ibexa DXP) role-based access control -- policies, limitations, and content tree permissions.
-status: imported
-order: 3
+summary: A role is a list of policies, such as content/publish, each of which can be narrowed by limitations. Assign roles to user groups, not to people.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://doc.ibexa.co/en/6.0/permissions/permission_overview/
+    quotes:
+      - 'A policy is a rule that gives access to a single function in a module.'
+      - 'you can also restrict it using one or more Limitations'
+      - "specifies what a user can do, not what they can't do"
+      - 'best practice to avoid assigning roles to users directly'
+      - 'the more complex the search/load queries are, because they always take permissions into account'
+      - 'Every user or user group can have many roles.'
+  - url: https://doc.ibexa.co/projects/userguide/en/6.0/permission_management/work_with_permissions/
+    quotes:
+      - 'Provide a name and click Save and close to see a list of policies that the role has.'
+      - 'Click Create, select a policy from the list and click Save and close.'
+      - 'Go to the Assignments tab and click Assign to Users/Groups.'
+  - url: https://doc.ibexa.co/en/6.0/permissions/permission_use_cases/
+    quotes:
+      - 'To allow the user to enter the back office interface and view all content, set the following policies'
+      - 'content/reverserelatedlist'
+      - 'Users assigned with these policies can create content, but cannot publish it.'
+      - 'When a policy has more than one limitation, all of them have to apply'
+      - 'you can split your policy in two, each with one of these limitations'
+      - 'the user can empty the Trash even if they don'
+      - 'If content has more than one language, the user must have access to all the languages.'
+      - 'creating two new roles for a user group'
+      - 'the User must have the setup/administrate policy'
+      - 'content/manage_locations'
+  - url: https://doc.ibexa.co/en/6.0/permissions/policies/
+    quotes:
+      - 'gives access to all functions of the content module, even future ones'
+      - 'all modules, all functions: grant all available permissions'
+  - url: https://doc.ibexa.co/en/6.0/permissions/limitation_reference/
+    quotes:
+      - 'limitation specifies whether the user has access to work on the specified translation'
+      - 'limitation specifies whether the user has access to content within a specific section'
+      - 'limitation specifies whether the user has access to content within a specific subtree of location'
+  - url: https://doc.ibexa.co/en/6.0/infrastructure_and_maintenance/security/security_checklist/
+    quotes:
+      - "It isn't permission-based, and doesn't restrict read access to content."
+      - 'Hidden content can be read through other means, like the REST API or GraphQL.'
+order: 2
 ---
 
-eZ Platform (now Ibexa DXP) uses a policy-based access control system. Roles contain policies, and policies define what actions users can perform on which content. Policies can have limitations that restrict their scope.
+Permissions are built from three parts. A **policy** allows one function of one module, such as `content/publish`. A **limitation** narrows it, for example to one content type. A **role** collects policies.[^1]
 
-## Permission Architecture
+Everything is a grant. Nothing takes a right away: a limitation says where a policy works, not where it is blocked.[^1] If someone can do too much, find the role that allows it. Adding another role will not help.
 
-Roles in eZ Platform consist of **Policies**. Each Policy has:
-- **Module** -- the system area (content, section, user, etc.)
-- **Function** -- the action (read, create, edit, delete, etc.)
-- **Limitations** -- restrictions (specific content types, subtrees, sections)
+## Create a role
 
-### Built-in Roles
+1. Go to **Admin → Roles** and click **Create**.
+2. Enter a name and click **Save and close**. The list of policies opens.
+3. Click **Create**, choose a policy and click **Save and close**.
+4. Set limitations if the policy offers them.[^2]
 
-| Role | Description |
-|------|------------|
-| **Administrator** | Full access to all modules and functions |
-| **Anonymous** | Public access (read-only for published content) |
-| **Editor** | Content creation and editing within assigned sections |
-| **Member** | Authenticated user with basic front-end access |
+## Assign a role
 
-## Permission Matrix
+1. Open the role under **Admin → Roles**.
+2. On the **Assignments** tab, click **Assign to Users/Groups**.
+3. Choose the groups, add limitations if needed, and save.[^2]
 
-| Module/Function | Administrator | Editor | Member | Anonymous |
-|----------------|:------------:|:------:|:------:|:---------:|
-| content/read | Yes | Yes (limited) | Yes (limited) | Yes (published) |
-| content/create | Yes | Yes (limited) | No | No |
-| content/edit | Yes | Yes (limited) | No | No |
-| content/remove | Yes | No | No | No |
-| content/manage_locations | Yes | No | No | No |
-| section/assign | Yes | No | No | No |
-| user/login | Yes | Yes | Yes | No |
-| role/assign | Yes | No | No | No |
-| setup/administrate | Yes | No | No | No |
+Assign to groups, not to people. It is easier to keep in order, and it is faster: every search and page load checks permissions, so many roles and complex policies slow down queries.[^1] It also helps the page cache, which keeps [a copy for each set of permissions](doc:ibexa-dxp/troubleshoot/slow-loading#logged-in-visitors).
 
-## Creating Custom Roles
+## Policies for common jobs
 
-Use the Admin UI or PHP API to define roles:
+| Job | Policies |
+|---|---|
+| Enter the back office and see content | `user/login`, `content/read`, `content/versionread`, `section/view`, `content/reverserelatedlist` |
+| Write, but not publish | The above, plus `content/create` and `content/edit` |
+| Publish | Also `content/publish` |
+| Send to Trash | `content/remove`, for every language the item has |
+| Remove a location | `content/remove` and `content/manage_locations` |
+| Open the Admin area | `setup/administrate` |
 
-```php
-// Create a custom role via the PHP API
-$roleService = $repository->getRoleService();
+These sets come from Ibexa's list of use cases,[^3] which also covers workflows, products and orders.
 
-// Create the role
-$roleCreateStruct = $roleService->newRoleCreateStruct('AnalyticsManager');
-$roleDraft = $roleService->createRole($roleCreateStruct);
+`*/*` grants everything. `content/*` grants every content function, including those added by later versions,[^4] so avoid it for editors.
 
-// Add a policy: allow editing content in the "Analytics" section
-$policyCreateStruct = $roleService->newPolicyCreateStruct('content', 'edit');
-$policyCreateStruct->addLimitation(
-    new SectionLimitation(['limitationValues' => [5]]) // Section ID 5
-);
-$roleDraft = $roleService->addPolicyByRoleDraft($roleDraft, $policyCreateStruct);
+## Limit people to part of the site
 
-// Publish the role
-$roleService->publishRoleDraft($roleDraft);
-```
+- **Section**: content you have put in a named section, wherever it is.
+- **Subtree**: everything below a point in the tree.
+- **Language**: one or more translations.[^5]
 
-Or via the Admin UI: **Admin > Roles > Create new Role > Add Policies**.
+Two rules cause most mistakes:
 
-## Analytics-Relevant Permissions
+- Several limitations on one policy must all be true. For "either this or that", add the policy twice, each with one limitation.[^3]
+- A subtree limitation on `content/read` hides the folders above it, so the editor cannot browse down to their own part. Ibexa's answer is a second role that allows reading the parent folders by location.[^3]
 
-Analytics scripts are typically added via Twig templates, requiring `setup/administrate` or template file system access:
+## Rights that reach further than they look
 
-```twig
-{# templates/themes/default/pagelayout.html.twig #}
-<head>
-  {% block head_style %}{{ parent() }}{% endblock %}
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-XXXXXXXXXX');
-  </script>
-</head>
-```
+`content/cleantrash` empties the whole Trash, including items the person was never allowed to see.[^3]
 
-## REST API Scopes
-
-eZ Platform REST API uses session or JWT authentication, inheriting the authenticated user's role permissions.
-
-```bash
-# Authenticate and list roles
-curl -u admin:publish \
-  "https://example.com/api/ezp/v2/user/roles" \
-  -H "Accept: application/vnd.ez.api.RoleList+json"
-```
-
-## Best Practices
-
-1. Use Policy Limitations to restrict editors to specific content subtrees or sections
-2. Create granular custom roles rather than over-permissioning the built-in Editor role
-3. For analytics, prefer adding scripts via SiteAccess-aware design configuration over direct template edits
-4. Audit role assignments via the Admin UI under **Admin > Roles**
-5. Use the `section/assign` policy carefully -- it controls content organization access
+Hiding content is not a permission. A hidden item can still be read through the REST API or GraphQL.[^6] To keep something private, move it to a section that anonymous visitors have no right to read.

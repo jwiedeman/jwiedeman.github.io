@@ -1,150 +1,69 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize ProcessWire layouts by sizing image fields with width/height API methods, preloading template fonts, and constraining Repeater output.
-status: imported
+summary: ProcessWire prints no image height unless you ask for it. That is true of the image render() method and of pictures inserted in the text editor.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/Pageimage.php
+    quotes:
+      - "$markup = \"<img src='{url}' alt='{alt}' />\";"
+      - "'width', 'height', 'hidpiWidth', 'hidpiHeight',"
+      - '@property-read int $height Height of image, in pixels.'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Inputfield/InputfieldTinyMCE/plugins/pwimage.js
+    quotes:
+      - "if(width > 0 && $img.attr('data-nosize') != '1') $insertElement.attr('width', width);"
+      - "var $insertElement = $('<img />').attr('src', src).attr('alt', alt);"
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Inputfield/InputfieldCKEditor/plugins/pwimage/plugin.js
+    quotes:
+      - "if(width > 0 && $img.attr('data-nosize') != '1') $insertHTML.attr('width', width);"
+  - url: https://processwire.com/docs/start/templates/
+    quotes:
+      - "ProcessWire's core framework never outputs markup"
 order: 4
 ---
 
-## What is CLS?
+[Cumulative Layout Shift](doc:concepts/web-performance/cls) explains the metric. ProcessWire has no themes that could cause it: the HTML comes from your own template files.[^4] Two of its features do write image tags for you, and both leave out the height.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. ProcessWire generates CLS from image fields rendered without dimensions, Repeater/RepeaterMatrix fields with variable-height items, dynamically loaded content via AJAX, and web font loading in custom themes.
+## Images printed with render()
 
-## ProcessWire-Specific CLS Causes
-
-- **Image fields without size calls** -- using `$image->url` directly outputs no width/height; the browser cannot reserve space until the image loads
-- **Repeater field variability** -- RepeaterMatrix items render different field types at different heights, causing layout recalculations
-- **HTMX/AJAX partial loading** -- ProcessWire sites using htmx or `$page->render()` for partial content injection shift surrounding elements
-- **CKEditor embed rendering** -- embedded videos and iframes in CKEditor content fields have no preset dimensions
-- **Google Fonts in themes** -- custom themes loading Google Fonts via CSS `@import` cause FOUT
-
-## Fixes
-
-### 1. Always Use Size Variations for Images
-
-ProcessWire's image API includes width and height on resized variations:
+`$image->render()` prints only an address and an alt text.[^1] The browser cannot reserve room, so the text jumps when the picture arrives. Give it markup with the size included:
 
 ```php
-// In your template file
-$hero = $page->hero_image;
-if ($hero) {
-    $img = $hero->size(1200, 630);
-    echo "<div class='hero-wrapper' style='aspect-ratio: {$img->width}/{$img->height}; overflow: hidden;'>
-        <img src='{$img->url}'
-             width='{$img->width}' height='{$img->height}'
-             alt='{$page->title}'
-             style='width: 100%; height: 100%; object-fit: cover;'>
-    </div>";
-}
+<?= $image->render("<img src='{url}' alt='{alt}' width='{width}' height='{height}'>", ['width' => 800]) ?>
 ```
 
-For content images in body fields:
+`{width}` and `{height}` are filled in with the size of the resized file.[^1] If you write the tag yourself, use `$img->width` and `$img->height` from the same resized image, not from the original.
+
+Then let images shrink on small screens without being stretched:
 
 ```css
-/* Fix unsized images from CKEditor content */
-.body-content img {
-  max-width: 100%;
-  height: auto;
-}
-
-.body-content img:not([width]) {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  object-fit: cover;
-}
+img { max-width: 100%; height: auto; }
 ```
 
-### 2. Constrain Repeater and RepeaterMatrix Output
+## Images inside text
+
+When an editor inserts a picture, both text editors that come with ProcessWire write a `width` but no `height`: TinyMCE[^2] and the older CKEditor.[^3] A width alone does not tell the browser how tall the picture is, so every picture in an article can push the text down.
+
+Add the height when the page is printed. This goes in the template file in place of `<?= $page->body ?>`. We have not run it against a live site, so try it on a copy first.
 
 ```php
-// When rendering RepeaterMatrix items, wrap in fixed containers
-foreach ($page->content_blocks as $block) {
-    $type = $block->type;
-    echo "<div class='block block-{$type}' style='contain: layout;'>";
-    echo $block->render(); // Renders the matrix type's template
-    echo "</div>";
-}
+<?php
+echo preg_replace_callback('/<img\b[^>]*>/i', function($m) use($config) {
+  $tag = $m[0];
+  if(preg_match('/\sheight=/i', $tag)) return $tag;
+  if(!preg_match('/\ssrc="([^"?]+)/i', $tag, $src)) return $tag;
+  if(strpos($src[1], $config->urls->files) !== 0) return $tag;
+  $size = @getimagesize($config->paths->files . substr($src[1], strlen($config->urls->files)));
+  if(!$size) return $tag;
+  $width = preg_match('/\swidth="(\d+)"/i', $tag, $w) ? (int) $w[1] : $size[0];
+  $height = round($width * $size[1] / $size[0]);
+  $add = isset($w[1]) ? " height=\"$height\"" : " width=\"$width\" height=\"$height\"";
+  return '<img' . $add . substr($tag, 4);
+}, $page->body);
 ```
 
-```css
-/* Set minimum heights per block type */
-.block-text { min-height: 100px; contain: layout; }
-.block-image { min-height: 300px; contain: layout; }
-.block-gallery { min-height: 400px; contain: layout; }
-.block-video { min-height: 350px; aspect-ratio: 16/9; contain: layout; }
-.block-cta { min-height: 150px; contain: layout; }
-```
+It works out the height from the file on disk and leaves pictures from other sites alone. It reads each file on every visit, so use it with the [page cache](doc:processwire/troubleshoot/slow-loading#cache-whole-pages).
 
-### 3. Fix CKEditor Embeds
+## Everything else
 
-```css
-/* Responsive iframe containment for CKEditor content */
-.body-content iframe {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  height: auto;
-  border: 0;
-}
-
-/* Wrap embeds added via CKEditor */
-.body-content .embed-wrapper {
-  position: relative;
-  aspect-ratio: 16 / 9;
-}
-
-.body-content .embed-wrapper iframe {
-  position: absolute;
-  top: 0; left: 0;
-  width: 100%; height: 100%;
-}
-```
-
-### 4. Handle AJAX/HTMX Content Loading
-
-```css
-/* Reserve space for AJAX-loaded sections */
-[hx-get], [data-ajax-target] {
-  min-height: 200px;
-  contain: layout;
-}
-
-/* Sidebar widgets loaded via AJAX */
-.sidebar-ajax {
-  min-height: 300px;
-  contain: layout;
-}
-```
-
-### 5. Preload Theme Fonts
-
-```php
-<!-- In _main.php <head> -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" href="<?= $config->urls->templates ?>fonts/custom.woff2"
-      as="font" type="font/woff2" crossorigin>
-```
-
-```css
-@font-face {
-  font-family: 'CustomFont';
-  src: url('fonts/custom.woff2') format('woff2');
-  font-display: swap;
-  size-adjust: 103%;
-}
-
-body { font-family: 'CustomFont', system-ui, sans-serif; }
-```
-
-## Measuring CLS on ProcessWire
-
-1. **Chrome DevTools Performance tab** -- record page load and filter for layout-shift entries
-2. **Test RepeaterMatrix pages** -- pages with many matrix block types have the highest CLS risk
-3. **Test with AJAX disabled** -- if using htmx or custom AJAX, test with it disabled to isolate CLS sources
-4. **Mobile testing** -- ProcessWire themes are often custom-built and may not handle mobile reflow well
-
-## Analytics Script Impact
-
-- ProcessWire has no built-in analytics -- all tracking is added via template files
-- Ensure analytics scripts use `async`/`defer` and do not inject visible DOM elements
-- Heatmap tools that inject feedback buttons should use `position: fixed`
-- Cookie consent modules (GDPR) should overlay content, not push it down
+Embedded videos, cookie banners and web fonts shift a ProcessWire page as they do any other. The [concept page](doc:concepts/web-performance/cls) and the page on [web fonts](doc:concepts/web-performance/font-loading) have the fixes.

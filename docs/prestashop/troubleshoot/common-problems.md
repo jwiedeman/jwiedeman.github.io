@@ -1,537 +1,118 @@
 ---
 title: Common problems
-summary: Comprehensive troubleshooting guide for PrestaShop issues including performance problems, tracking errors, and common platform-specific challenges.
-status: imported
+summary: "How to get from a blank page, a failed update or a missing back office page to its cause, without turning on debug mode in public."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://build.prestashop-project.org/news/2026/prestashop-9-2-2-maintenance-release/
+    quotes:
+      - 'regenerate the secret of each Admin API client'
+      - 'change the API keys of the third-party services configured in your modules'
+      - 'Never enable it on a production shop, not even for a few minutes: automated scanners can detect it almost immediately.'
+      - 'use a copy of your shop in a staging or local environment, or check your server error logs'
+      - 'If you have no other option, restrict debug mode with the debug cookie setting so that it is only active for you.'
+      - 'An anonymous visitor could read the files of the shop through the profiler, including app/config/parameters.php'
+      - 'If your shop has ever run in debug mode while reachable from the internet, consider it exposed'
+      - 'rotate the secrets of app/config/parameters.php first'
+      - 'generate a new key for each webservice access and delete the ones you do not know'
+  - url: https://github.com/PrestaShop/PrestaShop/blob/9.2.2/src/PrestaShopBundle/Form/Admin/AdvancedParameters/Performance/DebugModeType.php
+    quotes:
+      - '''Debug cookie name'''
+      - 'Insert a cookie name to enable the debug mode only when this cookie is set.'
+      - '''Disable all overrides'''
+  - url: https://devdocs.prestashop-project.org/9/development/configuration/configuring-prestashop/
+    quotes:
+      - 'PrestaShop’s default settings prevent customers from seeing any server error message or debugging code.'
+      - 'define(''_PS_MODE_DEV_'', true);'
+      - 'The Debug mode produces a significant performance hit'
+      - 'You can override constant values from this file by setting them in /config/defines_custom.inc.php.'
+  - url: https://github.com/PrestaShop/PrestaShop/blob/9.2.2/src/PrestaShopBundle/Command/ModuleCommand.php
+    quotes:
+      - '->setName(''prestashop:module'')'
+      - '''enable'', ''disable'', ''reset'','
+  - url: https://devdocs.prestashop-project.org/9/development/architecture/cache/
+    quotes:
+      - 'file contains the link between the class and the declaration file. If there is a caching issue, this file can be safely deleted.'
+      - 'When the store''s front-end doesn''t quite reflect your changes and emptying the browser''s cache is not effective, try emptying the following folders'
+      - '/var/cache/<ENV>/smarty/compile'
+  - url: https://devdocs.prestashop-project.org/9/faq/upgrade/
+    quotes:
+      - 'It is not flagged for update yet.'
+      - 'It will happen if PHP is either too low or too high.'
+      - 'check whether the table ps_access grants access to the Back Office pages'
+      - 'After updating my PrestaShop to a new version, I lost access to some Back-Office pages.'
+      - 'The version of PrestaShop stored in database does not match the running code.'
+      - 'it would be a sign of potential issues with the database structure or data'
+  - url: https://devdocs.prestashop-project.org/9/basics/keeping-up-to-date/update/post-update-checklist/
+    quotes:
+      - 'If some images don’t appear in the front office, try regenerating thumbnails'
+      - 'Your backup is available at {admin}/autoupgrade/backup and can be restored'
+  - url: https://devdocs.prestashop-project.org/9/basics/keeping-up-to-date/update/update-from-the-back-office/
+    quotes:
+      - 'Be careful, if you have customized email templates, activating this option may cause you to lose your modifications.'
+      - 'It is also important to create a manual backup'
+      - 'set to “yes” by default'
+  - url: https://github.com/PrestaShop/PrestaShop/blob/9.2.2/src/PrestaShopBundle/Command/RegenerateThumbnailsCommand.php
+    quotes:
+      - 'name: ''prestashop:thumbnails:regenerate'','
+  - url: https://devdocs.prestashop-project.org/9/modules/concepts/overrides/
+    quotes:
+      - 'if your module overrides one of PrestaShop’s behaviors, another module will not be able to use that behavior properly'
+  - url: https://github.com/PrestaShop/PrestaShop/blob/9.2.2/install-dev/data/xml/tab.xml
+    quotes:
+      - '<wording>Performance</wording>'
+      - '<wording>Image Settings</wording>'
 order: 1
 ---
 
-This troubleshooting guide helps you diagnose and resolve common PrestaShop issues related to performance, tracking, modules, and platform-specific challenges.
+Before you change anything, write down the exact PrestaShop version, the PHP version and what changed last: an update, a new module, or the PHP version at the host.
 
-## Quick Diagnostic Checklist
+## A blank page or a 500 error
 
-Before diving into specific issues, run through this quick checklist:
+PrestaShop hides the real error from visitors by default.[^3] Read it in the server's error log at your host. It usually names a file, and a path that contains `modules/` or `override/` tells you where to look.
 
-### Platform Health
+**Do not turn on debug mode on a live shop.** Many guides say to, and a page in PrestaShop's own documentation still explains how and warns only that it is slow.[^3] In December 2026 the project warned never to do it on a public shop, not even for a few minutes.[^1] On every version 9 release before 9.2.2, debug mode let anonymous visitors read the shop's files, including the one with the database password.[^1] Use a copy of the shop.
 
-- [ ] **PrestaShop Version**: Check if running latest stable version
-- [ ] **PHP Version**: Verify PHP version meets PrestaShop requirements
-- [ ] **Server Resources**: Check CPU, memory, disk space availability
-- [ ] **Error Logs**: Review PrestaShop and server error logs
-- [ ] **Cache**: Clear all caches (Smarty, PrestaShop, browser)
-- [ ] **Debug Mode**: Temporarily enable for detailed error messages
+If a copy is impossible, limit debug mode to your own browser. In **Advanced Parameters > Performance**,[^11] set **Debug cookie name** and **Debug cookie value** first, then turn debug mode on.[^2] Turn it off when you are done.
 
-### Module Issues
+If debug mode was ever on while the shop was public, PrestaShop says to consider the shop exposed. Update, replace the secrets in `app/config/parameters.php`, make new webservice keys and Admin API client secrets, replace the API keys stored in your modules, and review modules and employees.[^1] The [release notes](https://build.prestashop-project.org/news/2026/prestashop-9-2-2-maintenance-release/) have the full steps.
 
-- [ ] **Module Conflicts**: Disable recently installed modules
-- [ ] **Module Compatibility**: Verify module PrestaShop version compatibility
-- [ ] **Hook Registration**: Check if modules properly registered to hooks
-- [ ] **Module Updates**: Ensure all modules are up-to-date
-- [ ] **Override Conflicts**: Check for class/controller override conflicts
+## A module broke the shop
 
-### Database & Performance
-
-- [ ] **Database Size**: Check for excessive table growth
-- [ ] **Indexes**: Verify database indexes are intact
-- [ ] **Slow Queries**: Identify slow-running database queries
-- [ ] **Image Optimization**: Check for unoptimized product images
-- [ ] **Third-Party Scripts**: Audit external scripts loading
-
-## Common Issue Categories
-
-### Performance Issues
-
-PrestaShop stores can suffer from performance degradation over time.
-
-**Common Symptoms:**
-- Slow page load times
-- Time to First Byte (TTFB) > 600ms
-- Large Cumulative Layout Shift (CLS)
-- Poor Largest Contentful Paint (LCP)
-- Slow admin Back Office
-
-**Quick Fixes:**
-1. Enable PrestaShop Smarty cache
-2. Enable CSS/JS compression and minification
-3. Optimize images (WebP format, lazy loading)
-4. Upgrade to PHP 8.x for performance boost
-5. Implement full page caching (Varnish)
-
-**Detailed Guides:**
-- [LCP Optimization](doc:prestashop/troubleshoot/slow-loading)
-- [CLS Fixes](doc:prestashop/troubleshoot/layout-shift)
-
-### Tracking & Analytics Issues
-
-Analytics and marketing pixel tracking problems are common.
-
-**Common Symptoms:**
-- Events not firing in GA4/Meta Pixel
-- Duplicate tracking events
-- Missing ecommerce data
-- Purchase events not recording
-- Data layer errors
-
-**Quick Checks:**
-1. Verify tracking code loaded (check page source)
-2. Check browser console for JavaScript errors
-3. Clear PrestaShop cache and regenerate templates
-4. Test with ad blockers disabled
-5. Use browser extensions (Meta Pixel Helper, GA Debugger)
-
-**Detailed Guide:**
-- [Events Not Firing](doc:prestashop/troubleshoot/events-not-firing)
-
-### Module Conflicts
-
-PrestaShop's modular architecture can lead to conflicts.
-
-**Common Symptoms:**
-- White screen of death (WSOD)
-- Module won't activate
-- Module settings not saving
-- Features stop working after module install
-- JavaScript errors from modules
-
-**Resolution Steps:**
-
-1. **Identify Conflicting Module:**
-   ```bash
-   # Disable all modules via database
-   mysql -u username -p
-   USE prestashop_db;
-   UPDATE ps_module SET active = 0;
-   ```
-
-2. **Re-enable One by One:**
-   - Enable modules individually via Back Office
-   - Test functionality after each activation
-   - Note which module causes the issue
-
-3. **Check Override Conflicts:**
-   ```bash
-   # List all overrides
-   ls -la override/classes/
-   ls -la override/controllers/
-   ```
-
-4. **Review Module Hooks:**
-   - Check if multiple modules hook into same position
-   - Adjust module hook priority if needed
-   - Disable conflicting hooks
-
-### Theme Issues
-
-Theme-related problems after updates or customizations.
-
-**Common Symptoms:**
-- Broken layout after theme update
-- Missing CSS/JS files
-- Template not found errors
-- Custom code disappeared after update
-
-**Prevention & Fixes:**
-
-1. **Use Child Themes:**
-   ```bash
-   # Create child theme directory
-   themes/custom-theme/
-   ├── config/
-   │   └── theme.yml
-   └── templates/
-       └── (overridden templates)
-   ```
-
-2. **Document Customizations:**
-   - Keep changelog of template modifications
-   - Use version control (Git)
-   - Backup before updates
-
-3. **Clear Compiled Smarty Templates:**
-   ```bash
-   rm -rf var/cache/dev/*
-   rm -rf var/cache/prod/*
-   ```
-
-4. **Regenerate Assets:**
-   ```
-   Back Office > Advanced Parameters > Performance > Clear Cache
-   ```
-
-### Checkout & Cart Issues
-
-Problems during checkout process affect conversions.
-
-**Cart Not Updating:**
-```javascript
-// Check for JavaScript errors
-console.log(prestashop);
-
-// Verify AJAX endpoint
-prestashop.urls.base_url
-```
-
-**Checkout Steps Not Progressing:**
-- Check payment module activation
-- Verify shipping carrier configuration
-- Review checkout validation errors
-- Check for JavaScript conflicts
-
-**Product Out of Stock But Shows Available:**
-- Clear PrestaShop cache
-- Regenerate stock availability
-- Check StockAvailable table in database
-
-### Multi-Store Issues
-
-Multi-store setups introduce additional complexity.
-
-**Common Challenges:**
-
-**Wrong Store Context:**
-```php
-// Verify current shop context
-var_dump(Shop::getContext());
-var_dump(Shop::getContextShopID());
-```
-
-**Configuration Not Applying:**
-- Check if configuration is shop-specific or global
-- Verify shop context when saving settings
-- Review Configuration table for shop_id
-
-**URLs Not Working:**
-- Check `.htaccess` rules
-- Verify shop domain and URL settings
-- Ensure SSL settings correct per shop
-
-### Database Issues
-
-Database problems impact entire store.
-
-**Corrupted Tables:**
-```sql
--- Check for corrupted tables
-CHECK TABLE ps_product;
-CHECK TABLE ps_cart;
-CHECK TABLE ps_orders;
-
--- Repair if corrupted
-REPAIR TABLE ps_product;
-```
-
-**Large Database Size:**
-```sql
--- Find largest tables
-SELECT
-    table_name AS 'Table',
-    ROUND(((data_length + index_length) / 1024 / 1024), 2) AS 'Size (MB)'
-FROM information_schema.TABLES
-WHERE table_schema = 'prestashop_db'
-ORDER BY (data_length + index_length) DESC
-LIMIT 10;
-```
-
-**Orphaned Records:**
-```sql
--- Find orphaned cart products
-SELECT COUNT(*) FROM ps_cart_product cp
-LEFT JOIN ps_cart c ON cp.id_cart = c.id_cart
-WHERE c.id_cart IS NULL;
-
--- Clean up old carts (older than 30 days)
-DELETE FROM ps_cart WHERE date_add < DATE_SUB(NOW(), INTERVAL 30 DAY);
-```
-
-## Debugging Tools & Techniques
-
-### Enable Debug Mode
-
-**Method 1: Edit config/defines.inc.php**
-
-```php
-// Enable debug mode
-if (!defined('_PS_MODE_DEV_')) {
-    define('_PS_MODE_DEV_', true);
-}
-```
-
-**Method 2: Via Back Office**
-
-```
-Advanced Parameters > Performance > Debug Mode > Yes
-```
-
-**What Debug Mode Shows:**
-- Detailed PHP errors
-- SQL query execution times
-- Smarty template compilation errors
-- Hook execution order
-- Memory usage
-
-### Check Error Logs
-
-**PrestaShop Error Logs:**
+If the back office still opens, disable the module in **Modules > Module Manager**. If it does not, use the command line in the shop's folder:[^4]
 
 ```bash
-# View recent errors
-tail -f var/logs/$(date +%Y%m%d)_exception.log
-
-# Search for specific errors
-grep "Fatal error" var/logs/*.log
+php bin/console prestashop:module disable modulename
 ```
 
-**Server Error Logs:**
+Two modules that override the same core behavior cannot both work properly.[^10] To see whether an override is the cause, turn on **Disable all overrides** under **Advanced Parameters > Performance** on a test copy.[^2] If the problem goes away, look in the `override` folder for the class named in the error.
 
-```bash
-# Apache
-tail -f /var/log/apache2/error.log
+## Changes do not show
 
-# Nginx
-tail -f /var/log/nginx/error.log
+Clear the cache under **Advanced Parameters > Performance**. If you cannot reach that page, empty these folders on the server. In a live shop, `<ENV>` is `prod`:[^5]
 
-# PHP-FPM
-tail -f /var/log/php8.1-fpm.log
-```
+- `var/cache/<ENV>/smarty/cache`
+- `var/cache/<ENV>/smarty/compile`
 
-### Browser Developer Tools
+If PrestaShop still loads an old class or override, delete `var/cache/<ENV>/class_index.php`. PrestaShop's documentation calls this safe.[^5]
 
-**Console Tab:**
-- JavaScript errors
-- AJAX request failures
-- Tracking pixel errors
+## Before and after an update
 
-**Network Tab:**
-- Failed resource loads
-- Slow requests (> 1s)
-- 404 errors
-- Large file downloads
+Make your own backup as well as the one the Update Assistant offers.[^8] Two of its options can surprise you, and both are set to yes by default:[^8]
 
-**Performance Tab:**
-- Page load timeline
-- Resource loading waterfall
-- Core Web Vitals metrics
+- It deactivates modules that did not come with the shop. [Tracking stops](doc:prestashop/troubleshoot/events-not-firing#the-module-is-switched-off-without-an-error) until you turn them on again.
+- It regenerates the email templates, which can overwrite your own changes to them.
 
-### PrestaShop Profiler
+| Problem | Cause or fix |
+|---|---|
+| A new version exists but is not offered | It is not released to the Update Assistant yet, or your PHP version is too low or too high for it [^6] |
+| "The version of PrestaShop stored in database does not match the running code" | A sign that the database was not fully updated earlier. Have it checked before you change the stored version number.[^6] |
+| Back office pages are gone after the update | Your role probably has no record for them in the table `ps_access` [^6] |
+| Product images are missing | Regenerate the thumbnails [^7] |
+| The shop is broken | Restore the backup in `autoupgrade/backup`, inside your admin folder [^7] |
 
-**Enable Profiler:**
+Thumbnails are under **Design > Image Settings**.[^11] In a large catalog, use `php bin/console prestashop:thumbnails:regenerate`,[^9] because a browser request may time out.
 
-```
-Back Office > Advanced Parameters > Performance > Profiling > Yes
-```
+## You are logged out again and again
 
-**What It Shows:**
-- Page generation time
-- Database query count and duration
-- Memory usage
-- Loaded modules and hooks
-- Template compilation time
-
-### Database Profiling
-
-**Enable Slow Query Log:**
-
-```sql
--- MySQL configuration
-SET GLOBAL slow_query_log = 'ON';
-SET GLOBAL long_query_time = 2; -- Log queries > 2 seconds
-SET GLOBAL slow_query_log_file = '/var/log/mysql/slow-query.log';
-```
-
-**Analyze Slow Queries:**
-
-```bash
-# Use pt-query-digest (Percona Toolkit)
-pt-query-digest /var/log/mysql/slow-query.log
-```
-
-## PrestaShop-Specific Debugging
-
-### Hook Debugging
-
-**List All Registered Hooks:**
-
-```php
-// Create debug file: debug-hooks.php in root
-require_once('config/config.inc.php');
-
-$hooks = Hook::getHooks();
-foreach ($hooks as $hook) {
-    echo $hook['name'] . "\n";
-
-    $modules = Hook::getModulesFromHook($hook['id_hook']);
-    foreach ($modules as $module) {
-        echo "  - " . $module['name'] . "\n";
-    }
-}
-```
-
-**Check Module Hook Registration:**
-
-```sql
--- See which hooks a module uses
-SELECT h.name, hm.position
-FROM ps_hook_module hm
-JOIN ps_hook h ON hm.id_hook = h.id_hook
-JOIN ps_module m ON hm.id_module = m.id_module
-WHERE m.name = 'your_module_name'
-ORDER BY hm.position;
-```
-
-### Override Debugging
-
-**List All Active Overrides:**
-
-```bash
-# Check for class overrides
-find override/classes/ -type f -name "*.php"
-
-# Check for controller overrides
-find override/controllers/ -type f -name "*.php"
-```
-
-**Disable Specific Override:**
-
-```bash
-# Temporarily rename override file
-mv override/classes/Product.php override/classes/Product.php.disabled
-
-# Clear cache
-rm -rf var/cache/*
-```
-
-### Cache Debugging
-
-```bash
-# Via command line
-rm -rf var/cache/dev/*
-rm -rf var/cache/prod/*
-rm -rf var/cache/smarty/*
-
-# Regenerate class index
-php bin/console prestashop:update:class-index
-
-# Clear XML cache
-rm -rf config/xml/*.xml
-```
-
-**Disable Smarty Cache for Debugging:**
-
-```php
-// In config/smarty.config.inc.php
-$smarty->caching = false;
-$smarty->compile_check = true;
-$smarty->force_compile = true;
-```
-
-## Getting Help
-
-### PrestaShop Resources
-
-**Official Resources:**
-- [PrestaShop Documentation](https://devdocs.prestashop.com/)
-- [PrestaShop Forums](https://www.prestashop.com/forums/)
-- [GitHub Issues](https://github.com/PrestaShop/PrestaShop/issues)
-
-**Community Resources:**
-- PrestaShop Stack Exchange
-- r/PrestaShop subreddit
-- PrestaShop Facebook groups
-- Developer Slack/Discord channels
-
-### When to Seek Professional Help
-
-Consider hiring a PrestaShop expert when:
-
-- **Critical Production Issues**: Store down, revenue impact
-- **Complex Customizations**: Multi-store, custom modules, API integrations
-- **Performance Bottlenecks**: Require server-level optimization
-- **Security Concerns**: Hacking, malware, PCI compliance
-- **Migration Projects**: Platform upgrade, server migration
-
-### Preparing a Support Request
-
-**Include These Details:**
-
-1. **Environment Information:**
-   - PrestaShop version
-   - PHP version
-   - Server type (Apache/Nginx)
-   - Hosting provider
-   - Active theme and modules
-
-2. **Issue Description:**
-   - What were you doing when issue occurred?
-   - What did you expect to happen?
-   - What actually happened?
-   - Can you reproduce it consistently?
-
-3. **Error Messages:**
-   - Full error text (copy-paste, not screenshot)
-   - Error logs (recent 50 lines)
-   - Browser console errors
-
-4. **Recent Changes:**
-   - Modules installed/updated
-   - Theme modifications
-   - PrestaShop upgrades
-   - Server changes
-
-5. **Troubleshooting Done:**
-   - Steps already attempted
-   - What worked/didn't work
-   - Tests performed
-
-## Prevention Best Practices
-
-### Regular Maintenance
-
-**Weekly:**
-- [ ] Review error logs
-- [ ] Check website uptime and performance
-- [ ] Test critical user flows (browse, add to cart, checkout)
-- [ ] Verify backup completion
-
-**Monthly:**
-- [ ] Update PrestaShop to latest patch version
-- [ ] Update modules to latest versions
-- [ ] Review and optimize database
-- [ ] Audit enabled modules (disable unused)
-- [ ] Check security patches
-
-**Quarterly:**
-- [ ] Full database backup and verification
-- [ ] Review server resources and scaling needs
-- [ ] Performance audit and optimization
-- [ ] Security audit
-- [ ] Update PHP version if needed
-
-### Development Best Practices
-
-**Use Staging Environment:**
-- Test all changes before production
-- Mirror production environment
-- Use same PrestaShop/PHP versions
-
-**Version Control:**
-- Track all custom code with Git
-- Document all modifications
-- Tag production releases
-
-**Monitoring:**
-- Set up uptime monitoring
-- Configure error alerting
-- Track Core Web Vitals
-- Monitor conversion rates
-
-## Next Steps
-
-**Performance:**
-- [LCP Optimization](doc:prestashop/troubleshoot/slow-loading) - Fix slow Largest Contentful Paint
-- [CLS Fixes](doc:prestashop/troubleshoot/layout-shift) - Reduce Cumulative Layout Shift
-
-**Tracking:**
-- [Events Not Firing](doc:prestashop/troubleshoot/events-not-firing) - Debug analytics tracking
-
-**Platform:**
-- [User Management](doc:prestashop/admin/access-overview) - User access issues
-- [Integrations Overview](doc:prestashop) - Integration problems
+The back office ends a session when your IP address changes. [How access works](doc:prestashop/admin/access-overview#logging-in) says where to change that.

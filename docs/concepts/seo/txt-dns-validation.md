@@ -2,171 +2,95 @@
 title: "DNS TXT verification"
 group: "Site health"
 order: 6
-summary: Set up TXT DNS records to verify domain ownership in Google Search Console, Bing Webmaster Tools, and other SEO platforms.
-status: imported
+summary: "Verify a whole domain in Google Search Console with a TXT record, what Bing wants instead, and which records to keep."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/blog/2019/02/announcing-domain-wide-data-in-search
+    quotes:
+      - "Domain properties show data for all URLs under the domain name, including all protocols, subdomains, and paths."
+      - "add a new domain property, and use DNS verification"
+      - "We recommend using domain properties where possible going forward."
+  - url: https://developers.google.com/search/blog/2019/09/auto-dns-verification
+    quotes:
+      - "To verify your domain using the new flow, click 'add property' from the property selector"
+      - "Then, choose the 'Domain' option."
+  - url: https://developers.google.com/search/blog/2010/03/dns-verification-ftw
+    quotes:
+      - "I'll be a verified owner of example.com and any associated websites and subdomains"
+      - "We'll periodically check, and when we find the record we'll make you a verified owner without any further action from you."
+  - url: https://developers.google.com/search/blog/2012/08/domain-verification-using-cname-records
+    quotes:
+      - "To maintain your verification status don't remove the record, even after verification succeeds."
+  - url: https://knowledge.workspace.google.com/admin/domains/verify-your-domain-with-a-txt-record
+    quotes:
+      - "Leave this blank, or enter @"
+      - "Example: google-site-verification=abcdef123_456wx789yz"
+      - "Once verified, the TXT record can be safely removed."
+      - "It can take up to 72 hours for the new TXT records to be recognized."
+  - url: https://knowledge.workspace.google.com/admin/domains/troubleshoot-txt-records
+    quotes:
+      - "this tells us that solarmora.com has two text records"
+  - url: https://developers.google.com/search/blog/2024/04/search-console-ownership-token-management
+    quotes:
+      - "in Search Console, Merchant Center, and other Google products"
+      - "remove all verification tokens for that user"
+      - "Unused ownership tokens"
+      - "so that removed owners cannot regain access to the property"
+  - url: https://blogs.bing.com/webmaster/august-2019/Bing-Webmaster-Tools-simplifies-site-verification-using-Domain-Connect
+    quotes:
+      - "edit the CNAME record to hold the verification code provided by Bing Webmaster Tools"
+  - url: https://www.hostinger.com/support/5844144-how-to-add-a-domain-to-the-bing-search-console-at-hostinger/
+    quotes:
+      - "verify it with a CNAME record in your Hostinger DNS zone, or import it from Google Search Console"
+  - url: https://blogs.bing.com/webmaster/september-2019/Import-sites-from-Search-Console-to-Bing-Webmaster-Tools
+    quotes:
+      - "Sign-in with your Google Search Console account and click Allow"
+      - "Bing Webmaster Tools will periodically validate your site ownership status by syncing with your Google Search Console account."
+      - "if access to your Google Search Console account is revoked, you will need to reconnect or verify your sites using an alternative verification method"
 ---
 
-DNS TXT records are the most reliable method for verifying domain ownership with search engines and SEO tools. Unlike HTML file uploads or meta tag methods, TXT records verify ownership at the DNS level, which persists through site redesigns, CMS migrations, and server changes.
+A TXT record at your DNS host proves to Google that you control the whole domain. It makes you an owner of every subdomain as well,[^3] and since it is not part of the website, a redesign or a new CMS does not remove it.
 
-## Why DNS Verification Matters for SEO
+## Verify the domain in Search Console
 
-Every major search engine console requires domain verification before providing data:
+DNS is the method for a **Domain** property, which gathers the data for `http`, `https`, `www` and all other subdomains in one place. Google recommends that type where possible.[^1]
 
-- **Google Search Console**: Performance data, indexation reports, Core Web Vitals
-- **Bing Webmaster Tools**: Search analytics, crawl diagnostics
-- **Yandex Webmaster**: Russian search engine data
-- **Ahrefs Webmaster Tools**: Free backlink and site audit data
+1. In Search Console, open the property selector and click **Add property**.
+2. Choose **Domain**[^2] and enter the name without `https://` or `www`.
+3. Copy the value Google shows.
+4. At your DNS host, add a TXT record on the bare domain. Leave the name empty or enter `@`, whichever your host accepts.[^5]
+5. Go back and click **Verify**.
 
-Without verification, you have no access to the diagnostic data that drives technical SEO decisions.
+If Google does not find the record at once, leave it in place. Google checks again by itself and completes the verification when the record appears.[^3]
 
-## Adding TXT Records
+## Keep the record
 
-### Google Search Console Verification
+Google's instruction for site verification is to leave the DNS record where it is, even after it has worked. It was written in 2012 for the CNAME version of the check.[^4] The help page for Google Workspace says that its record can safely be removed once verified.[^5] Merchant Center and other Google products use ownership tokens too.[^7] So if you find a `google-site-verification=` record that you cannot place, keep it until you know who relies on it.
 
-Google provides a verification string in the format `google-site-verification=XXXXX`:
+A domain can hold several TXT records. Google's own example shows a verification record next to an SPF record.[^6] Add yours; do not replace what is there. The records are easily lost when [DNS moves to a new provider](doc:concepts/infrastructure/dns-configuration#move-the-dns-itself).
 
-```
-# DNS TXT Record
-Type:  TXT
-Host:  @
-Value: google-site-verification=dGhpcyBpcyBhbiBleGFtcGxlIHZlcmlmaWNhdGlvbg
-TTL:   3600
-```
+## Remove the records of people who left
 
-### Bing Webmaster Tools
+Taking someone off the user list is not enough, because a token that stays in place can let them back in. Google advises removing all of that person's tokens. In Search Console, **Users and permissions** has an **Unused ownership tokens** list, where you can also confirm that a token is gone.[^7] Check it when you change agencies or buy a domain.
 
-Bing uses a similar format with an XML-style value:
+## Bing uses a CNAME
 
-```
-# DNS TXT Record
-Type:  TXT
-Host:  @
-Value: msvalidate.01=0123456789ABCDEF0123456789ABCDEF
-TTL:   3600
-```
+Bing Webmaster Tools also verifies by DNS, but with a CNAME record.[^8] The announcement is from 2019, but the web host Hostinger still documents the same method.[^9] The TXT record you made for Google is not a substitute.
 
-### Multiple TXT Records
+It is quicker to import: choose the Google Search Console import when you add the site,[^9] and sign in with the Google account that has access. Bing keeps checking that connection. If the Google account loses access, you have to reconnect or verify another way.[^10] For a site that will change hands, set up Bing's own record.
 
-A single domain can have multiple TXT records. This is required because you will typically need verification for several services simultaneously:
-
-```
-# All of these can coexist on the same domain
-@ TXT "google-site-verification=abc123"
-@ TXT "msvalidate.01=def456"
-@ TXT "v=spf1 include:_spf.google.com ~all"
-@ TXT "yandex-verification: ghi789"
-```
-
-## SPF, DKIM, and DMARC for Email Deliverability
-
-Email authentication DNS records are critical for SEO operations because outreach emails, notifications, and reports must reach inboxes:
-
-### SPF Record
-
-Specifies which servers can send email for your domain:
-
-```
-# SPF record
-@ TXT "v=spf1 include:_spf.google.com include:sendgrid.net include:mailgun.org -all"
-```
-
-- `include:` authorizes a third-party sender
-- `-all` hard-fails unauthorized senders (recommended)
-- `~all` soft-fails (less strict, use during testing)
-
-### DKIM Record
-
-Cryptographic signature that proves emails are unmodified:
-
-```
-# DKIM record (provided by your email service)
-google._domainkey TXT "v=DKIM1; k=rsa; p=MIIBIjANBgkqhki..."
-```
-
-### DMARC Record
-
-Tells receiving servers what to do with emails that fail SPF/DKIM:
-
-```
-# DMARC record
-_dmarc TXT "v=DMARC1; p=reject; rua=mailto:dmarc@example.com; pct=100"
-```
-
-| DMARC Policy | Behavior |
-|-------------|----------|
-| `p=none` | Monitor only, no enforcement |
-| `p=quarantine` | Send failing emails to spam |
-| `p=reject` | Block failing emails entirely |
-
-Start with `p=none` to monitor, then escalate to `p=reject` once you confirm all legitimate senders are authenticated.
-
-## DNS Configuration for SEO
-
-### Canonical Domain Setup
-
-Configure DNS to enforce a single canonical domain:
-
-```
-# Redirect www to non-www (or vice versa)
-# Option 1: CNAME for www
-www  CNAME  example.com.
-
-# Option 2: A records for both, with server-side redirect
-@    A      93.184.216.34
-www  A      93.184.216.34
-# Then configure your web server to 301 redirect www -> non-www
-```
-
-### CDN and Performance DNS
-
-```
-# Cloudflare proxy (orange cloud) provides CDN + DDoS protection
-@    A      104.16.132.229   # Cloudflare IP (proxied)
-www  CNAME  example.com.     # Cloudflare CNAME (proxied)
-```
-
-## Troubleshooting DNS Verification
-
-### Check Record Propagation
+## When verification fails
 
 ```bash
-# Verify TXT records are live
 dig TXT example.com +short
-# Should show your verification strings
-
-# Check from Google's DNS specifically
-dig @8.8.8.8 TXT example.com +short
-
-# Check propagation globally
-dig @1.1.1.1 TXT example.com +short   # Cloudflare
-dig @208.67.222.222 TXT example.com +short  # OpenDNS
 ```
 
-### Common Issues
+| Result | Cause |
+|---|---|
+| Your value is not listed | Not published yet, or added at a company that no longer runs your DNS. `dig NS example.com +short` shows who does |
+| Nothing, but `dig TXT example.com.example.com +short` finds it | The host adds the domain by itself. Enter `@` or leave the name empty |
+| Nothing, but `dig TXT www.example.com +short` finds it | It must be on the bare domain for a Domain property |
+| It is listed but does not match | Copy the value again, from the Google account you are signed in with |
 
-| Problem | Cause | Fix |
-|---------|-------|-----|
-| Verification fails immediately | DNS not propagated | Wait 15-60 minutes, check with `dig` |
-| Verification worked, then failed | TXT record removed or TTL expired | Re-add record, set TTL to 3600+ |
-| Multiple domains, one fails | Wrong DNS zone edited | Verify you are editing the correct domain's DNS |
-| Record present but not recognized | Extra whitespace or quotes | Remove surrounding quotes if your DNS provider adds them automatically |
-
-### Propagation Time
-
-DNS changes propagate based on TTL values:
-
-- **Low TTL (300s)**: Changes visible in ~5 minutes
-- **Default TTL (3600s)**: Changes visible in ~1 hour
-- **High TTL (86400s)**: Changes may take up to 24 hours
-
-Set TTL to 300 before making changes, wait for the old TTL to expire, then make the change for fastest propagation.
-
-## Audit Checklist
-
-- Google Search Console verified via DNS TXT record
-- Bing Webmaster Tools verified via DNS TXT record
-- SPF record includes all legitimate email senders
-- DKIM configured for all email sending services
-- DMARC policy set to at least `p=quarantine`
-- Canonical domain enforced via DNS + server-side redirects
-- No stale or orphaned TXT records from old services
+Google's Workspace help allows up to 72 hours for a new TXT record to be recognized.[^5] Wait that long before you conclude that something is wrong.

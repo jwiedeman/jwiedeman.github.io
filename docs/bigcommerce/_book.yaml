@@ -7,8 +7,12 @@ facts:
   script_manager_path:
     value: Storefront > Script Manager
     source: https://support.bigcommerce.com/articles/en_US/Knowledge/Using-Script-Manager
-    checked: 2026-12-16
+    checked: 2026-12-22
   data_solutions_path:
     value: Settings > Data Solutions
     source: https://support.bigcommerce.com/articles/en_US/Knowledge/GA4
-    checked: 2026-12-16
+    checked: 2026-12-22
+  users_path:
+    value: Settings > Users
+    source: https://support.bigcommerce.com/articles/en_US/Knowledge/User-Permissions
+    checked: 2026-12-22

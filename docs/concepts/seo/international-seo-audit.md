@@ -2,134 +2,103 @@
 title: "International audit"
 group: "Start here"
 order: 5
-summary: Audit hreflang tags, ccTLD strategy, content localization, and geo-targeting for multi-region sites.
-status: imported
+summary: "Check a site that serves several countries or languages: addresses, redirects, detected language, duplicates and country signals, with hreflang last."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/specialty/international/managing-multi-regional-sites
+    quotes:
+      - "Google recommends using different URLs for each language version of a page rather than using"
+      - "HTTP requests without setting Accept-Language in the request header."
+      - "Avoid automatically redirecting users from one language version of a site to a"
+      - "Consider adding hyperlinks to other language versions of a page."
+      - "Google uses the visible content of your page to determine its language."
+      - "avoiding side-by-side translations"
+      - "Can only target a single country"
+      - "Clear geotargeting"
+      - "Low maintenance (same host)"
+      - "Easy separation of sites"
+      - "Separation of sites harder"
+      - "URL-based segmentation difficult"
+      - "Google treats some ccTLDs (such as"
+      - "this list may change"
+      - "include local addresses and phone numbers on the pages, the use of local language"
+      - "it is not a definitive signal"
+      - "Google ignores locational meta tags"
+      - "pick a preferred version and use the"
+      - "This can improve your page rankings in the target country, but at the"
+      - "Don't use IP analysis to adapt your content."
+      - "Most, but not all, Google crawls originate"
+      - "Users might not recognize geotargeting from the URL alone"
+  - url: https://developers.google.com/search/docs/specialty/international/locale-adaptive-pages
+    quotes:
+      - "Google might not crawl,"
+      - "it like you would treat any other user from that country."
+      - "specify the same rules in each locale"
+  - url: https://www.seroundtable.com/google-search-console-international-targeting-too-gone-34133.html
+    quotes:
+      - "Sep 22, 2022"
+      - "the ability to target search results to specific countries using Search Console country targeting was determined to have little value for the ecosystem, and is no longer supported"
+  - url: https://developers.google.com/search/docs/crawling-indexing/canonicalization
+    quotes:
+      - "Different language versions of a single page are considered duplicates only if the primary"
+      - "use both canonicalization and hreflang"
+  - url: https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls
+    quotes:
+      - "URLs that are part of hreflang clusters."
 ---
 
-International SEO failures are expensive. A misconfigured hreflang setup can cause Google to index the wrong language version for an entire country, cannibalizing traffic across all regional variants. This audit process covers every layer of international SEO from domain strategy to content-level localization signals.
+Work in this order. Each step can hide the problems in the next, and the tags most audits begin with come last.
 
-## Domain Structure Decision
+## 1. Does every version have its own address?
 
-Your domain strategy determines how search engines associate content with regions:
+Google recommends a separate address for each language, not one address that changes with cookies or browser settings. Its crawler sends no `Accept-Language` header, and most of its crawling comes from the United States.[^1] A page that adapts to the visitor may therefore be crawled in one version only.[^2]
 
-| Strategy | Example | Pros | Cons |
-|----------|---------|------|------|
-| ccTLDs | example.de, example.fr | Strongest geo signal, clear user trust | Separate domains to manage, link equity split |
-| Subdirectories | example.com/de/, example.com/fr/ | Consolidated domain authority, easiest to manage | Weaker geo signal than ccTLD |
-| Subdomains | de.example.com, fr.example.com | Flexible hosting per region | Google may treat as separate sites, link equity split |
-
-**Recommendation for most sites:** Subdirectories. They consolidate authority and are the simplest to implement. Use ccTLDs only when you have established brands in specific countries that need separate domain identity.
-
-## Hreflang Audit
-
-### What Hreflang Does
-
-Hreflang tags tell Google which language and regional version of a page to show to users in specific locations. Without them, Google guesses -- and guesses wrong regularly.
-
-### Implementation Methods
-
-**HTML head (for sites under 10,000 pages):**
-```html
-<link rel="alternate" hreflang="en-us" href="https://example.com/page" />
-<link rel="alternate" hreflang="en-gb" href="https://example.com/uk/page" />
-<link rel="alternate" hreflang="de" href="https://example.com/de/page" />
-<link rel="alternate" hreflang="x-default" href="https://example.com/page" />
-```
-
-**XML sitemap (for large sites):**
-```xml
-<url>
-  <loc>https://example.com/page</loc>
-  <xhtml:link rel="alternate" hreflang="en-us" href="https://example.com/page" />
-  <xhtml:link rel="alternate" hreflang="en-gb" href="https://example.com/uk/page" />
-  <xhtml:link rel="alternate" hreflang="de" href="https://example.com/de/page" />
-  <xhtml:link rel="alternate" hreflang="x-default" href="https://example.com/page" />
-</url>
-```
-
-**HTTP headers (for non-HTML files like PDFs):**
-```
-Link: <https://example.com/page>; rel="alternate"; hreflang="en-us",
-      <https://example.com/de/page>; rel="alternate"; hreflang="de"
-```
-
-### Common Hreflang Errors
-
-1. **Missing return tags** -- If page A references page B, page B must reference page A. Non-reciprocal tags are ignored by Google.
-2. **Wrong language codes** -- Use ISO 639-1 for language (en, de, fr) and ISO 3166-1 alpha-2 for region (US, GB, DE). "en-UK" is wrong; "en-GB" is correct.
-3. **Missing x-default** -- The x-default tag specifies the fallback page for users in non-targeted regions. Without it, Google picks one arbitrarily.
-4. **Self-referencing missing** -- Each page must include a hreflang tag pointing to itself.
-5. **Pointing to non-canonical URLs** -- Hreflang must point to the canonical version. If a page has `rel="canonical"` pointing elsewhere, hreflang is ignored.
-
-### Validation Process
+Test with a plain request, which also sends no language header:
 
 ```bash
-# Use Screaming Frog to crawl all hreflang tags
-# Export: Configuration > Spider > Extraction > Hreflang
-# Then validate with this checklist:
+curl -sIL https://example.com/de/ | grep -iE "^(HTTP|location)"
 ```
 
-- [ ] Every page has a self-referencing hreflang
-- [ ] All return tags are reciprocal
-- [ ] x-default is set on every page group
-- [ ] Language codes follow ISO 639-1
-- [ ] Region codes follow ISO 3166-1 alpha-2
-- [ ] All hreflang URLs are canonical (200 status, not redirected)
-- [ ] No hreflang URL returns a 4xx or 5xx status
+The German address should answer 200 and stay German.
 
-## Content Localization Audit
+## 2. Is anyone redirected by location?
 
-Translation alone is not localization. Check these elements per region:
+Google advises against automatic redirects between language versions and against using IP addresses to adapt content, because crawlers and people can both be kept from versions they need.[^1] A site that sends every American visitor to `/us/` also sends most of Googlebot there.
 
-### Currency and Formatting
-- Prices displayed in local currency
-- Date formats match local convention (MM/DD/YYYY vs DD/MM/YYYY)
-- Phone numbers include country code
-- Measurement units match regional norms (metric vs. imperial)
+Suggest the other version in a banner instead, and put plain links to all versions on every page. If a country must be blocked for legal reasons, treat Googlebot from that country like any other visitor from there.[^2] Robots rules should be the same in every version.[^2]
 
-### Cultural Adaptation
-- Images reflect local demographics and culture
-- Examples and case studies are region-appropriate
-- Legal and compliance text matches local regulations (GDPR for EU, CCPA for California)
-- Payment methods include local preferences (iDEAL in Netherlands, Boleto in Brazil)
+## 3. Does Google see the right language?
 
-## Geo-Targeting in Search Console
+Google judges the language by the visible text and ignores the `lang` attribute and the address for this purpose. Use one language per page, navigation included, and avoid translations side by side.[^1]
 
-For subdirectory or subdomain setups, set geo-targeting in Google Search Console:
+Look for templates that were translated around untranslated text. Google counts those pages as duplicates, while a full translation is not a duplicate.[^4]
 
-1. Add each regional subdirectory as a separate property (example.com/de/, example.com/fr/)
-2. Navigate to Settings > International Targeting
-3. Set the target country for each property
+## 4. Does the address structure fit the business?
 
-**Note:** ccTLDs are automatically geo-targeted. Do not set geo-targeting for language-only variants (e.g., /es/ serving all Spanish speakers globally).
+| Structure | For | Against |
+|---|---|---|
+| `example.de` | Clear country signal[^1] | One country only, and more to buy and run[^1] |
+| `de.example.com` | Easy to set up, sites stay separate[^1] | People may not know if "de" means a language or a country[^1] |
+| `example.com/de/` | Easy to set up, one host, little upkeep[^1] | The same doubt about "de", and sites are harder to separate[^1] |
+| `example.com?loc=de` | | Not recommended by Google[^1] |
 
-## Technical Checks
+Folders suit most companies that run one site with one team. A country domain is worth its cost where the business is separate too, with its own stock, prices and staff. Do not move an established site only to change structure: every address changes, and a move carries its own risk.
 
-### Crawl Budget per Region
+Not every country ending is a country signal. Google treats some as generic, among them `.ai`, `.co`, `.io`, `.me` and `.tv`, and does the same with `.eu` and `.asia`. It says the list may change.[^1]
 
-Large international sites can exhaust crawl budget. Verify:
+## 5. Are there country signals on the page?
 
-- Each regional sitemap is submitted separately in Search Console
-- Server response time is under 500ms for each region (use regional CDN nodes)
-- Robots.txt does not accidentally block regional subdirectories
+Google also looks at local addresses and phone numbers, local language and currency, links from local sites, and a Business Profile. Server location can count too, but is not decisive. Location meta tags such as `geo.position` are ignored.[^1]
 
-### Canonical Tag Conflicts
+There is no switch for this. Search Console once let you assign a site to a country, and Google withdrew that in 2022 as being of little value.[^3] Targeting one country can also cost you visibility in others,[^1] so a site that sells everywhere in one language should not pretend to be local.
 
-Never set a cross-regional canonical. Each language version is its own canonical:
+## 6. Do versions in one language compete?
 
-```html
-<!-- WRONG: French page canonicalizing to English -->
-<link rel="canonical" href="https://example.com/page" />
+US, UK and Australian pages in English are often near copies. Google says to use both canonical tags and hreflang for regional versions in one language.[^4] If the same German text is on `example.de` and `example.com/de/`, choose the preferred one and mark it with a canonical tag as well as hreflang.[^1]
 
-<!-- CORRECT: French page is self-canonical -->
-<link rel="canonical" href="https://example.com/fr/page" />
-```
+When Google picks among duplicates by itself, it prefers pages that belong to an hreflang group.[^5] A regional page left out of the group is the likely one to vanish. Ask whether a version with the same text, price and currency needs to exist at all.
 
-## Monitoring and Reporting
+## 7. Are the hreflang tags valid?
 
-Track these metrics per region in Search Console:
-
-- **Indexed pages per region** -- Ensure all regional versions are being indexed
-- **Click-through rate by country** -- Low CTR in a target country may indicate wrong-language snippets
-- **Hreflang errors** -- Search Console reports hreflang issues under "International Targeting"
-- **Regional ranking positions** -- Use Ahrefs or SEMrush with country-specific databases to track rankings per market
+Check codes, return links and canonical conflicts last, on the addresses that passed the steps above. The rules and a script are on the [hreflang](doc:concepts/seo/hreflang-issues) page.

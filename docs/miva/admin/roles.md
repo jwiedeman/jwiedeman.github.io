@@ -1,78 +1,75 @@
 ---
 title: Roles and permissions
-summary: Miva Merchant admin user permissions -- store-level access groups, module permissions, and API token configuration.
-status: imported
+summary: Administrators can do everything, managers run one store, and everyone else gets what their groups allow. API tokens use the same groups.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.miva.com/mm5/merchant.mvc?Screen=PROD&Product_Code=users
+    quotes:
+      - 'Administrators have access to all admin features in all of your stores.'
+      - 'Managers have access to all admin features in the store where they are the manager.'
+      - 'Store Settings > Store Details Tab > Identification Section'
+      - 'can only access the parts of the admin interface that their Group permits'
+  - url: https://docs.miva.com/mm5/merchant.mvc?Screen=PROD&Product_Code=user-groups
+    quotes:
+      - 'There are now 6 default User Groups with the correct permissions already pre-set.'
+      - 'You can customize the permissions or create new User Groups'
+      - 'Accounting & Reporting - View existing orders, manage affiliate transactions and run reports'
+      - 'manage customer accounts (including stored payment cards)'
+      - 'Marketing - Create and modify discounts, coupons and gift certificates'
+      - 'Order Processing & Fulfillment - View and modify existing orders'
+      - 'Product Management - Manage products and categories'
+      - 'User Interface - Manage the visual design of the interface presented to shoppers, including ReadyThemes'
+      - 'Users without 2 Factor enabled will have the administrator setting disabled'
+      - 'you will need to disable forced 2 factor for those users'
+  - url: https://docs.miva.com/developer/developer-resources/json-api/getting-started/create-api-token/
+    quotes:
+      - 'A new token can''t run any functions until you give it some.'
+      - 'The token gets every function the group allows. These are the same groups you assign to admin users.'
+      - 'Add individual functions by name'
+      - 'Each token accepts requests only from the addresses you list.'
+  - url: https://docs.miva.com/developer/developer-resources/mmt-command-line/getting-started/credentials/
+    quotes:
+      - 'assign the User Interface group, which covers everything MMT does'
+      - 'A token with only the list and load functions can check out and pull but not push or manage branches.'
 order: 3
 ---
 
-Miva Merchant is a self-hosted e-commerce platform with a group-based permission system for admin users. Permissions control access to store administration modules.
+Miva has three kinds of admin user.[^1]
 
-## Admin Permission Groups
+| Kind | Reach |
+|---|---|
+| Administrator | Every feature in every store |
+| Manager | Every feature in the one store they manage. Set in **Store Settings → Store Details**, under Identification |
+| Everyone else | Only what their groups allow |
 
-| Permission Area | Description |
-|----------------|------------|
-| **Store Access** | Which stores the user can manage (multi-store setups) |
-| **Module Access** | Which admin modules the user can access |
-| **Function Access** | Specific actions within modules (add, edit, delete) |
+An administrator account needs two-factor authentication. Without it the administrator setting is disabled.[^2]
 
-### Common Permission Sets
+## The default groups
 
-| Role Pattern | Orders | Products | Customers | Categories | Settings | Templates | Users |
-|-------------|:------:|:--------:|:---------:|:----------:|:--------:|:---------:|:-----:|
-| **Full Admin** | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| **Store Manager** | Yes | Yes | Yes | Yes | No | No | No |
-| **Order Processor** | Yes | No | View | No | No | No | No |
-| **Content Editor** | No | Edit desc | No | Edit | No | Yes | No |
+Miva supplies six groups with permissions already set. You can change them or make your own, so check what a group allows in your store before you rely on its name.[^2]
 
-## Configuring Permissions
+| Group | Meant for |
+|---|---|
+| Accounting & Reporting | Viewing existing orders, managing affiliate transactions, running reports |
+| Customer Service & Sales | Creating and changing orders, and customer accounts, including stored payment cards |
+| Marketing | Discounts, coupons and gift certificates |
+| Order Processing & Fulfillment | Viewing and changing existing orders |
+| Product Management | Products and categories |
+| User Interface | The design of the store, including themes |
 
-Navigate to **Admin > Users > [User] > Permissions** to assign module-level access:
+This list comes from Miva's guide to version 9.10. Later versions may add groups.
 
-```
-# Miva Admin Permission Tree (Menu > Users > User Permissions)
-#
-# Store: MyStore
-#   + Catalog
-#     - Products (Add/Edit/Delete)
-#     - Categories (Add/Edit/Delete)
-#     - Availability Groups
-#   + Orders
-#     - Order Processing
-#     - Order Returns
-#   + Customers
-#     - Customer Management
-#   + Utilities
-#     - Template Editor (required for analytics)
-#     - Settings
-#     - User Management
-```
+## Who can add tracking code
 
-## Analytics-Relevant Permissions
+Scripts are part of the store's design area, so look to **User Interface**, not **Marketing**. The Marketing group is for discounts, coupons and gift certificates.[^2]
 
-Tracking scripts are managed under **[[fact:miva#js_resources_path]]**, so the user needs access to that screen. Editing templates directly is rarely needed. See [Add scripts and tags](doc:miva/setup/add-scripts).
+Treat User Interface as a sensitive group. A person who can change the design can place code on the checkout pages. An outside agency can often work in [Google Tag Manager](doc:miva/with/google-tag-manager) instead and never need a Miva account, though the same caution applies to who can publish the container.
 
-## API Access
+## Integrations
 
-Miva provides a JSON API for programmatic access:
+Give each integration its own API token. A token starts with no permissions, and you add them in two ways: a whole group, using the same groups as for people, or single functions by name.[^3] Single functions are the tighter choice. A token also accepts requests only from the addresses you list.[^3]
 
-```bash
-# Miva JSON API authentication
-curl -X POST "https://yourstore.com/mm5/json.mvc" \
-  -H "Content-Type: application/json" \
-  -H "X-Miva-API-Authorization: MIVA YOUR_API_TOKEN" \
-  -d '{
-    "Store_Code": "STORE_CODE",
-    "Function": "OrderList_Load_Query",
-    "Count": 10
-  }'
-```
+For example, Miva's template tool, MMT, can work with the User Interface group. If it only needs to download templates, a token with just the list and load functions is enough.[^4]
 
-API tokens are created per admin user and inherit that user's permission set.
-
-## Best Practices
-
-1. Create purpose-specific admin accounts rather than sharing full-admin credentials
-2. Restrict Template Editor access to prevent accidental tracking code removal
-3. Use the Order Processor pattern for fulfillment staff who only need order access
-4. API tokens inherit user permissions -- create a dedicated API user with minimal access
-5. Audit admin users quarterly via **Admin > Users**
+An older integration may sign in as an administrator user instead. That clashes with the two-factor rule, and Miva's advice is to ask support for an exception.[^2] Move it to a token if the integration supports one.

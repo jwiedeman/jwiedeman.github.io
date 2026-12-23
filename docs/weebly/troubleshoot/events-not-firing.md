@@ -1,153 +1,89 @@
 ---
 title: Events not firing
-summary: Fix GA4, GTM, and pixel events not firing on Weebly — header/footer code injection, paid plan requirements, and App Center integration debugging
-status: imported
+summary: Usually the site was not published, the plan has no code fields, or the code sits in the wrong one. In stores, look for an old Google Analytics ID and for PayPal.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://swetrix.com/docs/weebly-integration
+    quotes:
+      - "The tracking script only runs on your published site."
+      - "Changes are not live until you publish."
+      - "This feature is only available on paid Weebly plans."
+  - url: https://www.weebly.com/app/help/api/public/help-center/topics/troubleshooting-ssl-issues
+    quotes:
+      - "Each page has its own header and footer fields"
+  - url: https://squareup.com/help/us/en/article/7262-manage-blog-settings
+    quotes:
+      - "There are also spots to add code to the header and footer of each blog post"
+  - url: https://www.weebly.com/app/help/api/public/help-center/topics/ecommerce-tracking-with-google-analytics
+    quotes:
+      - "From the dashboard go to Settings > General and click Edit in the Tracking section."
+      - "Enter your GA Tracking ID in the Google Analytics Tracking ID field."
+      - "You'll find it in the Admin section of Google Analytics, under Tracking Info."
+      - "updatedAt\":\"2021-02-14"
+  - url: https://developers.google.com/analytics/legacy/universal-analytics?hl=en
+    quotes:
+      - "Universal Analytics has sunset and is no longer available as of July 1, 2024."
+  - url: https://squareup.com/help/us/en/article/7325-accept-payments
+    quotes:
+      - "Selecting Paypal will redirect the customer to Paypal to complete the transaction"
+      - "Customers will enter their details on your secure checkout page and complete the transaction without leaving your website."
+  - url: https://squareup.com/help/us/en/article/7346-add-and-manage-apps
+    quotes:
+      - "Snippets add JavaScript that runs on every published page."
+  - url: https://cookiechimp.com/docs/installation/weebly
+    quotes:
+      - "needs to be the first script in the <head> section so it can block other scripts before they run"
+      - "CookieChimp will appear on storefront and checkout pages."
+  - url: https://www.weebly.com/app/help/api/public/help-center/topics/google-analytics
+    quotes:
+      - "there is a 24 to 48 hour delay between when you add the code to your website and when stats become available in Google Analytics"
+  - url: https://www.weebly.com/app/help/api/public/help-center/topics/insights
+    quotes:
+      - "calculated using a front-end tracking method similar to the one used by Google Analytics"
+  - url: https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content
+    quotes:
+      - "auto-upgrading image, video, and audio mixed content requests from HTTP to HTTPS, and block insecure requests for all other resource types"
+  - url: https://squareup.com/help/us/en/article/8525-navigate-the-weebly-dashboard
+    quotes:
+      - "Go to Reports to have an in-depth look at your website and commerce statistics."
 order: 2
 ---
 
-> **General Guide:** See [Events Not Firing](doc:concepts/tracking/events-not-firing) for universal debugging steps.
+These are the causes particular to Weebly. For the general method, see [events not firing](doc:concepts/tracking/events-not-firing).
 
-## Weebly-Specific Causes
+## No events at all
 
-### Plan Limitations
-- Free plan: No header/footer code injection
-- Cannot add custom JavaScript without paid plan
-- App Center options are limited
+Open the published site, view the page source and search for part of your tag.
 
-### Code Placement Issues
-- Code not saved properly in Settings
-- Code in wrong location (header vs footer)
-- Special characters breaking code syntax
+**The code is not in the source.** Either the site was not published after you saved it, or you were looking at the editor, where tracking scripts such as Swetrix do not run.[^1] If you cannot find the code fields, the site is probably on the free plan, which according to Swetrix has none.[^1]
 
-### Page-Specific Loading
-- Code only loading on some pages
-- Blog pages have different structure
-- Product pages (Performance plan) require separate handling
+**The code is there but nothing is sent.** Look in the browser console. A script address that starts with `http://` is blocked on a secure page.[^11] If you use a consent banner, accept it and try again: a banner such as CookieChimp is placed first so that it can stop other scripts.[^8]
 
-### Conflicts
-- Multiple tracking implementations
-- App Center apps conflicting with manual code
-- JavaScript errors from other sources
+**Requests are sent but reports are empty.** Weebly says to allow 24 to 48 hours for a new Google Analytics tag.[^9]
 
-## Diagnostic Steps
+## Events on some pages only
 
-### Step 1: Verify Plan Supports Code Injection
+Weebly has separate code fields for the site, for each page[^2] and for blog posts.[^3] A tag in one page's fields will not run anywhere else. Move it to the [site-wide field](doc:weebly/setup/add-scripts#which-field-to-use), then remove the page copy so that nothing is counted twice.
 
-1. Check your Weebly plan (Personal, Professional, or Performance required)
-2. If on Free plan, upgrade or use limited App Center options
+## The store's Google Analytics field
 
-### Step 2: Check Code Placement
+Stores have a second place for Google Analytics: in the dashboard, **Settings → General → Tracking**. It asks for the "Tracking ID" found under Tracking Info in Google Analytics.[^4] That describes Universal Analytics, which Google shut down in July 2024.[^5] Weebly's instructions date from February 2021,[^4] and we found nothing from Weebly that says the field accepts a GA4 ID.
 
-1. Go to **Settings** > **SEO**
-2. Verify code is in **Header Code** section
-3. Confirm code is properly formatted
+If an ID that starts with `UA-` is still there, remove it. Then install GA4 through [[fact:weebly#header_code_path]]. This gives you page views. Do not assume it also records products, carts and purchases, because Weebly documents no GA4 store events.
 
-### Step 3: View Page Source
+## Purchases are missing
 
-1. Visit your live site (not editor preview)
-2. Right-click > View Page Source
-3. Search for your tracking code (Ctrl+F)
-4. Confirm it appears in the `<head>` section
+Check how the customer paid. Square payments finish on your own site, but PayPal sends the customer to PayPal to complete the order.[^6] Any tag that waits for a confirmation page misses buyers who do not come back.
 
-### Step 4: Check Browser Console
+CookieChimp says that Header Code also runs on checkout pages.[^8] Weebly does not confirm it. Place one test order with each payment method and watch the Network panel. Then compare a week of tracked orders with the orders in the Weebly dashboard, and treat the dashboard as correct.
 
-1. Open DevTools (F12)
-2. Go to **Console** tab
-3. Look for JavaScript errors
-4. Check for blocked resources
+## Events arrive twice
 
-### Step 5: Test with Debugging Tools
+The same tool may be installed in more than one place. Check the site, page and blog fields, the store's Tracking field, Embed Code elements and your apps. Some apps add their script to every published page.[^7] Keep one copy.
 
-**Google Analytics:**
-- Install [GA Debugger](https://chrome.google.com/webstore/detail/google-analytics-debugger/)
-- Check GA4 Realtime reports
+If you can find no copy to remove, inspect the tag itself. See [duplicate events](doc:concepts/tracking/duplicate-events).
 
-**Meta Pixel:**
-- Install [Meta Pixel Helper](https://chrome.google.com/webstore/detail/meta-pixel-helper/)
-- Check Events Manager Test Events
+## Weebly's own numbers differ
 
-**GTM:**
-- Use GTM Preview Mode
-- Verify container is loading
-
-## Weebly-Specific Fixes
-
-### Fix 1: Republish Site
-
-After adding or changing code:
-
-1. Go to Weebly editor
-2. Click **Publish**
-3. Wait for publish to complete
-4. Clear browser cache
-5. Test on live site
-
-### Fix 2: Remove Conflicting Apps
-
-If using App Center tracking apps AND manual code:
-
-1. Choose one method only
-2. Remove App Center tracking apps
-3. Or remove manual code and use apps
-
-### Fix 3: Fix Code Syntax
-
-```html
-<!-- Wrong: Smart quotes from copy/paste -->
-<script>
-fbq('init', '123456789');  <!-- These quotes are wrong -->
-</script>
-
-<!-- Correct: Straight quotes -->
-<script>
-fbq('init', '123456789');
-</script>
-```
-
-**Fix**: Copy code to plain text editor first, then paste into Weebly.
-
-### Fix 4: Blog Page Tracking
-
-Weebly blogs may need separate handling:
-
-1. Verify header code applies to blog pages
-2. Check blog-specific settings
-3. Test on individual blog posts
-
-### Fix 5: Ecommerce Events (Performance Plan)
-
-For product tracking:
-
-1. Verify you're on Performance plan
-2. Check DOM selectors match your theme:
-
-```javascript
-// Verify these selectors work on your theme
-document.querySelector('.wsite-com-product-title')
-document.querySelector('.wsite-com-product-price')
-document.querySelector('.wsite-com-add-to-cart')
-```
-
-3. Adjust selectors if your theme uses different classes
-
-## Common Issues & Solutions
-
-| Issue | Cause | Solution |
-|-------|-------|----------|
-| No events at all | Free plan | Upgrade to paid plan |
-| Code not in source | Not published | Republish site |
-| Partial tracking | Code syntax error | Check for special characters |
-| Some pages only | Page-specific code | Use global Header Code |
-| Ecommerce missing | Wrong plan | Upgrade to Performance |
-| Duplicate events | Multiple implementations | Remove duplicates |
-
-## Verification Checklist
-
-- [ ] On paid Weebly plan
-- [ ] Code is in Header Code section
-- [ ] Site is published (not just saved)
-- [ ] Code appears in page source
-- [ ] No JavaScript errors in console
-- [ ] No conflicting App Center apps
-- [ ] Events appear in platform dashboards
-- [ ] Tested in incognito mode
+The dashboard's **Reports** section,[^12] called Insights in older help pages, counts visits with its own script in the browser, much as Google Analytics does.[^10] Two scripts seldom agree exactly. If Reports shows visitors and your tool shows none, the site has traffic, so look at your tag and your consent banner.

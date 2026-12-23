@@ -3,29 +3,29 @@ category: session-replay
 status: active
 owner: LogRocket, Inc.
 launched: 2016
-summary: Session replay for developers that records the page along with console logs, network requests, Redux state and errors, sold by monthly session quota.
+summary: Session replay for developers that records the page along with console logs, network requests and errors, sold by session quota.
 facts:
   app_id_path:
     value: "Settings → Project Setup"
     source: https://docs.logrocket.com/reference/init
-    checked: 2026-12-16
+    checked: 2026-12-22
   recording_settings_path:
     value: "Settings → Recording Settings"
     source: https://docs.logrocket.com/docs/recording-settings
-    checked: 2026-12-16
+    checked: 2026-12-22
   team_path:
     value: "Settings → Team Members"
     source: https://docs.logrocket.com/docs/user-management
-    checked: 2026-12-16
+    checked: 2026-12-22
   plans_path:
     value: "Settings → Plans"
     source: https://docs.logrocket.com/docs/your-plans-page
-    checked: 2026-12-16
+    checked: 2026-12-22
   free_sessions:
     value: "1,000 sessions a month"
     source: https://logrocket.com/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   session_timeout:
     value: "30 minutes"
     source: https://docs.logrocket.com/docs/what-defines-a-session
-    checked: 2026-12-16
+    checked: 2026-12-22

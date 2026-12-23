@@ -1,474 +1,143 @@
 ---
 title: Common problems
-summary: Comprehensive guide to diagnosing and fixing common issues with Craft CMS including performance problems, tracking errors, and optimization strategies.
-status: imported
+summary: "Where Craft writes its errors, and fixes for missing emails, rejected forms, stuck jobs, stale pages and failed updates."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://craftcms.com/docs/5.x/system/logging.html
+    quotes:
+      - "By default, Craft writes log files to the storage/logs/ directory."
+      - "web-[Y-m-d].log: logs generated from front-end web requests"
+      - "queue-[Y-m-d].log: logs generated from running queue jobs"
+      - "low-level PHP errors are logged to phperrors.log"
+      - "other exceptions are hidden from the front-end, and only available by examining logs"
+  - url: https://craftcms.com/knowledge-base/what-dev-mode-does
+    quotes:
+      - "devMode is intended only for local development. Never enable it on a public server."
+      - "including private security credentials, user data, and password reset codes"
+  - url: https://craftcms.com/docs/5.x/reference/config/general.html
+    quotes:
+      - "Safe Mode disables all plugins and application config that can alter Craft's expected default behavior."
+      - "CRAFT_SAFE_MODE=true"
+      - "Whether CSRF values should be injected via JavaScript for greater cache-ability."
+      - "Whether generated URLs should omit index.php"
+      - "This can only be possible if your server is configured to redirect would-be 404s to index.php"
+      - "false Defined by GeneralConfig::$omitScriptNameInUrls"
+      - "CRAFT_OMIT_SCRIPT_NAME_IN_URLS=true"
+      - "Configures Craft to send all system emails to either a single email address or an array of email addresses"
+      - "Whether Craft should create a database backup before applying a new system update."
+  - url: https://craftcms.com/knowledge-base/why-doesnt-craft-send-emails
+    quotes:
+      - "Sendmail is the default option"
+      - "we recommend this as the most reliable built-in option"
+  - url: https://craftcms.com/knowledge-base/troubleshooting-email-errors
+    quotes:
+      - "go to Settings → Email, scroll down to the bottom of the page, and press Test"
+      - "php craft mailer/test"
+  - url: https://craftcms.com/docs/5.x/development/forms.html
+    quotes:
+      - "Tokens can still be captured within {% cache %} tags"
+      - "Any time a CSRF token is generated during a request, Craft sends no-cache headers"
+      - "All POST requests are made through forms or Ajax, and require an action parameter and CSRF token."
+  - url: https://craftcms.com/knowledge-base/resolving-failed-queue-jobs
+    quotes:
+      - "If Craft doesn’t see any activity from a job after 300 seconds (five minutes), its process is terminated and it is marked as “Failed”"
+      - "This job is particularly sensitive to memory limitations and execution time limits"
+  - url: https://craftcms.com/docs/5.x/system/queue.html
+    quotes:
+      - "At the end of every site request, Craft checks whether the queue contains waiting jobs."
+      - "Users with the Queue Manager permission can view information about the queue from the Utilities section"
+      - "php craft queue/run"
+      - "For control panel requests, the JavaScript bundle included on every page performs a similar request"
+      - "Long-running processes must be restarted to pick up code and schema changes after a deployment or migration!"
+  - url: https://craftcms.com/docs/5.x/reference/twig/tags.html
+    quotes:
+      - "Your template caches will automatically clear when any elements (entries, assets, etc.) within the tags are saved or deleted."
+      - "php craft invalidate-tags/template"
+      - "If you change template code within a {% cache %} that uses a custom key, existing template caches will not automatically be purged."
+  - url: https://craftcms.com/knowledge-base/cloud-static-caching
+    quotes:
+      - "As with Craft’s template caches system, there is not currently a mechanism in place to invalidate caches that would contain elements with a future Post Date."
+  - url: https://craftcms.com/knowledge-base/failed-updates
+    quotes:
+      - "memory_limit is at least 256M, and max_execution_time is at least 120"
+      - "your vendor/ folder will be in a partially updated state"
+      - "first import the database backup that Craft saved in storage/backups/ before running the migration"
+      - "you will find your previous composer.json and composer.lock files in storage/composer-backups/"
+  - url: https://craftcms.com/knowledge-base/deployment-best-practices
+    quotes:
+      - "Perform Craft updates locally and commit changes to composer.lock after running migrations and testing."
+      - "Run php craft up to apply pending Craft, plugin, and content migrations, as well as project config changes"
+  - url: https://github.com/craftcms/craft/blob/5.x/config/general.php
+    quotes:
+      - "Prevent generated URLs from including"
+      - "->omitScriptNameInUrls()"
+  - url: https://github.com/yiisoft/yii2/blob/2.0.56/framework/web/Controller.php
+    quotes:
+      - "!$this->request->validateCsrfToken()"
+      - "Unable to verify your data submission."
+  - url: https://github.com/craftcms/cms/blob/5.12.7/src/services/Composer.php
+    quotes:
+      - "Backs up the composer.json and composer.lock files to `storage/composer-backups/`"
 order: 1
 ---
 
-This guide covers common issues encountered in Craft CMS implementations, from performance optimization to tracking problems, with specific solutions for Craft's architecture.
-
-## Common Issue Categories
+## Read the real error first
 
-### **Performance Issues**
+A visitor sees only a plain error page, because Craft keeps the details of most errors in its logs. They are in `storage/logs/`: `web-` and the date for page requests, `queue-` for background jobs, and `phperrors.log` for errors in PHP itself.[^1]
 
-Performance problems in Craft CMS typically fall into these categories:
+Do not switch on `devMode` on the live site to see the message. It can show visitors security credentials, user data and password reset codes.[^2] Reproduce the fault in a development copy instead.
 
-#### **Page Load Performance**
-- **Slow database queries** - Inefficient element queries
-- **Asset loading issues** - Large images without transforms
-- **Template caching problems** - Missing or misconfigured caching
-- **Plugin conflicts** - Resource-heavy plugins
+To find out whether a plugin is to blame, set `CRAFT_SAFE_MODE=true` in the `.env` file of a development or staging copy. It turns off every plugin and any custom application config at once.[^3]
 
-#### **Core Web Vitals**
-- **LCP (Largest Contentful Paint)** - Image optimization, asset delivery
-- **CLS (Cumulative Layout Shift)** - Layout stability, dynamic content
-- **FID (First Input Delay)** - JavaScript execution, interactivity
-
-### **Tracking and Analytics Issues**
+## Emails do not arrive
 
-Common tracking problems:
-- **Events not firing** - JavaScript errors, timing issues
-- **Duplicate events** - Multiple script loads, session issues
-- **Missing data** - Environment configuration, conditional loading
-- **Cross-domain tracking** - Multi-site setups
-
-### **Content and Template Issues**
+1. In the control panel, open **Settings → Email** and press **Test** at the bottom. If settings are locked, run `php craft mailer/test`.[^5]
+2. If the test reports an error, look in today's log for the reason.
+3. If it reports success and nothing arrives, the server accepted the message and lost it. Craft uses the server's `sendmail` by default. Change the transport to SMTP, which the vendor calls the most reliable built-in choice, or use a mail service's plugin.[^4]
+4. If every message goes to one odd address, look for `testToEmailAddress` in the config. It redirects all system email and is meant for testing.[^3]
 
-Template and content problems:
-- **Twig errors** - Syntax errors, undefined variables
-- **Matrix field performance** - Large content blocks
-- **Asset transform failures** - Image processing issues
-- **GraphQL query errors** - Headless implementation issues
+## A form is rejected
 
-## Quick Diagnostic Checklist
+"Unable to verify your data submission" usually means that the form's security token is missing or out of date.[^14] Craft requires a token with every POST request. It tells caches not to keep a page that contains one, but a form inside a `{% cache %}` block still stores the first visitor's token.[^6]
 
-### **Step 1: Check System Status**
-
-```twig
-{# Add to any template for debugging #}
-{% if craft.app.config.general.devMode %}
-<!-- System Diagnostics -->
-<!-- Craft Version: {{ craft.app.version }} -->
-<!-- PHP Version: {{ craft.app.php.version }} -->
-<!-- Environment: {{ craft.app.config.general.environment }} -->
-<!-- Dev Mode: {{ craft.app.config.general.devMode ? 'Enabled' : 'Disabled' }} -->
-<!-- Cache Method: {{ className(craft.app.cache) }} -->
-<!-- Database Driver: {{ craft.app.db.driverName }} -->
-{% endif %}
-```
-
-### **Step 2: Enable Debug Toolbar**
-
-Enable Craft's debug toolbar in development:
-
-```php
-// config/general.php
-return [
-    'dev' => [
-        'devMode' => true,
-        'enableTemplateCaching' => false,
-        'allowAdminChanges' => true,
-    ],
-];
-```
-
-### **Step 3: Check Error Logs**
-
-Monitor Craft's log files:
-
-```bash
-# View storage logs
-tail -f storage/logs/web.log
-
-# Check queue logs
-tail -f storage/logs/queue.log
-
-# PHP error log location (varies by setup)
-tail -f /var/log/php-fpm/error.log
-```
-
-## Performance Troubleshooting
-
-### **Database Query Optimization**
-
-Identify slow queries using the debug toolbar:
-
-```twig
-{# Inefficient query - loads all entries #}
-{% set entries = craft.entries()
-  .section('blog')
-  .all() %}
-
-{# Optimized query - only load what you need #}
-{% set entries = craft.entries()
-  .section('blog')
-  .limit(10)
-  .with(['author', 'featuredImage'])
-  .all() %}
-```
-
-### **Template Caching**
-
-Implement strategic caching:
-
-```twig
-{# Cache expensive operations #}
-{% cache globally using key "global-navigation" %}
-  {% set navEntries = craft.entries()
-    .section('navigation')
-    .all() %}
-
-  <nav>
-    {% for item in navEntries %}
-      <a href="{{ item.url }}">{{ item.title }}</a>
-    {% endfor %}
-  </nav>
-{% endcache %}
-
-{# Cache with entry-specific keys #}
-{% cache using key "entry-#{entry.id}" for 1 hour %}
-  {# Expensive template code #}
-{% endcache %}
-```
-
-### **Asset Transform Optimization**
-
-Use Craft's image transforms instead of serving full-size images:
-
-```twig
-{# Inefficient - serves full-size image #}
-<img src="{{ asset.url }}" alt="{{ asset.title }}">
-
-{# Optimized - uses transform #}
-{% set transform = {
-  width: 800,
-  height: 600,
-  mode: 'crop',
-  quality: 80,
-  format: 'webp'
-} %}
-<img src="{{ asset.getUrl(transform) }}" alt="{{ asset.title }}">
-
-{# Even better - responsive images #}
-<picture>
-  <source srcset="{{ asset.getUrl({ width: 400, format: 'webp' }) }} 400w,
-                  {{ asset.getUrl({ width: 800, format: 'webp' }) }} 800w,
-                  {{ asset.getUrl({ width: 1200, format: 'webp' }) }} 1200w"
-          type="image/webp">
-  <img src="{{ asset.getUrl({ width: 800 }) }}"
-       srcset="{{ asset.getUrl({ width: 400 }) }} 400w,
-               {{ asset.getUrl({ width: 800 }) }} 800w,
-               {{ asset.getUrl({ width: 1200 }) }} 1200w"
-       sizes="(max-width: 768px) 100vw, 800px"
-       alt="{{ asset.title }}">
-</picture>
-```
-
-## Analytics Troubleshooting
-
-### **Scripts Not Loading**
-
-Common causes and solutions:
-
-```twig
-{# Check environment configuration #}
-{% set analyticsId = getenv('GOOGLE_ANALYTICS_ID') %}
-{% set environment = craft.app.config.general.environment %}
-
-<!-- Debug Output -->
-{% if craft.app.config.general.devMode %}
-<!-- Analytics ID: {{ analyticsId ? 'Set (' ~ analyticsId ~ ')' : 'NOT SET' }} -->
-<!-- Environment: {{ environment }} -->
-<!-- Should Load: {{ analyticsId and environment == 'production' ? 'YES' : 'NO' }} -->
-<!-- Live Preview: {{ craft.app.request.isLivePreview ? 'YES' : 'NO' }} -->
-{% endif %}
-```
-
-### **Events Not Firing**
-
-Debug event tracking:
-
-```twig
-{% if craft.app.config.general.devMode %}
-<script>
-  // Log all GTM dataLayer pushes
-  window.dataLayer = window.dataLayer || [];
-  var originalPush = window.dataLayer.push;
-  window.dataLayer.push = function() {
-    console.log('DataLayer Push:', arguments[0]);
-    return originalPush.apply(window.dataLayer, arguments);
-  };
-
-  // Log GA4 events
-  var originalGtag = window.gtag || function() {};
-  window.gtag = function() {
-    console.log('GA4 Event:', arguments);
-    return originalGtag.apply(this, arguments);
-  };
-
-  // Log Meta Pixel events
-  var originalFbq = window.fbq || function() {};
-  window.fbq = function() {
-    console.log('Meta Pixel:', arguments);
-    return originalFbq.apply(this, arguments);
-  };
-</script>
-{% endif %}
-```
-
-### **Content Security Policy Issues**
-
-If scripts are blocked by CSP:
-
-```php
-// config/general.php
-return [
-    '*' => [
-        'securityHeaders' => [
-            'Content-Security-Policy' => implode('; ', [
-                "default-src 'self'",
-                "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net",
-                "img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com https://www.facebook.com",
-                "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://www.facebook.com",
-                "frame-src https://www.googletagmanager.com",
-            ]),
-        ],
-    ],
-];
-```
-
-## Common Error Messages
-
-### **"Undefined variable" Errors**
-
-```twig
-{# Problem - variable might not exist #}
-{{ entry.customField }}
-
-{# Solution 1 - Check if defined #}
-{% if entry.customField is defined %}
-  {{ entry.customField }}
-{% endif %}
-
-{# Solution 2 - Use default filter #}
-{{ entry.customField ?? 'Default Value' }}
-
-{# Solution 3 - Safe navigation #}
-{{ entry.customField|default('') }}
-```
-
-### **"Call to a member function on null"**
-
-```twig
-{# Problem - trying to access property on null object #}
-{{ entry.author.fullName }}
-
-{# Solution - check existence first #}
-{% if entry.author %}
-  {{ entry.author.fullName }}
-{% endif %}
-
-{# Or use null-safe operator #}
-{{ entry.author.fullName ?? 'Unknown Author' }}
-```
-
-### **Asset Transform Failures**
-
-```bash
-# Check transform permissions
-chmod -R 755 web/cpresources/
-chown -R www-data:www-data web/cpresources/
-
-# Clear transform cache
-./craft clear-caches/asset-transform-index
-
-# Regenerate transforms
-./craft clear-caches/asset-indexing-data
-```
-
-## Environment-Specific Issues
-
-### **Live Preview Not Working**
-
-```twig
-{# Ensure scripts don't break Live Preview #}
-{% if not craft.app.request.isLivePreview %}
-  {# Analytics and tracking scripts #}
-{% endif %}
-```
-
-### **Multi-Site Issues**
-
-```twig
-{# Debug current site context #}
-{% if craft.app.config.general.devMode %}
-<!-- Current Site: {{ currentSite.handle }} -->
-<!-- Current Site ID: {{ currentSite.id }} -->
-<!-- Current Language: {{ currentSite.language }} -->
-<!-- Base URL: {{ currentSite.baseUrl }} -->
-{% endif %}
-```
-
-## Plugin Conflicts
-
-### **Identify Conflicting Plugins**
-
-```bash
-# Disable all plugins
-./craft plugin/disable --all
-
-# Enable one at a time to identify the problem
-./craft plugin/enable plugin-handle
-
-# Check plugin compatibility
-./craft plugin/list
-```
-
-## Debugging Tools
-
-### **Craft Debug Toolbar**
-
-The debug toolbar provides:
-- Database query profiling
-- Template rendering time
-- Memory usage
-- Cache hit/miss ratios
-- Deprecation warnings
-
-### **Custom Debug Panel**
-
-Create a custom debug panel:
-
-```twig
-{# templates/_debug/panel.twig #}
-{% if craft.app.config.general.devMode %}
-<div id="craft-debug-panel" style="position: fixed; bottom: 0; right: 0; background: #000; color: #fff; padding: 20px; z-index: 99999;">
-  <h3>Debug Info</h3>
-  <ul>
-    <li>Template: {{ _self }}</li>
-    <li>Entry ID: {{ entry.id ?? 'N/A' }}</li>
-    <li>Section: {{ entry.section.handle ?? 'N/A' }}</li>
-    <li>Type: {{ entry.type.handle ?? 'N/A' }}</li>
-    <li>Queries: {{ craft.app.db.queryCount }}</li>
-    <li>Memory: {{ (memory_get_usage() / 1024 / 1024)|round(2) }} MB</li>
-  </ul>
-  <button onclick="this.parentElement.remove()">Close</button>
-</div>
-{% endif %}
-```
-
-## Performance Monitoring
-
-### **Query Logging**
-
-Enable query logging in development:
-
-```php
-// config/db.php
-return [
-    'dev' => [
-        'enableLogging' => true,
-        'enableProfiling' => true,
-    ],
-];
-```
-
-### **Template Performance**
-
-Monitor template rendering time:
-
-```twig
-{% if craft.app.config.general.devMode %}
-  {% set startTime = now|date('U') %}
-
-  {# Your template code #}
-
-  {% set endTime = now|date('U') %}
-  <!-- Template rendered in {{ endTime - startTime }} seconds -->
-{% endif %}
-```
-
-## Getting Help
-
-### **Craft CMS Resources**
-
-- **Discord:** [Craft CMS Discord](https://craftcms.com/discord)
-- **Stack Exchange:** [Craft CMS Stack Exchange](https://craftcms.stackexchange.com/)
-- **GitHub Issues:** [Craft CMS GitHub](https://github.com/craftcms/cms/issues)
-- **Documentation:** [Craft CMS Docs](https://craftcms.com/docs/)
-
-### **System Report**
-
-Generate a system report for support:
-
-```bash
-# Via CLI
-./craft system-report
-
-# Via Control Panel
-# Navigate to: Utilities → System Report
-```
-
-## Specific Troubleshooting Guides
-
-### **Performance Issues**
-- **[LCP Optimization](doc:nopcommerce/troubleshoot/slow-loading)** - Fix Largest Contentful Paint issues
-- **[CLS Fixes](doc:nopcommerce/troubleshoot/layout-shift)** - Resolve layout shift problems
-
-### **Tracking Issues**
-- **[Events Not Firing](doc:nopcommerce/troubleshoot/events-not-firing)** - Debug analytics tracking
-
-## Prevention Best Practices
-
-### **1. Use Eager Loading**
-
-```twig
-{# Prevent N+1 query problems #}
-{% set entries = craft.entries()
-  .section('blog')
-  .with(['author', 'featuredImage', 'categories'])
-  .all() %}
-```
-
-### **2. Implement Caching**
-
-```php
-// config/general.php
-return [
-    'production' => [
-        'enableTemplateCaching' => true,
-        'cacheDuration' => 86400, // 24 hours
-    ],
-];
-```
-
-### **3. Monitor Performance**
-
-Use tools like:
-- **Google Lighthouse** - Performance audits
-- **WebPageTest** - Detailed performance testing
-- **New Relic / Blackfire** - APM monitoring
-- **Craft Debug Toolbar** - Built-in profiling
-
-### **4. Regular Maintenance**
-
-```bash
-# Clear caches
-./craft clear-caches/all
-
-# Update Craft
-composer update craftcms/cms
-
-# Optimize database
-./craft db/optimize
-
-# Clean up old revisions
-./craft gc
-```
-
-## Resources
-
-- [Craft CMS Documentation](https://craftcms.com/docs/)
-- [Craft Performance Guide](https://craftcms.com/docs/4.x/performance.html)
-- [Craft Stack Exchange](https://craftcms.stackexchange.com/)
-- [Plugin Store](https://plugins.craftcms.com/)
+Move the form out of the block, or write the field as `{{ csrfInput({ async: true }) }}`. The `asyncCsrfInputs` setting does that for every form.[^3] The page then fetches the token by JavaScript, so it can be cached safely.
+
+## Background jobs are stuck
+
+Image resizing, search indexing and bulk saves run in a queue. By default a visitor's browser starts it, at the end of a page request, and pages in the control panel do the same.[^8] A quiet site, or one served entirely from a CDN cache, may therefore leave jobs waiting.
+
+Run the queue from the server instead, with `php craft queue/run` on a schedule. If you use a permanent worker, restart it after every deployment, because it keeps running the old code.[^8]
+
+A job with no activity for five minutes is marked as failed. Image jobs are especially sensitive to PHP's memory and time limits.[^7] People with the Queue Manager permission can see jobs under **Utilities**.[^8]
+
+## An edit or a scheduled entry does not show
+
+Saving an entry clears the template caches that contain it.[^9] Three cases slip through:
+
+- **A scheduled entry.** Nothing clears a cache at the moment a future post date arrives.[^10] Give lists that show scheduled content a short life, such as `{% cache for 15 minutes %}`.
+- **A changed template.** A cache with its own key keeps the old markup. Run `php craft invalidate-tags/template` after deploying.[^9]
+- **A CDN or full-page cache** outside Craft. Clear it separately.
+
+## An update failed
+
+Update in development, commit `composer.lock`, and run `php craft up` when you deploy.[^12] Updating through the control panel of a live site is where most of the trouble below comes from.
+
+| What happened | What to do |
+|---|---|
+| Memory or time ran out | The `vendor/` folder is half updated. Raise `memory_limit` to 256M and `max_execution_time` to 120, then run `composer update` |
+| A migration failed | Import the backup from `storage/backups/`, restore the previous `composer.json` and `composer.lock` from `storage/composer-backups/`, then run `composer install` |
+
+Both recoveries follow Craft's own guide.[^11] It was written for Craft 3, but Craft 5 still keeps the Composer backups in the same place.[^15] The database backup exists only if `backupOnUpdate` is still on, which it is by default.[^3]
+
+## "index.php" appears in links
+
+Craft leaves `index.php` in the links it generates unless `omitScriptNameInUrls` is on, and the setting is off by default.[^3] The config file of a new Craft 5 project turns it on,[^13] so check whether yours has lost that line. One page with two addresses also splits your page reports.
+
+Set `CRAFT_OMIT_SCRIPT_NAME_IN_URLS=true`. The server must send requests for missing files to `index.php`, or every page but the home page will return a 404.[^3]
+
+## Other symptoms
+
+- Settings is read-only: [this is usually deliberate](doc:craft-cms/admin/access-overview#why-settings-is-locked-on-the-live-site).
+- Tags or events are missing: [events not firing](doc:craft-cms/troubleshoot/events-not-firing).
+- Pages are slow: [slow loading](doc:craft-cms/troubleshoot/slow-loading).

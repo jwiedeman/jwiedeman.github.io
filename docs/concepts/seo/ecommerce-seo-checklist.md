@@ -2,158 +2,106 @@
 title: "Ecommerce checklist"
 group: "Start here"
 order: 4
-summary: Audit and optimize ecommerce sites for search with this checklist covering product pages, category structure, schema markup, crawl budget, and.
-status: imported
+summary: "What a store has to get right in search that other sites do not: variants, filters, stock, product data and links to every product."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/specialty/ecommerce/help-google-understand-your-ecommerce-site-structure
+    quotes:
+      - "Googlebot generally doesn't try to submit searches into a search box"
+      - "It's strongly recommended to link to all products that you wish indexed."
+      - "the more links a page has to it within a site, the higher the relative importance of the page"
+      - "Google generally doesn't look at the structure of URLs to work out the structure of a site."
+  - url: https://developers.google.com/search/docs/specialty/ecommerce/pagination-and-incremental-page-loading
+    quotes:
+      - "Google's crawlers don't \"click\" buttons"
+      - "Don't use the first page of a paginated sequence as the canonical page."
+      - "Google no longer uses these tags"
+  - url: https://developers.google.com/search/docs/specialty/ecommerce/designing-a-url-structure-for-ecommerce-sites
+    quotes:
+      - "make sure that each variant can be identified by a separate URL"
+      - "If you use optional query parameters to identify variants, use the URL with the query parameter omitted as the canonical URL."
+      - "Google does not use fragment identifiers in indexing."
+      - "the platform has most likely already considered these issues for you"
+      - "consider returning a 404 (not found) HTTP status code for the page"
+      - "If a category has no items, use a noindex robots meta tag."
+  - url: https://developers.google.com/search/docs/crawling-indexing/crawling-managing-faceted-navigation
+    quotes:
+      - "Use robots.txt to disallow crawling of faceted navigation URLs."
+      - "there's no good reason to allow crawling of filtered items"
+      - "these methods are generally less effective in the long term"
+      - "Return an HTTP 404 status code when a filter combination doesn't return results."
+  - url: https://developers.google.com/search/docs/crawling-indexing/pause-online-business
+    quotes:
+      - "People can still find your products, read reviews, or add wishlists so they can purchase at a later time."
+      - "we recommend that you keep your site online and limit the functionality"
+      - "reflecting the current product availability"
+  - url: https://developers.google.com/search/docs/crawling-indexing/large-site-managing-crawl-budget
+    quotes:
+      - "Return a 404 or 410 status code for permanently removed pages."
+      - "soft 404 pages will continue to be crawled, and waste your budget."
+  - url: https://seroundtable.com/google-timeframe-out-of-stock-product-soft-404-30777.html
+    quotes:
+      - "out-of-stock or not available pages generally tend to end up as soft 404 pages"
+      - "the landing page disappears from search"
+      - "There's no fixed timeframe"
+  - url: https://developers.google.com/search/docs/appearance/structured-data/merchant-listing
+    quotes:
+      - "we recommend putting Product structured data in the initial HTML for best results"
+      - "can make Shopping crawls less frequent and less reliable"
+      - "https://schema.org/OutOfStock: The item is currently out of stock."
+  - url: https://developers.google.com/search/docs/specialty/ecommerce/share-your-product-data-with-google
+    quotes:
+      - "Participation in Google Merchant Center is required to appear in the Google Shopping tab."
+      - "Web crawling is not guaranteed to find all products on your site."
+      - "if a product sells out, your website would typically immediately mark it as unavailable for purchase, but Google Merchant Center may not be updated until some time later"
+      - "to automatically update its copy of your product data"
+  - url: https://developers.google.com/search/docs/appearance/structured-data/product-variants
+    quotes:
+      - "use the ProductGroup class with associated properties variesBy, hasVariant, and productGroupID"
+  - url: https://developers.google.com/search/docs/fundamentals/creating-helpful-content
+    quotes:
+      - "Does the content provide substantial value when compared to other pages in search results?"
 ---
 
-Ecommerce SEO has unique challenges that standard SEO checklists miss. Product pages churn constantly, category pages generate thousands of filter combinations, and duplicate content appears at scale through variants, sorting options, and syndicated descriptions. This checklist addresses each layer systematically.
+A store has the same [technical checks](doc:concepts/seo/seo-best-practices) as any site, plus five problems of its own: products nothing links to, one product at many URLs, filters that multiply pages, stock that runs out, and prices that change faster than Google crawls.
 
-## Site Architecture
+Google says an ecommerce platform has most likely taken care of URL structure for you.[^3] Look at what your store does before you change it.
 
-### Category Hierarchy
+## Link to every product you want found
 
-A clean category structure is the foundation. Follow these rules:
+- Reach every product through ordinary links from its category. Googlebot generally does not type into search boxes, so a product found only by searching the site may never be crawled.[^1]
+- Give "load more" and infinite scroll lists real page links as well, because Google's crawlers do not click buttons.[^2]
+- Let page 2 and later be their own canonical URL. Do not point them all at page 1. Google no longer uses `rel="next"` and `rel="prev"`.[^2] See [pagination](doc:concepts/seo/pagination-seo).
+- Link to best sellers from the home page and other content. Google reads importance from the links, not from the folders in the URL.[^1]
 
-- **Maximum 3 clicks from homepage to any product** -- Deeper pages get less crawl priority and PageRank
-- **Flat hierarchy** -- Homepage > Category > Subcategory > Product. Avoid 4+ levels.
-- **Keyword-mapped categories** -- Each category URL should target a specific search intent
+## Give each variant an address
 
-```
-example.com/
-  /shoes/                         # "shoes" - broad category
-  /shoes/running/                 # "running shoes" - subcategory
-  /shoes/running/trail-running/   # "trail running shoes" - sub-subcategory
-  /shoes/running/nike-pegasus-41  # Product page
-```
+Each size or color needs a URL that identifies it, by path or by query parameter. If the parameter is optional, make the URL without it the canonical one. A `#` fragment does not count, because Google ignores fragments when indexing.[^3]
 
-### URL Structure
+Tie the variants together with `ProductGroup` markup, using `variesBy`, `hasVariant` and `productGroupID`.[^10]
 
-- Use hyphens, not underscores: `/running-shoes/` not `/running_shoes/`
-- Include the product name: `/shoes/nike-pegasus-41` not `/shoes/product-12345`
-- Keep URLs under 75 characters when possible
-- Remove session IDs, tracking parameters, and sort parameters from canonical URLs
+## Keep filters out of the crawl
 
-## Product Page Optimization
+If you do not need filtered lists in search, block their URLs in robots.txt. Google says there is often no good reason to let them be crawled, and that canonical tags and `nofollow` work less well over time. A filter combination with no results should return a 404.[^4] Check the pattern against your variant URLs first: a rule that blocks `?color=` can also block product pages. More in [faceted navigation](doc:concepts/seo/faceted-navigation-seo).
 
-### Title Tags
+## Decide what happens when stock runs out
 
-```
-Primary Keyword + Brand + Differentiator | Store Name
-Nike Pegasus 41 Running Shoes - Men's Lightweight | ExampleStore
-```
+| Situation | What to do |
+|---|---|
+| Many products are out for weeks or months | Keep the pages up, so that people can still find products and read reviews. Update the availability in the markup[^5] |
+| One product is out for now | Same approach. Mark it `OutOfStock`[^8] |
+| The product is gone for good | Return a 404 or 410.[^6] Redirect only if a true replacement exists |
+| A category is empty | `noindex` while it is empty, 404 once it has been removed from the store's navigation[^3] |
 
-Target 50-60 characters. Include the product name, brand, and one key attribute.
+There is a catch in the second row. Google's John Mueller has said that out-of-stock pages tend to end up treated as [soft 404s](doc:concepts/seo/crawl-errors#soft-404-on-a-page-that-works), which drops them from results, and that there is no fixed time for it. Search Engine Roundtable reported this in 2021; we found no such statement in Google's documentation.[^7] A page that still offers something, such as specifications, reviews, a restock date or alternatives, gives Google less reason to read it as an error.
 
-### Unique Product Descriptions
+## Send product data two ways
 
-The number one ecommerce SEO mistake is using manufacturer descriptions. If 500 retailers use the same description, none of them rank.
+[Product markup](doc:concepts/seo/product-schema-validation) belongs in the HTML the server sends. Google warns that markup added by JavaScript can make Shopping crawls less frequent and less reliable, which hurts most for price and availability.[^8]
 
-- Write at least 150-300 words of unique content per product
-- Include use cases, comparisons, and specific benefits
-- Add user-generated content (reviews) for additional unique text
+You have to take part in Merchant Center to appear in the Shopping tab, and a feed uploaded there covers products that crawling misses. The feed can lag behind the site when something sells out, so turn on automatic updates in Merchant Center to let it correct itself from your pages.[^9]
 
-### Product Schema Markup
+## Add something the supplier did not write
 
-Every product page needs this minimum structured data:
-
-```html
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "Product",
-  "name": "Nike Pegasus 41",
-  "image": "https://example.com/images/pegasus-41.jpg",
-  "description": "Lightweight neutral running shoe with React foam",
-  "brand": { "@type": "Brand", "name": "Nike" },
-  "sku": "NK-PG41-M-10",
-  "offers": {
-    "@type": "Offer",
-    "price": 129.99,
-    "priceCurrency": "USD",
-    "availability": "https://schema.org/InStock",
-    "url": "https://example.com/shoes/nike-pegasus-41"
-  },
-  "aggregateRating": {
-    "@type": "AggregateRating",
-    "ratingValue": 4.6,
-    "reviewCount": 234
-  }
-}
-</script>
-```
-
-## Category Page Optimization
-
-Category pages often drive more organic traffic than individual product pages. Treat them as landing pages:
-
-- **Add 150-300 words of unique copy** above or below the product grid
-- **Include target keywords** in H1, URL, and first paragraph
-- **Internal link to subcategories** and related categories from the body text
-- **Display review stars** in product cards for visual CTR improvement in SERPs
-
-### Pagination
-
-Use `rel="next"` and `rel="prev"` for paginated category pages. Ensure:
-
-- Page 1 is the canonical for the category (not `/category?page=1`)
-- Each paginated page has a unique meta description
-- "View All" pages, if they exist, are either canonical or noindexed
-
-## Crawl Budget Management
-
-Ecommerce sites waste crawl budget on:
-
-| Crawl Waste | Solution |
-|-------------|----------|
-| Faceted navigation URLs | Canonicalize or noindex filter combinations |
-| Sort parameter URLs | Block in robots.txt: `Disallow: /*?sort=` |
-| Internal search result pages | Noindex: `<meta name="robots" content="noindex">` |
-| Out-of-stock product pages | 200 with "out of stock" messaging, not 404 (preserve SEO equity) |
-| Session ID URLs | Strip session IDs server-side |
-| Paginated filter combos | Canonicalize to the unfiltered category page |
-
-```
-# robots.txt for ecommerce crawl management
-User-agent: *
-Disallow: /cart/
-Disallow: /checkout/
-Disallow: /account/
-Disallow: /*?sort=
-Disallow: /*?page=*&sort=
-Disallow: /search?
-```
-
-## Technical Checklist
-
-- [ ] All product pages return 200 status (no soft 404s)
-- [ ] Canonical tags point to the correct version (no www/non-www conflicts)
-- [ ] XML sitemap includes only indexable product and category pages
-- [ ] Image alt text includes product name and key attributes
-- [ ] Mobile page speed under 3 seconds (critical for ecommerce conversion)
-- [ ] HTTPS across the entire purchase flow
-- [ ] Breadcrumb navigation with BreadcrumbList schema
-- [ ] No orphaned product pages (every product linked from at least one category)
-- [ ] Hreflang implemented correctly for multi-region stores
-- [ ] Structured data validates in Google Rich Results Test
-
-## Out-of-Stock and Discontinued Products
-
-### Out of Stock (Temporary)
-
-Keep the page live. Update the availability in schema to `OutOfStock`. Add a "notify me when available" form. This preserves rankings and backlinks.
-
-### Discontinued (Permanent)
-
-- If a replacement exists: 301 redirect to the replacement product
-- If no replacement: 301 redirect to the parent category
-- Never 404 a page with backlinks without redirecting first
-
-## Monitoring
-
-Track ecommerce-specific SEO metrics weekly:
-
-- **Indexed product count** vs. total products in catalog (target: 95%+ coverage)
-- **Organic revenue by landing page type** -- Category vs. product vs. blog
-- **Product page CTR** in Search Console (benchmark: 3-5% for category terms)
-- **Crawl stats** in Search Console -- Pages crawled per day should cover your full catalog within the crawl cycle
-- **Rich result impressions** -- Track Product schema appearances in search
+One of the questions Google gives site owners is whether a page offers substantial value compared with the others in the results.[^11] A supplier's description, used by every shop that sells the item, adds nothing by that test. With thousands of products, start with the ones that earn the most, and add what only you have: measurements, photos, fit notes, answers to customers' questions. There is no word count to reach; see [thin content](doc:concepts/seo/thin-content).

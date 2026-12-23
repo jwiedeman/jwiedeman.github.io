@@ -2,269 +2,102 @@
 title: "Product data layer"
 group: "Browsing"
 order: 1
-summary: Diagnosing and fixing product data layer issues that affect e-commerce tracking accuracy.
-status: imported
+summary: "How to describe a product once, in one shape, so that every tag and every shopping event agrees on its ID, price and quantity."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/analytics/devguides/collection/ga4/reference/events
+    quotes:
+      - "One of item_id or item_name is required."
+      - "If a discount applies to the item, set price to the discounted unit price and specify the unit price discount in the discount parameter."
+      - "The unit monetary discount value associated with the item."
+      - "The item variant or unique code or description for additional item details/options."
+      - "Set value to the sum of (price * quantity) for all items in items. Don't include shipping or tax."
+      - "If you set value then currency is required for revenue metrics to be computed accurately."
+  - url: https://developers.google.com/analytics/devguides/collection/ga4/ecommerce
+    quotes:
+      - "though providing both is recommended"
+      - "if not set, quantity defaults to 1"
+      - "The items array can include up to 200"
+  - url: https://developers.facebook.com/docs/meta-pixel/reference/
+    quotes:
+      - "Product IDs associated with the event, such as SKUs"
+      - "If product group IDs are being passed, then the value should be `product_group`"
+      - "If no `content_type` is provided, Meta will match the event to every item that has the same ID, independent of its type."
+  - url: https://raw.githubusercontent.com/google/data-layer-helper/master/README.md
+    quotes:
+      - "Array          | Array        | Recursively merge"
+      - "Plain Object   | Other        | Overwrite existing value"
+  - url: https://developers.google.com/analytics/devguides/collection/ga4/item-scoped-ecommerce
+    quotes:
+      - "you can include up to 27 custom parameters in the items array"
+      - "10 item-scoped custom dimensions for standard properties"
+      - "25 item-scoped custom dimensions for Analytics 360 properties"
+  - url: https://developers.google.com/analytics/devguides/collection/protocol/ga4/sending-events
+    quotes:
+      - "Item parameters can have a maximum of 10 custom parameters."
+      - "Parameter values including item parameter values must be 100 characters or fewer for a standard Google Analytics property, and 500 characters or fewer for a Google Analytics 360 property"
+  - url: https://developers.google.com/analytics/devguides/collection/ga4/validate-ecommerce
+    quotes:
+      - "If you don't include a required parameter, you will still see the event and parameters in Google Analytics, but Analytics will treat the event as a custom event rather than an ecommerce event."
+      - "If you've included an items array, you will see an additional tab for the items sent with the event."
+  - url: https://developers.google.com/analytics/devguides/collection/ga4/ecommerce?client_type=gtm
+    quotes:
+      - "dataLayer.push({ ecommerce: null }); // Clear the previous ecommerce object."
 ---
 
-## What This Means
-
-Product data layer errors occur when e-commerce product information is missing, malformed, or inconsistent in your data layer. This causes inaccurate tracking, broken remarketing, and unreliable analytics.
-
-**Common Issues:**
-- Missing required fields (item_id, item_name, price)
-- Incorrect data types (price as string instead of number)
-- Currency format mismatches
-- Empty or null product arrays
-- Duplicate events
-
-## Impact Assessment
-
-### Business Impact
-- **Revenue Tracking**: Incorrect purchase values in analytics
-- **Remarketing**: Dynamic ads show wrong products
-- **Attribution**: Conversion attribution fails
-- **Reporting**: Inaccurate product performance data
-
-### Technical Impact
-- **GA4 Rejections**: Events rejected for invalid format
-- **Meta Pixel**: Product catalog sync failures
-- **Google Ads**: Conversion value errors
-
-## How to Diagnose
-
-### Browser Console Check
+Build one product object on the server and reuse it in every event from the first list view to the refund. Reports that join views to sales depend on the product carrying the same ID all the way through. The shape Google Analytics 4 uses is a sensible default, because most other tools need a subset of it.
 
 ```javascript
-// Check for e-commerce events
-dataLayer.filter(event => event.ecommerce).forEach((e, i) => {
-  console.log(`E-commerce Event ${i}:`, e);
-
-  // Validate required fields
-  const items = e.ecommerce?.items || [];
-  items.forEach((item, j) => {
-    const issues = [];
-    if (!item.item_id) issues.push('Missing item_id');
-    if (!item.item_name) issues.push('Missing item_name');
-    if (typeof item.price !== 'number') issues.push('Price not a number');
-    if (issues.length) console.warn(`Item ${j} issues:`, issues);
-  });
-});
-```
-
-### GA4 DebugView
-
-1. Enable GA4 DebugView
-2. Trigger e-commerce events
-3. Look for red warning icons
-4. Check parameter validation errors
-
-### GTM Preview Mode
-
-1. Open GTM Preview
-2. Navigate through product pages
-3. Check Variables tab for product data
-4. Verify event tags fire correctly
-
-## General Fixes
-
-### 1. Implement Correct Data Structure
-
-**GA4 Format:**
-```javascript
-dataLayer.push({
-  event: 'view_item',
-  ecommerce: {
-    currency: 'USD',
-    value: 29.99,
-    items: [{
-      item_id: 'SKU_12345',           // Required: string
-      item_name: 'Product Name',       // Required: string
-      affiliation: 'Store Name',       // Optional
-      coupon: 'SUMMER_SALE',          // Optional
-      discount: 5.00,                  // Optional: number
-      index: 0,                        // Optional: position
-      item_brand: 'Brand Name',        // Recommended
-      item_category: 'Category',       // Recommended
-      item_category2: 'Subcategory',   // Optional
-      item_list_id: 'related_products',// Optional
-      item_list_name: 'Related Products', // Optional
-      item_variant: 'Blue / Large',    // Optional
-      location_id: 'ChIJIQBpAG2ahYAR_6128GcTUEo', // Optional
-      price: 29.99,                    // Required: number
-      quantity: 1                      // Required for cart events
-    }]
-  }
-});
-```
-
-### 2. Fix Common Data Type Issues
-
-```javascript
-// WRONG: Price as string
-{ price: '29.99' }
-
-// CORRECT: Price as number
-{ price: 29.99 }
-
-// WRONG: Quantity as string
-{ quantity: '1' }
-
-// CORRECT: Quantity as number
-{ quantity: 1 }
-
-// WRONG: Missing currency
-{ value: 29.99 }
-
-// CORRECT: With currency
-{ currency: 'USD', value: 29.99 }
-```
-
-### 3. Handle Product Variants
-
-```javascript
-// Include variant information
-dataLayer.push({
-  event: 'add_to_cart',
-  ecommerce: {
-    currency: 'USD',
-    value: 34.99,
-    items: [{
-      item_id: 'SKU_12345_BLUE_L',     // Unique variant SKU
-      item_name: 'T-Shirt',
-      item_variant: 'Blue / Large',    // Human-readable variant
-      price: 34.99,
-      quantity: 1
-    }]
-  }
-});
-```
-
-### 4. Clear Previous E-commerce Data
-
-```javascript
-// Clear before pushing new e-commerce event
 dataLayer.push({ ecommerce: null });
-
-// Then push new event
 dataLayer.push({
   event: 'view_item',
   ecommerce: {
-    // ... new data
-  }
-});
-```
-
-### 5. Validate Before Pushing
-
-```javascript
-function pushEcommerceEvent(event, data) {
-  // Validate required fields
-  const items = data.ecommerce?.items || [];
-
-  const validItems = items.filter(item => {
-    if (!item.item_id || !item.item_name) {
-      console.error('Missing required fields:', item);
-      return false;
-    }
-    if (typeof item.price !== 'number') {
-      console.error('Invalid price type:', item);
-      return false;
-    }
-    return true;
-  });
-
-  if (validItems.length !== items.length) {
-    console.warn('Some items filtered due to validation errors');
-  }
-
-  data.ecommerce.items = validItems;
-  dataLayer.push({ ecommerce: null });
-  dataLayer.push(data);
-}
-```
-
-## Platform-Specific Fixes
-
-### Shopify
-```liquid
-<script>
-dataLayer.push({
-  event: 'view_item',
-  ecommerce: {
-    currency: '{{ shop.currency }}',
-    value: {{ product.price | money_without_currency | remove: ',' }},
+    currency: 'USD',
+    value: 24.00,
     items: [{
-      item_id: '{{ product.selected_or_first_available_variant.sku | default: product.id }}',
-      item_name: '{{ product.title | escape }}',
-      item_brand: '{{ product.vendor | escape }}',
-      item_category: '{{ product.type | escape }}',
-      price: {{ product.price | money_without_currency | remove: ',' }},
+      item_id: 'TOTE-01',
+      item_name: 'Canvas tote',
+      item_variant: 'Navy',
+      item_category: 'Bags',
+      price: 24.00,
+      discount: 6.00,
       quantity: 1
     }]
   }
 });
-</script>
 ```
 
-### WooCommerce
-```php
-// In functions.php or custom plugin
-add_action('wp_footer', function() {
-    if (is_product()) {
-        global $product;
-        ?>
-        <script>
-        dataLayer.push({
-            event: 'view_item',
-            ecommerce: {
-                currency: '<?php echo get_woocommerce_currency(); ?>',
-                value: <?php echo $product->get_price(); ?>,
-                items: [{
-                    item_id: '<?php echo $product->get_sku() ?: $product->get_id(); ?>',
-                    item_name: '<?php echo esc_js($product->get_name()); ?>',
-                    price: <?php echo $product->get_price(); ?>,
-                    quantity: 1
-                }]
-            }
-        });
-        </script>
-        <?php
-    }
-});
-```
+This is the page's side of the contract. The tag that reads it is covered in [Tag Manager's ecommerce setup](doc:google-tag-manager/setup/ecommerce), and general rules for the queue in [the data layer](doc:concepts/tracking/data-layers).
 
-## Testing Your Implementation
+## Choose the ID first
 
-### Automated Validation
+GA4 needs `item_id` or `item_name` on each item,[^1] and Google recommends both.[^2] Names get edited, so treat the ID as the key and never build reports on names alone.
 
-```javascript
-// Add to page for development testing
-(function validateEcommerce() {
-  const requiredFields = ['item_id', 'item_name', 'price'];
-  const recommendedFields = ['item_brand', 'item_category'];
+Decide between the parent product and the variant (one size and color) before launch. Ad platforms compare your ID with the one in the product catalog. Meta's `content_ids` takes product IDs such as SKUs, and `content_type` must say `product_group` when you send the ID of the group instead. Leave `content_type` out and Meta matches every item with that ID, whatever its type.[^3] If the catalog lists variants, a parent ID sent as `product` has nothing to match. A workable rule is to use the ID the catalog uses, and put the readable option in `item_variant`, which GA4 defines as a variant name, code or description.[^1]
 
-  window.addEventListener('load', () => {
-    const observer = new MutationObserver(() => {
-      const ecomEvents = dataLayer.filter(e => e.ecommerce?.items);
-      ecomEvents.forEach(validateEvent);
-    });
+## Prices are for one unit, after discount
 
-    observer.observe(document, { childList: true, subtree: true });
-  });
+| Field | Rule |
+|---|---|
+| `price` | What one unit costs now. If it is reduced, send the reduced price[^1] |
+| `discount` | The amount of money taken off one unit[^1] |
+| `quantity` | Units in this event. GA4 assumes 1 if it is missing[^2] |
+| `value` | Sum of price times quantity for all items, without shipping or tax[^1] |
+| `currency` | Required whenever `value` is sent[^1] |
 
-  function validateEvent(event) {
-    const items = event.ecommerce.items;
-    items.forEach((item, i) => {
-      const missing = requiredFields.filter(f => !item[f]);
-      const recommended = recommendedFields.filter(f => !item[f]);
+Send prices as numbers. A formatted string such as `"$1,299.00"` means something different in each country, so format for display and keep the raw number for tracking. [Internal promotions](doc:concepts/ecommerce-tracking/promotion-tracking#split-an-order-discount-across-the-items) covers discounts on a whole order.
 
-      if (missing.length) {
-        console.error(`Item ${i} missing required:`, missing);
-      }
-      if (recommended.length) {
-        console.warn(`Item ${i} missing recommended:`, recommended);
-      }
-    });
-  }
-})();
-```
+## Clear the old product before the next one
+
+Google's data layer library merges arrays by default instead of replacing them. A plain value such as `null` does overwrite an object.[^4] If a list pushed twelve products and the next push holds one, the other eleven can stay behind and be sent with it. That is what the `ecommerce: null` line prevents, and Google's own Tag Manager samples include it.[^8] It matters most on [single-page sites](doc:concepts/tracking/spa-tracking), where the page never reloads.
+
+## Limits
+
+- One GA4 event holds up to 200 items.[^2]
+- GA4 accepts up to 27 of your own fields per item from the tag. A standard property can report on 10 of them, and a 360 property on 25.[^5]
+- Events sent from a server through the [Measurement Protocol](doc:google-analytics/setup/measurement-protocol) may carry only 10 custom fields per item, so an object that works in the browser can break the rules on the server. Item values there are limited to 100 characters on a standard property and 500 on 360.[^6]
+
+## Check it
+
+Open GA4's DebugView and click an event. An event with a missing required parameter still appears there, but GA4 treats it as a custom event, not an ecommerce one. So seeing the name is not enough: open the items tab[^7] and compare ID, price and quantity with the page. Test a product with a discount and one with variants, since those are where shapes drift apart.

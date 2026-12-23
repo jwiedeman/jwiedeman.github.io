@@ -1,312 +1,105 @@
 ---
 title: Events not firing
-summary: Fix GA4, GTM, and pixel events not firing on SAP Commerce Cloud — Spartacus SSR/CSR context issues, SmartEdit conflicts, and CMS component debugging
-status: imported
+summary: Find where a storefront event gets lost, from a blocked script or an event nobody listed to an order type that raises a different event.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://help.sap.com/http.svc/pagecontent?deliverable_id=28123410&buildNo=4392&file_path=4c58da0fd1a54813ac3706b5d48a2a4e.html
+    quotes:
+      - "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdns.gigya.com;"
+  - url: https://github.com/SAP/spartacus/blob/2db8cb96f5361cb59c2d95ef80438df4630344f9/feature-libs/tracking/tms/core/services/tms.service.ts
+    quotes:
+      - "if (!collectorConfig.collector) {"
+      - "if (isDevMode()) {"
+      - "as the collector is not defined."
+      - "collectorConfig.events?.map((event) => this.eventsService.get(event)) ||"
+  - url: https://help.sap.com/http.svc/pagecontent?deliverable_id=33812507&buildNo=2098&file_path=01acb199e17c4d6a8a3805e50898461d.html
+    quotes:
+      - "receives all page events"
+      - "eventService.get(HomePageEvent).subscribe(...), eventService.get(CartPageEvent).subscribe(...)"
+      - "at once may have significant effects on performance"
+      - "you will get emissions from all of the child page events"
+  - url: https://github.com/SAP/spartacus/blob/2db8cb96f5361cb59c2d95ef80438df4630344f9/core-libs/core/src/event/event.service.ts
+    quotes:
+      - "is not a valid event type. Please provide a class reference."
+      - "stored by the event type class"
+      - "get<T>(eventType: AbstractType<T>): Observable<T>"
+  - url: https://help.sap.com/http.svc/pagecontent?deliverable_id=33812507&buildNo=2098&file_path=470e0f3c305044cc8a7c26d0c3bee5be.html
+    quotes:
+      - "But a valid event stream should emit a value only when the actual event happens."
+  - url: https://github.com/SAP/spartacus/blob/2db8cb96f5361cb59c2d95ef80438df4630344f9/feature-libs/cart/base/root/events/cart.events.ts
+    quotes:
+      - "static readonly type = 'CartAddEntryEvent';"
+      - "static readonly type = 'CartAddEntrySuccessEvent';"
+      - "static readonly type = 'CartAddEntryFailEvent';"
+  - url: https://github.com/SAP/spartacus/blob/2db8cb96f5361cb59c2d95ef80438df4630344f9/feature-libs/order/root/events/order.events.ts
+    quotes:
+      - "Indicates that a user has successfully placed an order."
+      - "static readonly type = 'ReplenishmentOrderScheduledEvent';"
+  - url: https://github.com/SAP/spartacus/blob/2db8cb96f5361cb59c2d95ef80438df4630344f9/core-libs/storefront/events/product/product-page.events.ts
+    quotes:
+      - "Indicates that a user visited a product details page."
+      - "Indicates that a user visited a category page."
+      - "and that the search results have been retrieved."
+  - url: https://github.com/SAP/spartacus/blob/2db8cb96f5361cb59c2d95ef80438df4630344f9/core-libs/storefront/events/navigation/navigation.event.ts
+    quotes:
+      - "Indicates that a user navigated to an arbitrary page."
+  - url: https://learning.sap.com/courses/sap-commerce-cloud-developer/recognizing-deprecations-and-removals_fac2d978-e9af-44b7-8691-24be86efdfa1
+    quotes:
+      - "The deprecated event-tracking extensions are planned for removal in Q4 2028."
+  - url: https://help.sap.com/http.svc/pagecontent?deliverable_id=33812507&buildNo=2098&file_path=05c7f6d6c2de477f86467f47980e90e9.html
+    quotes:
+      - "On each request, this process bootstraps the Angular application"
+      - "this subscription remains pending, even after the app is destroyed, and this causes a memory leak"
 order: 2
 ---
 
-> **General Guide:** See [Global Events Not Firing Guide](doc:concepts/tracking/events-not-firing) for universal concepts and fixes.
+First find out whether the storefront raises the event at all. Everything below is for Composable Storefront. The [general guide](doc:concepts/tracking/events-not-firing) covers faults that can happen on any site.
 
-## SAP Commerce-Specific Causes
+## See what the storefront raises
 
-### 1. SSR vs CSR Context Issues
-
-Code running in wrong rendering context:
+All storefront events inherit from one class, so in a development build you can print every one:
 
 ```typescript
-// Problem: Window not available during SSR
-constructor() {
-  window.dataLayer.push({}); // Error on server!
-}
+import { inject } from '@angular/core';
+import { CxEvent, EventService } from '@spartacus/core';
+
+// In the constructor of a service that is created when the app starts
+inject(EventService).get(CxEvent).subscribe((e) => console.log(e));
 ```
 
-### 2. Observable Subscription Issues
+Remove it afterwards. SAP warns that listening to everything can slow the storefront noticeably.[^3]
 
-Events lost due to unsubscribed observables:
+- **The event is printed, but your tool does not get it:** go to the next section.
+- **The event is not printed:** go to [the storefront raised a different event](#the-storefront-raised-a-different-event).
 
-```typescript
-// Problem: Subscription completes before event fires
-this.eventService.get('CartAddEntrySuccessEvent')
-  .pipe(take(1)) // Only captures first event!
-  .subscribe(event => this.track(event));
-```
+## The event exists but does not arrive
 
-### 3. Spartacus Event Service Timing
+1. **The tag is blocked.** Look in the Console for a Content-Security-Policy message. The default policy on SAP's Frontend Hosting Portal allows no outside script host except `cdns.gigya.com`.[^1] [Allow the host](doc:sap-commerce-cloud/setup/add-scripts#allow-the-scripts-host).
+2. **The event is not in the list.** The built-in tag module sends only the classes named in `events`.[^2]
+3. **There is no collector.** If you forget `GtmModule` or `AepModule` and set no collector yourself, the module skips that tag manager. It writes a warning in a development build and nothing in production.[^2]
+4. **Tag Manager has it, but no tag fires.** The event has arrived without an `event` name. [Map it first](doc:sap-commerce-cloud/with/google-tag-manager#turn-the-events-into-something-tag-manager-can-use).
 
-Event service not initialized before subscription:
+## Your own listener stays silent
 
-```typescript
-// Problem: Service not ready
-ngOnInit() {
-  this.eventService.get('PageEvent').subscribe(); // May miss early events
-}
-```
+**It uses a name instead of a class.** Events are looked up by class.[^4] A name in quotes finds nothing, and TypeScript should reject it unless the type check was bypassed. Import the class and pass that.
 
-### 4. Accelerator JSP Include Order
+**It starts too late.** An event is sent once, when it happens, and is not repeated for someone who subscribes afterwards.[^5] A listener inside a component misses whatever came before the component existed. Subscribe in a service that starts with the app, and avoid `take(1)`, which stops after the first event. Unsubscribe in the service's own `ngOnDestroy`. On the rendering server the app starts anew for every request, so a subscription left open leaks memory.[^11]
 
-Tag libraries loaded after tracking code:
+## The storefront raised a different event
 
-```jsp
-<!-- Problem: dataLayer used before GTM loads -->
-<script>
-    dataLayer.push({'event': 'pageView'}); // dataLayer undefined!
-</script>
-<%@ taglib prefix="analytics" tagdir="/WEB-INF/tags/analytics" %>
-<analytics:gtm containerId="${gtmId}"/>
-```
+| You expected | What happens |
+|---|---|
+| A product added to the cart | `CartAddEntryEvent` is the attempt. `CartAddEntrySuccessEvent` or `CartAddEntryFailEvent` follows. Track the success[^6] |
+| A purchase | `OrderPlacedEvent`. An order set up to repeat raises `ReplenishmentOrderScheduledEvent` instead, so B2B stores lose those orders if they listen only for the first[^7] |
+| A product, category or search page | `ProductDetailsPageEvent`, `CategoryPageResultsEvent` or `SearchPageResultsEvent`, with the page's data[^8] |
+| The home page or the cart page | `HomePageEvent` or `CartPageEvent`[^3] |
+| Any other page | `NavigationEvent`, which fires for every page[^9] |
 
-## SAP Commerce-Specific Fixes
+`NavigationEvent` overlaps with the page events. If you send a page view for both, product pages count twice.
 
-### Fix 1: Check Platform Before Browser APIs
+If your developers replaced a standard component or service with their own, the event it raised may have gone with it. Compare with an unmodified page.
 
-Always verify platform context:
+## Accelerator sites
 
-```typescript
-import { isPlatformBrowser, isPlatformServer } from '@angular/common';
-import { PLATFORM_ID, Inject } from '@angular/core';
-
-@Injectable({ providedIn: 'root' })
-export class TrackingService {
-  constructor(
-    @Inject(PLATFORM_ID) private platformId: Object
-  ) {}
-
-  track(event: any): void {
-    // Only execute in browser
-    if (isPlatformBrowser(this.platformId)) {
-      window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push(event);
-    }
-  }
-
-  // For server-side tracking
-  trackServerSide(event: any): void {
-    if (isPlatformServer(this.platformId)) {
-      // Use Measurement Protocol or server-side logging
-      this.sendToMeasurementProtocol(event);
-    }
-  }
-}
-```
-
-### Fix 2: Properly Manage Subscriptions
-
-Use proper subscription management:
-
-```typescript
-import { Subject, takeUntil } from 'rxjs';
-
-@Component({...})
-export class TrackingComponent implements OnInit, OnDestroy {
-  private destroy$ = new Subject<void>();
-
-  constructor(private eventService: EventService) {}
-
-  ngOnInit(): void {
-    // Subscribe with takeUntil for cleanup
-    this.eventService.get('CartAddEntrySuccessEvent')
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(event => this.trackAddToCart(event));
-
-    this.eventService.get('OrderPlacedEvent')
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(event => this.trackPurchase(event));
-  }
-
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
-  }
-}
-```
-
-### Fix 3: Initialize Tracking Early
-
-Use APP_INITIALIZER for early setup:
-
-```typescript
-// tracking.module.ts
-import { APP_INITIALIZER, NgModule } from '@angular/core';
-import { TrackingService } from './tracking.service';
-
-export function initializeTracking(trackingService: TrackingService) {
-  return () => {
-    trackingService.initialize();
-    return Promise.resolve();
-  };
-}
-
-@NgModule({
-  providers: [
-    {
-      provide: APP_INITIALIZER,
-      useFactory: initializeTracking,
-      deps: [TrackingService],
-      multi: true
-    }
-  ]
-})
-export class TrackingModule {}
-```
-
-```typescript
-// tracking.service.ts
-@Injectable({ providedIn: 'root' })
-export class TrackingService {
-  private initialized = false;
-
-  constructor(
-    @Inject(PLATFORM_ID) private platformId: Object,
-    private eventService: EventService
-  ) {}
-
-  initialize(): void {
-    if (this.initialized || !isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
-    // Initialize dataLayer
-    window.dataLayer = window.dataLayer || [];
-
-    // Set up event listeners
-    this.setupEventListeners();
-
-    this.initialized = true;
-  }
-
-  private setupEventListeners(): void {
-    // All event subscriptions here
-  }
-}
-```
-
-### Fix 4: Fix Accelerator Include Order
-
-Correct tag library order in JSP:
-
-```jsp
-<%-- 1. First: Initialize dataLayer --%>
-<script>
-    window.dataLayer = window.dataLayer || [];
-</script>
-
-<%-- 2. Then: Load GTM --%>
-<%@ taglib prefix="analytics" tagdir="/WEB-INF/tags/analytics" %>
-<analytics:gtm containerId="${gtmId}"/>
-
-<%-- 3. Finally: Push page data --%>
-<analytics:pageData pageType="${pageType}"/>
-```
-
-### Fix 5: Handle Checkout Events
-
-Spartacus checkout requires special handling:
-
-```typescript
-@Injectable({ providedIn: 'root' })
-export class CheckoutTrackingService {
-  constructor(
-    private eventService: EventService,
-    private trackingService: TrackingService
-  ) {
-    this.setupCheckoutTracking();
-  }
-
-  private setupCheckoutTracking(): void {
-    // Begin checkout
-    this.eventService.get('CheckoutDeliveryAddressSetEvent')
-      .subscribe(() => this.trackBeginCheckout());
-
-    // Add shipping info
-    this.eventService.get('CheckoutDeliveryModeSetEvent')
-      .subscribe(event => this.trackAddShippingInfo(event));
-
-    // Add payment info
-    this.eventService.get('CheckoutPaymentDetailsSetEvent')
-      .subscribe(event => this.trackAddPaymentInfo(event));
-
-    // Purchase complete
-    this.eventService.get('OrderPlacedEvent')
-      .subscribe(event => this.trackPurchase(event));
-  }
-
-  private trackBeginCheckout(): void {
-    this.trackingService.track({
-      event: 'begin_checkout'
-    });
-  }
-
-  private trackAddShippingInfo(event: any): void {
-    this.trackingService.track({
-      event: 'add_shipping_info',
-      shipping_tier: event.deliveryMode?.code
-    });
-  }
-
-  private trackAddPaymentInfo(event: any): void {
-    this.trackingService.track({
-      event: 'add_payment_info',
-      payment_type: event.paymentDetails?.cardType?.name
-    });
-  }
-
-  private trackPurchase(event: any): void {
-    this.trackingService.track({
-      event: 'purchase',
-      transaction_id: event.order.code,
-      value: event.order.totalPrice?.value,
-      currency: event.order.totalPrice?.currencyIso
-    });
-  }
-}
-```
-
-## Debugging Checklist
-
-### Spartacus
-
-```typescript
-// Debug utility
-@Injectable({ providedIn: 'root' })
-export class TrackingDebugService {
-  constructor(@Inject(PLATFORM_ID) private platformId: Object) {}
-
-  debug(): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      console.log('Running on server - tracking disabled');
-      return;
-    }
-
-    console.log('GTM loaded:', typeof google_tag_manager !== 'undefined');
-    console.log('dataLayer:', window.dataLayer);
-    console.log('dataLayer length:', window.dataLayer?.length);
-  }
-}
-```
-
-### Accelerator
-
-```jsp
-<%-- Debug mode --%>
-<c:if test="${debugMode}">
-    <script>
-        console.log('GTM Container:', '${gtmContainerId}');
-        console.log('dataLayer:', JSON.stringify(dataLayer, null, 2));
-    </script>
-</c:if>
-```
-
-## Common Error Patterns
-
-| Symptom | Cause | Solution |
-|---------|-------|----------|
-| No events in SSR | Browser API in server context | Use `isPlatformBrowser` |
-| Missing cart events | Subscription timing | Use APP_INITIALIZER |
-| Duplicate events | Multiple subscriptions | Manage with takeUntil |
-| Events on some pages | Inconsistent module import | Import TrackingModule globally |
-
-## Next Steps
-
-- [GA4 Setup](doc:google-analytics/setup/install)
-- [GTM Setup](doc:google-tag-manager/setup/install)
-- [Global Tracking Issues](doc:concepts/tracking)
+None of these events exist in the JSP storefront. Its tracking is whatever your templates print, so check the page source. If your reports come from the backend's own event-tracking extensions, plan a replacement: SAP intends to remove them in the fourth quarter of 2028.[^10]

@@ -1,168 +1,116 @@
 ---
 title: Common problems
-summary: Debug analytics issues on Magnolia CMS — FreeMarker template conflicts, public/author instance sync, content app caching, and headless REST delivery...
-status: imported
+summary: Published changes that stay invisible, scripts that vanish on the live site only, tags that do not print, and REST calls that fail on the author instance.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.magnolia-cms.com/product-docs/Administration/Troubleshooting/Cache-debugging/
+    quotes:
+      - 'Stale content after a publish or a configuration change can come from any of three independent caching layers.'
+      - 'Magnolia has no visibility into content cached there.'
+      - 'rule it out with a hard reload or a private browsing window'
+      - 'compare response headers such as Age and X-Cache'
+      - 'info.magnolia.module.cache.filter.CacheFilter'
+      - 'The former is a transient adjustment (resets on restart)'
+      - 'useCache: Retrieves the cached item from the cache and streams it to the client.'
+  - url: https://docs.magnolia-cms.com/product-docs/modules/list-of-modules/cache-modules/cache-core/
+    quotes:
+      - 'This policy flushes the whole cache when a publication or an unpublication finishes on the public instance.'
+      - 'In a JCR-clustered setup, only the node that receives the publication event flushes its cache.'
+      - 'A content change made directly on a public instance doesn’t flush the cache'
+      - 'flush the cache yourself with the Cache Tools app or the flushAll command'
+      - 'flushes the whole cache named in cacheName, by default defaultPageCache, when a file in the light modules folder is added, changed, or deleted'
+      - '.*/(templates|webresources|i18n)/.*'
+      - 'On an author instance, the onAuthor voter bypasses the cache for every request'
+  - url: https://docs.magnolia-cms.com/product-docs/administration/instances/receivers/
+    quotes:
+      - 'You can configure many receivers but only the first receiver will receive published content.'
+      - 'magnolia-activation.log contains a success entry'
+      - 'Status indicator changes to green on the author instance.'
+  - url: https://docs.magnolia-cms.com/product-docs/developing/templating/renderers/
+    quotes:
+      - 'On author, FreeMarker exceptions show the stack trace in a yellow block with red text, and on public errors are hidden and logged.'
+  - url: https://freemarker.apache.org/docs/ref_directive_noparse.html
+    quotes:
+      - 'FreeMarker will not search FTL tags and interpolations and other special character sequences in the body of this directive'
+  - url: https://docs.magnolia-cms.com/product-docs/apps/list-of-apps/marketing-tags-app/
+    quotes:
+      - 'To function correctly, your page templates should contain these areas.'
+      - 'Publish the tags from the author instance to the public instance.'
+  - url: https://docs.magnolia-cms.com/product-docs/Modules/List-of-modules/Privacy-module/GDPR-and-cookies/
+    quotes:
+      - 'Cookies are set when the regular expression matches the value stored in the cookieConsent_status cookie.'
+  - url: https://docs.magnolia-cms.com/rest/api/delivery-endpoint/
+    quotes:
+      - 'From REST module 4.0.11, rest-anonymous has no access to this path on author instances.'
+  - url: https://docs.magnolia-cms.com/product-docs/administration/iam/default-permissions/
+    quotes:
+      - 'To read author content, send the requests with the credentials of a user who has the rest-editor role and read access to the workspace of the endpoint.'
+  - url: https://docs.magnolia-cms.com/product-docs/Modules/List-of-modules/REST-module/REST-security/
+    quotes:
+      - 'Magnolia answers 401 Unauthorized when the request is anonymous, or 403 Forbidden when the user is authenticated'
+      - 'The response has an empty body and doesn’t redirect to the login page.'
+      - 'gets the HTML login form with the 401 response instead of an empty body'
+  - url: https://docs.magnolia-cms.com/product-docs/Modules/List-of-modules/Cache-modules/Extending-cache-core/
+    quotes:
+      - 'The tag isn’t a response header, so it doesn’t stop the server cache from storing the page.'
+      - 'The server cache reads these headers to decide how long it keeps the response:'
+      - 'Cache-Control: no-store on its own doesn’t prevent caching.'
+  - url: https://docs.magnolia-cms.com/product-docs/Modules/List-of-modules/Cache-modules/Cache-Tools-app/
+    quotes:
+      - 'Flush all caches: Flushes all cached elements.'
+  - url: https://docs.magnolia-cms.com/product-docs/developing/light-development-in-magnolia/
+    quotes:
+      - 'A light module is simply a directory on the file system'
 order: 1
 ---
 
-Magnolia CMS is a Java-based enterprise CMS with a dual-instance architecture (author and public instances) and FreeMarker templating. Analytics issues on Magnolia typically involve the author-to-public content activation pipeline, FreeMarker template rendering, or conflicts between Magnolia's traditional rendering and its headless REST API delivery.
+Before anything else, open the same page on the author and the public instance. The two differ in caching, error display and permissions, so which one is wrong narrows the cause.
 
-## Magnolia-Specific Debugging Approach
+## Published, but the live page is old
 
-Magnolia separates authoring from delivery using paired instances. Content changes must be activated (published) from the author instance to the public instance before they appear on the live site.
+Rule out your browser's own cache first with a private window.[^1] Magnolia flushes its whole page cache when a publication finishes on a public instance,[^2] so a stale page after a successful publish usually has one of these causes.
 
-### Check Content Activation Status
+| Cause | How to tell | Fix |
+|---|---|---|
+| Nothing arrived | No success entry in `magnolia-activation.log` on author[^3] | Publish again, check the receiver |
+| Community Edition with two public servers | Only the first receiver ever changes[^3] | DX Core, or one public server |
+| A CDN or proxy still has the page | `Age` and `X-Cache` headers; a direct request to Magnolia is right[^1] | Purge it there. Magnolia cannot see that cache[^1] |
+| Clustered public instances | Only the node that got the publication flushed its cache[^2] | Flush the others, or change the flush policy |
+| Content changed directly on public | An import, script or custom code wrote it, which does not flush[^2] | Flush by hand |
 
-```bash
-# In Magnolia Admin Central (author instance):
-# Go to Pages app > select your page > check the "Status" column
-# Green = activated (published), Yellow = modified, Red = not activated
+To flush by hand, open the **Cache Tools** app on the public instance and use **Flush all caches**.[^12]
 
-# Check the public instance directly
-curl -s "http://public-instance:8080/" | grep -iE "gtag|gtm|analytics" | head -5
+Template files are separate from published content. A change under `templates`, `webresources` or `i18n` in the light modules folder flushes the cache by itself.[^2] But a light module is a directory on a server's disk,[^13] not content. If the new files were never deployed to the public server, no amount of publishing helps.
 
-# Compare with author instance
-curl -s -u admin:admin "http://author-instance:8080/" | grep -iE "gtag|gtm|analytics" | head -5
+To see what the cache decides, open **Log Tools** on the public instance and add the logger `info.magnolia.module.cache.filter.CacheFilter` at DEBUG. Each request then logs `store`, `useCache` or `bypass`. The setting is lost on restart.[^1]
+
+## A script is missing on the live site only
+
+A FreeMarker error is probably removing it. On the author instance an error shows as a yellow block with the stack trace. On public it is hidden and only logged,[^4] so the page looks fine apart from the missing part. Read the public server's log, or open the page on author and look for the yellow block. If the code sits inside `[#if cmsfn.publicInstance]`, author never runs it, and the log is your only evidence.
+
+One cause is JavaScript that contains `${...}`, as template literals do. FreeMarker takes it for its own syntax. Wrap the script in `[#noparse]`, which turns that off,[^5] or move it to a `.js` file. Values you want FreeMarker to fill in must stay outside the wrapper.
+
+## A marketing tag does not print
+
+This applies to the DX Core Marketing Tags app. Check in this order:
+
+1. The tag itself is published, not only the page.[^6]
+2. The page template contains the script areas.[^6] See [the areas a template needs](doc:magnolia/setup/add-scripts#dx-core-marketing-tags-app).
+3. If the tag is linked to a cookie, the visitor's consent value matches that cookie's expression.[^7] See [how consent is matched](doc:magnolia/setup/add-scripts#tie-a-tag-to-consent).
+
+## REST delivery fails on author
+
+From REST module 4.0.11, anonymous requests to `/.rest/delivery` work only on public instances.[^8] A front end or preview that reads from author without logging in stops working after that update. Send the credentials of a user with the `rest-editor` role and read access to the workspace.[^9]
+
+The status code tells you which side is wrong: 401 means the request was anonymous, 403 that the user lacks permission. Both have an empty body, except that 6.4.0 and 6.4.1 send the HTML login form with the 401.[^10]
+
+## "No Cache" does not stop caching
+
+The page property in Magnolia's templating kit adds a `<meta>` tag, which the server cache ignores. Set a response header in the template instead. Use `no-cache` or `private`: `no-store` alone does not keep a page out of the server cache.[^11]
+
+```html
+${ctx.response.setHeader("Cache-Control", "no-cache")}
 ```
 
-### Verify FreeMarker Template Output
-
-```bash
-# Check Magnolia logs for FreeMarker errors
-tail -100 /opt/magnolia/logs/magnolia-error.log | grep -i "freemarker\|template\|render"
-
-# Enable FreeMarker debug logging temporarily
-# In admincentral: Configuration > /server/filters/cms/templates > set DEBUG mode
-```
-
-### Check via Magnolia REST API
-
-```bash
-# If using headless delivery, verify the REST endpoint
-curl -s "http://public-instance:8080/.rest/delivery/pages/v1/" \
-  -H "Accept: application/json" | python3 -m json.tool | grep -i "analytics"
-```
-
-## Most Common Magnolia Analytics Issues
-
-### 1. Content Not Activated to Public Instance
-
-**Symptoms:** Analytics code visible in the author instance preview but not on the public (production) site.
-
-**Root cause:** Magnolia uses a publication workflow. Template changes or content updates with analytics code must be activated from the author instance to the public instance.
-
-**Fix:** Activate the affected content:
-1. In Magnolia Admin Central, go to **Pages** app
-2. Select the page or template component containing analytics
-3. Click **Publish** (or **Activate** in older versions)
-4. Check the public instance to confirm the change propagated
-
-For template file changes (as opposed to content changes), the public instance may need a module restart or redeployment.
-
-### 2. FreeMarker Template Syntax Error Silently Dropping Scripts
-
-**Symptoms:** Analytics tag present in the template file but not in the rendered output. No visible error on the page.
-
-**Root cause:** FreeMarker syntax errors in the template can cause portions of the output to be silently swallowed. Magnolia's error handling may render the page without the broken section.
-
-**Diagnosis:**
-```bash
-# Check for FreeMarker errors
-grep -i "freemarker\|template" /opt/magnolia/logs/magnolia-error.log | tail -20
-```
-
-**Fix:** Validate your FreeMarker template syntax:
-```freemarker
-[#-- In your page template, e.g., templates/pages/main.ftl --]
-<head>
-  [#-- Use FreeMarker's #escape or #noparse for JavaScript --]
-  [#noparse]
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX"></script>
-  <script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-XXXXXXX');
-  </script>
-  [/#noparse]
-</head>
-```
-
-The `[#noparse]` directive prevents FreeMarker from interpreting JavaScript curly braces as FreeMarker expressions.
-
-### 3. Area/Component Template Not Including Head Scripts
-
-**Symptoms:** Analytics code is in a component but it does not appear in the page `<head>`.
-
-**Root cause:** Magnolia's template architecture separates page templates from component templates. Components render in designated areas, which may be in the `<body>`, not the `<head>`.
-
-**Fix:** Place analytics in the page template (not a component), or use Magnolia's `<head>` contribution mechanism:
-```freemarker
-[#-- In your page template's <head> section --]
-<head>
-  [@cms.page /]
-  [#-- This renders head contributions from components --]
-  ${model.headContributions!}
-
-  [#-- Direct analytics injection --]
-  [#noparse]
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX"></script>
-  [/#noparse]
-</head>
-```
-
-### 4. Magnolia Cache Module Serving Stale Pages
-
-**Symptoms:** Analytics changes appear after activation but the public instance still serves old HTML for a period.
-
-**Root cause:** Magnolia's cache module caches rendered pages on the public instance. Activation triggers cache invalidation, but aggressive cache configurations or CDN layers in front can delay updates.
-
-**Fix:**
-```bash
-# Flush Magnolia cache
-# In Admin Central: Tools > Cache > Flush All
-
-# Or via REST API
-curl -u admin:admin -X POST "http://public-instance:8080/.rest/cache/v1/flush"
-```
-
-### 5. Headless/SPA Delivery Not Tracking Navigation
-
-**Symptoms:** Using Magnolia's REST API for a SPA frontend. Only the initial page load fires analytics.
-
-**Root cause:** When Magnolia delivers content via REST API to a JavaScript SPA, client-side navigation does not trigger full page reloads.
-
-**Fix:** Hook into your SPA framework's router:
-```javascript
-// For a React SPA consuming Magnolia REST API
-import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
-
-function MagnoliaAnalytics() {
-  const location = useLocation();
-  useEffect(() => {
-    gtag('event', 'page_view', {
-      page_path: location.pathname,
-      page_title: document.title
-    });
-  }, [location]);
-  return null;
-}
-```
-
-## Environment Considerations
-
-- **Author vs. Public:** Always test analytics on the public instance, not the author instance. They serve different content and have different caching
-- **Java/JCR-based:** Magnolia stores content in a JCR repository. Template changes require knowledge of FreeMarker and the Magnolia templating API
-- **Light modules:** Magnolia supports "light modules" (file-based, no Java compilation needed) for templates and configurations. These are easier to modify than Java-based modules
-- **Magnolia CLI:** Use `mgnl` CLI for developing light modules locally. It creates a direct file-based development workflow
-- **Docker support:** Magnolia provides Docker images for development. Production deployments are typically WAR-based on Tomcat
-
-## Performance Issues
-
-- **[LCP Issues](doc:magnolia/troubleshoot/slow-loading)** - JCR content rendering latency and FreeMarker template compilation overhead
-- **[CLS Issues](doc:magnolia/troubleshoot/layout-shift)** - Layout shifts from area/component lazy rendering and personalization variant swaps
-
-## Tracking Issues
-
-- **[Events Not Firing](doc:magnolia)** - Debug content activation, FreeMarker rendering, and cache invalidation
+The author instance never uses the server cache,[^2] so test this on public.

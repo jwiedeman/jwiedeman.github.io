@@ -2,159 +2,96 @@
 title: "Rate limits"
 group: "Pipelines and APIs"
 order: 7
-summary: "How to diagnose and handle API rate limiting and throttling errors."
-status: imported
+summary: "How analytics and ad APIs count your calls, where each one reports what is left, and how to stay under the limit instead of retrying into it."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.rfc-editor.org/rfc/rfc6585.html
+    quotes:
+      - "The 429 status code indicates that the user has sent too many requests in a given amount of time"
+      - "MAY include a Retry-After header indicating how long to wait before making a new request"
+      - "this specification does not define how the origin server identifies the user, nor how it counts requests"
+  - url: https://www.rfc-editor.org/rfc/rfc9110.html
+    quotes:
+      - "The Retry-After field value can be either an HTTP-date or a number of seconds to delay after receiving the response."
+  - url: https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/
+    quotes:
+      - "This document defines the RateLimit-Policy and RateLimit HTTP header"
+      - "Active Internet-Draft"
+  - url: https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api
+    quotes:
+      - "If you exceed your primary rate limit, you will receive a 403 or 429 response, and the x-ratelimit-remaining header will be 0."
+      - "Continuing to make requests while you are rate limited may result in the banning of your integration."
+  - url: https://developers.google.com/analytics/devguides/reporting/data/v1/quotas
+    quotes:
+      - "Standard Property Limit Analytics 360 Property Limit"
+      - "Quotas apply to Analytics Properties and are measured in tokens, concurrent requests, and server errors."
+      - "Core Tokens Per Project Per Property Per Hour 14,000 140,000"
+      - "Core Tokens Per Property Per Day 200,000 2,000,000"
+      - "Core Concurrent Requests Per Property 10 50"
+      - "If a project exhausts its server error quota for a property, the API blocks all requests from that project to that property."
+  - url: https://developers.google.com/google-ads/api/docs/best-practices/quotas
+    quotes:
+      - "2,880 API operations per day against production accounts"
+      - "Operations with Basic access level"
+      - "Unlimited API operations per day against both test and production accounts"
+      - "per developer token, with limits varying by access level"
+      - "15,000 API operations per day against both test and production accounts"
+      - "Mutate requests are limited to 10,000 operations per request"
+  - url: https://developers.facebook.com/docs/graph-api/overview/rate-limiting/
+    quotes:
+      - "A whole number expressing the percentage of calls made by your app over a rolling one hour period."
+      - "Endpoints that receive enough requests from your app will include a X-App-Usage"
+      - "if CPU or total time limits are exceeded, the app or user may be throttled"
+      - "Marketing API and Instagram Platform requests are subject to Business Use Case (BUC) Rate Limit"
+      - "rate limited using the BUC logic include an X-Business-Use-Case-Usage"
+  - url: https://shopify.dev/docs/apps/build/apis/graphql-admin/rate-limits
+    quotes:
+      - "Calls to the GraphQL Admin API are limited based on calculated query cost"
+      - "Limits are enforced with a leaky bucket: your quota refills continuously"
+      - "This data is returned under the extensions key."
+      - "Shopify refunds the difference"
+      - "they don't have the max cost limits or rate limits that single queries have"
+  - url: https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/
+    quotes:
+      - "there are still clusters of calls"
+      - "present a substantial decrease in client work and server load"
 ---
 
-## What This Means
-Rate limiting is a mechanism that restricts the number of API requests a client can make within a given time period. Rate limiting issues occur when:
-- Applications exceed API quota limits
-- Requests are throttled or rejected (HTTP 429 errors)
-- Users experience degraded functionality
-- Data synchronization fails due to rate limits
-- Batch operations trigger rate limit protection
-- Inefficient API usage exhausts available quota
+An API that refuses you for calling too often normally answers `429 Too Many Requests`. It may add a `Retry-After` header with the time to wait.[^1] Obey it if it is there. It can hold a number of seconds or a date,[^2] and code that expects only a number breaks on the second form.
 
-Common scenarios include third-party API integrations, analytics data collection, social media APIs, payment processors, and cloud service APIs.
+The standard leaves everything else open: who is counted, and what.[^1] That is why two APIs with the same "limit" can behave so differently.
 
-## How to Diagnose
-**Check Response Headers**
-```bash
-# Inspect rate limit headers
-curl -I https://api.example.com/v1/resource
+## What each platform counts
 
-# Common rate limit headers:
-# X-RateLimit-Limit: 1000
-# X-RateLimit-Remaining: 500
-# X-RateLimit-Reset: 1640000000
-# Retry-After: 3600
-```
+| API | Unit | Where to see what is left |
+|---|---|---|
+| Google Analytics Data API | Tokens per property. A standard property allows 200,000 a day and 14,000 an hour per project, with 10 requests at a time[^5] | [GA4 limits](doc:google-analytics/reference/limits) |
+| Google Ads API | Operations per day for each developer token: 2,880 on live accounts with Explorer access, 15,000 with Basic, no daily limit with Standard. One write request holds at most 10,000[^6] | [Google Ads limits](doc:google-ads/reference/limits) |
+| Meta Graph API | Calls over a rolling hour, plus processing time[^7] | `X-App-Usage` header, as percentages. It appears only after enough calls. Marketing API calls are limited separately and use `X-Business-Use-Case-Usage`[^7] |
+| Shopify GraphQL Admin API | Cost points in a bucket that refills all the time[^8] | `extensions` in the response body[^8] |
+| GitHub REST API | Requests | `x-ratelimit-remaining` header. Refusals can be `403` as well as `429`[^4] |
 
-**Monitor HTTP Status Codes**
-- `429 Too Many Requests` - Rate limit exceeded
-- `503 Service Unavailable` - Temporary throttling
-- Check response body for rate limit details
+Three things follow from the table:
 
-**Logging and Monitoring**
-```javascript
-// Log rate limit information
-fetch('https://api.example.com/v1/resource')
-  .then(response => {
-    console.log('Rate Limit:', response.headers.get('X-RateLimit-Limit'));
-    console.log('Remaining:', response.headers.get('X-RateLimit-Remaining'));
-    console.log('Reset:', response.headers.get('X-RateLimit-Reset'));
+- **Fewer calls may not help.** Where cost is counted, one large request can use more of the allowance than several small ones. Ask for fewer fields and shorter ranges.
+- **The limit may be shared.** Google counts per property as well as per project, so another agency's dashboard can use up part of your client's allowance.
+- **Errors can cost you too.** In the Google Analytics Data API, repeated server errors can block your project from that property.[^5]
 
-    if (response.status === 429) {
-      const retryAfter = response.headers.get('Retry-After');
-      console.error('Rate limited. Retry after:', retryAfter, 'seconds');
-    }
-  });
-```
+There is no common header yet. An IETF draft proposes `RateLimit` and `RateLimit-Policy`, but it is still a draft.[^3]
 
-**Common Indicators**
-- Frequent 429 errors in logs
-- Increasing API failure rates during peak usage
-- Delayed or failed background jobs
-- User-reported "service unavailable" errors
+## Wait properly
 
-## General Fixes
-1. **Implement exponential backoff** - Retry with increasing delays
-   ```javascript
-   async function fetchWithRetry(url, maxRetries = 3) {
-     for (let i = 0; i < maxRetries; i++) {
-       const response = await fetch(url);
+When there is no `Retry-After`, double the pause after each failure, set a maximum, and add randomness. Without the random part, all the jobs that failed together come back together. Amazon's simulation showed calls still arriving in clusters with plain doubling, and far less load once it was randomized.[^9] [Retries](doc:concepts/infrastructure/retry-strategies) covers the pattern in general.
 
-       if (response.status === 429) {
-         const retryAfter = response.headers.get('Retry-After') || Math.pow(2, i);
-         await new Promise(resolve => setTimeout(resolve, retryAfter * 1000));
-         continue;
-       }
+Give up after a fixed number of tries and record what was not fetched. Do not keep hammering: GitHub warns that it may ban an integration that continues while limited.[^4] Waiting a few seconds is also useless against a daily limit. Stop the job and resume it after the reset.
 
-       return response;
-     }
-     throw new Error('Max retries exceeded');
-   }
-   ```
+## Avoid the limit in the first place
 
-2. **Use request queuing** - Control concurrent requests
-   ```javascript
-   class RateLimiter {
-     constructor(maxRequests, timeWindow) {
-       this.maxRequests = maxRequests;
-       this.timeWindow = timeWindow;
-       this.queue = [];
-       this.timestamps = [];
-     }
+1. **Fetch once, read many times.** Copy the data to a table on a schedule and point the dashboards there. A dashboard that queries the API for every viewer spends the allowance again each time it is opened.
+2. **Use bulk routes.** An export may have its own allowance: Shopify's bulk operations are free of the cost and rate limits on single queries.[^8] For raw GA4 data, use the [BigQuery export](doc:google-analytics/setup/bigquery-export) in place of thousands of reports.
+3. **Spread the work.** Jobs that all start at midnight compete with one another. Put them in one queue with a fixed pace.
+4. **Slow down early.** Read the remaining allowance on each response and pause at, say, 80% use.
+5. **Fetch only what changed.** See [syncing platforms](doc:concepts/tracking/data-sync).
 
-     async throttle(fn) {
-       while (this.timestamps.length >= this.maxRequests) {
-         const oldestTimestamp = this.timestamps[0];
-         const waitTime = this.timeWindow - (Date.now() - oldestTimestamp);
-         if (waitTime > 0) await new Promise(r => setTimeout(r, waitTime));
-         this.timestamps.shift();
-       }
-
-       this.timestamps.push(Date.now());
-       return fn();
-     }
-   }
-   ```
-
-3. **Cache API responses** - Reduce redundant requests
-   ```javascript
-   const cache = new Map();
-
-   async function fetchWithCache(url, ttl = 60000) {
-     if (cache.has(url)) {
-       const { data, timestamp } = cache.get(url);
-       if (Date.now() - timestamp < ttl) return data;
-     }
-
-     const response = await fetch(url);
-     const data = await response.json();
-     cache.set(url, { data, timestamp: Date.now() });
-     return data;
-   }
-   ```
-
-4. **Batch API requests** - Combine multiple requests when possible
-   ```javascript
-   // Instead of multiple individual requests
-   // GET /api/user/1, GET /api/user/2, GET /api/user/3
-
-   // Use batch endpoint
-   // POST /api/users/batch { ids: [1, 2, 3] }
-   ```
-
-5. **Monitor rate limit headers** - Proactively slow down before hitting limits
-   ```javascript
-   function checkRateLimit(response) {
-     const remaining = parseInt(response.headers.get('X-RateLimit-Remaining'));
-     const limit = parseInt(response.headers.get('X-RateLimit-Limit'));
-
-     if (remaining < limit * 0.1) {
-       console.warn('Approaching rate limit. Consider slowing down.');
-     }
-   }
-   ```
-
-6. **Use webhooks instead of polling** - Reduce API calls by receiving push notifications
-
-7. **Implement request deduplication** - Prevent duplicate concurrent requests
-   ```javascript
-   const pendingRequests = new Map();
-
-   async function dedupedFetch(url) {
-     if (pendingRequests.has(url)) {
-       return pendingRequests.get(url);
-     }
-
-     const promise = fetch(url).finally(() => pendingRequests.delete(url));
-     pendingRequests.set(url, promise);
-     return promise;
-   }
-   ```
-
-8. **Upgrade API tier** - Consider higher-tier plans for increased limits
-
-9. **Distribute requests** - Spread requests over time instead of bursts
+A gap in a report that starts at the same hour each day is often this problem in disguise: the allowance ran out and the job hid the error.

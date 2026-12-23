@@ -1,180 +1,77 @@
 ---
 title: Events not firing
-summary: Fix GA4, GTM, and pixel events not firing on Directus — headless API response timing, frontend framework SSR conflicts, and Flows webhook debugging
-status: imported
+summary: Directus sends no visitor events itself. Check previews, values missing from the API response, and the flows that send events from the server.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://directus.com/docs/guides/connect/relations
+    quotes:
+      - "By default, Directus returns only the primary key of a related item"
+  - url: https://directus.com/docs/guides/auth/access-control
+    quotes:
+      - "it will always be returned with the value null if not allowed in the given context"
+  - url: https://directus.com/docs/releases/breaking-changes/version-11
+    quotes:
+      - "If you are requesting fields that do not exist anymore, your requests will throw an error."
+  - url: https://directus.com/docs/guides/flows/triggers
+    quotes:
+      - "If you create items in a single request, the flow will trigger once for each item."
+      - "$trigger.payload excludes default values the database applies on insert"
+      - "This pauses the transaction and passes the payload to your flow"
+      - "Actions do not block the event."
+  - url: https://directus.com/docs/guides/flows/operations
+    quotes:
+      - "no access to the file system and no ability to do network requests"
+      - "This operation makes a request to another URL."
+      - "If a field is missing from the payload (rather than being explicitly null), the condition takes the reject path regardless of the operator."
+  - url: https://directus.com/docs/guides/flows
+    quotes:
+      - "Accessible from the sidebar, logs store information for each flow execution."
+      - "Selects whether the flow should be tracked in both the activity log and the flow's logs, only in the activity log, or neither."
+      - "Sets the flow to active or inactive."
+  - url: https://directus.com/docs/configuration/security-limits
+    quotes:
+      - "If any entry is invalid, Directus logs a warning and denies every outbound request."
+  - url: https://directus.com/docs/licensing/overview
+    quotes:
+      - "Collections, flows, and users deactivated through the resolution flow get the inactive-license status"
+  - url: https://directus.com/docs/guides/content/visual-editor/studio-module
+    quotes:
+      - "The Visual Editor loads your live website in an iframe."
+  - url: https://directus.com/docs/releases/breaking-changes/version-12
+    quotes:
+      - "Collections and flows deactivated through the licensing resolution flow now get the inactive-license status instead of inactive"
 order: 2
 ---
 
-Diagnose and fix tracking issues specific to Directus's headless architecture and frontend framework integration.
+A page view or click is sent by your front end, so a missing one is a front-end fault. Use the general checks in [events not firing](doc:concepts/tracking/events-not-firing), and [single-page apps](doc:concepts/tracking/spa-tracking) if only the first page of a visit is counted. This page covers what Directus adds.
 
-## Quick Diagnostics
+## You are testing in a preview
 
-### 1. Check Browser Console
+The Visual Editor and Live Preview show your real site inside the Data Studio.[^9] If you followed our advice to [skip tags there](doc:directus/setup/add-scripts#keep-editors-out-of-your-data), nothing should fire. Test on the public address in a private window.
 
-```javascript
-// Open browser console (F12)
+## The event arrives with missing values
 
-// Check if GA4 loaded
-console.log(typeof gtag);  // Should be 'function'
-console.log(window.dataLayer);  // Should be array
+| You see | Cause | Fix |
+|---|---|---|
+| A number or UUID in place of an author's name | Relations return only the key by default[^1] | Request `fields=title,author.name` |
+| `null` in a field that has a value | The visitor may not read that field in this case[^2] | Change the policy, or do not send the field |
+| Nothing from the API at all | A requested field no longer exists, which makes the whole request fail[^3] | Correct the `fields` list |
 
-// Check if GTM loaded
-console.log(typeof google_tag_manager);  // Should be 'object'
+It may work for you and fail for visitors, because you are logged in and they use the Public role. Repeat the API request without a token to see what they get.
 
-// Check if Meta Pixel loaded
-console.log(typeof fbq);  // Should be 'function'
-```
+## A flow does not send its event
 
-### 2. Check Page Source
+Flows can send events from the server, for example when a form entry is saved. The browser is not involved, so [send the visitor's own identifier](doc:concepts/tracking/measurement-protocol#carry-the-browsers-identity-to-the-server) with the form.
 
-View source and search for tracking codes (Ctrl+U, then Ctrl+F).
+Check these in order:
 
-### 3. Clear Framework Cache
+1. **Status.** The flow must be active.[^6] One that was switched off to fit a license limit has the status `inactive-license`,[^8] or plain `inactive` before 12.8.[^10]
+2. **Logs.** Open the flow and look at its logs in the sidebar. If there is no entry, the trigger did not match, or tracking is turned off for that flow.[^6]
+3. **Operation type.** Run Script cannot make network requests. Use **Webhook / Request URL**.[^5]
+4. **Missing fields.** On `items.create`, `$trigger.payload` leaves out values that the database fills in, such as a default status.[^4] A condition on a field that is missing always fails.[^5] Add a Read Data operation with `{{ $trigger.key }}` first.[^4]
+5. **Blocked requests.** One invalid entry in `IMPORT_IP_DENY_LIST` makes Directus refuse every outgoing request. The server log has a warning.[^7]
 
-```bash
-# Next.js
-rm -rf .next
-npm run build
+Choose the **Action (Non-Blocking)** type for tracking. **Filter (Blocking)** holds up the save until the flow ends,[^4] so a slow analytics server would delay the form.
 
-# Nuxt
-rm -rf .nuxt
-npm run build
-```
-
-## Directus-Specific Issues
-
-### 1. SSR/SSG Hydration Issues
-
-**Symptom**: Tracking works in development but not production.
-
-**Cause**: Tracking code running on server instead of client.
-
-```typescript
-// Always check for window object
-if (typeof window !== 'undefined' && window.gtag) {
-  window.gtag('event', 'page_view');
-}
-
-// Or use useEffect (React)
-useEffect(() => {
-  window.gtag?.('event', 'page_view');
-}, []);
-
-// Or use onMounted (Vue)
-onMounted(() => {
-  window.gtag?.('event', 'page_view');
-});
-```
-
-### 2. Directus API Data Not Available
-
-**Symptom**: Events fire but data is undefined.
-
-**Cause**: Tracking code runs before Directus data loads.
-
-```typescript
-// Wait for Directus data
-const [article, setArticle] = useState(null);
-
-useEffect(() => {
-  async function fetchArticle() {
-    const data = await directus.request(readItem('articles', id));
-    setArticle(data);
-  }
-  fetchArticle();
-}, [id]);
-
-// Track only when data available
-useEffect(() => {
-  if (article) {
-    window.gtag?.('event', 'content_view', {
-      content_id: article.id,
-      content_title: article.title,
-    });
-  }
-}, [article]);
-```
-
-### 3. Environment Configuration Issues
-
-```bash
-# .env.local
-NEXT_PUBLIC_GA_ID=G-XXXXXXXXXX
-NEXT_PUBLIC_GTM_ID=GTM-XXXXXXX
-NEXT_PUBLIC_META_PIXEL_ID=1234567890123456
-NEXT_PUBLIC_DIRECTUS_URL=https://your-directus.com
-```
-
-**Verify in code**:
-```typescript
-console.log('GA ID:', process.env.NEXT_PUBLIC_GA_ID);
-console.log('Directus URL:', process.env.NEXT_PUBLIC_DIRECTUS_URL);
-```
-
-## Framework-Specific Issues
-
-### Next.js Issues
-
-**App Router Script Loading**:
-```typescript
-// Make sure Scripts use 'client' directive
-'use client';
-
-import Script from 'next/script';
-
-export function GoogleAnalytics() {
-  return (
-    <Script
-      strategy="afterInteractive"  // Important!
-      src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
-    />
-  );
-}
-```
-
-### Vue/Nuxt Issues
-
-**Client-only Plugin**:
-```typescript
-// plugins/analytics.client.ts (note .client suffix)
-export default defineNuxtPlugin(() => {
-  // Tracking code here
-});
-```
-
-## Testing Checklist
-
-1. **Clear Cache**
-   ```bash
-   npm run build
-   ```
-
-2. **Check Browser Console**
-   - No JavaScript errors
-   - Tracking functions defined
-
-3. **Test in Incognito**
-   - Eliminates extension conflicts
-
-4. **Use Tracking Tools**
-   - GA4 DebugView
-   - GTM Preview Mode
-   - Meta Pixel Helper
-
-5. **Check Directus API**
-   ```bash
-   curl https://your-directus.com/items/articles
-   ```
-
-6. **Verify Environment**
-   ```typescript
-   console.log(process.env.NEXT_PUBLIC_GA_ID);
-   ```
-
-## Next Steps
-
-- [GA4 Event Tracking](doc:google-analytics/setup/install)
-- [GTM Data Layer](doc:google-tag-manager/setup/install)
-- [Fix LCP Issues](doc:directus/troubleshoot/slow-loading)
-
-For general tracking troubleshooting, see [Events Not Firing Guide](doc:concepts/tracking).
+If you get more events than form entries, look for bulk imports. Creating several items in one request runs the flow once for each.[^4]

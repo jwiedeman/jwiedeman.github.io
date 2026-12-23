@@ -1,539 +1,102 @@
 ---
 title: Slow loading (LCP)
-summary: Speed up DatoCMS LCP with Imgix responsive image parameters, leaner GraphQL queries, and static site generation on your frontend.
-status: imported
+summary: Load the main image early, serve images and video through DatoCMS's converters, and keep queries cacheable.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/datocms/react-datocms/blob/master/docs/image.md
+    quotes:
+      - "Disables lazy loading, and sets the image"
+      - "It also implements lazy-loading through `IntersectionObserver`"
+      - "It doesn't create any JS footprint."
+      - "it's not recommended to use this component if you anticipate that the image may have an alpha channel with transparencies"
+      - "instead of requesting `webpSrcSet`"
+      - "If you don't request `srcSet`, the component will auto-generate"
+      - "the latter will take precedence, so just avoid querying both fields at the same time"
+  - url: https://github.com/datocms/react-datocms/blob/master/src/RSCImage/index.tsx
+    quotes:
+      - "`SRCImage` is kept as an alias for backwards compatibility"
+      - "sizes ?? data.sizes ?? (priority ? undefined : 'auto, 100vw')"
+  - url: https://www.datocms.com/docs/asset-api/images
+    quotes:
+      - "If you fetch this URL, you will be served the original asset."
+      - "you should take care to reuse crops and sizes across your front-end"
+  - url: https://www.datocms.com/docs/asset-api/asset-cdn-settings
+    quotes:
+      - "This is the default setting for newly-created DatoCMS projects."
+      - "Attempts to serve images in AVIF, falling back to WebP, JPEG, or PNG based on browser support."
+      - "Advanced Asset Settings are located within your \"Project settings\", under the \"Asset CDN settings\" section."
+      - "Enabling this feature means that accessing a video's raw URL will result in a 422 error."
+      - "This is enabled by default for newly-created DatoCMS projects"
+  - url: https://www.datocms.com/docs/streaming-videos/how-to-stream-videos-efficiently
+    quotes:
+      - "which will typically consume several megabytes of bandwidth for every visitor"
+      - "The video quality adapts automatically to the user’s connection"
+  - url: https://www.datocms.com/docs/next-js
+    quotes:
+      - "perform the fetch on the Server"
+  - url: https://www.datocms.com/docs/content-delivery-api/technical-limits
+    quotes:
+      - "Requests that exceed this limit are too long for the CDN to cache and will always be dynamic and rate-limited."
+      - "GZIP-compressed & base64-encoded query size"
+      - "means this query can NEVER be cached and will ALWAYS be subject to rate limits"
+      - "indicates a cache miss, usually because it was the first time this particular request hit that data center"
+      - "The result must stay within 12,000 bytes"
+      - "This should only happen on error states"
+  - url: https://www.datocms.com/docs/content-delivery-api/cache-tags
+    quotes:
+      - "these tags can trigger an immediate and precise cache invalidation"
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img
+    quotes:
+      - "it has a default value of 100vw (the viewport width)"
 order: 3
 ---
 
-Largest Contentful Paint (LCP) measures how quickly the main content of your DatoCMS-powered site loads. Poor LCP directly impacts SEO rankings and conversion rates.
+Find out first whether the page is waiting for its HTML or for its main image. [Largest Contentful Paint](doc:concepts/web-performance/lcp#split-the-time-into-four-parts) shows how to split the time. With DatoCMS it is most often the image.
 
-## DatoCMS-Specific LCP Issues
+## Load the main image early
 
-### 1. Unoptimized Imgix Images
+The `<Image />` component in `react-datocms` waits for JavaScript before it loads anything: it watches for the image to scroll into view. That is wrong for the picture at the top of the page. Set `priority`, which turns off lazy loading and raises the image's fetch priority.[^1]
 
-The most common LCP issue is large, unoptimized images from DatoCMS's Imgix CDN.
+```jsx
+import { RSCImage } from 'react-datocms';
 
-**Problem**: Hero images or featured images loading at full resolution.
-
-**Diagnosis**:
-- Run [PageSpeed Insights](https://pagespeed.web.dev/)
-- Check if DatoCMS image is the LCP element
-- Look for "Properly size images" warning
-
-#### A. Use DatoCMS Responsive Images
-
-DatoCMS provides built-in Imgix image optimization:
-
-```typescript
-// GraphQL query with responsive image
-const BLOG_POST_QUERY = `
-  query BlogPost($slug: String!) {
-    blogPost(filter: { slug: { eq: $slug } }) {
-      id
-      title
-      coverImage {
-        responsiveImage(
-          imgixParams: {
-            fm: webp
-            fit: crop
-            w: 1920
-            h: 1080
-            auto: format
-          }
-          sizes: "(max-width: 768px) 100vw, (max-width: 1200px) 75vw, 1200px"
-        ) {
-          src
-          srcSet
-          webpSrcSet
-          sizes
-          width
-          height
-          aspectRatio
-          alt
-          title
-          bgColor
-          base64
-        }
-      }
-    }
-  }
-`
-```
-
-#### B. Implement Responsive Images with Next.js
-
-Use Next.js Image component with DatoCMS:
-
-```typescript
-import Image from 'next/image'
-
-export function DatoCMSImage({ responsiveImage }) {
-  return (
-    <Image
-      src={responsiveImage.src}
-      alt={responsiveImage.alt || ''}
-      width={responsiveImage.width}
-      height={responsiveImage.height}
-      priority={true} // For LCP image
-      quality={80}
-      placeholder="blur"
-      blurDataURL={responsiveImage.base64}
-      sizes={responsiveImage.sizes}
-    />
-  )
-}
-```
-
-#### C. Use next-datocms Image Component
-
-Install and use the official DatoCMS Next.js package:
-
-```bash
-npm install react-datocms next-datocms
-```
-
-```typescript
-import { Image } from 'react-datocms'
-
-export function BlogHero({ coverImage }) {
-  return (
-    <Image
-      data={coverImage.responsiveImage}
-      priority // For above-fold LCP images
-      lazyLoad={false}
-      pictureStyle={{ width: '100%', height: 'auto' }}
-    />
-  )
-}
-```
-
-#### D. Optimize Imgix Parameters
-
-Manually optimize Imgix URLs for best performance:
-
-```typescript
-export function getOptimizedImageUrl(
-  url: string,
-  width: number = 1200,
-  quality: number = 80
-): string {
-  const params = new URLSearchParams({
-    auto: 'format,compress',
-    fit: 'crop',
-    w: width.toString(),
-    q: quality.toString(),
-  })
-
-  return `${url}?${params.toString()}`
-}
-
-// Usage
-<img
-  src={getOptimizedImageUrl(post.coverImage.url, 1920, 80)}
-  alt={post.coverImage.alt}
-  width={1920}
-  height={1080}
-  loading="eager" // For LCP image
+<RSCImage
+  data={post.coverImage.responsiveImage}
+  priority
+  sizes="(max-width: 800px) 100vw, 800px"
 />
 ```
 
-### 2. Slow GraphQL Query Performance
+`<RSCImage />` is the better choice for this image, because it adds no JavaScript to the page. Do not use it for transparent images: the blurred placeholder stays visible behind them.[^1] Some DatoCMS pages still call it `SRCImage`, which is the deprecated name for the same component.[^2]
 
-Waiting for DatoCMS queries on the client causes LCP delays.
+Give `sizes` on a priority image, in the query or on the component. Lazy images fall back to `auto`, but priority ones have no fallback.[^2] The browser then assumes the image is as wide as the window[^9] and may fetch a file that is too large.
 
-**Problem**: Content fetched on client-side, blocking render.
+## Ask for the right file
 
-**Diagnosis**:
-- Check Network tab for DatoCMS API calls
-- Measure time to first byte (TTFB)
-- Look for GraphQL queries blocking render
+A bare image address returns the file the editor uploaded, however large.[^3] Use `responsiveImage` with a width.
 
-#### A. Use Static Site Generation (SSG)
+- **Format.** Ask for `auto: format`, which picks AVIF or WebP for each browser. DatoCMS advises against the older `webpSrcSet`, which cannot give AVIF.[^1] New projects apply `auto=format` to every image by default, but older ones may not. Check **Project settings → Asset CDN settings**.[^4]
+- **Placeholder.** Ask for `base64` or `bgColor`, not both. The component uses only `base64`.[^1] On a page with dozens of images, `bgColor` keeps the HTML smaller.
+- **Response size.** You can leave out `srcSet`, and the component builds it.[^1]
+- **Sizes.** Use the same few crops across the site. Each new combination has to be made once before it is cached.[^3]
 
-Pre-render pages at build time:
+## Background video
 
-**Next.js:**
-```typescript
-// pages/blog/[slug].tsx
-import { request } from '@/lib/datocms'
+An MP4 used as a background video costs every visitor several megabytes, whatever their connection. The streaming version adapts to it.[^5] New projects block direct links to uploaded videos, so those return error 422.[^4] If that breaks an old template, move it to streaming rather than turning the block off.
 
-export async function getStaticProps({ params }) {
-  const query = `
-    query BlogPost($slug: String!) {
-      blogPost(filter: { slug: { eq: $slug } }) {
-        id
-        title
-        content
-        coverImage {
-          responsiveImage(imgixParams: { w: 1200, auto: format }) {
-            src
-            srcSet
-            width
-            height
-            base64
-          }
-        }
-      }
-    }
-  `
+## Keep queries off the visitor's path
 
-  const { data } = await request({
-    query,
-    variables: { slug: params.slug },
-  })
+Fetch on the server,[^6] and cache the finished page. A query made in the browser starts only after your JavaScript has loaded. DatoCMS's cache tags can clear just the pages that a change affects,[^8] but in Next.js they need [an extra mapping](doc:datocms/troubleshoot/common-problems#nextjs-keeps-showing-old-content).
 
-  return {
-    props: { post: data.blogPost },
-    revalidate: 3600, // ISR: Rebuild every hour
-  }
-}
+If pages are rendered on each request, look at the headers of the API response:[^7]
 
-export async function getStaticPaths() {
-  const query = `{ allBlogPosts { slug } }`
-  const { data } = await request({ query })
+| Header | Meaning |
+|---|---|
+| `cf-cache-status: HIT` | Served from DatoCMS's cache |
+| `cf-cache-status: MISS` | First request in that data center. The next one should be a hit |
+| `cf-cache-status: DYNAMIC` | This query can never be cached |
+| `cf-cache-status: BYPASS` | An error, sometimes with status 200. Read the body |
+| `x-cacheable-on-cdn: false` | The query is too long to cache |
 
-  return {
-    paths: data.allBlogPosts.map(post => ({
-      params: { slug: post.slug }
-    })),
-    fallback: 'blocking',
-  }
-}
-```
-
-**Gatsby:**
-```javascript
-// gatsby-node.js
-exports.createPages = async ({ graphql, actions }) => {
-  const { createPage } = actions
-
-  const result = await graphql(`
-    query {
-      allDatoCmsBlogPost {
-        nodes {
-          slug
-        }
-      }
-    }
-  `)
-
-  result.data.allDatoCmsBlogPost.nodes.forEach(post => {
-    createPage({
-      path: `/blog/${post.slug}`,
-      component: require.resolve('./src/templates/blog-post.tsx'),
-      context: { slug: post.slug },
-    })
-  })
-}
-```
-
-#### B. Optimize GraphQL Queries
-
-Fetch only necessary fields:
-
-```graphql
-# Bad - fetches everything
-query {
-  allBlogPosts {
-    _allReferencingPosts
-    _seoMetaTags
-  }
-}
-
-# Good - only needed fields
-query {
-  allBlogPosts {
-    id
-    title
-    slug
-    coverImage {
-      responsiveImage(imgixParams: { w: 800, fit: crop, auto: format }) {
-        src
-        srcSet
-        width
-        height
-        base64
-      }
-    }
-    excerpt
-  }
-}
-```
-
-#### C. Use DatoCMS CDN
-
-Enable CDN for faster response times:
-
-```typescript
-import { buildClient } from '@datocms/cma-client-browser'
-
-export const client = buildClient({
-  apiToken: process.env.DATOCMS_API_TOKEN!,
-  environment: process.env.DATOCMS_ENVIRONMENT,
-})
-
-// For read-only queries, use Content Delivery API
-export async function fetchDatoCMS(query: string) {
-  const response = await fetch('https://graphql.datocms.com/', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${process.env.DATOCMS_API_TOKEN}`,
-      'Content-Type': 'application/json',
-      'X-Environment': process.env.DATOCMS_ENVIRONMENT || 'main',
-    },
-    body: JSON.stringify({ query }),
-    next: { revalidate: 3600 }, // Next.js cache
-  })
-
-  return response.json()
-}
-```
-
-#### D. Implement Query Caching
-
-Cache DatoCMS responses:
-
-```typescript
-// Simple in-memory cache
-const queryCache = new Map<string, { data: any; timestamp: number }>()
-const CACHE_TTL = 5 * 60 * 1000 // 5 minutes
-
-export async function cachedFetch(query: string) {
-  const cacheKey = query
-
-  const cached = queryCache.get(cacheKey)
-  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-    return cached.data
-  }
-
-  const data = await fetchDatoCMS(query)
-  queryCache.set(cacheKey, { data, timestamp: Date.now() })
-
-  return data
-}
-```
-
-### 3. Client-Side Rendering (CSR) Delays
-
-CSR requires additional round trips before rendering content.
-
-**Problem**: Page waits for JavaScript, then fetches DatoCMS content, then renders.
-
-**Diagnosis**:
-- Check if content appears after JavaScript loads
-- Look for "white screen" before content
-- Measure time to interactive (TTI)
-
-#### A. Use Server-Side Rendering (SSR)
-
-Render content on the server:
-
-**Next.js:**
-```typescript
-// pages/blog/[slug].tsx
-export async function getServerSideProps({ params }) {
-  const query = `
-    query BlogPost($slug: String!) {
-      blogPost(filter: { slug: { eq: $slug } }) {
-        id
-        title
-        content
-      }
-    }
-  `
-
-  const { data } = await request({ query, variables: { slug: params.slug } })
-
-  return {
-    props: { post: data.blogPost },
-  }
-}
-```
-
-#### B. Implement Streaming SSR (Next.js App Router)
-
-```typescript
-// app/blog/[slug]/page.tsx
-import { Suspense } from 'react'
-
-async function BlogContent({ slug }) {
-  const { data } = await fetchDatoCMS(`
-    query { blogPost(filter: { slug: { eq: "${slug}" } }) { title, content } }
-  `)
-
-  return <article>{/* Content */}</article>
-}
-
-export default function BlogPage({ params }) {
-  return (
-    <Suspense fallback={<LoadingSkeleton />}>
-      <BlogContent slug={params.slug} />
-    </Suspense>
-  )
-}
-```
-
-### 4. Large Modular Content
-
-Processing large modular content blocks on the client is slow.
-
-**Problem**: Modular content blocks rendering blocks paint.
-
-**Diagnosis**:
-- Check if LCP element is in modular content
-- Profile content processing time
-- Look for multiple embedded blocks
-
-#### A. Process Modular Content on Server
-
-```typescript
-// Server-side (Next.js)
-import { renderMetaTags, renderNodeRule, StructuredText } from 'react-datocms'
-
-export async function getStaticProps() {
-  const query = `
-    query {
-      blogPost {
-        content {
-          value
-          blocks {
-            __typename
-            ... on ImageBlockRecord {
-              id
-              image {
-                responsiveImage(imgixParams: { w: 800 }) {
-                  src
-                  srcSet
-                  width
-                  height
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  `
-
-  const { data } = await request({ query })
-
-  return {
-    props: { post: data.blogPost },
-  }
-}
-```
-
-#### B. Lazy Load Embedded Content
-
-```typescript
-import { Suspense, lazy } from 'react'
-import { StructuredText } from 'react-datocms'
-
-const VideoBlock = lazy(() => import('./VideoBlock'))
-
-export function ModularContent({ content }) {
-  return (
-    <StructuredText
-      data={content}
-      renderBlock={({ record }) => {
-        if (record.__typename === 'VideoBlockRecord') {
-          return (
-            <Suspense fallback={<div>Loading video...</div>}>
-              <VideoBlock data={record} />
-            </Suspense>
-          )
-        }
-        return null
-      }}
-    />
-  )
-}
-```
-
-### 5. Web Fonts Loading
-
-Custom fonts can delay LCP.
-
-**Problem**: Waiting for font files to load.
-
-#### A. Preload Fonts
-
-```typescript
-// app/layout.tsx or next.config.js
-export default function RootLayout({ children }) {
-  return (
-    <html>
-      <head>
-        <link
-          rel="preload"
-          href="/fonts/custom-font.woff2"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
-        />
-      </head>
-      <body>{children}</body>
-    </html>
-  )
-}
-```
-
-#### B. Use font-display: swap
-
-```css
-@font-face {
-  font-family: 'CustomFont';
-  src: url('/fonts/custom-font.woff2') format('woff2');
-  font-display: swap; /* Show fallback immediately */
-}
-```
-
-## Testing & Monitoring
-
-### Test LCP
-
-**Tools:**
-1. **[PageSpeed Insights](https://pagespeed.web.dev/)** - Lab and field data
-2. **[WebPageTest](https://www.webpagetest.org/)** - Detailed waterfall
-3. **Chrome DevTools** - Local testing
-4. **Lighthouse CI** - Automated testing
-
-### Monitor LCP Over Time
-
-```typescript
-// Track LCP with Web Vitals
-import { onLCP } from 'web-vitals'
-
-onLCP((metric) => {
-  if (window.gtag) {
-    window.gtag('event', 'web_vitals', {
-      event_category: 'Web Vitals',
-      event_label: 'LCP',
-      value: Math.round(metric.value),
-      non_interaction: true,
-    })
-  }
-})
-```
-
-## Quick Wins Checklist
-
-- [ ] Use DatoCMS responsiveImage with Imgix params
-- [ ] Add explicit width/height to all images
-- [ ] Set `priority={true}` on LCP image
-- [ ] Preload LCP image in `<head>`
-- [ ] Use SSG or ISR instead of CSR
-- [ ] Optimize GraphQL queries (fetch only needed fields)
-- [ ] Use DatoCMS CDN
-- [ ] Implement query caching
-- [ ] Process modular content server-side
-- [ ] Preload critical fonts
-- [ ] Use Next.js Image component or Gatsby plugin
-- [ ] Enable WebP via Imgix
-- [ ] Test with PageSpeed Insights
-
-## Next Steps
-
-- [Debug Tracking Issues](doc:datocms/troubleshoot/events-not-firing)
-- [Fix CLS Issues](doc:datocms/troubleshoot/layout-shift)
-- [DatoCMS Image API](https://www.datocms.com/docs/content-delivery-api/images-and-videos)
+The length limit is 12,000 bytes, counted after gzip and base64 encoding.[^7] A page builder with one fragment for every block type is the likeliest way to reach it. Fetch the list of block types first, then only the fragments that page needs, or split the query.

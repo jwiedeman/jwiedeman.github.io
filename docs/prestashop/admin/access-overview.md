@@ -1,84 +1,121 @@
 ---
 title: How access works
-summary: PrestaShop employee profiles and permission system covering admin profiles, module-level access, and analytics reporting permissions.
-status: imported
+summary: "Employees, webservice keys, Admin API clients and server logins are four separate ways into a PrestaShop shop. Removing an employee closes only the first."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/PrestaShop/PrestaShop/blob/9.2.2/install-dev/data/xml/tab.xml
+    quotes:
+      - '<class_name>AdminParentEmployees</class_name> <wording>Team</wording>'
+      - '<class_name>AdminProfiles</class_name> <wording>Roles</wording>'
+      - '<wording>Employee Sessions</wording>'
+      - '<wording>Webservice</wording>'
+      - '<wording>Admin API</wording>'
+  - url: https://devdocs.prestashop-project.org/9/webservice/tutorials/creating-access/
+    quotes:
+      - 'By default, the webservice feature is disabled on PrestaShop and needs to be switched on before the first use.'
+      - 'You can disable any key at any time.'
+      - 'Do not give all the rights for all resources to any key'
+      - 'This only appears in multistore mode. It enables you to choose which of your stores the key owner should have access to.'
+  - url: https://devdocs.prestashop-project.org/9/webservice/getting-started/
+    quotes:
+      - 'The username is the authentication key you created and there is no password to enter.'
+  - url: https://github.com/PrestaShop/PrestaShop/blob/9.2.2/classes/webservice/WebserviceKey.php
+    quotes:
+      - '''Webservice key %s has been deleted'', [ $this->key, ],'
+      - '''key'' => [''type'' => self::TYPE_STRING, ''required'' => true, ''size'' => 32],'
+      - '''Webservice key created: %s'', [ $this->key, ],'
+  - url: https://devdocs.prestashop-project.org/9/admin-api/how-to-use/
+    quotes:
+      - '"product_write"'
+      - 'The Admin API is enabled by default'
+  - url: https://github.com/PrestaShop/PrestaShop/blob/9.2.2/src/PrestaShopBundle/Form/Admin/AdvancedParameters/AdminAPI/ApiClientType.php
+    quotes:
+      - '''unit'' => $this->trans(''seconds'', ''Admin.Advparameters.Feature''),'
+      - 'The unique identifier for this client, used for API authentication.'
+      - 'The duration for which an access token remains valid.'
+      - '''label'' => $this->trans(''Scopes'', ''Admin.Advparameters.Feature''),'
+  - url: https://github.com/PrestaShop/PrestaShop/blob/9.2.2/src/PrestaShopBundle/Form/Admin/Login/LoginType.php
+    quotes:
+      - '->add(''email'', EmailType::class, ['
+      - '->add(''passwd'', PasswordType::class, ['
+      - '->add(''stay_logged_in'', CheckboxType::class, ['
+  - url: https://github.com/PrestaShop/PrestaShop/blob/9.2.2/src/PrestaShopBundle/EventListener/Admin/EmployeeSessionSubscriber.php
+    quotes:
+      - '(bool) $this->configuration->get(''PS_COOKIE_CHECKIP'') && $this->getIpAddressFromToken() !== $event->getRequest()->getClientIp()'
+  - url: https://github.com/PrestaShop/PrestaShop/blob/9.2.2/install-dev/data/xml/configuration.xml
+    quotes:
+      - '<configuration id="PS_COOKIE_CHECKIP" name="PS_COOKIE_CHECKIP"> <value>1</value>'
+      - '<configuration id="PS_COOKIE_LIFETIME_BO" name="PS_COOKIE_LIFETIME_BO"> <value>480</value>'
+  - url: https://github.com/PrestaShop/PrestaShop/blob/9.2.2/src/PrestaShopBundle/Form/Admin/Configure/AdvancedParameters/Administration/GeneralType.php
+    quotes:
+      - 'When you access your back office and decide to stay logged in, your cookies lifetime defines your browser session.'
+      - 'Lifetime of back office cookies'
+      - 'Check the cookie\''s IP address'
+      - 'Set here the number of hours during which you want them valid before logging in again.'
+  - url: https://github.com/PrestaShop/PrestaShop/blob/9.2.2/src/PrestaShopBundle/Command/EmployeeChangePasswordCommand.php
+    quotes:
+      - 'The employee will receive the standard "Your new password" notification email.'
+      - 'name: ''prestashop:employee:change-password'','
+      - 'The new password is asked interactively (hidden) unless <info>--password</info> is provided.'
+  - url: https://github.com/PrestaShop/PrestaShop/blob/9.2.2/src/PrestaShopBundle/Command/EmployeeCreateCommand.php
+    quotes:
+      - 'name: ''prestashop:employee:create-admin'','
+      - 'The new employee is always created as a SuperAdmin with full back-office access'
+      - '''No active super-administrator exists yet. Create one through the installer first.'''
 order: 1
 ---
 
-PrestaShop separates **employees** (back-office users) from **customers** (storefront shoppers) with distinct permission systems. Employee access is controlled through **Profiles** -- named permission sets that define which admin tabs and modules an employee can view or modify. The system uses a tab-level and module-level permission matrix rather than route-based or field-level controls.
+PrestaShop calls back office users **employees**, including agencies and freelancers. An employee has one role, and the role decides which pages and modules they can use. Employees are only one of the ways in. The menus and defaults here were read from PrestaShop 9.2.2.
 
-## Permission model
-
-PrestaShop's admin permission system operates on two dimensions:
-
-- **Profiles** -- named roles (SuperAdmin, Logistician, Translator, Salesman, or custom). Each profile has a permission matrix defining access to every admin tab and module.
-- **Permission levels per tab** -- for each admin tab (Orders, Catalog, Customers, Stats, etc.), a profile can be granted: View, Add, Edit, Delete, or All. These are independent checkboxes, not hierarchical.
-- **Module permissions** -- separately from tabs, each profile can be granted or denied access to configure, uninstall, or view each installed module.
-
-The SuperAdmin profile has irrevocable full access. Other profiles are fully customizable. An employee belongs to exactly one profile.
-
-## Built-in profiles
-
-| Profile | Default access | Typical use |
+| Way in | Where it is managed | What it reaches |
 |---|---|---|
-| **SuperAdmin** | All permissions, cannot be restricted | Store owner, lead developer |
-| **Logistician** | Orders (view/edit), Stock, Shipping | Warehouse and fulfillment staff |
-| **Translator** | Localization tabs, CMS pages | Translation teams |
-| **Salesman** | Customers, Orders, Cart Rules, Stats | Sales and account managers |
+| Employee | **Advanced Parameters > Team** [^1] | The back office, limited by role |
+| Webservice key | **Advanced Parameters > Webservice** [^1] | Shop data, limited by the key's own permissions |
+| Admin API client | **Advanced Parameters > Admin API** [^1] | Shop data, limited by scopes |
+| Hosting, SFTP, database | Your host | Everything |
 
-Custom profiles are created at **Advanced Parameters > Team > Profiles**. After creating, configure permissions at **Advanced Parameters > Team > Permissions**.
+**None of these depend on each other.** A webservice key made by an agency keeps working after you delete the agency's employee account.
 
-## Admin UI paths
+## Webservice keys
 
-| Task | Path |
-|---|---|
-| Manage employees | Advanced Parameters > Team > Employees |
-| Create/edit Profiles | Advanced Parameters > Team > Profiles |
-| Set tab permissions | Advanced Parameters > Team > Permissions > [Profile] |
-| Module permissions | Advanced Parameters > Team > Permissions > Modules tab |
-| Employee activity log | Advanced Parameters > Team > Employees > [Employee] > Last connections |
-| Customer management | Customers > Customers |
-| Customer groups | Customers > Groups (Default, Guest, Customer, or custom) |
-| Multistore settings | Advanced Parameters > Multistore (if enabled) |
+The webservice is off on a new shop.[^2] Once it is on, a 32-character key[^4] is all anyone needs: it is the username, and there is no password.[^3]
 
-## API access management
+- Make one key for each integration, and write in its description who uses it.
+- Give each key only the resources it needs. PrestaShop's own advice is never to give a key all rights.[^2]
+- In a multistore setup, also limit the key to its stores.[^2]
+- **The full key is written to the log when it is created, and again when it is deleted.**[^4] Anyone whose role can view **Advanced Parameters > Logs** can read it there.
 
-**PrestaShop Webservice API:**
-- REST API enabled at **Advanced Parameters > Webservice**
-- Each API key is created with granular resource permissions: GET, POST, PUT, DELETE per resource (products, orders, customers, etc.)
-- API keys are 32-character strings passed via HTTP Basic Auth (key as username, empty password) or as `ws_key` query parameter
-- Resource permissions are independent of employee profiles -- an API key can access orders without any employee account
-- IP filtering not built-in; use `.htaccess` or server-level firewall rules
+You can turn a key off without deleting it.[^2] That is the safe way to find out whether something still uses an old key.
 
-**API key management:**
-- Create at Advanced Parameters > Webservice > Add New Key
-- Each key shows a permission matrix for all available resources
-- Keys do not expire; rotate manually by deleting and recreating
-- The Webservice must be enabled globally before any key works (toggle in the same settings page)
+## Admin API clients
 
-**OAuth / Bearer tokens (PrestaShop 8.x):**
-- PrestaShop 8 introduced an Authorization Server module for OAuth2
-- Create API clients at Advanced Parameters > Authorization Server
-- Scopes map to resource endpoints
-- Token-based auth for modern integrations
+In PrestaShop 9, the Admin API is on by default.[^5] Each client has a client ID, a list of scopes, and a lifetime in seconds for its tokens.[^6] Remove clients you do not recognize, and be careful with scopes that end in `_write`, such as `product_write`.[^5]
 
-## Analytics-specific permissions
+## Logging in
 
-PrestaShop has a dedicated **Stats** tab in the admin that houses all analytics:
+The core login form asks for an email address and a password, with an option to stay logged in.[^7] It has no field for a second factor. If you want one, you need a module, or a second password on the admin folder at your host.
 
-- **Stats tab access** -- grant View permission on the "Stats" tab in the permission matrix. This gives access to all built-in statistics modules (Dashboard, Visitor Origin, Best Categories, Best Products, Sales & Orders, etc.).
-- **Stats modules** -- each statistics view is a module (e.g., `statsbestproducts`, `statssales`, `statsvisits`). Module-level permissions control whether a profile can configure these modules, but viewing is controlled by the Stats tab permission.
-- **Google Analytics module** -- PrestaShop ships with `ps_googleanalytics`. Configuration requires Module > Configure permission. The module settings page (Measurement ID, enable/disable e-commerce tracking) is accessible to profiles with module configuration access.
-- **Dashboard** -- the admin dashboard shows sales charts, recent orders, and visitor stats. Dashboard module permissions control which widgets appear. A profile with only View on Dashboard sees the widgets but cannot configure them.
-- **Multistore analytics** -- in multistore mode, stats can be filtered by shop or shop group. Employee shop association (set on the employee record) determines which stores' data they see.
+Two defaults surprise people:
 
-To create a reporting-only profile:
-1. Create a "Reports" profile at Profiles
-2. Grant View on: Dashboard, Stats tabs only
-3. Deny Add/Edit/Delete on all tabs
-4. Under Modules, deny Configure on all except stats-related modules
+- A login is tied to the IP address it started from. If the address changes, the person is logged out.[^8] This is on by default[^9] and is the usual reason why someone on a phone or a VPN has to log in again and again. The setting is **Check the cookie's IP address** in **Advanced Parameters > Administration**.[^10]
+- Someone who ticks the box to stay logged in stays logged in for 480 hours, or 20 days.[^9][^10] Shorten it with **Lifetime of back office cookies** on the same page if people use shared computers.
 
-## Sub-pages
+To see who is logged in now, open **Advanced Parameters > Security > Employee Sessions**.[^1]
 
-- [Roles and Permissions](doc:prestashop/admin/roles) -- profile configuration, tab/module permission matrix, and multistore scoping
-- [Adding and Removing Users](doc:prestashop/admin/add-users) -- employee creation, profile assignment, API key provisioning, and offboarding
+## Get back in when nobody can log in
+
+With command-line access to the server, run this from the shop's folder:
+
+```bash
+php bin/console prestashop:employee:change-password you@example.com
+```
+
+It asks for the new password and sends the employee an email that it was changed.[^11] There is also `prestashop:employee:create-admin`, which creates a new SuperAdmin,[^12] but only if the shop still has an active one. Both commands are in 9.2.2. An older shop may not have them.
+
+## When an agency leaves
+
+1. [Disable their employee accounts](doc:prestashop/admin/add-users#remove-someone).
+2. Turn off their webservice keys and Admin API clients.
+3. Change the hosting, SFTP and database passwords.
+4. In each connected module, check whose Google, Meta or payment account it uses.

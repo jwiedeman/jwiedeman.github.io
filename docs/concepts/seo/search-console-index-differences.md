@@ -2,56 +2,87 @@
 title: "Search Console index counts"
 group: "Measuring"
 order: 2
-summary: Fix mismatches between submitted sitemaps and indexed pages in Google Search Console by diagnosing excluded, crawled-not-indexed, and discovered pages.
-status: imported
+summary: "Why the number of indexed pages never equals your sitemap, a site: search or your CMS, and how to find out whether the missing pages matter."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/monitor-debug/search-operators/all-search-site
+    quotes:
+      - "The site: operator doesn't necessarily return all the URLs that are indexed under the prefix specified in the query."
+  - url: https://developers.google.com/webmaster-tools/v1/sitemaps
+    quotes:
+      - "Deprecated; do not use."
+      - "The number of URLs in the sitemap (of the content type)."
+  - url: https://developers.google.com/search/docs/crawling-indexing/canonicalization
+    quotes:
+      - "it clusters them together"
+      - "indicating a canonical preference is a hint, not a rule"
+  - url: https://developers.google.com/crawling/docs/crawl-budget
+    quotes:
+      - "not every page that is crawled will necessarily be indexed"
+      - "Sites with a large portion of their total URLs classified by Search Console as Discovered - currently not indexed"
+      - "If your site doesn't have a large number of pages that change rapidly, or if your pages seem to be crawled the same day that they are published, you don't need to read this guide."
+  - url: https://developers.google.com/search/docs/crawling-indexing/troubleshoot-crawling-errors
+    quotes:
+      - "for most sites, new pages will take several days minimum to be noticed"
+      - "pages might not be shown in search results, even if crawled, if there isn't sufficient value or user demand for the content"
+      - "either Google doesn't know about them, the content is blocked, your site has reached its maximum serving capacity, or you are out of crawl budget"
+  - url: https://developers.google.com/webmaster-tools/limits
+    quotes:
+      - "Per-site quota (calls querying the same site): 2000 QPD 600 QPM"
+  - url: https://developers.google.com/search/blog/2022/01/url-inspection-api
+    quotes:
+      - "\"coverageState\": \"Indexed, not submitted in sitemap\""
+      - "checking if there are differences between user-declared and Google-selected canonicals"
+  - url: https://developers.google.com/search/docs/crawling-indexing/canonicalization-troubleshooting
+    quotes:
+      - "If a canonical URL is in a Search Console property that you don't own, you won't be able to see any of the traffic for your duplicate page."
+      - "Google might hold pages in a duplicate cluster for up to two weeks"
+  - url: https://seroundtable.com/google-page-indexing-report-delays-static-data-41769.html
+    quotes:
+      - "Jul 1st - Jul 10th (10 days)"
+      - "Jun 13th - Jun 30th (18 days)"
+      - "it leads to seeing the data grouped by weeks rather than by days"
+  - url: https://developers.google.com/search/docs/fundamentals/how-search-works
+    quotes:
+      - "Search Console might tell you that a page is indexed, but you don't see it in search results."
 ---
 
-## Understanding the Index Coverage Gap
+These numbers are not meant to match. Your CMS counts pages, your sitemap lists the ones you asked for, and Google counts the ones it chose. What matters is whether a page you need is missing.
 
-The gap between pages you submit in your sitemap and pages Google actually indexes is one of the most revealing SEO diagnostics available. In GSC's Pages report, you will see four categories: Error, Valid with warnings, Valid, and Excluded. The difference between your total submitted URLs and the "Valid" count is your coverage gap. A healthy site maintains a coverage ratio above 85%. Anything below 70% signals systemic problems.
+## Why each count differs
 
-## Why Pages Get Excluded
+| Count | What it is |
+|---|---|
+| Sitemap | What you submitted, whether or not Google took it[^2] |
+| Indexed, in Search Console | One address for each group of duplicates,[^3] including pages that were never in your sitemap[^7] |
+| `site:` search | An incomplete list. Google says it does not necessarily return every indexed URL[^1] |
 
-### Crawled - Currently Not Indexed
+Do not use `site:` to count pages, and do not worry when its number jumps. To test a single page, use the URL Inspection tool.
 
-Google crawled the page but decided not to index it. This is the most frustrating exclusion because it means Google saw your content and deemed it insufficient. Causes include thin content (under 300 words with no unique value), duplicate or near-duplicate content across your own site, pages with a high ratio of boilerplate to unique content, and pages that load critical content via JavaScript that Googlebot fails to render.
+The Sitemaps API still returns a field called `indexed`. Google marks it "Deprecated; do not use".[^2] A dashboard built on it shows a meaningless number.
 
-### Discovered - Currently Not Indexed
+## Reasons that look like faults
 
-Google knows the URL exists (found it in a sitemap or internal link) but has not crawled it yet. On large sites, this backlog can grow to thousands of pages. It means your crawl budget is exhausted before Google reaches these URLs. Fix this by improving internal linking to priority pages, reducing crawl waste on low-value URLs, and ensuring your server responds fast enough to handle Googlebot's crawl rate.
+**Discovered – currently not indexed.** Google knows the address but has not fetched it. On most sites, new pages take several days at least to be noticed.[^5] When it affects a large part of a site, Google lists it as a sign that [crawl budget](doc:concepts/seo/crawlability-indexability) deserves attention.[^4] If your pages are normally crawled on the day they appear, crawl budget is not your problem.[^4]
 
-### Duplicate Without User-Selected Canonical
+**Crawled – currently not indexed.** Google read the page and left it out. Crawling never guarantees indexing,[^4] and Google gives too little value or demand as one reason a crawled page may not be shown.[^5] No word count fixes this. Improve the page, merge it with a similar one, or accept the result.
 
-Google found duplicate content and chose a canonical different from what you specified (or you did not specify one at all). Audit your canonical tags across all templates. Every indexable page needs an explicit self-referencing canonical tag.
+**Duplicate pages.** Google groups pages with the same main content and picks one to represent them. Your canonical tag is a hint, not an order.[^3] See [canonical tags](doc:concepts/seo/canonical-issues). Two things surprise people here:[^8]
 
-### Alternate Page With Proper Canonical Tag
+- If the chosen address is on a site you do not own in Search Console, you cannot see any traffic for your copy.
+- After you make the pages different, Google may still group them for up to two weeks.
 
-This status is typically fine. It means Google found the URL, recognized the canonical points elsewhere, and is respecting your directive. Check that the canonical target is actually the page you want indexed.
+## Find the pages that matter
 
-## Diagnosing the Gap
+1. Split your list of addresses by type: products, articles, categories. A single total hides which type is failing.
+2. List the pages that earn money or leads and check those one by one.
+3. For more than a handful, use the URL Inspection API. It returns the index status, and both your canonical and Google's, so you can list every page where the two differ.[^7]
 
-1. **Export both reports**: Download your sitemap URL list and the GSC Pages exclusion report
-2. **Cross-reference**: Match excluded URLs against your sitemap to find which submitted pages are not being indexed
-3. **Categorize by exclusion reason**: Group the gaps by GSC's stated reason
-4. **Prioritize by traffic potential**: Use keyword data to identify which excluded pages would drive the most traffic if indexed
-5. **Check rendering**: Use GSC's URL Inspection "View Tested Page" to see if JavaScript content is rendering for Googlebot
+The API allows 2,000 inspections a day and 600 a minute for each property.[^6] For a larger site, inspect a random sample of each type. A few hundred pages are enough to show which template has the problem.
 
-## Common Fixes by Exclusion Type
+## Read the trend with care
 
-| Exclusion Reason | Root Cause | Fix |
-|---|---|---|
-| Crawled, not indexed | Thin or duplicate content | Add 500+ words of unique content or consolidate pages |
-| Discovered, not indexed | Crawl budget exhaustion | Improve internal linking, block low-value URLs |
-| Duplicate without canonical | Missing canonical tags | Add self-referencing canonicals to all templates |
-| Blocked by robots.txt | Overly broad disallow rules | Narrow robots.txt rules to target only non-indexable paths |
-| Excluded by noindex tag | Accidental noindex deployment | Audit meta robots tags across all page templates |
+In mid-2026 the report was updated so irregularly that changes appeared in jumps of 10 to 18 days, according to Search Engine Roundtable.[^9] A cliff on one day may be weeks of small changes. Compare months, and read the report's date first. [Crawl errors](doc:concepts/seo/crawl-errors#check-the-date-before-you-check-the-site) has the details.
 
-## Monitoring the Ratio Over Time
-
-Track your index coverage ratio weekly: `(Valid pages / Total submitted URLs) * 100`. Plot this on a time-series chart alongside deployment dates. Any drop exceeding 5 percentage points within a week warrants immediate investigation.
-
-For large sites, segment this ratio by section (blog, products, categories) to pinpoint which area is losing coverage. The GSC API lets you pull this data programmatically for automated dashboards.
-
-## When Exclusions Are Acceptable
-
-Not every exclusion is a problem. Intentionally noindexed pages (admin panels, thank-you pages, internal search results), properly canonicalized variants (HTTP to HTTPS, www to non-www), and paginated archives all appear in the excluded count. Document your expected exclusions so you can distinguish intentional from accidental.
+"Indexed" is also not the same as "visible". Google says an indexed page may still not show up in results, for example because its quality is low or it does not fit what people search for.[^10] For that, look at impressions in the Performance report.

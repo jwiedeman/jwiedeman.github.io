@@ -1,38 +1,61 @@
 ---
-title: Google Analytics on OpenCart
-summary: OpenCart 3's bundled extension only prints the code you paste, and OpenCart 4 dropped it; neither sends store events.
-status: reviewed
-checked: 2026-12-16
+title: "Google Analytics on OpenCart"
+summary: "OpenCart 3's bundled extension only prints the code you paste, and OpenCart 4 has none. Neither sends store events."
+status: proven
+checked: 2026-12-22
 sources:
-  - https://github.com/opencart/opencart/blob/3.0.5.1/upload/catalog/controller/extension/analytics/google.php
-  - https://github.com/opencart/opencart/blob/4.1.0.4/upload/catalog/controller/common/header.php
-  - https://github.com/opencart/opencart/blob/3.0.5.1/upload/catalog/controller/checkout/success.php
+  - url: https://github.com/opencart/opencart/blob/3.0.5.1/upload/catalog/controller/extension/analytics/google.php
+    quotes:
+      - "return html_entity_decode($this->config->get('analytics_google_code'), ENT_QUOTES, 'UTF-8');"
+  - url: https://github.com/opencart/opencart/blob/4.1.0.4/upload/extension/opencart/install.json
+    quotes:
+      - "This extension contains all the default extensions for modules, currencies, payment methods, shipping methods, anti-fraud, themes, order totals and reports."
+  - url: https://github.com/opencart/opencart/blob/3.0.5.1/upload/catalog/controller/common/header.php
+    quotes:
+      - "if ($this->config->get('analytics_' . $analytic['code'] . '_status')) {"
+  - url: https://github.com/opencart/opencart/blob/4.1.0.4/upload/catalog/controller/common/header.php
+    quotes:
+      - "if (!$this->config->get('config_cookie_id') || (isset($this->request->cookie['policy']) && $this->request->cookie['policy'])) {"
+  - url: https://github.com/opencart/opencart/blob/3.0.5.1/upload/catalog/controller/checkout/success.php
+    quotes:
+      - "unset($this->session->data['order_id']);"
+  - url: https://github.com/opencart/opencart/blob/3.0.5.1/upload/catalog/controller/checkout/confirm.php
+    quotes:
+      - "$order_data['currency_code'] = $this->session->data['currency'];"
+      - "$order_data['currency_value'] = $this->currency->getValue($this->session->data['currency']);"
+  - url: https://github.com/opencart/opencart/blob/3.0.5.1/upload/system/library/cart/currency.php
+    quotes:
+      - "$amount = $value ? (float)$number * $value : (float)$number;"
+  - url: https://github.com/opencart/opencart/blob/4.1.0.4/upload/catalog/view/javascript/common.js
+    quotes:
+      - "if (json['success']) { $('#cookie').fadeOut(400, function() { $('#cookie').remove();"
 ---
 
-The name "Google Analytics" in OpenCart's extension list suggests more than it does.
+The name "Google Analytics" in OpenCart 3's extension list suggests more than it does.
 
 | | OpenCart 3 | OpenCart 4 |
 |---|---|---|
-| Bundled extension | Yes | No. Install a third-party one |
+| Bundled extension | Yes[^1] | No.[^2] Install a third-party one |
 | What it wants | The whole Google tag snippet, not the measurement ID | Depends on the extension |
-| Page views | Yes | Yes |
 | Product, cart and purchase events | None | Depends on the extension |
-| Waits for the cookie banner | No | Yes, if a cookie policy page is set |
+| Waits for the cookie banner | No[^3] | Yes, if a cookie policy page is set[^4] |
 
-If you paste only the `G-` ID into the version 3 box, it is printed as text in the page and nothing is measured. The steps are on [add scripts and tags](doc:opencart/setup/add-scripts).
+The version 3 box prints your text exactly as typed.[^1] If you paste only the `G-` ID, it lands in the page as text and nothing is measured. The steps are on [add scripts and tags](doc:opencart/setup/add-scripts).
 
 ## Store events
 
-You need a paid or free extension that names the events it sends, or your own code. Before choosing one, check that it states support for your exact version. Extensions for 3 do not run on 4.
+You need an extension that names the events it sends, or your own code. Before choosing one, check that it states support for your exact version, because extensions for 3 [do not carry over to 4](doc:opencart#versions-3-and-4-are-both-alive).
 
-Two details of OpenCart decide whether an extension or custom code gets purchases right:
+Two details of OpenCart decide whether purchases come out right:
 
-- The success page clears the order number from the session before it is drawn. Code that looks for it in the template finds nothing. It has to be saved by an event handler that runs earlier.
-- Order totals are stored in the store's default currency, next to the currency the customer used and its exchange rate. Sending the raw total with the customer's currency code reports the wrong revenue. Multiply by the order's `currency_value` first.
+- The success page clears the order number from the session before it is drawn.[^5] Code that looks for it in the template finds nothing. [The sample extension](doc:opencart/setup/add-scripts#order-data-on-the-success-page) saves it earlier and pushes a `purchase` to the data layer for Google Tag Manager. With the plain Google tag, send [a `gtag` purchase call](doc:google-analytics/setup/ecommerce#purchase) instead, placed after the tag's own snippet.
+- An order stores the customer's currency code and exchange rate[^6] beside amounts in the store's default currency. OpenCart multiplies by that rate whenever it shows a price.[^7] An extension that sends the raw total with the customer's currency reports the wrong revenue. Test with an order in a second currency, not only the default one.
 
 ## Fewer visits after moving to version 4
 
-With a cookie policy page set, version 4 does not print Analytics extensions until the visitor agrees. Visitors who ignore the banner are never counted. That is the intended behavior, not a fault in the tag.
+With a cookie policy page set, version 4 prints Analytics extensions only once the visitor has agreed.[^4] Visitors who ignore the banner are never counted.
+
+Visitors who agree lose something too. The button only removes the banner,[^8] so the tag first loads on the next page. The landing page goes unmeasured, and with it any `utm_` parameters in its address, so the visit can lose its campaign. If that matters, use a banner that works with [consent mode](doc:google-analytics/setup/consent) and leave **Cookie Policy** unset, so that two banners do not compete.
 
 ## Double counting
 

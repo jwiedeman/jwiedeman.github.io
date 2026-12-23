@@ -1,147 +1,158 @@
 ---
 title: Common problems
-summary: Debug analytics issues on GetSimple CMS — XML flat-file storage, theme component injection, plugin hook system, and .htaccess routing conflicts.
-status: imported
+summary: Saving fails on PHP 8, errors are hidden and not logged, every page but the home page is missing, menus show old titles, and data files are open to the public.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/admin/inc/basic.php
+    quotes:
+      - 'function safe_slash_html($text) { if (get_magic_quotes_gpc()==0) {'
+  - url: https://www.php.net/manual/en/function.get-magic-quotes-gpc.php
+    quotes:
+      - 'REMOVED as of PHP 8.0.0'
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/README.md
+    quotes:
+      - 'Now supporting php7.4-8.x.'
+      - 'Nginx may not support working with .htaccess files'
+      - 'Apache mod_rewrite (Needed if you want to use FancyURLs)'
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/temp.gsconfig.php
+    quotes:
+      - "#define('GSDEBUG', TRUE);"
+      - "define('GSSUPPRESSERRORS',true);"
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/admin/inc/common.php
+    quotes:
+      - "error_reporting(0); ini_set('display_errors', 0);"
+      - "ini_set('error_log', GSDATAOTHERPATH .'logs/errorlog.txt');"
+      - 'if ($SITEURL == '''' &&  get_gs_version() >= 3.0)'
+      - "if (file_exists(GSADMINPATH.'update.php') && !isset($_GET['updated']) && !getDef('GSDEBUGINSTALL')) { serviceUnavailable();"
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/temp.htaccess
+    quotes:
+      - 'if getting 500 error comment them out one by one'
+      - "Usually RewriteBase is just '/', but # replace it with your subdirectory path"
+      - 'RewriteRule /?([A-Za-z0-9_-]+)/?$ index.php?id=$1 [QSA,L]'
+      - 'blocks direct access to the XML files - they hold all the data!'
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/admin/lang/en_US.php
+    quotes:
+      - '"USE_FANCY_URLS" => "Use Fancy URLs'
+      - '"SERVICE_UNAVAILABLE" => "This page is temporarily unavailable"'
+      - '"LABEL_BASEURL" => "Website URL"'
+  - url: https://raw.githubusercontent.com/wiki/GetSimpleCMS-CE/GetSimpleCMS-CE/Caching-Indexing.md
+    quotes:
+      - 'Each time you edit or update a page the indexing file (/data/other/pages.xml) is updated.'
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/admin/inc/caching_functions.php
+    quotes:
+      - 'if (count($pagesArray)!=count($filenames)) {'
+      - 'no page cache, regen and then load it'
+  - url: https://cveawg.mitre.org/api/cve/CVE-2026-27161
+    quotes:
+      - 'these protections are silently ignored, allowing unauthenticated attackers to list and download sensitive files including authorization.xml, which contains cryptographic salts and API keys'
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/data/uploads/.htaccess
+    quotes:
+      - '# Deny access to all script files'
+      - '# GetSimple CMS htaccess ALLOW file'
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/admin/inc/theme_functions.php
+    quotes:
+      - "exec_action('theme-header');"
+      - "exec_action('theme-footer');"
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/admin/template/error_checking.php
+    quotes:
+      - "GSNOAPACHECHECK == false) and !server_is_apache()) {"
+  - url: https://www.php.net/eol.php
+    quotes:
+      - '7.4 28 Nov 2022'
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/admin/theme-edit.php
+    quotes:
+      - '$FileContents = get_magic_quotes_gpc() ? stripslashes($_POST[''content'']) : $_POST[''content''];'
+  - url: https://raw.githubusercontent.com/nginxinc/nginx-wiki/master/source/start/topics/examples/likeapache-htaccess.rst
+    quotes:
+      - 'You can''t do this.'
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/admin/inc/cookie_functions.php
+    quotes:
+      - '$saltUSR = sha1($USR.$SALT);'
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/admin/health-check.php
+    quotes:
+      - '''data/other/authorization.xml'' => ''API Keys & Salts'','
+      - 'This means .htaccess files are being ignored by your server (AllowOverride likely disabled).'
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/admin/lang/en_US.php
+    quotes:
+      - '"SIDE_HEALTH_CHK" => "Website Health Check",'
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/plugins/.htaccess
+    quotes:
+      - '# GetSimple CMS htaccess DENY file'
+      - '# prevent breaking plugin htaccess, prefer compat'
 order: 1
 ---
 
-GetSimple CMS is a flat-file PHP CMS that stores all content in XML files. With no database and a minimal plugin system, analytics issues on GetSimple trace to a small number of causes: theme template structure, plugin hook execution order, and the flat-file caching system. The platform's simplicity makes debugging straightforward once you know where to look.
+We checked these on the original 3.3.16 and on Community Edition (CE) 3.3.23.1.
 
-## GetSimple-Specific Debugging Approach
+## Saving gives an error 500 or a blank page
 
-GetSimple stores all data as XML files in the `data/` directory. You can inspect the state of the entire site by reading files on disk.
+**Cause:** version 3.3.16 on PHP 8. It calls `get_magic_quotes_gpc()` when it saves a page, a component[^1] or a theme file,[^15] and PHP 8.0 removed that function.[^2] The public pages keep working, so nobody notices until an edit is lost. In our test on PHP 8.3, saving each of the three failed with an error 500, and so did signing in with a wrong password. **Settings** still saved.
 
-### Check Theme Template Structure
+**Fix:** upgrade to CE, which supports PHP 7.4 to 8.[^3] Going back to PHP 7.4 also works, but PHP 7.4 has been out of support since November 2022,[^14] so do that only for the time it takes to move.
 
-```bash
-# SSH into your GetSimple server
+## A blank page and nothing in the error log
 
-# Find the active theme
-cat data/other/website.xml | grep -i "TEMPLATE\|THEME"
+GetSimple writes errors to `data/other/logs/errorlog.txt`. But the setting `GSSUPPRESSERRORS` is on by default,[^4] and it switches error reporting off completely,[^5] so fatal errors never reach the log.
 
-# Check if the theme calls the required hooks for plugin script injection
-THEME=$(grep -oP '<TEMPLATE>\K[^<]+' data/other/website.xml)
-grep -n "get_header\|get_footer\|return_header\|return_footer" theme/$THEME/*.php
+1. Open `gsconfig.php` and remove the `#` in front of `define('GSDEBUG', TRUE);`.[^4]
+2. Repeat the action. The error now shows on the page and in the log.
+3. Put the `#` back. Until you do, visitors see the errors too.
+
+If the message names a file in `plugins/`, rename that file to turn the plugin off.
+
+## Only the home page works
+
+**Settings → Use Fancy URLs**[^7] needs Apache's `mod_rewrite` and the rules in the root `.htaccess` file.[^3][^6]
+
+- **The site moved to another folder.** Change `RewriteBase` in `.htaccess` to the new path.[^6]
+- **The server runs Nginx.** It does not read `.htaccess`.[^16] Use the [rules below](#nginx-rules).
+- **You need the site working now.** Untick **Use Fancy URLs**. Links change to `index.php?id=contact`, which needs no rules.
+
+If links lead to the old domain after a move, correct **Settings → Website URL**.[^7]
+
+## Error 500 on every page after installing or moving
+
+The host does not allow one of the instructions in `.htaccess`. The file itself says to comment them out one at a time to find it.[^6] Start with the two `Options` lines.
+
+## "This page is temporarily unavailable"
+
+You uploaded an upgrade and did not finish it. While `admin/update.php` exists, visitors get this message.[^5][^7] Open `/admin/` in your browser to run the update. The message also appears when `data/other/website.xml` is missing or has no site address in it.[^5]
+
+## The menu shows an old title
+
+You changed a page's XML file over FTP. The page itself reads that file, but menus come from an index, `data/other/pages.xml`, which is written when you save in the admin.[^8] GetSimple rebuilds it only if the number of pages differs.[^9]
+
+Delete `data/other/pages.xml`. The next visit builds a new one.[^9]
+
+## A plugin prints nothing
+
+Check that it is activated on the **Plugins** tab. Then check that the theme calls `get_header()` before `</head>` and `get_footer()` before `</body>`. Plugins print from inside those two functions.[^12]
+
+## The data folder is public
+
+Open `https://example.com/data/other/authorization.xml` on your own domain. You should get an error 403 or 404. If you see XML, anybody can read your site's salt,[^10] and the password hashes in `data/users/` are just as open. The login cookie is made from that salt and a username,[^17] so whoever has both can sign in without a password.
+
+On Apache, ask the host to allow `.htaccess` files (`AllowOverride All`). GetSimple warns in the admin when the server is not Apache.[^13] Version 3.3.16 says nothing when Apache ignores the files. CE requests the private files itself and marks them "EXPOSED" under **Support → Website Health Check**.[^18][^19]
+
+### Nginx rules
+
+Put these above the block that runs PHP, in place of any `location /` you already have. They follow the `.htaccess` files in the root, `data/` and `data/uploads/`.[^6][^11] We ran them on Nginx 1.28 with both editions installed at the root of the domain. GetSimple also closes `plugins/` to visitors, with exceptions that each plugin sets,[^20] and these rules do not copy that.
+
+```nginx
+# private folders; uploads and thumbs stay public
+location ~ ^/(backups/|data/(?!uploads/|thumbs/)) { deny all; }
+
+# no scripts among the uploads
+location ~* ^/data/(uploads|thumbs)/.*\.(php?[0-9]?|phtml?|phar|pl|py|jsp|asp|s?html?|sh|cgi)$ { deny all; }
+
+# XML files, except the sitemap
+location = /sitemap.xml { }
+location ~ \.xml$ { deny all; }
+
+# Fancy URLs
+location / { try_files $uri $uri/ @getsimple; }
+location @getsimple { rewrite "([A-Za-z0-9_-]+)/?$" /index.php?id=$1 last; }
 ```
 
-### Verify Analytics in Rendered Output
-
-```bash
-# Check the live output
-curl -s http://your-getsimple-site.com/ | grep -iE "gtag|gtm|analytics" | head -5
-
-# If empty, check if the theme even outputs <head> content properly
-curl -s http://your-getsimple-site.com/ | grep -c "</head>"
-```
-
-## Most Common GetSimple Analytics Issues
-
-### 1. Theme Missing Header/Footer Hooks
-
-**Symptoms:** Analytics plugin is active but no tracking code appears in the rendered page.
-
-**Root cause:** GetSimple plugins inject code via theme hooks. The theme must call `get_header()` and `get_footer()` (or their equivalents) for plugins to execute.
-
-**Fix:** Check and update your theme's template:
-```php
-<?php
-// In theme/your-theme/template.php (or similar)
-?>
-<!DOCTYPE html>
-<html>
-<head>
-  <title><?php get_page_title(); ?></title>
-  <?php get_header(); ?> <!-- THIS MUST BE PRESENT for plugin head injection -->
-</head>
-<body>
-  <?php get_page_content(); ?>
-  <?php get_footer(); ?> <!-- THIS MUST BE PRESENT for plugin footer injection -->
-</body>
-</html>
-```
-
-### 2. Manual Code Injection via Components
-
-**Symptoms:** You added analytics code to a GetSimple component but it does not render on all pages.
-
-**Root cause:** GetSimple components must be explicitly included in the theme. If the theme does not call the component, it never renders.
-
-**Fix:** Create a component via **Edit > Components**, then ensure your theme includes it:
-```php
-<!-- In your theme template -->
-<head>
-  <?php get_header(); ?>
-  <?php get_component('analytics'); ?> <!-- Include your analytics component -->
-</head>
-```
-
-Or inject directly into the theme template for guaranteed execution:
-```php
-<head>
-  <?php get_header(); ?>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX"></script>
-  <script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-XXXXXXX');
-  </script>
-</head>
-```
-
-### 3. An old page is still served
-
-GetSimple does not store finished pages. An old copy comes from the browser, a caching plugin, the web server or a CDN. Also check that you edited the theme and template that the page uses.
-
-### 4. Plugin Execution Order Conflicts
-
-**Symptoms:** Analytics plugin active but another plugin's JavaScript error prevents it from executing. Console shows errors from non-analytics plugins.
-
-**Root cause:** GetSimple loads plugins alphabetically by filename. If a plugin that loads before yours has a JavaScript error, it can halt subsequent script execution.
-
-**Diagnosis:**
-```bash
-# Check plugin loading order
-ls -1 plugins/
-# Files starting with 'a' load before 'g' (google-analytics)
-```
-
-```javascript
-// In browser console, check for JS errors
-window.onerror = function(msg, url, line) {
-  console.log('Error:', msg, 'at', url, 'line', line);
-};
-```
-
-**Fix:** Rename your analytics plugin file to load first (e.g., `00_analytics.php`), or fix the broken plugin.
-
-### 5. .htaccess Fancy URL Routing Intercepting Requests
-
-**Symptoms:** Analytics tags load but collection endpoint requests fail. Network tab shows 404 or redirect errors on analytics beacons.
-
-**Root cause:** GetSimple's fancy URL `.htaccess` rules route all requests through `index.php`. This can intercept outgoing analytics beacon requests if the server is misconfigured.
-
-**Fix:** Ensure your `.htaccess` excludes analytics endpoints:
-```apache
-# Add before GetSimple's rewrite rules
-RewriteCond %{REQUEST_URI} !^/collect
-RewriteCond %{REQUEST_URI} !^/j/collect
-RewriteCond %{REQUEST_URI} !^/g/collect
-```
-
-## Environment Considerations
-
-- **No database:** GetSimple's flat-file approach means no database debugging. All data is in XML files under `data/`
-- **PHP version:** GetSimple requires PHP 5.3+ but works best on PHP 7.x. PHP 8.x compatibility varies by version and plugins
-- **Shared hosting:** GetSimple is designed for shared hosting. No CLI tools or Composer — everything managed via FTP and admin panel
-- **File permissions:** The `data/` directory must be writable by the web server. Permission issues cause silent failures in cache and configuration saves
-- **Small ecosystem:** GetSimple has a limited plugin library. Most analytics integrations are manual theme edits
-
-## Performance Issues
-
-- **[LCP Issues](doc:getsimple-cms/troubleshoot/slow-loading)** - XML file parsing overhead and theme rendering latency
-- **[CLS Issues](doc:getsimple-cms/troubleshoot/layout-shift)** - Layout shifts from plugin-injected elements and component loading
-
-## Tracking Issues
-
-- **[Events Not Firing](doc:getsimple-cms)** - Debug theme hook gaps, component inclusion, and cache staleness
+If the files were public, assume they were copied: set new passwords and a new `GSUSECUSTOMSALT`, as described under [remove somebody](doc:getsimple-cms/admin/add-users#remove-somebody).

@@ -4,5 +4,25 @@ status: active
 owner: 'MODX, LLC'
 aliases:
   - 'MODX Revolution'
-summary: 'An open-source PHP content management system that leaves the HTML entirely to you and builds pages from templates, chunks and snippets.'
-facts: {}
+summary: 'A free, self-hosted PHP content management system that leaves the HTML entirely to you and builds pages from templates, chunks and snippets.'
+facts:
+  min_php:
+    value: 8.1 or higher
+    source: https://github.com/modxorg/Docs/blob/3.x/en/getting-started/server-requirements.md
+    checked: 2026-12-22
+  clear_cache_path:
+    value: Content > Clear Cache
+    source: https://github.com/modxorg/Docs/blob/3.x/en/getting-started/maintenance/moving-your-site.md
+    checked: 2026-12-22
+  users_path:
+    value: Access > Users
+    source: https://github.com/modxcms/revolution/blob/v3.2.5-pl/_build/data/transport.core.menus.php
+    checked: 2026-12-22
+  acl_path:
+    value: Access > Access Control Lists
+    source: https://github.com/modxcms/revolution/blob/v3.2.5-pl/_build/data/transport.core.menus.php
+    checked: 2026-12-22
+  logout_all_path:
+    value: Access > Logout All Users
+    source: https://github.com/modxorg/Docs/blob/3.x/en/getting-started/maintenance/moving-your-site.md
+    checked: 2026-12-22

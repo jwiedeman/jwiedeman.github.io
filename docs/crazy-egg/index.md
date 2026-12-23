@@ -1,49 +1,96 @@
 ---
 title: Crazy Egg
-summary: Crazy Egg builds heatmap reports, records visitor sessions and runs A/B tests and surveys on marketing sites from one script; plans are priced by pageviews tracked in heatmap reports and recordings per month.
-status: reviewed
-checked: 2026-12-16
+summary: Crazy Egg builds heatmap reports, records visitor sessions and runs A/B tests and surveys from one script; plans are priced by the pageviews you choose to track and by recordings a month.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://support.crazyegg.com/knowledge-base/crazy-egg-overview/
-  - https://support.crazyegg.com/knowledge-base/crazy-egg-subscription-plans/
-  - https://www.crazyegg.com/pricing
-  - https://support.crazyegg.com/knowledge-base/automatically-masked-elements/
-  - https://support.crazyegg.com/knowledge-base/crazy-egg-privacy-data-practices/
-  - https://support.crazyegg.com/knowledge-base/how-to-customize-your-recordings-sampling-rate/
+  - url: https://support.crazyegg.com/knowledge-base/crazy-egg-overview/
+    quotes:
+      - "Use Heatmaps to research users, User Recordings to see how visitors move through your site, and A/B Tests to iterate on a design"
+      - "Viewing Heatmaps of your website provides you with five different data visualization reports."
+  - url: https://support.crazyegg.com/knowledge-base/crazy-egg-subscription-plans/
+    quotes:
+      - "the counts are limited to the pages you actively track with Snapshots and A/B test variants"
+      - "You have the flexibility to use video recordings and Snapshots together or independently"
+      - "These plans cater to website owners and marketers"
+  - url: https://www.crazyegg.com/pricing
+    quotes:
+      - "Start Your 30 day FREE Trial"
+      - "Starter $29 /mo* Start free 30-day trial"
+      - "Plus $99 /mo* Start free 30-day trial"
+      - "Pro $249 /mo* Start free 30-day trial"
+      - "Enterprise $599 /mo* Start free 30-day trial"
+      - "Target A/B Tests by device type, country, UTMs, conversions, and more"
+      - "Target A/B Tests by all available audience segments"
+      - "Unlimited A/B Testing, CTAs & Error Tracking"
+      - "Export Heatmaps & Recordings to AI"
+      - "SAML Single Sign On (SSO)"
+      - "* All plans are billed annually. No overages, ever."
+      - "Crazy Egg's Free plan doesn't require a credit card to sign up, and includes these features: Web Analytics Instant Heatmaps Conversion Analytics Surveys for websites"
+      - "to get more Heatmaps or Recordings as an add-on to your plan"
+      - "This is based on a sampling rate for each of your website domains"
+  - url: https://support.crazyegg.com/knowledge-base/instant-heatmaps-overview/
+    quotes:
+      - "Instant Heatmaps automatically generate heatmaps for the last 30 days of traffic on every page."
+      - "Clickmap only (no Scrollmap, Confetti, Overlay, or List)"
+      - "Sampled sessions only"
+      - "Not available for every page type"
+      - "Instant Heatmaps = fast, automatic, and free"
+  - url: https://www.crazyegg.com/terms
+    quotes:
+      - "you authorize us to charge your credit card the full cost of your Plan"
+      - "You will not receive a notice from Crazy Egg that your Free Trial Period is about to end or has ended."
+      - "you will immediately lose all access to the Analysis Service and any data or information stored in your account"
+  - url: https://support.crazyegg.com/knowledge-base/crazy-egg-privacy-data-practices/
+    quotes:
+      - "All data Crazy Egg collects is stored electronically in the USA on the Amazon Web Services infrastructure."
+  - url: https://support.crazyegg.com/knowledge-base/not-supported-by-crazy-egg-recordings/
+    quotes:
+      - "Crazy Egg is currently unable to record the following webpage elements"
+      - "To enable recordings on 2D Canvas, you will need to contact us for us to set it up."
+  - url: https://support.crazyegg.com/knowledge-base/crazy-egg-model-context-protocol-mcp/
+    quotes:
+      - "Server URL: https://mcp.crazyegg.com/mcp"
+      - "The connection uses the permissions of the Crazy Egg user you sign in as."
+      - "It is not inherently read-only: the assistant can retrieve data and, where permitted, create, modify, or delete data"
 ---
 
-Crazy Egg is aimed at marketers improving landing pages and stores. One script per account feeds heatmap reports, session recordings, A/B tests, surveys and call-to-action pop-ups, plus traffic and error reports.
+Crazy Egg is for website owners and marketers who want to see how people use their pages.[^2] One script feeds heatmap reports, recordings of single visits and A/B tests.[^1]
 
-## Two kinds of capture
+## Three kinds of capture
 
-| | Heatmap reports ("Snapshots") | Recordings |
-|---|---|---|
-| What you get | Aggregate views of one page: click heatmap, scroll map, confetti (clicks by source), overlay and list reports | Replays of individual visits across pages |
-| How you start one | Create a report for a URL | Turn recordings on per domain and choose which sessions to keep |
-| What counts against the plan | Each pageview of a tracked page | Each recording |
+| | Heatmap reports (also called Snapshots) | Instant Heatmaps | Recordings |
+|---|---|---|---|
+| Shows | Five views of one page: heatmap, scroll map, confetti, overlay and list[^1] | Clicks only, from a sample of the last 30 days[^4] | Replays of single visits |
+| You start it by | Creating a report for a URL | Nothing: they are made automatically, though not for every type of page[^4] | [Turning recordings on](doc:crazy-egg/setup/recordings) for a domain |
+| Uses up | Tracked pageviews | Nothing: they are free[^4] | The recordings allowance |
 
-Pricing counts pageviews only on pages you track with heatmap reports or A/B tests, not every pageview on the site. Recordings have their own monthly allowance, and you set a [sampling rate](doc:crazy-egg/setup/recordings#sampling) so it is spread over the month.
+Pageviews count only on pages with a heatmap report or an A/B test, not on the whole site.[^2] Recordings are counted separately, at a sampling rate you set for each domain.[^3] Heatmap reports do not need recordings, and recordings do not need heatmap reports.[^2]
+
+A heatmap report also [stops by itself](doc:crazy-egg/reference/limits#heatmap-reports-end-by-themselves), by default after 60 days or 25,000 visits.
 
 ## Plans
 
-| Plan | Price a month, billed yearly | Tracked pageviews a month | Recordings a month | Heatmap reports | Recording storage |
-|---|---|---|---|---|---|
-| Starter | $29 | 5,000 | 50 | 5 | [[fact:crazy-egg#starter_storage]] |
-| Plus | $99 | 150,000 | 1,000 | 75 | [[fact:crazy-egg#paid_storage]] |
-| Pro | $249 | 500,000 | 5,000 | 100 | [[fact:crazy-egg#paid_storage]] |
-| Enterprise | $599 | 1,000,000 | 10,000 | 200 | [[fact:crazy-egg#paid_storage]] |
+List prices in December 2026:[^3]
 
-Published list prices as of December 2026. Every plan allows unlimited domains and team members and starts with a free trial whose length the page does not state. There is no free plan.
+| Plan | Price a month | What it adds |
+|---|---|---|
+| Free | $0 | Web analytics, Instant Heatmaps, conversion analytics, surveys |
+| Starter | $29 | Heatmap reports, recordings |
+| Plus | $99 | A/B tests, pop-up calls to action, error tracking |
+| Pro | $249 | A/B test targeting by country, campaign and conversion; [exports for AI tools](doc:crazy-egg/admin/delete-data#export-first) |
+| Enterprise | $599 | Every targeting option, SAML single sign-on |
 
-## Privacy defaults
+The paid prices are billed a year at a time,[^3] so Starter costs $348 up front. The allowances are in [Limits](doc:crazy-egg/reference/limits).
 
-Crazy Egg does not record keystrokes. Text, email, password, number and phone fields, text areas and editable content are [masked](doc:crazy-egg/setup/masking) in the browser by default; other page content is recorded unless you mask it. Visitors get a random ID, the last part of their IP address is zeroed before storage, and data is held on Amazon Web Services in the United States.
+Paid plans start with a 30-day trial.[^3] If you do not cancel in time, the card is charged the full cost of the plan (a year, at these prices), and Crazy Egg says it sends no notice that the trial is ending. Canceling during the trial cuts off access to your data at once.[^5]
 
 ## When to use something else
 
-- **You need many recordings.** Even Enterprise includes 10,000 a month, far fewer than session-priced tools.
-- **You need developer detail** such as network requests or console logs for debugging.
-- **You need EU data residency.** Crazy Egg stores data in the United States.
-- **You need to delete one visitor's data.** Crazy Egg's documentation covers deleting reports, recordings and the whole account, not a person.
+- **You need a large sample of recordings.** Enterprise includes [10,000 a month](doc:crazy-egg/reference/limits); more is a paid add-on.[^3]
+- **You need data kept in the EU.** All data is stored in the United States.[^6]
+- **Your product is drawn on a canvas.** WebGL and 3D canvas cannot be recorded, and 2D canvas only after support sets it up.[^7]
 
-Start with [installing the script](doc:crazy-egg/setup/install).
+## Connecting an AI assistant
+
+Crazy Egg runs an MCP server at `https://mcp.crazyegg.com/mcp`. It acts with the rights of whoever signs in and can change or delete data if that person can, so connect it with a [Read-Only user](doc:crazy-egg/admin/roles) if you only want answers.[^8]

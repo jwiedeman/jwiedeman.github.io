@@ -1,524 +1,158 @@
 ---
-title: "Events not firing"
+title: "Events not firing and missing data"
 group: "When data is missing or wrong"
-order: 2
-summary: Diagnose and fix analytics events that fail to track, causing missing data and incomplete user journey visibility
-status: imported
+order: 1
+summary: "An event is missing, or totals are too low. Follow the request to the step where it stops, then find which visitors are absent and what can be recovered."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developer.chrome.com/docs/devtools/network/reference
+    quotes:
+      - "To save requests across page loads, check the Preserve log checkbox on the Network panel."
+  - url: https://content-security-policy.com/examples/blocked-csp/
+    quotes:
+      - "It might show up in the status column as (blocked:csp)"
+      - "In FireFox the image request blocked by CSP doesn't show up in the Network tab, but it will output a message to the developer tool console"
+  - url: https://blog.openreplay.com/fix-err_blocked_by_client-chrome/
+    quotes:
+      - "Browser extensions (especially ad blockers and privacy tools) are the most common cause"
+      - "The request never reaches the server."
+  - url: https://developers.google.com/analytics/devguides/collection/protocol/ga4/reference
+    quotes:
+      - "The Measurement Protocol returns a 2xx status code if the HTTP request is received."
+      - "doesn't return an error code if the payload is malformed, or if the data is incorrect or not processed by Google Analytics"
+      - "Events can be backdated up to 72 hours."
+  - url: https://developer.mozilla.org/en-US/docs/Web/API/Event/stopPropagation
+    quotes:
+      - "prevents further propagation of the current event in the capturing and bubbling phases"
+  - url: https://developers.google.com/tag-platform/tag-manager/datalayer
+    quotes:
+      - "The dataLayer object name is case-sensitive"
+      - "it will overwrite any existing values in the dataLayer"
+  - url: https://developer.mozilla.org/en-US/docs/Web/API/Navigator/sendBeacon
+    quotes:
+      - "the browser may choose not to send asynchronous XMLHttpRequest requests"
+      - "In many situations, especially on mobile, the browser will not fire these events."
+      - "The most reliable way to do this is to send the data on the visibilitychange event"
+      - "The total size of queued data is limited to 64 KiB"
+      - "Otherwise, it returns false."
+  - url: https://developer.mozilla.org/en-US/docs/Web/API/Request/keepalive
+    quotes:
+      - "whether the browser keeps the request alive if the page that started it is unloaded before the request completes"
+  - url: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/throw
+    quotes:
+      - "Execution of the current function will stop"
+      - "If no catch block exists among caller functions, the program will terminate."
+  - url: https://www.simoahava.com/gtm-tips/fix-problems-with-gtm-listeners/
+    quotes:
+      - "GTM attaches the listener on the top-most document node (the document itself)"
+      - "The return false; statement in jQuery combines both preventDefault() AND stopPropagation() on the event object."
+  - url: https://ppc.land/fewer-yeses-no-more-noes-eu-cookie-consent-falls-to-65-2/
+    quotes:
+      - "Built on 17.4 billion Google Analytics 4 events from visitors in the 27 member states"
+      - "falling from 71.3% in January to 65.2% in September"
+      - "refusals fell to 12.6% while unrecorded choices rose to 9.7%"
+      - "The last two often come down to how the cookie banner and the tags are set up"
+      - "They come from the traffic of websites that use TAGGRS"
+      - "it can happen when a visitor ignores or closes the banner, leaves before making a choice, or when the banner does not load at all"
+      - "not set, up 1.6 points from 3.6% to 5.2%"
+  - url: https://developers.google.com/analytics/devguides/collection/protocol/ga4/sending-events
+    quotes:
+      - "accepts the event or user property but overrides its timestamp to 72 hours ago"
 ---
 
-## What This Means
+First find out whether the event fails for you too. If it does, follow the request and find the step where it stops. If it works for you and the totals are still low, [size the gap](#size-the-gap) and find out whose visits are absent.
 
-Events not firing occurs when analytics tracking code fails to execute and send data to your analytics platform. This results in missing critical data about user behavior, conversions, and interactions, making it impossible to accurately measure performance or make data-driven decisions.
+Test in a clean browser profile without extensions, with the cookie banner accepted. Open the developer tools on the **Network** tab and tick **Preserve log**, or a page change wipes the evidence.[^1] Do the action once, then filter for the tool's collection address.
 
-### Impact on Your Business
+## Read the request
 
-**Missing Data:**
-- Cannot track conversions accurately
-- User behavior data incomplete
-- Unable to calculate accurate ROI
-- Missing critical funnel steps
-- Incomplete customer journey mapping
+| In the Network tab | What it means | Next step |
+|---|---|---|
+| Nothing at all | The code did not run, or decided not to send | [Nothing was sent](#nothing-was-sent) |
+| `(blocked:csp)`, or in Firefox only a console message[^2] | The site's security policy forbids that host | Allow it. See [Content Security Policy](doc:concepts/security/csp-violations) |
+| `ERR_BLOCKED_BY_CLIENT` | Something on your computer stopped it, usually an extension[^3] | Retest without extensions. Your visitors have [ad blockers](doc:concepts/tracking/ad-blocker-impact) too |
+| Started, never finished, and the page changed | The page left too soon | [Lost when the page changes](#lost-when-the-page-changes) |
+| Status 200 or 204, right values | It arrived | [Sent but not in the report](#sent-but-not-in-the-report) |
+| Wrong or empty values | The page gave the tag bad data | [Data layer problems](doc:concepts/tracking/data-layer-issues) |
+| The same event two or more times | Double counting, unless the requests go to different accounts | [Duplicate events](doc:concepts/tracking/duplicate-events) |
+| Requests to an account you do not know | Two setups on one page | [Tag conflicts](doc:concepts/tracking/tag-conflicts) |
 
-**Poor Decision Making:**
-- Optimizing based on incomplete data
-- Unable to identify friction points
-- Cannot A/B test effectively
-- Wrong conclusions from partial data
-- Missed optimization opportunities
+## Nothing was sent
 
-**Budget Waste:**
-- Cannot attribute conversions correctly
-- Over/under-investing in channels
-- Unable to identify best-performing campaigns
-- ROI calculations inaccurate
-- Marketing budget misallocation
+Work backwards from the tag.
 
-### Common Causes
+1. **Is the tag's script on this page?** Search the Network tab for it. Checkout, landing pages and error pages are the ones most often forgotten.
+2. **Is there a red error in the console?** An error that nothing catches ends the code that was running, including a tracking call further down.[^9]
+3. **Did consent hold it back?** Look at the consent state at the moment of the event, not after it. Tags that wait for consent need something to start them when it arrives.
+4. **Did the event reach the tag manager?** For an event pushed by code, check the spelling. The name `dataLayer` is case-sensitive, and code that assigns a new array to it instead of pushing overwrites what was there.[^6]
+5. **Did the click get out?** Site code that calls `stopPropagation()` keeps the click from bubbling up to listeners higher in the page.[^5] Google Tag Manager listens at the very top, on the document, and `return false` in a jQuery handler has the same effect, as Simo Ahava explains.[^10] Remove the call, or have the site push an event instead.
+6. **Is it a page change without a page load?** Then load-based tags run once and never again. See [single-page apps](doc:concepts/tracking/spa-tracking).
 
-**Technical Issues:**
-- Tracking code not installed
-- JavaScript errors blocking execution
-- Page redirects before event fires
-- Incorrect tag configuration
-- Network requests blocked
+In Google Tag Manager, preview shows which condition failed: see [a tag does not fire](doc:google-tag-manager/troubleshoot/events-not-firing).
 
-**Implementation Errors:**
-- Wrong trigger conditions
-- Event name typos
-- Missing required parameters
-- Incorrect element selectors
-- Timing issues (DOM not ready)
+## Lost when the page changes
 
-**Blocking:**
-- Ad blockers preventing tracking
-- Browser privacy settings
-- Content Security Policy blocking
-- Network firewalls
-- CORS issues
+A click on a link, or a form that loads a new page, starts a race. When a page is being closed, the browser may not send an ordinary request.[^7]
 
-## How to Diagnose
+Custom code should use `navigator.sendBeacon()`, or `fetch()` with `keepalive: true`, which lets the request outlive the page.[^8] Beacons waiting to be sent may hold 64 KiB in total, and `sendBeacon()` returns `false` if the browser would not queue one.[^7]
 
-### Method 1: Google Tag Manager Preview Mode
+For something measured at the end of a visit, do not use `unload` or `beforeunload`, which often do not run, above all on phones. Send when the page becomes hidden:[^7]
 
-1. Open Google Tag Manager
-2. Click "Preview" button
-3. Enter your website URL
-4. Navigate to page with event
-5. Trigger the event (click button, submit form, etc.)
-6. Check Tag Manager preview panel:
-   - Tags Fired (event triggered successfully)
-   - Tags Not Fired (event didn't trigger)
-7. Review why tag didn't fire (failed triggers, exceptions)
+```js
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    navigator.sendBeacon('/collect', JSON.stringify({ event: 'page_hidden' }));
+  }
+});
+```
 
-**What to Look For:**
-- Tag shows in "Not Fired" section
-- Trigger conditions not met
-- JavaScript errors in console
-- Data layer variables missing or undefined
+This can run several times per visit, so the receiver must cope with repeats.
 
-### Method 2: Chrome DevTools Network Tab
+Measure orders and leads on the confirmation page or from the server. A click on the submit button only shows that someone tried.
 
-1. Open website in Chrome
-2. Press `F12` to open DevTools
-3. Navigate to "Network" tab
-4. Filter by "Fetch/XHR" or search for "collect" or "analytics"
-5. Trigger the event
-6. Look for outgoing tracking requests
+## Sent but not in the report
 
-**What to Look For:**
-- No request appears after event trigger
-- Request appears with status code error (4xx, 5xx)
-- Request blocked (red in network tab)
-- Request canceled before completing
+A success code means only that the server got the request. Google's Measurement Protocol answers with one even when the payload is malformed or will not be processed.[^4]
 
-### Method 3: GA4 DebugView
+Check that the account ID in the request is the one you have open. Then check for a filter that drops your office or test traffic, a parameter that must be registered before it appears, sampling, privacy thresholds and the [processing delay](doc:concepts/tracking/real-time-reporting-delays). The tool's debug view answers faster than its reports. For GA4, see [why the numbers differ](doc:google-analytics/troubleshoot/why-numbers-differ).
 
-1. Enable debug mode:
-   ```javascript
-   // Add to page
-   gtag('config', 'G-XXXXXXXXXX', {
-     'debug_mode': true
-   });
-   ```
-   Or add `?_gl_debug=1` to URL
+## Compare the date with what changed
 
-2. Open Google Analytics 4
-3. Navigate to "Configure" → "DebugView"
-4. Trigger event on your website
-5. Watch for event in real-time stream
+Plot the number by day. A sudden step means somebody changed something. A slow slide points to the audience instead.
 
-**What to Look For:**
-- Event doesn't appear in stream
-- Event appears with errors
-- Parameter values missing or incorrect
-- Wrong event name displayed
+| In the report | Likely causes |
+|---|---|
+| Dropped to zero on one day | A release, a container version, a changed ID or a new security header |
+| Fell by a steady share on one day | A new cookie banner, or a template that lost its tag |
+| Doubled on one day | A second copy of the tag |
+| Jumped in one city, browser or source | [Bot traffic](doc:concepts/tracking/bot-traffic) |
+| Your own domain or a payment site appears as the source | [Cross-domain tracking](doc:concepts/tracking/cross-domain-tracking) |
+| Lower or higher than another tool | [Tools that disagree](doc:concepts/tracking/data-discrepancies) |
 
-### Method 4: Browser Console
+Check the site's release log, the tag manager's [version history](doc:google-tag-manager/use/publish), the consent tool, plugin updates and the analytics tool's change log. If a container version caused it, roll back first and investigate afterwards.
 
-1. Open Chrome DevTools (`F12`)
-2. Navigate to "Console" tab
-3. Trigger the event
-4. Look for:
-   - JavaScript errors (red text)
-   - Failed network requests
-   - Tracking confirmation logs
+## Size the gap
 
-**What to Look For:**
-- `Uncaught TypeError` or similar errors
-- `dataLayer is not defined`
-- `gtag is not a function`
-- Network errors (CORS, CSP violations)
-- Event handler errors
+Some loss is normal and permanent; the job is to find the part that is a fault. Compare with something that does not depend on the browser: orders in the shop, leads in the CRM, new accounts in the database. Match individual records, not totals, because 10% missing and 10% doubled looks perfect. Then ask what the missing records share.
 
-### Method 5: Facebook Pixel Helper
+| The missing records share | Look at |
+|---|---|
+| One payment method | Buyers who pay on another site and never return to the confirmation page |
+| One country or region | A banner shown only there |
+| Firefox, or technical audiences | [Ad blockers](doc:concepts/tracking/ad-blocker-impact) |
+| One template, subdomain or language | A page without the tag. Crawl the site with a tool that runs JavaScript, and check what it cannot reach, such as checkout. A visit that lands on such a page seems to start on the next one, and its campaign is lost |
+| Phones and slow connections | A tag that loads late, after some people have left |
+| Nothing | Refused consent, spread over everyone |
 
-1. Install [Facebook Pixel Helper Extension](https://chrome.google.com/webstore/detail/facebook-pixel-helper/)
-2. Navigate to page with event
-3. Click extension icon
-4. Trigger event
-5. Watch for pixel fires
+## Consent: a choice or a fault
 
-**What to Look For:**
-- No pixel fire after event
-- Wrong event name
-- Missing parameters
-- Errors or warnings displayed
+In the EU, consent is often a large part of the gap. TAGGRS, which hosts server-side tagging, looked at 17.4 billion GA4 events from EU visitors on its customers' sites. According to PPC Land, 65.2% of events had full consent in September 2026, down from 71.3% in January.[^11]
 
-## General Fixes
+In September, 12.6% of events came from people who refused. That is an answer, and nothing here should be used to get around it. Another 9.7% had no choice recorded and 5.2% carried no consent signal. Some of those people ignored the banner or left before choosing, but TAGGRS says both groups often come from the way the banner and tags are set up.[^11] Check that the banner appears on every template, passes the answer on and remembers it on the next page. See [cookie consent](doc:concepts/consent-and-privacy/cookie-consent) and [consent mode](doc:concepts/consent-and-privacy/consent-mode-v2).
 
-### Fix 1: Verify Tracking Code is Installed
+## What you can get back
 
-**Check if base tracking code exists:**
+Very little, because a tag cannot collect yesterday's visits. Conversions are the exception: your own systems recorded them. GA4 takes events from a server [backdated up to 72 hours](doc:google-analytics/setup/measurement-protocol#time-limits).[^4] By default it accepts older ones too, but stamps them as 72 hours old,[^12] which puts last month's orders on the wrong day.
 
-1. **View page source (`Ctrl+U` or `Cmd+U`):**
-   ```html
-   <!-- Google Analytics 4 -->
-   <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-   <script>
-     window.dataLayer = window.dataLayer || [];
-     function gtag(){dataLayer.push(arguments);}
-     gtag('js', new Date());
-     gtag('config', 'G-XXXXXXXXXX');
-   </script>
-
-   <!-- Google Tag Manager -->
-   <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-   new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-   j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-   'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-   })(window,document,'script','dataLayer','GTM-XXXXXX');</script>
-   ```
-
-2. **Check tracking code location:**
-   - Should be in `<head>` section
-   - As early as possible (before other scripts)
-   - On all pages (not just homepage)
-
-3. **Verify property ID is correct:**
-   ```javascript
-   // Check GA4 measurement ID
-   gtag('config', 'G-XXXXXXXXXX'); // Should match your property
-
-   // Check GTM container ID
-   'GTM-XXXXXX' // Should match your container
-   ```
-
-### Fix 2: Fix JavaScript Errors
-
-**Resolve errors blocking event execution:**
-
-1. **Check console for errors:**
-   ```javascript
-   // Common errors:
-   // "gtag is not defined" - tracking code not loaded
-   // "dataLayer is not defined" - GTM not loaded
-   // "Uncaught TypeError" - code syntax error
-   ```
-
-2. **Ensure tracking code loads before event code:**
-   ```html
-   <!-- Base tracking code first -->
-   <script src="gtag.js"></script>
-
-   <!-- Then custom events -->
-   <script>
-     // Custom event tracking
-     gtag('event', 'click', {...});
-   </script>
-   ```
-
-3. **Use async/defer properly:**
-   ```html
-   <!-- Load tracking asynchronously -->
-   <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-
-   <!-- Don't defer code that depends on it -->
-   <script>
-     // Inline code runs immediately
-     window.dataLayer = window.dataLayer || [];
-   </script>
-   ```
-
-4. **Wrap event code in error handling:**
-   ```javascript
-   try {
-     gtag('event', 'purchase', {
-       value: 99.99,
-       currency: 'USD'
-     });
-   } catch (error) {
-     console.error('Tracking error:', error);
-   }
-   ```
-
-### Fix 3: Fix Trigger Conditions in GTM
-
-**Ensure triggers fire when expected:**
-
-1. **Check trigger type matches use case:**
-   ```
-   - Click trigger for button clicks
-   - Form submission trigger for forms
-   - Page view trigger for page loads
-   - Custom event trigger for data layer events
-   ```
-
-2. **Verify trigger conditions:**
-   ```
-   Example: Button click trigger
-   - Trigger Type: Click - All Elements
-   - This trigger fires on: Some Clicks
-   - Click Element matches CSS selector: .buy-button
-   ```
-
-3. **Test CSS selectors:**
-   ```javascript
-   // In browser console, verify selector works:
-   document.querySelector('.buy-button'); // Should return element
-   document.querySelectorAll('.buy-button'); // How many elements?
-   ```
-
-4. **Use correct trigger operators:**
-   ```
-   equals - Exact match
-   contains - Partial match (more flexible)
-   matches RegEx - Pattern matching
-   starts with - Prefix match
-   ends with - Suffix match
-   ```
-
-5. **Check element visibility:**
-   ```javascript
-   // Element must be visible and present in DOM
-   const button = document.querySelector('.buy-button');
-   console.log('Visible:', button.offsetParent !== null);
-   ```
-
-### Fix 4: Fix Page Redirect Issues
-
-**Ensure events fire before redirect:**
-
-1. **Add delay before redirect:**
-   ```javascript
-   // Bad - event may not complete
-   gtag('event', 'purchase', {...});
-   window.location.href = '/thank-you/';
-
-   // Good - wait for event
-   gtag('event', 'purchase', {...}, function() {
-     window.location.href = '/thank-you/';
-   });
-
-   // Or use timeout
-   gtag('event', 'purchase', {...});
-   setTimeout(function() {
-     window.location.href = '/thank-you/';
-   }, 300);
-   ```
-
-2. **Use beacon transport (GA4):**
-   ```javascript
-   // Beacon API ensures event sent even if page unloads
-   gtag('event', 'click', {
-     transport_type: 'beacon',
-     event_callback: function() {
-       window.location.href = '/next-page/';
-     }
-   });
-   ```
-
-3. **Server-side tracking for critical events:**
-   ```javascript
-   // Send conversion via server-side API
-   // More reliable than client-side for conversions
-   ```
-
-### Fix 5: Fix Event Implementation
-
-**Correct event tracking code:**
-
-1. **GA4 event syntax:**
-   ```javascript
-   // Correct GA4 event
-   gtag('event', 'event_name', {
-     parameter1: 'value1',
-     parameter2: 'value2'
-   });
-
-   // Common mistake - wrong format
-   gtag('event', 'event-name'); // Use underscores, not hyphens
-   ```
-
-2. **Facebook Pixel event syntax:**
-   ```javascript
-   // Correct Pixel event
-   fbq('track', 'Purchase', {
-     value: 99.99,
-     currency: 'USD'
-   });
-
-   // Verify pixel loaded first
-   if (typeof fbq === 'function') {
-     fbq('track', 'Purchase', {...});
-   }
-   ```
-
-3. **Data layer push (GTM):**
-   ```javascript
-   // Correct data layer push
-   window.dataLayer = window.dataLayer || [];
-   window.dataLayer.push({
-     'event': 'purchase',
-     'transaction_value': 99.99,
-     'transaction_id': 'T123456'
-   });
-   ```
-
-4. **Add event listeners properly:**
-   ```javascript
-   // Bad - inline onclick
-   <button onclick="gtag('event', 'click')">Click</button>
-
-   // Good - addEventListener
-   document.querySelector('.buy-button').addEventListener('click', function() {
-     gtag('event', 'add_to_cart', {
-       items: [{...}]
-     });
-   });
-
-   // Better - event delegation
-   document.body.addEventListener('click', function(e) {
-     if (e.target.matches('.buy-button')) {
-       gtag('event', 'add_to_cart', {...});
-     }
-   });
-   ```
-
-### Fix 6: Handle Ad Blockers
-
-**Account for users with ad blockers:**
-
-1. **Test with ad blocker:**
-   - Install uBlock Origin or similar
-   - Test your events
-   - Check if tracking blocked
-
-2. **Use first-party tracking:**
-   ```javascript
-   // Self-hosted tracking less likely to be blocked
-   // Use server-side tracking for critical events
-   ```
-
-3. **Implement fallback tracking:**
-   ```javascript
-   // Try gtag, fallback to img pixel
-   if (typeof gtag === 'function') {
-     gtag('event', 'purchase', {...});
-   } else {
-     // Fallback pixel tracking
-     var img = new Image();
-     img.src = '/track.php?event=purchase&value=99.99';
-   }
-   ```
-
-4. **Don't rely 100% on client-side tracking:**
-   - Implement server-side tracking for conversions
-   - Use multiple data sources
-   - Accept some data loss from blockers
-
-### Fix 7: Fix Data Layer Issues
-
-**Ensure data layer properly implemented:**
-
-1. **Initialize data layer before GTM:**
-   ```html
-   <!-- Data layer initialization -->
-   <script>
-     window.dataLayer = window.dataLayer || [];
-     window.dataLayer.push({
-       'page_type': 'product',
-       'product_id': '12345'
-     });
-   </script>
-
-   <!-- GTM container code -->
-   <script>(function(w,d,s,l,i){...})
-   (window,document,'script','dataLayer','GTM-XXXXXX');</script>
-   ```
-
-2. **Push data before triggering event:**
-   ```javascript
-   // Push data first
-   dataLayer.push({
-     'product_name': 'Blue Widget',
-     'product_price': 29.99
-   });
-
-   // Then trigger event
-   dataLayer.push({
-     'event': 'view_item'
-   });
-   ```
-
-3. **Verify data layer values:**
-   ```javascript
-   // In console, check data layer
-   console.log(window.dataLayer);
-
-   // Or in GTM Preview, check Variables tab
-   ```
-
-4. **Use correct variable names:**
-   ```javascript
-   // Consistent naming
-   dataLayer.push({
-     'event': 'purchase', // Lowercase, underscores
-     'transaction_id': 'T123', // Match GTM variable names
-     'transaction_value': 99.99
-   });
-   ```
-
-## Verification
-
-After implementing fixes:
-
-1. **Test in GTM Preview:**
-   - Enable preview mode
-   - Trigger event
-   - Verify tag fires
-   - Check all parameters present
-
-2. **Test in Chrome DevTools:**
-   - Open Network tab
-   - Trigger event
-   - Verify request sent (status 200)
-   - Check payload contains correct data
-
-3. **Test in DebugView (GA4):**
-   - Enable debug mode
-   - Trigger event
-   - See event in real-time
-   - Verify parameters correct
-
-4. **Test in production:**
-   - Clear cache
-   - Test on live site
-   - Multiple browsers
-   - Mobile devices
-   - With/without ad blocker
-
-5. **Monitor ongoing:**
-   - Check GA4 Realtime reports
-   - Verify event counts match expectations
-   - Compare to previous baseline
-   - Set up alerts for anomalies
-
-## Common Mistakes
-
-1. **No tracking code installed** - Most basic issue
-2. **JavaScript errors blocking execution** - Check console
-3. **Wrong trigger conditions** - Too restrictive or wrong selector
-4. **Page redirects before event fires** - Add delay or callback
-5. **Event name typos** - Case-sensitive, check spelling
-6. **Missing dataLayer initialization** - Must exist before GTM
-7. **Ad blockers** - Accept some data loss, use fallbacks
-8. **Testing only in your browser** - Test multiple browsers/devices
-9. **Not handling async loading** - Tracking code may not be ready
-10. **Forgetting event callback** - For navigation events
-
-## Troubleshooting Checklist
-
-- [ ] Tracking code installed on page
-- [ ] No JavaScript errors in console
-- [ ] Correct property/container ID
-- [ ] Event name spelled correctly
-- [ ] Trigger conditions configured properly
-- [ ] CSS selectors work and find elements
-- [ ] Data layer initialized before GTM
-- [ ] Event fires before page redirect
-- [ ] Parameters have correct values
-- [ ] Tested in multiple browsers
-- [ ] Tested with ad blocker
-- [ ] Verified in DebugView/Preview mode
-- [ ] Event appears in real-time reports
-- [ ] Network request sent successfully
+Sending every order from the server also cures unfinished payment returns. If the browser keeps sending as well, give both copies [the same ID](doc:concepts/tracking/duplicate-events#which-tools-remove-repeats), and apply the visitor's consent choice on both routes. Mark the gap in your reports with its dates and cause.

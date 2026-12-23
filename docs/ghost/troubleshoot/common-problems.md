@@ -1,449 +1,134 @@
 ---
 title: Common problems
-summary: Common Ghost website issues, performance problems, and tracking errors with solutions
-status: imported
+summary: 'Faults particular to Ghost and their fixes: no email, redirect loops, a server that will not start, missing tag pages, and lists that stop at 100.'
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.ghost.org/config
+    quotes:
+      - 'Configuring mail allows Ghost to send transactional emails such as user invitations, password resets, member signups, and member login links.'
+      - 'By default Ghost will email an auth code when it detects a login from a new device. To disable this feature, use:'
+      - '"staffDeviceVerification": false'
+  - url: https://docs.ghost.org/faq/digitalocean-smtp-blocked
+    quotes:
+      - 'DigitalOcean blocks outbound SMTP on ports 25, 465 and 587 by default'
+      - 'Failed to send email. Reason: Connection timeout.'
+      - 'Mailgun accepts SMTP on port 2525'
+      - 'it silently overrides an explicit port of 2525'
+      - 'Omit service entirely and set host and port yourself.'
+      - 'so secure must be false'
+  - url: https://docs.ghost.org/faq/mailgun-newsletters
+    quotes:
+      - 'Currently the only bulk mail API we support is Mailgun.'
+  - url: https://docs.ghost.org/faq/missing-newsletter-analytics
+    quotes:
+      - 'Open rates that are 0% may indicate that the connection between Ghost and Mailgun has stalled'
+      - 'Mailgun logs are only kept for a limited time'
+  - url: https://docs.ghost.org/faq/proxying-https-infinite-loops
+    quotes:
+      - 'this is due to the x-forwarded-proto header being set incorrectly'
+      - 'proxy_set_header X-Forwarded-Proto $scheme;'
+  - url: https://docs.ghost.org/faq/errors-running-ghost-start
+    quotes:
+      - 'try using ghost run first to check that Ghost can start successfully'
+      - 'which can hide underlying errors from Ghost'
+      - 'Find your Ghost log files in /content/logs/'
+  - url: https://docs.ghost.org/faq/node-versions
+    quotes:
+      - 'Ghost 6.83.0 and later require at least Node.js 22.24.0, 24.24.0 or 26.15.0'
+      - 'Ghost 6.84.2 and later require at least Node.js 26.15.1 on Node.js 26.'
+      - 'ghost update [version] --force to force Ghost to reinstall your current version'
+      - 'Without reinstalling dependencies, Ghost will fail to start with strange error messages.'
+  - url: https://docs.ghost.org/faq/troubleshooting-mysql-database
+    quotes:
+      - 'If you’re seeing an ECONNREFUSED error, which refers to port 3306, Ghost wasn’t able to connect to your MySQL server'
+  - url: https://docs.ghost.org/faq/clustering-sharding-multi-server
+    quotes:
+      - 'there should only be one Ghost instance per site'
+      - 'Response code 405 (Method Not Allowed)'
+  - url: https://docs.ghost.org/faq/using-cloudflare-with-ghost
+    quotes:
+      - 'find that Ghost Admin doesn’t load after updates'
+      - 'turns off some RocketLoader, mirage2 and autominify for the path /ghost*'
+  - url: https://docs.ghost.org/faq/url-for-tags-and-authors-returns-404
+    quotes:
+      - 'The tag and author taxonomies must be present in routes.yaml otherwise the URLs will not exist.'
+      - 'tag: /tag/{slug}/ author: /author/{slug}/'
+  - url: https://docs.ghost.org/changes
+    quotes:
+      - 'Requesting ?limit=all from any API endpoint will not error, but instead will return a maximum of 100 items.'
+      - 'Attempting to request more than 100 items will also fall back to returning a maximum of 100 items.'
+      - 'To fetch more than 100 items, pagination should be used'
+  - url: https://docs.ghost.org/themes/gscan
+    quotes:
+      - 'any fatal errors will prevent the theme from being used'
+      - 'npx gscan /path/to/ghost/content/themes/casper'
+      - 'The hosted version of GScan at gscan.ghost.org is no longer available.'
+  - url: https://docs.ghost.org/faq/image-upload-issues
+    quotes:
+      - 'Image uploads can be affected by the default max upload size of 50mb.'
+      - 'Edit client_max_body_size {VALUE}M;'
+  - url: https://ghost.org/pricing/
+    quotes:
+      - '5mb 100mb 250mb 1gb'
+  - url: https://developers.cloudflare.com/speed/optimization/images/mirage/
+    quotes:
+      - 'Mirage was deprecated on September 15, 2025 and is no longer available.'
+  - url: https://developers.cloudflare.com/fundamentals/api/reference/deprecations/
+    quotes:
+      - 'The Auto Minify API endpoints are deprecated since the Auto Minify feature was deprecated.'
 order: 1
 ---
 
-Ghost websites may encounter performance issues, tracking failures, and integration problems. This guide provides systematic approaches to diagnose and resolve common Ghost-specific issues.
+Most of these happen only when you host Ghost yourself. On Ghost(Pro), start with the last four sections.
 
-## Common Issue Categories
+## Email from Ghost does not arrive
 
-### Performance Issues
-- **Slow Page Load Times** - Theme optimization, image handling, CDN configuration
-- **Large Contentful Paint (LCP)** - Hero images, theme CSS, Ghost Admin assets
-- **Cumulative Layout Shift (CLS)** - Dynamic content loading, Portal widget, ads
-- **First Input Delay (FID)** - Heavy JavaScript, tracking scripts, theme interactions
-- **Time to First Byte (TTFB)** - Server configuration, database queries, caching
+Ghost sends two kinds of mail, set up in two places. Find out which one fails.
 
-### Tracking and Analytics Issues
-- **Events Not Firing** - GA4, Meta Pixel, GTM integration problems
-- **Duplicate Tracking** - Multiple pixel fires, code injection conflicts
-- **Missing Data** - Member context issues, cache problems, ad blockers
-- **Incorrect Attribution** - Cross-domain tracking, referrer issues
-- **Data Layer Errors** - GTM variable problems, Handlebars issues
+**Single messages** are staff invitations, password resets, signup links and sign-in codes. They use the `mail` settings in `config.production.json`.[^1] If the error is `Failed to send email. Reason: Connection timeout.`, the host is probably blocking the port. DigitalOcean blocks 25, 465 and 587. Mailgun also accepts mail on 2525. Set `host`, `port` and `"secure": false` yourself and take `"service": "Mailgun"` out, because it overrides the port you chose.[^2]
 
-### Integration Problems
-- **Code Injection Failures** - Syntax errors, Ghost cache, Handlebars limitations
-- **Theme Modification Issues** - Upload errors, activation failures, Ghost version conflicts
-- **Ghost Portal Conflicts** - Member widget issues, payment failures, styling conflicts
-- **API Rate Limits** - Content API throttling, Admin API restrictions
-- **Webhook Failures** - Stripe integration issues, server connectivity problems
+**Newsletters** go through Mailgun's API and nothing else.[^3] Working sign-in mail says nothing about newsletters, and the other way round.
 
-### Content and Member Issues
-- **Member Access Problems** - Login failures, content visibility, tier restrictions
-- **Email Delivery Issues** - Newsletter failures, SMTP configuration, bounce handling
-- **Search Not Working** - Ghost search configuration, index problems
-- **Image Optimization** - Large images, format issues, responsive images
-- **SEO Problems** - Meta tags, structured data, sitemap generation
+If mail is broken and Ghost asks you for a sign-in code, you are locked out. Turn the check off in the config file, restart, repair the mail settings, then remove the lines:[^1]
 
-## Systematic Troubleshooting Approach
-
-### Step 1: Identify the Problem
-
-**Collect Information:**
-- What is the expected behavior?
-- What is the actual behavior?
-- When did the problem start?
-- Does it affect all users or specific segments?
-- Is it reproducible consistently?
-
-**Check Error Messages:**
-```bash
-# Self-hosted Ghost: Check logs
-ghost log
-
-# Or direct log access
-tail -f /var/www/ghost/content/logs/*.log
-
-# Browser console errors
-# Open DevTools → Console
-# Look for red error messages
-```
-
-### Step 2: Isolate the Cause
-
-**Test in Different Contexts:**
-- Incognito/private browsing (eliminates extensions)
-- Different browsers (Chrome, Firefox, Safari)
-- Different devices (desktop, mobile, tablet)
-- Logged in vs. logged out (member context)
-- Different networks (home, office, mobile data)
-
-**Disable Potential Conflicts:**
-- Temporarily remove code injection
-- Test with default Ghost theme
-- Disable browser extensions
-- Pause CDN/caching temporarily
-
-### Step 3: Review Recent Changes
-
-**Check Ghost Admin:**
-- Recent theme uploads
-- Code injection modifications
-- Integration additions
-- Ghost version updates
-- Member tier changes
-
-**Review Analytics Platforms:**
-- GTM container changes
-- GA4 configuration updates
-- Meta Pixel modifications
-- Tag changes or deletions
-
-### Step 4: Verify Configuration
-
-**Ghost Settings:**
-- **Settings → General** - Site URL, timezone, language
-- **Settings → Code Injection** - Syntax errors, script conflicts
-- **Settings → Labs** - Feature flags, API access
-- **Settings → Integrations** - Active integrations, webhooks
-
-**Theme Configuration:**
-- Verify theme version compatibility
-- Check `package.json` for Ghost version requirement
-- Review `default.hbs`, `post.hbs`, `page.hbs` for errors
-
-### Step 5: Test and Validate
-
-**Performance Testing:**
-- [Google PageSpeed Insights](https://pagespeed.web.dev/)
-- [WebPageTest](https://www.webpagetest.org/)
-- [GTmetrix](https://gtmetrix.com/)
-- Chrome DevTools → Lighthouse
-
-**Tracking Validation:**
-- Google Tag Assistant
-- Meta Pixel Helper
-- GA4 DebugView
-- GTM Preview Mode
-
-## Quick Diagnostic Checklist
-
-### Ghost Site Not Loading
-- [ ] Check Ghost service status (`ghost status` for self-hosted)
-- [ ] Verify DNS settings and domain configuration
-- [ ] Check SSL certificate validity
-- [ ] Review server resources (CPU, memory, disk space)
-- [ ] Check database connection
-- [ ] Review Ghost logs for errors
-
-### Tracking Not Working
-- [ ] Verify tracking code present in page source (View Source)
-- [ ] Check browser console for JavaScript errors
-- [ ] Test with ad blockers disabled
-- [ ] Verify measurement IDs/pixel IDs correct
-- [ ] Check GTM container published (if using GTM)
-- [ ] Test in incognito mode
-- [ ] Verify data layer populates (for GTM)
-
-### Performance Issues
-- [ ] Run Lighthouse audit
-- [ ] Check image sizes and formats
-- [ ] Review number of HTTP requests
-- [ ] Test with caching disabled
-- [ ] Verify CDN configuration
-- [ ] Check for render-blocking resources
-- [ ] Review JavaScript bundle size
-
-### Member/Portal Issues
-- [ ] Verify Ghost Members enabled (Settings → Membership)
-- [ ] Check Stripe integration configured
-- [ ] Test Portal in different browsers
-- [ ] Review browser console for errors
-- [ ] Verify email configuration
-- [ ] Check member tier settings
-- [ ] Test with different member states
-
-## Common Ghost-Specific Issues
-
-### Issue: Ghost Cache Not Clearing
-
-**Symptoms:**
-- Old content still showing after updates
-- Code injection changes not appearing
-- Theme modifications not visible
-
-**For Ghost(Pro):**
-```bash
-# Ghost(Pro) automatically handles caching
-# Wait 5-10 minutes for CDN refresh
-# Or contact Ghost support to force cache clear
-```
-
-**For Self-Hosted:**
-```bash
-# Restart Ghost
-ghost restart
-
-# Clear Redis cache (if using Redis)
-redis-cli FLUSHALL
-
-# Clear Varnish cache (if using Varnish)
-varnishadm ban req.url "~" "."
-
-# Clear Nginx cache
-rm -rf /var/cache/nginx/*
-nginx -s reload
-```
-
-### Issue: Handlebars Helpers Not Working
-
-**Symptoms:**
-- `\{\{@member\}\}` not populating
-- `\{\{#post\}\}` context missing
-- Custom helpers undefined
-
-**Solutions:**
-- Verify helpers used in correct context (post.hbs vs. default.hbs)
-- Check Ghost version supports the helper
-- Review [Ghost Handlebars documentation](https://ghost.org/docs/themes/helpers/)
-- Test in theme partials vs. code injection (limited support in code injection)
-
-### Issue: Ghost Portal Not Appearing
-
-**Symptoms:**
-- Member signup widget missing
-- Portal button doesn't open
-- Portal styling broken
-
-1. **Verify Members Enabled:**
-   - Navigate to **Settings → Membership**
-   - Ensure "Members" toggle is ON
-
-2. **Check Portal Configuration:**
-```javascript
-// In browser console, check Portal settings
-console.log(window.ghost);
-// Should show Portal configuration
-```
-
-3. **Verify Portal Script Loads:**
-```javascript
-// Check for Portal script
-console.log(document.querySelector('script[src*="portal"]'));
-// Should return script element
-```
-
-4. **Fix Portal Styling Conflicts:**
-```css
-/* In theme CSS, ensure no conflicts */
-.ghost-portal-frame {
-  z-index: 9999 !important;
+```json
+"security": {
+  "staffDeviceVerification": false
 }
 ```
 
-### Issue: Ghost Admin API Rate Limiting
+If newsletters arrive but every open rate is 0%, the link between Ghost and Mailgun may have stalled. Run `ghost restart` soon, since Mailgun keeps its logs for a limited time and the missing figures cannot be recovered after that.[^4]
 
-**Symptoms:**
-- 429 Too Many Requests errors
-- API calls failing intermittently
-- Webhook failures
+## The site redirects forever
 
-**Rate Limits:**
-- Content API: 10,000 requests per hour
-- Admin API: 1,000 requests per hour
+Suspect the proxy or CDN. Ghost sits behind a proxy that handles HTTPS, and it has to be told that the visitor's request was secure. If the proxy does not send `X-Forwarded-Proto: https`, Ghost redirects to HTTPS again and again. In nginx the line is `proxy_set_header X-Forwarded-Proto $scheme;`.[^5] If something in front of nginx already ends HTTPS, `$scheme` is `http`, so set the value to `https` there.
 
-**Implement Rate Limiting:**
-```javascript
-const rateLimit = require('express-rate-limit');
+## Ghost does not start
 
-const apiLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 hour
-  max: 900, // Stay under 1000/hour limit
-  message: 'Too many requests, please try again later.'
-});
+`ghost start` hands the work to the system's process manager, which can hide the real error. Run `ghost run` to see it, or read the files in `content/logs/`.[^6] Two causes are common:
 
-app.use('/api/', apiLimiter);
-```
+- **Node.js.** Ghost 6.84.2 and later need at least Node.js 22.24.0, 24.24.0 or 26.15.1. After changing Node.js, reinstall the current Ghost version with `ghost update [version] --force`, because some of its parts are compiled for one Node.js version.[^7]
+- **MySQL.** `ECONNREFUSED` with port 3306 means the database is not answering.[^8]
 
-**Cache API Responses:**
-```javascript
-const NodeCache = require('node-cache');
-const cache = new NodeCache({ stdTTL: 600 }); // 10 minute cache
+Run one copy of Ghost per site. A second one behind a load balancer causes 405 errors and content that comes and goes.[^9]
 
-async function getCachedPosts() {
-  const cached = cache.get('posts');
-  if (cached) return cached;
+## Ghost Admin is blank behind Cloudflare
 
-  const posts = await api.posts.browse();
-  cache.set('posts', posts);
-  return posts;
-}
-```
+If this starts after an update, Cloudflare is rewriting Ghost's own scripts. Add a rule that turns off Rocket Loader for `/ghost*`. Ghost's instructions also name Mirage and Auto Minify,[^10] but Cloudflare has since dropped Mirage[^16] and deprecated Auto Minify.[^17]
 
-## Ghost Version-Specific Issues
+## Tag or author pages return 404
 
-### Ghost 5.x Issues
+The site's `routes.yaml` must define both address patterns. Ghost's defaults are `/tag/{slug}/` and `/author/{slug}/`. A custom file that leaves them out removes those pages.[^11]
 
-**Theme Compatibility:**
-- Ensure theme supports Ghost 5.x in `package.json`
-- Update Handlebars syntax for new helpers
-- Review breaking changes in [Ghost 5.0 migration guide](https://ghost.org/docs/migration/v5/)
+## A list or sync stops at 100 items
 
-**Member Tiers:**
-- Ghost 5.x introduced multiple tiers
-- Update tracking code for `@member.subscriptions` (array, not single object)
-- Review tier-based content access
+Since Ghost 6, `limit=all`, or any limit above 100, returns at most 100 items and gives no error.[^12] Older themes and sync scripts lose the rest without a sign. Ask for one page of results after another.
 
-### Ghost 4.x to 5.x Migration
+## A theme upload is refused
 
-**Common Problems:**
-```handlebars
-{{!-- Ghost 4.x (deprecated) --}}
-{{@member.subscription}}
+Ghost checks each theme with GScan and refuses it if there is a fatal error. Run `npx gscan` on the theme's folder to get the full report. The old web version of the checker has closed.[^13]
 
-{{!-- Ghost 5.x (correct) --}}
-{{@member.subscriptions.[0]}}
-```
+## A file is too large to upload
 
-## Debugging Tools and Resources
-
-### Browser DevTools
-
-**Console:**
-```javascript
-// Check for errors
-// Open DevTools → Console → Look for red errors
-
-// Verify tracking functions exist
-console.log(typeof gtag); // "function"
-console.log(typeof fbq);  // "function"
-console.log(typeof dataLayer); // "object"
-```
-
-**Network Tab:**
-```
-// Monitor tracking requests
-// DevTools → Network → Filter by "google-analytics" or "facebook"
-// Verify requests send successfully (200 status)
-```
-
-**Application Tab:**
-```
-// Check cookies and localStorage
-// DevTools → Application → Cookies
-// Verify _ga, _fbp, ghost-members-ssr cookies
-```
-
-### Ghost CLI Diagnostics
-
-```bash
-# Check Ghost status
-ghost status
-
-# View Ghost logs
-ghost log
-
-# Run Ghost doctor (checks configuration)
-ghost doctor
-
-# Check Ghost version
-ghost version
-
-# Test database connection
-ghost setup
-
-# Update Ghost
-ghost update
-```
-
-### Performance Monitoring
-
-**Core Web Vitals:**
-- LCP (Largest Contentful Paint): < 2.5s
-- FID (First Input Delay): < 100ms
-- CLS (Cumulative Layout Shift): < 0.1
-
-**Monitoring Tools:**
-- Google Search Console → Core Web Vitals report
-- Chrome User Experience Report (CrUX)
-- Real User Monitoring (RUM) tools
-
-## Getting Additional Help
-
-### Ghost Support Resources
-
-**Official Documentation:**
-- [Ghost Documentation](https://ghost.org/docs/)
-- [Ghost Theme Documentation](https://ghost.org/docs/themes/)
-- [Ghost API Documentation](https://ghost.org/docs/api/)
-
-**Community Support:**
-- [Ghost Forum](https://forum.ghost.org/)
-- [Ghost GitHub Issues](https://github.com/TryGhost/Ghost/issues)
-- [Ghost Twitter](https://twitter.com/ghost)
-
-**Ghost(Pro) Support:**
-- Email: support@ghost.org
-- Available 24/7 for Ghost(Pro) customers
-- Response time: Usually within 24 hours
-
-### Analytics Platform Support
-
-**Google Analytics:**
-- [GA4 Help Center](https://support.google.com/analytics)
-- [GA4 Community](https://www.en.advertisercommunity.com/t5/Google-Analytics-4/ct-p/google-analytics-4)
-
-**Google Tag Manager:**
-- [GTM Help Center](https://support.google.com/tagmanager)
-- [GTM Community](https://www.en.advertisercommunity.com/t5/Google-Tag-Manager/ct-p/Google-Tag-Manager)
-
-**Meta:**
-- [Meta Business Help Center](https://www.facebook.com/business/help)
-- [Meta for Developers](https://developers.facebook.com/)
-
-## Specific Troubleshooting Guides
-
-For detailed solutions to specific problems:
-
-- [Performance - LCP Issues](doc:ghost/troubleshoot/slow-loading) - Ghost-specific LCP optimization
-- [Performance - CLS Issues](doc:ghost/troubleshoot/layout-shift) - Fix layout shifts in Ghost
-- [Tracking - Events Not Firing](doc:ghost/troubleshoot/events-not-firing) - Debug tracking issues
-
-## Preventive Maintenance
-
-### Regular Health Checks
-
-**Weekly:**
-- Review Ghost logs for errors
-- Check uptime monitoring reports
-- Verify backup completion
-- Test critical user flows (signup, login, purchase)
-
-**Monthly:**
-- Run Lighthouse performance audit
-- Review tracking accuracy in analytics platforms
-- Test all integrations (Stripe, email, webhooks)
-- Update Ghost and themes to latest versions
-- Review and optimize database
-
-**Quarterly:**
-- Comprehensive security audit
-- Review and update SSL certificates
-- Performance optimization review
-- User experience testing
-- Disaster recovery testing
-
-### Monitoring Setup
-
-**Uptime Monitoring:**
-- [UptimeRobot](https://uptimerobot.com/)
-- [Pingdom](https://www.pingdom.com/)
-- [StatusCake](https://www.statuscake.com/)
-
-**Error Tracking:**
-- [Sentry](https://sentry.io/)
-- [Rollbar](https://rollbar.com/)
-- [Bugsnag](https://www.bugsnag.com/)
-
-**Performance Monitoring:**
-- [New Relic](https://newrelic.com/)
-- [Datadog](https://www.datadoghq.com/)
-- Google Search Console
-
-## Related Resources
-
-- [Global Troubleshooting Guide](doc:concepts/tracking) - Universal troubleshooting concepts
-- [Ghost Documentation](https://ghost.org/docs/) - Official Ghost documentation
-- [Ghost Forum](https://forum.ghost.org/) - Community support
+On your own server the limit is usually nginx, at 50 MB. Raise `client_max_body_size` and restart nginx.[^14] On Ghost(Pro) it depends on the plan: 5 MB on Starter, 100 MB on Publisher, 250 MB on Business and 1 GB on Custom.[^15]

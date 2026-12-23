@@ -1,292 +1,107 @@
 ---
 title: Add and remove users
-summary: Adding & Removing Users on Contao — setup, configuration, and best practices for Contao.
-status: imported
+summary: 'Create back-end accounts under Accounts → Users or on the command line, enforce two-factor authentication, and deactivate accounts before deleting them.'
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/contao/contao/blob/6.0/core-bundle/contao/languages/en/modules.xlf
+    quotes:
+      - 'Manage user accounts (back end)'
+      - 'Restore deleted records'
+      - 'Manage user groups (back end)'
+  - url: https://docs.contao.org/5.x/manual/en/user-management/users/
+    quotes:
+      - 'The user name and email address must be unique'
+      - 'Here you can force the user to change their password at the next login.'
+      - 'The assignment to a group is then no longer necessary.'
+      - 'selects "Security" from the dropdown menu'
+      - 'enforce_backend: true'
+      - 'A deactivated user can no longer log on to the back end.'
+  - url: https://github.com/contao/contao/blob/6.0/core-bundle/src/Security/Voter/DataContainer/UserAccessVoter.php
+    quotes:
+      - 'Regular users are not allowed to create admins or update admin fields'
+      - 'Regular users cannot update or delete admin users'
+      - 'are never allowed to delete or disable themselves'
+  - url: https://docs.contao.org/5.x/manual/en/cli/user/
+    quotes:
+      - 'If the command is executed without options, the user is interactively prompted for all details.'
+      - 'Prompt users to change their password when they first log in to the backend'
+      - 'the password is then saved in plain text in the bash history'
+      - 'Change of a user password (requires a username as an argument).'
+      - 'Lists existing Contao users'
+  - url: https://github.com/contao/contao/security/advisories/GHSA-488c-h59c-mrf9
+    quotes:
+      - 'could still perform one additional authenticated request before their session was invalidated'
+      - '5.3.56 5.7.19 6.0.9'
+  - url: https://github.com/contao/contao/blob/6.0/core-bundle/contao/dca/tl_article.php
+    quotes:
+      - '''foreignKey'' => ''tl_user.name'''
+  - url: https://github.com/contao/contao/blob/6.0/news-bundle/contao/dca/tl_news.php
+    quotes:
+      - '''foreignKey'' => ''tl_user.name'''
+  - url: https://github.com/contao/contao/blob/6.0/core-bundle/contao/config/default.php
+    quotes:
+      - '$GLOBALS[''TL_CONFIG''][''undoPeriod''] = 2592000;'
+  - url: https://docs.contao.org/5.x/manual/en/installation/contao-manager/
+    quotes:
+      - 'This account is independent from the following Contao installation.'
+  - url: https://docs.contao.org/5.x/manual/en/user-management/members/
+    quotes:
+      - 'Allow login: Here you activate the front end login.'
+      - 'the member should belong to at least one member group'
+  - url: https://github.com/contao/contao/blob/6.0/core-bundle/contao/languages/en/tl_user.xlf
+    quotes:
+      - 'If you want to prevent the account from being active after a certain date/time, you can enter it here.'
 order: 2
 ---
 
-Contao is a PHP-based CMS that stores users in a MySQL/MariaDB database. It separates **backend users** (administrators and editors who access `/contao`) from **frontend members** (registered site visitors). Both are managed through the Contao backend or the Contao Manager CLI.
+Back-end accounts are under **Accounts → Users**.[^1] Create the group first, because a user without a group or individual rights can do nothing.
 
-## Adding Backend Users
+## Add a user
 
-### Creating a User via the Backend
+1. Open **Accounts → Users** and create a new user.
+2. Enter username, name and email address. The username and the email address must each be unique.[^2]
+3. Set a password and select **Password change required**, so that only the user knows the final one.[^2]
+4. Select the [user groups](doc:contao/admin/roles). Skip them only for an administrator, who needs none.[^2]
+5. For a contractor, fill in **Deactivate on** with the date and time at which the account should stop working.[^11]
 
-1. Log in to the Contao backend at `https://your-site.com/contao`
-2. Navigate to **System > Users** in the left sidebar
-3. Click the **New user** icon (green plus)
-4. Fill in the **Account settings**:
-   - **Username** (used for login)
-   - **Full name**
-   - **Email address**
-   - **Password** (and confirmation)
-5. Under **User groups**, assign the user to one or more groups
-6. Set **Account status** to **Active**
-7. Optionally set **Account expires** for temporary access
-8. Click **Save**
+Then pass on the back-end address and the password yourself.
 
-### Backend User Groups
+A non-administrator with access to the module can manage ordinary users, but can neither create administrators nor change or delete them. Nobody can deactivate or delete their own account, administrators included.[^3]
 
-User groups define permissions. Manage them at **System > User groups**:
-
-```
-System > User groups > [New group]
-
-Key permission areas:
-├── Allowed modules (which backend sections are visible)
-├── Allowed content elements (which element types can be used)
-├── Allowed page types (regular, redirect, forward, root)
-├── Allowed filemounts (which directories the user can access)
-├── Allowed pagemounts (which page tree branches are editable)
-├── Allowed image sizes
-├── Allowed form fields
-└── Excluded fields (hide specific fields from editing forms)
-```
-
-Example group configurations:
-
-| Group | Modules | Pagemounts | Filemounts |
-|-------|---------|-----------|------------|
-| Editors | Article, News, Events | /site-content/ | /files/media/ |
-| Designers | Themes, Layout | All | /files/themes/ |
-| Admins | All | All | All |
-
-## Adding Users via Contao Console
-
-Contao 4.x uses the Symfony console. Contao 5 provides dedicated user management commands:
+## Use the command line
 
 ```bash
-# Contao 4.x -- Create user via console
 php vendor/bin/contao-console contao:user:create
-
-# Interactive prompts:
-#   Username: jsmith
-#   Name: John Smith
-#   Email: jsmith@example.com
-#   Password: ********
-#   Admin? [yes/no]: no
-#   Groups: [1] Editors
-
-# Contao 5 -- More detailed user management
-php vendor/bin/contao-console contao:user:create \
-  --username=jsmith \
-  --name="John Smith" \
-  --email=jsmith@example.com \
-  --password="SecurePass123!" \
-  --group=2
-
-# List all backend users
 php vendor/bin/contao-console contao:user:list
-
-# Change a user's password
 php vendor/bin/contao-console contao:user:password jsmith
 ```
 
-### Creating an Admin User (Recovery)
+The manual lists these three user commands[^4] and none to disable, delete or import users. `contao:user:create` asks for everything you leave out, and `--change-password` makes the user choose a new password at first sign-in.[^4] Do not pass `--password` on a server, because it stays readable in the shell history.[^4]
 
-If you are locked out, use the install tool or console:
+`contao:user:password` is also the way back in when the only administrator has forgotten the password.[^4]
 
-```bash
-# Create a new admin user via the install tool
-# Navigate to: https://your-site.com/contao/install
-# Enter the install tool password (from parameters.yml or .env)
-# Use "Create Admin User" form
+## Require two-factor authentication
 
-# Or via console
-php vendor/bin/contao-console contao:user:create --admin
-```
-
-## Adding Frontend Members
-
-Frontend members are separate from backend users. Manage them at **Members** in the backend:
-
-1. Navigate to **Members** in the left sidebar
-2. Click the **New member** icon
-3. Fill in **Personal data** (name, email, address, etc.)
-4. Under **Account settings**:
-   - Set a **Username** and **Password**
-   - Assign to **Member groups** (for access control)
-   - Set **Account status** to Active
-5. Click **Save**
-
-```bash
-# Bulk import members from CSV via console (Contao 5)
-php vendor/bin/contao-console contao:member:import members.csv
-
-# CSV format: firstname,lastname,email,username,password,groups
-```
-
-## Removing and Deactivating Users
-
-### Deactivating a Backend User
-
-1. Go to **System > Users**
-2. Click the **Edit** icon next to the user
-3. Set **Disable account** to checked (or set an **Account expires** date in the past)
-4. Click **Save**
-
-Deactivated users cannot log in. Their content and attribution are preserved.
-
-### Deleting a Backend User
-
-1. Go to **System > Users**
-2. Click the **Delete** icon (red X) next to the user
-3. Confirm the deletion
-
-### What Happens to Their Content
-
-When you delete a Contao backend user:
-
-- **Published articles and pages remain intact** -- content is not removed
-- Content records retain the original `author` field (user ID), but name resolution shows "Unknown"
-- **News articles** keep the author attribution until manually changed
-- **Event entries** are preserved with the original author
-- The system log retains entries from the deleted user
-- **File uploads** remain in the filesystem under `/files/`
-
-### Console-Based Removal
-
-```bash
-# Disable a user
-php vendor/bin/contao-console contao:user:disable jsmith
-
-# Delete a user (Contao 5)
-php vendor/bin/contao-console contao:user:delete jsmith
-
-# Direct database approach (Contao 4)
-mysql -u contao_user -p contao_db -e \
-  "UPDATE tl_user SET disable = 1 WHERE username = 'jsmith';"
-```
-
-### Reassigning Content
-
-```sql
--- Reassign all articles from one user to another
-UPDATE tl_article
-SET author = (SELECT id FROM tl_user WHERE username = 'neweditor')
-WHERE author = (SELECT id FROM tl_user WHERE username = 'jsmith');
-
--- Reassign news items
-UPDATE tl_news
-SET author = (SELECT id FROM tl_user WHERE username = 'neweditor')
-WHERE author = (SELECT id FROM tl_user WHERE username = 'jsmith');
-
--- Reassign calendar events
-UPDATE tl_calendar_events
-SET author = (SELECT id FROM tl_user WHERE username = 'neweditor')
-WHERE author = (SELECT id FROM tl_user WHERE username = 'jsmith');
-```
-
-## Bulk User Management
-
-### Export Users
-
-```sql
--- Export all backend users
-SELECT id, username, name, email, admin,
-       IF(disable, 'disabled', 'active') as status,
-       FROM_UNIXTIME(lastLogin) as last_login
-FROM tl_user
-ORDER BY username;
-```
-
-### Bulk Import via PHP
-
-```php
-<?php
-// contao/bulk-import.php -- Run with: php vendor/bin/contao-console contao:run bulk-import.php
-
-use Contao\UserModel;
-use Contao\System;
-
-$csv = array_map('str_getcsv', file('import_users.csv'));
-$header = array_shift($csv);
-
-foreach ($csv as $row) {
-    $data = array_combine($header, $row);
-
-    $existing = UserModel::findByUsername($data['username']);
-    if ($existing) {
-        echo "SKIP: {$data['username']}\n";
-        continue;
-    }
-
-    $user = new UserModel();
-    $user->username  = $data['username'];
-    $user->name      = $data['name'];
-    $user->email     = $data['email'];
-    $user->password  = password_hash($data['password'], PASSWORD_DEFAULT);
-    $user->admin     = ($data['role'] === 'admin') ? 1 : 0;
-    $user->groups    = serialize([$data['group_id']]);
-    $user->disable   = 0;
-    $user->tstamp    = time();
-    $user->dateAdded = time();
-    $user->save();
-
-    echo "ADDED: {$data['username']}\n";
-}
-```
-
-## LDAP Integration
-
-Contao supports LDAP authentication via the `contao-ldap-bundle`:
-
-```bash
-# Install the LDAP bundle
-composer require contao/ldap-bundle
-```
+Users switch it on for themselves under **Security** in the menu behind their name. To require it for the whole back end, add this to `config/config.yaml`:[^2]
 
 ```yaml
-# config/config.yml
-contao_ldap:
-  server:
-    host: ldap.example.com
-    port: 389
-    encryption: tls
-  bind:
-    dn: "cn=admin,dc=example,dc=com"
-    password: "%env(LDAP_BIND_PASSWORD)%"
-  search:
-    base_dn: "ou=people,dc=example,dc=com"
-    filter: "(uid={username})"
-  mapping:
-    username: uid
-    name: cn
-    email: mail
-  groups:
-    base_dn: "ou=groups,dc=example,dc=com"
-    filter: "(member={dn})"
-    mapping:
-      contao_editors: "cn=cms-editors"
-      contao_admins: "cn=cms-admins"
-```
-
-When LDAP is enabled, users authenticate against the directory. A local Contao user record is created on first login with group membership mapped from LDAP groups.
-
-## Two-Factor Authentication
-
-Contao 4.6+ supports 2FA natively:
-
-1. Go to **System > Security** (or the user's profile)
-2. Enable **Two-factor authentication**
-3. Each user sets up their own TOTP authenticator
-
-To enforce 2FA for all backend users:
-
-```yaml
-# config/config.yml
 contao:
-  security:
-    two_factor:
-      enforce: true
+    security:
+        two_factor:
+            enforce_backend: true
 ```
 
-## Offboarding Checklist
+The setting takes effect after you [rebuild the application cache](doc:contao/troubleshoot/common-problems#a-change-does-not-appear).
 
-1. **Deactivate the backend user** -- Set `disable = 1` to preserve content attribution
-2. **Reassign content** -- Update author fields on articles, news, and events
-3. **Remove group memberships** -- Clear all group assignments before deactivation
-4. **Check pagemounts and filemounts** -- Verify no user-specific mounts expose sensitive directories
-5. **Revoke frontend member access** -- If the user also had a frontend account, deactivate it
-6. **Review the system log** -- Check `System > System Log` for recent actions by the user
-7. **Update LDAP** -- If using LDAP, disable the directory account to prevent re-authentication
-8. **Clear sessions** -- Remove the user's session from `var/sessions/`
+## Remove a user
+
+Deactivate the account first. A deactivated user can no longer sign in,[^2] and everything that refers to the account keeps working. Before Contao 5.3.56, 5.7.19 and 6.0.9, someone whose account ran out by date could still make one more request in an open session.[^5]
+
+Before you delete the account, change the author on that person's articles. The author field points to the user record,[^6] so deleting the user leaves it pointing at nothing. News items have an author field too.[^7] An administrator can undo a deletion under **System → Restore**.[^1] By default Contao keeps deleted records for 30 days (2,592,000 seconds).[^8]
+
+Then check the accounts that Contao's user list does not show: the [Contao Manager](doc:contao/admin/access-overview), which has its own,[^9] and any member account the person used on the website.
+
+## Add a member
+
+Members sign in to the website, not to the back end. Create them under **Accounts → Members**, select **Allow login** and assign at least one member group.[^10]

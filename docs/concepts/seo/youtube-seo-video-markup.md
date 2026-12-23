@@ -2,234 +2,88 @@
 title: "Video markup"
 group: "Structured data"
 order: 7
-summary: Rank videos in Google Search and YouTube with proper VideoObject schema, thumbnail optimization, and timestamp markup.
-status: imported
+summary: "How a video on your site qualifies for Google's video results, what VideoObject needs, and what changes when YouTube hosts the file."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/appearance/structured-data/video
+    quotes:
+      - "Don't link to the page where the video lives; this must be the URL of the video file's actual content bytes itself."
+      - "If contentUrl isn't available, provide embedUrl as an alternative."
+      - "The title of the video."
+      - "The date and time the video was first published"
+      - "A URL pointing to the video's unique thumbnail image file."
+      - "we will default to the timezone used by Googlebot"
+      - "The total video duration must be a minimum of 30 seconds."
+      - "Make sure that no two clips on the same video defined on the same page share a start time."
+      - "Place each timestamp on a new line in the video description."
+      - "List the timestamps in chronological order."
+      - "is supported for the following languages: English, Spanish, Portuguese, Italian, Chinese, French, Japanese, German, Turkish, Korean, Dutch, and Russian"
+      - "This is the most effective way for Google to fetch your video content files."
+      - "Google Search may automatically enable key moments for your video based on the video description on YouTube"
+  - url: https://developers.google.com/search/docs/appearance/video
+    quotes:
+      - "These pages aren't watch pages because the video is complementary to the rest of the content on"
+      - "The indexed watch page must be performing well in Search before its video can be considered for indexing."
+      - "may index the video both on your web page and on the third-party platform's equivalent page"
+      - "check with your video host to ensure they allow Google to fetch your video file"
+      - "Don't rely on user actions (such as swiping, clicking, or typing) to load the video."
+      - "a non-watch page can still be eligible to appear as a text result and Google Image result with a video badge"
+      - "appears in the rendered HTML in the URL inspection tool"
+      - "Make sure each watch page has a page title and description that are unique to that video."
+      - "use a single unique and stable thumbnail URL for each video"
+      - "Minimum 60x30 pixels, larger preferred."
+      - "The video can't be hidden behind other elements."
+      - "will prioritize key moments set by you, either through structured data or the YouTube description"
+  - url: https://developers.google.com/youtube/player_parameters
+    quotes:
+      - "This parameter causes the player to begin playing the video at the given number of seconds from the start of the video."
 ---
 
-Video results appear in 26% of Google search results. Pages with embedded video are 53x more likely to rank on page one for competitive queries. But simply embedding a YouTube video is not enough -- you need VideoObject schema, optimized metadata, and proper technical implementation to capture video SERP features.
+Markup alone does not get a video into Google's video results. The page has to be a watch page, meaning one whose main purpose is to show a single video. A blog post with an embedded video, a product page with a clip and a gallery of equal videos are not watch pages.[^2]
 
-## Video Schema Markup (VideoObject)
+Those pages can still appear as text results, and in Google Images with a video badge.[^2] If you want the video itself found, give it a page of its own with a unique title and description.[^2]
 
-Google uses VideoObject structured data to display video rich results including thumbnails, duration, and upload dates in search results.
+## Your page and the YouTube page can both appear
 
-### Required Properties
+When you embed a YouTube video, Google may index both your page and the YouTube page, and one or both can appear.[^2] Before you build watch pages, decide which one you want people to land on. If a view on YouTube is as good for you, spend the effort on the title and description there.
 
-```html
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "VideoObject",
-  "name": "How to Optimize Core Web Vitals",
-  "description": "Step-by-step guide to improving LCP, INP, and CLS scores for better Google rankings.",
-  "thumbnailUrl": "https://example.com/thumbnails/cwv-guide.jpg",
-  "uploadDate": "2025-03-15T08:00:00+00:00",
-  "contentUrl": "https://www.youtube.com/watch?v=abc123",
-  "embedUrl": "https://www.youtube.com/embed/abc123",
-  "duration": "PT12M30S"
-}
-</script>
-```
+Being indexed is not enough either. Google says the watch page must already be performing well in Search before its video is considered.[^2]
 
-### Recommended Properties for Rich Results
-
-Add these for maximum SERP visibility:
+## Write VideoObject for a YouTube embed
 
 ```html
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "VideoObject",
-  "name": "How to Optimize Core Web Vitals",
-  "description": "Step-by-step guide to improving LCP, INP, and CLS scores.",
-  "thumbnailUrl": [
-    "https://example.com/thumbnails/cwv-1x1.jpg",
-    "https://example.com/thumbnails/cwv-4x3.jpg",
-    "https://example.com/thumbnails/cwv-16x9.jpg"
-  ],
-  "uploadDate": "2025-03-15T08:00:00+00:00",
+  "name": "How to true a bicycle wheel",
+  "description": "Fix a wobbling rim with a spoke key and a zip tie.",
+  "thumbnailUrl": "https://www.example.com/images/true-a-wheel.jpg",
+  "uploadDate": "2026-03-15T08:00:00-07:00",
   "duration": "PT12M30S",
-  "contentUrl": "https://www.youtube.com/watch?v=abc123",
-  "embedUrl": "https://www.youtube.com/embed/abc123",
-  "interactionStatistic": {
-    "@type": "InteractionCounter",
-    "interactionType": "https://schema.org/WatchAction",
-    "userInteractionCount": 45230
-  },
-  "regionsAllowed": "US,GB,CA,AU",
-  "hasPart": [
-    {
-      "@type": "Clip",
-      "name": "What is LCP",
-      "startOffset": 30,
-      "endOffset": 180,
-      "url": "https://example.com/video#t=30"
-    },
-    {
-      "@type": "Clip",
-      "name": "Fixing INP Issues",
-      "startOffset": 180,
-      "endOffset": 420,
-      "url": "https://example.com/video#t=180"
-    }
-  ]
+  "embedUrl": "https://www.youtube.com/embed/VIDEO_ID"
 }
 </script>
 ```
 
-### Clip Markup for Key Moments
+`name`, `thumbnailUrl` and `uploadDate` are required. Give the date a time zone, or Google uses Googlebot's.[^1]
 
-Google displays "Key Moments" in video results, allowing users to jump to specific sections. Two approaches:
+The usual mistake is `contentUrl`. It must be the address of the video file itself, such as an `.mp4`, not a page where the video plays.[^1] A `youtube.com/watch` address is therefore wrong. For a YouTube embed, leave it out and use `embedUrl`, which Google accepts as the alternative.[^1] If you host the file, supply `contentUrl`; Google calls it the most effective way to fetch the video.[^1]
 
-**1. Manual Clip markup (shown above):**
-Define each clip with name, start/end time, and URL. Use this when you want precise control over which segments appear.
+## Mark key moments
 
-**2. SeekToAction markup (for YouTube videos):**
-Tell Google it can auto-generate key moments from YouTube chapter markers:
+Key moments are the chapter links under a video result. Google tries to find them itself but gives priority to yours.[^2] Where you set them depends on the host:
 
-```html
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "VideoObject",
-  "name": "Core Web Vitals Guide",
-  "potentialAction": {
-    "@type": "SeekToAction",
-    "target": "https://example.com/video?t={seek_to_second_number}",
-    "startOffset-input": "required name=seek_to_second_number"
-  }
-}
-</script>
-```
+- **On YouTube:** write timestamps in the video's description, each on its own line with a label, in order.[^1]
+- **On your own page, moments you choose:** add `Clip` items with a name, a start time in seconds and a URL that opens at that point. The video must run at least 30 seconds, and no two clips may start at the same time.[^1]
+- **On your own page, moments Google chooses:** `SeekToAction` tells Google how your URLs express a time. Google must be able to fetch the video file, and it works in 12 languages only, English among them.[^1]
 
-## YouTube SEO Optimization
+For `Clip` and `SeekToAction` your page needs a URL that jumps into the video, such as `?t=120`.[^1] A YouTube embed takes its start time from the player's own address,[^3] so your page needs a script to pass the time on. For most sites, timestamps on YouTube are the better use of time.
 
-### Title Optimization
+## Why a video is not indexed
 
-- Place the primary keyword within the first 60 characters
-- Include a number or year: "5 Ways to Fix LCP in 2025"
-- Front-load the keyword before any branding
-- Keep under 70 characters to avoid truncation in YouTube search
-
-### Description Optimization
-
-YouTube indexes the full description for search:
-
-```
-[First 150 characters are visible without clicking "Show More" - include
-primary keyword and value proposition here]
-
-In this video, you'll learn exactly how to diagnose and fix Core Web
-Vitals issues including LCP, INP, and CLS. I'll show you the tools
-I use daily and walk through real examples.
-
-TIMESTAMPS:
-0:00 - Introduction
-0:30 - What are Core Web Vitals
-3:00 - How to measure LCP
-5:45 - Fixing slow LCP
-8:20 - Diagnosing INP problems
-10:15 - CLS prevention techniques
-12:00 - Monitoring in production
-
-RESOURCES MENTIONED:
-PageSpeed Insights: https://pagespeed.web.dev/
-Web Vitals Chrome Extension: [URL]
-```
-
-Timestamps in the description automatically generate YouTube chapters, which Google also uses for Key Moments in search results.
-
-### Tags and Categories
-
-YouTube tags have minimal ranking impact but help with video suggestions:
-
-- Use 5-8 tags maximum
-- Include the exact target keyword as the first tag
-- Add 2-3 variations and related terms
-- Select the most specific relevant category
-
-### Thumbnail Best Practices
-
-Custom thumbnails increase CTR by 30% on average:
-
-- **Resolution:** 1280x720 pixels minimum (16:9 aspect ratio)
-- **File size:** Under 2MB
-- **Format:** JPG or PNG
-- **Design rules:** High contrast, readable text at small sizes, human face (if applicable), 3-4 words maximum
-
-## Embedding Videos for SEO on Your Site
-
-### Lazy Loading Embeds
-
-YouTube embeds add 500KB-1MB of JavaScript to your page, destroying LCP. Use a lazy loading pattern:
-
-```html
-<!-- Lightweight placeholder that loads the full embed on click -->
-<div class="video-embed" data-video-id="abc123">
-  <img
-    src="https://i.ytimg.com/vi/abc123/maxresdefault.jpg"
-    alt="How to Optimize Core Web Vitals"
-    width="1280"
-    height="720"
-    loading="lazy"
-  />
-  <button aria-label="Play video">Play</button>
-</div>
-
-<script>
-document.querySelectorAll('.video-embed').forEach(container => {
-  container.addEventListener('click', () => {
-    const videoId = container.dataset.videoId;
-    container.innerHTML = `
-      <iframe
-        src="https://www.youtube.com/embed/${videoId}?autoplay=1"
-        width="1280" height="720"
-        allow="autoplay; encrypted-media"
-        allowfullscreen
-        loading="lazy"
-      ></iframe>`;
-  });
-});
-</script>
-```
-
-This pattern loads only a thumbnail image initially, saving 500KB+ and keeping LCP under 2.5 seconds.
-
-### One Video Per Page for Rich Results
-
-Google typically shows video rich results only for pages where video is the primary content. If you have multiple videos on one page, Google may not display any in rich results. For maximum SERP visibility:
-
-- Embed the primary video above the fold
-- Place VideoObject schema for the primary video only
-- Use the video title and topic to inform the page's title tag and H1
-
-## Video Sitemap
-
-Submit a video sitemap for comprehensive discovery:
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
-  <url>
-    <loc>https://example.com/guides/core-web-vitals</loc>
-    <video:video>
-      <video:thumbnail_loc>https://example.com/thumbs/cwv.jpg</video:thumbnail_loc>
-      <video:title>How to Optimize Core Web Vitals</video:title>
-      <video:description>Step-by-step CWV optimization guide</video:description>
-      <video:content_loc>https://www.youtube.com/watch?v=abc123</video:content_loc>
-      <video:duration>750</video:duration>
-      <video:publication_date>2025-03-15T08:00:00+00:00</video:publication_date>
-    </video:video>
-  </url>
-</urlset>
-```
-
-## Measuring Video SEO Performance
-
-Track these metrics to evaluate your video SEO efforts:
-
-- **Video rich result impressions** -- Search Console > Search Appearance > Video
-- **YouTube search rankings** -- Use TubeBuddy or vidIQ to track keyword positions
-- **Watch time from search** -- YouTube Studio > Analytics > Traffic Source > YouTube Search
-- **Click-through rate on video thumbnails** -- YouTube Studio > Analytics > Content > Impressions CTR (target: above 5%)
-- **Pages with video ranking vs. without** -- Compare organic traffic for pages with embedded video vs. similar pages without
+- **It loads on a click.** Google does not swipe, click or type to load a video.[^2] A click-to-play thumbnail that replaces the player, often added for speed, can hide the video. Check that the player is in the rendered HTML in the URL Inspection tool.[^2]
+- **It sits behind something else.** The video must not be hidden by other elements.[^2]
+- **The thumbnail address changes.** Some delivery networks issue links that expire. Use one stable URL for each video, for an image of at least 60 by 30 pixels.[^2]
+- **The host blocks the file.** Previews and other extras need Google to fetch the video, so ask your video host whether it allows that.[^2]

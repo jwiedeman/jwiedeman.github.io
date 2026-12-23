@@ -1,93 +1,54 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize Yola layouts by sizing Sitebuilder images, preloading custom fonts, and constraining widget and embedded content containers.
-status: imported
+summary: On Yola, look first at web fonts, which replace the first text shown, and at HTML you embedded without a height. Yola's own video frames keep their space.
+status: proven
+checked: 2026-12-22
 order: 4
+sources:
+  - url: https://www.yola.com/pricing
+    quotes:
+      - "Image lazy loading Font swap iFrame and video lazy loading"
+      - "Remove Yola Ads Custom code editing 1.2 million Premium icons"
+      - "Remove Yola Ads 3500 premium icons"
+      - "Remove all Yola ads & give your visitors a site experience that's entirely your own brand."
+  - url: https://www.acmepro.net/
+    quotes:
+      - "Site hand crafted with Yola."
+  - url: https://www.acmepro.net/ws/bundles/js/095d02240dc0755bb630d2df64fb05c5.js
+    quotes:
+      - 'this.style.setProperty("aspect-ratio",this.aspectRatio)'
+  - url: https://fonts.sitebuilderhost.net/css?family=Roboto:400,400i,500,500i,700,700i%7CPoppins:400,400i,600,600i,700,700i&display=swap
+    quotes:
+      - "font-family: 'Poppins';"
+      - "font-display: swap;"
 ---
 
-## What is CLS?
+We found no guidance from Yola on layout shift. What follows comes from its pricing page and from the source of its own demo site, acmepro.net,[^2] which we read on December 22, 2026. Measure your own page before you change anything: [Cumulative Layout Shift](doc:concepts/web-performance/cls#find-what-moved) shows how to find the element that moves.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. Yola generates CLS from its Sitebuilder framework applying layout CSS after initial render, Google Fonts loading causing text reflow, widget content injecting after page load, and section background images loading without reserved dimensions.
+## Fonts
 
-## Yola-Specific CLS Causes
+Yola lists "font swap" among its automatic speed features.[^1] Text appears at once in a fallback font and changes when the web font arrives. That is good for speed, but every line can change width, and a heading that wraps differently pushes the page down.
 
-- **Sitebuilder responsive reflow** -- Yola's layout engine recalculates element positions after initial render, especially when the page switches to mobile layout
-- **Google Fonts FOUT** -- template font selections load asynchronously and cause visible text swap when fonts finish downloading
-- **Widget injection** -- widgets (maps, social feeds, forms, counters) load their content after the page frame renders, pushing surrounding elements
-- **Image sections without reserved space** -- hero and content sections resize as background images load
-- **Yola branding bar** -- on free/basic plans, the Yola branding bar loads after content and shifts the page
+On the demo site a script requests the font stylesheet, so the fonts start late, and the stylesheet sets `font-display: swap` for each font.[^4] What you can do is choose fonts whose letters are about as wide as those of Arial or another system font, and check that your main heading keeps the same number of lines before and after the change.
 
-## Fixes
+## Images and videos
 
-### 1. Use Consistent Image Dimensions
+Video frames are an unlikely cause. On the demo site the frame around a video had its aspect ratio written into the page, and Yola's script sets one on any such frame that lacks it.[^3] The space is there before the video loads.
 
-In the Yola Sitebuilder:
-- Crop all hero images to the same aspect ratio (16:9 recommended) before uploading
-- Set explicit section heights in the editor rather than relying on auto-sizing from image content
-- Use the **Fixed Height** section option when available
-- Upload images at the target display size, not larger
+The logo on the same page is a plain image with a width and `height: auto`, and no height or ratio in the code.[^2] The browser learns its height only when the file arrives, so check the header too.
 
-### 2. Position Widgets to Minimize Shifts
+## Embedded HTML
 
-- Place map widgets in their own dedicated sections at the bottom of the page
-- Put contact forms in fixed-height sections below main content
-- Remove social media feed widgets from above-the-fold areas (these load third-party content asynchronously)
-- Move embedded videos below the fold
+Code you paste gets no such help. Yola cannot know how tall a booking form or review widget will be, so give it a box:
 
-### 3. Choose a Stable Template
-
-- Prefer templates with fixed-height header/hero sections
-- Avoid templates with animated sliders or image carousels
-- Test the template's mobile layout in preview mode before publishing
-- Templates with fewer widget areas produce less CLS
-
-### 4. Minimize Font-Related Shifts
-
-- Limit to **2 font families** in the template settings
-- Choose fonts with metrics close to system fonts (Open Sans ~ Arial, Lora ~ Georgia)
-- Avoid decorative/script fonts for body text
-- Use only Regular (400) and Bold (700) weights
-
-### 5. Handle E-Commerce Product Layouts
-
-For Yola Online Store pages:
-- Upload all product images at identical dimensions (e.g., 800x800)
-- Keep product titles concise (under 2 lines)
-- Use consistent description lengths or rely on the platform's truncation
-- Set a fixed number of products per row in the store layout settings
-
-## Measuring CLS on Yola
-
-1. **PageSpeed Insights** -- test both desktop and mobile; compare CLS scores
-2. **Chrome DevTools Performance tab** -- record page load and look for layout-shift entries after initial render
-3. **Widget testing** -- compare CLS on pages with and without widgets to isolate their impact
-4. **Mobile-specific testing** -- Yola's responsive stacking is the most common source of CLS
-
-Use this console snippet on your published Yola site to identify exactly which elements shift:
-
-```javascript
-// Run in Chrome DevTools console to log all layout shifts with element details
-let clsTotal = 0;
-new PerformanceObserver((list) => {
-  for (const entry of list.getEntries()) {
-    if (!entry.hadRecentInput) {
-      clsTotal += entry.value;
-      entry.sources?.forEach(source => {
-        console.log(`CLS +${entry.value.toFixed(4)} | Total: ${clsTotal.toFixed(4)}`,
-          source.node?.tagName, source.node?.className,
-          `moved from (${source.previousRect?.x},${source.previousRect?.y}) to (${source.currentRect?.x},${source.currentRect?.y})`
-        );
-      });
-    }
-  }
-}).observe({ type: 'layout-shift', buffered: true });
+```html
+<div style="min-height: 420px">
+  <!-- the widget's code goes here -->
+</div>
 ```
 
-Common Yola elements that appear as shift sources: `.yola-widget-container`, `.site-section-bg`, `.font-loader`, and `.branding-bar`.
+Take the number from the finished widget on a phone, where it is usually tallest. See [Add scripts and tags](doc:yola/setup/add-scripts) for the plans that allow custom HTML.
 
-## Analytics Script Impact
+## Banners
 
-- Add analytics via Yola's site settings or code injection feature (if available on your plan)
-- Avoid analytics tools that inject visible survey widgets or NPS popups
-- On free plans, Yola's branding scripts cannot be removed and may contribute minor CLS
-- Limit to one analytics platform to minimize cumulative script overhead
+Free sites carry a Yola ad, which every paid plan removes.[^1] A cookie banner is the other thing that can appear on a first visit. Test both in a private window, because your own browser remembers that you closed the cookie banner.

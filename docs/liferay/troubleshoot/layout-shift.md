@@ -1,98 +1,80 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize Liferay layouts by reserving portlet and fragment containers, sizing Document Library images, and preloading theme fonts.
-status: imported
+summary: Liferay's Image, Card and Slider fragments write images without width or height. Give them a fixed shape in CSS.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/fragment/fragment-collection-contributor/fragment-collection-contributor-basic-component/src/main/resources/com/liferay/fragment/collection/contributor/basic/component/dependencies/image/index.html
+    quotes:
+      - 'class="${configuration.imageSize}"'
+      - 'data-lfr-editable-id="image-square"'
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/fragment/fragment-entry-processor/fragment-entry-processor-editable/src/main/java/com/liferay/fragment/entry/processor/editable/internal/parser/ImageEditableElementParser.java
+    quotes:
+      - 'replaceableElement.attr("src", HtmlUtil.unescape(value));'
+      - 'replaceableElement.attr("loading", "lazy");'
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/adaptive-media/adaptive-media-image-web/src/main/java/com/liferay/adaptive/media/image/web/internal/html/AMImageHTMLTagFactoryImpl.java
+    quotes:
+      - 'sb.append("<source media=\"");'
+      - "sb.append(originalImgTag);"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/fragment/fragment-collection-contributor/fragment-collection-contributor-basic-component/src/main/resources/com/liferay/fragment/collection/contributor/basic/component/dependencies/external-video/index.html
+    quotes:
+      - "aspect-ratio aspect-ratio-16-to-9"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/frontend-theme/frontend-theme-unstyled/src/main/resources/META-INF/resources/_unstyled/templates/portal_normal.ftl
+    quotes:
+      - 'height="${site_logo_height}" src="${site_logo}" width="${site_logo_width}"'
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/definitions/liferay-portlet-app_7_4_0.dtd
+    quotes:
+      - "If set to a value less than 1 when the ajaxable value is set to true, then the portlet is rendered in parallel."
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/portal-web/docroot/html/portal/load_render_portlet.jsp
+    quotes:
+      - '<div class="loading-animation"'
+      - "Liferay.Portlet.addHTML("
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/portal-language/portal-language-lang/src/main/resources/content/Language.properties
+    quotes:
+      - "Preload CSS resources before applying UI changes. This will prevent FOUC (flash of unstyled content) at the expense of making UI updates slower."
+      - "spa-configuration-name=Frontend SPA Infrastructure"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/fragment/fragment-collection-contributor/fragment-collection-contributor-basic-component/src/main/resources/com/liferay/fragment/collection/contributor/basic/component/dependencies/card/index.html
+    quotes:
+      - '<img alt="" class="${configuration.imageSize}" data-lfr-editable-id="01-img" data-lfr-editable-type="image" src='
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/fragment/fragment-collection-contributor/fragment-collection-contributor-basic-component/src/main/resources/com/liferay/fragment/collection/contributor/basic/component/dependencies/slider/index.html
+    quotes:
+      - '<img alt="" class="w-100" data-lfr-editable-id="${index}-01-image" data-lfr-editable-type="image" src='
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/portal-impl/src/com/liferay/portal/layoutconfiguration/util/velocity/TemplateProcessor.java
+    quotes:
+      - "if (_portletAjaxRender && (portlet.getRenderWeight() < 1)) {"
 order: 4
 ---
 
-## What is CLS?
+On Liferay, look at images first. For what the number means and how to measure it, see [CLS](doc:concepts/web-performance/cls). This page rests on Liferay's source code for 2026.Q3.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. Liferay DXP generates CLS from portlet containers rendering at variable speeds, Content Page fragment loading, and Adaptive Media image variant swaps.
+## Images in fragments have no size
 
-## Liferay-Specific CLS Causes
+The Image, Card and Slider fragments write an `img` tag without `width` or `height`.[^1][^9][^10] When an editor picks a picture, Liferay fills in its address and alternative text, but no size.[^2] [Adaptive Media](doc:liferay/troubleshoot/slow-loading#adaptive-media-does-less-than-you-expect) then adds smaller versions around the same tag, also without sizes.[^3] So the browser learns the height only when the file arrives, and the text below jumps.
 
-- **Portlet container rendering** -- portlets render independently at different speeds, causing their containers to resize
-- **Content Page fragments** -- fragments load and render sequentially, shifting surrounding content
-- **Adaptive Media resolution switching** -- low-resolution placeholder swaps to high-resolution variant
-- **Cookie consent/alert portlets** -- banner portlets injected at the top push all page content down
-- **Theme font loading** -- custom theme fonts cause FOUT shifts
+There is no switch for this. Two fixes work:
 
-## Fixes
-
-### 1. Reserve Space for Portlet Containers
+- In your own fragments, write `width` and `height` on the `img` tag, if the picture always has the same shape.
+- For the built-in ones, set the shape in CSS and give the fragment a class of your own:
 
 ```css
-/* Theme CSS -- portlet container sizing */
-.portlet-boundary { min-height: 100px; contain: layout; }
-.portlet-column { contain: layout; }
-
-/* Specific portlet types */
-.portlet-journal-content { min-height: 200px; }
-.portlet-navigation { min-height: 60px; }
-.portlet-asset-publisher { min-height: 300px; }
-```
-
-### 2. Stabilize Content Page Fragments
-
-```css
-/* Fragment containers */
-.page-editor__fragment { contain: layout; min-height: 100px; }
-.lfr-layout-structure-item { contain: layout; }
-
-/* Hero fragment */
-[data-lfr-fragment-id="hero"] { min-height: 500px; aspect-ratio: 16/6; }
-```
-
-### 3. Fix Adaptive Media Image Sizing
-
-Always include dimensions from the Document Library:
-
-```ftl
-<#-- In theme FreeMarker templates -->
-<img
-  src="${imageUrl}"
-  width="800" height="450"
-  alt="${title}"
-  loading="lazy"
-  style="aspect-ratio: 800/450; width: 100%; height: auto;"
->
-```
-
-### 4. Fix Alert Banner CLS
-
-```css
-/* Liferay alert banners -- overlay instead of push */
-.alert-container, .lfr-alert-container {
-  position: fixed;
-  top: 0; left: 0; right: 0;
-  z-index: 9999;
+.hero-picture img {
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
 }
 ```
 
-### 5. Preload Theme Fonts
+The picture is cropped to that shape. We have not run this against a real Liferay page.
 
-```ftl
-<link rel="preload" href="${themeDisplay.getPathThemeCSS()}/fonts/brand.woff2"
-      as="font" type="font/woff2" crossorigin />
-```
+Sliders need the same care. If the slides have different proportions, the block changes height each time one replaces another.
 
-```css
-@font-face {
-  font-family: 'BrandFont';
-  src: url('fonts/brand.woff2') format('woff2');
-  font-display: swap;
-}
-```
+## What is already safe
 
-## Measuring CLS on Liferay
+The External Video fragment reserves a 16:9 box.[^4] The logo in Liferay's base theme has a width and a height.[^5] If your logo moves, a custom theme has probably dropped them.
 
-1. **Chrome DevTools Performance tab** -- look for layout shifts during portlet rendering
-2. **Test pages with multiple portlets** -- higher portlet count = higher CLS risk
-3. **Test authenticated vs anonymous** -- different portlet sets = different CLS
-4. **Liferay's built-in profiling** for portlet render order
+## Widgets that arrive later
 
-## Analytics Script Impact
+A widget can be set to load after the page. Liferay then prints a small loading animation and replaces it with the content.[^7] This applies only to widgets whose `render-weight` is below 1 in `liferay-portlet.xml`.[^6][^11] It is a developer's choice, so look for it in your own widgets. For one near the top, either set the weight to 1 or give its place a minimum height.
 
-- Liferay Analytics Cloud loads asynchronously -- minimal CLS
-- Custom analytics portlets should be in fixed-height containers
-- Cookie consent (GDPR module) should use fixed-position overlay
+## Unstyled content after a click
+
+If a page flashes without styles only when you follow a link inside the site, the styles arrived after the content. Under **Frontend SPA Infrastructure** in Instance Settings, Liferay has an option to load the CSS first. Its own description warns that page changes get slower.[^8]

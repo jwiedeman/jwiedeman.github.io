@@ -1,77 +1,93 @@
 ---
 title: How access works
-summary: Manage Joomla user accounts, user groups, access levels, and permissions for your website
-status: imported
+summary: "Joomla decides what people can do through group permissions, and what they can see through access levels. The two are set separately."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/installation/sql/mysql/base.sql
+    quotes:
+      - '(2, 1, 8, 15, ''Registered''), (3, 2, 9, 14, ''Author''), (4, 3, 10, 13, ''Editor''), (5, 4, 11, 12, ''Publisher''), (6, 1, 4, 7, ''Manager''), (7, 6, 5, 6, ''Administrator''), (8, 1, 16, 17, ''Super Users''), (9, 1, 2, 3, ''Guest'')'
+      - '(1, ''Public'', 0, ''[1]''), (2, ''Registered'', 2, ''[6,2,8]''), (3, ''Special'', 3, ''[6,3,8]''), (5, ''Guest'', 1, ''[9]''), (6, ''Super Users'', 4, ''[8]'')'
+      - '"guest_usergroup":"9"'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/libraries/src/Access/Access.php
+    quotes:
+      - 'Get all groups that the user is mapped to recursively.'
+      - 'Check to see if the group is mapped to the level.'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/libraries/src/Access/Rule.php
+    quotes:
+      - 'Implicit deny by default.'
+      - 'An explicit deny wins.'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/administrator/language/en-GB/com_users.sys.ini
+    quotes:
+      - 'COM_USERS_MENUS_GROUPS="Groups"'
+      - 'COM_USERS_MENUS_LEVELS="Access Levels"'
+      - 'COM_USERS_MENUS_USER_MANAGER="Manage"'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/administrator/language/en-GB/mod_menu.ini
+    quotes:
+      - 'MOD_MENU_CONFIGURATION="Global Configuration"'
+      - 'MOD_MENU_COM_ACTIONLOGS="User Actions Log"'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/libraries/src/User/User.php
+    quotes:
+      - 'Check for the configuration file failsafe.'
+      - 'The root_user variable can be a user ID (integer) or a username (string).'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/components/com_users/src/Model/ResetModel.php
+    quotes:
+      - 'Make sure the user isn''t a Super Admin.'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/libraries/src/Console/ChangeUserPasswordCommand.php
+    quotes:
+      - 'protected static $defaultName = ''user:reset-password'';'
+      - 'Please enter a username'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/administrator/language/en-GB/lib_joomla.ini
+    quotes:
+      - 'Note that <em><strong>Denied</strong></em> will overrule any inherited setting and also the setting in any child group, component or content.'
 order: 1
 ---
 
-Joomla includes a robust user management system with user groups, access levels, and granular permissions (ACL). This guide covers Joomla-specific user administration for sites, stores, and multi-site setups.
+Every user belongs to one or more groups. A group carries two unrelated things: **permissions**, which say what its members can do, and membership of **access levels**, which say what they can see. Giving someone the right to edit articles does not show them a hidden menu, and showing them a page does not let them edit it. The details below were read from the code of Joomla 6.2.2.
 
-## Joomla User System Overview
+## Groups
 
-### User Hierarchy
+Groups form a tree. A child group has everything its parents have, because Joomla collects all of a user's groups, parents included, before it checks anything.[^2] A new site has these:[^1]
 
-Joomla organizes users by **User Groups** with different **Access Levels** and **Actions**:
+- Public
+  - Guest
+  - Registered, then Author, then Editor, then Publisher
+  - Manager, then Administrator
+  - Super Users
 
-**Default User Groups:**
-1. **Public** - All visitors (logged in or not)
-2. **Guest** - Not logged in
-3. **Registered** - Basic logged-in users
-4. **Author** - Can create and edit own content
-5. **Editor** - Can edit all content
-6. **Publisher** - Can edit and publish content
-7. **Manager** - Backend access, manage content
-8. **Administrator** - Full backend access except Super Admin functions
-9. **Super Users** - Complete site control
+The two working branches are separate. Publisher is not a step below Manager. [Roles and permissions](doc:joomla/admin/roles) shows what each group can do.
 
-**Custom Groups:**
-- VirtueMart Customer
-- J2Store Customer
-- Community Builder Member
+## Access levels
 
-### Access Levels
+An article, module or menu item has one access level. Each level is a list of groups:[^1]
 
-**Default Access Levels:**
-- **Public** - Everyone can view
-- **Guest** - Only logged-out users
-- **Registered** - Only logged-in users
-- **Special** - Authors and above
+| Level | Groups in it |
+|---|---|
+| Public | Public, so everyone |
+| Guest | Guest, so only visitors who are not logged in |
+| Registered | Registered, Manager, Super Users |
+| Special | Author, Manager, Super Users |
+| Super Users | Super Users |
 
-## Core User Management Tasks
+Child groups count too, so an Editor sees Special content. A custom group placed directly under Public sees no Registered content until you add it to that level. This is the usual reason a new "members" group finds an empty page. Put it under Registered, or tick it in the level.
 
-### Common Scenarios
+Content set to Guest disappears when a visitor logs in. That is right for a sign-up banner and wrong for anything else.
 
-1. **Add New Team Member** - Grant appropriate user group
-2. **Client Access** - Limited Editor/Publisher access
-3. **Customer Accounts** - VirtueMart/J2Store customers
-4. **Remove User** - Block or delete
+## Where the settings are
 
-### Best Practices
+| To change | Go to |
+|---|---|
+| People | **Users > Manage** [^4] |
+| Groups | **Users > Groups** [^4] |
+| Access levels | **Users > Access Levels** [^4] |
+| Site-wide permissions | **System > Global Configuration > Permissions** [^5] |
+| One component's permissions | That component's **Options > Permissions** |
 
-**Security:**
-- Enable **Two-Factor Authentication**
-- Limit **Super Users**
-- Use **Manager/Administrator** for backend staff
-- **Registered** for frontend-only users
+An action nobody has allowed is denied. An explicit **Denied** beats an **Allowed** from any other group the person is in,[^3] and no child group or single item can undo it.[^9] Leave a permission at Not Set or Inherited unless you mean "never".
 
-## Accessing User Management
+## Get back in when the Super User is locked out
 
-```plaintext
-Users → Manage
+The password reset form on the site refuses Super Users.[^7] With access to the server there are two ways in:
 
-Options:
-- Users - List all accounts
-- User Groups - Manage groups
-- Access Levels - Configure access
-- User Actions Log - View activity
-```
-
-## Next Steps
-
-- [User Groups & Permissions](doc:joomla/admin/roles)
-- [Adding & Removing Users](doc:joomla/admin/add-users)
-
-## Related Resources
-
-- [Joomla User Management](https://docs.joomla.org/Portal:User_Management)
-- [Access Control List](https://docs.joomla.org/Access_Control_List)
+- Run `php cli/joomla.php user:reset-password` from the site's folder. It asks for the username and the new password.[^8]
+- Add `public $root_user = 'yourname';` inside the class in `configuration.php`, with your login name. Joomla then treats that account as a Super User whatever its groups.[^6] The account must still be able to log in. Remove the line as soon as the groups are repaired.

@@ -1,71 +1,110 @@
 ---
 title: Events and conversion goals
-summary: Send events with a pirsch-event CSS class, data-pirsch-event attribute or pirsch('Name', {meta}) (up to 20 metadata pairs, no personal data); conversion goals then count pages, events or custom metrics such as revenue.
-status: reviewed
-checked: 2026-12-16
+summary: "Send events with a CSS class, an HTML attribute, a meta tag, pirsch('Name', {meta}) or the API. Conversion goals then count pages or events, and on Plus they can total a value such as revenue."
+status: proven
+checked: 2026-12-22
 sources:
-  - https://docs.pirsch.io/advanced/events
-  - https://docs.pirsch.io/advanced/conversion-goals
-  - https://docs.pirsch.io/billing
-  - https://docs.pirsch.io/advanced/funnels
-  - https://docs.pirsch.io/api-sdks/api-v1
+  - url: https://docs.pirsch.io/advanced/events
+    quotes:
+      - "Events are automatically created and added to your dashboard when you send them."
+      - "Events count towards your billable monthly page views."
+      - "You can send up to 20 metadata key-value pairs"
+      - "The metadata key can be up to 100 characters long"
+      - "The metadata value can be up to 2000 characters long"
+      - "These also count towards the limits."
+      - "The downside is that only click events are supported at the moment."
+      - "It will be set to click by default."
+      - "firing an event immediately on page load can result in duplicate sessions"
+      - "By default, an event counts as an interaction, which marks the session as not bounced."
+      - "You must ensure that no Personally Identifiable Information (PII) is sent within a metadata field."
+      - "Events are ignored on localhost and printed to the console instead."
+      - "Note that you can only use string values."
+      - "200 milliseconds should be fine in most cases."
+  - url: https://docs.pirsch.io/api-sdks/api-v1
+    quotes:
+      - "POST https://api.pirsch.io/api/v1/event"
+      - "event_meta is a single dimension object of string values."
+  - url: https://docs.pirsch.io/advanced/outbound-links
+    quotes:
+      - "The event will be tracked as non-interactive."
+  - url: https://docs.pirsch.io/advanced/segmentation-tags
+    quotes:
+      - "If you do not have a Pirsch Plus subscription, tags will be dropped."
+  - url: https://docs.pirsch.io/advanced/conversion-goals
+    quotes:
+      - "You can also manage goals on the conversion goals settings page (Settings > Goals)."
+      - "A goal must either have a path pattern, an event, or both."
+      - "but not /blog/article/first"
+      - "Matches all pages below /blog, like /blog/article and /blog/article/first."
+      - "with one or more parts in between"
+      - "Custom metrics are a Pirsch Plus feature."
+      - "Custom metrics help you track the total and average for a metadata field."
+      - "The type is set to decimal because we use decimal places for the amount."
+      - "If you leave them empty, the goal will measure the number of visitors and conversion rate indefinitely."
+      - "To automatically delete the goal and receive a notification once"
+  - url: https://docs.pirsch.io/advanced/funnels
+    quotes:
+      - "Funnels are a Pirsch Plus feature."
+      - "You can define up to eight steps"
+      - "Each step in the funnel only considers visitors from the previous step"
+      - "A step only counts if it's the very next page view or event after the previous step."
 order: 3
 ---
 
-Events appear on the dashboard as soon as they are sent; no setup is needed first. Each counts toward your monthly page view allowance.
+An event appears on the dashboard once you send it; there is nothing to register first. Each one counts toward your monthly page views.[^1]
 
-## Sending events
+## Send an event
 
-| Method | Example | Note |
+| Method | Example | Fires on |
 |---|---|---|
-| CSS classes | `class="pirsch-event=Signup pirsch-meta-plan=Pro"` | Clicks only; `+` becomes a space |
-| HTML attributes | `data-pirsch-event="Signup" data-pirsch-meta-plan="Pro"` | Clicks only |
-| JavaScript | `pirsch("Signup", { meta: { plan: "Pro" } })` | Any trigger |
-| API | `POST /api/v1/event` from your server | See [server-side](doc:pirsch/setup/server-side) |
+| CSS classes | `class="pirsch-event=Sign+up pirsch-meta-plan=Pro"` | Click |
+| HTML attributes | `data-pirsch-event="Sign up" data-pirsch-meta-plan="Pro"` | Click |
+| Meta tag in the head | `<meta name="pirsch-event" data-pirsch-selector=".cta" data-pirsch-event="Sign up">` | Click, or the event in `data-pirsch-trigger` |
+| JavaScript | `pirsch("Sign up", { meta: { plan: "Pro" } })` | Whenever you call it |
+| Server | `POST /api/v1/event`[^2] | Whenever you call it |
 
-Two more options exist on every method: a **duration** (a number Pirsch averages in the event details) and **non-interactive**, which leaves the session counted as a bounce.
+The first two are for clicks only.[^1] Use classes in a site builder that does not let you add attributes; a `+` becomes a space. The server call takes the same visitor fields as a [page view](doc:pirsch/setup/server-side), plus `event_name` and `event_meta`.[^2]
 
 ```js
 document.getElementById('signup').addEventListener('click', () => {
-  pirsch('Signup', { duration: 42, meta: { plan: 'Pro' } });
+  pirsch('Sign up', { meta: { plan: 'Pro' } });
 });
 ```
 
-Firing an event immediately on page load can create a duplicate session; Pirsch's docs show how to delay it. These samples follow Pirsch's documentation; we did not run them.
+These samples follow Pirsch's documentation; we did not run them.
 
-## Limits and rules
+## Rules that catch people out
 
-| Item | Limit |
-|---|---|
-| Metadata pairs per event | 20, including tags the script adds automatically |
-| Metadata key | 100 characters |
-| Metadata value | 2,000 characters |
-
-Pirsch requires that metadata carries no personally identifiable information.
+- An event can carry 20 metadata pairs, with keys up to 100 characters and values up to 2,000. [Tags](https://docs.pirsch.io/advanced/segmentation-tags) on the script are attached to every event and count toward the 20.[^1] Tags need the Plus plan and are dropped without it.[^4]
+- Metadata must not contain personal data, such as names or email addresses.[^1] Watch out for form fields: the form example in Pirsch's own guide sends the text a visitor typed.
+- An event marks the session as not bounced. Add `non_interactive: true` for things the visitor did not choose to do.[^1] The automatic outbound-link events are already non-interactive.[^3]
+- An event sent at the moment the page loads can create a second session. Wait about 200 milliseconds, or attach the data to the page view as a tag.[^1]
+- On `localhost`, events go to the browser console and not to Pirsch.[^1]
+- Pirsch's guide says metadata values must be strings, though its own examples pass numbers.[^1] For the API, send strings.[^2]
 
 ## Conversion goals
 
-Goals turn pages and events into conversion rates. Create one with the plus icon on the **Conversion Goals** panel, or under **Settings → Goals**. A goal needs a name and a path pattern, an event, or both.
+Create a goal with the plus icon on the **Conversion Goals** panel or under **Settings → Goals**. It needs a name and a path pattern, an event, or both.[^5]
 
 | Pattern | Matches |
 |---|---|
 | `/thanks` | Exactly that page |
-| `/blog/*` | One level below `/blog` |
-| `/blog/**` | Any depth below `/blog` |
-| `/blog/**/first` | Pages below `/blog` ending in `/first` |
+| `/blog/*` | `/blog/article`, but not `/blog/article/first` |
+| `/blog/**` | Everything below `/blog` |
+| `/blog/**/first` | Pages below `/blog` that end in `/first`, with one or more parts between |
 
-Advanced options accept a full regular expression. A goal can also filter by an event and a metadata value, for example a *Registration* event with `affiliate=Yes`.
+A goal can have a target. When it is reached, Pirsch can notify you and delete the goal; each has its own checkbox. Without a target, the goal runs for good.[^5]
 
-## Revenue and other custom metrics
+## Revenue
 
-On Pirsch Plus, a goal can total and average a number from event metadata, which is how revenue is tracked:
+On Plus, a goal can add up and average a number from the metadata.[^5] Send the amount with the sale:
 
 ```js
 pirsch('Sale', { meta: { currency: 'USD', amount: 99.42 } });
 ```
 
-Add a custom metric of type decimal on the `amount` key to a goal filtered to the *Sale* event (and currency). The goal then shows average and total over time. There is no order ID handling or currency conversion, so keep one currency per goal and send each sale once.
+Then create a goal for the event *Sale*, filter it to one currency, and add a custom metric of type decimal on `amount`.[^5] Make one goal per currency, since adding dollars to euros gives a meaningless total. We found no order ID option in Pirsch's documentation for removing duplicates, so make sure that reloading the thank-you page does not send the sale again.
 
 ## Funnels
 
-Funnels have up to eight steps, each defined by pages, page patterns, events or other filters, and show how many visitors complete each.
+Funnels also need Plus. A funnel has up to eight steps, each a page, pattern, event or other filter, and counts only the visitors who completed the step before.[^6] Pages visited between two steps are ignored unless you turn on **Steps Must Follow Directly**.[^6]

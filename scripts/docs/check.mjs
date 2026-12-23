@@ -3,7 +3,7 @@
  * Errors fail. Warnings are the cleanup list.
  */
 import { readFileSync, existsSync } from 'node:fs';
-import { getDocs, renderDoc, parseDoc, SHELVES, CATEGORIES, STATUSES } from '../../src/lib/docs.mjs';
+import { getDocs, renderDoc, parseDoc, SHELVES, CATEGORIES, STATUSES, CITE } from '../../src/lib/docs.mjs';
 
 const args = process.argv.slice(2);
 const only = args.filter((a) => !a.startsWith('--'));
@@ -50,8 +50,17 @@ for (const p of pages.values()) {
     continue;
   }
   for (const k of ['title', 'summary', 'status']) if (!p[k]) errors.push(`${where}: missing ${k}`);
-  if (!['imported', 'reviewed'].includes(p.status)) errors.push(`${where}: status must be imported or reviewed`);
-  if (p.status === 'reviewed' && (!p.checked || !p.sources?.length)) errors.push(`${where}: reviewed pages need checked and sources`);
+  if (!['imported', 'reviewed', 'proven'].includes(p.status)) errors.push(`${where}: status must be imported, reviewed or proven`);
+  if (p.status !== 'imported' && (!p.checked || !p.sources.length)) errors.push(`${where}: ${p.status} pages need checked and sources`);
+  if (p.status === 'proven') {
+    const used = new Set([...body.matchAll(CITE)].map((m) => Number(m[1])));
+    p.sources.forEach((s, i) => {
+      if (!used.has(i + 1)) errors.push(`${where}: source ${i + 1} is never cited`);
+      if (!s.quotes.length) errors.push(`${where}: source ${i + 1} has no quotes`);
+      for (const q of s.quotes) if (String(q).length < 12 || String(q).length > 300) errors.push(`${where}: source ${i + 1} quote must be 12 to 300 characters`);
+    });
+  }
+  if (p.recheck && new Date(p.recheck) <= new Date()) warnings.push(`${where}: recheck was due ${new Date(p.recheck).toISOString().slice(0, 10)}`);
   const depth = p.rel.split('/').length;
   const shelved = books.get(p.book).kind === 'concept' ? depth === 1 : depth === 2 && shelfIds.has(p.shelf);
   if (p.rel !== 'index' && !shelved) errors.push(`${where}: must sit directly on one shelf (${[...shelfIds].join(', ')})`);
@@ -80,5 +89,5 @@ for (const [key, users] of seen) {
 const scoped = [...pages.values()].filter((p) => inScope(p.book));
 for (const w of warnings.slice(0, args.includes('--all') ? Infinity : 40)) console.log('warn ', w);
 for (const e of errors.slice(0, 100)) console.log('ERROR', e);
-console.log(`${scoped.length} pages, ${scoped.filter((p) => p.status === 'reviewed').length} reviewed, ${errors.length} errors, ${warnings.length} warnings, ${copies} shared passages site-wide`);
+console.log(`${scoped.length} pages, ${scoped.filter((p) => p.status === 'reviewed').length} reviewed, ${scoped.filter((p) => p.status === 'proven').length} proven, ${errors.length} errors, ${warnings.length} warnings, ${copies} shared passages site-wide`);
 process.exit(errors.length ? 1 : 0);

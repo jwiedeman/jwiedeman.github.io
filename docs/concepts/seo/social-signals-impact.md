@@ -2,99 +2,71 @@
 title: "Social signals"
 group: "Links"
 order: 8
-summary: Understand how social media engagement affects organic search rankings.
-status: imported
+summary: "Whether likes, shares and followers affect Google rankings, what Google has said and when, and how to measure social content in search."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.socialmediatoday.com/content/social-signals-are-not-seo-ranking-factor
+    quotes:
+      - "to the best of my knowledge we don't currently have any signals like that in our web search ranking algorithms"
+      - "in 2010 Google spokesperson Matt Cutts released this video confirming that Twitter and Facebook links were, at that time, used as SEO signals"
+  - url: https://www.searchenginejournal.com/ranking-factors/social-signals-rankinng-factor/
+    quotes:
+      - "In 2015, John Mueller, a search advocate at Google, said that social signals do not directly help in organic rankings."
+      - "No effect on SEO. Like ads, like social media."
+      - "Links in most social posts are nofollowed."
+  - url: https://developers.google.com/search/blog/2019/09/evolving-nofollow-new-ways-to-identify
+    quotes:
+      - "We'll generally treat them as we did with nofollow before and not consider them for ranking purposes."
+  - url: https://developers.google.com/search/docs/fundamentals/seo-starter-guide
+    quotes:
+      - "you can also encourage people to discover your content by promoting your site"
+  - url: https://developers.google.com/search/docs/monitor-debug/analyze-social-video-content
+    quotes:
+      - "your audience can also find your content when they search with Google"
+      - "If you already claimed your Search profile, all of your verified accounts are automatically added as properties in Search Console."
+      - "This information is also available for your TikTok, Instagram, X, or YouTube content."
+      - "give it a few days to collect data"
+      - "add and verify each of your accounts individually in Search Console"
+      - "platform properties only show how your content performs on Google; they don't track views inside the platform itself"
+      - "Compare URLs containing the word /p/ to URLs containing the word /reels/."
+  - url: https://developers.google.com/search/blog/2026/07/platform-properties-social-video-guide
+    quotes:
+      - "Wednesday, July 29, 2026"
+      - "Today, platform properties are globally available to everyone."
 ---
 
-Social signals -- likes, shares, comments, and followers -- are not a direct Google ranking factor. Google has stated this explicitly. However, social media activity creates strong indirect SEO effects through link acquisition, brand search volume, and content discovery that measurably influence organic performance.
+Likes, shares and follower counts do not raise a page's position in Google, by every statement we found from Google since 2014. Social posts matter to search in other ways: they can appear in results themselves, and they put your work in front of people who may link to it.
 
-## What Google Has Said
+## What Google has said
 
-John Mueller and Gary Illyes have both confirmed that social signals (follower counts, share counts, likes) are not used in ranking algorithms. The reasons are practical:
+These statements come from trade press reports, not from Google's documentation. We found nothing on likes or shares in its guide to ranking systems.
 
-- Social platforms frequently change APIs and block crawler access
-- Engagement metrics are easily manipulated (bought followers, bot likes)
-- The correlation between social shares and rankings is caused by a third variable: content quality drives both
+| Year | Statement |
+|---|---|
+| 2010 | Matt Cutts confirmed that links on Twitter and Facebook were used as signals at that time[^1] |
+| 2014 | Cutts said that, to the best of his knowledge, Google had no signals such as follower or like counts in its ranking[^1] |
+| 2015 | John Mueller said that social signals do not directly help rankings[^2] |
+| 2021 | Mueller, asked about email clicks: "No effect on SEO. Like ads, like social media."[^2] |
 
-## The Indirect SEO Value of Social
+Articles that still claim an effect often rest on the 2010 statement, or on studies that found shared pages ranking well. A page that people like will gather shares and links alike, so the correlation says nothing about the cause.
 
-While not a ranking signal, social media drives SEO outcomes through these mechanisms:
+## Links in posts
 
-### 1. Link Acquisition
+Links in most social posts carry `nofollow`, according to Search Engine Journal.[^2] Google treats that as a hint, but says that it generally does not use such links for ranking.[^3] Posting your own links at volume is therefore not link building.
 
-Content that gains traction on social platforms gets seen by bloggers, journalists, and webmasters who then link to it from their own sites. These editorial backlinks are a direct ranking factor.
+## What social activity does for search
 
-- Posts shared 1,000+ times on Twitter/X earn an average of 6x more referring domains than non-shared content
-- LinkedIn articles shared by industry figures regularly generate .edu and .gov backlinks
+- **People find your work.** Google's starter guide names promotion as a way to help people discover a site.[^4] Some of them write articles, newsletters or forum answers with ordinary links.
+- **Posts rank on their own.** People can find TikTok, Instagram, X and YouTube content through a Google search.[^5] For a search on your brand name, your profiles are worth keeping current.
+- **People search for you later.** Someone who saw a video may type your name into Google next week. You will see it as [brand traffic](doc:concepts/seo/brand-vs-nonbrand-traffic), not as social traffic.
 
-### 2. Brand Search Volume
+None of this needs a target for likes. The preview shown when your page is shared does matter for clicks: set it with [Open Graph tags](doc:concepts/social-sharing/open-graph).
 
-When people see your brand on social media, some will later search for it on Google. Increased branded search volume is a quality signal that improves rankings for both branded and non-branded queries.
+## Measure social posts in Search Console
 
-### 3. Content Indexation Speed
+Search Console can report on your TikTok, Instagram, X and YouTube accounts as well as on your website.[^5] Google calls these platform properties, and announced their worldwide release in July 2026.[^6]
 
-Google discovers content faster when URLs are shared on crawled social platforms. Twitter/X, Reddit, and Pinterest are regularly crawled. A URL shared on these platforms may be discovered and indexed hours faster than one that relies solely on sitemap submission.
+Add and verify each account separately, then allow a few days for data. If you have claimed a Search profile on Google, its verified accounts are added for you.[^5] The reports cover only how posts perform on Google. Views inside the app are not included.[^5] To compare formats on Instagram, compare addresses containing `/p/` with those containing `/reels/`.[^5]
 
-### 4. Click-Through Rate from SERPs
-
-Brand familiarity built through social media increases the likelihood that users click your result in search. Higher CTR sends positive engagement signals back to Google.
-
-## Open Graph and Twitter Card Optimization
-
-Proper social meta tags control how your content appears when shared, directly affecting click rates and engagement:
-
-```html
-<head>
-  <!-- Open Graph (Facebook, LinkedIn, Discord) -->
-  <meta property="og:title" content="Your Page Title (60 chars max)">
-  <meta property="og:description" content="Compelling description (155 chars)">
-  <meta property="og:image" content="https://example.com/image-1200x630.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:url" content="https://example.com/page">
-  <meta property="og:type" content="article">
-
-  <!-- Twitter/X Cards -->
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Your Page Title">
-  <meta name="twitter:description" content="Compelling description">
-  <meta name="twitter:image" content="https://example.com/image-1200x630.jpg">
-</head>
-```
-
-### Image Requirements
-
-| Platform | Recommended Size | Aspect Ratio | Max File Size |
-|----------|-----------------|--------------|---------------|
-| Facebook | 1200x630 | 1.91:1 | 8MB |
-| Twitter/X | 1200x628 | 1.91:1 | 5MB |
-| LinkedIn | 1200x627 | 1.91:1 | 5MB |
-| Pinterest | 1000x1500 | 2:3 | 20MB |
-
-## Measuring Social Impact on SEO
-
-### Track Referral Traffic
-
-In GA4, segment traffic by source to measure social referral patterns:
-
-- Monitor `Session source / medium` for social platforms
-- Track which social-referred sessions convert or engage deeply
-- Correlate social campaign launches with organic traffic changes (delayed effect, typically 2-4 weeks)
-
-### Monitor Backlink Acquisition
-
-After social campaigns, check Ahrefs or Search Console for new referring domains within 30 days. Content that performs well socially but generates zero backlinks indicates audience engagement without link-building value -- adjust your content strategy accordingly.
-
-### Brand Search Monitoring
-
-Track branded search impressions in Search Console. A successful social campaign should produce a measurable lift in branded query volume within 1-2 weeks.
-
-## Actionable Social-SEO Strategy
-
-1. **Optimize every page for sharing**: Include Open Graph tags, a compelling image, and a share-worthy title
-2. **Focus on platforms where your audience links**: Reddit, Hacker News, and industry forums generate more backlinks than Instagram or TikTok
-3. **Repurpose SEO content for social**: Turn blog posts into Twitter threads, LinkedIn carousels, or YouTube videos to maximize distribution
-4. **Monitor and amplify**: When content gains social traction, promote it further to maximize the link acquisition window
-5. **Build brand recognition**: Consistent social presence increases branded search volume, which strengthens your entire domain's ranking power
-
-Social signals are not a ranking factor, but social media is one of the most effective distribution channels for earning the signals that are.
+This is the most direct way to see whether social content earns search traffic. If your videos already appear for questions that your site does not answer, those queries are a list of pages to write.

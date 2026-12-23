@@ -1,26 +1,43 @@
 ---
 title: Single-page apps
-summary: Hotjar follows URL changes in single-page apps by itself; switch to manual tracking with hj('stateChange', path) when routes change without the address changing.
-status: reviewed
-checked: 2026-12-16
+summary: In its automatic modes Hotjar follows URL changes in single-page apps by itself; switch to manual tracking with hj('stateChange', path) when routes change without the address changing.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://help.hotjar.com/hc/en-us/articles/36820006944657
-  - https://help.hotjar.com/hc/en-us/articles/36820006120721
-  - https://github.com/hotjar/hotjar-js
+  - url: https://script.hotjar.com/modules.3b00393d397cfe9dd0bd.js
+    quotes:
+      - 'e=hj.settings.state_change_listen_mode),hj.locationListener.setMode(e)'
+      - '"automatic_with_fragments"===Pe?xe=setInterval('
+      - 'hj.currentUrl&&hj.currentUrl.split("#")[0]!=e&&hj._init.reinit(e)}),199)'
+      - 't=hj.url.getUrlFromString(e[0])),hj.log.debug(''Changing state to URL "'''
+      - "hj.currentUrl&&hj.currentUrl!=t&&hj._init.reinit(t)},t.tagRecording"
+      - 'doMatch(g.url.rules,t)'
+      - 'localStorage:{USER_ATTRIBUTES:new l({key:"_hjUserAttributes"})}'
+      - 'i.f_.now()-t>18e5'
+      - 'hj._init.reinit(window.location.href,!0)'
+      - 'n&&(I.t.items.HAS_CACHED_USER_ATTRIBUTES.clear(),I.t.localStorage.USER_ATTRIBUTES.clear()'
+  - url: https://raw.githubusercontent.com/hotjar/hotjar-js/main/README.md
+    quotes:
+      - "you might need to manually instruct Hotjar when a route change has happened"
+      - "Hotjar.stateChange(newPage);"
 order: 6
 ---
 
-Hotjar watches the address bar, so most single-page apps need no extra work. The setting is in the site's settings under **Session targeting & tracking → Tracking URL Changes**, and it has three choices:
+In its automatic modes Hotjar checks the address about five times a second, so most single-page apps need no extra work. A setting on the site chooses between three modes:[^1]
 
-| Choice | Counts as a new page | Use when |
+| Mode in the script | Counts as a new page | Use when |
 |---|---|---|
-| Automatically, excluding fragments (default) | `/a` → `/b`, not `#a` → `#b` | Routes change the path |
-| Automatically, including fragments | Also `#a` → `#b` | Routes live after `#` |
-| Manually | Only what you send, plus full page loads | Routes do not change the address at all |
+| `automatic` | `/a` → `/b`, or a new query string, but not `#a` → `#b` | Routes change the path |
+| `automatic_with_fragments` | Also `#a` → `#b` | Routes live after `#` |
+| `manual` | Only what you send, plus full page loads | Routes do not change the address |
+
+To see which one a site uses, open `https://static.hotjar.com/c/hotjar-1234567.js?sv=6` with your own site ID and look for `state_change_listen_mode`.
+
+In automatic mode a changed query string counts as a new page. If filters or search boxes rewrite the query as people type, use manual tracking, or one visit turns into many page views.
 
 ## Manual tracking
 
-Call `stateChange` from your router each time the view changes. The value can be a relative path or a full URL and should be unique per view, because heatmaps and URL targeting use it as the page address.
+Call `stateChange` from your router each time the view changes.[^2] The value can be a relative path or a full URL. Hotjar uses it as the page address for URL targeting, and ignores a call that repeats the current address, so make it unique per view.[^1]
 
 ```js
 router.afterEach((to) => {
@@ -28,10 +45,6 @@ router.afterEach((to) => {
 });
 ```
 
-`router.afterEach` stands for whatever hook your router offers after navigation; the example has not been run against Hotjar. With the npm package the call is `Hotjar.stateChange(path)`.
+`router.afterEach` stands for whatever hook your router offers after navigation; the example has not been run against Hotjar. With the npm package the call is `Hotjar.stateChange(path)`.[^2]
 
-## Targeting in single-page apps
-
-- Events used for targeting must be sent again on every route where they should apply.
-- [User attributes](doc:hotjar/setup/user-attributes) last for the session, so one `identify` call is enough for targeting, though Hotjar asks for a call after each route change to keep values current.
-- With automatic URL tracking, target surveys and recordings by URL rather than by events or attributes, or switch to manual tracking.
+[User attributes](doc:hotjar/setup/user-attributes) are kept in local storage, so they survive a route change. They do not survive a tab left idle: after 30 minutes without activity on a recorded page, the script starts a new session and clears them.[^1] Call `identify` on each route change rather than once at startup.

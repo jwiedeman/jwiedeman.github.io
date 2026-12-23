@@ -1,501 +1,105 @@
 ---
 title: Events not firing
-summary: Fix GA4, GTM, and pixel events not firing on Grav — Twig base template head block editing, flat-file cache clearing, and asset pipeline debugging
-status: imported
+summary: "Find out why a tag is missing from a Grav page: escaped scripts, a plugin that left it out, hostname settings, the asset pipeline or an old copy of the page."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://learn.getgrav.org/2/content/markdown
+    quotes:
+      - 'now shows up as plain text on the page, the GFM tagfilter is why'
+      - 'it escaped the tag''s opening < so the browser prints the tag instead of running it'
+  - url: https://github.com/escopecz/grav-ganalytics/blob/master/ganalytics.php
+    quotes:
+      - '/* GA tracking blocked, reason: $reason */'
+  - url: https://learn.getgrav.org/2/advanced/environment-config
+    quotes:
+      - 'where localhost is the hostname of the environment'
+      - 'or even in any plugin configuration!'
+      - 'user/env/localhost/config/plugins/email.yaml'
+  - url: https://learn.getgrav.org/2/advanced/performance-and-caching
+    quotes:
+      - 'as it will not look for changes in .html.twig files to trigger cache refreshes'
+  - url: https://learn.getgrav.org/2/security/configuration
+    quotes:
+      - 'auto_reload: false # Optimization, disables file modification checks for twig files'
+  - url: https://github.com/getgrav/grav/blob/2.2.48/system/config/system.yaml
+    quotes:
+      - 'auto_reload: true # Refresh cache on changes'
+      - 'Anonymous page views then send no session cookie (unless a plugin stores something on every view), so a proxy or CDN can cache them.'
+      - 'expires: 604800 # Page expires time in seconds (604800 seconds = 7 days)'
+      - 'lazy: false # Start the session only when the request brings a session cookie'
+  - url: https://github.com/getgrav/grav/blob/2.2.48/system/src/Grav/Common/Utils.php
+    quotes:
+      - "return $cookie ? self::privateCacheControl($controls, $expires) : 'max-age=' . $expires;"
+  - url: https://learn.getgrav.org/2/forms/forms/reference-form-actions
+    quotes:
+      - 'After submitting the form, the presentation of the form will update to embed a subpage.'
+      - 'Redirects the user to another page.'
+  - url: https://learn.getgrav.org/2/forms/forms/how-to-ajax-submission
+    quotes:
+      - 'process the form in-place and not require an entire page reload'
+      - 'The option is xhr_submit.'
+  - url: https://learn.getgrav.org/2/themes/asset-manager
+    quotes:
+      - 'js_pipeline_include_externals: true # Include external URLs in the pipeline by default'
+  - url: https://learn.getgrav.org/2/cli-console/grav-cli
+    quotes:
+      - 'The default option is the standard cache clearing process'
+  - url: https://learn.getgrav.org/2/admin-panel
+    quotes:
+      - 'The environment selector in the topbar switches between Default and any user/env/* configuration target'
+  - url: https://learn.getgrav.org/2/themes/customization
+    quotes:
+      - 'editing the pages: theme: option in your user/config/system.yaml configuration file'
 order: 2
 ---
 
-Diagnose and fix tracking issues specific to Grav's flat-file architecture, Twig templating system, and caching mechanisms.
+Open the page in a private window and search its source for the tag. If the tag is not there, the cause is in Grav and is covered here. If it is there and still sends nothing, use the general guide to [events not firing](doc:concepts/tracking/events-not-firing).
 
-## Quick Diagnostics
+## The script shows as text on the page
 
-### 1. Check Browser Console
+It was pasted into the page's content. Grav 2 escapes `<script>` in Markdown, so the browser prints it instead of running it.[^1] Content that worked in Grav 1.7 can break this way after a migration. Move the script to a [template or plugin](doc:grav/setup/add-scripts).
 
-```javascript
-// Open browser console (F12)
+## The plugin left it out on purpose
 
-// Check if GA4 loaded
-console.log(typeof gtag);  // Should be 'function'
-console.log(window.dataLayer);  // Should be array
+The `ganalytics` plugin skips some visitors and writes the reason into the page. Search the source for `GA tracking blocked`.[^2] The usual cause is a [private address behind a proxy](doc:grav/with/google-analytics#defaults-that-lose-data).
 
-// Check if GTM loaded
-console.log(typeof google_tag_manager);  // Should be 'object'
+## It works on one hostname and not another
 
-// Check if Meta Pixel loaded
-console.log(typeof fbq);  // Should be 'function'
-```
+Grav can load different settings for each hostname. A file such as `user/env/www.example.com/config/plugins/ganalytics.yaml` overrides the normal plugin settings on that host only.[^3] Look in `user/env/` for a folder named after the site where the tag is missing. The environment selector in the admin's top bar switches between these sets.[^12]
 
-### 2. Check Page Source
+## The template change does not show
 
-```bash
-# View source and search for tracking codes
-# Right-click → View Page Source → Ctrl+F
+Check these in order:
 
-# Search for:
-- "gtag" (for GA4)
-- "GTM-" (for GTM)
-- "fbq" (for Meta Pixel)
-```
+1. The site uses your child theme. The setting is `pages: theme:` in `user/config/system.yaml`.[^13]
+2. The page's own template extends `partials/base.html.twig`. A template that prints its own `<head>` never sees your tag.
+3. Grav is watching template files. It does by default,[^6] but Grav's recommended production settings turn `twig: auto_reload` off,[^5] and changes are then not noticed.[^4]
 
-### 3. Check Grav Cache
+Clear the cache after each deploy to rule out the last one:[^11]
 
 ```bash
-# Clear Grav cache
-bin/grav clear-cache
-
-# Or via Admin Panel
-Admin → Configuration → Clear Cache
+bin/grav cache
 ```
 
-## Grav-Specific Issues
+## Some visitors get an old page
 
-### 1. Cache Preventing Code Updates
+In a default setup [browsers and CDNs do not store pages](doc:grav/troubleshoot/slow-loading#let-a-cdn-hold-the-pages). That changes if you set `session: lazy: true`, which exists so that a CDN can cache pages for anonymous visitors.[^6] Pages without a session cookie go out with a `max-age` equal to the page's expiry time,[^7] and that is 7 days by default.[^6]
 
-**Symptom**: Tracking code doesn't appear even after adding to templates.
+A visitor can then keep a page without your new tag for a week. Lower `pages: expires` before you turn lazy sessions on, and purge the CDN when you change a tag.
 
-**Cause**: Grav's caching system serving old HTML.
+## Form submissions are not counted
 
-```bash
-# Clear all Grav caches
-bin/grav clear-cache
+How a Grav form ends decides what you can measure:
 
-# Clear specific caches
-bin/grav clear-cache --all
-bin/grav clear-cache --assets-only
-bin/grav clear-cache --images-only
-bin/grav clear-cache --cache-only
-```
+| Form setting | What happens | How to track it |
+|---|---|---|
+| `redirect: /thank-you` | The browser goes to a new page [^8] | A page view of that address |
+| `display: thankyou` | The result page is embedded where the form was [^8] | The address may not change, so put the tag in the result page's template |
+| `xhr_submit: true` | The form is sent in the background with no page load [^9] | An event in JavaScript, after success |
 
-```yaml
-# Temporarily disable cache during development
-# user/config/system.yaml
-cache:
-  enabled: false  # Re-enable for production
+A tag that waits for the address `/thank-you` works only with `redirect`.
 
-twig:
-  cache: false
-  auto_reload: true
-```
+## The script loads from your own domain
 
-### 2. Twig Syntax Errors
-
-**Symptom**: Tracking code not rendering in HTML.
-
-**Cause**: Twig template errors preventing code output.
-
-```yaml
-# Enable Twig debugging
-# user/config/system.yaml
-debugger:
-  enabled: true
-  provider: debugbar
-  censored: false
-
-twig:
-  debug: true
-```
-
-```twig
-{# Bad - Unescaped quotes #}
-gtag('config', 'G-XXXXXXXXXX', {
-    'page_title': '{{ page.title }}'  {# This can break if title has quotes #}
-});
-
-{# Good - Properly escaped #}
-gtag('config', 'G-XXXXXXXXXX', {
-    'page_title': '{{ page.title|e("js") }}'
-});
-```
-
-```twig
-{# Bad - Wrong variable reference #}
-{% if grav.config.plugins.analytics.enabled %}
-
-{# Good - Correct path #}
-{% if grav.config.plugins['google-analytics'].enabled %}
-```
-
-### 3. Plugin Conflicts
-
-**Symptom**: Tracking works on some pages but not others.
-
-**Cause**: Plugin interference or disabled on certain pages.
-
-```bash
-# List all enabled plugins
-bin/gpm list
-
-# Disable suspected plugin
-bin/gpm uninstall plugin-name
-
-# Or via config
-# user/config/plugins/problematic-plugin.yaml
-enabled: false
-```
-
-Check if tracking plugin disabled in frontmatter:
-
-```yaml
-# pages/example.md
----
-title: Example Page
-google_analytics: false  # This might disable tracking
----
-```
-
-### 4. Admin Panel Exclusion
-
-**Symptom**: Tracking works on frontend but not in admin.
-
-**Cause**: Most tracking should be excluded from admin (this is normal).
-
-**Verify**:
-
-```php
-// In your plugin or template
-if ($this->isAdmin()) {
-    return;  // Don't load tracking in admin
-}
-```
-
-```twig
-{# Exclude admin routes #}
-{% if not grav.uri.path starts with '/admin' %}
-    {# Tracking code here #}
-{% endif %}
-```
-
-### 5. Asset Pipeline Issues
-
-**Symptom**: JavaScript tracking code not loading.
-
-**Cause**: Grav's asset pipeline breaking inline scripts.
-
-```yaml
-# user/config/system.yaml
-assets:
-  js_pipeline: false  # Temporarily disable to test
-  js_minify: false
-```
-
-Or exclude tracking scripts from pipeline:
-
-```twig
-{{ assets.addInlineJs('
-    gtag("config", "G-XXXXXXXXXX");
-', {'group': 'bottom', 'pipeline': false})|raw }}
-```
-
-## GA4-Specific Issues
-
-### GA4 Not Loading
-
-```twig
-{# Verify GA4 code in templates/partials/head.html.twig #}
-
-{% set ga_id = grav.config.site.google_analytics_id %}
-{% if ga_id %}
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id={{ ga_id }}"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', '{{ ga_id }}');
-</script>
-{% endif %}
-```
-
-**Check Configuration**:
-
-```yaml
-# user/config/site.yaml
-google_analytics_id: 'G-XXXXXXXXXX'  # Verify ID is correct
-```
-
-### Events Not Tracking
-
-```javascript
-// In browser console
-gtag('event', 'test_event', {
-    'event_category': 'Test',
-    'event_label': 'Manual Test'
-});
-
-// Then check GA4 Realtime reports
-```
-
-```twig
-<script>
-gtag('config', '{{ ga_id }}', {
-    'debug_mode': true
-});
-</script>
-```
-
-## GTM-Specific Issues
-
-### GTM Not Loading
-
-**Check Container ID**:
-
-```twig
-{# Verify GTM ID format: GTM-XXXXXXX #}
-
-{% set gtm_id = grav.config.site.gtm_id %}
-{% if gtm_id %}
-    <!-- Google Tag Manager -->
-    <script>(function(w,d,s,l,i){...})(window,document,'script','dataLayer','{{ gtm_id }}');</script>
-{% endif %}
-```
-
-**Check Both Parts Installed**:
-
-```html
-<!-- Head section - Script -->
-<script>(function(w,d,s,l,i){...})</script>
-
-<!-- Body section - Noscript -->
-<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-XXXXXXX"...></iframe></noscript>
-```
-
-### Data Layer Not Populating
-
-**Check Initialization Order**:
-
-```twig
-<!-- WRONG ORDER - GTM loads before data -->
-<script>(function(w,d,s,l,i){...})</script>  <!-- GTM -->
-<script>
-window.dataLayer.push({...});  <!-- Data layer -->
-</script>
-
-<!-- CORRECT ORDER - Data before GTM -->
-<script>
-window.dataLayer = window.dataLayer || [];
-window.dataLayer.push({...});  <!-- Data layer first -->
-</script>
-<script>(function(w,d,s,l,i){...})</script>  <!-- Then GTM -->
-```
-
-```javascript
-// View data layer
-console.table(window.dataLayer);
-
-// Monitor pushes
-var originalPush = window.dataLayer.push;
-window.dataLayer.push = function() {
-    console.log('DataLayer push:', arguments[0]);
-    return originalPush.apply(window.dataLayer, arguments);
-};
-```
-
-### GTM Preview Mode Not Connecting
-
-**Disable Cache**:
-
-```yaml
-# user/config/system.yaml
-cache:
-  enabled: false
-```
-
-**Check Environment**:
-
-```twig
-{# Only load GTM in production #}
-{% if grav.config.system.environment == 'production' %}
-    {# GTM code #}
-{% endif %}
-
-{# Change to test #}
-{% if grav.config.system.environment != 'development' %}
-    {# GTM code #}
-{% endif %}
-```
-
-## Meta Pixel-Specific Issues
-
-### Pixel Not Loading
-
-```twig
-{# Verify pixel code in template #}
-
-{% set pixel_id = grav.config.site.meta_pixel_id %}
-{% if pixel_id %}
-<!-- Meta Pixel Code -->
-<script>
-!function(f,b,e,v,n,t,s){...}(window, document,'script','https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '{{ pixel_id }}');
-fbq('track', 'PageView');
-</script>
-{% endif %}
-```
-
-**Check Configuration**:
-
-```yaml
-# user/config/site.yaml
-meta_pixel_id: '1234567890123456'  # Verify 16-digit ID
-```
-
-### Events Not Firing
-
-```javascript
-// In browser console
-fbq('track', 'ViewContent', {
-    content_name: 'Test Event'
-});
-
-// Check Meta Events Manager → Test Events
-```
-
-## Browser & Extension Issues
-
-### Ad Blockers
-
-**Test**:
-1. Open site in incognito/private mode
-2. Disable ad blocker extensions
-3. Check if tracking works
-
-**Solutions**:
-- Cannot bypass ad blockers (by design)
-- Consider server-side tracking for critical data
-- Educate users on privacy settings
-
-### Content Security Policy
-
-**Symptom**: Console shows CSP errors.
-
-```yaml
-# user/config/system.yaml
-security:
-  content_security_policy:
-    enabled: true
-    directives:
-      script-src:
-        - 'self'
-        - 'unsafe-inline'
-        - 'https://www.googletagmanager.com'
-        - 'https://www.google-analytics.com'
-        - 'https://connect.facebook.net'
-```
-
-## Environment-Specific Issues
-
-### Development vs Production
-
-**Problem**: Tracking disabled in development.
-
-**Check Environment**:
-
-```bash
-# Check current environment
-bin/grav config system.environment
-
-# Output: development, staging, or production
-```
-
-```twig
-{# Load tracking only in production #}
-{% if grav.config.system.environment == 'production' %}
-    {# Tracking codes #}
-{% endif %}
-
-{# Or load everywhere except development #}
-{% if grav.config.system.environment != 'development' %}
-    {# Tracking codes #}
-{% endif %}
-```
-
-## Testing Checklist
-
-1. **Clear Cache**
-   ```bash
-   bin/grav clear-cache
-   ```
-
-2. **Check Browser Console**
-   - No JavaScript errors
-   - Tracking functions defined
-   - Data layer exists
-
-3. **Check Page Source**
-   - Tracking code present
-   - IDs correct
-   - Scripts loading
-
-4. **Test in Incognito**
-   - Eliminates extension conflicts
-   - Fresh cache
-
-5. **Use Tracking Tools**
-   - GA4 DebugView
-   - GTM Preview Mode
-   - Meta Pixel Helper
-
-6. **Check Grav Config**
-   ```yaml
-   # Verify in user/config/site.yaml
-   google_analytics_id: 'G-XXXXXXXXXX'
-   gtm_id: 'GTM-XXXXXXX'
-   meta_pixel_id: '1234567890123456'
-   ```
-
-7. **Check Template Paths**
-   ```twig
-   {# Verify tracking code in correct template #}
-   # user/themes/your-theme/templates/partials/base.html.twig
-   # or
-   # user/themes/your-theme/templates/partials/head.html.twig
-   ```
-
-## Still Not Working?
-
-### Enable Full Debugging
-
-```yaml
-# user/config/system.yaml
-debugger:
-  enabled: true
-  provider: debugbar
-  censored: false
-  twig: true
-
-twig:
-  debug: true
-  auto_reload: true
-
-errors:
-  display: 1
-  log: true
-```
-
-### Check Grav Logs
-
-```bash
-# View error logs
-tail -f logs/grav.log
-
-# Check for template errors
-grep "twig" logs/grav.log
-```
-
-### Get Help
-
-1. **Grav Community**
-   - [Grav Forum](https://getgrav.org/forum)
-   - [Grav Discord](https://chat.getgrav.org)
-
-2. **Check Documentation**
-   - [Grav Learn](https://learn.getgrav.org/)
-   - [Twig Documentation](https://twig.symfony.com/doc/)
-
-## Next Steps
-
-- [GA4 Event Tracking](doc:google-analytics/setup/install)
-- [GTM Data Layer](doc:google-tag-manager/setup/install)
-- [Fix LCP Issues](doc:grav/troubleshoot/slow-loading)
-
-For general tracking troubleshooting, see [Events Not Firing Guide](doc:concepts/tracking).
+The asset pipeline has merged it into a local file, which it does to external scripts too once it is on.[^10] The copy can be out of date. Add the tag with [`position: 'after'`](doc:grav/setup/add-scripts#every-page).

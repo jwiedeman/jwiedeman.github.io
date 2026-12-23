@@ -1,166 +1,125 @@
 ---
 title: Common problems
-summary: Debug analytics issues on eZ Platform (Ibexa DXP) — Symfony cache layers, SiteAccess routing, Twig template inheritance, and HTTP cache tag invalidation.
-status: imported
+summary: A change does not show, a script is missing on one site, visitors see someone else's data, or the page is never cached. Most causes are caches or themes.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://doc.ibexa.co/en/6.0/infrastructure_and_maintenance/devops/
+    quotes:
+      - 'clears only the system cache, even when you use a filesystem-based cache pool for persistence cache'
+      - 'execute the cache:clear command on every web server'
+      - 'clears the system cache for the dev environment by default'
+      - 'The default cache pool is named cache.tagaware.filesystem.'
+      - 'The default cache pool when running Redis or Valkey is named cache.redis.'
+  - url: https://doc.ibexa.co/en/6.0/infrastructure_and_maintenance/cache/http_cache/content_aware_cache/
+    quotes:
+      - 'bin/console fos:httpcache:invalidate:tag l44 c33'
+      - 'bin/console fos:httpcache:invalidate:tag ez-all'
+      - 'While the system purges tags whenever API is used to change data'
+      - 'webserver refusing to serve the page'
+      - 'Fastly has a Surrogate-Key header limit of 16 kB, and this cannot be changed.'
+      - 'you can encounter problems with too long cache header on responses'
+      - 'limit of 8 kB, so if you face this issue consider using Nginx instead'
+      - 'A ESI fragment should never set a cookie'
+      - 'Fastly cache needs to be purged (Purge-all request) to remove this flag.'
+      - 'You must be able to look both at responses and headers Cohesivo sends to HTTP cache'
+      - 'ibexa.http_cache.tags.header_max_length'
+  - url: https://doc.ibexa.co/en/6.0/templating/design_engine/design_engine/
+    quotes:
+      - 'If it cannot find the required template or asset in this theme, it proceeds to the next theme in the list'
+      - 'php bin/console debug:container --parameter=ibexa.design.list --format=json'
+      - 'you must clear the cache (php bin/console cache:clear), even if you work in the dev environment'
+  - url: https://twig.symfony.com/doc/3.x/functions/parent.html
+    quotes:
+      - "it's possible to render the contents of the parent block when overriding a block by using the"
+  - url: https://doc.ibexa.co/en/6.0/infrastructure_and_maintenance/cache/http_cache/context_aware_cache/
+    quotes:
+      - 'variations of cache shared only among users that have the exact same permissions'
+      - 'This should be done as Ajax/JS lookup to avoid the uncached request'
+  - url: https://raw.githubusercontent.com/ibexa/core/6.0/src/lib/MVC/Symfony/Controller/Content/PreviewController.php
+    quotes:
+      - "public const PREVIEW_PARAMETER_NAME = 'isPreview';"
+      - 'self::PREVIEW_PARAMETER_NAME => true,'
+  - url: https://raw.githubusercontent.com/ibexa/core/6.0/src/lib/MVC/Symfony/View/ParametersInjector/CustomParameters.php
+    quotes:
+      - '$event->getParameterBag()->add($customParameters);'
+  - url: https://doc.ibexa.co/en/6.0/update_and_migration/from_5.0/update_to_6.0/
+    quotes:
+      - 'Every block without a definition is removed from the page.'
+      - 'publishes a new version of each affected published content item'
+      - 'By default, the command is a dry run and changes nothing.'
+      - 'command removes the blocks that have no definition, such as the Personalization blocks that were left in the content'
+  - url: https://doc.ibexa.co/en/6.0/release_notes/cohesivo_v6.0_deprecations/
+    quotes:
+      - 'No longer translated into cache tags, and no longer removed from the response.'
+      - "Existing Personalization blocks aren't migrated automatically."
+  - url: https://doc.ibexa.co/en/6.0/infrastructure_and_maintenance/cache/http_cache/reverse_proxy/
+    quotes:
+      - 'By default, Cohesivo always soft purges content on reverse proxies that support it (Varnish and Fastly)'
+      - 'first and subsequent requests for the content are served from cache'
+      - 'the request comes without a session cookie (anonymous user)'
 order: 1
 ---
 
-eZ Platform (now Ibexa DXP) is a Symfony-based enterprise CMS with a multi-site architecture (SiteAccess), Twig templating, and built-in HTTP caching via Varnish or Fastly. Analytics issues on eZ Platform typically stem from the aggressive HTTP cache layer, SiteAccess routing affecting which templates load, or Twig block inheritance dropping script injections.
+## A change does not show
 
-## eZ Platform-Specific Debugging Approach
+There are three caches, and `cache:clear` empties only the first.[^1]
 
-eZ Platform's architecture adds several layers between your template code and the visitor. The Symfony profiler in dev mode is essential for diagnosing where tracking code gets lost.
+| Cache | Holds | Clear it with |
+|---|---|---|
+| System | Templates and configuration | `php bin/console cache:clear --env=prod`, on every web server[^1] |
+| Persistence | Data from the database | `php bin/console cache:pool:clear cache.tagaware.filesystem`[^1] |
+| HTTP | Finished pages in Varnish or Fastly | `php bin/console fos:httpcache:invalidate:tag ez-all`[^2] |
 
-### Enable Dev Mode for Diagnostics
+With neither `--env=prod` nor `APP_ENV` set, `cache:clear` clears the development cache and leaves the live site as it was.[^1] The pool is called `cache.redis` on Redis or Valkey. Before Symfony 7.4, `cache:clear` could also take the persistence cache with it, so older deployment scripts may now miss a step.[^1]
 
-```bash
-# Switch to dev mode temporarily
-# In .env or .env.local:
-APP_ENV=dev
-APP_DEBUG=1
+Content edits clear the HTTP cache themselves.[^2] A changed template does not, so purge after every deployment. For a single page, use tags instead of `ez-all`: `l44` is location 44 and `c33` is content item 33.[^2]
 
-# Clear cache after changing environment
-php bin/console cache:clear
+## A script is missing on one site
 
-# Visit the site — the Symfony profiler toolbar appears at the bottom
-# Check: Twig templates rendered, HTTP cache status, response headers
-```
-
-### Check Varnish/HTTP Cache Status
+Each SiteAccess has a design, which is an ordered list of themes. The first theme that contains the template wins.[^3] If the campaign site has its own `pagelayout.html.twig`, your edit to the shared one never reaches it. List the themes of each design:
 
 ```bash
-# Check if Varnish is serving a cached page
-curl -sI http://your-ez-site.com/ | grep -iE "x-cache|x-varnish|age|x-location-id"
-
-# X-Cache: HIT means Varnish served this from cache
-# X-Location-Id shows the eZ content location — useful for targeted purging
+php bin/console debug:container --parameter=ibexa.design.list --format=json
 ```
 
-### Verify SiteAccess Configuration
+Then look for a second copy of the file under `templates/themes/`. After creating a new theme folder, clear the cache, even in development.[^3]
 
-```bash
-# Check which SiteAccess is active
-php bin/console ezplatform:siteaccess:list
+If the script is missing only on some page types, their template replaces the block that holds it. Add `{{ parent() }}` inside that block to keep the original content.[^4]
 
-# Check SiteAccess matching rules
-php bin/console debug:config ibexa.siteaccess
+## A visitor sees someone else's data
+
+Cached pages are shared by all users with the same permissions.[^5] A name, cart or user ID printed in a template is stored and shown to the next visitor. Remove it from the template and purge the HTTP cache at once. The purge only marks pages as out of date, so visitors without a session can still get the old copy while a new one is made.[^10] Request the affected pages yourself until the data is gone. Then load the value in the browser from a route that is not cached.[^5]
+
+## Editors' previews are counted as visits
+
+The preview in the back office runs your real templates, tags included. The content view gets a variable called `isPreview` while it does so.[^6][^7] Wrap your tags:
+
+```html+twig
+{% if not (isPreview|default(false)) %}
+    {# tags #}
+{% endif %}
 ```
 
-## Most Common eZ Platform Analytics Issues
+This comes from the source code, not the documentation, and we have not run it. Test it in the preview of a normal content item and in Page Builder.
 
-### 1. Varnish Serving Cached Pages Without Tracking Code
+## A page is never cached
 
-**Symptoms:** Analytics code visible when logged into the admin but not on the public site. Appears after purging cache.
+First look at what the application sends, by asking the web server directly instead of Varnish or Fastly.[^2]
 
-**Root cause:** eZ Platform uses HTTP cache (Varnish/Fastly) by default. After adding tracking code to a template, cached pages still serve the old response.
+Look at `Cache-Control` and for a `Set-Cookie` header, then request each ESI fragment of the page the same way. A fragment that starts a session sets a cookie. Fastly then marks the fragment as uncacheable and every page that uses it becomes a miss. That mark stays after you fix the code, until you purge everything.[^2]
 
-**Fix:**
-```bash
-# Purge all Varnish cache
-php bin/console fos:httpcache:invalidate:regex /
+## "502 Headers too long"
 
-# Or purge specific content
-php bin/console fos:httpcache:invalidate:tag location-2 content-type-1
+Every page carries a header listing the content it shows, so the cache knows what to clear. Pages with many blocks or embeds can exceed the server's limit.[^2]
 
-# For Fastly
-php bin/console fos:httpcache:invalidate:tag --provider=fastly location-2
-```
+- **Varnish and Nginx**: raise the header limits.
+- **Apache**: fixed at 8 kB. Ibexa advises Nginx.
+- **Fastly**: fixed at 16 kB.[^2]
 
-### 2. SiteAccess Using Different Templates
+Where the limit is fixed, embed fewer items in one page. The setting `ibexa.http_cache.tags.header_max_length` caps the length, but tags can get lost, and a page that lost its tag stays old after a change.[^2]
 
-**Symptoms:** Analytics works on the main site but not on subsites or language variants.
+## After the update to version 6
 
-**Root cause:** eZ Platform's SiteAccess system can assign different template sets per SiteAccess. If your analytics code is only in one SiteAccess's templates, other SiteAccesses are untracked.
-
-**Diagnosis:**
-```javascript
-// Check which SiteAccess served the current page
-console.log('SiteAccess:', document.querySelector('meta[name="ez-siteaccess"]')?.content || 'unknown');
-```
-
-**Fix:** Place analytics in a Twig template that all SiteAccesses inherit from:
-```twig
-{# In templates/themes/_base/pagelayout.html.twig #}
-{% block head_script %}
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX"></script>
-<script>
-window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', 'G-XXXXXXX');
-</script>
-{% endblock %}
-```
-
-Then ensure all SiteAccess-specific templates extend this base:
-```yaml
-# In config/packages/ibexa.yaml
-ibexa:
-    system:
-        default:
-            pagelayout: '@ibexadesign/pagelayout.html.twig'
-```
-
-### 3. Twig Block Override Dropping Scripts
-
-**Symptoms:** Analytics present in the base layout but missing from pages that override the head block.
-
-**Root cause:** Twig block inheritance. If a content type template overrides `{% block head_script %}` without `{{ parent() }}`, the base template's analytics code is lost.
-
-**Fix:**
-```twig
-{# In content type-specific templates #}
-{% block head_script %}
-  {{ parent() }}
-  {# Additional scripts for this content type #}
-{% endblock %}
-```
-
-### 4. ESI (Edge Side Includes) Fragmenting Page Output
-
-**Symptoms:** Analytics code intermittently appears or disappears. Page source shows `<esi:include>` tags.
-
-**Root cause:** eZ Platform uses ESI blocks for personalized or dynamic content. If your analytics code is inside an ESI block, it's cached and served independently of the main page cache.
-
-**Fix:** Keep analytics code outside ESI blocks. Place it directly in the base layout rather than in a sub-request or render(controller()) call:
-```twig
-{# GOOD: directly in the layout, not in an ESI block #}
-{% block analytics %}
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX"></script>
-{% endblock %}
-
-{# BAD: inside an ESI-capable sub-request #}
-{{ render_esi(controller('App\\Controller\\AnalyticsController::trackAction')) }}
-```
-
-### 5. Content Preview / Admin Mode Inflating Data
-
-**Symptoms:** Pageviews spike during content editing. Admin panel URLs appear in analytics reports.
-
-**Fix:** Detect eZ Platform's preview/admin mode:
-```javascript
-// Detect eZ Platform admin or preview mode
-const isEzAdmin = window.location.pathname.startsWith('/admin') ||
-  window.location.pathname.includes('/preview') ||
-  document.querySelector('.ez-toolbar') !== null;
-
-if (isEzAdmin) {
-  window['ga-disable-G-XXXXXXX'] = true;
-}
-```
-
-## Environment Considerations
-
-- **eZ Platform vs Ibexa DXP:** The platform was rebranded to Ibexa DXP in 2021. Config file structures changed between eZ Platform 3.x and Ibexa DXP 4.x
-- **Varnish required in production:** eZ Platform's performance depends on Varnish. Without it, every request hits Symfony, which is slow and can cause analytics loading delays
-- **Composer-managed:** All bundles/extensions installed via Composer. Bundle conflicts can prevent the site from loading entirely
-- **Symfony Flex recipes:** Configuration files are scattered across `config/packages/` directories. Check all SiteAccess-specific configs for template overrides
-
-## Performance Issues
-
-- **[LCP Issues](doc:ibexa-dxp/troubleshoot/slow-loading)** - Varnish cache miss latency and Symfony controller rendering overhead
-- **[CLS Issues](doc:ibexa-dxp/troubleshoot/layout-shift)** - Layout shifts from ESI block loading and personalized content swaps
-
-## Tracking Issues
-
-- **[Events Not Firing](doc:ibexa-dxp)** - Debug Varnish caching, SiteAccess routing, and Twig block inheritance
+- **Personalization blocks stop working.** They are not converted,[^9] only left behind in the content without a definition. `php bin/console ibexa:page:remove-undefined-blocks` lists the affected pages and changes nothing. With `--force` it removes the blocks and publishes those pages again.[^8] Keep the list first.
+- **A custom page stays old.** The `X-Location-Id` header no longer becomes a cache tag.[^9] Controllers that relied on it have to tag their responses themselves.

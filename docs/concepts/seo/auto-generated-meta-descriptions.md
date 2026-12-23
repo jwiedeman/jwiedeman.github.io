@@ -2,147 +2,76 @@
 title: "Generated meta descriptions"
 group: "Page elements"
 order: 3
-summary: Build systems to auto-generate meta descriptions for large sites.
-status: imported
+summary: "How to generate meta descriptions from templates or AI without publishing thousands of empty or false ones."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/appearance/snippet
+    quotes:
+      - "programmatic generation of the descriptions can be appropriate and are encouraged"
+      - "Good descriptions are human-readable and diverse. Page-specific data is a good candidate for programmatic generation."
+      - "Snippets are primarily created from the page content itself."
+      - "use page-level descriptions everywhere else"
+      - "uses a snippet from the specific news article"
+  - url: https://developers.google.com/search/docs/fundamentals/using-gen-ai-content
+    quotes:
+      - "It is critical to manually factcheck and review all AI-generated content for accuracy and trustworthiness before publishing."
+      - "This review also applies to metadata like <title> elements, meta description elements"
+      - "AI-generated product data such as title and description attributes must be specified separately and labeled as AI-generated."
+  - url: https://developers.google.com/search/docs/essentials/spam-policies
+    quotes:
+      - "many pages are generated for the primary purpose of manipulating search rankings and not helping users"
+  - url: https://developer.chrome.com/docs/lighthouse/seo/meta-description
+    quotes:
+      - "The content attribute of the <meta name=description> element is empty."
+      - "Lighthouse doesn't evaluate the quality of your description."
 ---
 
-Meta descriptions do not directly affect rankings, but they significantly influence click-through rate. Google rewrites meta descriptions approximately 63% of the time (Ahrefs study), but providing a well-crafted description still gives you the best chance of controlling your SERP snippet.
+Google encourages generated descriptions for large, database-driven sites, where writing each one by hand is not possible. It asks that they be readable, varied and built from data specific to the page.[^1]
 
-## When Auto-Generation Makes Sense
+When there is too little data, leave the tag out. Google takes most snippets from the page content anyway,[^1] so a missing description costs less than a vague one repeated 10,000 times.
 
-Manual meta descriptions work for sites with 50-200 pages. For sites with 5,000+ pages -- especially ecommerce catalogs, directories, and documentation sites -- auto-generation is the only practical approach.
+## Choose a source for each page type
 
-### Template-Based Generation
+| Page type | Good source |
+|---|---|
+| Product | Fields such as material, size range, price and warranty |
+| Article | The editor's summary, or a sentence from the article |
+| Location | Address, opening hours, services at that branch |
+| Category | Number of items, main brands, price range |
+| Home and top landing pages | [Written by hand](doc:concepts/seo/meta-description-length) |
 
-The most reliable method uses structured templates with dynamic variables:
+Google's own example of a better news description is a snippet from that article, in place of one line shared by all of them.[^1] Do not blindly take the first 150 characters of the body. On many templates that is a byline, a breadcrumb or a cookie notice.
 
-```javascript
-// Template patterns by page type
-const metaTemplates = {
-  product: (p) =>
-    `Buy ${p.name} for $${p.price}. ${p.shortDesc}. Free shipping on orders over $50. ${p.reviewCount} reviews.`,
-  category: (c) =>
-    `Shop ${c.count}+ ${c.name} products. Compare prices, read reviews, and find the best ${c.name} for your needs.`,
-  blogPost: (b) =>
-    `${b.excerpt.substring(0, 120)}... Read our ${b.readTime}-minute guide.`,
-  location: (l) =>
-    `Find ${l.service} in ${l.city}, ${l.state}. ${l.reviewCount} reviews, ${l.rating}/5 stars. Open ${l.hours}.`
-};
+## Make the template refuse thin data
 
-// Enforce character limits
-function generateMeta(template, data) {
-  const raw = template(data);
-  if (raw.length > 155) return raw.substring(0, 152) + '...';
-  if (raw.length < 70) return raw + ` | ${data.brandName}`;
-  return raw;
+A template fails quietly: a missing field leaves "Made of , sizes to ." on the page. Build the text from the fields that exist, and return nothing if there are too few.
+
+```js
+function describe(p) {
+  const facts = [
+    p.material && `Made of ${p.material}`,
+    p.sizes?.length > 1 && `sizes ${p.sizes[0]} to ${p.sizes.at(-1)}`,
+    p.warranty && `${p.warranty} warranty`,
+  ].filter(Boolean);
+  if (!p.name || facts.length < 2) return null; // too little to say: leave the tag out
+  const text = facts.join(', ');
+  return `${p.name}. ${text[0].toUpperCase()}${text.slice(1)}.`;
 }
 ```
 
-### Character Length Guidelines
+For a jacket with all three fields, this gives "Trail jacket. Made of waxed cotton, sizes XS to XXL, 5-year warranty." With only a material it gives `null`. Escape the result for HTML when you print it, because one quotation mark in a product name can end the attribute early.
 
-| Target | Length | Notes |
-|--------|--------|-------|
-| Desktop | 150-155 chars | Google truncates at ~155 characters |
-| Mobile | 120-130 chars | Smaller viewport truncates earlier |
-| Minimum | 70 chars | Below this, Google almost always rewrites |
-| Sweet spot | 120-145 chars | Best balance of completeness and display |
+Prices and stock go stale in a search result until the page is crawled again. Leave them out if they change often.
 
-## Why Google Rewrites Your Descriptions
+## If a language model writes them
 
-Google replaces your meta description when:
+Google says to fact-check AI output by hand before publishing, and names titles and meta descriptions as part of that.[^2] A model asked for a persuasive line may invent free shipping or a guarantee. Give it only the page's own fields, tell it to add nothing, and store the result so that it can be reviewed and does not change on every build.
 
-1. **The description does not match the query** -- If someone searches "red running shoes size 10" and your meta says "Shop our athletic footwear collection," Google will pull a more relevant snippet from the page body.
-2. **The description is too short or generic** -- Descriptions under 70 characters or stuffed with boilerplate get replaced.
-3. **The description is duplicate** -- Identical descriptions across multiple pages signal low effort.
-4. **No description exists** -- Google generates one from page content (often poorly).
+Descriptions alone are unlikely to be the problem under Google's rule on scaled content abuse. That rule concerns generating many pages mainly to manipulate rankings instead of helping people.[^3] Product feeds are stricter: Google Merchant Center requires AI-generated titles and descriptions to be supplied separately and labeled.[^2]
 
-### Reducing Google Rewrites
+## Check before release
 
-- Include the primary keyword naturally in the first 60 characters
-- Match the search intent of the target query
-- Include specific details: numbers, prices, dates, locations
-- Avoid generic calls-to-action like "Learn more" or "Click here"
+Generate the full set and sort it. Look for exact duplicates, the shortest and longest entries, and leftovers such as `undefined`, `null` or `{{`. Then read a random sample from each page type.
 
-## Implementation Patterns
-
-### Server-Side Rendering (Recommended)
-
-Generate descriptions during page build for best crawler visibility:
-
-```python
-# Django template tag example
-from django import template
-register = template.Library()
-
-@register.simple_tag
-def auto_meta_description(page):
-    if page.manual_meta:
-        return page.manual_meta  # Manual override always wins
-
-    if page.page_type == 'product':
-        desc = f"Buy {page.title} - ${page.price:.2f}. "
-        desc += f"{page.short_description[:80]}. "
-        desc += f"{'Free shipping. ' if page.free_shipping else ''}"
-        desc += f"{page.review_count} customer reviews."
-    elif page.page_type == 'category':
-        desc = f"Browse {page.product_count}+ {page.title}. "
-        desc += f"Compare top brands, read reviews, find deals."
-    else:
-        # Fallback: first 150 chars of body content
-        desc = page.body_text[:150].rsplit(' ', 1)[0] + '...'
-
-    return desc[:155]
-```
-
-### CMS Plugin Approach
-
-For WordPress sites at scale, use a programmatic approach rather than relying on per-page SEO plugin fields:
-
-- **Yoast SEO** -- Supports template variables like `%%title%%`, `%%excerpt%%`, `%%category%%`
-- **Rank Math** -- Similar template system with `%seo_title%`, `%excerpt%`
-- **Custom function** -- Hook into `wp_head` to output computed descriptions based on post type and taxonomy
-
-### Headless CMS / Static Site Generators
-
-For Astro, Next.js, or similar frameworks:
-
-```astro
----
-// Astro example: auto-generate meta for documentation pages
-const { title, description, content } = Astro.props;
-
-const autoDescription = description ||
-  content.replace(/[#*`\[\]]/g, '')  // Strip markdown
-    .replace(/\s+/g, ' ')            // Normalize whitespace
-    .trim()
-    .substring(0, 150)
-    .replace(/\s\S*$/, '...');       // Break at word boundary
----
-<meta name="description" content={autoDescription} />
-```
-
-## Quality Assurance for Auto-Generated Descriptions
-
-### Automated Checks
-
-Run these validations in your CI/CD pipeline or as a scheduled crawl:
-
-- **Length check** -- Flag descriptions outside 70-155 character range
-- **Duplicate check** -- No two pages should share the same description
-- **Keyword presence** -- Primary target keyword should appear in the description
-- **Boilerplate ratio** -- If more than 40% of descriptions share identical phrasing, templates need refinement
-- **Special character escaping** -- Ensure quotes, ampersands, and HTML entities render correctly
-
-### Monitoring in Search Console
-
-Track CTR by page type in Search Console. If auto-generated descriptions produce CTR below 2% for informational queries or below 4% for branded queries, the templates need improvement.
-
-Compare pages with manual descriptions against auto-generated ones. If manual pages consistently outperform by more than 1.5x CTR, your templates are too generic.
-
-## Common Mistakes
-
-- **Keyword stuffing** -- Repeating the target keyword 3+ times in 155 characters looks spammy and gets rewritten
-- **Missing call-to-action** -- Descriptions without a verb ("Shop," "Learn," "Compare," "Get") underperform
-- **Ignoring page type differences** -- Using the same template for products, categories, and blog posts produces poor results
-- **Not allowing manual overrides** -- Always let editors override auto-generated descriptions for high-value pages
-- **Forgetting mobile truncation** -- Testing only on desktop misses the shorter mobile display
+Do not rely on Lighthouse for this. It fails a page whose description is missing or empty, but does not judge the quality of the text.[^4]

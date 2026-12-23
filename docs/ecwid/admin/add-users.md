@@ -1,515 +1,75 @@
 ---
 title: Add and remove users
-summary: Step-by-step guide to adding, managing, and removing staff users in your Ecwid store.
-status: imported
+summary: The owner invites staff from My Profile → Staff Accounts. Business includes two staff accounts and Unlimited has no limit.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.ecwid.com/blog/how-to-manage-staff-accounts.html
+    quotes:
+      - "go to your Ecwid admin, My Profile → Staff Accounts → Add Staff Member"
+      - "as the store owner, only you can view, add, and remove staff members"
+  - url: https://www.ecwid.com/pricing
+    quotes:
+      - "Add staff (2 accounts)"
+      - "Unlimited Staff accounts"
+  - url: https://help.elfsight.com/article/889-how-to-provide-access-to-your-ecwid-website
+    quotes:
+      - "the Staff Account feature is not available for users on Free and Venture plans"
+      - "remove access by clicking on Remove Staff Member"
+      - "Find the elfsight user and click on Edit Member"
+  - url: https://shop.netcash.co.za/blog/docs/running-your-store/security/adding-and-removing-staff-accounts/
+    quotes:
+      - "You have been invited to manage [your store name]"
+      - "Join your store team with their existing Netcash Shop account"
+      - "they will each time be asked to choose the store they want to manage upon login"
+      - "the staff member will get an email notifying them about their new access scope"
+      - "you will need to re-invite them to manage your store"
+      - "Only staff members with all the permissions can use Netcash Shop’s mobile store management app."
+      - "click Actions → Remove user"
+  - url: https://docs.ecwid.com/api-reference/rest-api/staff-accounts/create-staff-account
+    quotes:
+      - "If empty, the account has all permissions."
+      - "create_staff, invite_staff"
+  - url: https://retail-support.lightspeedhq.com/hc/en-us/articles/8808591335579-Managing-employee-access-for-Retail-POS-R-Series-and-eCom-E-Series
+    quotes:
+      - "Navigate to My Profile > Staff Accounts."
+      - "Use the Permissions checkboxes to enable or disable permissions for the staff member."
+      - "Click Send Invite."
+  - url: https://netcash.co.za/?p=4773
+    quotes:
+      - "Powered by Ecwid eCommerce, Netcash Shop allows merchants to create an eCommerce shop"
 order: 2
 ---
 
-Ecwid allows you to add staff members to help manage your store with different permission levels. This guide covers the complete user management workflow.
+Only the store owner can do this.[^1]
 
-## User Types in Ecwid
+1. Go to **[[fact:ecwid#staff_path]]** and click **Add Staff Member**.[^6]
+2. Enter the person's email address.
+3. Tick the [permissions](doc:ecwid/admin/roles) they need.
+4. Click **Send Invite**.[^6]
 
-### 1. Store Owner
+They receive an email with the subject "You have been invited to manage [your store name]". They can join with an Ecwid login they already have or create a new one. Somebody who works on several stores uses one login and picks the store after signing in.[^4]
 
-**Characteristics**:
-- Original account creator
-- Full access to everything
-- Cannot be removed or changed
-- Receives all critical notifications
-- Billing and plan management
+The details of the invitation come from the help pages of Netcash Shop, a South African store service that runs on Ecwid.[^7] So does everything below marked[^4]. Ecwid's own help center refused our reader, so wording in your admin may differ.
 
-**Limitations**:
-- Only one owner per store
-- Owner account cannot be transferred (must contact Ecwid support)
+## How many people
 
-### 2. Staff Member
+Business includes two staff accounts and Unlimited has no limit.[^2] Starter and Venture have none. Elfsight, whose support staff ask for access to customers' stores, says that the feature is missing on Venture and on the old Free plan.[^3]
 
-**Characteristics**:
-- Added by owner or admin
-- Configurable permissions
-- Can be removed anytime
-- Own login credentials
-- Access specific features based on permissions
+On those plans, do not hand over the owner's password if you can avoid it. The owner login also controls [billing and staff](doc:ecwid/admin/access-overview). If a contractor must have access for a week, moving up to Business for a month is the safer choice. If you do share a password, change it the day the work ends.
 
-**Plans**:
-- **Free/Venture**: Up to 1 staff member
-- **Business**: Up to 5 staff members
-- **Unlimited**: Up to 100 staff members
+## Change someone's access
 
-### 3. App Developer (API Access)
+In **Staff Accounts**, click **Edit Member** on the person's card, change the ticks and save. They are told by email.[^4]
 
-**Characteristics**:
-- Technical users building integrations
-- API access only (not Control Panel)
-- Managed via API keys
-- Cannot access customer data directly
+The mobile store app works only for staff who have every permission.[^4] Someone who packs orders on a phone therefore needs either full access or a browser.
 
-## Adding Staff Members
+## Remove someone
 
-### Prerequisites
+Open **Staff Accounts** and find the person. Elfsight describes clicking **Edit Member**, then **Remove Staff Member** at the end of the permissions list.[^3] The Netcash version has **Actions → Remove user** on the card.[^4] To bring a person back, you have to invite them again.[^4]
 
-**Ecwid plan requirements**:
-- Venture plan or higher
-- Available staff slots
+If they had the store settings permission, [replace the API tokens](doc:ecwid/admin/access-overview#tokens-outlive-people) too.
 
-**Information needed**:
-- Staff member's email address
-- Desired permissions
-- Staff member's name
+## Through the API
 
-### Step-by-Step: Add Staff Member
-
-1. **Access User Management**
-
-   - Log in to [my.ecwid.com](https://my.ecwid.com)
-   - Go to **Settings** → **General** → **Staff**
-   - Click **Add staff member**
-
-2. **Enter Staff Information**
-
-   **Email**: Enter staff member's email
-   - Must be valid email they can access
-   - Will receive invitation email
-   - Cannot use email already associated with another Ecwid account
-
-   **Name**: Enter full name
-   - First and last name
-   - Helps identify user in activity logs
-
-3. **Set Permissions**
-
-   Choose permission level (see [Roles and Permissions](doc:ecwid/admin/roles) for details):
-
-   **Quick permission sets**:
-
-   **Full Access**:
-   - All features except:
-     - Changing plan/billing
-     - Deleting store
-     - Managing owner account
-
-   **Custom Permissions**:
-   - Select specific features:
-     - ☑ Orders
-     - ☑ Products
-     - ☑ Customers
-     - ☑ Marketing
-     - ☑ Design
-     - ☑ Reports
-     - ☐ Settings (usually restricted)
-
-   See detailed permission options in next section.
-
-4. **Send Invitation**
-
-   - Click **Send invitation**
-   - Email sent to staff member
-   - Invitation expires in 14 days
-
-5. **Staff Member Accepts**
-
-   **Staff member receives email**:
-   - Subject: "You're invited to manage [Store Name]"
-   - Click **Accept Invitation**
-   - Create Ecwid account or log in to existing
-   - Set password if new account
-   - Access store immediately
-
-### Invitation Not Received?
-
-**Email in spam folder**:
-- Check spam/junk folders
-- Add `noreply@ecwid.com` to contacts
-
-**Wrong email address**:
-- Delete invitation
-- Re-send to correct email
-
-**Email already used**:
-- Staff member already has Ecwid account
-- They must log in with that account to accept
-
-**Resend invitation**:
-1. **Settings → General → Staff**
-2. Find pending invitation
-3. Click **Resend invitation**
-
-## Permission Levels Explained
-
-### Available Permissions
-
-| Permission | Access Granted |
-|------------|----------------|
-| **Orders** | View, edit, fulfill orders; issue refunds |
-| **Products** | Add, edit, delete products; manage inventory |
-| **Customers** | View, edit customer information |
-| **Discount Coupons** | Create, edit, delete discount codes |
-| **Marketing** | Manage email campaigns, abandoned carts, automations |
-| **Design** | Edit store design, theme, appearance |
-| **Reports** | View sales reports, analytics |
-| **Settings** | Access store settings (billing, shipping, taxes, etc.) |
-| **Apps** | Install, configure, remove apps from App Market |
-
-### Recommended Permission Sets
-
-#### Customer Support Staff
-
-**Grant**:
-- ✓ Orders (edit, fulfill, refund)
-- ✓ Customers (view, edit)
-- ✓ Products (view only, to answer questions)
-- ✓ Discount Coupons (to issue discounts for issues)
-
-**Don't grant**:
-- ✗ Settings
-- ✗ Design
-- ✗ Apps
-
-#### Marketing Team
-
-**Grant**:
-- ✓ Products (to create campaigns)
-- ✓ Customers (to segment)
-- ✓ Discount Coupons
-- ✓ Marketing
-- ✓ Reports
-
-**Don't grant**:
-- ✗ Orders (unless needed)
-- ✗ Settings
-- ✗ Design
-
-#### Product Manager
-
-**Grant**:
-- ✓ Products (full access)
-- ✓ Orders (view to understand performance)
-- ✓ Reports
-- ✓ Customers (view to understand audience)
-
-**Don't grant**:
-- ✗ Settings
-- ✗ Design
-- ✗ Marketing (unless part of role)
-
-#### Store Manager
-
-**Grant**:
-- ✓ Full access to all features
-
-**Don't grant**:
-- ✗ Billing/plan changes (owner only)
-
-#### Developer/Designer
-
-**Consider using API access instead** if they only need technical access:
-- **Settings → General → API**
-- Generate API keys
-- No access to customer data
-- Can't make unauthorized changes
-
-**If Control Panel access needed**:
-- ✓ Design (for designers)
-- ✓ Apps (for developers)
-- ✓ Products (view, to test)
-- ✗ Orders, Customers (use test data)
-- ✗ Settings
-
-### Changing Staff Permissions
-
-1. **Settings → General → Staff**
-2. **Find staff member**
-3. **Click name**
-4. **Update permissions**
-5. **Save changes**
-
-**Changes take effect immediately** - staff member may need to refresh page.
-
-## Removing Staff Members
-
-### Step-by-Step: Remove Staff
-
-1. **Access Staff Management**
-   - **Settings → General → Staff**
-
-2. **Find Staff Member**
-   - Locate user to remove
-
-3. **Remove Access**
-   - Click user name
-   - Click **Remove staff member**
-   - Confirm removal
-
-4. **Verify Removal**
-   - User removed from list
-   - User can no longer access store
-   - User receives no notification (optional: notify manually)
-
-### What Happens When Staff Removed
-
-**Immediate effects**:
-- Access revoked instantly
-- Cannot log in to Control Panel
-- Cannot access API (if had API keys)
-
-**User account**:
-- Ecwid account remains (can access other stores)
-- Email address can be used for new invitations
-
-**Data retention**:
-- Activity logs remain (shows "Former staff member")
-- Changes made remain in place
-
-### Best Practices for Removal
-
-**Before removing**:
-1. **Document their work** - Note what they managed
-2. **Transfer ownership** - Reassign responsibilities
-3. **Change passwords** - If they had shared accounts
-4. **Revoke API access** - Delete any API keys they used
-5. **Review permissions** - Audit what they could access
-
-**After removing**:
-1. **Notify team** - Let others know about change
-2. **Review recent activity** - Check their last actions
-3. **Update processes** - Adjust workflows if needed
-
-### Emergency Removal
-
-**If compromised account or immediate threat**:
-
-1. **Remove immediately** (don't wait)
-2. **Change store passwords**
-3. **Review recent changes**:
-   - Orders processed
-   - Products edited
-   - Settings changed
-4. **Check for**:
-   - Unauthorized discounts
-   - Fraudulent orders
-   - Data exports
-5. **Contact Ecwid support** if suspicious activity found
-
-## Managing Multiple Staff
-
-### Staff Activity Monitoring
-
-**View staff activity**:
-1. **Settings → General → Staff**
-2. **Activity log** (if available on your plan)
-
-**What's tracked**:
-- Login times
-- Actions taken
-- Changes made
-
-**Use cases**:
-- Audit trail
-- Performance review
-- Security monitoring
-
-### Team Communication
-
-**Built-in staff notes**:
-- Add notes to orders for staff communication
-- Use internal comments for coordination
-
-**External tools**:
-- Slack for team chat
-- Asana/Trello for task management
-- Google Workspace for shared documents
-
-### Access Schedule
-
-**For temporary staff** (seasonal, contractors):
-
-**Before season**:
-1. Add staff
-2. Set limited permissions
-3. Train on systems
-
-**After season**:
-1. Remove access
-2. Export reports if needed
-3. Document for next season
-
-**Don't leave inactive accounts** - security risk.
-
-## Security Best Practices
-
-### 1. Principle of Least Privilege
-
-**Only grant permissions necessary for job**:
-- Start minimal
-- Add permissions as needed
-- Review regularly
-
-### 2. Regular Access Reviews
-
-**Monthly**:
-- [ ] List all staff members
-- [ ] Verify permissions are appropriate
-- [ ] Check for unused accounts
-- [ ] Confirm job roles unchanged
-
-**Quarterly**:
-- [ ] Deep audit of all access
-- [ ] Review activity logs
-- [ ] Update permissions based on performance
-- [ ] Remove former employees
-
-### 3. Offboarding Process
-
-**When employee leaves**:
-1. **Day 1**: Remove Ecwid access
-2. **Week 1**: Review their last 30 days of activity
-3. **Month 1**: Ensure processes transferred
-4. **Quarter 1**: Final audit of their work
-
-### 4. Require Strong Passwords
-
-**Staff should use**:
-- 12+ characters
-- Mix of letters, numbers, symbols
-- Unique password (not reused)
-- Password manager
-
-**You cannot enforce** - but educate staff on importance.
-
-### 5. Monitor for Suspicious Activity
-
-**Watch for**:
-- Logins from unusual locations
-- Bulk data exports
-- Unusual refund activity
-- Large discounts created
-- Settings changes
-
-**If detected**:
-1. Remove access immediately
-2. Contact staff member
-3. Review all recent activity
-4. Change store passwords
-5. Contact Ecwid support
-
-## Troubleshooting
-
-### Cannot Add Staff Member
-
-**Issue**: "You've reached your staff limit"
-
-**Cause**: Plan doesn't allow more staff.
-
-**Solutions**:
-1. **Remove unused staff**
-2. **Upgrade plan**:
-   - Venture: 1 staff
-   - Business: 5 staff
-   - Unlimited: 100 staff
-
-### Staff Cannot Access Features
-
-**Issue**: Staff reports they can't access certain features.
-
-**Diagnosis**:
-1. **Settings → General → Staff**
-2. **Click staff name**
-3. **Review permissions**
-
-**Solution**:
-- Enable needed permissions
-- Save changes
-- Staff refreshes page
-
-### Invitation Expired
-
-**Issue**: Staff didn't accept within 14 days.
-
-**Solution**:
-1. **Delete expired invitation**
-2. **Send new invitation**
-3. **Ask staff to accept promptly**
-
-### Staff Forgot Password
-
-**Staff should**:
-1. Go to [my.ecwid.com](https://my.ecwid.com)
-2. Click **Forgot password?**
-3. Enter email
-4. Check email for reset link
-5. Set new password
-
-**You cannot reset** - staff must do it themselves.
-
-### Multiple People Need Same Access
-
-**Don't share accounts** - security risk and can't track individual actions.
-
-**Solution**:
-1. Create individual accounts for each person
-2. Set same permissions for all
-3. Each has own login credentials
-
-## Plan Limitations
-
-### Staff Member Limits by Plan
-
-| Plan | Staff Members | Monthly Cost |
-|------|---------------|--------------|
-| Free | 0 | $0 |
-| Venture | 1 | $15/mo |
-| Business | 5 | $35/mo |
-| Unlimited | 100 | $99/mo |
-
-### Upgrading for More Staff
-
-**To add more staff**:
-1. **Settings → Billing & Plans**
-2. **Upgrade to higher plan**
-3. **Billing adjusts immediately**
-4. **Add staff members**
-
-### Workarounds (Not Recommended)
-
-**If can't upgrade but need more users**:
-
-**API access** (for developers):
-- Doesn't count toward staff limit
-- Technical access only
-- No Control Panel access
-
-**Shared accounts** (not recommended):
-- Security risk
-- Can't track individual actions
-- Against best practices
-
-**Better**: Upgrade plan for proper access control.
-
-## App Market Integrations
-
-### Staff Management Apps
-
-**Third-party apps** that extend staff functionality:
-
-**Time tracking**:
-- Track staff hours in store
-- Useful for hourly employees
-
-**Advanced permissions**:
-- More granular permission control
-- Role-based access beyond Ecwid's default
-
-**Activity monitoring**:
-- Enhanced audit trails
-- Alert on suspicious activity
-
-**Find apps**:
-- Ecwid App Market
-- Search "staff" or "team"
-
-## Next Steps
-
-- **[Roles and Permissions](doc:ecwid/admin/roles)** - Detailed permission guide
-- **[User Management Overview](doc:ecwid/admin/access-overview)** - General user management concepts
-
-For general user management concepts, see [User Management Guide](doc:concepts/tracking).
+An app with the `create_staff` and `invite_staff` scopes can send invitations. Always fill in `staffScopes`: if it is empty, the new account gets every permission.[^5]

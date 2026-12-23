@@ -1,572 +1,119 @@
 ---
 title: Add and remove users
-summary: Step-by-step guide to Grav user management. Create accounts via Admin Panel, CLI commands, or direct YAML editing.
-status: imported
+summary: "Add people from Users in the admin, by invitation or with one command. The command's Admin option always makes a super administrator."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/getgrav/grav-plugin-admin2/blob/2.2.38/CHANGELOG.md
+    quotes:
+      - 'A new user can be created without a password. Their page then shows **Send Invite**'
+      - '**Invite users by email** from the Users area: pre-set their permissions and groups'
+      - 'they choose their own username, name and password when they accept'
+      - 'The Invitations tab in the Users section'
+      - 'A user''s page has a **Send Password Reset** button (with API plugin 1.1.42)'
+  - url: https://learn.getgrav.org/2/api/endpoints/users
+    quotes:
+      - 'Defaults to `plugins.api.invitations.expiration` (7 days).'
+      - 'The invitation is created even when the email can''t be sent.'
+      - 'a caller who isn''t a super admin can only grant permissions their own account holds'
+      - 'Applied only when the caller is a super admin; ignored otherwise.'
+      - 'Changing the password or setting state to disabled invalidates every API token already issued for the account.'
+      - 'deleting your own account, or a non-super caller deleting a super admin'
+      - 'Create a new user account. Requires `api.users.write`.'
+      - 'Unique username, 3 to 64 characters.'
+      - 'Revoke a pending invitation so its link no longer works.'
+  - url: https://github.com/getgrav/grav-plugin-login/blob/3.13.13/cli/NewUserCommand.php
+    quotes:
+      - "$adminAccess = ['login' => true, 'super' => true];"
+      - 'It can be either `a` for Admin access only, `s` for Site access only, or `b` for Admin and Site access.'
+      - 'this option is not recommended because the password will be visible by users listing the processes'
+  - url: https://github.com/getgrav/grav/blob/2.2.48/system/config/system.yaml
+    quotes:
+      - 'Only lowercase chars, digits, dashes, underscores. 3 - 16 chars'
+      - 'At least one number, one uppercase and lowercase letter, and be at least 8+ chars'
+  - url: https://github.com/getgrav/grav/blob/2.2.48/system/src/Grav/Common/User/Traits/UserTrait.php
+    quotes:
+      - 'Force hash update to get rid of plaintext password.'
+  - url: https://github.com/getgrav/grav-plugin-login/blob/3.13.13/README.md
+    quotes:
+      - 'the username is based on the name of the YAML file'
+      - 'its browser sessions end on their next request'
+      - 'API keys are not affected: they keep working until you revoke them'
+      - 'the **Sign out everywhere** button on the user''s page'
+  - url: https://learn.getgrav.org/2/admin-panel
+    quotes:
+      - 'so you can disable a user without hand-editing YAML'
+      - 'The State field (Enabled / Disabled) is exposed in the form.'
+  - url: https://github.com/getgrav/grav-plugin-api/blob/1.1.43/classes/Api/Auth/ApiKeyAuthenticator.php
+    quotes:
+      - 'A disabled account must not authenticate through its keys either.'
+  - url: https://github.com/getgrav/grav-plugin-login/blob/3.13.13/cli/ChangeUserStateCommand.php
+    quotes:
+      - "->setName('toggle-user')"
+      - 'The state of the account. Can be either `enabled` or `disabled`.'
+  - url: https://github.com/getgrav/grav-plugin-login/blob/3.13.13/login.yaml
+    quotes:
+      - 'session_user_sync: false # Sync session user with changes in stored user file'
+      - 'user_registration: enabled: false'
+      - 'access: # Default access to set for users created during registration site: login: true'
+  - url: https://github.com/getgrav/grav-plugin-login/blob/3.13.13/cli/ChangePasswordCommand.php
+    quotes:
+      - "->setName('change-password')"
+      - 'changes the password of the specified user. (User must exist)'
+  - url: https://github.com/getgrav/grav-plugin-login/blob/3.13.13/cli/SignOutCommand.php
+    quotes:
+      - 'User "%s" does not exist.'
 order: 2
 ---
 
-Comprehensive guide to managing user accounts in Grav CMS through the Admin Panel, command line, and direct file manipulation.
+Adding someone in the admin takes the `api.users.write` permission.[^2] Decide first [what they may do](doc:grav/admin/roles), because a new account has only the permissions you give it.
 
-## Adding Users via Admin Panel
+## Add someone in the admin
 
-### Method 1: Create User in Admin
+Open **Users** and choose one of two ways:[^1]
 
-1. **Navigate to Users**
-   - Log into Grav Admin at `/admin`
-   - Click **Accounts** in sidebar
+- **Invite by email.** You set the permissions and groups. The person picks their own username and password. The link lasts 7 days unless you change it. If the site cannot send email, the invitation still exists and you can pass on the link yourself.[^2]
+- **Create the account yourself.** Leave the password empty and use **Send Invite** on their page, so that you never handle their password. This needs version 1.1.42 or newer of the API plugin.[^1]
 
-2. **Add New User**
-   - Click **+ Add** button
-   - Fill in user details:
-     - **Username** - Required, unique identifier
-     - **Email Address** - Required
-     - **Password** - Set secure password
-     - **Full Name** - Optional display name
-     - **Title** - Optional job title/role
-   - Select **Access Levels**:
-     - **Admin Login** - Allow admin access
-     - **Admin Super** - Full admin privileges
-     - **Site Login** - Frontend login access
+You can only hand out permissions your own account has. Groups can be assigned only by a super administrator.[^2]
 
-3. **Assign Permissions**
-   - Check specific permissions:
-     - Admin Panel access
-     - Page management
-     - Plugin management
-     - Theme management
-     - User management
-   - Click **Save**
-
-### Method 2: User Registration (Frontend)
-
-Enable frontend user registration:
-
-```yaml
-# user/config/plugins/login.yaml
-enabled: true
-built_in_css: true
-route: /login
-redirect_after_login: /
-parent_acl: false
-
-# Enable user registration
-user_registration:
-  enabled: true
-  fields: ['username', 'password', 'email', 'fullname', 'title', 'level']
-  default_values:
-    level: Registered
-  access:
-    site:
-      login: true
-  redirect_after_registration: '/welcome'
-  options:
-    validate_password1_and_password2: true
-    set_user_disabled: false
-    login_after_registration: true
-```
-
-Registration form appears at `/login` with registration tab.
-
-## Adding Users via CLI
-
-### Create User with Grav CLI
+## Add someone from the command line
 
 ```bash
-# Interactive user creation
-bin/plugin login newuser
-
-# Follow prompts:
-# - Enter username
-# - Enter password
-# - Enter email
-# - Enter fullname
-# - Enter title
-# - Enter permissions
+bin/plugin login new-user
 ```
 
-### Script for Bulk User Creation
+**The Admin choice always creates a super administrator.** The command asks for admin access, site access or both, and either admin choice writes `super: true`.[^3] It suits your own first account, not an editor's. For anyone else, choose site access and add permissions afterward, or use the admin.
+
+Leave out the `-p` option. It puts the password on the command line, where other users of the server can see it.[^3]
+
+By default the command accepts usernames of 3 to 16 lowercase letters, digits, dashes or underscores.[^4] The admin is looser and accepts most characters and up to 64 of them.[^2] A password needs 8 characters with a digit, a lowercase and an uppercase letter.[^4]
+
+You can also write the file by hand. `user/accounts/jane.yaml` makes a user called `jane`.[^6] A plain `password:` line is replaced by a hash at the first login,[^5] so until then the password can be read in the file and in any Git commit that includes it.
+
+## Let visitors register
+
+Self-registration is off by default. If you turn it on in the Login plugin, new accounts get `site.login` only,[^10] which lets them see members' pages but not the admin.
+
+## Remove someone
+
+Disable the account before you delete it.
+
+1. Open the user in the admin and set **State** to Disabled.[^7] This cancels the API tokens already issued[^2] and stops their API keys.[^8]
+2. Use **Sign out everywhere** on the same page. Open browser sessions end at their next request.[^6] An account that no longer exists cannot be signed out by name,[^12] which is why this comes before deleting.
+3. Under **Invitations**, revoke any invitation still open for them.[^2]
+4. Delete the account if you do not need the record. You cannot delete your own, and only a super administrator can delete another one.[^2]
+5. Remove their SSH, SFTP and Git access, and change any password they shared.
+
+On the server, `toggle-user` changes the state[^9] and `sign-out` ends the sessions:[^6]
 
 ```bash
-#!/bin/bash
-# create-users.sh
-
-# Create multiple users from CSV
-while IFS=, read -r username email fullname
-do
-    bin/plugin login newuser \
-        --user="$username" \
-        --password="ChangeMe123" \
-        --email="$email" \
-        --fullname="$fullname" \
-        --permissions="site.login" \
-        --state="enabled"
-done < users.csv
+bin/plugin login toggle-user -u jane -s disabled
+bin/plugin login sign-out -u jane
 ```
 
-```csv
-# users.csv
-john_doe,john@example.com,John Doe
-jane_smith,jane@example.com,Jane Smith
-bob_johnson,bob@example.com,Bob Johnson
-```
+Do not rely on editing the account file alone. By default, someone signed in to the public site keeps their session, which does not pick up changes made to the file.[^10]
 
-## Adding Users Manually (YAML Files)
+## Reset a password
 
-### Create User Account File
-
-```yaml
-# user/accounts/johndoe.yaml
-
-state: enabled
-email: johndoe@example.com
-fullname: John Doe
-title: Content Editor
-access:
-  admin:
-    login: true
-    super: false
-  site:
-    login: true
-hashed_password: $2y$10$XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
-```
-
-### Generate Password Hash
-
-```bash
-# Generate bcrypt password hash
-php -r "echo password_hash('YourPassword', PASSWORD_BCRYPT);"
-
-# Or use Grav CLI
-bin/plugin login newuser --user=temp --password=YourPassword
-# Copy hash from user/accounts/temp.yaml
-# Delete temp user
-```
-
-### Set User Permissions
-
-```yaml
-# user/accounts/johndoe.yaml
-
-access:
-  admin:
-    login: true    # Can access /admin
-    super: false   # Not a super admin
-    pages: true    # Can manage pages
-    plugins: false # Cannot manage plugins
-    themes: false  # Cannot manage themes
-    users: false   # Cannot manage users
-  site:
-    login: true    # Can login to frontend
-```
-
-## User Groups
-
-### Create User Group
-
-```yaml
-# user/accounts/groups.yaml
-
-editors:
-  readableName: Content Editors
-  description: Users who can edit content
-  icon: fa-pencil
-  access:
-    admin:
-      login: true
-      pages: true
-    site:
-      login: true
-```
-
-### Assign User to Group
-
-```yaml
-# user/accounts/johndoe.yaml
-
-groups:
-  - editors
-
-# Inherits group permissions plus individual access settings
-access:
-  admin:
-    login: true
-  site:
-    login: true
-```
-
-## Adding Admin Users
-
-### Create Super Admin
-
-```bash
-# Via CLI - creates admin with full permissions
-bin/plugin login newuser \
-    --user=admin \
-    --password=SecurePassword123! \
-    --email=admin@example.com \
-    --permissions=admin.super \
-    --fullname="Super Administrator"
-```
-
-```yaml
-# user/accounts/admin.yaml
-
-state: enabled
-email: admin@example.com
-fullname: Super Administrator
-title: System Administrator
-access:
-  admin:
-    login: true
-    super: true  # Full admin access
-  site:
-    login: true
-hashed_password: $2y$10$...
-```
-
-### Create Limited Admin
-
-```yaml
-# user/accounts/editor.yaml
-
-state: enabled
-email: editor@example.com
-fullname: Content Editor
-access:
-  admin:
-    login: true
-    super: false
-    pages: true      # Can edit pages
-    plugins: false   # Cannot install plugins
-    themes: false    # Cannot change themes
-    users: false     # Cannot manage users
-    config: false    # Cannot change config
-  site:
-    login: true
-hashed_password: $2y$10$...
-```
-
-## Editing Users
-
-### Via Admin Panel
-
-1. Go to **Accounts**
-2. Click on user to edit
-3. Modify details:
-   - Email
-   - Full name
-   - Title
-   - Password (if changing)
-   - Permissions
-   - Groups
-4. Click **Save**
-
-### Via YAML Files
-
-```bash
-# Edit user account file
-nano user/accounts/johndoe.yaml
-
-# Make changes, save file
-
-# Clear cache
-bin/grav clear-cache
-```
-
-### Reset User Password
-
-```bash
-# Via CLI
-bin/plugin login newuser --user=johndoe --password=NewPassword123
-
-# Or edit YAML file with new hash
-# user/accounts/johndoe.yaml
-hashed_password: $2y$10$NEW_HASH_HERE
-```
-
-## Removing Users
-
-### Via Admin Panel
-
-1. **Navigate to Accounts**
-   - Go to `/admin`
-   - Click **Accounts**
-
-2. **Delete User**
-   - Click user to delete
-   - Click **Delete** button
-   - Confirm deletion
-   - User account file removed
-
-### Via CLI
-
-```bash
-# Delete user account file
-rm user/accounts/username.yaml
-
-# Clear cache
-bin/grav clear-cache
-```
-
-### Bulk User Deletion
-
-```bash
-#!/bin/bash
-# delete-users.sh
-
-# Delete multiple users
-users=("user1" "user2" "user3")
-
-for user in "${users[@]}"
-do
-    if [ -f "user/accounts/${user}.yaml" ]; then
-        rm "user/accounts/${user}.yaml"
-        echo "Deleted: $user"
-    else
-        echo "Not found: $user"
-    fi
-done
-
-# Clear cache
-bin/grav clear-cache
-```
-
-## Disabling Users (Soft Delete)
-
-Instead of deleting, disable user accounts:
-
-```yaml
-# user/accounts/johndoe.yaml
-
-state: disabled  # Changed from 'enabled'
-
-# User cannot login but account preserved
-# Can re-enable by changing back to 'enabled'
-```
-
-```bash
-# Via CLI - disable user
-# Edit YAML file to set state: disabled
-nano user/accounts/johndoe.yaml
-```
-
-## User Account Backup
-
-### Backup All Users
-
-```bash
-# Backup user accounts directory
-tar -czf users-backup-$(date +%Y%m%d).tar.gz user/accounts/
-
-# Or copy to backup location
-cp -r user/accounts/ /path/to/backup/accounts-$(date +%Y%m%d)/
-```
-
-### Restore Users
-
-```bash
-# Restore from backup
-tar -xzf users-backup-20240115.tar.gz -C user/
-
-# Or copy back
-cp -r /path/to/backup/accounts-20240115/* user/accounts/
-```
-
-## Custom User Fields
-
-### Add Custom Fields to User Accounts
-
-```yaml
-# user/accounts/johndoe.yaml
-
-state: enabled
-email: johndoe@example.com
-fullname: John Doe
-
-# Custom fields
-department: Marketing
-phone: '+1-555-0123'
-bio: 'Experienced content creator...'
-social:
-  twitter: '@johndoe'
-  linkedin: 'johndoe'
-preferences:
-  newsletter: true
-  notifications: true
-```
-
-### Access Custom Fields in Templates
-
-```twig
-{# Display current user custom fields #}
-
-{% if grav.user.authenticated %}
-<div class="user-profile">
-    <h2>{{ grav.user.fullname }}</h2>
-    <p>Department: {{ grav.user.department }}</p>
-    <p>Phone: {{ grav.user.phone }}</p>
-    <p>Bio: {{ grav.user.bio }}</p>
-</div>
-{% endif %}
-```
-
-## Bulk User Import
-
-### Import from CSV
-
-```php
-<?php
-// scripts/import-users.php
-
-require_once __DIR__ . '/../vendor/autoload.php';
-
-use Grav\Common\Grav;
-use Grav\Common\User\User;
-
-$grav = Grav::instance();
-$grav->setup();
-
-$csvFile = 'users.csv';
-$handle = fopen($csvFile, 'r');
-$header = fgetcsv($handle);
-
-while (($row = fgetcsv($handle)) !== false) {
-    $data = array_combine($header, $row);
-
-    $username = $data['username'];
-    $user = User::load($username);
-
-    $user->set('email', $data['email']);
-    $user->set('fullname', $data['fullname']);
-    $user->set('state', 'enabled');
-    $user->set('access', [
-        'site' => ['login' => true]
-    ]);
-
-    // Set password
-    $user->set('password', $data['password']);
-
-    $user->save();
-    echo "Created user: $username\n";
-}
-
-fclose($handle);
-```
-
-```csv
-# users.csv
-username,email,fullname,password
-johndoe,john@example.com,John Doe,Password123
-janedoe,jane@example.com,Jane Doe,Password456
-```
-
-## Security Best Practices
-
-### 1. Strong Password Policy
-
-```yaml
-# user/config/plugins/login.yaml
-strong_password:
-  enabled: true
-  minimum_length: 12
-  require_uppercase: true
-  require_lowercase: true
-  require_numbers: true
-  require_special_chars: true
-```
-
-### 2. Limit Failed Login Attempts
-
-```yaml
-# user/config/plugins/login.yaml
-max_login_count: 5
-max_pw_resets_count: 3
-max_pw_resets_interval: 2  # hours
-```
-
-### 3. Two-Factor Authentication
-
-```bash
-# Install 2FA plugin
-bin/gpm install login-2fa
-```
-
-```yaml
-# user/config/plugins/login-2fa.yaml
-enabled: true
-secret_length: 32
-```
-
-### 4. Regular User Audits
-
-```bash
-# List all users
-ls -la user/accounts/
-
-# Check for inactive users
-# Review user permissions regularly
-# Remove unused accounts
-```
-
-## Troubleshooting
-
-### Cannot Create User
-
-**Issue**: User creation fails.
-
-**Checks:**
-1. Permissions on `user/accounts/` directory
-   ```bash
-   chmod 755 user/accounts/
-   ```
-2. Unique username and email
-3. Valid email format
-4. Password meets requirements
-
-### User Cannot Login
-
-**Issue**: User account exists but cannot login.
-
-**Checks:**
-1. User state is `enabled`:
-   ```yaml
-   state: enabled
-   ```
-2. Password hash is correct
-3. Permissions include `site.login` or `admin.login`:
-   ```yaml
-   access:
-     site:
-       login: true
-   ```
-4. Login plugin enabled
-5. Clear cache
-
-### Lost Admin Access
-
-**Recovery**:
-
-```bash
-# Create new admin via CLI
-bin/plugin login newuser \
-    --user=recovery \
-    --password=TempPassword123! \
-    --email=recovery@example.com \
-    --permissions=admin.super
-
-# Login with new admin
-# Reset original admin password
-# Delete recovery account
-```
-
-## Next Steps
-
-- **[User Roles & Permissions](doc:grav/admin/roles)** - Configure detailed permissions
-- **[Security Plugin](https://github.com/getgrav/grav-plugin-login)** - Advanced security features
-- **[2FA Setup](https://github.com/getgrav/grav-plugin-login-2fa)** - Two-factor authentication
-
-## Resources
-
-- [Grav User Accounts](https://learn.getgrav.org/17/admin-panel/accounts)
-- [Login Plugin Documentation](https://github.com/getgrav/grav-plugin-login)
-- [User Security Best Practices](https://learn.getgrav.org/17/security/users)
+Use **Send Password Reset** on the user's page, which also needs API plugin 1.1.42.[^1] If nobody can get into the admin, run `bin/plugin login change-password -u jane` on the server.[^11]

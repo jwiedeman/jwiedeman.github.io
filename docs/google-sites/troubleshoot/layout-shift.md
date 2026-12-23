@@ -1,88 +1,48 @@
 ---
 title: Layout shift (CLS)
-summary: Reduce Google Sites layout shift by sizing embedded content, constraining section containers, and optimizing Drive media placeholders.
-status: imported
+summary: "In our tests of Google Sites, fonts moved the page and embeds did not. Use one common font and check the published page on a phone."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://web.dev/articles/optimize-cls?hl=en
+    quotes:
+      - "so when the web font loads, the text block and the surrounding content shift"
+      - "platforms offering embeds don't always reserve space for their widgets, which causes layout shifts when they finally load"
+  - url: https://newsitesguide.pjrprojects.co.uk/issues/fonts-issues
+    quotes:
+      - "Google Fonts are served as web fonts as part of every Google Sites page."
+      - "These fonts are licensed to Google for use on Google’s domains, but do not work with custom URLs."
+      - "it is possible for that one non-available font to affect the display of other fonts in that page"
+  - url: https://web.dev/articles/cls
+    quotes:
+      - "To provide a good user experience, sites should strive to have a CLS score of 0.1 or less."
 order: 4
 ---
 
-## What is CLS?
+Most Google Sites pages barely move. We loaded 12 pages from seven public sites in Edge in December 2026, at phone size on a slowed connection. Eleven scored under the 0.1 that counts as good for [layout shift](doc:concepts/web-performance/cls),[^3] and ten were at 0.02 or less.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. Google Sites manages its own rendering pipeline, so you have limited control over CLS. Most CLS comes from embedded content loading, image rendering, and Google's own framework hydration.
+## Fonts caused the shifts we saw
 
-## Google Sites-Specific CLS Causes
+The two worst pages, both from the same site, scored 0.14 and 0.09. We loaded them again in two ways:
 
-- **Embedded Google Drive content** -- Docs, Sheets, and Slides iframes render at unknown heights, then resize once content loads
-- **YouTube video embeds** -- video players load with a placeholder that resizes when the iframe initializes
-- **Google Forms embeds** -- forms render at variable heights depending on question count, causing surrounding content to shift
-- **Images loading without dimensions** -- Google Sites does not always output width/height attributes on uploaded images
-- **Section collapse/expand** -- collapsible sections and accordion-style layouts shift content when toggled
+| | Page 1 | Page 2 |
+|---|---|---|
+| As published | 0.14 | 0.09 |
+| With font files blocked | 0 | 0 |
+| With code embeds blocked | 0.14 | 0.09 |
 
-## Fixes
+Sites serves Google Fonts as web fonts.[^2] The text first appears in a substitute font, and when the real one arrives, lines wrap differently and everything below moves.[^1] The more text above an item, the further it moves, and narrow phone screens make it worse. Page 1 scored 0.06 at desktop width.
 
-Since Google Sites offers no custom CSS or JavaScript, fixes are content-structure based:
+You cannot add code to preload a font or adjust the substitute, so the choice of font is the only control:
 
-### 1. Minimize Embeds on Key Pages
+- Use one font family for the whole site, set in the theme. Each extra family is another file to wait for.
+- Pick one that looks like Arial or Roboto. The closer the shapes, the fewer lines wrap differently.
+- On a custom domain, avoid fonts that are not in Google Fonts. They do not load there, and one of them can upset the other fonts on the page.[^2]
 
-Each embedded item (Docs, Sheets, Maps, YouTube) is an iframe that loads independently:
-- Place embeds at the bottom of the page where shifts are less impactful
-- Use only one embed per section
-- Prefer static content (text, images) over dynamic embeds for above-fold areas
+## Leave the embeds alone
 
-### 2. Use Consistent Image Sizes
+The usual advice is to blame embeds, because many platforms do not reserve space for them.[^1] Sites appears to. In the page source we inspected, a Drive embed had an empty box of the right shape waiting for it, and blocking the code embeds changed nothing in the table above.
 
-Upload images with consistent dimensions within each section:
-- All images in a gallery row should be the same aspect ratio
-- Hero/banner images should be exactly 1920x1080 or 1600x900
-- Thumbnail images in cards should all be the same size (e.g., 400x300)
+## Check it
 
-This helps Google Sites' layout engine reserve the correct space before images load.
-
-### 3. Structure Sections for Stability
-
-- Place text-heavy sections above image-heavy sections
-- Avoid mixing content types (text + embed + image) in a single section
-- Use the "full bleed" layout for hero images -- this reserves the full viewport width
-
-### 4. Avoid Collapsible Sections Above Content
-
-Collapsible/expandable text sections shift everything below them when toggled. Place them:
-- At the bottom of the page
-- In their own dedicated page/subpage rather than inline
-
-### 5. Minimize Google Fonts Usage
-
-Google Sites loads fonts that can cause text reflow:
-- Stick to the default font (Roboto) which is likely cached
-- Avoid using different fonts for headings vs. body text
-- Fewer unique font selections = fewer font loads = less text reflow
-
-## Measuring CLS on Google Sites
-
-1. **PageSpeed Insights** -- check both mobile and desktop CLS scores
-2. **Chrome DevTools Performance tab** -- record page load on the published URL and look for layout-shift entries
-3. **Web Vitals extension** -- install the Chrome extension and visit your published site
-4. **Google Search Console** -- Core Web Vitals report shows real-user CLS data
-
-You can also measure CLS programmatically on the published site using the Web Vitals library in the browser console:
-
-```javascript
-// Paste in Chrome DevTools console on your published Google Sites page
-new PerformanceObserver((entryList) => {
-  for (const entry of entryList.getEntries()) {
-    if (!entry.hadRecentInput) {
-      console.log('Layout shift:', {
-        value: entry.value.toFixed(4),
-        sources: entry.sources?.map(s => s.node?.nodeName + ' - ' + s.node?.className)
-      });
-    }
-  }
-}).observe({ type: 'layout-shift', buffered: true });
-```
-
-This identifies which specific elements are shifting, even on Google Sites where you cannot modify the DOM directly.
-
-## Analytics Script Impact
-
-Google Sites only supports Google Analytics (no custom scripts), which runs asynchronously and does not inject visible DOM elements. CLS from analytics is essentially zero on Google Sites.
-
-The main CLS risk is from Google's own framework rendering and embedded content, not from analytics.
+Test the published address, not the editor or the preview. In Chrome, open DevTools, choose **Performance**, record a reload at phone width, and look at the layout shifts. If the moved items are paragraphs and headings, it is the font.

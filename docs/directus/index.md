@@ -1,116 +1,101 @@
 ---
 title: Directus
-summary: A self-hosted or cloud backend that puts an API and an editing app on top of a SQL database.
-status: imported
+summary: A self-hosted or cloud backend that puts an API and an editing app on top of a SQL database. Read the license terms before you build on the free tier.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://directus.com/docs/getting-started/overview
+    quotes:
+      - "Connect it to your database, asset storage, and external services, and immediately get a REST and GraphQL API, an SDK, realtime, auth, file management, automations, and a web application"
+      - "You can use Directus Cloud for a fully managed project or self-host with Docker on your own infrastructure."
+      - "Directus is a backend for building your projects."
+      - "The free core tier does not require a license."
+  - url: https://directus.com/docs/guides/data-model/collections
+    quotes:
+      - "Collections are database tables with additional metadata and configuration used by Directus."
+      - "you can remove these collections with no proprietary data left behind"
+  - url: https://directus.com/docs/self-hosting/requirements
+    quotes:
+      - "Directus supports the Long-Term Support (LTS) versions of PostgreSQL, MySQL, SQLite, MS SQL Server, MariaDB, CockroachDB, and OracleDB."
+      - "Directus does not currently support using one database with multiple schemas."
+  - url: https://directus.com/docs/licensing/overview
+    quotes:
+      - "Self-hosted instances without a license run on the core tier"
+      - "with less than $5M in annual revenue and fewer than 50 employees"
+      - "each one counts as a collection"
+      - "any user whose policy grants app access consumes a seat, whether or not they ever log in"
+      - "API-only users do not count toward your seat limit."
+      - "The core tier has no license to validate and can be run air-gapped without a token"
+      - "Offline mode is only available on Enterprise plans."
+  - url: https://raw.githubusercontent.com/directus/directus/main/license
+    quotes:
+      - "competes with the Licensor's commercial offerings of the Software itself"
+      - "effective on the fourth anniversary of the date we make the Software available"
+      - "You must not move, change, disable or circumvent the license key functionality"
+  - url: https://directus.com/pricing
+    quotes:
+      - "Core includes 25 collections, Team includes 50 (expandable to 100), and Enterprise starts at 200+."
+      - "Core includes 3 seats (hard limit). Team includes 10 SSO seats"
+      - "Team is $499/mo with an annual commitment ($5,988/year) or $599/mo on a rolling monthly basis."
+      - "Directus Cloud adds $89/mo billed yearly, or $99 monthly, on Core and Team."
+      - "25 Collections 5 Flows"
+      - "SSO is not available on Core and cannot be added as an add-on."
+      - "Enterprise pricing is custom."
+      - "or at $99/mo on cloud (hosting only)"
+  - url: https://directus.com/docs/releases/breaking-changes/version-12
+    quotes:
+      - "custom rules on access policies will be ignored"
+      - "SSO login will no longer work"
+  - url: https://directus.com/docs/licensing/open-innovation-grant
+    quotes:
+      - "Government organizations are not eligible."
+      - "Unlimited seats, collections, and flows."
+      - "Individuals qualify based on their own finances, not their employer's."
+      - "cannot reach the licensing service for more than 7 days, it downgrades to the core tier"
+      - "the client must meet the same revenue and headcount thresholds for that project"
+  - url: https://directus.com/docs/licensing/telemetry
+    quotes:
+      - "require telemetry to remain enabled, in which case the TELEMETRY setting is ignored"
+      - "Two fields identify your instance: your public URL"
+  - url: https://directus.com/docs/self-hosting/upgrading
+    quotes:
+      - "Each release, we update the list of breaking changes with any changes that could affect you if upgrading."
+      - "We release a new version of Directus approximately once a month"
+      - "It is critically important that you review this list before upgrading"
 ---
 
-Directus connects to a SQL database and gives you REST and GraphQL APIs, permissions, file storage, automations and a web app (the Data Studio) for editing the data. Your tables stay ordinary tables, so you can leave Directus and keep the database.
+Directus connects to a SQL database and gives you REST and GraphQL APIs, permissions, file storage, automations and a web app, the Data Studio, for editing the data.[^1] Your tables stay ordinary tables. Directus keeps its own settings in tables that start with `directus_`, and you can drop those and keep the rest.[^2]
 
-It does not render a website. The public site is a separate application that reads from the API. See [add scripts and tags](doc:directus/setup/add-scripts) for what that means for third-party scripts.
+It is a backend and does not render a website.[^1] The public site is a separate application that reads from the API, which is why [scripts and tags](doc:directus/setup/add-scripts) are added there.
 
-You can self-host it or use Directus Cloud. Check the license before you self-host: Directus is source-available rather than open source, and from version 12 self-hosted instances run on a Core tier unless they have a license key.
+You can self-host it with Docker or use Directus Cloud.[^1] It works with PostgreSQL, MySQL, MariaDB, SQLite, MS SQL Server, CockroachDB and Oracle, but one project cannot span several schemas in a database.[^3]
 
-It suits teams that want an admin interface over their own database. If nobody on the team will build a front end, choose a CMS that renders pages.
+## What the free tier leaves out
 
-## Data Layer from Directus API
+Directus is source-available, not open source. The license forbids offering it as a competing product and forbids working around the license key. Each version becomes GPL-3.0 four years after its release.[^5]
 
-When your frontend fetches content from Directus, push the response metadata to the data layer. This enables GTM tags to reference content attributes (collection, author, publish date) as analytics dimensions.
+From version 12, a self-hosted instance without a key runs on the Core tier.[^4] Core allows [[fact:directus#core_limits]].[^6] Two things are easy to miss:
 
-```javascript
-// composables/useDirectusAnalytics.js
-export async function useDirectusAnalytics(collection, itemId) {
-  const { data } = await useFetch(
-    `${process.env.DIRECTUS_URL}/items/${collection}/${itemId}`,
-    { headers: { Authorization: `Bearer ${process.env.DIRECTUS_TOKEN}` } }
-  );
+- **Core has no single sign-on and ignores custom permission rules.**[^6][^7] "The public may read published posts only" is a custom rule. See [roles and permissions](doc:directus/admin/roles#custom-rules-need-a-license) before you design around it.
+- **Collections run out quickly.** Every junction table and every translations table counts as one.[^4]
 
-  if (data.value) {
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({
-      event: 'content_view',
-      content_type: collection,
-      content_id: itemId,
-      content_title: data.value.data.title,
-      content_status: data.value.data.status,
-      date_published: data.value.data.date_published
-    });
-  }
-}
-```
+Seats count people who can open the Data Studio, even if they never log in. Users who only call the API are free.[^4]
 
-Run this in `onMounted` (Vue) or `useEffect` (React) to ensure it executes on the client. Server-side rendering will not have access to `window.dataLayer`.
-
-For public content, use the Directus public role with read-only permissions instead of an API token. This avoids exposing credentials in your frontend bundle. Configure the public role in Directus under Settings > Roles & Permissions to grant read access only to the collections your frontend needs.
-
-If you use Directus's `fields` parameter to limit API responses, make sure you include any fields referenced in your data layer push. A minimal request like `?fields=title` will omit `status` and `date_published`, resulting in undefined values in your analytics.
-
-Directus supports relational fields. If your content has an `author` relation, you can resolve it in the API call and include author metadata in the data layer. Use the `fields` parameter with dot notation to fetch nested relations without making multiple API calls.
-
-```javascript
-// Fetch with explicit fields for analytics
-const { data } = await useFetch(
-  `${DIRECTUS_URL}/items/${collection}/${itemId}?fields=title,status,date_published,author.name`,
-  { headers: { Authorization: `Bearer ${token}` } }
-);
-```
-
-## Server-Side Tracking with Flows
-
-Directus Flows is the built-in automation engine. A Flow consists of a trigger (event hook, schedule, or manual) and a chain of operations (webhooks, custom code, email, conditions). You can use Flows to send server-side analytics events when content is created, updated, or deleted -- without any client-side JavaScript.
-
-This is useful for tracking events that do not happen in the browser: form submissions saved directly to Directus, content publishing workflows, or webhook-triggered integrations.
-
-Example Flow that sends a GA4 Measurement Protocol event when a form submission is created:
-
-```json
-{
-  "name": "Track Form Submission",
-  "trigger": "event",
-  "options": {
-    "scope": ["items.create"],
-    "collections": ["form_submissions"]
-  },
-  "operations": [
-    {
-      "type": "request",
-      "options": {
-        "url": "https://www.google-analytics.com/mp/collect?measurement_id=G-XXXXXX&api_secret=SECRET",
-        "method": "POST",
-        "body": {
-          "client_id": "{{$trigger.payload.client_id}}",
-          "events": [
-            {
-              "name": "form_submit",
-              "params": {
-                "form_name": "{{$trigger.payload.form_name}}"
-              }
-            }
-          ]
-        }
-      }
-    }
-  ]
-}
-```
-
-The `client_id` must be passed from your frontend form as a hidden field and stored in the `form_submissions` collection. Without a valid `client_id`, GA4 will accept the event (returning 204) but will not associate it with a user session. Generate the client ID on the frontend from the GA4 cookie (`_ga`) and include it in the form payload.
-
-The `api_secret` is created in GA4 under Admin > Data Streams > your stream > Measurement Protocol API secrets. It is not the same as your Measurement ID.
-
-You can extend this pattern to track other server-side events. For example, trigger a Flow when an item's `status` field changes from `draft` to `published` by adding a condition operation that checks the previous value against the new value. Chain multiple operations to send events to GA4, Segment, or a custom webhook simultaneously.
-
-An event trigger has two types. **Action (Non-Blocking)** runs after the event and does not slow the API; use it for analytics. **Filter (Blocking)** pauses the change until the flow finishes, so a slow external request would delay every save.
-
-## Common Errors
-
-| Error | Cause | Fix |
+| Option | Software cost | Who it suits |
 |---|---|---|
-| API token exposed in client bundle | Using a server-side token in frontend fetch calls | Use the Directus public role with read-only permissions or proxy API calls through your backend |
-| CORS blocking API requests from analytics | Directus CORS not configured for your frontend domain | Set `CORS_ORIGIN` in the Directus environment to include your frontend's origin |
-| Flows not triggering for public submissions | Trigger scope set to wrong action or collection | Verify the Flow trigger uses `items.create` with the correct collection name |
-| Data layer missing on SSG pages | Static generation runs at build time without `window` | Push data layer values in `onMounted` (Vue) or `useEffect` (React), not during SSR |
-| Measurement Protocol returns 204 but no data | Wrong `api_secret` or `measurement_id` in the request | Verify both values in GA4 Admin > Data Streams > Measurement Protocol API secrets |
-| Slow page loads from Directus API calls | No caching on API responses | Enable Directus built-in caching or use ISR/stale-while-revalidate in your frontend |
-| Admin app activity tracked as user traffic | Admin and public site share the same domain and analytics | Filter `/admin` paths in GA4 or deploy the admin app on a separate subdomain |
+| Core | Free to self-host[^1] | Prototypes and small projects with simple permissions |
+| Open Innovation Grant | Free to self-host, with a key | Individuals, and organizations under $5M in yearly revenue with fewer than 50 employees[^4] |
+| Team | $499 a month billed yearly, $599 monthly[^6] | Companies above those limits |
+| Enterprise | Quoted[^6] | Larger limits, or licensed features on a server without internet access[^4] |
 
-Many of these issues are specific to the headless architecture where the CMS backend and the analytics frontend operate independently. Testing your data layer with the browser console (`console.log(window.dataLayer)`) after page load is the fastest way to diagnose missing or malformed values. For server-side tracking via Flows, check the Directus Flows log (under Settings > Flows > your flow > Logs) to see execution history and error details.
+Cloud hosting adds $89 a month billed yearly, or $99 monthly, to Core and Team. Under the grant it costs $99 a month.[^6]
+
+The grant removes the caps on seats, collections and flows. Government bodies cannot have it. If you build for a client who will log in to the Studio, the client must meet the thresholds too. A grant instance that cannot reach the licensing service for more than seven days drops to Core.[^8]
+
+Core and grant instances cannot turn off usage reporting, which includes the project's public URL.[^9]
+
+## When to choose something else
+
+Directus suits a team that wants an editing app over a database it controls. Choose a CMS that renders pages if nobody will build a front end. Look elsewhere if you need an open source license, or if you are too large for the grant and too small for Team.
+
+Self-hosting also means regular upgrades. A new version arrives about once a month, and minor versions can contain breaking changes, so read that list each time.[^10]

@@ -1,5 +1,7 @@
 name: Contao
 category: cms
 status: active
+launched: 2006
+aliases: [TYPOlight]
 summary: An open-source PHP content management system built on Symfony.
 facts: {}

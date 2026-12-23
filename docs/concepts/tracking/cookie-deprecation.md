@@ -3,259 +3,85 @@ title: "Third-party cookies"
 group: "Identity and attribution"
 order: 6
 terms: ["third-party cookies"]
-summary: Understanding and adapting to Chrome's third-party cookie sunset and its impact on tracking
-status: imported
+summary: "Chrome kept third-party cookies; Safari blocks them and Firefox isolates them. What that breaks, and what you can still rely on."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://webkit.org/tracking-prevention/
+    quotes:
+      - "There is no special kind of cookie that constitutes a third-party cookie."
+      - "ITP by default blocks all third-party cookies."
+      - "Third-party cookie access can only be granted through the Storage Access API and the temporary compatibility fix for popups."
+      - "ITP deletes all cookies created in JavaScript and all other script-writeable storage after 7 days of no user interaction with the website."
+      - "caps the expiry of cookies created in JavaScript on the landing webpage to 24 hours"
+  - url: https://privacysandbox.com/news/privacy-sandbox-next-steps/
+    quotes:
+      - "April 22, 2025"
+      - "will not be rolling out a new standalone prompt for third-party cookies"
+      - "Chrome's Incognito mode, which already blocks third-party cookies by default"
+  - url: https://developer.mozilla.org/en-US/docs/Web/Privacy/Guides/Third-party_cookies
+    quotes:
+      - "Google Chrome doesn't block third-party cookies by default, only in Incognito mode, or when users explicitly set it to block third-party cookies"
+      - "This gives third-party cookies a separate cookie jar per site, preventing cross-site tracking."
+      - "The Brave browser blocks tracking cookies by default."
+      - "Cookies must have the SameSite=None attribute set to be used in a cross-site context."
+      - "Test your functionality with third-party cookies blocked, to see what breaks."
+      - "Chrome's Issues panel also reports issues with third-party cookie blocking along with a list of affected cookies."
+  - url: https://learn.microsoft.com/en-us/microsoft-edge/web-platform/tracking-prevention
+    quotes:
+      - "Balanced aims to block trackers from sites that users never engage with."
+      - "This includes restricting the ability for that tracker to get or set cookies"
+  - url: https://developer.mozilla.org/en-US/docs/Web/Privacy/Guides/Privacy_sandbox/Partitioned_cookies
+    quotes:
+      - "Since December 2025, this feature works across the latest devices and browser versions."
+      - "allows developers to opt a cookie into partitioned storage, with a separate cookie jar per top-level site"
+      - "Partitioned cookies must be set with Secure."
+  - url: https://developer.mozilla.org/en-US/docs/Web/API/Storage_Access_API
+    quotes:
+      - "embedded cross-site content can request unrestricted access to third-party cookies and unpartitioned state on a frame-by-frame basis"
+  - url: https://developers.google.com/tag-platform/devguides/cross-domain
+    quotes:
+      - "It works by sharing first-party measurement cookies between domains"
 ---
 
-## What This Means
+Chrome did not remove third-party cookies. In April 2025 Google said it would keep its current approach and would not add a prompt about them.[^2] Any guide that counts down to a Chrome deadline is out of date. That does not make the cookies dependable, because other browsers restrict them by default.
 
-Third-party cookies are being phased out across major browsers. Chrome, the last major browser to support them, is gradually deprecating third-party cookies as part of the Privacy Sandbox initiative.
+"Third-party" is not a type of cookie. It describes the moment of use: a cookie belonging to `adtech.example`, sent while the address bar shows `news.example`.[^1] The same cookie is first-party when someone visits `adtech.example` itself.
 
-**Impact on Tracking:**
-- Cross-site tracking becomes significantly limited
-- Remarketing audiences become less precise
-- Attribution windows shorten
-- Conversion tracking accuracy decreases
-- Cross-device tracking becomes more difficult
+## What each browser does by default
 
-**Timeline:**
-- Safari/Firefox: Already block third-party cookies by default
-- Chrome: Gradual rollout of restrictions beginning 2024
-- Enterprise deadline: Full deprecation expected by late 2024/2025
+| Browser | Third-party cookies |
+|---|---|
+| Safari | All blocked, unless access is granted through the Storage Access API or a compatibility fix for popups[^1] |
+| Firefox | Allowed, but in a separate jar for each site, so they cannot link one site to another[^3] |
+| Brave | Tracking cookies blocked[^3] |
+| Edge | Known trackers lose cookie access, mostly those from sites the user has never engaged with[^4] |
+| Chrome | Allowed. Blocked in Incognito, or when the user chooses to block them[^3] |
 
-## How to Diagnose
+## What breaks and what does not
 
-### Check Your Cookie Dependency
+Anything that needs to recognize one browser on two unrelated sites fails: remarketing lists built by a cookie on the ad network's own domain, credit for an advert that was seen but not clicked, and frequency caps across publishers. Embedded tools that keep a login in a cookie, such as a chat box or booking form, also lose their memory.
 
-```javascript
-// Test if third-party cookies are available
-function checkThirdPartyCookies() {
-  const testCookie = 'test_3p_cookie';
+Web analytics mostly survives, because tools such as Google Analytics keep their ID in a first-party cookie on your own domain,[^7] which third-party blocking does not touch. It has a different limit: Safari deletes cookies written by JavaScript after 7 days without a visit that includes a click, tap or keystroke, and caps them at 24 hours when it detects that the landing page address carried a tracker's click ID.[^1] [Attribution windows](doc:concepts/tracking/attribution-windows) covers what that does to reports.
 
-  // Create an iframe to a different domain
-  const iframe = document.createElement('iframe');
-  iframe.src = 'https://different-domain.com/cookie-test';
-  iframe.style.display = 'none';
+## Find out what you depend on
 
-  document.body.appendChild(iframe);
+1. Search your code and the browser's cookie list for `SameSite=None`. A cookie needs that attribute to work across sites, so the search finds every candidate.[^3]
+2. Block third-party cookies in Chrome's privacy settings and go through login, checkout and every embedded tool.
+3. Read the Issues panel in Chrome's developer tools, which lists the affected cookies.[^3]
 
-  // Check if cookies were set
-  setTimeout(() => {
-    const cookies = document.cookie;
-    console.log('Third-party cookies supported:', cookies.includes(testCookie));
-  }, 1000);
-}
-```
+Then repeat the test in Safari. A tag that fires there without an error can still be useless, because the request arrives with no ID.
 
-### Identify Third-Party Cookie Usage
+## Choose a replacement by purpose
 
-Check which tags rely on third-party cookies:
+| You need | Use |
+|---|---|
+| An embedded widget that remembers the visitor on your site only | A partitioned cookie: add `Partitioned` and `Secure` to it. Current versions of the main browsers have supported this since December 2025[^5] |
+| An embed that must share a login between sites | The Storage Access API, called inside the frame[^6] |
+| Credit for ad clicks | The click ID in the landing page address, stored in a first-party cookie |
+| Conversions with no usable click ID | [Enhanced conversions](doc:concepts/tracking/enhanced-conversions), with consent |
+| One visitor across your own domains | [Cross-domain tracking](doc:concepts/tracking/cross-domain-tracking) |
 
-| Platform | Cookie Name | Impact |
-|----------|-------------|--------|
-| Google Ads | `IDE`, `DSID` | Remarketing, conversions |
-| Meta | `_fbp`, `fr` | Pixel, CAPI |
-| LinkedIn | `bcookie` | Insight Tag |
-| Twitter | `muc_ads` | Conversion tracking |
-| TikTok | `ttp` | Event tracking |
+Do not plan around the Topics, Protected Audience or Attribution Reporting APIs. They were built as substitutes and Chrome has removed them; see [Privacy Sandbox](doc:concepts/tracking/privacy-sandbox).
 
-### GA4 Diagnostics
-
-Check your GA4 data quality:
-
-1. GA4 Admin → Data Display → Data Quality
-2. Look for "Thresholding applied" warnings
-3. Check Reporting Identity → What data is blended
-
-## General Fixes
-
-### Fix 1: Implement First-Party Data Strategy
-
-Prioritize first-party data collection:
-
-```javascript
-// Enhanced first-party data collection
-const userData = {
-  email: getHashedEmail(), // SHA-256 hashed
-  phone: getHashedPhone(),
-  user_id: getUserId(),
-  client_id: getClientId()
-};
-
-// Send to GA4
-gtag('set', 'user_data', {
-  email: userData.email,
-  phone_number: userData.phone
-});
-
-// Enhanced Conversions
-gtag('config', 'AW-XXXXXXX', {
-  user_id: userData.user_id
-});
-```
-
-### Fix 2: Set Up Server-Side Tracking
-
-Server-side tracking uses first-party cookies:
-
-```javascript
-// Server-side GTM configuration
-// Your server container at sgtm.yourdomain.com
-
-// Client-side sends to first-party endpoint
-gtag('config', 'G-XXXXXXXXXX', {
-  transport_url: 'https://sgtm.yourdomain.com',
-  first_party_collection: true
-});
-```
-
-Benefits:
-- First-party cookies (not affected by browser restrictions)
-- Better data quality
-- Ad blocker resistant
-- Enhanced privacy control
-
-### Fix 3: Enable Google Consent Mode v2
-
-Required for EEA/UK remarketing:
-
-```javascript
-gtag('consent', 'default', {
-  'analytics_storage': 'denied',
-  'ad_storage': 'denied',
-  'ad_user_data': 'denied',
-  'ad_personalization': 'denied',
-  'wait_for_update': 500
-});
-
-// When user consents
-gtag('consent', 'update', {
-  'analytics_storage': 'granted',
-  'ad_storage': 'granted',
-  'ad_user_data': 'granted',
-  'ad_personalization': 'granted'
-});
-```
-
-### Fix 4: Implement Enhanced Conversions
-
-Enhanced Conversions use hashed first-party data:
-
-```javascript
-// Enhanced Conversions for Google Ads
-gtag('set', 'user_data', {
-  email: 'sha256_hashed_email',
-  phone_number: 'sha256_hashed_phone',
-  address: {
-    first_name: 'sha256_hashed_first_name',
-    last_name: 'sha256_hashed_last_name',
-    street: 'sha256_hashed_street',
-    city: 'sha256_hashed_city',
-    region: 'sha256_hashed_region',
-    postal_code: 'sha256_hashed_postal_code',
-    country: 'US'
-  }
-});
-```
-
-### Fix 5: Use Privacy Sandbox APIs
-
-Adopt Chrome's Privacy Sandbox solutions:
-
-**Topics API** (for interest-based advertising):
-```javascript
-// Check for Topics API support
-if ('browsingTopics' in document) {
-  document.browsingTopics().then(topics => {
-    console.log('User topics:', topics);
-  });
-}
-```
-
-**Attribution Reporting API**:
-```html
-<!-- Register conversion source -->
-<a href="https://shop.example"
-   attributionsrc="https://adtech.example/register-source">
-  Buy Now
-</a>
-```
-
-### Fix 6: Implement Meta Conversions API
-
-Server-side tracking for Meta:
-
-```javascript
-// Server-side Conversions API
-const payload = {
-  data: [{
-    event_name: 'Purchase',
-    event_time: Math.floor(Date.now() / 1000),
-    action_source: 'website',
-    user_data: {
-      em: [hashSHA256(email)],
-      ph: [hashSHA256(phone)],
-      client_ip_address: clientIP,
-      client_user_agent: userAgent,
-      fbc: fbcCookie,
-      fbp: fbpCookie
-    },
-    custom_data: {
-      value: orderValue,
-      currency: 'USD'
-    }
-  }]
-};
-
-await fetch(`https://graph.facebook.com/v18.0/${pixelId}/events`, {
-  method: 'POST',
-  body: JSON.stringify(payload),
-  headers: { 'Content-Type': 'application/json' }
-});
-```
-
-## Testing Cookie Restrictions
-
-### Chrome DevTools
-
-1. Open DevTools → Application → Cookies
-2. Filter by third-party
-3. Check which cookies are blocked
-
-### Test Third-Party Cookie Blocking
-
-```javascript
-// Enable third-party cookie blocking in Chrome:
-// chrome://flags/#test-third-party-cookie-phaseout
-
-// Or use command line:
-// --test-third-party-cookie-phaseout
-```
-
-### GTM Preview Mode
-
-1. Enable Preview mode
-2. Navigate through your site
-3. Check which tags fire without third-party cookies
-4. Identify tags that fail
-
-## Migration Checklist
-
-### Short-Term (Now)
-- [ ] Audit third-party cookie dependencies
-- [ ] Implement first-party data collection
-- [ ] Set up Enhanced Conversions (Google Ads)
-- [ ] Configure Conversions API (Meta)
-- [ ] Enable Consent Mode v2
-
-### Medium-Term (3-6 months)
-- [ ] Deploy server-side GTM
-- [ ] Migrate to first-party cookie-based tracking
-- [ ] Test Privacy Sandbox APIs
-- [ ] Update attribution models
-
-### Long-Term (6-12 months)
-- [ ] Full server-side implementation
-- [ ] Privacy Sandbox adoption
-- [ ] First-party data strategy matured
-- [ ] Probabilistic attribution models
+A cookie that still works in Chrome is not a cookie you may set. Consent rules apply to first-party and third-party cookies alike; see [cookie consent](doc:concepts/consent-and-privacy/cookie-consent).

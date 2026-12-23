@@ -1,426 +1,155 @@
 ---
 title: Common problems
-summary: Troubleshoot common issues with Contentful-powered sites including performance problems and tracking failures.
-status: imported
+summary: Published changes that do not appear, missing linked entries, a blank live preview, API errors and other faults that come from Contentful rather than your front end.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/contentful/skills/blob/main/skills/contentful-api/references/content-delivery/includes-links.md
+    quotes:
+      - "The linked entry is not published (CDA only shows published content)"
+      - "The linked entry/asset was deleted"
+      - "Unresolvable links remain as link stubs in the response"
+      - "Maximum include depth is **10**."
+  - url: https://github.com/contentful/contentful.js/blob/master/ADVANCED.md
+    quotes:
+      - "The link resolution is applied to one level deep by default."
+      - "you can use the chain modifier `withoutUnresolvableLinks`"
+  - url: https://github.com/contentful/contentful.js/blob/master/README.md
+    quotes:
+      - "- **Is the library doing any caching?** No"
+      - "By default, this library is retrying requests which resulted in a 500 server error and 429 rate limit response."
+      - "Optional number of retries before failure."
+      - "Set the environment that the API key has access to."
+  - url: https://nextjs.org/docs/app/api-reference/functions/revalidateTag
+    quotes:
+      - "Pass { expire: 0 } to expire the data immediately"
+      - "for example a webhook or another service calling a Route Handler"
+      - "to mark data as stale and use stale-while-revalidate semantics"
+      - "Tags must first be assigned to cached data."
+      - "Using the next.tags option with fetch for caching external API requests"
+      - "Using cacheTag inside cached functions or components"
+  - url: https://github.com/contentful/template-blog-webapp-nextjs/blob/main/config/headers.js
+    quotes:
+      - "frame-ancestors 'self' https://app.contentful.com https://app.eu.contentful.com"
+      - "value: 'SAMEORIGIN'"
+  - url: https://www.w3.org/TR/CSP3/
+    quotes:
+      - "then the ``X-Frame-Options`` header will be ignored"
+  - url: https://github.com/contentful/template-blog-webapp-nextjs/blob/main/src/app/api/enable-draft/route.ts
+    quotes:
+      - "sameSite: 'none'"
+      - "name: '__prerender_bypass'"
+  - url: https://github.com/contentful/live-preview/blob/main/README.md
+    quotes:
+      - "Live updates works only with untransformed data."
+      - "Due some security settings the draft mode is not always shared with the iframe."
+      - "can cause Next.js to load the SDK singleton twice"
+      - "avoid importing from `@contentful/live-preview` in server modules"
+      - "We currently do not support multiple locales within a single GraphQL query or a single CPA response."
+  - url: https://github.com/contentful/skills/blob/main/skills/contentful-api/references/authentication.md
+    quotes:
+      - "| Content Delivery | `cdn.contentful.com` | `cdn.eu.contentful.com` |"
+      - "| Content Preview | `preview.contentful.com` | `preview.eu.contentful.com` |"
+      - "Same endpoints as CDA but returns draft and changed content. Never expose in client-side code."
+  - url: https://github.com/contentful/skills/blob/main/skills/contentful-api/references/http-conventions.md
+    quotes:
+      - "| `limit` | 100 | 1000 | Items per page |"
+      - "| 401 | `AccessTokenInvalid` | Invalid or expired token | Check/refresh token |"
+      - "| 404 | `NotFound` | Resource doesn't exist | Check IDs |"
+      - "- **Default**: 78 requests/second per space (varies by plan)"
+  - url: https://github.com/contentful/skills/blob/main/skills/contentful-api/references/graphql/overview.md
+    quotes:
+      - "- **Max complexity**: 11,000 points"
+      - "Collection queries cost more than single-entry queries"
+  - url: https://github.com/contentful/rich-text/blob/master/packages/rich-text-react-renderer/src/index.tsx
+    quotes:
+      - "type: {node.nodeType} id: {node.data.target.sys.id}"
+      - "[BLOCKS.EMBEDDED_ENTRY]: (node, children) => <div>{children}</div>"
+  - url: https://github.com/contentful/rich-text/blob/master/packages/rich-text-react-renderer/src/util/nodeListToReactComponents.tsx
+    quotes:
+      - "if (!node.nodeType || !renderNode[node.nodeType]) { return <>{children}</>; }"
+  - url: https://github.com/contentful/skills/blob/main/skills/contentful-api/references/content-delivery/localization.md
+    quotes:
+      - "Contentful returns the fallback locale's value instead"
+  - url: https://github.com/contentful/live-preview/blob/main/packages/content-source-maps/README.md
+    quotes:
+      - "e.g. when being used for CSS values, for dates or URL content"
+      - "Encoding will be skipped on these formats"
+  - url: https://github.com/contentful/skills/blob/main/skills/contentful-guide/references/lexicon.md
+    quotes:
+      - "Default alias ID `master`; it cannot be deleted or renamed."
+      - "Static identifier that points to a target environment and can be switched without changing client-facing IDs."
+  - url: https://github.com/contentful/contentful-management.js/blob/master/lib/entities/webhook.ts
+    quotes:
+      - "Topics the webhook wants to subscribe to"
 order: 1
 ---
 
-Common issues you may encounter with Contentful-powered websites and how to diagnose and fix them. Since Contentful is a headless CMS, most issues occur in your frontend framework implementation.
-
-## Performance Issues
-
-Contentful sites built with modern frameworks (Next.js, Gatsby, Nuxt) can achieve excellent performance, but improper implementation can lead to slow loading times and poor Core Web Vitals.
-
-### [Largest Contentful Paint (LCP)](doc:contentful/troubleshoot/slow-loading)
-
-LCP measures loading performance. Contentful-specific LCP issues include:
-- **Unoptimized Contentful images** - Large images from Contentful Image API
-- **Slow API responses** - Content Delivery API latency
-- **Client-side rendering delays** - Waiting for Contentful API on client
-- **Large Rich Text fields** - Heavy content processing
-- **Missing image dimensions** - Images from Contentful without width/height
-- **Framework-specific issues** - SSR hydration delays, CSR waterfalls
-
-### [Cumulative Layout Shift (CLS)](doc:contentful/troubleshoot/layout-shift)
-
-CLS measures visual stability. Contentful-specific CLS issues include:
-- **Images without dimensions** - Contentful images loading without aspect ratio
-- **Dynamic content loading** - Content appearing after page load
-- **Web fonts from Contentful** - Custom fonts causing layout shifts
-- **Rich Text rendering** - Content reflow during processing
-- **Embedded assets** - Videos and media from Contentful shifting layout
-- **Loading states** - Skeleton screens that don't match final content
-
-### General Performance Best Practices
-
-**Content Delivery:**
-- Use Contentful Image API with proper sizing parameters
-- Implement responsive images with srcset
-- Leverage Contentful CDN for global content delivery
-- Cache Contentful API responses appropriately
-
-**Framework Optimization:**
-- Use Static Site Generation (SSG) when possible
-- Implement Incremental Static Regeneration (ISR) for Next.js
-- Preload critical Contentful assets
-- Optimize bundle size and code splitting
-
-**Image Handling:**
-- Always specify image dimensions from Contentful
-- Use Contentful Image API transformations
-- Implement lazy loading for below-fold images
-- Use WebP format with Contentful Image API
-
-**Code Optimization:**
-- Minimize Rich Text processing on client
-- Cache Contentful SDK instances
-- Debounce Contentful API calls
-- Use GraphQL instead of REST when possible
-
-## Tracking & Analytics Issues
-
-### [Events Not Firing](doc:contentful/troubleshoot/events-not-firing)
-
-Common causes of tracking failures on Contentful sites:
-- **Server-side rendering issues** - Analytics not initialized on server
-- **Client-side routing** - Events not firing on navigation
-- **Contentful Preview mode** - Tracking in preview sessions
-- **Data layer timing** - Pushing data before GTM loads
-- **JavaScript errors** - Errors preventing analytics initialization
-- **Missing dependencies** - Analytics scripts not loaded
-- **Environment configuration** - Wrong IDs in different environments
-
-**Common scenarios:**
-- GA4 events not firing on route changes (SPA issue)
-- Data layer undefined when pushing Contentful data
-- Duplicate events from multiple implementations
-- Preview content being tracked in production analytics
-
-### Tracking Best Practices
-
-**Framework Integration:**
-- Initialize analytics in correct lifecycle (useEffect, componentDidMount)
-- Handle SSR vs CSR properly
-- Track route changes in SPAs
-- Exclude preview mode from tracking
-
-**Data Layer Management:**
-- Initialize data layer before analytics scripts
-- Push Contentful data after content loads
-- Handle async Contentful API calls
-- Validate data before pushing
-
-**Testing:**
-- Use separate analytics properties for development
-- Test in preview mode separately
-- Monitor console for JavaScript errors
-- Use browser extensions for debugging
-
-**Documentation:**
-- Document all tracking implementations
-- Note Contentful content types tracked
-- Track schema changes in Contentful
-- Version control analytics code
-
-## Common Contentful-Specific Issues
-
-### Content Not Updating
-
-**Problem**: Changes in Contentful not appearing on site.
-
-**Causes:**
-- Cached content (CDN, browser, or application cache)
-- Using draft content in production
-- ISR/SSG not rebuilding
-- Wrong environment selected
-
-**Diagnosis:**
-1. Check Contentful environment (master vs staging)
-2. Verify content is published, not draft
-3. Check build/deploy logs
-4. Clear all caches (CDN, application, browser)
-
-**Next.js ISR:**
-```typescript
-// pages/blog/[slug].tsx
-export async function getStaticProps({ params }) {
-  const post = await getContentfulPost(params.slug)
-
-  return {
-    props: { post },
-    revalidate: 60, // Rebuild every 60 seconds
-  }
-}
-```
-
-**Manual rebuild trigger:**
-- Set up Contentful webhooks
-- Trigger rebuild on publish
-- Use on-demand ISR in Next.js
-
-**Clear Contentful CDN cache:**
-```bash
-# Using Contentful CLI
-contentful space environment clear-cache --environment-id master
-```
-
-### Preview Mode Issues
-
-**Problem**: Preview mode not working or tracking preview sessions.
-
-**Causes:**
-- Preview API not configured
-- Missing preview access token
-- Analytics tracking preview mode
-- Client-side state not clearing
-
-**Next.js Preview Mode:**
-```typescript
-// pages/api/preview.ts
-export default async function handler(req, res) {
-  const { secret, slug } = req.query
-
-  if (secret !== process.env.CONTENTFUL_PREVIEW_SECRET) {
-    return res.status(401).json({ message: 'Invalid token' })
-  }
-
-  // Enable Preview Mode
-  res.setPreviewData({})
-
-  // Redirect to the path from the query
-  res.redirect(slug ? `/${slug}` : '/')
-}
-
-// Disable preview
-// pages/api/exit-preview.ts
-export default async function handler(req, res) {
-  res.clearPreviewData()
-  res.redirect('/')
-}
-```
-
-**Exclude preview from analytics:**
-```typescript
-'use client'
-
-export function Analytics() {
-  const isPreview = usePreviewMode()
-
-  if (isPreview) return null
-
-  return <AnalyticsScript />
-}
-```
-
-### API Rate Limiting
-
-**Problem**: Contentful API rate limit errors.
-
-**Causes:**
-- Too many API requests
-- No caching implemented
-- Development mode hitting production API
-- Webhook loops
-
-**Diagnosis:**
-```javascript
-// Check rate limit headers
-const response = await fetch(contentfulApiUrl)
-console.log({
-  limit: response.headers.get('X-Contentful-RateLimit-Limit'),
-  remaining: response.headers.get('X-Contentful-RateLimit-Remaining'),
-  reset: response.headers.get('X-Contentful-RateLimit-Reset'),
-})
-```
-
-**Implement caching:**
-```typescript
-// Cache Contentful responses
-const cache = new Map()
-
-async function getContentfulEntry(id: string) {
-  if (cache.has(id)) {
-    return cache.get(id)
-  }
-
-  const entry = await contentfulClient.getEntry(id)
-  cache.set(id, entry)
-
-  // Auto-clear cache after 5 minutes
-  setTimeout(() => cache.delete(id), 5 * 60 * 1000)
-
-  return entry
-}
-```
-
-**Use GraphQL for efficiency:**
-```graphql
-# Fetch only needed fields
-query {
-  blogPostCollection(limit: 10) {
-    items {
-      title
-      slug
-      publishDate
-      # Only fields you need
-    }
-  }
-}
-```
-
-### Rich Text Rendering Issues
-
-**Problem**: Rich Text content not rendering correctly.
-
-**Causes:**
-- Missing node renderers
-- Embedded entries not resolved
-- Custom content types not handled
-- HTML sanitization stripping content
-
-```typescript
-import { documentToReactComponents } from '@contentful/rich-text-react-renderer'
-import { BLOCKS, INLINES } from '@contentful/rich-text-types'
-
-const renderOptions = {
-  renderNode: {
-    [BLOCKS.EMBEDDED_ASSET]: (node) => {
-      const { url, fileName } = node.data.target.fields.file
-      return <img src={url} alt={fileName} />
-    },
-    [BLOCKS.EMBEDDED_ENTRY]: (node) => {
-      const entry = node.data.target
-      // Handle embedded entries
-      return <EmbeddedContent entry={entry} />
-    },
-    [INLINES.HYPERLINK]: (node, children) => {
-      return <a href={node.data.uri}>{children}</a>
-    },
-  },
-}
-
-export function RichTextContent({ content }) {
-  return <>{documentToReactComponents(content, renderOptions)}</>
-}
-```
-
-### Environment Variable Issues
-
-**Problem**: Wrong Contentful content appearing.
-
-**Causes:**
-- Incorrect environment variables
-- Wrong space ID or access token
-- Build-time vs runtime variables
-- Environment not specified
+First find out which side is at fault. Request the entry straight from the API:
 
 ```bash
-# .env.local (for Next.js)
-CONTENTFUL_SPACE_ID=your_space_id
-CONTENTFUL_ACCESS_TOKEN=your_delivery_api_token
-CONTENTFUL_PREVIEW_ACCESS_TOKEN=your_preview_api_token
-CONTENTFUL_ENVIRONMENT=master
-
-# .env.development
-CONTENTFUL_ENVIRONMENT=staging
-
-# .env.production
-CONTENTFUL_ENVIRONMENT=master
+curl "https://cdn.contentful.com/spaces/SPACE_ID/environments/master/entries/ENTRY_ID" \
+  -H "Authorization: Bearer DELIVERY_TOKEN"
 ```
 
-**Validate environment:**
-```typescript
-if (!process.env.CONTENTFUL_SPACE_ID) {
-  throw new Error('CONTENTFUL_SPACE_ID is required')
-}
+If the answer is right, the fault is in your front end or its cache. If it is wrong, the cause is below.
 
-if (!process.env.CONTENTFUL_ACCESS_TOKEN) {
-  throw new Error('CONTENTFUL_ACCESS_TOKEN is required')
-}
+## A published change does not show
+
+The Contentful JavaScript library does no caching of its own,[^3] so an old page usually comes from your framework or host. A Contentful webhook can call an address of yours when chosen events happen.[^17] Use one to tell the site what changed. In Next.js, call `revalidateTag(tag, { expire: 0 })` in the route that receives the webhook.[^4] With the more common `'max'` setting, the next visitor still gets the old page.[^4] Neither does anything unless the data was tagged when it was fetched: `next.tags` on a plain `fetch`, or `cacheTag` in a cached function that calls the Contentful library.[^4]
+
+Also check which environment the site reads. The library uses `master` unless told otherwise.[^3] `master` can be an alias, a fixed name that points to another environment and can be switched,[^16] so the entry you edited may be in an environment the site does not use.
+
+## A linked entry or image is missing
+
+The page fails on something like `post.fields.author.fields.name`, or a section is empty. The link was not resolved, usually for one of two reasons:
+
+- **The linked item is not published, or was deleted.** The Delivery API returns only published content, and leaves a bare link where the entry should be.[^1] It works in preview, which makes this easy to miss. Publish the linked item as well.
+- **It is too deep.** One level of links is resolved by default.[^2] Raise `include`, up to 10.[^1]
+
+An editor can unpublish a linked entry at any time, so code has to survive it. The library's `withoutUnresolvableLinks` modifier removes dead links from the response.[^2]
+
+## Live preview is blank
+
+Your site is refusing to be framed. Its Content Security Policy has to allow Contentful's app, as Contentful's own Next.js template does:[^5]
+
+```
+Content-Security-Policy: frame-ancestors 'self' https://app.contentful.com https://app.eu.contentful.com
 ```
 
-## Debugging Tools
+An `X-Frame-Options` header on its own blocks the pane. Browsers ignore it once `frame-ancestors` is present,[^6] and the template sends both.[^5]
 
-### Browser Developer Tools
+If the pane loads but shows published content instead of the draft, the draft mode cookie may not be reaching the iframe, a problem Contentful documents.[^8] Its template works around it by setting Next.js's `__prerender_bypass` cookie again with `sameSite: 'none'`.[^7]
 
-**Chrome DevTools (F12):**
-- **Console**: Check for JavaScript errors
-- **Network**: Verify Contentful API requests
-- **Performance**: Analyze load times
-- **Application**: Check localStorage, cookies
+## Live preview does not update as you type
 
-### Contentful-Specific Tools
+- The data was changed before it reached the hook. Live updates need the API response in its original form. Transform it afterward.[^8]
+- The response holds several locales, which is not supported.[^8]
+- In the Next.js App Router, from version 4.9.13 of `@contentful/live-preview`, importing the package in server code can load it twice. Updates stop, and complex previews can crash. Contentful's workaround is to keep that import out of server modules.[^8]
 
-**Contentful Web App:**
-- Preview content before publishing
-- Check content model structure
-- View API keys and access tokens
-- Monitor API usage
+## The API returns an error
 
-**Contentful CLI:**
-```bash
-# Install CLI
-npm install -g contentful-cli
+| Answer | Look at |
+|---|---|
+| 401 | The token.[^10] Delivery and preview use different tokens and different hosts[^9] |
+| 404 | The space, environment and entry IDs.[^10] An unpublished entry is missing from the Delivery API[^1] |
+| 429 | Too many requests. Contentful's API guide gives a default of 78 a second for the Delivery API, varying by plan.[^10] The JavaScript library retries, five times by default,[^3] so this mostly shows up as a slow or failed build. Fetch lists, not one entry at a time |
+| GraphQL complexity error | The query is over 11,000 points. Collections cost the most, so set a small `limit` on each[^11] |
 
-# Login
-contentful login
+Accounts in the EU region have their own hosts, such as `cdn.eu.contentful.com` and `preview.eu.contentful.com`.[^9] Never put the preview token in browser code. It exposes drafts.[^9]
 
-# Export content
-contentful space export --environment-id master
+## Only 100 entries arrive
 
-# Clear cache
-contentful space environment clear-cache
-```
+That is the default page size. Ask for up to 1,000 with `limit`, and use `skip` for the rest.[^10]
 
-### Analytics Debugging Tools
+## Rich Text shows an ID, or nothing
 
-**Browser Extensions:**
-- [Google Analytics Debugger](https://chrome.google.com/webstore/detail/google-analytics-debugger/)
-- [Meta Pixel Helper](https://chrome.google.com/webstore/detail/meta-pixel-helper/)
-- [Tag Assistant Legacy](https://chrome.google.com/webstore/detail/tag-assistant-legacy-by-g/)
-- [dataLayer Inspector](https://chrome.google.com/webstore/detail/datalayer-inspector/)
+The React renderer does not know what your embedded items should look like. An inline entry prints as `type: embedded-entry-inline id: …`, and a block entry becomes an empty `<div>`.[^12] An embedded image has no default either, so it shows nothing at all.[^12][^13] Pass a function for each kind in `renderNode`. [Layout shift](doc:contentful/troubleshoot/layout-shift#images-inside-rich-text) has one for images.
 
-### Performance Testing Tools
+## Text is in the wrong language
 
-- [Google PageSpeed Insights](https://pagespeed.web.dev/)
-- [WebPageTest](https://www.webpagetest.org/)
-- [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci)
-- [Vercel Analytics](https://vercel.com/analytics) (if using Vercel)
+If a field has no value in the locale you asked for, Contentful returns the fallback locale's value and no error.[^14] Request `locale=*` to see which translations exist.
 
-### Contentful GraphQL Explorer
+## A value looks right but does not match
 
-Test GraphQL queries:
-1. Go to Contentful web app
-2. Navigate to **Content model** → **GraphQL Playground**
-3. Test queries before implementing in code
-4. Copy working queries to your application
-
-## Getting Help
-
-### Contentful Support Channels
-
-**Contentful Documentation:**
-- [contentful.com/developers/docs](https://www.contentful.com/developers/docs/)
-- Comprehensive API documentation
-- Framework-specific guides
-
-**Contentful Community:**
-- [Contentful Community Slack](https://www.contentful.com/slack/)
-- Active developer community
-- Quick responses to questions
-
-**Contentful Support:**
-- Email support (all plans)
-- Priority support (Enterprise)
-- [Support Portal](https://support.contentful.com/)
-
-**Stack Overflow:**
-- Tag: `contentful`
-- Search existing questions
-- Ask new questions with code examples
-
-### When to Hire a Developer
-
-Consider hiring a developer when:
-- Complex custom implementation required
-- Performance issues persist despite optimizations
-- Advanced caching strategies needed
-- Multi-environment setup required
-- Migration from another CMS
-- Custom Contentful app development
-
-**Finding Developers:**
-- [Contentful Partners](https://www.contentful.com/partners/)
-- Framework-specific consultants (Next.js, Gatsby experts)
-- Freelance platforms (Upwork, Toptal)
-
-## Next Steps
-
-**Prevention:**
-- Document your Contentful content model
-- Test changes in preview/staging environment
-- Monitor performance regularly
-- Version control all configuration
-- Keep frameworks and dependencies updated
-
-For platform-agnostic troubleshooting, see the [global issues hub](doc:concepts/tracking).
+In preview, text can contain invisible characters. They can cause trouble in CSS values, dates and URLs, although Contentful skips ISO dates, some other date formats and URLs when it adds them.[^15] See [hidden characters in preview text](doc:contentful/setup/add-scripts#hidden-characters-in-preview-text).

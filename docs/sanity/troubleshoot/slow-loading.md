@@ -1,692 +1,106 @@
 ---
-title: Slow loading (LCP)
-summary: Speed up Sanity LCP by using the image pipeline with auto-format, optimizing GROQ query projections, and enabling frontend SSG/ISR.
-status: imported
-order: 3
+title: Slow loading
+summary: Never use the plain image URL, query the API CDN for visitor traffic, and ask only for the fields a page needs.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.sanity.io/docs/apis-and-sdks/image-urls
+    quotes:
+      - "If you fetch this, you will be served the original asset."
+      - "content managers are advised to upload full-resolution assets"
+      - "Set auto=format to automatically return an image in the most optimized format supported by the browser"
+      - "Small images get scaled up to the width or height you specify. To avoid this use &fit=max."
+      - "you get a tremendous performance boost if your front end limits the number of sizes and crops you ask for"
+      - "The first few requests for an AVIF may get the second best option"
+  - url: https://www.sanity.io/docs/apis-and-sdks/asset-cdn
+    quotes:
+      - "The first request for an asset or image transformation is slower, because the CDN doesn't have a cached copy yet."
+      - "Image responses larger than 10 MB currently can't be cached in the CDN, so they're served uncached on every request."
+  - url: https://www.sanity.io/docs/nextjs/next-sanity-image-component
+    quotes:
+      - "the built-in loader bypasses the Next.js optimization proxy entirely"
+      - "Your Next.js server doesn't process the images"
+      - "Sets auto=format so the CDN returns the best format the browser supports"
+      - "lazy loading, srcSet generation, preloading, and layout stability"
+  - url: https://nextjs.org/docs/app/api-reference/components/image
+    quotes:
+      - "// Defaults to lazy"
+      - "for an above-the-fold image to disable lazy loading"
+      - "to ask the browser to prioritize that request over other images"
+      - "CSS is used to make the image responsive"
+      - "If sizes is missing, the browser assumes the image will be as wide as the viewport (100vw)."
+  - url: https://www.sanity.io/docs/content-lake/api-cdn
+    quotes:
+      - "requests are slower because each one reaches the backend"
+      - "If you fetch content from a browser, use the API CDN so your requests can scale."
+      - "For static builds, integrations with Sanity, or webhook handlers, use the live API so you capture the latest saved content."
+      - "Responses larger than 10 MB are not cached."
+      - "Caching is segmented for each unique authentication token."
+      - "500 requests per second per IP"
+      - "static site generators that fetch many pages at build time can exceed the 500 concurrent query limit"
+  - url: https://www.sanity.io/docs/nextjs/query-content-nextjs
+    quotes:
+      - "For ISR, set useCdn: false on the client you fetch with, so revalidation doesn't return content cached by the Sanity CDN"
+  - url: https://www.sanity.io/docs/developer-guides/high-performance-groq
+    quotes:
+      - "Inefficient filtering may not become apparent until your dataset reaches a certain size"
+      - "needlessly repeating the -> operator will perform that subquery over and over"
+      - "It is particularly expensive to use -> inside a filter expression"
+      - "However, this may be returning significantly more data than required."
+      - "The rest of the metadata on the asset record may not be used by your frontend and adds bloat"
+      - "the performance is directly related to the number of results that are skipped"
+  - url: https://nextjs.org/docs/app/guides/draft-mode
+    quotes:
+      - "While an editor is in Draft Mode, cached or pre-rendered content is bypassed"
 ---
 
-Largest Contentful Paint (LCP) measures how quickly the main content of your Sanity-powered site loads. Poor LCP directly impacts SEO rankings and conversion rates.
+If the server answers slowly, look at the queries. If it answers quickly and the main picture is late, look at the images. [LCP](doc:concepts/web-performance/lcp) shows how to tell the two apart.
 
-## Sanity-Specific LCP Issues
+Measure in a private window. Draft mode skips the caches,[^8] so a page is slower for an editor than for a visitor.
 
-### 1. Unoptimized Sanity Images
+## Images
 
-The most common LCP issue is large, unoptimized images from Sanity's Image API.
+The URL stored with an asset delivers the original file, and editors are encouraged to upload at full resolution.[^1] A query with `image.asset->url` put straight into an `<img>` can therefore send a photo of many megabytes.
 
-**Problem**: Hero images or featured images loading at full resolution.
+Always add parameters to the URL, by hand or with the `@sanity/image-url` builder:
 
-**Diagnosis**:
-- Run [PageSpeed Insights](https://pagespeed.web.dev/)
-- Check if Sanity image is the LCP element
-- Look for "Properly size images" warning
-
-#### A. Use Sanity Image URL Builder
-
-Sanity's Image API supports dynamic image transformation:
-
-```typescript
-import imageUrlBuilder from '@sanity/image-url'
-import { client } from '@/lib/sanity.client'
-
-const builder = imageUrlBuilder(client)
-
-export function urlFor(source: any) {
-  return builder.image(source)
-}
-
-// Usage with optimization
-export function HeroImage({ image }) {
-  const imageUrl = urlFor(image)
-    .width(1920)
-    .height(1080)
-    .quality(80)
-    .format('webp')
-    .fit('crop')
-    .url()
-
-  return (
-    <img
-      src={imageUrl}
-      alt={image.alt}
-      width={1920}
-      height={1080}
-      loading="eager"  // For LCP image
-    />
-  )
-}
+```
+https://cdn.sanity.io/images/<project>/<dataset>/<file>.jpg?w=1200&auto=format&fit=max
 ```
 
-#### B. Implement Responsive Images with Sanity
+- `auto=format` sends AVIF or WebP to browsers that can use them. The first few requests may still get WebP or JPEG while the AVIF is made, so do not judge by one test.[^1]
+- `fit=max` stops small images from being enlarged.[^1]
+- Use the same few widths everywhere. Each new size or crop has to be made on first request.[^1][^2]
+- An image response over 10 MB is never cached.[^2]
 
-Use srcset for different screen sizes:
+### In Next.js
 
-```typescript
-export function ResponsiveSanityImage({ image, alt }) {
-  return (
-    <img
-      src={urlFor(image).width(1920).format('webp').url()}
-      srcSet={`
-        ${urlFor(image).width(640).format('webp').url()} 640w,
-        ${urlFor(image).width(750).format('webp').url()} 750w,
-        ${urlFor(image).width(828).format('webp').url()} 828w,
-        ${urlFor(image).width(1080).format('webp').url()} 1080w,
-        ${urlFor(image).width(1200).format('webp').url()} 1200w,
-        ${urlFor(image).width(1920).format('webp').url()} 1920w,
-      `}
-      sizes="100vw"
-      alt={alt || image.alt}
-      width={1920}
-      height={1080}
-      loading="eager"
-    />
-  )
-}
-```
+`Image` from `next-sanity/image` sets the format and sizes for you, and sends the browser straight to Sanity's CDN. The plain `next/image` component passes pictures through your own server unless you give it a loader, which repeats work Sanity has already done.[^3]
 
-#### C. Next.js Image Component with Sanity
+Both load images lazily, which is wrong for the picture at the top. Give that one `loading="eager"` and `fetchPriority="high"`. If the picture uses `fill` or CSS changes its width, set `sizes` as well, or the browser assumes it fills the screen and may fetch too large a file.[^4]
 
-Use Next.js Image component with Sanity:
+## Use the API CDN in the right place
 
-```typescript
-import Image from 'next/image'
-import { urlFor } from '@/lib/sanity.image'
+`useCdn: true` queries Sanity's cache, and `useCdn: false` queries the database each time, which is slower.[^5]
 
-// Configure Sanity domain in next.config.js
-// next.config.js
-module.exports = {
-  images: {
-    domains: ['cdn.sanity.io'],
-    formats: ['image/webp'],
-    loader: 'custom',
-    loaderFile: './lib/sanity-image-loader.ts',
-  },
-}
+| Where the query runs | Setting |
+|---|---|
+| In the browser, or on the server for each visit | `true`[^5] |
+| In a static build or webhook handler | `false`, to get the newest content[^5] |
+| In pages rebuilt on a timer (ISR) | `false`, or the rebuild may store an old copy[^6] |
 
-// lib/sanity-image-loader.ts
-import { urlFor } from './sanity.image'
+Two things quietly defeat this cache. Each token has its own copy, so use one token for the site, not one per user. Responses over 10 MB are not stored at all.[^5]
 
-export default function sanityImageLoader({ src, width, quality }) {
-  return urlFor(src)
-    .width(width)
-    .quality(quality || 75)
-    .format('webp')
-    .url()
-}
+A large static build that gets status 429 has gone over one of two limits: 500 queries at once for a dataset, or 500 requests a second from one address.[^5] Limit how many pages build in parallel.
 
-// Component
-export function SanityImage({ image, priority = false }) {
-  return (
-    <Image
-      src={image}
-      alt={image.alt}
-      width={1920}
-      height={1080}
-      priority={priority}  // true for LCP image
-      quality={80}
-      placeholder="blur"
-      blurDataURL={getBlurDataURL(image)}
-    />
-  )
-}
-```
+## Queries that slow down as content grows
 
-#### D. Generate Blur Placeholders from Sanity
+A bad query is fast on a small test dataset and slows down once there are thousands of documents.[^7] The usual culprits:
 
-Create low-quality placeholders for better perceived performance:
+- **`...` in a list.** It returns every field of every document. Name the fields you show.
+- **`->` in a filter**, as in `author->name == "Ann"`. Compare `author._ref` with an ID instead.
+- **The same reference followed several times.** Each `->` is a query of its own. Follow it once and take all the fields together.
+- **`image.asset->` for every picture.** It fetches metadata you may not use. The plain `image` field is enough to build a URL.
+- **Deep pages**, such as `[10000..10100]`. The time grows with the number of skipped results. Sort by a field such as `_id` and filter for values after the last one shown instead.
 
-```typescript
-import { urlFor } from '@/lib/sanity.image'
-
-export function getBlurDataURL(image: any): string {
-  return urlFor(image)
-    .width(10)
-    .quality(10)
-    .blur(50)
-    .url()
-}
-
-// Or use Sanity's low-quality image placeholder (LQIP)
-export async function getStaticProps() {
-  const query = `*[_type == "post" && slug.current == $slug][0] {
-    ...,
-    mainImage {
-      ...,
-      asset-> {
-        ...,
-        metadata {
-          lqip
-        }
-      }
-    }
-  }`
-
-  const post = await client.fetch(query, { slug: params.slug })
-
-  return {
-    props: {
-      post,
-      blurDataURL: post.mainImage.asset.metadata.lqip,
-    },
-  }
-}
-```
-
-### 2. Slow GROQ Query Performance
-
-Waiting for Sanity queries on the client causes LCP delays.
-
-**Problem**: Content fetched on client-side, blocking render.
-
-**Diagnosis**:
-- Check Network tab for Sanity API calls
-- Measure time to first byte (TTFB)
-- Look for GROQ queries blocking render
-
-#### A. Use Static Site Generation (SSG)
-
-Pre-render pages at build time:
-
-**Next.js:**
-```typescript
-// pages/blog/[slug].tsx
-import { client } from '@/lib/sanity.client'
-
-export async function getStaticProps({ params }) {
-  const query = `*[_type == "post" && slug.current == $slug][0]`
-  const post = await client.fetch(query, { slug: params.slug })
-
-  return {
-    props: { post },
-    revalidate: 3600, // ISR: Rebuild every hour
-  }
-}
-
-export async function getStaticPaths() {
-  const query = `*[_type == "post"]{ "slug": slug.current }`
-  const posts = await client.fetch(query)
-
-  return {
-    paths: posts.map(post => ({ params: { slug: post.slug } })),
-    fallback: 'blocking',
-  }
-}
-```
-
-**Gatsby:**
-```javascript
-// gatsby-node.js
-exports.createPages = async ({ graphql, actions }) => {
-  const { createPage } = actions
-
-  const result = await graphql(`
-    query {
-      allSanityPost {
-        nodes {
-          slug {
-            current
-          }
-        }
-      }
-    }
-  `)
-
-  result.data.allSanityPost.nodes.forEach(post => {
-    createPage({
-      path: `/blog/${post.slug.current}`,
-      component: require.resolve('./src/templates/blog-post.tsx'),
-      context: { slug: post.slug.current },
-    })
-  })
-}
-```
-
-#### B. Optimize GROQ Queries
-
-Fetch only necessary fields:
-
-```groq
-// Bad - fetches everything
-*[_type == "post"][0]
-
-// Good - only needed fields
-*[_type == "post"][0] {
-  _id,
-  title,
-  slug,
-  publishedAt,
-  mainImage {
-    asset-> {
-      url,
-      metadata {
-        lqip,
-        dimensions
-      }
-    }
-  },
-  author-> {
-    name,
-    image
-  }
-}
-```
-
-#### C. Use Sanity's CDN
-
-Enable CDN for faster response times:
-
-```typescript
-import { createClient } from '@sanity/client'
-
-export const client = createClient({
-  projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID!,
-  dataset: process.env.NEXT_PUBLIC_SANITY_DATASET!,
-  apiVersion: '2024-01-01',
-  useCdn: true, // Enable CDN for faster reads
-  token: process.env.SANITY_API_TOKEN, // Only for writes
-})
-```
-
-#### D. Implement Query Caching
-
-Cache Sanity responses:
-
-```typescript
-// Simple in-memory cache
-const queryCache = new Map()
-
-export async function cachedFetch(query: string, params?: any) {
-  const cacheKey = `${query}_${JSON.stringify(params)}`
-
-  if (queryCache.has(cacheKey)) {
-    return queryCache.get(cacheKey)
-  }
-
-  const result = await client.fetch(query, params)
-  queryCache.set(cacheKey, result)
-
-  // Clear cache after 5 minutes
-  setTimeout(() => queryCache.delete(cacheKey), 5 * 60 * 1000)
-
-  return result
-}
-
-// Redis cache for production
-import { createClient as createRedisClient } from 'redis'
-
-const redis = createRedisClient({ url: process.env.REDIS_URL })
-
-export async function fetchWithRedis(query: string, params?: any) {
-  const cacheKey = `sanity:${query}:${JSON.stringify(params)}`
-  const cached = await redis.get(cacheKey)
-
-  if (cached) {
-    return JSON.parse(cached)
-  }
-
-  const result = await client.fetch(query, params)
-
-  // Cache for 1 hour
-  await redis.setEx(cacheKey, 3600, JSON.stringify(result))
-
-  return result
-}
-```
-
-### 3. Client-Side Rendering (CSR) Delays
-
-CSR requires additional round trips before rendering content.
-
-**Problem**: Page waits for JavaScript, then fetches Sanity content, then renders.
-
-**Diagnosis**:
-- Check if content appears after JavaScript loads
-- Look for "white screen" before content
-- Measure time to interactive (TTI)
-
-#### A. Use Server-Side Rendering (SSR)
-
-Render content on the server:
-
-**Next.js:**
-```typescript
-// pages/blog/[slug].tsx
-export async function getServerSideProps({ params }) {
-  const query = `*[_type == "post" && slug.current == $slug][0]`
-  const post = await client.fetch(query, { slug: params.slug })
-
-  return {
-    props: { post },
-  }
-}
-```
-
-**Nuxt:**
-```vue
-<script>
-export default {
-  async asyncData({ $sanity, params }) {
-    const query = `*[_type == "post" && slug.current == $slug][0]`
-    const post = await $sanity.fetch(query, { slug: params.slug })
-
-    return { post }
-  },
-}
-</script>
-```
-
-#### B. Implement Streaming SSR (Next.js App Router)
-
-```typescript
-// app/blog/[slug]/page.tsx
-import { Suspense } from 'react'
-import { client } from '@/lib/sanity.client'
-
-async function BlogContent({ slug }) {
-  const query = `*[_type == "post" && slug.current == $slug][0]`
-  const post = await client.fetch(query, { slug })
-
-  return <article>{/* Content */}</article>
-}
-
-export default function BlogPage({ params }) {
-  return (
-    <Suspense fallback={<LoadingSkeleton />}>
-      <BlogContent slug={params.slug} />
-    </Suspense>
-  )
-}
-```
-
-### 4. Large Portable Text Content
-
-Processing large Portable Text on the client is slow.
-
-**Problem**: Portable Text rendering blocks paint.
-
-**Diagnosis**:
-- Check if LCP element is in Portable Text
-- Profile Portable Text processing time
-- Look for multiple embedded images/references
-
-#### A. Process Portable Text on Server
-
-```typescript
-// Server-side (Next.js)
-import { toHTML } from '@portabletext/to-html'
-
-export async function getStaticProps() {
-  const query = `*[_type == "post"][0]`
-  const post = await client.fetch(query)
-
-  // Process on server
-  const bodyHtml = toHTML(post.body)
-
-  return {
-    props: {
-      post,
-      bodyHtml,
-    },
-  }
-}
-
-// Client-side
-export default function BlogPost({ bodyHtml }) {
-  return <div dangerouslySetInnerHTML={{ __html: bodyHtml }} />
-}
-```
-
-#### B. Lazy Load Embedded Content
-
-```typescript
-import { Suspense, lazy } from 'react'
-import { PortableText } from '@portabletext/react'
-
-const EmbeddedVideo = lazy(() => import('./EmbeddedVideo'))
-
-const components = {
-  types: {
-    videoEmbed: ({ value }) => (
-      <Suspense fallback={<div>Loading video...</div>}>
-        <EmbeddedVideo {...value} />
-      </Suspense>
-    ),
-  },
-}
-
-export function PortableTextRenderer({ value }) {
-  return <PortableText value={value} components={components} />
-}
-```
-
-### 5. Web Fonts Loading
-
-Custom fonts can delay LCP.
-
-**Problem**: Waiting for font files to load.
-
-**Diagnosis**:
-- Check if text is LCP element
-- Look for font-related delays in waterfall
-- Check for FOIT (Flash of Invisible Text)
-
-#### A. Preload Fonts
-
-```typescript
-// next.config.js or app/layout.tsx
-export default function RootLayout({ children }) {
-  return (
-    <html>
-      <head>
-        <link
-          rel="preload"
-          href="/fonts/custom-font.woff2"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
-        />
-      </head>
-      <body>{children}</body>
-    </html>
-  )
-}
-```
-
-#### B. Use font-display: swap
-
-```css
-@font-face {
-  font-family: 'CustomFont';
-  src: url('/fonts/custom-font.woff2') format('woff2');
-  font-display: swap; /* Show fallback immediately */
-  font-weight: 400;
-  font-style: normal;
-}
-```
-
-## Framework-Specific Optimizations
-
-### Next.js Optimizations
-
-**Image Optimization:**
-```typescript
-import Image from 'next/image'
-import { urlFor } from '@/lib/sanity.image'
-
-export function SanityImage({ image, ...props }) {
-  return (
-    <Image
-      src={urlFor(image).url()}
-      alt={image.alt}
-      {...props}
-    />
-  )
-}
-```
-
-**Incremental Static Regeneration:**
-```typescript
-export async function getStaticProps() {
-  const data = await fetchSanityData()
-
-  return {
-    props: { data },
-    revalidate: 60, // Rebuild every 60 seconds
-  }
-}
-```
-
-### Gatsby Optimizations
-
-**Gatsby Image Plugin:**
-```javascript
-// gatsby-config.js
-module.exports = {
-  plugins: [
-    {
-      resolve: 'gatsby-source-sanity',
-      options: {
-        projectId: process.env.SANITY_PROJECT_ID,
-        dataset: process.env.SANITY_DATASET,
-        watchMode: false,
-        overlayDrafts: false,
-      },
-    },
-    'gatsby-plugin-image',
-  ],
-}
-```
-
-**Use GatsbyImage:**
-```javascript
-import { GatsbyImage } from 'gatsby-plugin-image'
-
-export function SanityImage({ image }) {
-  return (
-    <GatsbyImage
-      image={image.asset.gatsbyImageData}
-      alt={image.alt}
-      loading="eager" // For LCP image
-    />
-  )
-}
-```
-
-## Testing & Monitoring
-
-### Test LCP
-
-**Tools:**
-1. **[PageSpeed Insights](https://pagespeed.web.dev/)** - Lab and field data
-2. **[WebPageTest](https://www.webpagetest.org/)** - Detailed waterfall
-3. **Chrome DevTools** - Local testing
-4. **Lighthouse CI** - Automated testing
-
-**Test Different Pages:**
-- Homepage
-- Blog posts
-- Product pages (if e-commerce)
-- Dynamic content pages
-
-### Monitor LCP Over Time
-
-**Real User Monitoring:**
-```typescript
-// Track LCP with Web Vitals
-import { getLCP } from 'web-vitals'
-
-getLCP((metric) => {
-  // Send to analytics
-  if (window.gtag) {
-    window.gtag('event', 'web_vitals', {
-      event_category: 'Web Vitals',
-      event_label: 'LCP',
-      value: Math.round(metric.value),
-      non_interaction: true,
-    })
-  }
-})
-```
-
-## Quick Wins Checklist
-
-Priority optimizations for immediate LCP improvements:
-
-- [ ] Use Sanity Image URL Builder with width/quality parameters
-- [ ] Add explicit width/height to all Sanity images
-- [ ] Set `loading="eager"` on LCP image
-- [ ] Preload LCP image in `<head>`
-- [ ] Use SSG or ISR instead of CSR for Sanity content
-- [ ] Optimize GROQ queries (fetch only needed fields)
-- [ ] Enable Sanity CDN (`useCdn: true`)
-- [ ] Implement query caching (Redis or in-memory)
-- [ ] Process Portable Text server-side if possible
-- [ ] Preload critical fonts
-- [ ] Use Next.js Image component or gatsby-plugin-image
-- [ ] Enable WebP format via Sanity Image API
-- [ ] Test with PageSpeed Insights
-
-## Advanced Optimizations
-
-### Edge Caching
-
-Cache Sanity content at the edge:
-
-```typescript
-// Cloudflare Worker example
-addEventListener('fetch', event => {
-  event.respondWith(handleRequest(event.request))
-})
-
-async function handleRequest(request) {
-  const cache = caches.default
-  let response = await cache.match(request)
-
-  if (!response) {
-    response = await fetch(request)
-
-    // Cache Sanity API responses for 1 hour
-    if (request.url.includes('api.sanity.io')) {
-      const newResponse = new Response(response.body, response)
-      newResponse.headers.set('Cache-Control', 'max-age=3600')
-      event.waitUntil(cache.put(request, newResponse.clone()))
-    }
-  }
-
-  return response
-}
-```
-
-### Sanity Webhooks for Cache Invalidation
-
-Invalidate cache when Sanity content changes:
-
-```typescript
-// pages/api/sanity-webhook.ts
-export default async function handler(req, res) {
-  // Verify webhook signature
-  // ...
-
-  // Invalidate cache
-  await invalidateCache(req.body)
-
-  res.status(200).json({ revalidated: true })
-}
-
-// Configure in Sanity Studio
-// https://www.sanity.io/docs/webhooks
-```
-
-## When to Hire a Developer
-
-Consider hiring a developer if:
-- LCP consistently over 4 seconds after optimizations
-- Complex Sanity implementation requires refactoring
-- Need advanced caching strategies
-- Framework-specific expertise required
-- Migration to different framework needed
-
-## Next Steps
-
-- [Debug Tracking Issues](doc:sanity/troubleshoot/events-not-firing)
-- [Sanity Image Optimization](https://www.sanity.io/docs/image-url)
-- [GROQ Query Optimization](https://www.sanity.io/docs/query-cheat-sheet)
+Sanity explains each case in its GROQ performance guide.[^7]

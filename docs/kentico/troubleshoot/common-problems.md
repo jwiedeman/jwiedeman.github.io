@@ -1,447 +1,99 @@
 ---
 title: Common problems
-summary: Solutions to common issues with Kentico Xperience including performance optimization and tracking problems
-status: imported
+summary: "Old content after publishing, missing menu items, 404 at the root, invitations that never arrive, and where Kentico writes its errors."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.kentico.com/documentation/developers-and-admins/configuration/event-log
+    quotes:
+      - 'To view the event log, open the Event log application.'
+      - 'try to examine the Source and Event code of logged events'
+      - 'Set the value to 0 if you do not want the system to log any events.'
+      - 'this percentage of the oldest events is deleted from the log in a batch'
+  - url: https://docs.kentico.com/documentation/developers-and-admins/development/logging
+    quotes:
+      - 'Events with a log level of Warning or higher originating from any application code (including custom).'
+      - 'Events with the Information or lower level originating from custom code are not included unless you add configuration'
+  - url: https://docs.kentico.com/documentation/developers-and-admins/development/caching
+    quotes:
+      - 'In the Overview → Memory statistics, select Clear cache.'
+  - url: https://docs.kentico.com/documentation/developers-and-admins/development/caching/output-caching
+    quotes:
+      - 'ensure that every page stores its own version of the cache'
+      - 'you need to ensure the cache is cleared whenever such objects are modified'
+  - url: https://docs.kentico.com/guides/configuration/saas/saas-performance-troubleshooting
+    quotes:
+      - 'Fix the cache key or the cache dependencies instead'
+      - 'Preview requests are never cached.'
+      - 'every visit now queries the database'
+  - url: https://docs.kentico.com/documentation/developers-and-admins/development/caching/file-caching
+    quotes:
+      - 'The automatic clearing of the server-side file cache does not work for files in external storage.'
+      - 'you need to clear the cache manually after making changes to files or wait for the cache to expire'
+  - url: https://docs.kentico.com/documentation/developers-and-admins/configuration/website-channel-management
+    quotes:
+      - 'Without it, the root URL returns a 404 error.'
+      - 'You receive a license violation warning if the resulting number of standard channels or microchannels oversteps the limits of your license.'
+  - url: https://docs.kentico.com/documentation/developers-and-admins/configuration/users/user-management
+    quotes:
+      - 'the user appears in the listing with the Invitation not sent status'
+      - 'The sign-in page gives no indication to the user, and the system logs the failure to the event log.'
+  - url: https://docs.kentico.com/documentation/developers-and-admins/configuration/users/role-management
+    quotes:
+      - 'Applications without explicitly defined permission sets are inaccessible and hidden from the administration interface'
+  - url: https://docs.kentico.com/documentation/developers-and-admins/installation/licenses
+    quotes:
+      - "replace the cloned instance's license key with another production key"
+      - 'To resolve this immediately, disable the unused production license key in the client portal'
+      - 'the license server continues to track the "abandoned" production instance for up to 14 days'
+      - 'Subscriptions expire at midnight (0 hours) at the start of the expiration date.'
+      - 'expiration dates include a 30-day grace period'
+  - url: https://docs.kentico.com/13/configuring-xperience/configuring-caching/debugging-the-application-cache
+    quotes:
+      - "are currently stored in the corresponding application's server-side cache"
+      - 'select Cache items in the debugging interface and open either the Live site or Administration tab'
+  - url: https://docs.kentico.com/13/release-notes-xperience-13
+    quotes:
+      - 'Kentico no longer provides hotfixes, security patches, or technical support for Xperience 13'
 order: 1
 ---
 
-This guide helps you diagnose and fix common issues with Kentico Xperience websites, focusing on performance optimization and analytics tracking.
+These notes are for Xperience by Kentico, with a section on [Xperience 13](#xperience-13) at the end. Tracking and speed have their own pages: [events not firing](doc:kentico/troubleshoot/events-not-firing), [slow loading](doc:kentico/troubleshoot/slow-loading) and [layout shift](doc:kentico/troubleshoot/layout-shift).
 
-## Quick Reference
+## Read the event log first
 
-### Performance Issues
-- [Largest Contentful Paint (LCP) Optimization](doc:kentico/troubleshoot/slow-loading)
-- [Cumulative Layout Shift (CLS) Fixes](doc:kentico/troubleshoot/layout-shift)
+Open the **Event log** application and look at the **Source** and **Event code** of recent errors.[^1] Two defaults can mislead you:
 
-### Tracking Issues
-- [Events Not Firing](doc:kentico/troubleshoot/events-not-firing)
+- Your own code's messages appear only from Warning upward. Information messages are dropped until you add your namespace to the `XperienceEventLog` section of `appsettings.json`.[^2]
+- The log has a maximum size. The oldest entries are deleted when it fills up, and a size of 0 turns logging off.[^1]
 
-## Common Issue Categories
+## Published changes do not show on the website
 
-### Performance & Core Web Vitals
+If preview shows the change and the public page does not, suspect the cache. Preview is never cached by Kentico's content retriever, so it cannot show this fault.[^5]
 
-Kentico is a .NET-based platform that requires optimization for optimal Core Web Vitals scores:
+To confirm, open **System**, go to **Overview**, and select **Clear cache** under **Memory statistics**.[^3] If the page is then right, a cached part of it lacks a dependency on the content it shows. Have a developer add it.[^4] Turning caching off also makes the content fresh, but then every visit queries the database.[^5]
 
-**Common Issues:**
-- Slow server response times (TTFB)
-- Unoptimized images from Media Library
-- Excessive ViewState in Portal Engine
-- Unminified CSS/JavaScript
-- Third-party script blocking
-- Database query performance
+If the changed item is a file in Azure or Amazon storage, this is expected: the file cache does not clear itself there. Clear it by hand or wait for it to expire.[^6]
 
-**Quick Wins:**
-1. Enable output caching
-2. Optimize media library images
-3. Use CDN for static assets
-4. Minimize ViewState usage
-5. Implement lazy loading
+If pages show each other's content, look for a page template that is cached without `vary-by-route`. All pages that use it then share one copy.[^4]
 
-### Analytics Tracking
+## Other symptoms
 
-**Common Issues:**
-- Tags not loading on specific page types
-- E-commerce events not firing
-- Duplicate tracking calls
-- Missing data in reports
-- Staging environment tracking production
+| Symptom | Cause | Fix |
+|---|---|---|
+| The website's root address returns 404 | No home page is set[^7] | **Channel management**, **Channel settings** tab, **Home page** |
+| A colleague cannot see an application | Their role has no permission set for it[^9] | Add one in [Role management](doc:kentico/admin/access-overview#create-a-role) |
+| An invitation never arrives, and the user is listed as **Invitation not sent** | No service domain for system emails[^8] | Set one up, then resend from the user list |
+| A password reset email never arrives, and no error is shown | The same. Only the event log mentions it[^8] | Set one up, then request the reset again |
+| A license warning appears after copying production to a test machine | The copy was given a second production key, so its channels are counted again[^10] | Give the copy a non-production key and disable the extra key in the Kentico Client Portal. If you do not disable it, the count can take 14 days to drop |
+| Tracking scripts vanish after a release | The deployment removed them | [Exclude them from deployment](doc:kentico/setup/add-scripts#deployments-and-updates-can-delete-scripts) |
 
-**Quick Checks:**
-1. Verify tracking code in layout files
-2. Check browser console for errors
-3. Use tag debugging tools
-4. Review conditional loading logic
-5. Test in GTM Preview mode
+## A subscription that is about to end
 
-## Diagnostic Tools
+It expires at the start of the expiration date, so the day before is the last one. Live projects then have 30 days of grace. Evaluation licenses have none.[^10]
 
-### Built-in Kentico Tools
+## Xperience 13
 
-#### 1. Debug Mode
+The live site and the administration are separate applications, each with its own cache. In the **Debug** application, open **Cache items** and choose the **Live site** tab to see what visitors get.[^11]
 
-Enable Kentico debug mode to identify performance bottlenecks:
-
-```xml
-<!-- web.config -->
-<configuration>
-  <appSettings>
-    <add key="CMSDebugEverything" value="true" />
-    <add key="CMSDebugFiles" value="true" />
-    <add key="CMSDebugSQL" value="true" />
-    <add key="CMSDebugCache" value="true" />
-  </appSettings>
-</configuration>
-```
-
-Access debug panel: `yoursite.com?debug=1`
-
-#### 2. System Application Logs
-
-Check for errors:
-- **Event Log**: System → Event log
-- Review errors and warnings
-- Filter by time period and severity
-
-#### 3. Health Monitoring
-
-Monitor system health:
-- **System** → **Health monitoring**
-- Check:
-  - Application performance
-  - Database performance
-  - Cache statistics
-  - Request processing time
-
-### External Tools
-
-#### Google PageSpeed Insights
-- Test: https://pagespeed.web.dev/
-- Provides Core Web Vitals scores
-- Identifies specific issues
-- Offers optimization suggestions
-
-#### Google Tag Assistant
-- Chrome extension for tag debugging
-- Validates GTM, GA4, Meta Pixel
-- Shows tag firing sequence
-- Identifies configuration errors
-
-#### Chrome DevTools
-- Network tab for resource loading
-- Performance tab for Core Web Vitals
-- Console for JavaScript errors
-- Application tab for cookies/storage
-
-## Performance Optimization Checklist
-
-### Server-Side Optimization
-
-- [ ] Enable output caching for pages
-- [ ] Configure SQL Server performance
-- [ ] Optimize database indexes
-- [ ] Enable compression (Gzip/Brotli)
-- [ ] Use full-page caching when possible
-- [ ] Optimize ViewState (Portal Engine)
-- [ ] Review expensive macros
-- [ ] Implement partial caching for web parts
-
-### Client-Side Optimization
-
-- [ ] Minify CSS and JavaScript
-- [ ] Combine resource files
-- [ ] Use browser caching headers
-- [ ] Implement lazy loading for images
-- [ ] Optimize Media Library images
-- [ ] Load scripts asynchronously
-- [ ] Remove unused CSS/JS
-- [ ] Use image CDN
-
-### Database Optimization
-
-- [ ] Rebuild database indexes regularly
-- [ ] Archive old event log entries
-- [ ] Clean up staging tasks history
-- [ ] Optimize custom queries
-- [ ] Use database caching
-- [ ] Monitor slow queries
-- [ ] Update statistics
-
-## Tracking Troubleshooting Checklist
-
-### Basic Checks
-
-- [ ] Tracking code present in page source
-- [ ] Tracking ID/Container ID is correct
-- [ ] No JavaScript errors in console
-- [ ] Tags load in correct order
-- [ ] Environment checks not blocking
-- [ ] Consent management not preventing load
-- [ ] Ad blockers disabled for testing
-
-### GTM-Specific
-
-- [ ] Container published (not just saved)
-- [ ] Triggers configured correctly
-- [ ] Variables populated with values
-- [ ] No tag firing conflicts
-- [ ] Data layer structure correct
-- [ ] Preview mode shows tags firing
-
-### GA4-Specific
-
-- [ ] Measurement ID format correct (G-XXXXXXXX)
-- [ ] Config tag fires on all pages
-- [ ] Event names match conventions
-- [ ] Parameters have correct data types
-- [ ] DebugView shows events
-- [ ] Realtime report shows activity
-
-### Meta Pixel-Specific
-
-- [ ] Pixel ID correct (15-16 digits)
-- [ ] Base code loads before events
-- [ ] Meta Pixel Helper shows no errors
-- [ ] Events appear in Events Manager
-- [ ] Parameters formatted correctly
-- [ ] No duplicate pixels
-
-## Common Error Messages
-
-### Kentico-Specific Errors
-
-#### "ViewState validation error"
-**Cause:** ViewState tampering or timeout (Portal Engine)
-
-**Solution:**
-```xml
-<!-- web.config -->
-<pages enableViewStateMac="true" viewStateEncryptionMode="Always">
-  <namespaces>
-    <add namespace="System.Web.Mvc" />
-  </namespaces>
-</pages>
-```
-
-#### "The page has been changed by another user"
-**Cause:** Content locking or concurrent editing
-
-**Solution:**
-- Check out and check in the document
-- Clear browser cache
-- Check workflow status
-
-#### "SQL timeout exception"
-**Cause:** Slow database query or connection
-
-**Solution:**
-```xml
-<!-- ConnectionStrings.config -->
-<add name="CMSConnectionString"
-     connectionString="...;Connection Timeout=120;" />
-```
-
-### JavaScript Errors
-
-#### "gtag is not defined"
-**Cause:** GA4 script not loaded
-
-**Solution:**
-- Verify script is in `<head>`
-- Check for JavaScript errors blocking execution
-- Ensure script loads before event code
-
-#### "fbq is not defined"
-**Cause:** Meta Pixel not loaded
-
-**Solution:**
-- Verify pixel base code is present
-- Check loading order
-- Look for Content Security Policy blocking
-
-#### "dataLayer is not defined"
-**Cause:** GTM not loaded or data layer pushed too early
-
-**Solution:**
-```javascript
-// Always initialize
-window.dataLayer = window.dataLayer || [];
-window.dataLayer.push({ /* data */ });
-```
-
-## Environment-Specific Issues
-
-### Staging vs Production
-
-**Problem:** Tracking fires on staging environment
-
-**Solution:**
-```cshtml
-@{
-    var isProduction = SiteContext.CurrentSite.SiteName == "ProductionSite";
-    var trackingEnabled = SettingsKeyInfoProvider.GetBoolValue("EnableTracking", SiteContext.CurrentSiteID);
-}
-
-@if (isProduction && trackingEnabled)
-{
-    <!-- Tracking code here -->
-}
-```
-
-### Multi-Site Issues
-
-**Problem:** Wrong tracking IDs on different sites
-
-**Solution:**
-```cshtml
-@{
-    // Get site-specific settings
-    var siteId = SiteContext.CurrentSiteID;
-    var gtmId = SettingsKeyInfoProvider.GetValue("GoogleTagManagerID", siteId);
-}
-```
-
-## Caching Issues
-
-### Output Caching Problems
-
-**Problem:** Cached pages show old tracking codes
-
-**Solution:**
-1. Clear output cache: **System** → **Clear cache**
-2. Exclude tracking code from caching:
-
-```cshtml
-<!-- This won't be cached -->
-<% Response.WriteSubstitution(GetTrackingCode); %>
-
-@functions {
-    public static string GetTrackingCode(HttpContext context)
-    {
-        // Return tracking code
-        return "<!-- tracking code -->";
-    }
-}
-```
-
-### Browser Caching
-
-**Problem:** Old scripts cached in browser
-
-**Solution:**
-- Add version parameter to scripts
-- Set appropriate cache headers
-- Use cache busting: `script.js?v=2.0`
-
-## Portal Engine vs MVC Differences
-
-### Tracking Implementation
-
-| Aspect | Portal Engine | MVC |
-|--------|--------------|-----|
-| Layout location | Master pages | _Layout.cshtml |
-| Code access | Web Parts | Controllers/Views |
-| Macro usage | Extensive | Limited |
-| ViewState | Present | Not applicable |
-| Performance | Slower | Faster |
-
-### Migration Considerations
-
-When moving Portal Engine to MVC:
-- Reimplement web parts as widgets/sections
-- Convert macros to Razor syntax
-- Remove ViewState dependencies
-- Update tracking code placement
-- Test all tracking events
-
-## Getting Help
-
-### Kentico Resources
-
-- **Documentation**: https://docs.kentico.com/
-- **DevNet Forums**: https://devnet.kentico.com/
-- **Knowledge Base**: https://support.kentico.com/
-- **GitHub**: https://github.com/Kentico
-
-### Analytics Resources
-
-- **Google Analytics Help**: https://support.google.com/analytics
-- **GTM Community**: https://www.en.advertisercommunity.com/
-- **Meta Business Help**: https://www.facebook.com/business/help
-
-### When to Contact Support
-
-Contact Kentico support if:
-- System errors in event log
-- Database corruption issues
-- Licensing problems
-- Upgrade/migration issues
-- Performance degradation after updates
-
-## Performance Monitoring
-
-### Set Up Monitoring
-
-1. **Application Insights** (Azure)
-   - Monitor server performance
-   - Track exceptions
-   - Analyze request metrics
-
-2. **Google Analytics**
-   - Track page load times
-   - Monitor Core Web Vitals
-   - Analyze user experience
-
-3. **New Relic / Datadog**
-   - APM for .NET applications
-   - Database query monitoring
-   - Custom instrumentation
-
-### Key Metrics to Monitor
-
-- **TTFB**: < 600ms (good)
-- **LCP**: < 2.5s (good)
-- **FID/INP**: < 100ms (good)
-- **CLS**: < 0.1 (good)
-- **Server CPU**: < 70%
-- **Database response**: < 100ms
-
-## Preventive Maintenance
-
-### Regular Tasks
-
-**Weekly:**
-- Check event log for errors
-- Review health monitoring
-- Monitor disk space
-
-**Monthly:**
-- Clear old event log entries
-- Archive staging tasks
-- Review performance metrics
-- Update tracking documentation
-
-**Quarterly:**
-- Rebuild database indexes
-- Review and optimize queries
-- Update Kentico (minor versions)
-- Security patch installation
-
-**Annually:**
-- Major version upgrades
-- Performance audit
-- Security audit
-- Tracking audit
-
-## Best Practices
-
-1. **Use Staging Environment**: Always test changes before production
-2. **Enable Logging**: Keep logs for troubleshooting
-3. **Monitor Performance**: Regular performance checks
-4. **Document Changes**: Keep change log for tracking implementations
-5. **Test Thoroughly**: Test all scenarios before deployment
-6. **Use Version Control**: Track all code changes
-7. **Regular Backups**: Database and file system backups
-8. **Stay Updated**: Keep Kentico and libraries updated
-
-## Next Steps
-
-Based on your issue, refer to the specific troubleshooting guide:
-
-- **Performance Issues**:
-  - [Fix LCP Issues](doc:kentico/troubleshoot/slow-loading)
-  - [Fix CLS Issues](doc:kentico/troubleshoot/layout-shift)
-
-- **Tracking Issues**:
-  - [Events Not Firing](doc:kentico/troubleshoot/events-not-firing)
-
-- **Integration Guides**:
-  - [GA4 Setup](doc:google-analytics/setup/install)
-  - [GTM Setup](doc:google-tag-manager/setup/install)
-  - [Meta Pixel Setup](doc:meta-ads/setup/install)
-
-## Additional Resources
-
-- [Kentico Performance Tuning](https://docs.kentico.com/k12/configuring-kentico/optimizing-website-performance)
-- [Core Web Vitals Guide](https://web.dev/vitals/)
-- [Google Tag Manager Best Practices](https://support.google.com/tagmanager/topic/6333310)
-- [Kentico DevNet](https://devnet.kentico.com/)
+After [[fact:kentico#kx13_support_ends]] there are no more fixes, security patches or support.[^12] Finding the cause of a fault in Kentico's own code will not get it repaired, so plan [the move](doc:kentico#leaving-xperience-13).

@@ -10,4 +10,4 @@ facts:
   live_preview_path:
     value: Environment settings → General → Live preview
     source: https://kontent.ai/learn/docs/preview/activate-live-preview
-    checked: 2026-12-16
+    checked: 2026-12-22

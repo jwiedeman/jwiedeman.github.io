@@ -1,54 +1,91 @@
 ---
 title: Standard events
-summary: Every standard web event TikTok lists, the objective each supports, and the old names that are renamed or being retired.
-status: reviewed
-checked: 2026-12-16
+summary: Every standard web event TikTok lists, the objective each supports, the old names that were renamed or are being retired, and the rules for custom events.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://ads.tiktok.com/help/article/standard-events-parameters
-  - https://ads.tiktok.com/help/article/how-to-adopt-tiktoks-updated-standard-events?lang=en
+  - url: https://ads.tiktok.com/help/article/standard-events-parameters
+    quotes:
+      - 'Below are the predefined standard events that TikTok currently supports:'
+      - '''AddPaymentInfo'' Sales'
+      - '''AddToWishlist'' Sales, Lead'
+      - '''ApplicationApproval'' Lead'
+      - '''CompleteRegistration'' Lead'
+      - '''Contact'' Lead'
+      - '''CustomizeProduct'' Lead'
+      - '''Download'' Sales'
+      - '''FindLocation'' Lead'
+      - '''InitiateCheckout'' Sales'
+      - '''Purchase'' Sales'
+      - '''Schedule'' Lead'
+      - '''Search'' Sales, Lead'
+      - '''StartTrial'' Lead'
+      - '''SubmitApplication'' Lead'
+      - '''SubmitForm'' Lead'
+      - '''Subscribe'' Sales, Lead'
+      - 'content_type, quantity, description, content_ids, currency, value ''AddToCart'' Sales'
+      - 'content_type, quantity, description, content_ids, currency, value ''ViewContent'' Sales, Lead'
+      - 'content_ids, currency, value ''StartTrial'''
+  - url: https://www.rudderstack.com/docs/destinations/streaming-destinations/tiktok-ads/cloud-mode/
+    quotes:
+      - 'Renamed by TikTok. TikTok still accepts it and converts it to Purchase.'
+      - 'Renamed by TikTok. TikTok still accepts it and converts it to Lead.'
+      - 'Deprecated. TikTok will retire it in 2027.'
+      - 'TikTok does not carry historical data for a legacy event over to its replacement event.'
+  - url: https://ads.tiktok.com/help/article/custom-events
+    quotes:
+      - 'Custom event name should not exceed 50 characters.'
+      - 'Only alphabetic letters, Arabic numerals, underscores, and dashes are accepted.'
+      - 'Custom event name must start with an alphabetic letter and cannot end with a space.'
+      - 'Reserved Events are specific event names that TikTok automatically maps to an existing Standard Event.'
+      - 'they are not applicable for campaign optimization'
 order: 1
 ---
 
-Names are case-sensitive. The objectives column is what TikTok's list says each event can optimize for on web.
+Write the names exactly as shown. The objectives are the ones TikTok lists for web campaigns.[^1]
 
-| Event | Meaning | Objectives |
+| Event | When | Objectives |
 |---|---|---|
 | `AddPaymentInfo` | Payment details added at checkout | Sales |
 | `AddToCart` | Item added to the cart | Sales |
 | `AddToWishlist` | Item added to a wishlist | Sales, Lead |
-| `ApplicationApproval` | An application (loan, job, program) was approved | Lead |
+| `ApplicationApproval` | You approved an application, such as a loan or a job | Lead |
 | `CompleteRegistration` | Account sign-up | Lead |
 | `Contact` | Visitor contacted you | Lead |
 | `CustomizeProduct` | Visitor customized a product | Lead |
 | `Download` | Visitor downloaded something | Sales |
 | `FindLocation` | Visitor looked for a location | Lead |
 | `InitiateCheckout` | Checkout started | Sales |
-| `Lead` | Form submitted (was `SubmitForm`) | Lead |
-| `Purchase` | Purchase completed (was `CompletePayment`) | Sales |
+| `Lead`, listed as `SubmitForm` | Form submitted | Lead |
+| `Purchase` | Purchase made | Sales |
 | `Schedule` | Appointment booked | Lead |
-| `Search` | Site search; send `search_string` | Sales, Lead |
+| `Search` | Site search | Sales, Lead |
 | `StartTrial` | Free trial started | Lead |
 | `SubmitApplication` | Application submitted | Lead |
-| `Subscribe` | Subscription, including paid ones | Sales, Lead |
-| `ViewContent` | A specific page or product viewed | Sales, Lead |
+| `Subscribe` | Subscription, free or paid | Sales, Lead |
+| `ViewContent` | An important page or product viewed | Sales, Lead |
 
-TikTok's own standard events page still printed `SubmitForm` in place of `Lead` when we checked. Both are accepted; see below.
+TikTok's list still shows the old name `SubmitForm`, although the event was renamed `Lead`. Both work.
 
 ## Recommended parameters
 
-`AddToCart`, `Purchase` and `ViewContent` should carry `content_type`, `quantity`, `description`, product IDs, `currency` and `value`. `StartTrial` should carry `value` and `currency`. How to send them is on [track events](doc:tiktok-ads/setup/track-events).
+`AddToCart`, `Purchase` and `ViewContent` should carry `content_type`, `quantity`, `description`, `content_ids`, `currency` and `value`. `StartTrial` should carry `content_ids`, `currency` and `value`. `Search` should carry `search_string`.[^1] How to send them is on [track events](doc:tiktok-ads/setup/track-events).
 
 ## Renamed and retired names
 
+This follows RudderStack's documentation of TikTok's change.[^2]
+
 | Old name | Status | Use instead |
 |---|---|---|
-| `CompletePayment` | Renamed May 1, 2025. Still accepted indefinitely and reported as `Purchase` | `Purchase` |
-| `SubmitForm` | Renamed May 1, 2025. Still accepted indefinitely and reported as `Lead` | `Lead` |
-| `ClickButton` | Soft-deprecated; TikTok says supported until 2027 | `Lead`, `Purchase` or `ViewContent` |
-| `PlaceAnOrder` | Soft-deprecated; TikTok says supported until 2027 | `Purchase` |
+| `CompletePayment` | Renamed. Still accepted and turned into `Purchase` | `Purchase` |
+| `SubmitForm` | Renamed. Still accepted and turned into `Lead` | `Lead` |
+| `ClickButton` | Deprecated. To be retired in 2027 | `Lead`, `Purchase` or `ViewContent` |
+| `PlaceAnOrder` | Deprecated. To be retired in 2027 | `Lead`, `Purchase` or `ViewContent` |
 
-You do not need to change working code that sends the renamed events. Moving off `ClickButton` or `PlaceAnOrder` does lose history: TikTok cannot carry their past data over to the new event, so an ad group optimizing on the old one starts learning again.
+Working code that sends a renamed event can stay. Code that sends `ClickButton` or `PlaceAnOrder` needs a new event before 2027. Start sending the replacement early and run both for a while, because TikTok does not carry the old event's history over to the new one.[^2]
 
 ## Custom events
 
-Any other name is a custom event. TikTok records it, but the objective support listed above applies to standard events only; we did not confirm which objectives accept custom events.
+A custom name can have up to 50 characters: letters, digits, underscores and dashes, starting with a letter. Avoid TikTok's reserved names, which it turns into a standard event automatically, so your own name never appears in reports.[^3]
+
+Custom events show up in reports and can build audiences. Campaigns cannot optimize for them,[^3] so send a standard event for anything you want ads to aim at.

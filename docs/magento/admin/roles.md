@@ -1,716 +1,156 @@
 ---
-title: Roles and permissions
-summary: How to create custom admin roles and configure granular permissions in Magento 2.
-status: imported
-order: 3
+title: 'Roles and access'
+summary: 'Each admin user has one role, built from a tree of features. API integrations and server logins are separate ways in that no role controls.'
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://experienceleague.adobe.com/en/docs/commerce-admin/systems/user-accounts/permissions-users-all
+    quotes:
+      - 'the user name cannot log in until a role is assigned'
+      - 'each Admin user must use their Adobe credentials'
+      - 'For a new store, Administrators is the only role available.'
+      - 'you should create another user account with full Administrator access'
+  - url: https://github.com/magento/magento2/blob/2.4.9/app/code/Magento/User/Model/ResourceModel/User.php
+    quotes:
+      - '$this->_clearUserRoles($user);'
+      - '$this->_createUserRole($user->getRoleId(), $user);'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-admin/systems/integrations
+    quotes:
+      - 'On the Admin sidebar, go to System > Extensions > Integrations.'
+      - 'identifies the available API resources that are needed for the integration'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-operations/installation-guide/tutorials/admin
+    quotes:
+      - 'Use this command to create an administrator or to edit an existing administrator.'
+  - url: https://experienceleague.adobe.com/en/docs/commerce/cloud-service/user-management
+    quotes:
+      - 'ensure they have access to the Cloud Service product in the Adobe Admin Console.'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-admin/systems/user-accounts/permissions-user-roles
+    quotes:
+      - 'On the Admin sidebar, go to System > Permissions > User Roles.'
+      - 'In the upper-right corner, click Add New Role.'
+      - 'Under Role Information, enter a descriptive Role Name.'
+      - 'Set Role Scopes to one of the following:'
+      - 'Under Roles Resources, set Resource Access to Custom.'
+      - 'be sure to disable access to the Permissions tool if you are limiting access for a given role. Otherwise, users are able to modify their own permissions.'
+      - 'make sure that you enable the Resource Permissions > Two Factor Auth for this role.'
+      - 'By selecting the top-most permission for each feature, you assign all permissions available for the user.'
+      - 'The Role Users option appears only after a new role is saved.'
+      - 'Users with a Custom role scope are not able to create websites and categories, assign products to categories, or edit products at All Store Views scope'
+      - 'choose both the Sales/Tax and System/Tax resources'
+      - 'An Admin user must have Sales / Archive permissions for their role scope to see the Invoices, Credit Memos, and Shipments order tabs.'
+      - 'The list of available permissions may include additional options for bundled and installed extensions.'
+  - url: https://github.com/magento/magento2/blob/2.4.9/app/code/Magento/Authorization/Model/Acl/Loader/Rule.php
+    quotes:
+      - 'Add the resources that are not present in the rules at all,'
+      - 'assuming that they must be denied for all roles by default'
+  - url: https://developer.adobe.com/commerce/php/module-reference/module-webapi-rest-gws
+    quotes:
+      - 'This module is a part of the restricted admin user permissions functionality in Adobe Commerce.'
+  - url: https://github.com/magento/magento2/blob/2.4.9/app/code/Magento/User/view/adminhtml/templates/role/edit.phtml
+    quotes:
+      - "__('Resource Access')"
+      - "__('Roles Resources')"
+  - url: https://github.com/magento/magento2/blob/2.4.9/app/code/Magento/Config/etc/acl.xml
+    quotes:
+      - '<resource id="Magento_Config::config_design" title="Design Section"'
+  - url: https://github.com/magento/magento2/blob/2.4.9/app/code/Magento/Theme/etc/adminhtml/menu.xml
+    quotes:
+      - 'action="theme/design_config" resource="Magento_Config::config_design"'
+  - url: https://github.com/magento/magento2/blob/2.4.9/app/code/Magento/GoogleGtag/etc/acl.xml
+    quotes:
+      - '<resource id="Magento_GoogleAnalytics::google" title="Google API"'
+  - url: https://github.com/magento/magento2/blob/2.4.9/app/code/Magento/Backend/etc/acl.xml
+    quotes:
+      - '<resource id="Magento_Backend::cache" title="Cache Management"'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-admin/systems/security/2fa/security-two-factor-authentication
+    quotes:
+      - 'all users who attempt to sign in to the Admin must complete an authentication process to verify their identity.'
+      - 'Stores that have enabled Adobe Identity Management Services (IMS) authentication have native Adobe Commerce and Magento Open Source 2FA disabled.'
+  - url: https://github.com/magento/magento2/blob/2.4.9/app/code/Magento/User/etc/config.xml
+    quotes:
+      - '<lockout_failures>6</lockout_failures>'
+      - '<lockout_threshold>30</lockout_threshold>'
+      - '<password_lifetime>90</password_lifetime>'
+      - '<password_is_forced>1</password_is_forced>'
+  - url: https://github.com/magento/magento2/blob/2.4.9/app/code/Magento/Security/etc/config.xml
+    quotes:
+      - '<session_lifetime>900</session_lifetime>'
+      - '<admin_account_sharing>0</admin_account_sharing>'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-admin/systems/security/security-admin
+    quotes:
+      - 'In the left panel under Advanced, choose Admin.'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-admin/systems/action-logs/action-log-report
+    quotes:
+      - 'This is an exclusive feature that is available only in Adobe Commerce and is not available in Magento Open Source.'
+      - 'On the Admin sidebar, go to System > Actions Logs > Report.'
+      - 'records the IP address and name of the user.'
+order: 1
 ---
 
-Magento 2's role-based access control (RBAC) system uses Access Control Lists (ACL) to define granular permissions for admin users. This guide covers creating custom roles, configuring permissions, understanding resource hierarchies, and implementing advanced ACL configurations.
+Each person gets an admin user, and each user has one role. A user without a role cannot sign in.[^1] Saving a user replaces the old role with the new one, so you cannot stack two.[^2] A new store has one role, Administrators, which can do everything.[^1] Every narrower role, or mix of permissions, is one you build by ticking features in a tree.
 
-## **Understanding Magento ACL**
+## Four ways into a store
 
-### **ACL Architecture**
+| Way in | Where it is controlled |
+|---|---|
+| Admin user | **System > Permissions**: see [add and remove users](doc:magento/admin/add-users) |
+| API integration | **System > Extensions > Integrations**, each with its own list of API resources[^3] |
+| Server access | Your host. Anyone who can run `bin/magento` as the file owner can create an administrator[^4] |
+| Adobe sign-in | Optional on Adobe Commerce. Once it is on, admin users must sign in with their Adobe credentials[^1] |
 
-**Access Control List (ACL)** defines which resources a role can access.
+When a developer or agency leaves, check all four. Removing the admin user does nothing to an integration or a server login.
 
-**Key Components:**
-1. **Resources:** System features and functions (catalogs, orders, reports)
-2. **Roles:** Named permission sets assigned to users
-3. **Rules:** Allow/deny permissions for specific resources
-4. **Scope:** Global, website, or store view level access
+Adobe Commerce as a Cloud Service is different: people are added in the Adobe Admin Console.[^5]
 
-### **Permission Inheritance**
+## Create a role
 
-Permissions follow a hierarchical structure:
+These steps follow Adobe's guide.[^6]
 
-```
-Magento_Backend::admin (Root)
-├── Magento_Sales::sales (Sales)
-│   ├── Magento_Sales::sales_order (Orders)
-│   │   ├── Magento_Sales::actions (Actions)
-│   │   ├── Magento_Sales::create (Create)
-│   │   └── Magento_Sales::cancel (Cancel)
-│   ├── Magento_Sales::sales_invoice (Invoices)
-│   └── Magento_Sales::sales_shipment (Shipments)
-├── Magento_Catalog::catalog (Catalog)
-│   ├── Magento_Catalog::products (Products)
-│   └── Magento_Catalog::categories (Categories)
-└── Magento_Customer::customer (Customers)
-```
+1. Go to **System > Permissions > User Roles** and click **Add New Role**.
+2. Enter a **Role Name** and your own password.
+3. Open the resources step and set **Resource Access** to **Custom**.
+4. Tick what the role needs. Ticking a parent gives everything under it.
+5. Leave **System > Permissions** unticked, or people can raise their own access.
+6. Tick **Two Factor Auth**, or a new user cannot finish setting up their sign-in.
+7. Click **Save Role**. Then open the role again to pick its members under **Role Users**, which only appears after the first save.
 
-**Inheritance Rules:**
-- Granting parent permission grants all child permissions
-- Denying parent permission denies all child permissions
-- Child permissions can be individually managed
+## Limits of the tree
 
-## **Creating Custom Roles**
+- **There is no read-only switch.** In Adobe's list, resources are named after features, such as Orders or Products, not after viewing and editing.[^6] Some have separate boxes for single actions. Test a role with a spare account before you promise anyone view-only access.
+- **New extensions are hidden from custom roles.** Their permissions join the tree,[^6] but anything a role has not been given is denied.[^7] If a feature shows up for administrators only, edit the role.
+- **Some jobs need two boxes.** Tax settings need both Sales/Tax and System/Tax. The invoice, shipment and credit memo tabs of an order need Sales / Archive.[^6]
 
-### **Via Admin Panel**
+## Limit a role to one website
 
-**1. Navigate to Roles:**
-```
-System > Permissions > User Roles > Add New Role
-```
+Adobe's guide has a **Role Scopes** setting that limits a role to chosen websites and stores. People in such a role cannot create categories, put products in categories or edit products for all store views.[^6]
 
-**2. Role Information Tab:**
+The guide does not say which edition has it. Adobe's module reference lists restricted admin permissions under Adobe Commerce,[^8] and the resource form in the open-source code has no such field.[^9] If you run Magento Open Source, do not plan on it without checking your own Admin.
 
-**Required Fields:**
-- **Role Name:** Descriptive name (e.g., "Marketing Manager", "Catalog Editor")
-- **Your Password:** Current admin password for verification
+## What to give a marketing agency
 
-**3. Role Resources Tab:**
+An agency that installs tags needs few boxes:
 
-**Resource Access Options:**
-- **All:** Full access to all resources (not recommended except for administrators)
-- **Custom:** Select specific resources
+| Job | Where the resource sits |
+|---|---|
+| Paste [scripts in the page head](doc:magento/setup/add-scripts) | **Stores > Settings > Configuration > Design Section**.[^10] It also opens **Content > Design > Configuration**[^11] |
+| Set the [built-in Google modules](doc:magento/with/google-analytics) | **Stores > Settings > Configuration > Google API**[^12] |
+| Clear the cache afterwards | **System > Tools > Cache Management**[^13] |
 
-**4. Configure Permissions:**
+The first box is a strong one: whoever has it can run any code in every customer's browser. Give it with an [end date](doc:magento/admin/add-users), and only to people you would trust with that.
 
-**For Marketing Manager:**
-- Content
-  - Pages
-  - Blocks
-  - Widgets
-- Marketing
-  - Promotions
-  - Email Templates
-  - SEO & Search
-- Reports
-  - Marketing Reports
-- System
-- Stores
+## What the store enforces by default
 
-**5. Save Role:**
-- Click "Save Role"
-- Role appears in roles grid
+Every admin user must pass two-factor authentication, unless Adobe sign-in replaces it.[^14] These are the other defaults in 2.4.9. The first two rows come from the User module[^15] and the last two from the Security module.[^16]
 
-### **Via Database (Advanced)**
+| Rule | Default |
+|---|---|
+| Lock after failed sign-ins | 6 attempts, for 30 minutes |
+| Forced password change | Every 90 days |
+| Idle session ends | After 900 seconds (15 minutes) |
+| One account signed in on two devices | Not allowed |
 
-**Create role programmatically:**
+Change them in the store configuration, under **Advanced > Admin**.[^17] The last rule is a good reason to give each person an account: two people who share one keep signing each other out.
 
-```php
-<?php
-use Magento\Authorization\Model\RoleFactory;
-use Magento\Authorization\Model\RulesFactory;
+## Who changed what
 
-class RoleCreator
-{
-    protected $roleFactory;
-    protected $rulesFactory;
-
-    public function __construct(
-        RoleFactory $roleFactory,
-        RulesFactory $rulesFactory
-    ) {
-        $this->roleFactory = $roleFactory;
-        $this->rulesFactory = $rulesFactory;
-    }
-
-    public function createRole($roleName, $resources)
-    {
-        // Create role
-        $role = $this->roleFactory->create();
-        $role->setName($roleName)
-            ->setPid(0)  // Parent ID (0 = root)
-            ->setRoleType('G')  // G = Group
-            ->setUserType(2);  // 2 = Administrator
-        $role->save();
-
-        // Set permissions
-        $rules = $this->rulesFactory->create();
-        $rules->setRoleId($role->getId())
-            ->setResources($resources)
-            ->saveRel();
-
-        return $role;
-    }
-}
-
-// Usage
-$resources = [
-    'Magento_Catalog::catalog',
-    'Magento_Catalog::products',
-    'Magento_Catalog::categories'
-];
-$roleCreator->createRole('Catalog Manager', $resources);
-```
-
-## **Resource Permissions**
-
-### **Core Resource Groups**
-
-#### **1. Dashboard**
-```
-Magento_Backend::dashboard
-```
-- View admin dashboard
-- Sales statistics
-- Best sellers
-- Last orders
-
-#### **2. Sales**
-```
-Magento_Sales::sales
-├── Magento_Sales::sales_order
-│   ├── Magento_Sales::actions (View, Edit, Create, Delete)
-│   ├── Magento_Sales::create
-│   ├── Magento_Sales::actions_view
-│   ├── Magento_Sales::actions_edit
-│   ├── Magento_Sales::email
-│   ├── Magento_Sales::reorder
-│   ├── Magento_Sales::cancel
-│   ├── Magento_Sales::hold
-│   └── Magento_Sales::unhold
-├── Magento_Sales::sales_invoice
-├── Magento_Sales::sales_shipment
-├── Magento_Sales::sales_creditmemo
-└── Magento_Sales::transactions
-```
-
-#### **3. Catalog**
-```
-Magento_Catalog::catalog
-├── Magento_Catalog::products
-├── Magento_Catalog::categories
-├── Magento_Catalog::inventory
-│   └── Magento_Catalog::products (Manage Stock)
-└── Magento_Catalog::update_attributes
-```
-
-#### **4. Customers**
-```
-Magento_Customer::customer
-├── Magento_Customer::manage
-├── Magento_Customer::actions
-│   ├── Magento_Customer::create
-│   ├── Magento_Customer::edit
-│   ├── Magento_Customer::delete
-│   └── Magento_Customer::view
-├── Magento_Customer::group
-└── Magento_Customer::online
-```
-
-#### **5. Marketing**
-```
-Magento_Backend::marketing
-├── Magento_CatalogRule::promo (Catalog Price Rules)
-├── Magento_SalesRule::quote (Cart Price Rules)
-├── Magento_Email::template
-├── Magento_Newsletter::template
-├── Magento_Review::reviews_all
-└── Magento_Search::search
-```
-
-#### **6. Content**
-```
-Magento_Backend::content
-├── Magento_Cms::page
-├── Magento_Cms::block
-├── Magento_Widget::widget_instance
-├── Magento_Theme::design_configuration
-└── Magento_PageBuilder::template (Page Builder)
-```
-
-#### **7. Reports**
-```
-Magento_Reports::report
-├── Magento_Reports::salesroot (Sales Reports)
-├── Magento_Reports::product (Products Reports)
-├── Magento_Reports::customers (Customers Reports)
-├── Magento_Reports::marketing (Marketing Reports)
-└── Magento_Reports::search (Search Terms)
-```
-
-#### **8. Stores**
-```
-Magento_Backend::stores
-├── Magento_Backend::stores_settings
-│   ├── Magento_Config::config (Configuration)
-│   ├── Magento_Store::store (Stores)
-│   ├── Magento_Config::config_general
-│   └── Magento_Tax::manage_tax
-├── Magento_Backend::stores_attributes
-│   ├── Magento_Catalog::attributes_attributes
-│   └── Magento_Catalog::sets
-└── Magento_Backend::stores_other_settings
-```
-
-#### **9. System**
-```
-Magento_Backend::system
-├── Magento_Backend::cache
-├── Magento_Indexer::index
-├── Magento_Backend::tools
-├── Magento_User::acl (Permissions)
-│   ├── Magento_User::acl_roles (Roles)
-│   └── Magento_User::acl_users (Users)
-└── Magento_Integration::integrations
-```
-
-## **Common Role Configurations**
-
-### **Marketing Manager Role**
-
-**Permissions:**
-```
-Dashboard
-Marketing
-   Promotions (Cart Price Rules, Catalog Price Rules)
-   Email Templates
-   Newsletter Templates
-   SEO & Search
-Content
-   Pages
-   Blocks
-   Widgets
-   Design Configuration
-Reports
-   Marketing Reports
-   Sales Reports (Read-only)
-Customers (Read-only)
-   View Customers
-   Edit/Delete Customers
-System
-Stores Configuration
-```
-
-**ACL Resources:**
-```php
-$resources = [
-    'Magento_Backend::dashboard',
-    'Magento_Backend::marketing',
-    'Magento_CatalogRule::promo',
-    'Magento_SalesRule::quote',
-    'Magento_Email::template',
-    'Magento_Newsletter::template',
-    'Magento_Search::search',
-    'Magento_Backend::content',
-    'Magento_Cms::page',
-    'Magento_Cms::block',
-    'Magento_Widget::widget_instance',
-    'Magento_Theme::design_configuration',
-    'Magento_Reports::report',
-    'Magento_Reports::marketing',
-    'Magento_Reports::salesroot',
-    'Magento_Customer::customer',
-    'Magento_Customer::actions_view'
-];
-```
-
-### **Catalog Manager Role**
-
-**Permissions:**
-```
-Dashboard
-Catalog
-   Products (Create, Edit, Delete)
-   Categories
-   Inventory
-   Product Attributes
-   Attribute Sets
-Reports
-   Products Reports
-   Inventory Reports
-Pricing (Optional restriction)
-Sales
-System
-```
-
-**ACL Resources:**
-```php
-$resources = [
-    'Magento_Backend::dashboard',
-    'Magento_Catalog::catalog',
-    'Magento_Catalog::products',
-    'Magento_Catalog::categories',
-    'Magento_Catalog::inventory',
-    'Magento_Catalog::attributes_attributes',
-    'Magento_Catalog::sets',
-    'Magento_Reports::product'
-];
-```
-
-### **Customer Service Role**
-
-**Permissions:**
-```
-Dashboard
-Sales
-   Orders (View, Edit, Cancel, Hold)
-   Invoices
-   Shipments
-   Credit Memos
-Customers
-   All Customers (View, Edit)
-   Customer Groups
-Reports
-   Sales Reports
-   Customer Reports
-Catalog
-System
-Pricing Rules
-```
-
-**ACL Resources:**
-```php
-$resources = [
-    'Magento_Backend::dashboard',
-    'Magento_Sales::sales',
-    'Magento_Sales::sales_order',
-    'Magento_Sales::actions_view',
-    'Magento_Sales::actions_edit',
-    'Magento_Sales::email',
-    'Magento_Sales::cancel',
-    'Magento_Sales::hold',
-    'Magento_Sales::sales_invoice',
-    'Magento_Sales::sales_shipment',
-    'Magento_Sales::sales_creditmemo',
-    'Magento_Customer::customer',
-    'Magento_Customer::manage',
-    'Magento_Customer::actions',
-    'Magento_Reports::salesroot',
-    'Magento_Reports::customers'
-];
-```
-
-### **Content Editor Role**
-
-**Permissions:**
-```
-Dashboard
-Content
-   Pages (Create, Edit, Delete)
-   Blocks
-   Widgets
-   Page Builder Templates
-Design
-   Themes
-   Design Configuration
-Catalog
-Sales
-Customers
-System
-```
-
-**ACL Resources:**
-```php
-$resources = [
-    'Magento_Backend::dashboard',
-    'Magento_Backend::content',
-    'Magento_Cms::page',
-    'Magento_Cms::block',
-    'Magento_Widget::widget_instance',
-    'Magento_PageBuilder::template',
-    'Magento_Theme::design_configuration'
-];
-```
-
-### **Reports/Analytics Role (Read-Only)**
-
-**Permissions:**
-```
-Dashboard
-Reports (All - Read Only)
-   Sales Reports
-   Products Reports
-   Customers Reports
-   Marketing Reports
-Customers (View Only)
-Sales (View Only)
-Catalog (View Only)
-Any Write Operations
-System
-Configuration
-```
-
-## **Advanced Permission Scenarios**
-
-### **Website/Store Scope Permissions**
-
-Restrict users to specific websites in multi-site setup.
-
-**Configuration:**
-```
-System > Permissions > User Roles > [Role] > Role Resources > GWS Scope
-```
-
-**Options:**
-- **All Websites:** Access all sites
-- **Specific Websites:** Select websites
-- **Default Store View:** Limit to specific store view
-
-**Database Implementation:**
-```php
-public function setWebsiteScope($roleId, $websiteIds)
-{
-    $rule = $this->rulesFactory->create();
-    $rule->setRoleId($roleId)
-        ->setResources(['Magento_Backend::all'])
-        ->setWebsiteIds($websiteIds)  // Array of website IDs
-        ->saveRel();
-}
-```
-
-### **Time-Based Permissions**
-
-Implement temporary elevated access (requires custom module).
-
-**Custom ACL with expiration:**
-```php
-<?php
-namespace Vendor\Module\Plugin;
-
-use Magento\Framework\Authorization;
-
-class TemporaryPermissions
-{
-    public function afterIsAllowed(
-        Authorization $subject,
-        $result,
-        $resource,
-        $privilege = null
-    ) {
-        // Check if user has time-limited permission
-        $expiration = $this->getPermissionExpiration($resource);
-
-        if ($expiration && time() > $expiration) {
-            return false;  // Permission expired
-        }
-
-        return $result;
-    }
-
-    protected function getPermissionExpiration($resource)
-    {
-        // Retrieve from custom table
-        // Return timestamp or null
-    }
-}
-```
-
-### **API-Only Roles**
-
-Create roles specifically for API access.
-
-**Integration Permissions:**
-```
-System > Extensions > Integrations > Add New Integration
-```
-
-**Set API Resources:**
-- Same ACL structure as admin roles
-- OAuth-based authentication
-- Token-based access
-
-**Example:**
-```php
-// Create integration with specific permissions
-$integration = $this->integrationFactory->create();
-$integration->setName('Third-Party Integration')
-    ->setEmail('api@partner.com')
-    ->setStatus(1);
-$integration->save();
-
-// Set permissions
-$this->authorizationService->grantPermissions(
-    $integration->getId(),
-    [
-        'Magento_Catalog::products',
-        'Magento_Sales::sales_order'
-    ]
-);
-```
-
-## **Custom ACL Resources**
-
-### **Defining Custom Resources**
-
-**File:** `app/code/Vendor/Module/etc/acl.xml`
-```xml
-<?xml version="1.0"?>
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
-    <acl>
-        <resources>
-            <resource id="Magento_Backend::admin">
-                <!-- Main resource group -->
-                <resource id="Vendor_Module::main" title="My Module" sortOrder="100">
-
-                    <!-- Sub-resource: Manage -->
-                    <resource id="Vendor_Module::manage" title="Manage Items" sortOrder="10">
-                        <resource id="Vendor_Module::create" title="Create" sortOrder="10"/>
-                        <resource id="Vendor_Module::edit" title="Edit" sortOrder="20"/>
-                        <resource id="Vendor_Module::delete" title="Delete" sortOrder="30"/>
-                    </resource>
-
-                    <!-- Sub-resource: View -->
-                    <resource id="Vendor_Module::view" title="View Items" sortOrder="20"/>
-
-                    <!-- Sub-resource: Reports -->
-                    <resource id="Vendor_Module::reports" title="View Reports" sortOrder="30"/>
-
-                    <!-- Sub-resource: Configuration -->
-                    <resource id="Vendor_Module::config" title="Configuration" sortOrder="40"/>
-
-                </resource>
-            </resource>
-        </resources>
-    </acl>
-</config>
-```
-
-### **Checking Permissions in Code**
-
-**Controller:**
-```php
-<?php
-namespace Vendor\Module\Controller\Adminhtml\Item;
-
-use Magento\Backend\App\Action;
-
-class Edit extends Action
-{
-    const ADMIN_RESOURCE = 'Vendor_Module::edit';
-
-    public function execute()
-    {
-        // Automatic ACL check based on ADMIN_RESOURCE constant
-        // If permission denied, user redirected to access denied page
-    }
-}
-```
-
-**Block:**
-```php
-<?php
-namespace Vendor\Module\Block\Adminhtml;
-
-use Magento\Backend\Block\Template;
-use Magento\Framework\AuthorizationInterface;
-
-class Items extends Template
-{
-    protected $authorization;
-
-    public function __construct(
-        Template\Context $context,
-        AuthorizationInterface $authorization,
-        array $data = []
-    ) {
-        $this->authorization = $authorization;
-        parent::__construct($context, $data);
-    }
-
-    public function canEdit()
-    {
-        return $this->authorization->isAllowed('Vendor_Module::edit');
-    }
-
-    public function canDelete()
-    {
-        return $this->authorization->isAllowed('Vendor_Module::delete');
-    }
-}
-```
-
-**Template:**
-```php
-<?php if ($block->canEdit()): ?>
-    <button>Edit</button>
-<?php endif; ?>
-
-<?php if ($block->canDelete()): ?>
-    <button>Delete</button>
-<?php endif; ?>
-```
-
-## **Permission Testing**
-
-### **Test Role Permissions**
-
-**1. Create Test User:**
-```bash
-php bin/magento admin:user:create \
-    --admin-user="test_marketing" \
-    --admin-password="Test123!" \
-    --admin-email="test@example.com" \
-    --admin-firstname="Test" \
-    --admin-lastname="Marketing"
-```
-
-**2. Assign Role:**
-- System > Permissions > All Users
-- Edit test user
-- Assign "Marketing Manager" role
-
-**3. Login as Test User:**
-- Logout current admin
-- Login with test credentials
-- Verify accessible/restricted areas
-
-**4. Document Results:**
-- Can access: Dashboard, Content, Marketing
-- Cannot access: System, Stores, Configuration
-- Expected behavior confirmed
-
-## **Troubleshooting**
-
-### **Permission Denied Errors**
-
-**Issue:** User sees "Access Denied" despite role assignment
-
-1. **Clear ACL cache:**
-   ```bash
-   php bin/magento cache:clean config
-   php bin/magento cache:flush
-   ```
-
-2. **Verify role assignment:**
-   ```sql
-   SELECT u.username, r.role_name
-   FROM admin_user u
-   JOIN authorization_role r ON u.user_id = r.user_id
-   WHERE u.username = 'username';
-   ```
-
-3. **Check resource exists:**
-   ```bash
-   grep -r "Vendor_Module::resource" app/code/
-   ```
-
-4. **Rebuild ACL:**
-   ```bash
-   php bin/magento setup:upgrade
-   php bin/magento cache:flush
-   ```
-
-### **Inherited Permissions Not Working**
-
-**Issue:** Child permissions not inherited from parent
-
-**Solution:** Verify ACL hierarchy in `etc/acl.xml`:
-- Ensure proper nesting
-- Check resource IDs match
-- Verify sortOrder values
-
-## **Best Practices**
-
-1. **Principle of Least Privilege:** Grant minimum necessary permissions
-2. **Regular Audits:** Review roles quarterly
-3. **Descriptive Names:** Use clear, descriptive role names
-4. **Documentation:** Document custom roles and purposes
-5. **Test Thoroughly:** Test new roles before production deployment
-6. **Avoid "All" Permission:** Create custom roles instead
-7. **Separate Concerns:** Create focused, single-purpose roles
-8. **Monitor Changes:** Enable admin action logging
-
-## **Next Steps**
-
-- **[Adding and Removing Users](doc:magento/admin/add-users)** - User lifecycle management
-- **[Security Best Practices](doc:magento/admin/access-overview)** - Harden admin security
-
-## **Additional Resources**
-
-- **[Magento ACL Documentation](https://devdocs.magento.com/guides/v2.4/ext-best-practices/tutorials/create-access-control-list-rule.html)** - Official ACL guide
-- **[Authorization Module](https://devdocs.magento.com/guides/v2.4/architecture/archi_perspectives/components/modules/mod_and_areas.html)** - Authorization architecture
-- **[User Roles Guide](https://experienceleague.adobe.com/docs/commerce-admin/systems/user-accounts/permissions-user-roles.html)** - Admin user guide
+Adobe Commerce records admin actions with the user's name and IP address, under **System > Actions Logs > Report**. Magento Open Source has no such log.[^18] There, separate accounts alone will not tell you who changed a setting; you need an extension.

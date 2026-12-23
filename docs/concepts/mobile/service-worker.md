@@ -3,300 +3,107 @@ title: "Service workers"
 group: "Progressive web apps"
 order: 2
 terms: ["service worker"]
-summary: How to diagnose and fix service worker registration, update lifecycle, and caching problems.
-status: imported
+summary: "How a service worker takes control of a site, why visitors stay on an old version, and how to get rid of a broken one."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers
+    quotes:
+      - "A service worker functions like a proxy server, allowing you to modify requests and responses"
+      - "if index.html makes a cross-origin request to embed an image, that still goes through its service worker"
+      - "Service workers are restricted to running across HTTPS for security reasons."
+      - "it can only control URLs in (or nested within) the /js/ path by default"
+      - "The path to your service worker points to a service worker of a different origin to your app."
+      - "Browser-specific settings are enabled, such as blocking all cookies, private browsing mode"
+      - "localhost is considered a secure origin by browsers as well"
+      - "The scope for a service worker can be broadened (or narrowed) with the Service-Worker-Allowed header."
+  - url: https://web.dev/articles/service-worker-lifecycle
+    quotes:
+      - "Your service worker is considered updated if it's byte-different to the one the browser already has."
+      - "Even if you only have one tab open to the demo, refreshing the page isn't enough to let the new version take over."
+      - "To get the update, close or navigate away from all tabs using the current service worker."
+      - "skipWaiting() means that your new service worker is likely controlling pages that were loaded with an older version."
+      - "the user never gets sw-v2.js, because sw-v1.js is serving the old version of index.html from its cache"
+      - "By default, a page's fetches won't go through a service worker unless the page request itself went through a service worker."
+      - "A navigation to an in-scope page."
+      - "Most browsers, including Chrome 68 and later, default to ignoring caching headers when checking for updates of the registered service worker script."
+      - "If you force-reload the page (shift-reload) it bypasses the service worker entirely."
+      - "the new worker is thrown away, but the current one remains active"
+  - url: https://developer.mozilla.org/en-US/docs/Web/API/Cache
+    quotes:
+      - "they don't expire unless deleted"
+      - "The caching API doesn't honor HTTP caching headers."
+  - url: https://developer.chrome.com/docs/workbox/remove-buggy-service-workers
+    quotes:
+      - "no-op service worker that installs and activates immediately without a fetch event handler"
+      - "be certain that the service worker URL remains unchanged!"
+      - "Fortunately, a helpful HTTP request header is sent with a request for a service worker script"
+  - url: https://developer.chrome.com/docs/devtools/progressive-web-apps
+    quotes:
+      - "Update on reload checkbox forces the service worker to update on every"
+      - "Bypass for network checkbox bypasses the service worker and forces the"
+  - url: https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/
+    quotes:
+      - "deleting all of a website's script-writable storage after seven days of Safari use without user interaction on the site"
+      - "Service Worker registrations and cache"
 ---
 
-## What This Means
+A service worker is a script that sits between your pages and the network and can answer requests itself.[^1] It makes [offline pages](doc:concepts/mobile/offline) and most [push notifications](doc:concepts/mobile/push-notifications) possible. It also outlives your deployments: a mistake in it stays in visitors' browsers until you replace it. If you need neither feature, you may not need one.
 
-Service workers are JavaScript files that run in the background, enabling:
-- Offline functionality
-- Background sync
-- Push notifications
-- Asset caching
+## Where it can run
 
-Common issues include failed registration, stale cache, update problems, and scope conflicts.
+It needs HTTPS, except on `localhost`. The file must come from your own origin, so a vendor cannot host it for you. By default it controls only its own folder and what is below: `/js/sw.js` controls `/js/`. Put it at the root, or widen its reach with the `Service-Worker-Allowed` header.[^1] Site builders that do not let you place a file at the root or set headers therefore rule it out, unless they offer a way of their own.
 
-## How to Diagnose
+Registration also fails in some browsers with cookies blocked or in private browsing.[^1] The site has to work without it.
 
-### 1. Chrome DevTools
-
-1. DevTools > **Application** tab
-2. Click **Service Workers** in sidebar
-3. Check:
-   - Registration status
-   - Active/waiting workers
-   - Error messages
-
-### 2. Console Errors
-
-```javascript
-// Check registration status
-navigator.serviceWorker.getRegistrations().then(registrations => {
-  console.log('Registered SWs:', registrations);
-});
-
-// Listen for errors
-navigator.serviceWorker.register('/sw.js')
-  .then(reg => console.log('Registered:', reg))
-  .catch(err => console.error('Failed:', err));
+```js
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(console.error);
+}
 ```
 
-### 3. Common Error Messages
+The page that registers the worker is not under its control until the next load.[^2]
 
-| Error | Cause |
-|-------|-------|
-| "SecurityError" | Not HTTPS or localhost |
-| "Failed to register" | SW file not found or syntax error |
-| "Scope too wide" | SW path issue |
-| "Update found but waiting" | skipWaiting not called |
+## Why visitors still see the old version
 
-## General Fixes
+The browser looks for a new worker on each navigation to a page in its scope. A file that differs by a single byte counts as new.[^2] Most browsers ignore HTTP caching for this check. The new worker then installs but waits until every tab using the old one is closed. A reload is not enough.[^2]
 
-### Basic Service Worker
+Calling `self.skipWaiting()` during install ends the wait. The price is that the new worker takes over pages loaded with old code.[^2] That is harmless if the worker only serves an offline page. If it caches your scripts, prefer a "New version available" button that triggers the switch and reloads.
 
-```javascript
-// sw.js - Basic cache-first strategy
-const CACHE_NAME = 'app-cache-v1';
-const ASSETS = [
-  '/',
-  '/styles/main.css',
-  '/scripts/app.js',
-  '/offline.html'
-];
+Two more causes of stale pages:
 
-// Install: cache assets
-self.addEventListener('install', (event) => {
+- **The cache never expires.** Files a worker stores ignore HTTP caching headers and stay until deleted.[^3] Give each cache a version in its name and delete old ones in the `activate` event.
+- **The worker's file name changes with each build.** The old worker serves the old HTML, which asks for the old worker, so the new one is never found.[^2] Keep one fixed name such as `/sw.js`.
+
+If one file on the list to cache at install fails to load, the whole new version is discarded and the old one carries on.[^2] A single 404 can block every later update.
+
+## Remove a broken worker
+
+Deleting the file from the server does not help: when the update check gets a 404, the installed worker stays active.[^2] Google's Workbox guide recommends replacing it, at the same address, with a worker that does nothing:[^4]
+
+```js
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(ASSETS))
-      .then(() => self.skipWaiting())
-  );
-});
-
-// Activate: clean old caches
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then(keys => {
-      return Promise.all(
-        keys.filter(key => key !== CACHE_NAME)
-            .map(key => caches.delete(key))
-      );
-    }).then(() => self.clients.claim())
-  );
-});
-
-// Fetch: cache-first strategy
-self.addEventListener('fetch', (event) => {
-  event.respondWith(
-    caches.match(event.request)
-      .then(cached => cached || fetch(event.request))
-      .catch(() => caches.match('/offline.html'))
+    caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
   );
 });
 ```
 
-### Registration with Update Handling
+We tested this in desktop Chrome. Without a `fetch` handler, all requests go to the network again. The `activate` part, our addition, clears every cache on the origin, so drop it if another app shares the domain. If old file names are unknown, the server can recognize requests for any worker by the `Service-Worker` request header and answer them all with this script.[^4]
 
-```javascript
-// main.js
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', async () => {
-    try {
-      const registration = await navigator.serviceWorker.register('/sw.js');
+Do this when you move to a new platform, too. A worker left by the old site can go on serving old pages at the same domain.
 
-      // Check for updates
-      registration.addEventListener('updatefound', () => {
-        const newWorker = registration.installing;
+## Effects on analytics
 
-        newWorker.addEventListener('statechange', () => {
-          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-            // New version available
-            showUpdateNotification();
-          }
-        });
-      });
+Requests from the page to other domains, analytics included, pass through the worker.[^1] A "cache everything" rule can therefore keep an old copy of a tag, or answer a tracking request from the cache so that it never arrives. Handle only your own origin. As the first line of the `fetch` handler:
 
-      console.log('SW registered:', registration.scope);
-    } catch (error) {
-      console.error('SW registration failed:', error);
-    }
-  });
-}
-
-function showUpdateNotification() {
-  if (confirm('New version available! Reload to update?')) {
-    window.location.reload();
-  }
-}
+```js
+if (new URL(event.request.url).origin !== self.location.origin) return;
 ```
 
-### Force Update on Change
+Safari deletes a site's worker and its caches after seven days of browser use without a visit that includes interaction.[^6] Never keep the only copy of anything there.
 
-```javascript
-// sw.js
-const VERSION = '2.0.0';
+## Debug it
 
-self.addEventListener('install', (event) => {
-  console.log('Installing SW version:', VERSION);
-  self.skipWaiting(); // Don't wait for old SW to close
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    Promise.all([
-      // Take control immediately
-      self.clients.claim(),
-      // Clear old caches
-      caches.keys().then(keys =>
-        Promise.all(keys.map(key => caches.delete(key)))
-      )
-    ])
-  );
-});
-```
-
-### Network-First for API Calls
-
-```javascript
-// sw.js - Different strategies for different requests
-self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
-
-  // API calls: network-first
-  if (url.pathname.startsWith('/api/')) {
-    event.respondWith(networkFirst(event.request));
-    return;
-  }
-
-  // Static assets: cache-first
-  if (url.pathname.match(/\.(js|css|png|jpg|svg)$/)) {
-    event.respondWith(cacheFirst(event.request));
-    return;
-  }
-
-  // HTML: network-first with offline fallback
-  event.respondWith(networkFirstWithOffline(event.request));
-});
-
-async function networkFirst(request) {
-  try {
-    return await fetch(request);
-  } catch {
-    return caches.match(request);
-  }
-}
-
-async function cacheFirst(request) {
-  const cached = await caches.match(request);
-  return cached || fetch(request);
-}
-
-async function networkFirstWithOffline(request) {
-  try {
-    return await fetch(request);
-  } catch {
-    const cached = await caches.match(request);
-    return cached || caches.match('/offline.html');
-  }
-}
-```
-
-### Fix Stale Cache
-
-```javascript
-// Force clear all caches
-async function clearAllCaches() {
-  const keys = await caches.keys();
-  await Promise.all(keys.map(key => caches.delete(key)));
-  console.log('All caches cleared');
-}
-
-// Unregister all service workers
-async function unregisterAllSWs() {
-  const registrations = await navigator.serviceWorker.getRegistrations();
-  await Promise.all(registrations.map(reg => reg.unregister()));
-  console.log('All service workers unregistered');
-}
-
-// Nuclear option: clear everything
-async function hardReset() {
-  await clearAllCaches();
-  await unregisterAllSWs();
-  window.location.reload(true);
-}
-```
-
-### Using Workbox (Recommended)
-
-```javascript
-// sw.js using Workbox
-import { precacheAndRoute } from 'workbox-precaching';
-import { registerRoute } from 'workbox-routing';
-import { CacheFirst, NetworkFirst, StaleWhileRevalidate } from 'workbox-strategies';
-import { ExpirationPlugin } from 'workbox-expiration';
-
-// Precache static assets
-precacheAndRoute(self.__WB_MANIFEST);
-
-// Cache images
-registerRoute(
-  ({ request }) => request.destination === 'image',
-  new CacheFirst({
-    cacheName: 'images',
-    plugins: [
-      new ExpirationPlugin({
-        maxEntries: 50,
-        maxAgeSeconds: 30 * 24 * 60 * 60, // 30 days
-      }),
-    ],
-  })
-);
-
-// Network-first for API
-registerRoute(
-  ({ url }) => url.pathname.startsWith('/api/'),
-  new NetworkFirst({
-    cacheName: 'api-cache',
-    networkTimeoutSeconds: 5,
-  })
-);
-```
-
-### Scope Issues
-
-```javascript
-// Service worker scope is determined by its location
-// /sw.js -> scope is /
-// /app/sw.js -> scope is /app/
-
-// To expand scope (requires header):
-// Service-Worker-Allowed: /
-navigator.serviceWorker.register('/path/sw.js', {
-  scope: '/'
-});
-```
-
-## Platform-Specific Guides
-
-| Platform | Guide |
-|----------|-------|
-| WordPress | [WordPress PWA Plugins](doc:wordpress/troubleshoot/common-problems) |
-
-## Verification
-
-1. DevTools > Application > Service Workers shows "Activated"
-2. No console errors on registration
-3. Offline page works when network disabled
-4. Updates apply after refresh
-
-## Common Mistakes
-
-| Mistake | Fix |
-|---------|-----|
-| Not using HTTPS | Required (except localhost) |
-| SW file 404 | Check file path and server config |
-| Caching too aggressively | Use versioned cache names |
-| Not calling skipWaiting | Call in install event |
-| Forgetting clients.claim | Call in activate event |
-| Caching API responses long-term | Use network-first for dynamic data |
+In Chrome, open DevTools, then **Application > Service workers**. **Update on reload** installs the latest worker each time, and **Bypass for network** switches it off while you test.[^5] A forced reload with Shift also skips the worker.[^2] If a fault disappears with Shift, the worker is the likely cause.

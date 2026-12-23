@@ -1,250 +1,83 @@
 ---
 title: Add and remove users
-summary: Adding & Removing Users on Cosmic JS — setup, configuration, and best practices for CosmicJS.
-status: imported
+summary: Add people on the project's or workspace's Team page. When someone leaves, remove them there and rotate the bucket keys they could copy.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.cosmicjs.com/docs/dashboard/projects
+    quotes:
+      - "Go to Project > Team to add, edit, and remove team members from your project."
+  - url: https://www.cosmicjs.com/docs/dashboard/roles
+    quotes:
+      - "Add the person to the Workspace as Admin, Manager, or User."
+      - "If they are a User, add them to each Project they should reach, as Admin, Manager, or User."
+      - "If they are a Project User, set a Bucket role on each Bucket, and Object types if the role is Contributor."
+      - "Admins and Managers at a higher layer skip the steps below them."
+  - url: https://www.cosmicjs.com/pricing.md
+    quotes:
+      - "Each plan includes a set number of team members: 2 on Free, 3 on Builder, 5 on Team and 10 on Business, with custom counts on Enterprise."
+      - "Additional members beyond that are $29 each per month, and you can add or remove them at any time."
+      - "Workspace plans pool team members across every Project, with 10 included on Small and 30 on Large."
+  - url: https://www.cosmicjs.com/docs/dashboard/sso
+    quotes:
+      - "It is included on Large Workspace and Enterprise. SCIM directory sync is not available yet."
+      - "Cosmic creates their account if needed and adds them to the workspace as a Workspace User."
+      - "An existing email match keeps the role they already have."
+      - "members of that workspace cannot use password, Google, GitHub, or forgot password."
+      - "They still need a Project and Bucket role to work on content."
+      - "Removing them only in the identity provider does not remove the Cosmic team row. Removing them only in Cosmic does not stop a later SSO login from adding them back as a Workspace User. Do both."
+      - "can still use password login so you are not locked out if the identity provider is down"
+      - "The workspace creator, and the admin who enabled SSO"
+  - url: https://www.cosmicjs.com/docs/api/authentication
+    quotes:
+      - "They belong to the project, not to a person, so they keep working when the teammate who created them leaves."
+      - "You can get your API access keys by going to Bucket Settings > API Access in the Cosmic dashboard."
+      - "Create a token at Account Settings > API Tokens."
+  - url: https://www.cosmicjs.com/docs/dashboard/audit-log
+    quotes:
+      - "Invitations sent, accepted and revoked, members added and removed, and role changes at Workspace, Project and Bucket level."
+      - "API key creation, rotation and revocation, and access token lifecycle."
 order: 2
 ---
 
-Cosmic (formerly Cosmic JS) is a headless CMS with a cloud dashboard and a comprehensive REST API. Team members are managed per-project (called "Buckets") through the dashboard at `app.cosmicjs.com` or the Cosmic API. User limits depend on your plan tier.
+## Add someone
 
-## Adding Users via the Dashboard
+For a project that is not in a workspace:
 
-### Inviting Team Members
+1. Open **Project → Team** and add the person.[^1]
+2. Give them a project role: Admin, Manager or User.
+3. If they are a User, set a [bucket role](doc:cosmic/admin/roles) on each bucket they need. A Contributor also needs object types.[^2]
 
-1. Log in to [app.cosmicjs.com](https://app.cosmicjs.com)
-2. Select the target Bucket (project)
-3. Navigate to **Bucket Settings > Team** (gear icon in the sidebar)
-4. Click **Add Team Member**
-5. Enter the user's email address
-6. Select a role:
-   - **Admin** -- Full access to all content, settings, media, webhooks, and team management
-   - **Developer** -- Access to content, Object Types, media, webhooks, and API settings; cannot manage team or billing
-   - **Editor** -- Create and edit Objects (content); no access to settings, Object Types, or team management
-   - **Contributor** -- Create Objects only; cannot edit existing content or delete anything
-7. Click **Send Invite**
+In a workspace, start at **Workspace → Team** instead. A workspace User then has to be added to each project, and after that to each bucket. Workspace Admins and Managers skip those steps.[^2]
 
-The invited user receives an email to join the Bucket. They must create a Cosmic account or log in with an existing one.
+If a new person signs in and sees nothing, one of the lower steps was probably missed.
 
-### Plan-Based User Limits
+## What a seat costs
 
-| Plan | Team Members per Bucket |
-|------|------------------------|
-| Free | 1 |
-| Pro | 3 |
+| Plan | Members included |
+|---|---|
+| Free | 2 |
+| Builder | 3 |
 | Team | 5 |
-| Enterprise | Unlimited |
+| Business | 10 |
+| Small Workspace | 10 across all projects |
+| Large Workspace | 30 across all projects |
 
-## Adding Users via the Cosmic API
+Each extra member is [[fact:cosmic#extra_member_price]].[^3]
 
-Cosmic provides a full REST API for user and team management:
+## Remove someone
 
-```bash
-# Invite a team member via the API
-curl -X POST "https://api.cosmicjs.com/v3/buckets/YOUR_BUCKET_SLUG/team" \
-  -H "Authorization: Bearer YOUR_BUCKET_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "jsmith@example.com",
-    "role": "editor"
-  }'
+1. Remove them on the same Team page.
+2. Replace the read and write keys of every bucket they could open the settings of, at [[fact:cosmic#keys_path]], and update your site with the new ones. The keys belong to the bucket, not to a person,[^5] so do not count on a removal to change them. Cosmic documents where the keys are shown but not the steps to replace them; if you find no control there, ask its support.
+3. Review the project's API tokens. These belong to the project and keep working after the person who made them has gone.[^5]
+4. Look for scripts that ran on their personal access token, which is made in their own account settings,[^5] and move those to a project token or someone else's.
 
-# List all team members
-curl -s "https://api.cosmicjs.com/v3/buckets/YOUR_BUCKET_SLUG/team" \
-  -H "Authorization: Bearer YOUR_BUCKET_TOKEN" | python3 -m json.tool
+The audit log records member removals and key changes, so you can confirm both afterwards.[^6]
 
-# Get a specific team member's details
-curl -s "https://api.cosmicjs.com/v3/buckets/YOUR_BUCKET_SLUG/team/MEMBER_ID" \
-  -H "Authorization: Bearer YOUR_BUCKET_TOKEN"
-```
+## With single sign-on
 
-### Using the Cosmic JavaScript SDK
+SAML sign-on comes with the Large Workspace and Enterprise plans.[^4] It changes three things:
 
-```javascript
-// Install: npm install @cosmicjs/sdk
-
-const { createBucketClient } = require('@cosmicjs/sdk');
-
-const cosmic = createBucketClient({
-  bucketSlug: 'your-bucket-slug',
-  readKey: process.env.COSMIC_READ_KEY,
-  writeKey: process.env.COSMIC_WRITE_KEY,
-});
-
-// Invite a new team member
-async function inviteUser(email, role) {
-  try {
-    const response = await cosmic.team.addMember({
-      email: email,
-      role: role, // 'admin', 'developer', 'editor', 'contributor'
-    });
-    console.log(`Invited: ${email} as ${role}`);
-    return response;
-  } catch (err) {
-    console.error(`Failed to invite ${email}:`, err.message);
-  }
-}
-
-// List all team members
-async function listTeam() {
-  const { members } = await cosmic.team.getMembers();
-  members.forEach(m => {
-    console.log(`${m.email} - ${m.role} - Last login: ${m.last_login || 'never'}`);
-  });
-}
-
-inviteUser('jsmith@example.com', 'editor');
-```
-
-### Updating a User's Role
-
-```bash
-# Change a team member's role
-curl -X PATCH "https://api.cosmicjs.com/v3/buckets/YOUR_BUCKET_SLUG/team/MEMBER_ID" \
-  -H "Authorization: Bearer YOUR_BUCKET_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"role": "developer"}'
-```
-
-## Removing Users
-
-### Removing via the Dashboard
-
-1. Go to **Bucket Settings > Team**
-2. Find the team member
-3. Click the **Remove** button (or trash icon) next to their name
-4. Confirm the removal
-
-### Removing via the API
-
-```bash
-# Remove a team member
-curl -X DELETE "https://api.cosmicjs.com/v3/buckets/YOUR_BUCKET_SLUG/team/MEMBER_ID" \
-  -H "Authorization: Bearer YOUR_BUCKET_TOKEN"
-```
-
-### What Happens to Their Content
-
-When you remove a Cosmic team member:
-
-- **All Objects (content) they created remain intact** -- published, draft, and scheduled content is unaffected
-- Content delivered via the API continues without interruption
-- The `created_by` metadata on Objects retains the user's ID
-- **Media files** uploaded by the user remain in the Bucket
-- The removed user immediately loses dashboard and API access to the Bucket
-- Their Cosmic account still exists -- they just lose access to your Bucket
-- If the user was the **Bucket owner**, ownership must be transferred before removal
-
-### Transferring Bucket Ownership
-
-```bash
-# Transfer Bucket ownership to another admin
-curl -X POST "https://api.cosmicjs.com/v3/buckets/YOUR_BUCKET_SLUG/transfer" \
-  -H "Authorization: Bearer YOUR_BUCKET_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"email": "newowner@example.com"}'
-```
-
-## Bulk User Management
-
-### Bulk Invite Script
-
-```bash
-#!/bin/bash
-# bulk-invite.sh -- Invite multiple users from a file
-
-BUCKET_SLUG="your-bucket-slug"
-BUCKET_TOKEN="your-bucket-write-key"
-
-while IFS=',' read -r email role; do
-  response=$(curl -s -o /dev/null -w "%{http_code}" \
-    -X POST "https://api.cosmicjs.com/v3/buckets/$BUCKET_SLUG/team" \
-    -H "Authorization: Bearer $BUCKET_TOKEN" \
-    -H "Content-Type: application/json" \
-    -d "{\"email\": \"$email\", \"role\": \"$role\"}")
-
-  echo "$email ($role): HTTP $response"
-done < invites.csv
-```
-
-### Audit Team Members Across Multiple Buckets
-
-```python
-#!/usr/bin/env python3
-"""audit_cosmic_teams.py -- List team members across all Buckets."""
-
-import requests
-import os
-
-API_TOKEN = os.environ["COSMIC_API_TOKEN"]
-headers = {"Authorization": f"Bearer {API_TOKEN}"}
-
-# List all Buckets
-resp = requests.get("https://api.cosmicjs.com/v3/buckets", headers=headers)
-buckets = resp.json().get("buckets", [])
-
-for bucket in buckets:
-    slug = bucket["slug"]
-    print(f"\n=== {bucket['title']} ({slug}) ===")
-
-    team_resp = requests.get(
-        f"https://api.cosmicjs.com/v3/buckets/{slug}/team",
-        headers=headers,
-    )
-    members = team_resp.json().get("members", [])
-
-    for m in members:
-        print(f"  {m['email']:30s} {m['role']:12s} Last login: {m.get('last_login', 'never')}")
-```
-
-## SSO and Enterprise Authentication
-
-Cosmic supports enterprise authentication on higher-tier plans:
-
-- **Google OAuth** -- Sign in with Google (available on all plans)
-- **GitHub OAuth** -- Sign in with GitHub (available on all plans)
-- **SAML 2.0** -- Available on Enterprise plans for Okta, Azure AD, OneLogin integration
-- **Custom SSO** -- Contact Cosmic support for custom OAuth/OIDC providers
-
-### Configuring SAML SSO (Enterprise)
-
-1. Go to **Organization Settings > Security**
-2. Enable **SAML Single Sign-On**
-3. Configure:
-   - **Identity Provider SSO URL**: `https://your-idp.com/sso/saml`
-   - **Identity Provider Certificate**: Paste the X.509 certificate
-   - **Default Role**: Role assigned to new SSO users (e.g., `editor`)
-4. Test the configuration with a non-admin user
-5. Enable **Enforce SSO** to require all users to authenticate via SAML
-
-## API Key Security
-
-When a user leaves, manage API key access:
-
-```bash
-# List all API keys for a Bucket
-curl -s "https://api.cosmicjs.com/v3/buckets/YOUR_BUCKET_SLUG/keys" \
-  -H "Authorization: Bearer YOUR_BUCKET_TOKEN"
-
-# Regenerate read key
-curl -X POST "https://api.cosmicjs.com/v3/buckets/YOUR_BUCKET_SLUG/keys/regenerate" \
-  -H "Authorization: Bearer YOUR_BUCKET_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"type": "read_key"}'
-
-# Regenerate write key
-curl -X POST "https://api.cosmicjs.com/v3/buckets/YOUR_BUCKET_SLUG/keys/regenerate" \
-  -H "Authorization: Bearer YOUR_BUCKET_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"type": "write_key"}'
-```
-
-## Offboarding Checklist
-
-1. **Remove the team member** from Bucket Settings > Team (or via API)
-2. **Regenerate API keys** -- Rotate read_key and write_key if the departing user had Developer or Admin access
-3. **Review webhooks** -- Check for webhooks the user may have configured that point to external services
-4. **Audit Object Types** -- Verify no schema changes were made that could affect content delivery
-5. **Check connected apps** -- Remove any OAuth connections the user set up (GitHub, Netlify, etc.)
-6. **Update SSO** -- If using SAML, deactivate the user in your identity provider
-7. **Transfer Bucket ownership** if the departing user is the Bucket owner
-8. **Review recent API activity** -- Check the API usage logs for any unusual patterns before departure
+- **First sign-in creates the member, with almost no access.** Someone new joins as a workspace User and still needs a project and bucket role. Invite them first if they should start with another role: an account that already matches by email keeps the one it has.[^4]
+- **You have to remove people twice.** Removing them only in Cosmic lets the next sign-in add them back. Removing them only in your identity provider leaves them on Cosmic's team list. There is no automatic sync (SCIM) yet.[^4]
+- **Password, Google and GitHub sign-in stop, with two exceptions.** The workspace creator and the admin who switched on single sign-on keep password sign-in, as a way back in if the provider is down.[^4] If either of them leaves, disabling them at your provider is not enough.

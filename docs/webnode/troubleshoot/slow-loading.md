@@ -1,84 +1,69 @@
 ---
 title: Slow loading (LCP)
-summary: Reduce Webnode LCP by compressing images before uploading, choosing lightweight templates, and limiting header section background media.
-status: imported
+summary: Check the bandwidth meter first, because Webnode can slow a site that is over its limit. Then fix background images, video and added scripts.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://webnode.freshdesk.com/en/support/solutions/articles/101000518975-bandwidth
+    quotes:
+      - "Your site may load more slowly, images may not appear in high resolution, or the site may be blocked if the limit is repeatedly exceeded."
+      - "this is a monthly limit, which means that it will reset at the beginning of the next calendar month"
+      - "You will see it in the Basic Overview section"
+      - "Free websites and lower tier Premium Plans have limited bandwidth."
+      - "average size of one website subpage (in MB) × average monthly website traffic × average page views per user"
+      - "certain data is stored in the browser cache"
+      - "Images and videos from the Webnode gallery often have a very high resolution to be usable on the background of the pages"
+      - "especially on the background of the pages, where the original quality and size of the source file is preserved"
+      - "Data is also transferred while you are working within the editor itself."
+  - url: https://www.tooltester.com/en/reviews/webnode-review/
+    quotes:
+      - "Webnode limits the amount of data that you can send each month (1 GB, 3 GB & 10 GB) for the different plans (Limited, Mini & Standard)."
+      - "there is a bandwidth limit (1 GB, 3 GB, 10 GB and unlimited)"
+  - url: https://webnode.freshdesk.com/en/support/solutions/articles/101000430751-how-to-change-the-header
+    quotes:
+      - "The recommended resolution for a header image is 1920×1280 px, with a file size around 600 KB."
+      - "Header Type Here you can change the type of header. Available options include Navline only, Navline & heading, or Navline & content."
+      - "Setting the header background (or the background of sections) is done independently for each page of the website."
+  - url: https://webnode.freshdesk.com/en/support/solutions/articles/101000518969-storage
+    quotes:
+      - "The recommended resolution for photos on the page is 900x600px, while the size of one file should be around 250 KB. In general, it is advisable to use images in .webp format."
+  - url: https://webnode.freshdesk.com/en/support/solutions/articles/101000565019-how-to-insert-a-background-video-on-your-pages
+    quotes:
+      - "Background video is a feature available starting from Premium Plan Mini."
+      - "Paste a YouTube or Vimeo link and confirm by clicking OK."
+      - "in the published version it will loop continuously (without sound)"
 order: 3
 ---
 
-## What is LCP?
+Webnode hosts the site, so the server is not yours to tune. You control the size of the pictures, the video and the scripts, and whether the site stays inside its bandwidth. What the measurement means is on [Largest Contentful Paint](doc:concepts/web-performance/lcp).
 
-Largest Contentful Paint measures when the largest content element becomes visible. Google recommends LCP under 2.5 seconds. Webnode is a hosted website builder with a WYSIWYG editor, built-in templates, and optional e-commerce. Since you cannot modify server configuration, access source code, or add custom JavaScript (outside of the premium plans' code injection), LCP optimization focuses entirely on content choices and editor settings.
+## Check the bandwidth limit first
 
-## Webnode-Specific LCP Causes
+If a site was fast and has become slow, look here before you change any page. The free version and the cheaper plans have a monthly allowance of transferred data. Once a site is over it, Webnode says pages may load more slowly and pictures may appear in lower resolution. If it happens repeatedly, the site can be blocked. The count starts again on the first of the month.[^1]
 
-- **Uncompressed uploaded images** -- Webnode applies some compression but large source images still result in slow-loading hero sections
-- **Template framework weight** -- Webnode's built-in templates include the builder's responsive framework CSS/JS on every page
-- **Header video backgrounds** -- video hero sections download large files before any content is visible
-- **Multiple widget sections** -- each WYSIWYG section (contact forms, maps, galleries) adds its own resources
-- **Google Fonts from template** -- template font choices load as render-blocking CSS
+In the editor, click **Settings** and read the meter under **Basic Overview**.[^1] Tooltester lists 1 GB a month for Limited, 3 GB for Mini and 10 GB for Standard, and also mentions an unlimited level.[^2] [Webnode's price list](https://www.webnode.com/pricing/) showed the same three figures on 22 December 2026, and no limit for Profi and Business.
 
-## Fixes
+Webnode's estimate is page size times visits times pages per visit.[^1] With 2 MB pages and two pages a visit, 10 GB lasts about 2,500 visits, or more if people come back, because browsers keep some files.[^1] Halving the page size doubles that, so the work below pays twice. Your own time in the editor counts as traffic too.[^1]
 
-### 1. Optimize Images Before Upload
+## Background images
 
-```bash
-# Resize hero images to max 1920px width
-mogrify -strip -quality 80 -resize "1920>" hero.jpg
+Start with the picture behind the header, which is often the largest thing on the screen. Webnode keeps background files at their original quality and size, and warns that pictures from its own gallery are often very large.[^1] So a gallery picture is not a safe choice, and a camera original is worse.
 
-# Convert to WebP for smaller file sizes
-cwebp -q 80 hero.jpg -o hero.webp
+Webnode's own targets are:
 
-# Content images: max 800px width
-mogrify -strip -quality 80 -resize "800>" content-photo.jpg
+| Picture | Size | File |
+|---|---|---|
+| Header background | 1920 × 1280 px | About 600 KB[^3] |
+| Picture on the page | 900 × 600 px | About 250 KB, preferably WebP[^4] |
 
-# Target sizes: hero < 200KB, content < 80KB
-```
+Treat these as upper limits. A header photo saved as WebP can often be much smaller with no visible loss; [Images](doc:concepts/web-performance/image-optimization) covers how. Headers are set page by page,[^3] so repeat the change on each one.
 
-In the Webnode editor:
-- Use the image editor's **Resize** tool to match the display area
-- Remove EXIF data before uploading (reduces file size by 10-20%)
-- Prefer JPEG for photos, SVG for logos, PNG only when transparency is needed
-- Avoid uploading images larger than 2000px on any side
+A header without a picture is the quickest option. Set the header type to **Navline only** on pages that do not need one.[^3]
 
-### 2. Choose a Lightweight Template
+## Background video
 
-- Select templates with minimal animations and simple header layouts
-- Avoid templates with parallax scrolling, full-screen video backgrounds, or complex sliders
-- One-column layouts load faster than multi-column layouts with sidebar widgets
-- Test several templates with PageSpeed Insights before committing to one
+From the Mini plan up, a background video is a YouTube or Vimeo link that loops without sound on the published page.[^5] That adds another company's server to the first screen. Use a still picture on the pages where people arrive.
 
-### 3. Simplify Above-the-Fold Content
+## Scripts you added
 
-- Keep the header section to a single image or solid color background + headline + CTA
-- Replace video backgrounds with static images
-- Move image galleries, testimonial carousels, and maps below the fold
-- Remove decorative background patterns from header sections
-
-### 4. Minimize Widget Usage
-
-- Use Webnode's built-in contact form instead of embedded third-party forms
-- Embed maps only on the contact page, not the homepage
-- Limit social media widgets to a simple icon row rather than embedded feeds
-- Remove unused sections from the page (even hidden sections may load resources)
-
-### 5. Optimize E-Commerce Pages
-
-For Webnode online stores:
-- Compress product images to consistent dimensions (e.g., 800x800) before uploading
-- Limit the number of products displayed on the homepage
-- Use product categories to split large catalogs across multiple pages
-- Avoid adding promotional banners with large background images above the product grid
-
-## Measuring LCP on Webnode
-
-1. **PageSpeed Insights** -- the primary tool; test homepage, about page, and a product page
-2. **Chrome DevTools Network tab** -- identify the largest resource in the waterfall
-3. **Compare templates** -- test multiple Webnode templates with the same content to find the fastest
-4. **Mobile testing** -- Webnode's responsive rendering may serve the same image sizes on mobile as desktop
-
-## Analytics Script Impact
-
-- On premium plans, add GA/GTM via **Settings > Website settings > Header/Footer code**
-- Place scripts in the Footer code section, not Header
-- On free plans, Webnode adds its own branding scripts which cannot be removed
-- Limit to one analytics platform to minimize script overhead
+Look through [the header and footer fields](doc:webnode/setup/add-scripts) and delete tags for tools you no longer use. Code there runs on every page. If a widget is needed on one page, move it to an HTML element on that page.

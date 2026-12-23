@@ -2,498 +2,106 @@
 title: "Attribution problems"
 group: "Identity and attribution"
 order: 1
-summary: Diagnose and fix marketing attribution and UTM parameter problems that prevent accurate source tracking
-status: imported
+summary: "Why visits show up as direct, or credited to the wrong source: lost referrers, dropped parameters, stripped click IDs and payment pages, with a test for each."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://plausible.io/docs/top-referrers
+    quotes:
+      - "These are typically clicks from emails, documents, instant messengers, mobile apps or bookmarks."
+      - "the redirect must keep the query string"
+      - "shows as Direct / None when there's no referrer"
+      - "If a visitor spends more than 30 minutes on the payment page, their return starts a new visit."
+      - "Referral sources are counted only when they start a new visit on your site."
+      - "pageviews with UTM parameters will not update the attribution"
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy
+    quotes:
+      - "This is the default policy if no policy is specified"
+      - "Send only the origin for cross-origin requests"
+      - "Don't send the Referer header to less secure destinations (HTTPS→HTTP)."
+      - "Alternatively, you can set a noreferrer link relation"
+  - url: https://webkit.org/blog/15697/private-browsing-2-0/
+    quotes:
+      - "Safari removes a subset of query parameters that have been identified as being used for pervasive cross-site tracking granular to users or clicks."
+      - "a parameter that's only used for campaign attribution, as opposed to click or user-level tracking. Safari allows such parameters to pass through."
+      - "all third-party scripts that attempt to read the full URL"
+      - "All of the new privacy protections in Private Browsing are also available in regular browsing."
+  - url: https://firefox-source-docs.mozilla.org/toolkit/components/antitracking/anti-tracking/query-stripping/index.html
+    quotes:
+      - "Query stripping is enabled in release in ETP strict with an initial list"
+      - "vero_id _hsenc mkt_tok fbclid"
+      - "mc_eid oly_anon_id oly_enc_id"
+      - "Brave also has a list-based query parameter stripping mechanism."
+  - url: https://docs.stripe.com/payments/checkout/analyze-conversion-funnel
+    quotes:
+      - "Add checkout .stripe .com to your referral exclusion list."
+  - url: https://matomo.org/faq/general/faq_106/
+    quotes:
+      - "Matomo uses Last Non-Direct attribution by default"
+  - url: https://matomo.org/faq/general/faq_36/
+    quotes:
+      - "A visitor arrives through a new campaign source, including updated campaign parameters or advertising click IDs."
+  - url: https://webkit.org/blog/17333/webkit-features-in-safari-26-0/
+    quotes:
+      - "Safari prevents known fingerprinting scripts from reading state that could be used for navigational tracking, such as query parameters"
 ---
 
-## What This Means
-
-Attribution issues occur when analytics platforms fail to correctly identify the source of traffic, conversions, or user actions. This commonly involves UTM parameters being lost, overwritten, or misconfigured, leading to inaccurate marketing performance data.
-
-### Impact on Your Business
-
-**Marketing ROI Unknown:**
-- Cannot identify which campaigns drive conversions
-- Budget allocation based on guesswork
-- Successful campaigns appear unsuccessful
-- Poor performers get continued investment
-
-**Attribution Data Loss:**
-- Traffic shows as "direct" when it's not
-- Paid campaigns credited as organic
-- Email campaigns not tracked
-- Social media ROI invisible
-
-**Budget Waste:**
-- Over-investing in underperforming channels
-- Cutting budget from successful campaigns
-- Cannot optimize ad spend effectively
-- Missed opportunities for scaling
-
-## How to Diagnose
-
-### Method 1: Check URL Parameters
-
-1. **Click through your marketing links:**
-   - Email campaigns
-   - Social media posts
-   - Paid advertisements
-   - Affiliate links
-
-2. **Check URL in browser:**
-   ```
-   Example: https://example.com/?utm_source=facebook&utm_medium=cpc&utm_campaign=summer_sale
-   ```
-
-3. **Navigate to another page:**
-   - Click internal link
-   - Check if parameters persist
-   - Look for parameter loss
-
-**What to Look For:**
-- UTM parameters missing from initial landing
-- Parameters lost on navigation
-- Parameters overwritten by other values
-- Malformed parameter syntax
-
-### Method 2: Review GA4 Acquisition Reports
-
-1. **Check traffic source reports:**
-   - GA4 → Reports → Acquisition → Traffic acquisition
-   - Look for "direct" traffic percentage
-   - Review source/medium breakdown
-
-2. **Compare to campaign URLs:**
-   - Check if campaigns appear in reports
-   - Verify source/medium attribution
-   - Look for "not set" values
-
-3. **Review campaign reports:**
-   - GA4 → Advertising → Campaigns
-   - Check campaign names
-   - Verify UTM parameters captured
-
-**What to Look For:**
-- High percentage of "direct / (none)"
-- Known campaigns missing from reports
-- "(not set)" in source/medium
-- Organic traffic inflated
-
-### Method 3: Test UTM Parameter Preservation
-
-1. **Create test link with UTM parameters:**
-   ```
-   https://yoursite.com/?utm_source=test&utm_medium=email&utm_campaign=test_campaign
-   ```
-
-2. **Open link in incognito:**
-   - Navigate to landing page
-   - Click to another page
-   - Complete conversion action
-
-3. **Check GA4 Realtime:**
-   - Reports → Realtime → Traffic sources
-   - Look for your test source
-   - Verify attribution maintained
-
-**What to Look For:**
-- Parameters captured on landing
-- Attribution maintained through funnel
-- Conversion credited to correct source
-- No "direct" misattribution
-
-### Method 4: Inspect Data Layer
-
-1. **Open Chrome DevTools:**
-   - Press F12
-   - Navigate to Console tab
-   - Type `dataLayer` and press Enter
-
-2. **Check for campaign data:**
-   ```javascript
-   // Should see campaign parameters
-   {
-     campaign_source: 'facebook',
-     campaign_medium: 'cpc',
-     campaign_name: 'summer_sale'
-   }
-   ```
-
-3. **Navigate and check again:**
-   - Click to another page
-   - Re-check dataLayer
-   - Verify data persists
-
-**What to Look For:**
-- Campaign data in dataLayer
-- Parameters stored correctly
-- Data persists across pages
-- No overwriting of values
-
-## General Fixes
-
-### Fix 1: Properly Format UTM Parameters
-
-**Follow UTM naming conventions:**
-
-1. **Required UTM parameters:**
-   ```
-   utm_source: Identifies traffic source (google, facebook, newsletter)
-   utm_medium: Identifies medium (cpc, email, social)
-   utm_campaign: Identifies campaign (summer_sale, product_launch)
-   ```
-
-2. **Optional parameters:**
-   ```
-   utm_term: Paid search keywords
-   utm_content: A/B test variants or specific link
-   ```
-
-3. **Correct format example:**
-   ```
-   https://example.com/product?utm_source=facebook&utm_medium=cpc&utm_campaign=summer_sale&utm_content=blue_ad
-   ```
-
-4. **Best practices:**
-   ```
-   ✓ Use lowercase consistently
-   ✓ Use underscores instead of spaces
-   ✓ Be specific but concise
-   ✓ Use consistent naming scheme
-
-   ✗ Don't use spaces
-   ✗ Don't use special characters
-   ✗ Don't change naming mid-campaign
-   ✗ Don't use vague names
-   ```
-
-5. **URL encoding:**
-   ```javascript
-   // Encode parameters with special characters
-   const campaign = 'Summer Sale 2024!';
-   const encoded = encodeURIComponent(campaign);
-   // Result: Summer%20Sale%202024%21
-   ```
-
-### Fix 2: Preserve UTM Parameters Through Navigation
-
-**Maintain attribution across site navigation:**
-
-1. **Store UTM parameters on landing:**
-   ```javascript
-   // Store UTM parameters in session storage
-   function captureUTMParameters() {
-     const params = new URLSearchParams(window.location.search);
-     const utmParams = {};
-
-     ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'].forEach(param => {
-       if (params.has(param)) {
-         utmParams[param] = params.get(param);
-         sessionStorage.setItem(param, params.get(param));
-       }
-     });
-
-     return utmParams;
-   }
-
-   // Run on page load
-   if (window.location.search.includes('utm_')) {
-     captureUTMParameters();
-   }
-   ```
-
-2. **Retrieve stored parameters:**
-   ```javascript
-   function getStoredUTMParameters() {
-     return {
-       source: sessionStorage.getItem('utm_source'),
-       medium: sessionStorage.getItem('utm_medium'),
-       campaign: sessionStorage.getItem('utm_campaign'),
-       term: sessionStorage.getItem('utm_term'),
-       content: sessionStorage.getItem('utm_content')
-     };
-   }
-   ```
-
-3. **Send with conversions:**
-   ```javascript
-   // Include UTM parameters in conversion events
-   gtag('event', 'purchase', {
-     transaction_id: 'T123',
-     value: 99.99,
-     currency: 'USD',
-     // Add stored campaign data
-     campaign_source: sessionStorage.getItem('utm_source'),
-     campaign_medium: sessionStorage.getItem('utm_medium'),
-     campaign_name: sessionStorage.getItem('utm_campaign')
-   });
-   ```
-
-### Fix 3: Fix First-Touch Attribution Overwriting
-
-**Preserve original attribution:**
-
-1. **Only capture UTM on first visit:**
-   ```javascript
-   function captureFirstTouchAttribution() {
-     // Check if attribution already stored
-     if (!sessionStorage.getItem('first_touch_captured')) {
-       const params = new URLSearchParams(window.location.search);
-
-       if (params.has('utm_source')) {
-         // Store first-touch attribution
-         sessionStorage.setItem('first_touch_source', params.get('utm_source'));
-         sessionStorage.setItem('first_touch_medium', params.get('utm_medium'));
-         sessionStorage.setItem('first_touch_campaign', params.get('utm_campaign'));
-         sessionStorage.setItem('first_touch_captured', 'true');
-       }
-     }
-   }
-   ```
-
-2. **Don't overwrite on subsequent visits:**
-   ```javascript
-   // Good - preserves first touch
-   if (!sessionStorage.getItem('utm_source') && params.has('utm_source')) {
-     sessionStorage.setItem('utm_source', params.get('utm_source'));
-   }
-
-   // Bad - overwrites every time
-   if (params.has('utm_source')) {
-     sessionStorage.setItem('utm_source', params.get('utm_source'));
-   }
-   ```
-
-3. **Track both first and last touch:**
-   ```javascript
-   // Store both attribution models
-   function trackAttribution() {
-     const params = new URLSearchParams(window.location.search);
-
-     if (params.has('utm_source')) {
-       // Always update last touch
-       sessionStorage.setItem('last_touch_source', params.get('utm_source'));
-
-       // Only set first touch if not already set
-       if (!sessionStorage.getItem('first_touch_source')) {
-         sessionStorage.setItem('first_touch_source', params.get('utm_source'));
-       }
-     }
-   }
-   ```
-
-### Fix 4: Fix Redirect Parameter Loss
-
-**Preserve UTM through redirects:**
-
-1. **Server-side redirects (preserve query string):**
-   ```javascript
-   // Node.js/Express example
-   app.get('/old-page', (req, res) => {
-     const query = new URLSearchParams(req.query).toString();
-     res.redirect(301, `/new-page${query ? '?' + query : ''}`);
-   });
-   ```
-
-2. **Client-side redirects:**
-   ```javascript
-   // Preserve all parameters
-   const currentURL = new URL(window.location.href);
-   const redirectURL = new URL('https://example.com/new-page');
-
-   // Copy all query parameters
-   currentURL.searchParams.forEach((value, key) => {
-     redirectURL.searchParams.set(key, value);
-   });
-
-   window.location.href = redirectURL.href;
-   ```
-
-3. **htaccess redirects:**
-   ```apache
-   # Preserve query string
-   RewriteEngine On
-   RewriteRule ^old-page$ /new-page [R=301,QSA,L]
-   # QSA = Query String Append
-   ```
-
-4. **Nginx redirects:**
-   ```nginx
-   # Preserve query parameters
-   location /old-page {
-     return 301 /new-page$is_args$args;
-   }
-   ```
-
-### Fix 5: Configure GA4 to Recognize Custom Parameters
-
-**Track additional marketing parameters:**
-
-1. **Create custom dimensions:**
-   - GA4 → Configure → Custom definitions
-   - Click "Create custom dimension"
-   - Add parameters like gclid, fbclid
-
-2. **Register event parameters:**
-   ```javascript
-   gtag('event', 'page_view', {
-     // Standard parameters
-     page_path: window.location.pathname,
-
-     // Custom marketing parameters
-     gclid: new URLSearchParams(window.location.search).get('gclid'),
-     fbclid: new URLSearchParams(window.location.search).get('fbclid'),
-     msclkid: new URLSearchParams(window.location.search).get('msclkid')
-   });
-   ```
-
-3. **Create custom channel grouping:**
-   - GA4 → Admin → Data display → Channel groups
-   - Create rules for custom channels
-   - Map parameters to channel groups
-
-### Fix 6: Fix Facebook/Google Click ID Tracking
-
-**Preserve ad platform click IDs:**
-
-1. **Capture click IDs on landing:**
-   ```javascript
-   function captureClickIDs() {
-     const params = new URLSearchParams(window.location.search);
-
-     // Google Ads click ID
-     if (params.has('gclid')) {
-       sessionStorage.setItem('gclid', params.get('gclid'));
-
-       // Send to GA4
-       gtag('set', 'campaign', {
-         'gclid': params.get('gclid')
-       });
-     }
-
-     // Facebook click ID
-     if (params.has('fbclid')) {
-       sessionStorage.setItem('fbclid', params.get('fbclid'));
-     }
-
-     // Microsoft click ID
-     if (params.has('msclkid')) {
-       sessionStorage.setItem('msclkid', params.get('msclkid'));
-     }
-   }
-   ```
-
-2. **Include in conversion events:**
-   ```javascript
-   gtag('event', 'purchase', {
-     transaction_id: 'T123',
-     value: 99.99,
-     // Include click IDs for attribution
-     gclid: sessionStorage.getItem('gclid'),
-     fbclid: sessionStorage.getItem('fbclid')
-   });
-   ```
-
-3. **Auto-tagging in Google Ads:**
-   - Google Ads → Settings → Account settings
-   - Enable "Auto-tagging"
-   - Automatically adds gclid parameter
-   - Verify not being stripped by redirects
-
-### Fix 7: Fix Form Submission Attribution
-
-**Maintain attribution through form flows:**
-
-1. **Include UTM in hidden form fields:**
-   ```html
-   <form id="contact-form">
-     <input type="text" name="name" required>
-     <input type="email" name="email" required>
-
-     <!-- Hidden fields for attribution -->
-     <input type="hidden" name="utm_source" id="utm_source">
-     <input type="hidden" name="utm_medium" id="utm_medium">
-     <input type="hidden" name="utm_campaign" id="utm_campaign">
-
-     <button type="submit">Submit</button>
-   </form>
-
-   <script>
-   // Populate hidden fields from session storage
-   document.getElementById('utm_source').value = sessionStorage.getItem('utm_source') || '';
-   document.getElementById('utm_medium').value = sessionStorage.getItem('utm_medium') || '';
-   document.getElementById('utm_campaign').value = sessionStorage.getItem('utm_campaign') || '';
-   </script>
-   ```
-
-2. **Track form submission with attribution:**
-   ```javascript
-   form.addEventListener('submit', function(e) {
-     e.preventDefault();
-
-     gtag('event', 'generate_lead', {
-       campaign_source: sessionStorage.getItem('utm_source'),
-       campaign_medium: sessionStorage.getItem('utm_medium'),
-       campaign_name: sessionStorage.getItem('utm_campaign'),
-       event_callback: function() {
-         form.submit();
-       }
-     });
-   });
-   ```
-
-## Verification
-
-After implementing fixes:
-
-1. **Test UTM parameter flow:**
-   - Create test link with UTM parameters
-   - Click through to site
-   - Navigate multiple pages
-   - Verify parameters preserved
-   - Check GA4 attribution
-
-2. **Test click ID preservation:**
-   - Use link with gclid or fbclid
-   - Navigate through site
-   - Complete conversion
-   - Verify click ID in conversion data
-
-3. **Check GA4 reports:**
-   - Wait 24-48 hours
-   - Review Traffic acquisition
-   - Verify campaigns appearing correctly
-   - Check "direct" traffic decreased
-
-4. **Test redirect preservation:**
-   - Use 301/302 redirects
-   - Verify query string preserved
-   - Check attribution maintained
-
-## Common Mistakes
-
-1. **Missing UTM parameters** - Campaigns not tagged
-2. **Inconsistent parameter naming** - utm_Source vs utm_source
-3. **Parameters lost on redirects** - Query string not preserved
-4. **UTM overwritten on return visits** - First touch lost
-5. **Not storing parameters in session** - Lost on navigation
-6. **Auto-tagging disabled in Google Ads** - No gclid
-7. **Special characters not encoded** - Parameters malformed
-8. **Different UTM on each page** - Inconsistent attribution
-9. **Not tracking both first and last touch** - Incomplete data
-10. **Form submissions without attribution** - Lead source unknown
-
-## Troubleshooting Checklist
-
-- [ ] UTM parameters properly formatted
-- [ ] Parameters captured on landing page
-- [ ] Attribution stored in sessionStorage
-- [ ] Parameters preserved through navigation
-- [ ] Redirects maintain query strings
-- [ ] Click IDs (gclid, fbclid) captured
-- [ ] GA4 custom dimensions configured
-- [ ] First-touch attribution not overwritten
-- [ ] Forms include hidden UTM fields
-- [ ] Auto-tagging enabled in ad platforms
-- [ ] Tested in incognito mode
-- [ ] GA4 shows correct attribution
+An analytics tool learns where a visit came from in two ways: the referrer the browser sends, and the parameters in the landing page address. Every wrong source is a failure of one of those, or a visit that started again halfway. Start from the symptom.
+
+| Symptom | Likely cause |
+|---|---|
+| Too much direct traffic | [Links without a referrer or tags](#visits-that-arrive-with-no-source) |
+| A campaign has clicks in the ad account but few visits | [A redirect dropped the parameters](#parameters-lost-in-a-redirect) |
+| Click IDs missing while campaign names arrive | [The browser stripped them](#click-ids-removed-by-the-browser) |
+| Sales credited to PayPal, Stripe or a bank | [The payment page became the source](#payment-pages-that-take-the-credit) |
+| Your own site listed as a source | [Tagged internal links or a second domain](#your-own-site-as-a-source) |
+
+## Visits that arrive with no source
+
+"Direct" means unknown. Clicks from email programs, documents, messaging and mobile apps usually send no referrer, and are counted with typed addresses and bookmarks.[^1] A link marked `rel="noreferrer"` sends none either, and by default neither does a link from an HTTPS page to an HTTP one.[^2]
+
+When a referrer does arrive from another site, the browser default is to send only the domain, not the page.[^2] A partner's link shows as `partner.example`, and no setting on your side reveals which article it was in.
+
+The cure is to tag every link you control with campaign parameters. The names and rules are in [campaign links](doc:google-analytics/use/campaign-links).
+
+## Parameters lost in a redirect
+
+If the tagged address redirects, for example to `www` or to a language version, the redirect must carry the query string along. Otherwise the parameters never reach the page where the tag runs, and the visit falls back to its referrer or to direct.[^1] Test with the real campaign address:
+
+```bash
+curl -sIL "https://example.com/sale?utm_source=test&gclid=TeSt123" | grep -i "^location"
+```
+
+Every `location` line should still contain both parameters, with capitals intact. No output means there is no redirect. Test each short link, country redirect and tracking template you use. This command does not follow redirects made by JavaScript, so also click the link and look at the final address.
+
+## Click IDs removed by the browser
+
+Some browsers delete parameters that identify a person or a single click, and leave campaign parameters alone.
+
+- **Safari** does this in Private Browsing, and in normal browsing if the user turns on the advanced protection setting. Parameters used only for campaign names stay in the address, but scripts loaded from another company's domain are shown the address with no parameters at all.[^3]
+- **Firefox** does it when tracking protection is set to Strict, from a published list that includes `fbclid` and `mc_eid`.[^4]
+- **Brave** also strips parameters from a list.[^4]
+
+Since version 26, Safari also stops scripts it knows to be used for fingerprinting from reading the address parameters at all.[^8]
+
+Send `utm_` parameters as well as click IDs. When only the ID is removed, you still know the campaign, although the ad platform cannot match the individual click. Where Safari hides the whole query from the script, neither arrives that way, but your own server still receives the campaign parameters.
+
+## Payment pages that take the credit
+
+A buyer leaves for a payment page and returns to your "thank you" page with the payment company as the referrer. Tools differ in what happens next. In Plausible, a source counts only when it starts a new visit, so the original keeps the credit unless the buyer spends more than 30 minutes on the payment page.[^1] Stripe's guide for Google Analytics tells you to add its checkout domain to the referral exclusion list.[^5]
+
+If your tool needs such a list, add every payment, login and booking domain your visitors pass through. In Google Analytics the setting is called [unwanted referrals](doc:google-analytics/setup/cross-domain).
+
+## Your own site as a source
+
+Campaign parameters on links between your own pages can replace the real source. Matomo starts a new visit, credited to the new campaign.[^7] Plausible ignores them while a visit is active, but a visitor who clicks one after 30 idle minutes is credited to it.[^1] Search your templates and banners for `utm_` and remove them; measure those clicks with an event.
+
+If the source is another domain you own, the visitor's ID is not crossing over. Set up [cross-domain tracking](doc:concepts/tracking/cross-domain-tracking).
+
+## When nothing is broken
+
+- **Direct looks too small.** Some tools skip direct visits when giving credit. Matomo by default credits the last source that was not direct.[^6]
+- **Two platforms claim one sale.** Each uses its own [attribution window](doc:concepts/tracking/attribution-windows) and sees only its own ads.
+- **One visit has two sources.** It was probably [split into two sessions](doc:concepts/tracking/session-stitching).
+
+Fixes apply to new visits only. Note the date you made them, or the drop in direct traffic will look like a change in your audience.

@@ -1,121 +1,108 @@
 ---
 title: How access works
-summary: Manage users, roles, and permissions in Drupal.
-status: imported
+summary: "Permissions belong to roles, a person has the sum of their roles, and user 1 passes every check whatever its roles."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/lib/Drupal/Core/Session/UserRolesAccessPolicy.php
+    quotes:
+      - 'Grants permissions based on a user''s roles.'
+      - 'foreach ($user_roles as $user_role) {'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/user/src/AccountForm.php
+    quotes:
+      - 'Special handling for the inevitable "Authenticated user" role.'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/user/src/Form/RoleSettingsForm.php
+    quotes:
+      - 'This role will be automatically granted all permissions.'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/lib/Drupal/Core/Session/SuperUserAccessPolicy.php
+    quotes:
+      - 'Grants user 1 an all access pass.'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/sites/default/default.services.yml
+    quotes:
+      - 'with the Administrator role, it is advised to set this to false'
+      - 'you to make user 1 a regular user, strengthening the security of your site.'
+      - 'security.enable_super_user: true'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/user/user.links.menu.yml
+    quotes:
+      - 'description: ''Manage user accounts, roles, and permissions.'''
+      - 'title: ''Account settings'''
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/user/user.links.task.yml
+    quotes:
+      - 'title: Permissions route_name: user.admin_permissions'
+      - 'title: ''Roles'' route_name: entity.user_role.collection'
+      - 'title: ''Role settings'''
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/user/src/Form/UserPermissionsForm.php
+    quotes:
+      - 'Warning: Give to trusted roles only; this permission has security implications.'
+      - '''#title'' => $this->t(''Filter permissions''),'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/jsonapi/jsonapi.info.yml
+    quotes:
+      - 'Exposes entities as a JSON:API-specification-compliant web API.'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/jsonapi/src/Access/EntityAccessChecker.php
+    quotes:
+      - 'JSON:API needs to check access to every single entity type.'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/user/src/Command/LoginCommand.php
+    quotes:
+      - 'Generate a one-time login link.'
+      - '$account = $storage->load(1);'
+      - 'is blocked and thus cannot login.'
+  - url: https://www.drupal.org/api-d7/node/3645755.json
+    quotes:
+      - 'generates a one-time login link for a user'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/user/config/install/user.flood.yml
+    quotes:
+      - 'user_limit: 5 user_window: 21600'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/user/src/Form/UserLoginForm.php
+    quotes:
+      - 'The default identifier is a combination of uid and IP address.'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/user/src/Entity/User.php
+    quotes:
+      - 'If the password has been changed, delete all open sessions for the'
+      - '$flood_service->clearByPrefix(''user.failed_login_user'', $identifier);'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/user/src/UserAccessControlHandler.php
+    quotes:
+      - 'Administrators can view/update/delete all user profiles.'
+  - url: https://github.com/drush-ops/drush/blob/13.7.1/src/Commands/core/LoginCommands.php
+    quotes:
+      - 'const LOGIN = ''user:login'';'
 order: 1
 ---
 
-Drupal uses a role-based permission system where each role is a named collection of permissions selected from a global permission matrix. Users can have multiple roles, and their effective permissions are the union of all assigned roles. Drupal's permission system is one of the most granular among open-source CMS platforms.
+Drupal gives **permissions** to **roles** and roles to people. A person can do everything any of their roles allows.[^1] There is no "deny", so you cannot take a right away by adding a role. The details below were read from the code of Drupal 12.0.1.
 
-## Permission model overview
+## The accounts that are different
 
-Drupal's access control is structured as:
+| Account or role | What is special |
+|---|---|
+| Anonymous user | A role for visitors who are not logged in |
+| Authenticated user | Every account has it and it cannot be unticked [^2] |
+| Administrator | Passes every check. New permissions are included automatically [^3] |
+| User 1 | The first account on the site. Passes every check whatever its roles [^4] |
 
-- **Permissions** -- Individual capabilities (e.g., "create article content," "administer users," "access site reports"). Each module defines its own permissions.
-- **Roles** -- Named collections of permissions. A user can have multiple roles simultaneously.
-- **Users** -- Accounts that are assigned one or more roles. User 1 (created during installation) is the superuser with implicit full access that bypasses all permission checks.
+**User 1 is easy to miss in an audit**, because its power does not show on the permissions page. Drupal's own settings file advises turning this off once at least one person has the Administrator role. Set `security.enable_super_user: false` in the site's `services.yml`.[^5] User 1 then has only the rights its roles give it. Rebuild the cache afterwards, and make sure first that another administrator can log in.
 
-Permissions are additive. If any assigned role grants a permission, the user has it. There is no deny mechanism in core Drupal.
+## Where the settings are
 
-## Built-in roles
+| To change | Go to |
+|---|---|
+| People | **People** [^6] |
+| Roles | **People > Roles** [^7] |
+| What roles may do | **People > Permissions** [^7] |
+| Which role is the administrator role | **People > Role settings** [^7] |
+| Who may register, and the emails sent | **Configuration > People > Account settings** [^6] |
 
-- **Anonymous** -- Unauthenticated visitors. Permissions granted here apply to all non-logged-in traffic.
-- **Authenticated** -- All logged-in users automatically have this role. Use it for baseline permissions that every registered user should have.
-- **Administrator** -- Typically configured during installation to have all permissions. Unlike User 1, this role is subject to the permission matrix and can be customized.
+Permissions are listed by the module that provides them, with a filter box on top. The dangerous ones carry the warning "Give to trusted roles only; this permission has security implications."[^8] [Roles and permissions](doc:drupal/admin/roles) covers which to give to whom.
 
-Additional roles are created as needed (Content Editor, Site Manager, Marketing, etc.).
+Permissions belong to the account, not to the screen, so they also apply to requests through JSON:API, the web API in core.[^9][^10] For an integration, create an account of its own with a role that holds only what it needs.
 
-## Admin UI paths
+## Get back in when you are locked out
 
-- **Users list** -- **People** (`/admin/people`) -- View, filter, add, edit, and bulk-manage user accounts
-- **Roles** -- **People > Roles** (`/admin/people/roles`) -- Create, edit, reorder, and delete roles
-- **Permissions** -- **People > Permissions** (`/admin/people/permissions`) -- The master permission matrix showing all permissions grouped by module, with checkboxes per role
-- **Account settings** -- **Configuration > People > Account settings** (`/admin/config/people/accounts`) -- Registration settings, email templates, and default role assignment
+With shell access, run this from the project folder:
 
-## The permission matrix
+```bash
+vendor/bin/dr user:login
+```
 
-The Permissions page (`/admin/people/permissions`) displays a grid:
-- **Rows** are individual permissions grouped by the module that defines them
-- **Columns** are roles
-- **Checkboxes** grant or revoke each permission per role
+It prints a one-time login link for user 1. Add `--name=someone` for another account. It refuses if the account is blocked.[^11] The `dr` command is part of core, and this subcommand needs Drupal 11.5 or later.[^12] On older sites that have Drush, use `drush user:login`.[^17]
 
-Core permission categories include:
-
-- **Node (Content)** -- Create, edit own, edit any, delete own, delete any -- per content type (article, page, etc.)
-- **Content Moderation** -- Use editorial transitions (draft > review > published) if the Content Moderation module is enabled
-- **Taxonomy** -- Create, edit, delete terms in each vocabulary
-- **File/Media** -- Upload, view, delete files and media entities
-- **Block** -- Administer blocks and block layouts
-- **Menu** -- Administer menus and menu links
-- **User** -- Administer users, change own username, cancel own account
-- **System** -- Access administration pages, access site reports, administer site configuration, administer modules, administer themes
-- **Filter** -- Use specific text formats (Full HTML, Restricted HTML, etc.)
-
-Each contributed module adds its own permissions to this matrix.
-
-## Creating a role
-
-1. Go to **People > Roles** (`/admin/people/roles`)
-2. Click **Add role**
-3. Enter a label (e.g., "Content Editor") and machine name
-4. Save, then go to **People > Permissions** to configure what the role can do
-5. Check the relevant permissions and save
-
-## Managing users
-
-**Adding a user:**
-1. Go to **People > Add user** (`/admin/people/create`)
-2. Enter username, email, password, and status (Active/Blocked)
-3. Assign one or more roles
-4. Save
-
-**Editing a user:**
-1. Go to **People**, find the user, click **Edit**
-2. Modify roles, status, or account details
-3. Save
-
-**Blocking/removing a user:**
-1. Set the account status to **Blocked** to disable login while preserving content attribution
-2. Or **Cancel account** with options to: disable only, disable and unpublish content, disable and delete content, or delete account entirely
-
-## API and authentication
-
-Drupal provides several API modules:
-
-- **JSON:API** (core) -- RESTful API following the JSON:API specification. Permissions are enforced per the authenticated user's roles. Authentication via cookie, Basic Auth, or OAuth.
-- **RESTful Web Services** (core) -- Configurable REST endpoints for entities. Each resource/method must be explicitly enabled and its authentication method configured at `/admin/config/services/rest`.
-- **Simple OAuth** (contrib module) -- OAuth 2.0 provider for Drupal. Tokens are issued per-user and scoped to roles. Configure at `/admin/config/people/simple_oauth`.
-- **API keys** -- Not built into core. Contributed modules like Key Auth provide token-based API access.
-
-OAuth tokens inherit the user's permissions. Create dedicated service accounts with minimal roles for API integrations.
-
-## Analytics and tracking permissions
-
-- **Google Analytics / Tag Manager** -- Installed via the Google Analytics or Google Tag Manager contributed module. Configuration at `/admin/config/system/google_analytics` (or `/admin/config/system/google_tag_manager`). Requires the "Administer Google Analytics" permission.
-- **Custom script injection** -- Adding scripts to all pages via theme templates requires developer access to the filesystem. Or use a module like Asset Injector (`/admin/config/development/asset-injector`) which has its own "Administer Asset Injector" permission.
-- **Statistics module** (core) -- Enables basic page view counting. View counts appear on content pages. Requires "View content access statistics" permission to view and "Administer statistics" to configure.
-- **Reports** -- Built-in reports under `/admin/reports` include status reports, recent log messages (Watchdog), and top search queries. Requires "Access site reports" permission.
-- **Content access for analytics** -- Some analytics implementations read node data via API. Ensure the API service account has "View published content" for relevant content types.
-
-A Content Editor role typically cannot install or configure analytics modules. Grant the "Administer Google Analytics" (or equivalent) permission specifically to the roles that need to manage tracking configuration.
-
-## Contributed modules for advanced access control
-
-- **Content Access** -- Per-node access control with role-based view/edit/delete permissions
-- **Group** -- Organic groups with their own member roles and content permissions
-- **Permissions by Term** -- Taxonomy-driven access control
-- **Role Delegation** -- Allow non-admins to assign specific roles without full user administration access
-- **Masquerade** -- Allow admins to impersonate other users for testing
-
-## Security features
-
-- Drupal supports SSO via SAML (SimpleSAMLphp module), OAuth, CAS, and LDAP contributed modules
-- Password policies are configurable via the Password Policy contributed module
-- Two-factor authentication is available via the TFA module
-- The Watchdog log (`/admin/reports/dblog`) records security events, login attempts, and permission-related errors
-- User 1 should be secured with an extremely strong password and used only for emergency access
-
-## Sub-pages in this section
-
-- [Roles and Permissions](doc:drupal/admin/roles) -- Permission matrix walkthrough, recommended role configurations, and contributed access control modules
-- [Adding and Removing Users](doc:drupal/admin/add-users) -- Account creation, role assignment, bulk operations, and secure offboarding
+After five failed logins from one IP address, Drupal refuses that account from that address for up to six hours.[^13][^14] Changing the password clears the count.[^15] Anyone with **Administer users** can do that for another person.[^16]

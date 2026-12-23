@@ -2,140 +2,103 @@
 title: "Ranking drops"
 group: "Measuring"
 order: 5
-summary: Identify causes of keyword ranking volatility by correlating algorithm updates, technical changes, and competitor activity.
-status: imported
+summary: "Work out whether a fall in search traffic is a reporting fault, an algorithm update, a technical problem or lower demand, in the order that rules things out fastest."
+status: proven
+checked: 2026-12-22
+recheck: 2027-01-15
+sources:
+  - url: https://developers.google.com/search/docs/monitor-debug/debugging-search-traffic-drops
+    quotes:
+      - "The drop might be related to a change in the data processing or a logging error."
+      - "Small fluctuations in position can happen at any time"
+      - "we recommend avoiding making radical changes if your page is already performing well"
+      - "dropping from the top 10 results to position 29"
+      - "meaning there would be a slower drop in traffic"
+      - "check them on Google Trends to understand if the drop was only for your website or throughout the web"
+      - "a medium-sized website can take a few weeks for Google to notice the change; larger sites can take longer"
+      - "Select Clicks Difference to order it based on pages that lost the most traffic."
+      - "If you'd like to extend the 16 months"
+      - "check the Manual Actions report"
+      - "If your impressions remain the same but your clicks drop"
+  - url: https://www.seroundtable.com/google-search-console-fix-data-logging-issue-41260.html
+    quotes:
+      - "A logging error prevented Search Console from accurately reporting impressions from May 13, 2025 until April 27, 2026."
+      - "Only impressions and related metrics - CTR and average position - were affected; clicks were not affected by the error"
+      - "this is only fixed going forward and the old data will not be fixed"
+  - url: https://www.seroundtable.com/google-search-console-data-num-block-40143.html
+    quotes:
+      - "Google dropped the num parameter to see more search results on a page"
+      - "Google later confirmed the num parameter is not officially supported."
+      - "Tyler Gargula posted on LinkedIn that he looked at just about 320 profiles"
+      - "87.7% of those properties / sites experienced drops in impressions"
+      - "a noticeable decline in desktop impressions, resulting in a sharp increase in average position"
+      - "Many speculate this is being we are no longer seeing scraper tools inject fake impressions"
+  - url: https://developers.google.com/search/docs/appearance/core-updates
+    quotes:
+      - "We recommend waiting at least a full week after a core update completes before analyzing your site in Search Console."
+      - "comparing this week with a week before the core update started rolling out"
+      - "Avoid doing \"quick fix\" changes"
+      - "it could take several months for our systems to learn and confirm"
+      - "don't target specific sites or individual web pages"
+  - url: https://status.search.google.com/products/rGHU1u87FJnkP6W2GwMi/history
+    quotes:
+      - "January 2027 core update 16 Dec 2026"
+      - "December 2026 spam update 8 Dec 2026 1 day, 4 hours"
+      - "December 2026 core update 24 Nov 2026 23 days, 19 hours"
+      - "November 2026 core update 10 Nov 2026 13 days, 20 hours"
+  - url: https://www.seroundtable.com/google-generative-ai-performance-report-data-bug-42527.html
+    quotes:
+      - "A logging error caused a decrease in impressions on the Generative AI performance report in Search for data from November 9 - November 11, 2026."
 ---
 
-Ranking fluctuations are normal. Google runs thousands of algorithm updates per year, and positions shift constantly. The question is not whether your rankings fluctuate but whether you can distinguish routine volatility from meaningful drops that require action.
+Small shifts in ranking can happen at any time, and Google advises against radical changes to a page that is doing well because of a small slip.[^1] A fall worth your time is large, lasts for weeks, and shows in **clicks**. Work through the causes in this order, because the first ones take minutes to rule out.
 
-## Normal vs. Abnormal Fluctuations
+## 1. Is it the report?
 
-### Routine Volatility
+Google's first advice is to check its Data Anomalies page, since a drop can be a change in processing or a logging error.[^1] Recent examples that still sit in your charts:
 
-- Position changes of 1-3 spots day-to-day are normal for competitive keywords
-- New content entering the index temporarily displaces existing results
-- Google's freshness algorithms rotate results for queries with a time-sensitive component
-- SERP feature changes (featured snippets appearing or disappearing) shift positions without changing your actual ranking quality
+| Dates | What happened | Affected |
+|---|---|---|
+| September 2025 | Google stopped honoring `num=100`, which showed 100 results on one page[^3] | Desktop impressions fell and average position improved on many sites[^3] |
+| 13 May 2025 to 27 April 2026 | Logging error, since fixed, but old data stays wrong[^2] | Impressions, click-through rate and average position, not clicks[^2] |
+| 9 to 11 November 2026 | Logging error in the generative AI report[^6] | Impressions in that report[^6] |
 
-### Signals of a Real Problem
+The `num=100` change has only a brief confirmation from Google, that the parameter is not officially supported. In a sample of about 320 Search Console properties that Tyler Gargula posted on LinkedIn, reported by Search Engine Roundtable, 87.7% lost impressions. The usual explanation is that scraping tools, such as rank trackers, stopped creating false impressions; that is the industry's reading, not Google's.[^3]
 
-| Pattern | Likely Cause | Urgency |
-|---------|-------------|---------|
-| Sudden drop of 10+ positions across many keywords | Algorithm update or manual action | High |
-| Gradual decline over 3-6 months | Content decay or competitor improvement | Medium |
-| Drop on specific pages only | Technical issue (noindex, canonical, redirect) | High |
-| Drop after a site migration | Broken redirects, lost internal links | Critical |
-| Volatility spikes matching Google update dates | Algorithm sensitivity | Medium |
+The two long episodes overlap. Do not compare impressions or average position from 2025 with today's. Compare clicks.
 
-## Building a Ranking History Timeline
+## 2. Is an update running?
 
-### Step 1: Gather Data Sources
+Google lists its ranking updates, with start dates and durations, on the [Search Status Dashboard](https://status.search.google.com/products/rGHU1u87FJnkP6W2GwMi/history). Late 2026 was crowded:[^5]
 
-Combine multiple data sources for a complete picture:
+| Update | Started | Lasted |
+|---|---|---|
+| November 2026 core update | 10 November | 13 days, 20 hours |
+| December 2026 core update | 24 November | 23 days, 19 hours |
+| December 2026 spam update | 8 December | 1 day, 4 hours |
+| January 2027 core update | 16 December | Still running on 22 December |
 
-- **Google Search Console**: 16 months of impression and click data by query and page
-- **Ahrefs/SEMrush**: Historical keyword position tracking (daily snapshots)
-- **Google Analytics**: Organic traffic trends with landing page breakdown
-- **Server logs**: Crawl frequency changes from Googlebot
+Google recommends waiting a full week after a core update ends, then comparing that week with the week before it began.[^4] With updates back to back, there is no clean week between them. Compare with early November instead, and be honest that you cannot say which update did it.
 
-### Step 2: Create an Event Timeline
+A core update is not a penalty and does not target single sites. Google warns against quick fixes, and says that improvements can take months to count.[^4]
 
-Map ranking changes against known events:
+## 3. Is it a technical fault?
 
-```
-Timeline format:
-[Date] [Event Type] [Description]
----
-2024-01-15  ALGO     Google core update rollout begins
-2024-01-18  DROP     -15 positions on "blue widgets" cluster
-2024-02-01  TECH     Deployed new URL structure, 500 redirects added
-2024-02-05  DROP     -8 positions on /products/ pages
-2024-02-10  FIX      Fixed 47 broken internal links from migration
-2024-02-28  RECOVER  Positions restored to pre-migration levels
-2024-03-12  ALGO     Google spam update
-2024-03-12  STABLE   No impact detected
-```
+Look at which pages lost clicks. In the Performance report, compare two periods, open the **Pages** table and sort by **Clicks Difference**.[^1]
 
-### Step 3: Correlate with Algorithm Updates
+- **Whole site, overnight:** server failure, robots.txt or a security problem. Check the Page indexing and Security Issues reports.
+- **One template or folder:** a release. Compare the date with your deployment log. A stray `noindex` works slowly, because each page drops only after Google crawls it again.[^1]
+- **After changing addresses:** some movement is normal. A medium-sized site can take a few weeks, a larger one longer.[^1] Check your [redirects](doc:concepts/seo/redirect-chains).
+- **Spam:** see whether the Manual Actions report has an entry.[^1]
 
-Check algorithm update trackers when you see ranking changes:
+## 4. Did people stop searching?
 
-- **Google Search Status Dashboard**: Official confirmed updates from Google
-- **SEMrush Sensor**: SERP volatility index showing how much results are changing globally
-- **Moz Mozcast**: Temperature gauge of Google algorithm turbulence
+If impressions and clicks fall together but position holds, demand may have dropped. Set the date range to 16 months to see whether it happens every year, then look up your main queries in Google Trends.[^1] Split [brand from non-brand](doc:concepts/seo/brand-vs-nonbrand-traffic) first: a fall in searches for your name is not a ranking problem.
 
-If your drop coincides with a confirmed core update and your competitors shifted too, the cause is algorithmic. If only your site dropped, the cause is likely site-specific.
+If impressions hold and only clicks fall, go to [click-through rate](doc:concepts/seo/organic-click-through-rate-ctr).
 
-## Common Causes and Fixes
+## If none of these fit
 
-### Algorithm Update Losses
+A small slip, from position 2 to 4, calls for patience. A fall from the top 10 to position 29 across many terms calls for an honest look at the whole site, not only the pages that fell.[^1] Slow declines over many months are covered under [content decay](doc:concepts/seo/content-decay-monitoring).
 
-Core updates re-evaluate content quality. If you lost rankings after a core update:
-
-1. Identify which pages dropped using Search Console's Performance report (compare date ranges)
-2. Audit those pages against the top 3 results that replaced you
-3. Look for content quality gaps: depth, freshness, E-E-A-T signals, multimedia
-4. Improve content substantially -- minor edits do not recover core update losses
-5. Wait for the next core update (typically 2-4 months) to see recovery
-
-### Technical Regression
-
-Check these immediately after any unexplained drop:
-
-```bash
-# Quick technical checks
-# 1. Verify pages are indexable
-curl -sI https://example.com/target-page | grep -E "X-Robots|noindex"
-
-# 2. Check canonical tags
-curl -s https://example.com/target-page | grep -i canonical
-
-# 3. Verify robots.txt isn't blocking
-curl -s https://example.com/robots.txt
-
-# 4. Check HTTP status
-curl -sI -o /dev/null -w "%{http_code}" https://example.com/target-page
-```
-
-### Content Decay
-
-Pages that ranked well 18+ months ago may have decayed:
-
-- Statistics and data points become outdated
-- Competitor content surpasses yours in depth or freshness
-- Search intent shifts (informational query becomes transactional)
-- External links to your page rot, reducing authority
-
-**Fix**: Update content with current data, expand sections that competitors cover better, and refresh the publication date only when substantive changes are made.
-
-### Competitor Activity
-
-Sometimes your rankings drop not because you got worse but because a competitor got better:
-
-- Run a SERP history check on your target keywords to see who replaced you
-- Analyze the winning pages for content length, topical depth, backlink count, and page experience scores
-- Identify gaps you can close rather than trying to replicate their exact approach
-
-## Setting Up Ranking Monitoring
-
-### Automated Tracking
-
-Track your top 50-100 keywords daily in a rank tracking tool. Configure alerts for:
-
-- Any keyword dropping 5+ positions in a single day
-- Average position across all tracked keywords declining 3+ positions over a week
-- Any page-1 keyword falling to page 2
-
-### Search Console Monitoring
-
-```
-# Weekly check routine:
-1. Performance > Compare last 7 days vs. previous 7 days
-2. Sort by "Position change" (biggest drops first)
-3. Click into each dropped query to see which page lost position
-4. Cross-reference with the Pages report to check index status
-```
-
-### Build Institutional Knowledge
-
-Document every significant ranking change, its cause, and its resolution. Over time, this log becomes your most valuable SEO asset -- it tells you how your specific site responds to algorithm changes and technical issues, making future diagnosis faster and more accurate.
+Search Console keeps only 16 months. To compare further back, export the data now, through the API or the bulk export.[^1] Keep a dated list of releases, migrations and tracking changes beside it. Without that list, every update looks guilty.

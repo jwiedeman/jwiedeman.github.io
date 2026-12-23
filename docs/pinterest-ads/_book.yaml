@@ -1,6 +1,7 @@
 name: Pinterest Ads
 category: advertising
 status: active
+launched: 2014
 owner: Pinterest, Inc.
 aliases:
   - Pinterest Tag
@@ -10,28 +11,28 @@ facts:
   capi_endpoint:
     value: "https://api.pinterest.com/v5/ad_accounts/{ad_account_id}/events"
     source: https://developers.pinterest.com/docs/api-features/conversion-overview/
-    checked: 2026-12-16
+    checked: 2026-12-22
   capi_batch_limit:
     value: "1,000 events per request"
     source: https://developers.pinterest.com/docs/api-features/conversion-overview/
-    checked: 2026-12-16
+    checked: 2026-12-22
   dedup_window:
     value: "48 hours"
     source: https://developers.pinterest.com/docs/api-features/conversion-overview/
-    checked: 2026-12-16
+    checked: 2026-12-22
   custom_event_limit:
     value: "15 custom event types per advertiser account, names up to 100 characters"
     source: https://developers.pinterest.com/docs/api-features/conversion-overview/
-    checked: 2026-12-16
+    checked: 2026-12-22
   conversions_path:
     value: "Menu → Manage business → Conversions"
     source: https://help.pinterest.com/en/business/article/getting-started-with-the-conversions-api
-    checked: 2026-12-16
+    checked: 2026-12-22
   business_manager_path:
     value: "Menu → Manage business → Business Manager"
     source: https://help.pinterest.com/en/business/article/business-manager-access-roles-and-permissions
-    checked: 2026-12-16
+    checked: 2026-12-22
   default_windows:
     value: "30-day click and 1-day view"
     source: https://help.pinterest.com/en/business/article/conversion-insights
-    checked: 2026-12-16
+    checked: 2026-12-22

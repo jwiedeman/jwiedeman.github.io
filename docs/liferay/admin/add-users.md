@@ -1,228 +1,93 @@
 ---
 title: Add and remove users
-summary: Adding & Removing Users on Liferay — setup, configuration, and best practices for Liferay.
-status: imported
+summary: Add people under Control Panel, Users and Organizations. To remove someone, deactivate the account first. Delete appears only after that.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/users-admin/users-admin-web/src/main/java/com/liferay/users/admin/web/internal/application/list/UsersPanelApp.java
+    quotes:
+      - "PanelCategoryKeys.CONTROL_PANEL_USERS"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/portal-language/portal-language-lang/src/main/resources/content/Language.properties
+    quotes:
+      - "com_liferay_users_admin_web_portlet_UsersAdminPortlet=Users and Organizations"
+      - "com_liferay_users_admin_web_portlet_ServiceAccountsPortlet=Service Accounts"
+      - "add-user=Add User"
+      - "delete-personal-data=Delete Personal Data"
+      - "allow-strangers-to-create-accounts=Allow strangers to create accounts?"
+      - "category.site_administration.members=People"
+      - "com_liferay_site_memberships_web_portlet_SiteMembershipsPortlet=Memberships"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/users-admin/users-admin-web/src/main/java/com/liferay/users/admin/web/internal/servlet/taglib/util/UserActionDropdownItems.java
+    quotes:
+      - "if (!_user.isActive() && PropsValues.USERS_DELETE) {"
+      - "(_user.getUserId() != _themeDisplay.getUserId())"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/user-associated-data/user-associated-data-web/src/main/java/com/liferay/user/associated/data/web/internal/user/action/contributor/ErasePersonalDataUserActionContributor.java
+    quotes:
+      - "the-user-must-be-deactivated-before-starting-the-data-erasure-"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/portal-impl/src/portal.properties
+    quotes:
+      - "company.security.strangers=true"
+      - "company.security.strangers.verify=true"
+      - "default.admin.password=test"
+      - "default.admin.email.address.prefix=test"
+      - "company.default.add.default.admin.user=true"
+      - "passwords.default.policy.change.required=true"
+      - "users.delete=true"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/headless/headless-admin-user/headless-admin-user-impl/rest-openapi.yaml
+    quotes:
+      - "Creates a new user account"
+      - "Deletes the user account"
+      - '"/user-accounts":'
+      - "version: v1.0"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/headless/headless-admin-user/headless-admin-user-impl/rest-config.yaml
+    quotes:
+      - "baseURI: /headless-admin-user"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/site/site-memberships-web/src/main/java/com/liferay/site/memberships/web/internal/display/context/UsersManagementToolbarDisplayContext.java
+    quotes:
+      - "ActionKeys.ASSIGN_MEMBERS"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/user-associated-data/user-associated-data-web/src/main/java/com/liferay/user/associated/data/web/internal/user/action/contributor/BaseUADUserActionContributor.java
+    quotes:
+      - "!permissionChecker.isCompanyAdmin()"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/portal-impl/src/com/liferay/portal/service/impl/UserServiceImpl.java
+    quotes:
+      - "getPermissionChecker(), userId, ActionKeys.DELETE); userLocalService.deleteUser(userId);"
 order: 2
 ---
 
-Liferay DXP provides one of the most comprehensive user management systems in enterprise CMS platforms. Users are managed through the Control Panel, LDAP synchronization, or the headless REST API. Liferay distinguishes between portal-level users, organization users, and site members.
+An account belongs to the whole Liferay instance, not to one site. Creating it does not let the person edit anything. That takes a second step: a site membership or [a role](doc:liferay/admin/roles). The menus below are those of 2026.Q3, taken from Liferay's source code.
 
-## How Liferay User Management Works
+## Add someone
 
-Liferay stores users in its own database but can synchronize with external identity providers (LDAP, SAML, OpenID Connect). The user model includes:
+1. Open **Control Panel → Users → Users and Organizations**.[^1][^2]
+2. Choose **Add User** and fill in the form.[^2]
+3. Save, then open the new account's roles and add what the person needs.
 
-- **Regular Users** -- Standard accounts with portal access
-- **Organization Users** -- Users assigned to organizational hierarchies
-- **Site Members** -- Users with access to specific sites within the portal
-- **Service Accounts** -- Non-interactive accounts for API integrations
+For someone who works on one site only, skip instance-wide roles. In that site's menu, open **People → Memberships**[^2] and add them there. This needs the permission to assign members,[^8] so a site administrator can do it without access to the Control Panel.
 
-The Control Panel is accessible at `https://your-portal.com/group/control_panel` for administrators.
+If your company signs people in through a directory such as LDAP or SAML, add them there instead. An account made by hand next to it is easily forgotten when the person leaves.
 
-## Adding Users via Control Panel
+## Remove someone
 
-1. Navigate to **Control Panel > Users and Organizations**
-2. Click the **Add** button (+ icon) in the top-right corner
-3. Fill in the required fields:
-   - **Screen Name** (unique identifier, auto-generated if blank)
-   - **Email Address** (required, must be unique)
-   - **First Name** and **Last Name**
-   - **Job Title** (optional but useful for organizational grouping)
-4. Click **Save**
-5. Liferay sends a password setup email to the new user
-6. Assign the user to **Sites** and **Organizations** as needed from their profile
+Liferay makes you do this in two steps. **Delete** is not offered while an account is active.[^3]
 
-### Assigning Users to Sites
+1. In **Users and Organizations**, open the actions menu next to the person and choose **Deactivate**. For most departures you can stop here.
+2. To delete, change the filter to show inactive users. The person's menu now has **Delete**.
 
-1. Go to **Control Panel > Sites**
-2. Select the target site
-3. Click **Memberships** in the left menu
-4. Click **New** to add members
-5. Search for and select the user(s)
-6. Choose a **Site Role** (Site Administrator, Site Content Reviewer, Site Member)
-7. Click **Done**
+If Delete is still missing, you may lack the permission to delete users, or the setting `users.delete` is off on the server.[^3][^5] You cannot deactivate your own account,[^3] so another administrator has to do it.
 
-## Adding Users via Headless REST API
+Before you delete, check what depends on the account: scheduled jobs, connected applications, and workflows that send approvals to that person.
 
-Liferay DXP 7.4+ provides a headless API for user management:
+## Erase personal data
 
-```bash
-# Create a new user via REST API
-curl -X POST "https://your-portal.com/o/headless-admin-user/v1.0/user-accounts" \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Basic $(echo -n 'admin@company.com:password' | base64)" \
-  -d '{
-    "alternateName": "jdeveloper",
-    "emailAddress": "jane@company.com",
-    "familyName": "Developer",
-    "givenName": "Jane",
-    "password": "TempPass123!",
-    "jobTitle": "Frontend Engineer"
-  }'
-```
+A request to erase someone's data is a separate action, **Delete Personal Data**, in the same menu.[^2] Only instance administrators see it.[^9] The account must be deactivated first, and Liferay offers to do that for you.[^4] It covers data inside Liferay only. Analytics tools and connected systems need their own requests.
 
-**Assign user to a site:**
+## Two defaults to check
 
-```bash
-curl -X POST "https://your-portal.com/o/headless-admin-user/v1.0/sites/{siteId}/user-accounts" \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Basic $(echo -n 'admin@company.com:password' | base64)" \
-  -d '{
-    "userAccountIds": [12345, 12346, 12347]
-  }'
-```
+**Anyone can register.** By default, visitors can create their own accounts, after confirming their email address.[^5] An intranet rarely wants that. Turn off **Allow strangers to create accounts?** in Instance Settings.[^2]
 
-**Assign role to user:**
+**A test administrator may exist.** Liferay can create a first administrator whose email name and password are both `test`. It asks for a new password by default.[^5] On a server you have taken over, look for that account and deactivate it once you have your own.
 
-```bash
-curl -X POST "https://your-portal.com/o/headless-admin-user/v1.0/roles/{roleId}/association/user-account/{userId}" \
-  -H "Authorization: Basic $(echo -n 'admin@company.com:password' | base64)"
-```
+## Through the API
 
-## Bulk User Import
+Accounts can be created and deleted over REST at `/o/headless-admin-user/v1.0/user-accounts`.[^6][^7] The delete call does not check that the account was deactivated first,[^10] so test scripts on a copy first.
 
-### CSV Import via Control Panel
-
-1. Navigate to **Control Panel > Users and Organizations**
-2. Click the **Options** (gear) icon
-3. Select **Export/Import**
-4. Click the **Import** tab
-5. Upload a CSV file with columns: `screenName`, `emailAddress`, `firstName`, `lastName`, `jobTitle`
-6. Map columns in the import wizard
-7. Click **Import**
-
-### Scripting Console Bulk Import
-
-Liferay's Groovy scripting console (Control Panel > Server Administration > Script) supports bulk operations:
-
-```groovy
-import com.liferay.portal.kernel.service.UserLocalServiceUtil
-import com.liferay.portal.kernel.service.ServiceContext
-
-long companyId = com.liferay.portal.kernel.util.PortalUtil.getDefaultCompanyId()
-long creatorUserId = UserLocalServiceUtil.getDefaultUserId(companyId)
-
-def users = [
-    [screenName: "jdoe", email: "jdoe@company.com", first: "John", last: "Doe"],
-    [screenName: "asmith", email: "asmith@company.com", first: "Alice", last: "Smith"],
-    [screenName: "bwilson", email: "bwilson@company.com", first: "Bob", last: "Wilson"],
-]
-
-users.each { u ->
-    try {
-        UserLocalServiceUtil.addUser(
-            creatorUserId,    // creatorUserId
-            companyId,        // companyId
-            false,            // autoPassword
-            "TempPass123!",   // password1
-            "TempPass123!",   // password2
-            false,            // autoScreenName
-            u.screenName,     // screenName
-            u.email,          // emailAddress
-            java.util.Locale.US,
-            u.first,          // firstName
-            "",               // middleName
-            u.last,           // lastName
-            0,                // prefixId
-            0,                // suffixId
-            true,             // male
-            1,                // birthdayMonth
-            1,                // birthdayDay
-            1970,             // birthdayYear
-            "",               // jobTitle
-            new ServiceContext()
-        )
-        println("Created: ${u.email}")
-    } catch (Exception e) {
-        println("Failed: ${u.email} - ${e.message}")
-    }
-}
-```
-
-## Removing and Deactivating Users
-
-### Deactivation (Recommended)
-
-Deactivating preserves all content, workflow history, and audit records:
-
-1. Navigate to **Control Panel > Users and Organizations**
-2. Find the user via search
-3. Click the user's name to open their profile
-4. Click **Actions** (three-dot menu) and select **Deactivate**
-5. Confirm the deactivation
-
-Deactivated users cannot log in but their content (web content, documents, wiki articles) remains intact and attributed to them. Their assignments in workflows pause.
-
-### Reactivation
-
-1. In Users and Organizations, change the filter to show **Inactive** users
-2. Find the user
-3. Click **Actions > Activate**
-
-### Permanent Deletion
-
-1. First deactivate the user (required step)
-2. Switch to the **Inactive** user filter
-3. Select the user
-4. Click **Actions > Delete**
-5. Confirm permanent deletion
-
-**What happens to their content:**
-- Web content authored by the deleted user is reassigned to the default admin user
-- Document library files remain but lose their uploader attribution
-- Workflow tasks assigned to the deleted user become unassigned
-- Message board posts and wiki contributions retain the deleted user's name as a string but lose the link to a live account
-- Comments and ratings are permanently deleted with the user
-
-### Deactivation via API
-
-```bash
-# Deactivate user (set status to 5 = inactive)
-curl -X PATCH "https://your-portal.com/o/headless-admin-user/v1.0/user-accounts/{userId}" \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Basic $(echo -n 'admin@company.com:password' | base64)" \
-  -d '{"status": 5}'
-```
-
-## LDAP Integration
-
-Liferay DXP integrates with LDAP directories for centralized user provisioning:
-
-1. Navigate to **Control Panel > Instance Settings > Security > LDAP**
-2. Click **Add** to configure an LDAP server
-3. Configure connection settings:
-   - **Base Provider URL**: `ldap://ldap.company.com:389`
-   - **Base DN**: `dc=company,dc=com`
-   - **Principal**: `cn=admin,dc=company,dc=com`
-   - **Credentials**: LDAP admin password
-4. Map LDAP attributes to Liferay fields:
-   - `cn` to Screen Name
-   - `mail` to Email Address
-   - `givenName` to First Name
-   - `sn` to Last Name
-5. Configure **Import/Export** settings:
-   - Enable **Import** to sync LDAP users into Liferay
-   - Set import interval (e.g., every 10 minutes)
-   - Enable **Export** if Liferay should write changes back to LDAP
-6. Click **Save** and **Test LDAP Connection**
-
-### SAML Single Sign-On
-
-Liferay DXP supports SAML 2.0 as both an Identity Provider (IdP) and Service Provider (SP):
-
-1. Install the **Liferay SAML 2.0** app from the Marketplace (or use the bundled module in DXP)
-2. Navigate to **Control Panel > SAML Admin**
-3. Configure as **Service Provider**:
-   - Entity ID: `https://your-portal.com`
-   - Upload IdP metadata XML or configure manually
-   - Map IdP attributes to Liferay user fields
-4. Enable **Auto-provisioning** to create Liferay accounts on first SSO login
-5. Enable **Auto-update** to keep user attributes synced
-
-## Access Audit Checklist
-
-- Review **Control Panel > Users and Organizations** quarterly, filter by last login date
-- Run **Control Panel > Server Administration > Data Cleanup** to identify orphaned user data
-- Audit site memberships: check each site's **Memberships** section for stale accounts
-- Verify LDAP sync logs in **Control Panel > Server Administration > Log Levels** (set `com.liferay.portal.security.ldap` to DEBUG)
-- Review **Control Panel > Audit** (requires Audit module) for recent user login and permission changes
-- Document all role and organization changes in your change management system
+For programs, look at **Service Accounts** in the same Control Panel group.[^2] A script that runs as a real person stops when that person leaves.

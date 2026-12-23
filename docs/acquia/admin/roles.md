@@ -1,130 +1,86 @@
 ---
 title: Roles and permissions
-summary: Acquia Cloud Platform roles, permissions, and team management for Drupal-based sites — organization roles, environment access, and analytics permissions.
-status: imported
+summary: What each default Cloud Platform role can do, which one to give an agency or analyst, and the permission that lets people promote themselves.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.acquia.com/acquia-cloud-platform/default-cloud-platform-user-permissions
+    quotes:
+      - 'Developer: Access to Dev and Stage environments.'
+      - 'Senior Developer: Access to Dev, Stage, and Prod environments.'
+      - 'Team Lead: Full access to subscriptions and permissions to invite other members to the team.'
+      - 'Clear caches for the production environment'
+      - 'Add SSH key to git repository'
+      - 'Add SSH key to non-production environments'
+      - 'can be modified'
+  - url: https://docs.acquia.com/acquia-cloud-platform/working-roles-and-permissions
+    quotes:
+      - 'role for the entire organization'
+      - 'edit the other default roles'
+      - 'Copy permissions from existing role'
+      - 'You can delete a custom role, but you cannot delete the default roles.'
+      - 'You cannot delete a custom role when an invite for that role is pending.'
+      - 'A custom role can be created only if the organization includes at least one team'
+  - url: https://docs.acquia.com/acquia-cloud-platform/about-cloud-platform-permissions
+    quotes:
+      - 'This permission enables users to assign themselves any user'
+      - 'Many permissions distinguish between production and non-production environments.'
+  - url: https://docs.acquia.com/source-cms/roles-and-permissions
+    quotes:
+      - 'Basic access requiring additional site-specific roles.'
+      - 'Full site access and control across all assigned sites.'
 order: 3
 ---
 
-Acquia Cloud Platform manages access through organization-level roles and application-level permissions layered on top of Drupal's own role system. Understanding both layers is critical for secure analytics deployment.
+These roles cover the hosting only. For what an editor can do on the website, see [Drupal's roles](doc:drupal/admin/roles).
 
-## Acquia Cloud Platform Roles
+The main line runs between Developer and Senior Developer: a Developer works on development and staging, and a Senior Developer can also touch production.[^1]
 
-Acquia uses a hierarchical permission model: **Organization > Team > Application > Environment**.
+## What the default roles can do
 
-### Organization Roles
+These are Acquia's defaults.[^1] An organization can change them, so check **Manage → your organization → Roles** before you rely on the table.
 
-| Role | Description |
-|------|------------|
-| **Owner** | Full control over the organization, billing, and all applications |
-| **Administrator** | Manage teams, applications, and users across the organization |
-| **Member** | Access only to assigned teams and applications |
+| Task | Developer | Senior Developer | Team Lead |
+|---|---|---|---|
+| Deploy code to development or staging | Yes | Yes | Yes |
+| Deploy code to production | No | Yes | Yes |
+| Clear caches on development or staging | Yes | Yes | Yes |
+| Clear caches on production | No | Yes | Yes |
+| Download production logs | No | Yes | Yes |
+| Use an SSH key with the Git repository or any environment | No | Yes | Yes |
+| Manage domains and SSL certificates | No | Yes | Yes |
+| Change the production environment's configuration | No | No | Yes |
+| Add or remove people in the team | No | No | Yes |
 
-### Team Roles
+A default Developer has none of the three SSH key permissions: Git repository, non-production and production.[^1] If a new developer reports that they cannot push code or connect to staging, that is the likely reason.
 
-Teams grant application-level access. Each team member gets one of these roles:
+There is also a **CMS User** role, which has none of the permissions in the table.[^1] **Administrator** is different in kind: it covers the whole organization, whatever teams the person is in, and cannot be edited.[^2]
 
-| Role | Manage Apps | Deploy | Configure Environments | Access Logs | Manage Team |
-|------|:-----------:|:------:|:---------------------:|:-----------:|:-----------:|
-| **Admin** | Yes | Yes | Yes | Yes | Yes |
-| **Senior Developer** | No | Yes | Yes | Yes | No |
-| **Developer** | No | Yes | No | Yes | No |
+## Which role to give
 
-### Drupal Site Roles (Application Layer)
+| Person | Role |
+|---|---|
+| Content editor | None. They need a Drupal account |
+| Analyst or tag manager user | Usually none. A tag manager is run from its own website |
+| Agency developer whose work you release | A custom role: Developer plus the SSH key permissions for Git and non-production |
+| Agency that releases on its own | Senior Developer, in its own team |
+| Whoever is responsible for the application | Team Lead |
+| Two people in your company | Administrator |
 
-Since Acquia hosts Drupal, the CMS itself has its own role system:
+## The permission to be careful with
 
-| Role | Administer Users | Administer Modules | Edit Content | Administer Themes |
-|------|:----------------:|:------------------:|:------------:|:-----------------:|
-| **Administrator** | Yes | Yes | Yes | Yes |
-| **Content Editor** | No | No | Yes | No |
-| **Content Author** | No | No | Own only | No |
-| **Authenticated User** | No | No | No | No |
-| **Anonymous** | No | No | No | No |
+**Add or remove a user of a team** sounds like clerical work. Someone who has it can give themselves any role, including Team Lead.[^3] Treat it as full control of the team's applications, and do not add it to a custom role for an outside party.
 
-## Analytics-Relevant Permissions
+## Make a custom role
 
-### Who Can Install Tracking Scripts
+An Owner or Administrator can edit the default roles, except Administrator, and add new ones.[^2] We suggest leaving the defaults alone, so that Acquia's documentation still describes your setup.
 
-On Acquia-hosted Drupal sites, analytics script installation requires:
+1. Open **Manage → your organization → Roles** and create a role. The organization needs at least one team first.[^2]
+2. Use **Copy permissions from existing role** to start from the closest default.[^2]
+3. Change the few permissions that differ. Many come in two versions, one for production and one for the other environments.[^3]
 
-- **Acquia Cloud Admin/Senior Developer** to deploy module changes
-- **Drupal Administrator** to enable and configure analytics modules
-- **Drupal user with `administer google analytics`** permission for GA configuration
+A custom role cannot be deleted while an invitation for it is still open, and default roles cannot be deleted at all.[^2]
 
-```bash
-# Check which Drupal roles have analytics permissions via Drush
-drush role:list --format=json | python3 -c "
-import json, sys
-roles = json.load(sys.stdin)
-for role_id, role in roles.items():
-    perms = role.get('permissions', [])
-    analytics_perms = [p for p in perms if 'analytics' in p or 'tag' in p or 'script' in p]
-    if analytics_perms:
-        print(f'{role_id}: {analytics_perms}')
-"
-```
+## On Source CMS
 
-### Environment-Specific Permissions
-
-Acquia separates Dev, Stage, and Production environments. Analytics scripts should only be configured for Production:
-
-```yaml
-# Example: Drupal config split for analytics (config/prod/google_analytics.settings.yml)
-account: "G-XXXXXXXXXX"
-visibility:
-  request_path_mode: 0
-  request_path_pages: "/admin\n/admin/*"
-```
-
-## Custom Roles in Drupal on Acquia
-
-Create custom roles via Drupal's admin UI or Drush:
-
-```bash
-# Create a custom "Analytics Manager" role via Drush
-drush role:create analytics_manager "Analytics Manager"
-
-# Grant analytics-specific permissions
-drush role:perm:add analytics_manager "administer google analytics"
-drush role:perm:add analytics_manager "access site reports"
-drush role:perm:add analytics_manager "view any webform submission"
-```
-
-Navigate to **People > Roles** (`/admin/people/roles`) in Drupal to manage roles through the UI.
-
-## Acquia Cloud API Token Scopes
-
-Acquia Cloud API v2 uses OAuth2 tokens for programmatic access:
-
-```bash
-# Generate an API token at https://cloud.acquia.com/a/profile/tokens
-# Authenticate and list applications
-curl -s -X POST "https://accounts.acquia.com/api/auth/oauth/token" \
-  -d "client_id=YOUR_KEY&client_secret=YOUR_SECRET&grant_type=client_credentials" \
-  | jq '.access_token'
-
-# List team members for an organization
-curl -s -H "Authorization: Bearer $TOKEN" \
-  "https://cloud.acquia.com/api/organizations/{org_uuid}/members" \
-  | jq '.[] | {email: .mail, roles: .roles}'
-```
-
-API tokens inherit the permissions of the user who created them. There are no granular scopes -- tokens get full access for that user's role level.
-
-## Permission Audit
-
-| Check | How to Verify |
-|-------|--------------|
-| Acquia Cloud users | **Acquia Cloud UI > Organization > Members** |
-| Drupal admin accounts | `drush user:list --roles=administrator` |
-| Analytics module access | **Drupal Admin > People > Permissions > Filter "analytics"** |
-| API tokens | **Acquia Cloud > Profile > API Tokens** (each user manages their own) |
-| Environment access | **Acquia Cloud > Application > Teams** |
-
-## Best Practices
-
-1. Use Acquia teams to limit environment access -- developers should not have Production deploy rights
-2. Create a dedicated Drupal "Analytics Manager" role rather than granting full admin access
-3. Use config splits to keep analytics configuration separate per environment
-4. Audit Acquia Cloud API tokens quarterly since they inherit full user permissions
-5. Leverage Acquia Shield (IP whitelisting) to restrict admin access on non-production environments
+Source CMS has two starting roles. **Admin** has full control of all assigned sites. **Member** has basic access and needs further roles on each site, which you create there.[^4]

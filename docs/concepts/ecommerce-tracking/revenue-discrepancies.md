@@ -2,284 +2,111 @@
 title: "Revenue that does not match"
 group: "Buying"
 order: 5
-summary: Diagnosing and fixing differences between analytics revenue and actual sales data.
-status: imported
+summary: "How to find out why analytics and the shop report different revenue: compare the same definition first, then match order by order."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/analytics/devguides/collection/ga4/reference/events
+    quotes:
+      - "Set value to the sum of (price * quantity) for all items in items. Don't include shipping or tax."
+      - "If you set value then currency is required for revenue metrics to be computed accurately."
+  - url: https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema
+    quotes:
+      - "The sum of revenue from purchases minus refunded transaction revenue made in your app or site."
+      - "Gross purchase revenue sums the revenue for these events: purchase"
+      - "The number of times users completed a purchase."
+  - url: https://woocommerce.com/document/woocommerce-analytics/
+    quotes:
+      - "Sale price of product(s) multiplied by quantity ordered. Does not include refunds, coupons, taxes, or shipping"
+      - "Gross Sales – Returns – Coupons + Taxes + Shipping"
+      - "Gross Sales – Returns – Coupons"
+      - "By default, Pending payment, Cancelled and Failed order statuses are excluded while Processing, On hold, and Completed order statuses are included."
+      - "The default date type is “Date Paid.”"
+      - "With Date Paid selected, orders without a paid date are excluded from both reports."
+  - url: https://docs.stripe.com/checkout/fulfillment
+    quotes:
+      - "You can’t rely on triggering fulfillment only from your checkout landing page"
+      - "it's not guaranteed customers visit that page. For example, a customer can pay successfully and then lose their internet connection before your landing page loads."
+  - url: https://shopify.dev/docs/api/web-pixels-api/standard-events/checkout_completed
+    quotes:
+      - "However, for upsells and post purchases, the `checkout_completed` event is triggered on the first upsell offer page instead."
+      - "The event isn't triggered again on the **Thank you** page."
+      - "If the page where the event is supposed to be triggered fails to load, then the `checkout_completed` event isn't triggered at all."
+  - url: https://developers.google.com/analytics/devguides/collection/ga4/validate-ecommerce
+    quotes:
+      - "Google Analytics will only collect the first event and ignore the second event, even if you changed some of the values in the new event"
+      - "Using both options will double count certain events"
+  - url: https://experienceleague.adobe.com/en/docs/analytics/implementation/vars/page-vars/purchaseid
+    quotes:
+      - "expire after 37 months"
+      - "If one visitor sets a given purchase ID, then a different visitor sets that same purchase ID a year later, the second purchase is de-duplicated."
+      - "This variable can store a maximum of 20 bytes; values longer than 20 bytes are truncated."
+      - "If this truncated value matches subsequent truncated values, those subsequent hits are de-duplicated."
+  - url: https://developers.google.com/tag-platform/gtagjs/reference/shopify-event-parameters
+    quotes:
+      - "Starting April 24, 2025, purchase values reported by Google tags loaded through the Google & YouTube app on Shopify have been updated to take discounts into account"
+      - "The value of this string is USD by default if no currency has been set in the event data."
 ---
 
-## What This Means
+The shop's order system is right, and analytics is an incomplete copy of it. A tag in the browser cannot see every order, so the aim is not zero difference but one that is steady and explained. A gap that jumps from one week to the next means that something broke.
 
-Revenue discrepancies occur when the revenue reported in analytics platforms doesn't match your actual sales data from your e-commerce platform, payment processor, or accounting system.
+## First, compare the same thing
 
-**Common Discrepancy Causes:**
-- Duplicate purchase events
-- Missing purchase events
-- Incorrect price/quantity data
-- Currency conversion issues
-- Tax/shipping calculation differences
-- Order modifications after tracking
+Much of the apparent error is two definitions. GA4's `value` is meant to be price times quantity, without shipping or tax.[^1] In WooCommerce's reports the nearest figure is not the headline one:
 
-## Impact Assessment
+| Figure | Contains |
+|---|---|
+| WooCommerce **Gross sales**[^3] | Price times quantity, before coupons and refunds |
+| WooCommerce **Net sales**[^3] | Gross sales minus returns and coupons |
+| WooCommerce **Total sales**[^3] | Net sales plus taxes and shipping |
+| GA4 **Gross purchase revenue**[^2] | The `value` of all purchases |
+| GA4 **Purchase revenue**[^2] | The same minus refunds, if you [send refunds](doc:concepts/ecommerce-tracking/refund-tracking) |
 
-### Business Impact
-- **False Metrics**: Revenue reports can't be trusted
-- **Bad Decisions**: Marketing spend based on wrong data
-- **Audit Issues**: Analytics can't reconcile with financials
-- **Trust Erosion**: Stakeholders lose confidence in data
+So compare GA4's purchase revenue with net sales, and add returns back if you do not send refunds. Then line up three more settings:
 
-### Common Discrepancy Ranges
-- **Under 5% Variance**: Acceptable, often due to timing/refunds
-- **5-15% Variance**: Investigation needed
-- **Over 15% Variance**: Critical issue requiring immediate fix
+- **Date.** WooCommerce reports by the date an order was paid unless you change it.[^3] The purchase event goes out when the confirmation page loads, which can be another day. Check that both tools use the same time zone.
+- **Order status.** WooCommerce leaves out pending, failed and cancelled orders by default. Orders on hold are allowed in, but while reports go by the paid date, an order without one is missing.[^3] Analytics may have counted any of these at checkout.
+- **Sales with no browser.** Phone orders, in-store sales and subscription renewals have no confirmation page. Leave them out of the comparison.
 
-## How to Diagnose
+## Then match order by order
 
-### Step 1: Identify Discrepancy Pattern
+Totals hide errors that cancel out. Export a week of orders from the shop and the same week of `transaction_id` and revenue from analytics, and join them on the ID. Every row falls into one of four groups, and each has its own causes.
 
-```javascript
-// Compare analytics vs source of truth
-const analyticsRevenue = 125000;
-const actualRevenue = 150000;
+| Group | Look at |
+|---|---|
+| In the shop, not in analytics | Lost confirmation pages, blocked tags, refused consent |
+| In analytics, not in the shop | Test orders, failed payments, a made-up ID |
+| In both, more than once in analytics | Page reloads, two tags |
+| In both, different amounts | Tax, shipping, discounts, currency, later edits |
 
-const variance = ((analyticsRevenue - actualRevenue) / actualRevenue) * 100;
-console.log(`Variance: ${variance.toFixed(2)}%`);
-// Under-reporting: Analytics < Actual (missing events)
-// Over-reporting: Analytics > Actual (duplicates)
-```
+GA4's reports can do for a quick look, but the [BigQuery export](doc:google-analytics/setup/bigquery-export) is better: it shows each event.
 
-### Step 2: Check for Duplicates
+## Orders analytics never saw
 
-```javascript
-// Look for duplicate transaction IDs
-const transactions = dataLayer
-  .filter(e => e.event === 'purchase')
-  .map(e => e.ecommerce?.transaction_id);
+A buyer can pay and lose the connection before the confirmation page loads. Stripe tells sellers not to rely on that page alone for fulfilling orders, for this very reason.[^4] Shopify's purchase event has the same weakness: if its page fails to load, the event is not sent at all.[^5] Payment methods that send people to another site or app give people one more place to drop out, so split the missing orders by payment method.
 
-const duplicates = transactions.filter(
-  (id, i) => transactions.indexOf(id) !== i
-);
+Split them by browser and country as well. A loss spread evenly points to [ad blockers](doc:concepts/tracking/ad-blocker-impact). One concentrated in Europe points to [consent](doc:concepts/consent-and-privacy/cookie-consent). One that is total for a single payment method is a bug you can fix. An event sent [from the server](doc:concepts/tracking/server-side-tracking) recovers the first kind of loss, but it is not a way around a refusal of consent.
 
-if (duplicates.length) {
-  console.error('Duplicate transactions:', duplicates);
-}
-```
+## Orders counted twice
 
-### Step 3: Validate Sample Orders
+Each tool removes repeats by its own rule, so the same reload can double a sale in one and not in another:
 
-Pick 10 random orders and verify:
-1. Order exists in analytics
-2. Transaction ID matches
-3. Revenue value is correct
-4. Items array is complete
-5. Currency is correct
+- **GA4** keeps the first event with a given transaction ID and ignores the next one, even if its values changed. For purchases this [may apply per user](doc:concepts/tracking/duplicate-events#which-tools-remove-repeats), not across visitors. Running both the Google tag and Tag Manager will still double some events.[^6]
+- **Adobe Analytics** ignores a repeated purchase ID from any visitor for 37 months. It also cuts IDs at 20 bytes, so long IDs that start alike are taken for the same order and real sales vanish.[^7]
+- **Ad platforms** have their own settings. See [Google Ads](doc:google-ads/setup/track-events#stop-duplicate-conversions) and [Meta](doc:meta-ads/setup/deduplication).
 
-### Step 4: Check Event Firing
+Fix it at the source: have the server print the purchase event only the first time the confirmation page is shown. [Duplicate events](doc:concepts/tracking/duplicate-events) covers how to find the second copy.
 
-```javascript
-// Monitor purchase events
-let purchaseCount = 0;
+## Amounts that differ
 
-dataLayer.push = function(event) {
-  if (event.event === 'purchase') {
-    purchaseCount++;
-    console.log('Purchase event #' + purchaseCount, event);
+**Discounts.** A tag may send the price before the coupon. Google's own Shopify app did not take discounts into account in purchase values until 24 April 2025,[^8] so a comparison across that date shows a drop that is not real.
 
-    if (purchaseCount > 1) {
-      console.error('Multiple purchase events detected!');
-    }
-  }
-  return Array.prototype.push.apply(this, arguments);
-};
-```
+**Currency.** `value` and `currency` must describe the same money.[^1] A shop that charges in euros while the template says `USD` is wrong by the exchange rate on every order. In Google's Shopify app the currency is USD when the event data has none.[^8]
 
-## General Fixes
+**Extras after checkout.** With Shopify's post-purchase offers, the purchase event is sent on the first offer page and not again afterward.[^5] Anything the customer then adds is missing from it.
 
-### 1. Prevent Duplicate Purchase Events
+**Edited orders.** An order changed later keeps its first value in GA4, because a corrected event with the same ID is ignored.[^6] For a reduction, send a [refund](doc:concepts/ecommerce-tracking/refund-tracking) of the difference.
 
-```javascript
-// Use sessionStorage to prevent duplicates
-function trackPurchase(orderData) {
-  const orderId = orderData.ecommerce.transaction_id;
-  const trackedOrders = JSON.parse(
-    sessionStorage.getItem('tracked_orders') || '[]'
-  );
+## Keep watching the gap
 
-  if (trackedOrders.includes(orderId)) {
-    console.warn('Order already tracked:', orderId);
-    return;
-  }
-
-  dataLayer.push({ ecommerce: null });
-  dataLayer.push(orderData);
-
-  trackedOrders.push(orderId);
-  sessionStorage.setItem('tracked_orders', JSON.stringify(trackedOrders));
-}
-```
-
-### 2. Correct Price Formatting
-
-```javascript
-// WRONG: Price includes currency symbol or commas
-{ price: '$29.99' }
-{ price: '1,299.00' }
-
-// CORRECT: Clean number
-function cleanPrice(price) {
-  if (typeof price === 'number') return price;
-  return parseFloat(
-    String(price)
-      .replace(/[^0-9.-]/g, '')
-  );
-}
-
-{ price: cleanPrice('$1,299.00') } // 1299
-```
-
-### 3. Handle Tax/Shipping Correctly
-
-```javascript
-// Include tax and shipping as separate fields
-dataLayer.push({
-  event: 'purchase',
-  ecommerce: {
-    transaction_id: order.id,
-    value: order.subtotal,        // Product value only
-    tax: order.tax,               // Separate tax
-    shipping: order.shipping,     // Separate shipping
-    currency: 'USD',
-    items: order.items
-  }
-});
-
-// OR include everything in value
-dataLayer.push({
-  event: 'purchase',
-  ecommerce: {
-    transaction_id: order.id,
-    value: order.total,           // Includes tax + shipping
-    currency: 'USD',
-    items: order.items
-  }
-});
-
-// Be consistent! Don't mix approaches
-```
-
-### 4. Handle Currency Correctly
-
-```javascript
-// Always include currency
-dataLayer.push({
-  event: 'purchase',
-  ecommerce: {
-    transaction_id: order.id,
-    value: order.total,
-    currency: order.currency, // 'USD', 'EUR', 'GBP', etc.
-    items: order.items.map(item => ({
-      ...item,
-      price: item.price // In same currency as value
-    }))
-  }
-});
-
-// For multi-currency stores, convert to base currency
-function toBaseCurrency(amount, fromCurrency) {
-  const rates = { EUR: 1.08, GBP: 1.26, CAD: 0.74 };
-  return amount * (rates[fromCurrency] || 1);
-}
-```
-
-### 5. Server-Side Validation
-
-```javascript
-// Validate on server before sending to GA4
-async function trackPurchaseServerSide(order) {
-  // Validate order exists in database
-  const dbOrder = await Order.findById(order.id);
-  if (!dbOrder) {
-    throw new Error('Order not found');
-  }
-
-  // Validate amounts match
-  if (Math.abs(dbOrder.total - order.total) > 0.01) {
-    console.error('Amount mismatch', {
-      expected: dbOrder.total,
-      received: order.total
-    });
-    return;
-  }
-
-  // Send validated data
-  await sendToGA4({
-    event: 'purchase',
-    ecommerce: {
-      transaction_id: dbOrder.id,
-      value: dbOrder.total,
-      currency: dbOrder.currency,
-      items: dbOrder.items
-    }
-  });
-}
-```
-
-### 6. Handle Refunds and Modifications
-
-```javascript
-// Track refunds separately
-dataLayer.push({
-  event: 'refund',
-  ecommerce: {
-    transaction_id: refund.originalOrderId,
-    value: refund.amount,
-    currency: 'USD',
-    items: refund.items // Optional: specific items refunded
-  }
-});
-
-// For partial refunds, include only refunded items
-dataLayer.push({
-  event: 'refund',
-  ecommerce: {
-    transaction_id: 'ORDER_123',
-    value: 29.99,
-    currency: 'USD',
-    items: [{
-      item_id: 'SKU_456',
-      price: 29.99,
-      quantity: 1
-    }]
-  }
-});
-```
-
-## Reconciliation Process
-
-### Daily Reconciliation
-
-```sql
--- Compare GA4 purchases vs Orders table
-SELECT
-  DATE(created_at) as date,
-  COUNT(*) as order_count,
-  SUM(total) as actual_revenue
-FROM orders
-WHERE status = 'completed'
-GROUP BY DATE(created_at)
-ORDER BY date DESC;
-
--- Compare with GA4 data exports
--- Look for missing transaction_ids
-```
-
-### Order-Level Audit
-
-```javascript
-// Export for reconciliation
-const auditLog = orders.map(order => ({
-  order_id: order.id,
-  analytics_tracked: checkIfTracked(order.id),
-  expected_value: order.total,
-  tracked_value: getTrackedValue(order.id),
-  variance: calculateVariance(order)
-}));
-```
+Record the share of orders found in analytics each day and set an alert on a change, not on a level. There is no standard for an acceptable gap: it depends on how many of your visitors block tags or decline consent. Use the shop for finance, and analytics for the split between channels.

@@ -1,363 +1,110 @@
 ---
 title: How access works
-summary: Manage user roles, permissions, and team access in Bolt CMS — step-by-step admin guide.
-status: imported
+summary: Bolt accounts live in the site's own database. What each kind of access allows, what the defaults leave open, and what to close when someone leaves.
+status: proven
+checked: 2026-12-22
+applies_to: Bolt 6
+sources:
+  - url: https://github.com/bolt/docs/blob/5.2/docs/configuration/permissions.md
+    quotes:
+      - "The permissions for a given user are *not* stored in `permissions.yml`, but in Bolt's database"
+      - "unless you trust them fully!"
+      - "`ROLE_DEVELOPER` can 'switch user'"
+  - url: https://github.com/bolt/project/blob/HEAD/config/bolt/permissions.yaml
+    quotes:
+      - "managefiles:config: [ ROLE_ADMIN ]"
+      - "managefiles:themes: [ ROLE_ADMIN ]"
+      - "api_admin: [ ROLE_ADMIN ] # WARNING: this only shows/hides api in the bolt admin, it doesn't protect the /api route(s)"
+      - "api:get: [ PUBLIC_ACCESS ] # allow read access to Bolt's RESTful and GraphQL API"
+      - "api:post: [ ROLE_WEBSERVICE ] # allow write access to Bolt's RESTful and GraphQL API"
+      - "api:delete: [ ROLE_WEBSERVICE ]"
+      - "dashboard: [ IS_AUTHENTICATED_REMEMBERED ]"
+      - "editprofile: [ IS_AUTHENTICATED_FULLY ] # edit own profile"
+  - url: https://github.com/bolt/core/blob/6.1.10/SECURITY.md
+    quotes:
+      - "Depending on the user level: Edit template files, and insert HTML, CSS and javascript in those."
+  - url: https://github.com/bolt/project/blob/HEAD/config/packages/security.yaml
+    quotes:
+      - "ROLE_DEVELOPER: [ ROLE_ADMIN, ROLE_CAN_SWITCH_USER ]"
+      - "ROLE_WEBSERVICE: [ ]"
+      - "pattern: ^/api http_basic: ~ login_throttling: ~"
+      - "entry_point: Bolt\\Security\\AuthenticationEntryPointRedirector login_throttling: ~"
+  - url: https://github.com/bolt/core/blob/6.1.10/src/Api/Extensions/ContentExtension.php
+    quotes:
+      - "$queryBuilder->andWhere(sprintf('%s.status = :status', $rootAlias)); $queryBuilder->setParameter('status', Statuses::PUBLISHED);"
+      - "$ct->get('viewless', false)"
+  - url: https://github.com/bolt/core/blob/6.1.10/src/DataFixtures/UserFixtures.php
+    quotes:
+      - "If ran with `--append` we append users, and use random passwords for them"
+      - "'username' => 'john_editor', 'password' => $this->append ? Str::generatePassword(12) : 'john%1',"
+      - "'username' => 'admin', 'password' => $this->append ? Str::generatePassword(12) : 'admin%1',"
+      - "'username' => 'jane_chief', 'password' => $this->append ? Str::generatePassword(12) : 'jane%1',"
+      - "'roles' => ['ROLE_DEVELOPER', 'ROLE_WEBSERVICE'], 'status' => UserStatus::ENABLED,"
+  - url: https://github.com/bolt/project/blob/HEAD/README.md
+    quotes:
+      - "The Bolt admin panel can be found at http://127.0.0.1:8000/bolt"
+      - "warning: fixtures already created an admin user"
+      - "bin/console doctrine:fixtures:load --no-interaction"
+  - url: https://github.com/bolt/core/blob/6.1.10/src/Form/UserType.php
+    quotes:
+      - "'choices' => $roleOptions, 'multiple' => true,"
+  - url: https://symfony.com/doc/6.4/security.html
+    quotes:
+      - "If any of these are different, your user will be logged out."
+      - "AbstractToken class compares the return values of the getPassword(),"
+  - url: https://github.com/bolt/core/blob/6.1.10/src/Command/SetupCommand.php
+    quotes:
+      - "$commandInput = new ArrayInput(['--append' => true]);"
+  - url: https://github.com/bolt/core/blob/6.1.10/src/Entity/Content.php
+    quotes:
+      - "new GetCollection(security: 'is_granted(\"api:get\")'),"
+      - "new QueryCollection(security: 'is_granted(\"api:get\")'),"
+  - url: https://symfony.com/doc/6.4/security/access_control.html
+    quotes:
+      - "path: a regular expression (without delimiters)"
 order: 1
 ---
 
-This section covers user management, roles, and permissions for Bolt CMS and associated analytics tools. Bolt CMS is a modern, open-source content management system built on PHP and Symfony, designed for ease of use and flexibility.
+A Bolt site has no central account behind it. Each user, with their roles, is a row in the site's own database.[^1] Someone who works on three Bolt sites needs three accounts, and has to be removed three times.
 
-## Overview
+## Who needs what
 
-Bolt CMS provides robust user management capabilities suitable for small to medium-sized teams. The platform offers a sophisticated role-based permission system that allows fine-grained control over content, configuration, and administrative functions.
+| Person | Give them |
+|---|---|
+| Writes content | A Bolt account with [an editor role](doc:bolt-cms/admin/roles) |
+| Adds a tag or changes a template | Access to the code, by Git or on the server |
+| Installs extensions or updates Bolt | Composer and the console on the server |
+| Reads content from another program | Nothing. The API is already public |
+| Writes content from another program | A separate account with `ROLE_WEBSERVICE` |
 
-User management in Bolt CMS features:
-- **Database-driven user storage** with secure authentication
-- **Flexible role system** with customizable permissions
-- **Per-content-type permissions** for granular access control
-- **User profiles** with custom fields
-- **Built-in security** with password hashing and session management
-- **API token support** for programmatic access
+The admin is at `/bolt`.[^7]
 
-Bolt CMS strikes a balance between simplicity and power, making it ideal for projects requiring more than basic blogging but less than enterprise-level complexity.
+## An administrator can change the code
 
-## Accessing User Management
+`ROLE_ADMIN` may edit the configuration and the theme files in the browser.[^2] Bolt treats that as a feature: templates can hold any HTML and JavaScript.[^3] So an administrator can put a script on every page without touching Git. Bolt's documentation says to give this role only to people you trust fully.[^1]
 
-1. Log in to the Bolt admin panel at `/bolt`
-2. Navigate to **Configuration** in the main menu
-3. Select **Users & Permissions** or **Users**
-4. View and manage existing users and roles
+If templates should only change through Git, empty the lists for `managefiles:config` and `managefiles:themes` in `config/bolt/permissions.yaml`, or give them to `ROLE_DEVELOPER`. The second choice stops accidents, not a determined administrator, who can assign that role in the user form.[^8]
 
-Only users with appropriate administrative permissions can access user management features.
+`ROLE_DEVELOPER` adds one thing: it can switch to another user's account to see what that person sees.[^1][^4]
 
-## Bolt CMS User Roles
+## The API is readable by anyone
 
-Bolt CMS provides a flexible role system with default roles that can be customized:
+By default `api:get` is open to the public.[^2] It returns published items only, and leaves out content types marked `viewless`.[^5] Everything else that is published can be downloaded in bulk, including fields that your templates never print. Do not keep internal notes in a field of a published item.
 
-### Administrator (Root)
+To close it, replace `PUBLIC_ACCESS` in the `api:get` line with a role. Changing `api_admin` does not help: it only hides the API page in the admin.[^2] The `api:get` check is made separately for each kind of request,[^11] so if nothing may be public, also add a rule for `^/api` to `access_control` in `config/packages/security.yaml`. It matches on the path,[^12] so it covers every address below `/api`. Then test it while logged out.
 
-Bolt administrators have complete system access:
-- Full access to all configuration files
-- Can manage all users and permissions
-- Can create, edit, and delete all content types
-- Install and configure extensions
-- Access to file management and media
-- Modify theme files and templates
-- View system logs and debug information
-- Database management capabilities
+Writing and deleting need `ROLE_WEBSERVICE`.[^2] Administrators do not have that role automatically. The API takes a user name and password over HTTP basic authentication,[^4] so use a separate account and HTTPS.
 
-**When to use**: Assign to site owners and lead developers only. Limit to 1-2 users.
+## Check for the sample accounts
 
-### Chief Editor
+Loading Bolt's sample content also creates users. If it is loaded with `doctrine:fixtures:load`, as the project's README shows,[^7] three of them are active with published passwords: `admin` (`admin%1`, a developer), `jane_chief` (`jane%1`, a chief editor) and `john_editor` (`john%1`, an editor).[^6] With `--append`, which `bolt:setup` uses,[^10] the passwords are random.[^6] Look for these names in **Configuration → Users & Permissions** on any site you take over.
 
-Chief editors have broad content and user management permissions:
-- Can manage all content across all content types
-- Can create and manage editor and author users
-- Cannot modify system configuration
-- Cannot install extensions or modify code
-- Full access to media library
-- Can manage menus and navigation
-- Access to basic analytics and reports
+## When someone leaves
 
-**When to use**: Assign to content team leaders who oversee editorial operations.
+1. [Disable or delete the account](doc:bolt-cms/admin/add-users#disable-or-delete-someone) on each site. If you disable it, set a new password too, because that ends sessions that are still open.[^9]
+2. Remove their Git and server access. Anyone with the console can create a new administrator.
+3. Change the database password and `APP_SECRET` if they could read `.env`.
+4. Change the password of any API account they used.
+5. Read the theme for scripts you do not recognize if they were an administrator.
 
-### Editor
-
-Editors focus on content quality and management:
-- Can create, edit, publish, and delete content
-- Access to all content types (configurable)
-- Can upload and manage media files
-- Can edit content from other users
-- Cannot manage users or change settings
-- Limited to content-related functions
-- Can manage taxonomies (tags, categories)
-
-**When to use**: Assign to content managers who work across the entire site.
-
-### Author
-
-Authors have permissions limited to their own content:
-- Can create and edit their own content
-- Can save drafts and submit for review
-- Can publish own content (if configured)
-- Cannot edit others' content
-- Can upload media files
-- Cannot delete published content
-- Cannot access settings or configuration
-
-**When to use**: Assign to content contributors who create their own articles or pages.
-
-### Developer
-
-For technical team members:
-- Access to template files and code
-- Can modify theme and extension files
-- Access to developer tools and debugging
-- Cannot manage users by default
-- Cannot modify critical system settings
-- Focus on technical implementation
-
-**When to use**: Assign to front-end developers and integrators.
-
-## Customizing Roles and Permissions
-
-Bolt CMS allows detailed permission customization through configuration files:
-
-### Editing permissions.yml
-
-Permissions are defined in `/config/bolt/permissions.yml`:
-
-```yaml
-roles:
-    custom_role:
-        label: 'Custom Role'
-        permissions: [contenttype:pages:edit, contenttype:pages:create]
-```
-
-### Available Permissions
-
-Key permission types include:
-- **contenttype:***: Content type specific permissions
-- **files:***: File and media management
-- **users:***: User management capabilities
-- **extensions:***: Extension management
-- **configuration:***: System configuration access
-- **maintenance:***: System maintenance tasks
-
-### Per-Content-Type Permissions
-
-Define granular access to specific content types:
-- **view**: Can see content in the backend
-- **edit**: Can modify existing content
-- **create**: Can create new content
-- **delete**: Can remove content
-- **publish**: Can publish/unpublish content
-- **depublish**: Can take content offline
-
-## Adding and Inviting Users
-
-### Creating a New User
-
-To add a user in Bolt CMS:
-
-1. Navigate to **Configuration** > **Users**
-2. Click **Add a new user** or **+**
-3. Enter user details:
-   - **Username**: Unique login identifier
-   - **Display name**: Public-facing name
-   - **Email**: User's email address
-   - **Password**: Secure initial password
-4. Select **Role** from dropdown
-5. Optionally set:
-   - Locale/language preference
-   - Enabled/disabled status
-6. Click **Save**
-
-Users can log in immediately with provided credentials.
-
-### User Profile Management
-
-User profiles can include:
-- Display name and avatar
-- Email address and contact information
-- Biography or description
-- Language/locale preferences
-- Custom fields (configurable)
-- Last login information
-- Created date and user history
-
-### Password Management
-
-Administrators can reset passwords:
-1. Navigate to user edit screen
-2. Enter new password
-3. Optionally require password change on next login
-4. Save changes
-
-Users can change their own passwords:
-1. Click profile icon in top right
-2. Select **Profile** or **My Account**
-3. Enter current and new passwords
-4. Save changes
-
-### Removing Users
-
-To delete a user:
-1. Navigate to **Configuration** > **Users**
-2. Click on user to delete
-3. Scroll to bottom and click **Delete User**
-4. Confirm deletion
-
-Content created by deleted users remains but may need author reassignment.
-
-## API Access and Authentication
-
-### API Tokens
-
-Bolt CMS supports API authentication via tokens:
-
-1. Navigate to user settings
-2. Generate an API token
-3. Use token in API requests:
-   ```
-   Authorization: Bearer YOUR_TOKEN
-   ```
-4. Set token expiration and permissions
-5. Revoke tokens when no longer needed
-
-### API Permissions
-
-Control what API users can access:
-- Read-only access for content delivery
-- Write permissions for content creation
-- Admin access for user management
-- Custom scopes for specific endpoints
-
-API tokens should have minimal required permissions and be rotated regularly.
-
-## Security Best Practices
-
-### Access Control
-
-1. **Use Appropriate Roles**: Assign the least privileged role necessary
-2. **Limit Root Users**: Only 1-2 administrators maximum
-3. **Regular Audits**: Review user list quarterly
-4. **Remove Inactive Users**: Disable or delete unused accounts
-5. **Document Permissions**: Keep records of who has access
-
-### Authentication Security
-
-1. **Strong Password Policy**: Enforce minimum 12 characters
-2. **Two-Factor Authentication**: Enable via extensions if available
-3. **Session Management**: Configure appropriate timeout values
-4. **Secure Connections**: Always use HTTPS for admin panel
-5. **Login Monitoring**: Review failed login attempts
-
-### Configuration Security
-
-1. **Protect Config Files**: Restrict file system access to configuration
-2. **Environment Variables**: Use for sensitive credentials
-3. **Disable Debug Mode**: Never run debug in production
-4. **Regular Updates**: Keep Bolt CMS and extensions updated
-5. **Backup Regularly**: Include database and configuration files
-
-## Common Issues and Solutions
-
-### Issue: Cannot Log In
-
-**Solution**:
-- Verify username and password are correct
-- Check if user account is enabled
-- Ensure database connection is working
-- Clear browser cache and cookies
-- Check server error logs for authentication issues
-
-### Issue: Insufficient Permissions
-
-**Solution**:
-- Verify user has correct role assigned
-- Check permissions.yml for role configuration
-- Clear application cache after permission changes
-- Ensure content type permissions are set correctly
-- Verify no conflicting permission rules
-
-### Issue: Lost Administrator Access
-
-**Solution**:
-- Use Bolt CLI to create new admin user
-- Access database directly to modify user role
-- Run `bin/console bolt:setup` to create emergency admin
-- Check Bolt documentation for account recovery procedures
-
-### Issue: Cannot Upload Files
-
-**Solution**:
-- Verify user has file upload permissions
-- Check file size limits in configuration
-- Ensure upload directory has write permissions
-- Verify allowed file types in configuration
-- Check PHP upload_max_filesize setting
-
-### Issue: API Token Not Working
-
-**Solution**:
-- Verify token hasn't expired
-- Check token has appropriate scopes/permissions
-- Ensure correct header format in API requests
-- Verify API is enabled in configuration
-- Check for CORS issues if accessing from browser
-
-## Multi-Site Management
-
-For Bolt installations managing multiple sites:
-
-### Per-Site Users
-
-- Create separate user databases per site
-- Use different configuration per site
-- Implement site-specific roles
-- Consider shared authentication if needed
-
-### Centralized User Management
-
-- Use shared user database across sites
-- Implement per-site permission schemes
-- Use groups or custom fields to denote site access
-- Consider SSO for unified authentication
-
-## Extension Ecosystem
-
-Enhance Bolt user management with extensions:
-
-### Recommended Extensions
-
-- **Two-Factor Authentication**: Add 2FA to login
-- **LDAP/Active Directory**: Enterprise authentication
-- **User Activity Log**: Track user actions
-- **Custom User Fields**: Extended profile information
-- **SSO Integration**: Connect to external auth providers
-
-### Installing Extensions
-
-1. Navigate to **Extend** in admin panel
-2. Search for desired extension
-3. Click **Install**
-4. Configure extension settings
-5. Activate for use
-
-## Analytics Tool Access
-
-### Google Analytics 4
-
-Integrate GA4 in Bolt via:
-- Configuration file settings
-- Theme template modifications
-- Extension installation
-
-### Google Tag Manager
-
-Implement GTM by:
-- Adding container code to base template
-- Using GTM extension if available
-- Modifying theme files (requires developer access)
-
-## Best Practices
-
-1. **Customize Roles**: Modify default roles to match your organization's needs
-2. **Use Content-Type Permissions**: Implement granular access per content type
-3. **Regular Permission Reviews**: Audit user access quarterly
-4. **Enforce Strong Passwords**: Implement password complexity requirements
-5. **Enable HTTPS**: Always use SSL/TLS for admin access
-6. **Monitor User Activity**: Review logs for suspicious behavior
-7. **Backup User Database**: Include user data in regular backups
-8. **Document Custom Permissions**: Keep records of permission modifications
-9. **Test Role Changes**: Verify permission changes in development first
-10. **Use API Tokens Wisely**: Grant minimal permissions and rotate regularly
-
-## Additional Resources
-
-- [Bolt CMS Official Documentation](https://docs.bolt.cm/)
-- [User Management Guide](https://docs.bolt.cm/manual/users)
-- [Permissions Configuration](https://docs.bolt.cm/manual/permissions)
-- [Bolt CMS Community](https://forum.bolt.cm/)
-- [Bolt CMS Extensions](https://extensions.bolt.cm/)
+Failed logins are slowed down by default, both in the admin and on the API.[^4] A "remember me" login is enough for the admin, but editing your own profile requires typing the password again.[^2]

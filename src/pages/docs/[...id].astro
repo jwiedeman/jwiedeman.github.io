@@ -111,7 +111,7 @@ const isInstall = page?.rel === 'setup/install' && book.kind === 'platform';
           {sources.length > 0 && (
             <section id="sources">
               <h2>Sources</h2>
-              <ol>{sources.map((s) => <li><a href={s}>{s.replace(/^https?:\/\/(www\.)?/, '')}</a></li>)}</ol>
+              <ol>{sources.map((s, i) => <li id={`source-${i + 1}`}><a href={s.url}>{s.url.replace(/^https?:\/\/(www\.)?/, '')}</a>{s.quotes.map((q: string) => <q>{q}</q>)}</li>)}</ol>
             </section>
           )}
           {referrers.length > 0 && (

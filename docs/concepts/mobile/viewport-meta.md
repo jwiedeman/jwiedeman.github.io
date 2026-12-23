@@ -2,235 +2,79 @@
 title: "Viewport tag"
 group: "Pages on phones"
 order: 1
-summary: Fix viewport meta tag issues to ensure your website displays correctly on mobile devices
-status: imported
+summary: "The one line of HTML that makes a phone lay a page out at its own width, what each setting in it does, and which ones cause trouble."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/viewport
+    quotes:
+      - "pages might be rendered with a virtual viewport of 980px, and then it will be shrunk down"
+      - "The recommended setting is the following, which sets the viewport to match the device's width"
+      - "This example omits initial-scale=1, a common practice that's usually unnecessary."
+      - "Add initial-scale=1 if overflowing content causes unwanted shrinking"
+      - "This can cause problems when the browser renders a page at a larger size."
+      - "Browser settings can ignore this rule, and iOS10+ ignores it by default."
+      - "prevents people experiencing low vision conditions from being able to read and understand page content"
+      - "cover: The viewport is scaled to fill the device display."
+      - "It's highly recommended to use the safe area inset variables"
+      - "By default, the virtual keyboard only resizes the visual viewport, which doesn't affect the layout of the page."
+  - url: https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/UsingtheViewport/UsingtheViewport.html
+    quotes:
+      - "The default width is 980 pixels."
+  - url: https://developer.chrome.com/docs/lighthouse/pwa/viewport
+    quotes:
+      - "This audit has moved into the Optimize viewport for mobile insight as of Lighthouse 13."
+      - "This adds a 300 millisecond delay to any tap interactions"
+      - "The audit therefore also fails when the initial-scale is set to less than 1."
+  - url: https://developer.chrome.com/blog/viewport-resize-behavior
+    quotes:
+      - "Chrome on Android will no longer resize the Layout Viewport, and instead resize only the Visual Viewport"
+      - "This will bring Chrome on Android’s behavior up to par with that of Chrome on iOS and Safari on iOS."
+      - "Elements that use position: fixed remain in place and can be obscured by the OSK."
+      - "Also shipping in Chrome 108 is an extension to the viewport meta tag."
+      - "resizes-content: Resize both the Visual Viewport and Layout Viewport."
 ---
 
-## What This Means
-
-The viewport meta tag tells mobile browsers how to scale and size your web page. Without it or with incorrect settings, your website will display as a tiny desktop version on mobile devices, requiring users to pinch and zoom to read content.
-
-### Impact on Your Business
-
-**User Experience:**
-- Users must pinch and zoom to read content
-- Text appears too small to read comfortably
-- Touch targets are too small to interact with
-- Creates immediate frustration and poor first impression
-
-**Mobile Search:**
-- Google's Mobile-Friendly Test will fail
-- Marked as "not mobile-friendly" in search results
-- Lower mobile search rankings
-- Reduced mobile traffic and visibility
-
-**Conversions:**
-- Mobile users abandon sites that require zooming
-- Difficult navigation reduces engagement
-- Poor mobile experience damages brand perception
-- Lost mobile revenue opportunities
-
-## Common Causes
-
-### Missing Viewport Tag
-The most common issue - no viewport meta tag exists in the HTML `<head>` section.
-
-### Incorrect Width Setting
-```html
-<!-- Wrong: Fixed width -->
-<meta name="viewport" content="width=600">
-
-<!-- Wrong: No width specified -->
-<meta name="viewport" content="initial-scale=1">
-```
-
-### Disabling User Scaling
-```html
-<!-- Wrong: Prevents accessibility zooming -->
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-```
-
-### Platform-Specific Issues
-- Theme or template doesn't include viewport tag
-- Custom code removed or overrode viewport tag
-- Conflicting viewport tags (multiple declarations)
-- Server-side rendering issues
-
-## How to Diagnose
-
-### Method 1: Google Mobile-Friendly Test
-
-1. Navigate to [Mobile-Friendly Test](https://search.google.com/test/mobile-friendly)
-2. Enter your website URL
-3. Click "Test URL"
-4. Review results - will show "Page is not mobile-friendly" if viewport is missing
-5. Click "View tested page" to see mobile rendering
-
-**What to Look For:**
-- "Text too small to read" error
-- "Viewport not set" error
-- Screenshot shows desktop version shrunk down
-
-### Method 2: Chrome DevTools
-
-1. Open your website in Chrome
-2. Press `F12` to open DevTools
-3. Click the device toggle button (or press `Ctrl+Shift+M`)
-4. Select a mobile device from dropdown
-5. Observe page rendering
-
-**What to Look For:**
-- Page appears zoomed out (tiny text)
-- Horizontal scrolling required
-- Content doesn't adapt to viewport width
-- Layout doesn't respond to device size
-
-### Method 3: View Page Source
-
-1. Right-click on your page
-2. Select "View Page Source"
-3. Look in the `<head>` section
-4. Search for "viewport"
-
-**What to Look For:**
-```html
-<!-- Correct -->
-<meta name="viewport" content="width=device-width, initial-scale=1">
-
-<!-- Missing (no viewport tag found) -->
-<!-- Incorrect settings -->
-```
-
-### Method 4: Browser Extensions
-
-Install the [META SEO Inspector](https://chrome.google.com/webstore/detail/meta-seo-inspector/ibkclpciafdglkjkcibmohobjkcfkaef) extension:
-
-1. Visit your website
-2. Click the extension icon
-3. Check "Meta Tags" section
-4. Verify viewport tag presence and settings
-
-## General Fixes
-
-### Fix 1: Add Correct Viewport Tag
-
-Add this tag in the `<head>` section of your HTML, before other CSS or JavaScript:
+Put this in the `<head>` of every page:
 
 ```html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Your Page Title</title>
-  <!-- Other head elements -->
-</head>
-```
-
-**Explanation:**
-- `width=device-width` - Sets viewport width to device screen width
-- `initial-scale=1` - Sets initial zoom level to 100%
-
-### Fix 2: Update Incorrect Viewport Tag
-
-Replace incorrect viewport tags with the standard version:
-
-```html
-<!-- Before: Incorrect -->
-<meta name="viewport" content="width=600, initial-scale=1">
-
-<!-- After: Correct -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ```
 
-### Fix 3: Remove User Scaling Restrictions
+Without it, a phone lays the page out on a virtual screen much wider than the real one, then shrinks the result to fit.[^1] Safari on iOS uses 980 pixels.[^2] The text comes out tiny, and media queries for narrow screens never match, because as far as the CSS knows the screen is wide.
 
-For accessibility, users should be able to zoom:
+## What each setting does
+
+The settings come from MDN's reference:[^1]
+
+| Setting | Use it? |
+|---|---|
+| `width=device-width` | Yes. This is the part that does the work |
+| `initial-scale=1` | Usually not needed, but harmless. It stops a browser from zooming out when something on the page is too wide |
+| `width=600` or another fixed number | No. It causes problems on screens of other sizes |
+| `maximum-scale=1`, `user-scalable=no` | No. They stop people with low vision from enlarging the text. iOS has ignored them by default since version 10 |
+| `viewport-fit=cover` | Only for designs that run to the edge of a screen with a notch. Pair it with the `safe-area-inset` variables so nothing important sits under the notch |
+
+See [zoom restrictions](doc:concepts/accessibility/viewport-zoom) for the accessibility side.
+
+An `initial-scale` below 1 can turn double-tap zoom back on. The browser then waits 300 milliseconds after each tap to see whether a second one follows.[^3]
+
+## When the page still scrolls sideways
+
+The tag tells the browser how wide the screen is. It does not make the content fit. If a page with a correct tag scrolls sideways or appears slightly zoomed out, some element is wider than the screen: often a table, a fixed-width embed, a long unbroken word or an image without `max-width: 100%`. Fix that element. Hiding the overflow on `body` only cuts the content off.
+
+## When the keyboard covers a button
+
+Since version 108, Chrome on Android leaves the page layout alone when the on-screen keyboard opens, as browsers on iOS already did. An element with `position: fixed` at the bottom, such as a chat bar or a checkout button, can end up behind the keyboard.[^4]
+
+Chrome accepts an extra setting that shrinks the layout with the keyboard, as it did before:[^4]
 
 ```html
-<!-- Before: Blocks accessibility -->
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-
-<!-- After: Allows user zoom -->
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 ```
 
-### Fix 4: Remove Duplicate Viewport Tags
+Test in the other browsers your visitors use before relying on it.
 
-If multiple viewport tags exist, keep only one:
+## Check it
 
-```html
-<!-- Before: Multiple tags cause conflicts -->
-<meta name="viewport" content="width=device-width">
-<meta name="viewport" content="initial-scale=1">
-
-<!-- After: Single combined tag -->
-<meta name="viewport" content="width=device-width, initial-scale=1">
-```
-
-### Advanced Viewport Options
-
-For specific use cases:
-
-```html
-<!-- Prevent landscape orientation issues -->
-<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-
-<!-- Allow limited user zooming (5x max) -->
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
-
-<!-- Optimize for iOS Safari -->
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-```
-
-## Testing & Validation
-
-After implementing the viewport tag:
-
-### Step 1: Validate HTML
-
-1. Visit [W3C Validator](https://validator.w3.org/)
-2. Enter your URL or paste HTML
-3. Verify no viewport-related errors
-
-### Step 2: Mobile-Friendly Test
-
-1. Run [Google Mobile-Friendly Test](https://search.google.com/test/mobile-friendly)
-2. Verify "Page is mobile-friendly" result
-3. Check screenshot shows properly scaled mobile view
-
-### Step 3: Real Device Testing
-
-1. Test on actual mobile devices (iOS and Android)
-2. Verify text is readable without zooming
-3. Check that content fits viewport width
-4. Ensure no horizontal scrolling
-
-### Step 4: DevTools Testing
-
-1. Open Chrome DevTools (`F12`)
-2. Enable device toolbar (`Ctrl+Shift+M`)
-3. Test multiple device sizes:
-   - iPhone SE (375x667)
-   - iPhone 12 Pro (390x844)
-   - Pixel 5 (393x851)
-   - iPad Air (820x1180)
-4. Verify proper responsive behavior
-
-### Step 5: Cross-Browser Testing
-
-Test viewport behavior in:
-- Chrome (Android and desktop)
-- Safari (iOS and macOS)
-- Firefox (Android and desktop)
-- Samsung Internet (Android)
-
-## Common Mistakes
-
-1. **Adding viewport tag to wrong location** - Must be in `<head>`, not `<body>`
-2. **Setting fixed width** - Use `device-width`, not pixel values
-3. **Disabling user zoom** - Fails accessibility requirements
-4. **Multiple viewport tags** - Only use one viewport meta tag
-5. **Missing initial-scale** - Should include both width and initial-scale
-6. **Adding viewport without responsive CSS** - Viewport alone doesn't make site responsive
-7. **Platform override** - Some platforms inject their own viewport, check for conflicts
+View the page source and look for exactly one viewport tag. A theme and a plugin can each add their own. In Lighthouse 13 and later the check is called "Optimize viewport for mobile". The older version of the check also failed on an `initial-scale` below 1.[^3] Then open the page on a real phone. A narrow desktop window is not a test of this tag.

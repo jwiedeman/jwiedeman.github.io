@@ -2,64 +2,79 @@
 title: "Content decay"
 group: "Content"
 order: 3
-summary: Detect declining organic traffic on aging content, diagnose root causes, and apply proven refresh strategies to recover lost rankings.
-status: imported
+summary: "How to tell whether an older page is really losing search traffic, what the cause is, and when an update helps."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/monitor-debug/debugging-search-traffic-drops
+    quotes:
+      - "Main causes for drops in organic Search traffic"
+      - "self-assess your whole website overall (not just individual pages)"
+      - "a misplaced noindex tag, which would depend on Google crawling the page"
+      - "some changes can take effect in a few days, while others could take several months"
+      - "Choose the Date filter on top of the chart and select Last 16 months."
+      - "make sure it's not a drop that happens every year due to a festivity or a trend"
+      - "Compare last 3 months year over year"
+      - "Select Clicks Difference to order it based on pages that lost the most traffic."
+      - "If your impressions remain the same but your clicks drop"
+      - "we recommend avoiding making radical changes if your page is already performing well"
+      - "understand if the drop was only for your website or throughout the web"
+      - "you'll likely want to wait a few weeks to analyze your site in Search Console again"
+      - "there's no guarantee that changes you make to your website will result in noticeable impact in search results"
+  - url: https://developers.google.com/search/docs/ranking/ranking-systems-guide
+    quotes:
+      - "systems designed to show fresher content for queries where it would be expected"
+  - url: https://developers.google.com/search/docs/fundamentals/creating-helpful-content
+    quotes:
+      - "Are you changing the date of pages to make them seem fresh when the content has not"
+      - "removing a lot of older content primarily because you believe it will help your search rankings overall"
+      - "by somehow making your site seem \"fresh?\" (No, it won't)"
+  - url: https://developers.google.com/search/docs/ranking/core-updates
+    quotes:
+      - "Deleting content is a last resort, and only to be considered if you think the content can't be salvaged."
+      - "We recommend waiting at least a full week after a core update completes before analyzing your site in Search Console."
+  - url: https://developers.google.com/search/docs/appearance/publication-dates
+    quotes:
+      - "Google doesn't depend on a single date factor because all factors can be prone to issues."
+      - "when a page was published or significantly updated"
+  - url: https://developers.google.com/search/blog/2022/10/performance-data-deep-dive
+    quotes:
+      - "the actual anonymized queries are always omitted from the tables"
 ---
 
-## What Content Decay Looks Like
+"Content decay" is an SEO term for a page that slowly loses search traffic. Google's guide to traffic drops does not use it or list a page's age as a cause. It names ranking updates, technical, security and spam problems, changes in demand, and site moves.[^1] So the job is to find out which of these you have before rewriting anything.
 
-Content decay is the gradual decline in organic traffic to a page that previously performed well. A page that ranked in the top 5 for two years slowly drops to page 2, then page 3. Traffic decreases 10-20% per quarter until the page becomes effectively invisible.
+## Find the pages that are losing clicks
 
-This happens to every site. Search results are competitive and dynamic. Newer content, updated competitor pages, and algorithm changes all contribute. The sites that maintain their rankings are the ones actively monitoring for decay and refreshing content before decline becomes severe.
+In Search Console's Performance report:
 
-## How to Detect Decay Early
+1. Set the date range to the last 16 months, to see whether the same dip came last year.
+2. Compare the last three months year over year. This removes most seasonal swings.
+3. Open the Pages table and sort by Clicks Difference.[^1]
+4. Click a page that lost clicks, then open the Queries table to see which searches faded.
 
-### Google Search Console Method
+The report goes back only 16 months. If you want longer trends, store the data yourself through the API or bulk export.[^1] Query rows will not add up to the page's total, because rare queries are hidden for privacy.[^6]
 
-In GSC Performance, compare the last 3 months against the previous 3 months. Filter by page and sort by the largest decrease in clicks. Any page that lost more than 20% of clicks quarter-over-quarter is in active decay and needs attention.
+## Read the pattern
 
-For a more granular view, export monthly data for your top 50 pages and chart clicks over 12 months. Look for consistent downward trends lasting 3+ months -- this distinguishes real decay from normal fluctuation.
+| What changed | Likely cause | What to do |
+|---|---|---|
+| Clicks down, impressions steady | A weaker title or snippet than the rivals', or richer results from them[^1] | Look at the live results page, then the [title](doc:concepts/seo/meta-title-length) |
+| Impressions down, position steady | Fewer people search for it | Check Google Trends, which shows whether the drop is yours alone[^1] |
+| Position slightly down | Normal movement | Leave it. Google advises against radical changes to a page that performs well[^1] |
+| Position far down, many queries | A ranking update or better competing pages | Compare your page honestly with the ones above it. Google also says to assess the whole site, not only the page.[^1] After a core update, wait at least a full week once it completes before judging[^4] |
+| A sudden fall to near zero | A technical fault | Check [crawl errors](doc:concepts/seo/crawl-errors) first. A stray `noindex` tag causes a slower drop, because Google has to crawl the page again to see it[^1] |
 
-### Google Analytics Method
+[Ranking drops](doc:concepts/seo/historical-ranking-fluctuations) covers falls across a whole site.
 
-In GA4, navigate to Engagement > Pages and screens. Set a comparison period (current quarter vs same quarter last year) and sort by the largest decrease in sessions from organic search. Year-over-year comparison removes seasonal effects that quarter-over-quarter analysis might misinterpret.
+## When freshness matters
 
-### Automated Monitoring
+Google has systems that favor newer content for queries where people would expect it, such as a recent event or a film that has just come out.[^2] It does not follow that every page needs regular updates. A page on prices, laws, software versions or "best of" lists goes stale. A definition may not.
 
-Semrush Position Tracking sends alerts when tracked keywords drop below a threshold. Set alerts for any keyword that drops 5+ positions within a 7-day window. Ahrefs Rank Tracker offers similar functionality. For larger sites, build a custom dashboard in Looker Studio pulling GSC API data with automated decay detection thresholds.
+Update when something on the page is wrong, missing or out of date, and change the date only then. Google lists changing dates without substantial changes as a warning sign of content made for search engines.[^3] It also estimates the date from several factors, not only the one you print.[^5]
 
-## Root Causes of Content Decay
+## Do not prune by age
 
-### Information Freshness
+Removing old pages in the hope that the site will look fresher is on the same list of warning signs, and Google adds that it will not work.[^3] Google calls deletion a last resort, for content that cannot be salvaged.[^4] Merging two weak pages on one subject and redirecting the old address is usually better, since visitors and links still arrive somewhere useful.
 
-Statistics, tool recommendations, and process descriptions become outdated. A "best SEO tools for 2024" article loses relevance once 2025 arrives. Google's freshness algorithms detect outdated signals and demote stale content.
-
-### Increased Competition
-
-New articles from higher-authority domains enter the SERP. Review the current top 10 for your target keyword -- if new competitors appeared with more comprehensive or more recent content, your page needs to level up.
-
-### Search Intent Shift
-
-The dominant intent for a keyword can change over time. A keyword that once triggered informational results may shift to commercial or transactional as the market matures. Check the current SERP to verify your content format still matches.
-
-### Algorithm Updates
-
-Google's core updates can rebalance ranking factors. Pages that relied heavily on one signal (like backlinks) may lose ground if the update increases weight on content quality or user experience.
-
-## Content Refresh Strategy
-
-### Tier 1: Quick Updates (1-2 hours per page)
-
-Update statistics, screenshots, and dates. Replace broken links. Add a new section addressing recent developments. Change the published date only if you make substantial changes. This works for pages with minor decay (10-20% traffic loss).
-
-### Tier 2: Substantial Rewrite (4-8 hours per page)
-
-Expand thin sections, add original data or examples, improve heading structure, and update the entire page to match current SERP leader quality. Re-optimize the title tag and meta description. Target this level for pages that lost 20-40% of traffic.
-
-### Tier 3: Full Rebuild (1-2 days per page)
-
-When a page has lost 50%+ of its peak traffic, a surface-level refresh is insufficient. Analyze what the current top 3 results do better and rebuild your page to be definitively more comprehensive, more current, and better structured. Consider merging underperforming related pages into one authoritative resource.
-
-## Refresh Cadence
-
-Establish a quarterly content refresh cycle. Each quarter, identify your top 20 decaying pages, prioritize by traffic potential, and assign refreshes. Most sites should refresh 10-15% of their indexed pages per quarter to maintain organic traffic levels. Track refreshed pages for 6 weeks post-update to measure recovery.
+After an update, Google suggests waiting a few weeks before you look at the numbers again. Some changes take several months to show, and it does not promise any effect.[^1] Note the date of each change, or you will not be able to connect a recovery to it.

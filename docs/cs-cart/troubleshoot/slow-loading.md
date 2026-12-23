@@ -1,612 +1,132 @@
 ---
 title: Slow loading (LCP)
-summary: Improve CS-Cart LCP by optimizing product image thumbnails, enabling block caching, and reducing Smarty template rendering overhead.
-status: imported
+summary: Find out whether the server or the images are slow, then change the cache backend, the thumbnails, or add Varnish if your edition allows it.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.cs-cart.com/latest/developer_guide/tools/debugger.html
+    quotes:
+      - "you can see which SQL queries were executed during the page loading with the execution time for each one"
+      - "time spent on every step of the page loading"
+      - "add the debug parameter to the URL"
+      - "Do not use define('DEBUG_MODE', true); on a live store."
+      - "Using debug will also make the debugger available in the customer area for the current browser session."
+  - url: https://docs.cs-cart.com/latest/install/system_requirements.html
+    quotes:
+      - "Install Redis or APCu and set it as a CS-Cart cache backend."
+      - "Install OPcache."
+      - "we recommend Imagick, because it offers better performance and quality of the processed images"
+  - url: https://docs.cs-cart.com/latest/developer_guide/getting_started/configuring_cscart.html
+    quotes:
+      - "$config['cache_backend'] = 'file';"
+      - "$config['cache_redis_server'] = 'localhost';"
+      - "set this if your cache size reaches Redis server memory size"
+      - "$config['tweaks']['disable_block_cache'] = true;"
+      - "$config['session_backend'] = 'database';"
+  - url: https://docs.cs-cart.com/latest/install/useful_info/increase_performance.html
+    quotes:
+      - "Don't store the cache in the database, unless you know what you're doing"
+      - "you must delete the languages, not just disable them"
+      - "go to Administration → Languages → Manage languages"
+      - "The file cache backend is used by default"
+  - url: https://docs.cs-cart.com/latest/developer_guide/getting_started/cache_clearing.html
+    quotes:
+      - "This tracks the modified files in real time and disables block cache."
+      - "We recommend to turn this setting off after you complete the development."
+      - "Go to Design → Themes."
+  - url: https://docs.cs-cart.com/latest/user_guide/addons/full_page_cache/technical_info.html
+    quotes:
+      - "This add-on is available for Multi-Vendor Ultimate and higher and Store Builder Unlim."
+      - "session-dependent blocks (such as the cart) will be loaded without the cache via the ESI mechanism"
+      - "requests from these users will not involve caching"
+      - "only for a specific whitelist of pages"
+      - "To add more pages to that list, extend the full_page_cache/varnish schema."
+      - "If the data in at least one of these tables changes, the cache will be invalidated."
+      - "The automatic start-up of sessions is disabled."
+  - url: https://docs.cs-cart.com/latest/user_guide/addons/full_page_cache/configure.html
+    quotes:
+      - "It's best to leave it to a server administrator."
+      - "Varnish doesn't support HTTPS"
+  - url: https://docs.cs-cart.com/latest/history/4191.html
+    quotes:
+      - "Performance Booster: Introduced a new add-on that implements Varnish full-page caching."
+  - url: https://forum.cs-cart.com/t/how-to-safely-cache-html-cloudflare-without-sid-customer-for-guests/116610
+    quotes:
+      - "is created even on the first anonymous GET request, which completely prevents HTML caching at the CDN level"
+      - "app/addons/full_page_cache_unmanaged"
+  - url: https://docs.cs-cart.com/latest/user_guide/look_and_feel/logos_banners_images/images_for_store.html
+    quotes:
+      - "It separates the page generation process from the thumbnail (image icon) generation process on that page."
+      - "Not all third-party themes work correctly with this tweak (for example, issues may occur with UniTheme)."
+      - "generating a large number of images at the same time may create significant load"
+      - "Requires proper PHP configuration with WebP support enabled in GD or Imagick"
+  - url: https://docs.cs-cart.com/latest/user_guide/settings/thumbnails.html
+    quotes:
+      - "You can choose to keep the original format or convert it to GIF, JPEG, or PNG."
+      - "In most cases, the optimal quality level is 80%."
+  - url: https://docs.cs-cart.com/latest/user_guide/addons/hidpi_displays_support/index.html
+    quotes:
+      - "By default, this is the case for banners."
+      - "These downscaled versions have twice the resolution comparing to the standard downscaled images"
+  - url: https://docs.cs-cart.com/latest/history/4141.html
+    quotes:
+      - "WebP image extension support was added."
+  - url: https://forum.cs-cart.com/t/redirecting-missing-images-to-index-php-instead-of-page-404/74056
+    quotes:
+      - "'lazy_thumbnails' => false, // generate image thumbnails on the fly"
+      - "CS-Cart v4.16.1"
 order: 3
 ---
 
-Largest Contentful Paint (LCP) measures how long it takes for the main content of your page to become visible. This guide shows you how to optimize LCP on your CS-Cart ecommerce store.
+[Largest Contentful Paint](doc:concepts/web-performance/lcp) on CS-Cart is late for one of two reasons: PHP takes too long to build the page, or the main image is too heavy. Look at the page in the network panel. If the HTML itself is slow to arrive ([time to first byte](doc:concepts/web-performance/ttfb)), start with the server.
 
-## What is LCP?
+## See what the server is doing
 
-LCP marks the point when the largest visible element in the viewport finishes rendering. This is typically:
-- Hero image on homepage
-- Product image on product pages
-- Banner image on category pages
-- Featured content blocks
+Add `debug` to an admin address, such as `admin.php?debug`, and then open the storefront in the same browser. CS-Cart's debugger lists every SQL query with its time, and the time spent on each step of the page.[^1] If one query takes most of the time, find the add-on it belongs to, disable it on a test copy, and compare.
 
-### LCP Scoring
+Do not set `DEBUG_MODE` on a live store. It can show the data to visitors.[^1]
 
-- **Good:** 0-2.5 seconds (green)
-- **Needs Improvement:** 2.5-4.0 seconds (orange)
-- **Poor:** Over 4.0 seconds (red)
+## Undo development settings
 
-**Goal:** Achieve LCP under 2.5 seconds for 75% of page views.
+Two settings are easily left on after a redesign. Both turn off the block cache, so CS-Cart rebuilds the blocks on every visit:
 
-## Diagnosing LCP Issues
+- **Rebuild cache automatically**, on the themes page.[^5]
+- `disable_block_cache` in `local_conf.php`.[^3]
 
-### Use PageSpeed Insights
+## Move the cache out of files
 
-1. Go to [PageSpeed Insights](https://pagespeed.web.dev/)
-2. Enter your CS-Cart store URL
-3. Click **Analyze**
-4. Check the **Largest Contentful Paint** metric
-5. Review suggestions under **Diagnostics**
+By default the cache is a folder of files.[^4] CS-Cart's architects recommend Redis or APCu instead, together with OPcache.[^2] In `local_conf.php`:[^3]
 
-### Use Chrome DevTools
-
-1. Open your CS-Cart store
-2. Press F12 to open DevTools
-3. Go to **Performance** tab
-4. Click **Record** (circle icon)
-5. Reload the page
-6. Stop recording
-7. Find **LCP** marker in timeline
-8. Identify which element is the LCP element
-
-### Identify LCP Element
-
-**In Chrome DevTools Console:**
-```javascript
-new PerformanceObserver((list) => {
-  const entries = list.getEntries();
-  const lastEntry = entries[entries.length - 1];
-  console.log('LCP Element:', lastEntry.element);
-  console.log('LCP Time:', lastEntry.renderTime || lastEntry.loadTime);
-}).observe({type: 'largest-contentful-paint', buffered: true});
-```
-
-## Common LCP Elements in CS-Cart
-
-### Homepage
-- Hero banner/slider
-- Featured product blocks
-- Category banners
-
-### Product Pages
-- Main product image
-- Product image gallery
-- Featured image
-
-### Category Pages
-- Category banner
-- First product images in grid
-
-## Optimization Strategies
-
-### 1. Optimize Images (Most Important)
-
-Images are usually the LCP element in CS-Cart stores.
-
-#### Compress Images
-
-**Use Image Optimization Tools:**
-- [TinyPNG](https://tinypng.com/) - Compress before upload
-- [ImageOptim](https://imageoptim.com/) - Batch compression
-- [Squoosh](https://squoosh.app/) - Web-based compression
-
-**Configure CS-Cart Image Settings:**
-1. **Settings → Thumbnails**
-2. Set appropriate dimensions:
-   - **Product detail page:** 800x800px (max)
-   - **Category listing:** 300x300px
-   - **Homepage banners:** Match display size
-3. Enable **High-quality images** only where needed
-4. Use **JPEG** for photos, **PNG** for graphics with transparency
-
-#### Use Modern Image Formats
-
-**WebP Format:**
-
-Create `.htaccess` rule to serve WebP when available:
-```apache
-<IfModule mod_rewrite.c>
-  RewriteEngine On
-  RewriteCond %{HTTP_ACCEPT} image/webp
-  RewriteCond %{REQUEST_FILENAME}.webp -f
-  RewriteRule ^(.*)\.(jpe?g|png)$ $1.$2.webp [T=image/webp,E=accept:1,L]
-</IfModule>
-
-<IfModule mod_headers.c>
-  Header append Vary Accept env=REDIRECT_accept
-</IfModule>
-
-AddType image/webp .webp
-```
-
-**Modify CS-Cart Templates to Support WebP:**
-
-```smarty
-{* Product image with WebP fallback *}
-<picture>
-  <source srcset="{$product.main_pair.detailed.image_path}.webp" type="image/webp">
-  <img src="{$product.main_pair.detailed.image_path}"
-       alt="{$product.product|escape}"
-       width="800"
-       height="800">
-</picture>
-```
-
-#### Properly Size Images
-
-**CS-Cart Thumbnail Settings:**
-1. **Settings → Thumbnails**
-2. Configure sizes to match display:
-   - Don't use 2000px images displayed at 400px
-   - Match thumbnail size to actual display size
-3. Enable **Generate thumbnails automatically**
-
-**Responsive Images:**
-
-```smarty
-{* Responsive product image *}
-<img src="{$product.main_pair.detailed.image_path}"
-     srcset="{$product.main_pair.detailed.image_path} 800w,
-             {$product.main_pair.icon.image_path} 400w,
-             {$product.main_pair.detailed.image_path} 1200w"
-     sizes="(max-width: 600px) 400px,
-            (max-width: 1200px) 800px,
-            1200px"
-     alt="{$product.product|escape}">
-```
-
-#### Preload LCP Image
-
-**For Critical Images (Hero/Product):**
-
-Add to your theme's `head.tpl`:
-
-```smarty
-{* Preload hero image on homepage *}
-{if $runtime.controller == 'index'}
-<link rel="preload"
-      as="image"
-      href="{$homepage_hero_image}"
-      fetchpriority="high">
-{/if}
-
-{* Preload product image on product page *}
-{if $runtime.controller == 'products' && $product.main_pair.detailed.image_path}
-<link rel="preload"
-      as="image"
-      href="{$product.main_pair.detailed.image_path}"
-      fetchpriority="high">
-{/if}
-```
-
-**Priority Hints:**
-
-```html
-<img src="hero-image.jpg" fetchpriority="high" alt="Hero">
-```
-
-### 2. Optimize Server Response Time (TTFB)
-
-Slow server response delays LCP.
-
-#### Enable CS-Cart Caching
-
-**Block Cache:**
-1. **Settings → Caching**
-2. Enable **Cache product blocks**
-3. Enable **Cache category blocks**
-4. Set cache lifetime: 3600 seconds (1 hour)
-
-**Template Cache:**
-1. **Administration → Storage**
-2. Configure **Template cache**
-3. Enable for production
-
-**Database Query Cache:**
-
-In `config.local.php`:
-```php
-$config['cache_backend'] = 'redis';
-$config['cache_redis_server'] = 'localhost';
-$config['cache_redis_global_ttl'] = 3600;
-```
-
-#### Use Redis/Memcached
-
-**Install Redis:**
-```bash
-# Ubuntu/Debian
-sudo apt-get install redis-server php-redis
-
-# Start Redis
-sudo systemctl start redis
-sudo systemctl enable redis
-```
-
-**Configure CS-Cart to use Redis:**
-
-File: `config.local.php`
-```php
-$config['cache_backend'] = 'redis';
-$config['cache_redis_server'] = 'localhost';
-$config['cache_redis_port'] = 6379;
-```
-
-#### Enable PHP OPcache
-
-**php.ini configuration:**
-```ini
-opcache.enable=1
-opcache.memory_consumption=256
-opcache.interned_strings_buffer=16
-opcache.max_accelerated_files=10000
-opcache.validate_timestamps=0
-opcache.fast_shutdown=1
-```
-
-**Verify OPcache:**
 ```php
 <?php
-phpinfo();
-// Search for "opcache"
+$config['cache_backend'] = 'redis';
+$config['cache_redis_server'] = 'localhost';
+$config['cache_redis_global_ttl'] = 0;
 ```
 
-#### Database Optimization
+Set the last value above zero if the cache fills Redis's memory. Sessions can move to Redis as well, with `session_backend`.[^3] Do not choose the database as the cache backend. CS-Cart warns that the tables grow large and break.[^4]
 
-**Optimize Tables:**
-```sql
--- Run in phpMyAdmin or MySQL client
-OPTIMIZE TABLE cscart_products;
-OPTIMIZE TABLE cscart_product_descriptions;
-OPTIMIZE TABLE cscart_categories;
-OPTIMIZE TABLE cscart_category_descriptions;
-```
+Then delete the languages you do not use, under **Administration → Languages → Manage languages**. Disabling them does not help.[^4]
 
-**Add Indexes for Common Queries:**
-```sql
--- If not already indexed
-ALTER TABLE cscart_products ADD INDEX idx_status (status);
-ALTER TABLE cscart_products ADD INDEX idx_company_id (company_id);
-```
+## Cache whole pages
 
-### 3. Eliminate Render-Blocking Resources
+The **Performance Booster** add-on stores finished pages in Varnish. It has been part of CS-Cart since 4.19.1,[^8] and only in these editions: [[fact:cs-cart#performance_booster_editions]].[^6] Know its limits before you pay for a bigger edition:[^6]
 
-#### Defer Non-Critical CSS
+- Signed-in customers never get cached pages. A wholesale store where everyone signs in gains nothing.
+- Visitors with something in the cart get the cached page, but blocks such as the cart still go to PHP.
+- Only pages on the add-on's list are cached. A developer can extend the list.
+- A cached page is dropped when any database table it used changes. Frequent imports or stock updates can empty the cache all day.
 
-Use tools like:
-- [Critical CSS Generator](https://www.sitelocity.com/critical-path-css-generator)
-- [Penthouse](https://github.com/pocketjoso/penthouse)
+Varnish does not handle HTTPS, so you also need a proxy in front of it. CS-Cart says to leave the setup to a server administrator.[^7]
 
-File: `design/themes/[theme]/templates/blocks/head_styles.tpl`
-```smarty
-<style>
-/* Inline critical CSS here */
-/* Only styles needed for above-the-fold content */
-.header { /* ... */ }
-.product-image { /* ... */ }
-.hero-banner { /* ... */ }
-</style>
+A CDN rule that caches HTML does not replace it. A store owner on 4.18 found that CS-Cart sets a session cookie on the first visit, which kept Cloudflare from storing the page. CS-Cart's team pointed to the add-on's code as the example to follow.[^9] The add-on stops that automatic session.[^6]
 
-{* Load full CSS asynchronously *}
-<link rel="preload" href="{$styles_path}" as="style" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="{$styles_path}"></noscript>
-```
+## Make the main image lighter
 
-#### Defer JavaScript
+**Banners.** CS-Cart resizes product photos, but by default it shows banners exactly as uploaded.[^12] Export them at the size they are shown.
 
-**CS-Cart JavaScript Settings:**
-1. **Design → Themes → [Theme]**
-2. Enable **Minimize JavaScript files**
-3. Enable **Move JavaScript to bottom**
+**Product images.** Set sizes and quality under **Settings → General → Thumbnails**. CS-Cart suggests a JPEG quality of 80%.[^11] The format setting can keep the original or convert to GIF, JPEG or PNG. WebP is not on that list,[^11] so to serve WebP you upload WebP. That works from version 4.14.1,[^13] if the server's image library supports it.[^10]
 
-**Manual Defer:**
+**HiDPI add-on.** It creates versions with twice the resolution for sharp screens.[^12] Check on a phone whether the bigger file is the one that is late.
 
-```smarty
-{* Defer non-critical scripts *}
-<script src="{$script_path}" defer></script>
-
-{* Async for independent scripts *}
-<script src="{$analytics_script}" async></script>
-```
-
-```javascript
-// Delay GTM and analytics until page interaction
-let delayedScripts = false;
-
-function loadDelayedScripts() {
-  if (!delayedScripts) {
-    delayedScripts = true;
-
-    // Load GTM
-    (function(w,d,s,l,i){/* GTM code */})(window,document,'script','dataLayer','GTM-XXX');
-
-    // Load other third-party scripts
-  }
-}
-
-// Load on interaction or after delay
-window.addEventListener('scroll', loadDelayedScripts, {once: true});
-window.addEventListener('click', loadDelayedScripts, {once: true});
-window.addEventListener('touchstart', loadDelayedScripts, {once: true});
-setTimeout(loadDelayedScripts, 5000); // Fallback after 5s
-```
-
-### 4. Use a Content Delivery Network (CDN)
-
-**Configure CS-Cart CDN:**
-1. **Settings → CDN settings**
-2. Enter CDN URL
-3. Enable **Use HTTPS**
-4. Configure:
-   - Images
-   - CSS files
-   - JavaScript files
-
-**Popular CDN Options:**
-- Cloudflare (free tier available)
-- KeyCDN
-- BunnyCDN
-- Amazon CloudFront
-
-**Cloudflare Setup:**
-1. Sign up at [cloudflare.com](https://www.cloudflare.com)
-2. Add your domain
-3. Update nameservers
-4. Enable **Auto Minify** for HTML, CSS, JS
-5. Enable **Brotli** compression
-6. Configure **Page Rules** for caching
-
-### 5. Lazy Load Off-Screen Images
-
-Modify CS-Cart product templates:
-
-```smarty
-{* Category product grid *}
-<img src="{$product.main_pair.icon.image_path}"
-     loading="lazy"
-     alt="{$product.product|escape}">
-```
-
-**Do NOT lazy load LCP image:**
-```smarty
-{* First/hero image - eager loading *}
-<img src="{$hero_image}"
-     loading="eager"
-     fetchpriority="high"
-     alt="Hero">
-```
-
-**Lazy Load Product Blocks:**
-
-```javascript
-// Intersection Observer for product blocks
-document.addEventListener('DOMContentLoaded', function() {
-  const productImages = document.querySelectorAll('.ty-grid-list img[data-src]');
-
-  const imageObserver = new IntersectionObserver((entries, observer) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        const img = entry.target;
-        img.src = img.dataset.src;
-        img.removeAttribute('data-src');
-        observer.unobserve(img);
-      }
-    });
-  });
-
-  productImages.forEach(img => imageObserver.observe(img));
-});
-```
-
-### 6. Optimize Web Fonts
-
-```html
-<link rel="preload"
-      href="/fonts/your-font.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin>
-```
-
-**Use font-display:**
-
-```css
-@font-face {
-  font-family: 'YourFont';
-  src: url('/fonts/your-font.woff2') format('woff2');
-  font-display: swap; /* Show fallback font immediately */
-}
-```
-
-**Subset Fonts:**
-
-Only include characters you need:
-- [Google Fonts](https://fonts.google.com/) - Use `&text=` parameter
-- [Subset Font](https://www.fontsquirrel.com/tools/webfont-generator) - Create custom subsets
-
-## CS-Cart-Specific Optimizations
-
-### Disable Unused Add-ons
-
-1. **Add-ons → Manage add-ons**
-2. Disable add-ons you don't use
-3. Each add-on can add CSS/JS overhead
-
-### Optimize Product Blocks
-
-**Limit Products Per Block:**
-1. Edit product block
-2. Set reasonable **Limit** (6-12 products)
-3. Use pagination instead of loading all products
-
-**Disable Auto-update:**
-For static blocks, disable automatic content updates.
-
-### Optimize Banners
-
-**Use CSS Background Instead of `<img>`:**
-
-```smarty
-{* Instead of large banner image tag *}
-<div class="hero-banner"
-     style="background-image: url('{$banner_image}');">
-  <!-- Content -->
-</div>
-```
-
-**Compress Banner Images:**
-- Reduce file size as much as possible
-- Use WebP format
-- Consider using CSS gradients instead of image backgrounds
-
-### Database Query Optimization
-
-**Reduce Product Data Queries:**
-
-Edit: `app/functions/fn.catalog.php`
-
-```php
-// Only fetch needed fields
-$fields = [
-    'products.product_id',
-    'products.product',
-    'products.price',
-    'products.main_pair'
-];
-
-// Instead of SELECT *
-```
-
-**Enable Query Caching:**
-
-In `config.local.php`:
-```php
-$config['db_cache'] = true;
-```
-
-## Advanced Optimizations
-
-### HTTP/2 or HTTP/3
-
-**Enable HTTP/2 on Apache:**
-```apache
-# .htaccess or Apache config
-Protocols h2 h2c http/1.1
-```
-
-**Enable HTTP/2 on Nginx:**
-```nginx
-listen 443 ssl http2;
-```
-
-### Brotli Compression
-
-**Apache:**
-```apache
-<IfModule mod_brotli.c>
-  AddOutputFilterByType BROTLI_COMPRESS text/html text/plain text/xml text/css text/javascript application/javascript
-</IfModule>
-```
-
-**Nginx:**
-```nginx
-brotli on;
-brotli_types text/plain text/css application/json application/javascript text/xml application/xml;
-```
-
-### Server Upgrade
-
-If server response time is slow:
-- Upgrade hosting plan (more RAM/CPU)
-- Use dedicated server instead of shared
-- Consider managed CS-Cart hosting
-
-## Monitoring LCP
-
-### Real User Monitoring (RUM)
-
-**Using Google Analytics 4:**
-
-The Web Vitals are automatically collected in GA4:
-1. **Reports → Engagement → Pages and screens**
-2. Add secondary dimension: **Page path**
-3. View LCP metrics per page
-
-```html
-<script type="module">
-  import {getLCP} from 'https://unpkg.com/web-vitals@3/dist/web-vitals.js?module';
-
-  getLCP(console.log);
-
-  // Or send to analytics
-  getLCP((metric) => {
-    gtag('event', 'web_vitals', {
-      event_category: 'Web Vitals',
-      event_label: metric.id,
-      value: Math.round(metric.value),
-      metric_name: 'LCP'
-    });
-  });
-</script>
-```
-
-### Regular Testing
-
-**Schedule Weekly Tests:**
-1. Use PageSpeed Insights
-2. Test key pages:
-   - Homepage
-   - Top category pages
-   - Best-selling product pages
-3. Track improvements over time
-
-## Troubleshooting
-
-### LCP Still Slow After Optimizations
-
-**Check:**
-1. Server location - Use CDN if far from users
-2. Hosting performance - Consider upgrade
-3. Third-party scripts - Defer or remove slow scripts
-4. Image optimization - Verify images are actually compressed
-5. Caching - Ensure cache is working
-
-**Use WebPageTest:**
-1. Go to [webpagetest.org](https://www.webpagetest.org/)
-2. Test with different locations
-3. View **Waterfall** to see what's blocking
-4. Check **Filmstrip** to see when LCP element appears
-
-### Different LCP Elements
-
-If LCP element varies by page:
-- Optimize each page type separately
-- Focus on most-visited pages first
-- Use consistent hero image sizes
-
-## Best Practices Checklist
-
-- [ ] Optimize and compress all images
-- [ ] Use WebP format where possible
-- [ ] Preload LCP image
-- [ ] Enable CS-Cart caching (blocks, templates, database)
-- [ ] Use Redis or Memcached
-- [ ] Enable PHP OPcache
-- [ ] Defer non-critical JavaScript
-- [ ] Inline critical CSS
-- [ ] Use CDN for static assets
-- [ ] Lazy load off-screen images (but not LCP!)
-- [ ] Optimize web fonts with font-display: swap
-- [ ] Enable compression (Gzip/Brotli)
-- [ ] Upgrade to HTTP/2 or HTTP/3
-- [ ] Monitor LCP with RUM
-- [ ] Regular performance testing
-
-## Additional Resources
-
-- [Web.dev LCP Guide](https://web.dev/lcp/)
-- [Google PageSpeed Insights](https://pagespeed.web.dev/)
-- [CS-Cart Performance Optimization](https://docs.cs-cart.com/latest/user_guide/settings/performance.html)
-- [WebPageTest](https://www.webpagetest.org/)
-- [Chrome User Experience Report](https://developers.google.com/web/tools/chrome-user-experience-report)
-
-## Related Guides
-
-- [CLS Optimization](doc:cs-cart/troubleshoot/layout-shift)
-- [Troubleshooting Overview](doc:cs-cart/troubleshoot/common-problems)
-- [CS-Cart Setup Guide](doc:cs-cart)
+**First visit after an import.** Thumbnails are made while the page is being built, so the first visitor waits. The `lazy_thumbnails` setting in `config.local.php` separates the two.[^10][^14] It can overload a small server and does not suit every theme.[^10] If images vanish, see [thumbnails are missing](doc:cs-cart/troubleshoot/common-problems#thumbnails-are-wrong-or-missing).

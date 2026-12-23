@@ -2,510 +2,99 @@
 title: "Page language"
 group: "Reading and content"
 order: 4
-summary: Add proper lang attribute to HTML elements for accessibility and internationalization
-status: imported
+summary: "Set lang on the html element, mark passages in other languages, and pick the right tag."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.w3.org/TR/WCAG22/
+    quotes:
+      - "The default human language of each web page can be programmatically determined."
+      - "except for proper names, technical terms, words of indeterminate language, and words or phrases that have become part of the vernacular"
+  - url: https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html
+    quotes:
+      - "Screen readers can load the correct pronunciation rules."
+      - "the default text-processing language is the language which is used most"
+  - url: https://www.w3.org/WAI/WCAG22/Understanding/language-of-parts.html
+    quotes:
+      - "The text of each link is the name of the language, in that language. The language of each link is indicated via a lang attribute."
+      - "changes in the natural language of content are not exposed to assistive technologies in these cases"
+      - "auditors can therefore not solely rely on the spoken output from assistive technologies"
+      - "the French word for car, voiture would be pronounced voyture by a speech synthesizer that uses English as its default language"
+      - 'lang="zh-hant"'
+  - url: https://html.spec.whatwg.org/multipage/dom.html
+    quotes:
+      - "specifies the primary language for the element's contents and for any of the element's attributes that contain text"
+      - "Its value must be a valid BCP 47 language tag"
+  - url: https://www.w3.org/International/questions/qa-html-language-declarations
+    quotes:
+      - "Use of meta elements in the HTML page for declaring language is not recommended."
+      - "the in-page language declaration always overrides the HTTP information"
+      - "Instead, move the attribute containing text in a different language to another element"
+  - url: https://www.w3.org/International/questions/qa-choosing-language-tags
+    quotes:
+      - "you should only use a region subtag if it contributes information needed in a particular context"
+      - "the region subtag in ja-JP is unlikely to be useful"
+      - "Thus for Mandarin Chinese you would use zh, not cmn"
+  - url: https://www.w3.org/WAI/WCAG22/Techniques/html/H57
+    quotes:
+      - "reflects the primary language used by the web page"
+  - url: https://github.com/dequelabs/axe-core/blob/develop/doc/rule-descriptions.md
+    quotes:
+      - "Ensure every HTML document has a lang attribute"
+      - "Ensure the lang attribute of the &lt;html&gt; element has a valid value"
+  - url: https://webaim.org/projects/million/
+    quotes:
+      - "Missing document language 13.5%"
 ---
 
-## What This Means
-
-The language attribute (`lang`) tells browsers, screen readers, and search engines what language your content is written in. When the `lang` attribute is missing from the `<html>` element or incorrectly applied to content in different languages, screen readers may pronounce words incorrectly, translation tools malfunction, and search engines struggle to serve your content to the right audience.
-
-### How the Language Attribute Works
-
-**The Problem Without Language Declaration:**
+Put a `lang` attribute on the `<html>` element, set to the language most of the page is written in:
 
 ```html
-<!-- WRONG: No language specified -->
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Welcome to Our Site</title>
-</head>
-<body>
-    <h1>Hello World</h1>
-    <p>This is English content, but screen readers don't know that!</p>
-</body>
-</html>
-```
-
-**Screen reader impact:**
-- May use wrong language pronunciation rules
-- "Resume" (English) vs "Résumé" (French) sound different
-- "Read" (present) vs "Read" (past) need context
-- User with French screen reader gets French pronunciation for English words
-
-**Correct Implementation:**
-
-```html
-<!-- CORRECT: Language specified -->
-<!DOCTYPE html>
 <html lang="en">
-<head>
-    <title>Welcome to Our Site</title>
-</head>
-<body>
-    <h1>Hello World</h1>
-    <p>This is English content!</p>
-
-    <!-- French section within English page -->
-    <blockquote lang="fr">
-        <p>Bonjour le monde!</p>
-    </blockquote>
-</body>
-</html>
 ```
 
-### Impact on Your Business
+A screen reader uses it to load the right pronunciation rules.[^2] Without it, or with the wrong value, French can be read out with English sounds.[^3] WCAG 3.1.1 requires it at Level A.[^1]
 
-**Accessibility Impact:**
-- **Broken screen reader pronunciation** - Users can't understand content
-- **Poor user experience** - Disabled users struggle to use site
-- **WCAG violation** - Fails WCAG 2.1 Level A requirement 3.1.1
-- **Legal liability** - ADA compliance issues
-- **Lost customers** - 15% of users have some form of disability
+## A valid tag can still be wrong
 
-**SEO Consequences:**
-- **Wrong geographic targeting** - Google serves content to wrong countries
-- **Hreflang issues** - Multilingual sites don't work properly
-- **Lower rankings** - Search engines can't identify language
-- **Missed traffic** - Users searching in your language don't find you
+A scanner checks that `lang` is there and is a valid tag.[^8] That is not enough to pass, because the value also has to match the language of the page.[^7] A typical fault is a translated site whose template still says `lang="en"` on every version. Open one page in each language and look:
 
-**Internationalization Issues:**
-- **Translation tools fail** - Google Translate can't detect language
-- **Browser features break** - Auto-translate, spell-check malfunction
-- **Font rendering issues** - Some languages need specific fonts
-- **Text direction problems** - RTL languages render incorrectly
-
-## How to Diagnose
-
-### Method 1: View Page Source
-
-1. Right-click page
-2. Select **View Page Source**
-3. Look at first few lines
-
-**Check For:**
-
-**Missing lang attribute:**
-```html
-<!DOCTYPE html>
-<html>
-<!-- No lang attribute -->
+```js
+document.documentElement.lang
 ```
 
-**Correct lang attribute:**
-```html
-<!DOCTYPE html>
-<html lang="en">
-<!-- Language declared -->
-```
+In WebAIM's 2026 scan, 13.5% of a million home pages had no language set.[^9]
 
-### Method 2: Browser DevTools
+The attribute on `<html>` is the one that counts. The W3C advises against declaring the language in a `<meta>` element, and the attribute overrides the HTTP `Content-Language` header.[^5]
 
-1. Open DevTools (`F12`)
-2. Go to **Elements** tab
-3. Look at `<html>` element
-4. Check attributes panel
+## Mark passages in another language
 
-**Look For:**
-```html
-<html lang="en"> Good
-<html> Missing
-<html lang=""> Empty
-<html lang="english"> Wrong format (use ISO 639-1 codes)
-```
-
-### Method 3: Lighthouse Accessibility Audit
-
-1. Open DevTools (`F12`)
-2. Go to **Lighthouse** tab
-3. Check **Accessibility**
-4. Click **Generate report**
-
-**Check For:**
-```
-Accessibility Issues:
-⚠ <html> element does not have a [lang] attribute
-
-Impact: Serious
-WCAG: 3.1.1 Language of Page (Level A)
-```
-
-### Method 4: WAVE Browser Extension
-
-1. Install [WAVE Extension](https://wave.webaim.org/extension/)
-2. Visit your page
-3. Click WAVE icon
-
-**Look For:**
-- "Language missing or invalid" error
-- Red icon indicating critical issue
-
-### Method 5: W3C Validator
-
-1. Visit [W3C Validator](https://validator.w3.org/)
-2. Enter your URL
-3. Click **Check**
-
-**Check Results:**
-```
-Warning: Consider adding a lang attribute to the html
-start tag to declare the language of this document.
-```
-
-### Method 6: Screen Reader Test
-
-1. Enable screen reader (VoiceOver, NVDA, JAWS)
-2. Navigate to page
-3. Listen to pronunciation
-
-**What to Listen For:**
-- Words pronounced in wrong language
-- Jarring accent switches
-- Incomprehensible text
-
-## General Fixes
-
-### Fix 1: Add lang to HTML Element
-
-**Basic implementation:**
+WCAG 3.1.2 (Level AA) asks for the same on any passage or phrase in a different language. Names, technical terms and borrowed words that have become part of the main language are exempt.[^1]
 
 ```html
-<!-- English -->
-<!DOCTYPE html>
-<html lang="en">
-
-<!-- French -->
-<!DOCTYPE html>
-<html lang="fr">
-
-<!-- Spanish -->
-<!DOCTYPE html>
-<html lang="es">
-
-<!-- German -->
-<!DOCTYPE html>
-<html lang="de">
-
-<!-- Japanese -->
-<!DOCTYPE html>
-<html lang="ja">
-
-<!-- Chinese (Simplified) -->
-<!DOCTYPE html>
-<html lang="zh-CN">
-
-<!-- Chinese (Traditional) -->
-<!DOCTYPE html>
-<html lang="zh-TW">
-
-<!-- Arabic -->
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<!-- Note: RTL languages also need dir="rtl" -->
+<p>The motto is <span lang="fr">liberté, égalité, fraternité</span>.</p>
 ```
 
-### Fix 2: Use Region-Specific Language Codes
-
-**When you need to specify region:**
+A language switcher needs it on every entry. Write each language's name in that language, and mark it:[^3]
 
 ```html
-<!-- US English -->
-<html lang="en-US">
-
-<!-- UK English -->
-<html lang="en-GB">
-
-<!-- Canadian French -->
-<html lang="fr-CA">
-
-<!-- France French -->
-<html lang="fr-FR">
-
-<!-- Mexican Spanish -->
-<html lang="es-MX">
-
-<!-- Spain Spanish -->
-<html lang="es-ES">
-
-<!-- Brazilian Portuguese -->
-<html lang="pt-BR">
-
-<!-- Portugal Portuguese -->
-<html lang="pt-PT">
+<ul>
+  <li><a href="/de/" lang="de" hreflang="de">Deutsch</a></li>
+  <li><a href="/fr/" lang="fr" hreflang="fr">Français</a></li>
+</ul>
 ```
 
-**Format:** `language-REGION`
-- Language: ISO 639-1 (2-letter code)
-- Region: ISO 3166-1 (2-letter country code)
+`lang` covers the element's text attributes too.[^4] If a link has an English `title` and Spanish text, put `lang="es"` on a `<span>` inside the link and not on the link.[^5]
 
-### Fix 3: Mark Sections in Different Languages
+`lang` describes the text on this page and `hreflang` the page being linked to. For search engines, see [hreflang](doc:concepts/seo/hreflang-issues).
 
-**Content with mixed languages:**
+## Choose the tag
 
-```html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <title>International Company</title>
-</head>
-<body>
-    <!-- Main content in English -->
-    <h1>Welcome to Our Company</h1>
-    <p>We operate globally with offices worldwide.</p>
+Values follow a standard called BCP 47.[^4] Keep them short:[^6]
 
-    <!-- French testimonial -->
-    <blockquote lang="fr">
-        <p>Excellent service! Je recommande vivement cette entreprise.</p>
-        <footer> -  Pierre Dubois</footer>
-    </blockquote>
+- `en`, `de`, `ja` are enough in most cases. Add a region, as in `en-GB`, only when the difference matters. `ja-JP` adds nothing.
+- Use `zh` for Mandarin Chinese and not the more exact `cmn`. Add the script where it matters, as in `zh-Hant` for traditional characters.[^3]
 
-    <!-- Spanish section -->
-    <section lang="es">
-        <h2>Información en Español</h2>
-        <p>Contáctenos para más información.</p>
-    </section>
+## Test by reading the code
 
-    <!-- German quote -->
-    <p>As the saying goes, <q lang="de">Ordnung muss sein</q>.</p>
-</body>
-</html>
-```
-
-### Fix 4: WordPress Implementation
-
-**Theme files (header.php):**
-
-```php
-<!-- BEFORE: Missing lang -->
-<!DOCTYPE html>
-<html <?php language_attributes(); ?>>
-<!-- This outputs lang attribute automatically -->
-
-<!-- Output: -->
-<!DOCTYPE html>
-<html lang="en-US">
-
-<!-- For multilingual sites using WPML/Polylang: -->
-<!-- The plugin automatically sets correct lang per page -->
-```
-
-**Manually set if needed:**
-
-```php
-<!DOCTYPE html>
-<html lang="<?php echo get_bloginfo('language'); ?>">
-```
-
-### Fix 5: React/Next.js Implementation
-
-**Next.js (pages/_document.js):**
-
-```javascript
-import Document, { Html, Head, Main, NextScript } from 'next/document';
-
-class MyDocument extends Document {
-    render() {
-        return (
-            <Html lang="en">
-                <Head />
-                <body>
-                    <Main />
-                    <NextScript />
-                </body>
-            </Html>
-        );
-    }
-}
-
-export default MyDocument;
-```
-
-**React (index.html or public/index.html):**
-
-```html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>React App</title>
-</head>
-<body>
-    <div id="root"></div>
-</body>
-</html>
-```
-
-**Dynamically change language in React:**
-
-```javascript
-import { useEffect } from 'react';
-
-function App() {
-    const currentLanguage = 'fr'; // from state/context
-
-    useEffect(() => {
-        document.documentElement.lang = currentLanguage;
-    }, [currentLanguage]);
-
-    return <div>App content</div>;
-}
-```
-
-### Fix 6: Server-Side Language Detection
-
-**Node.js/Express example:**
-
-```javascript
-const express = require('express');
-const app = express();
-
-app.get('/', (req, res) => {
-    // Detect user's language from Accept-Language header
-    const userLang = req.acceptsLanguages(['en', 'fr', 'es', 'de']) || 'en';
-
-    res.send(`
-        <!DOCTYPE html>
-        <html lang="${userLang}">
-        <head>
-            <title>Multilingual Site</title>
-        </head>
-        <body>
-            <h1>Content in ${userLang}</h1>
-        </body>
-        </html>
-    `);
-});
-```
-
-### Fix 7: Static Site Generators
-
-**Jekyll (_layouts/default.html):**
-
-```html
-<!DOCTYPE html>
-<html lang="{{ site.lang | default: 'en' }}">
-<head>
-    <title>{{ page.title }}</title>
-</head>
-<body>
-    {{ content }}
-</body>
-</html>
-```
-
-**Hugo (layouts/_default/baseof.html):**
-
-```html
-<!DOCTYPE html>
-<html lang="{{ .Site.Language.Lang }}">
-<head>
-    <title>{{ .Title }}</title>
-</head>
-<body>
-    {{ block "main" . }}{{ end }}
-</body>
-</html>
-```
-
-**Gatsby (gatsby-ssr.js):**
-
-```javascript
-export const onRenderBody = ({ setHtmlAttributes }) => {
-    setHtmlAttributes({ lang: 'en' });
-};
-```
-
-### Fix 8: Shopify Theme
-
-**theme.liquid:**
-
-```html
-<!DOCTYPE html>
-<html lang="{{ shop.locale }}">
-<head>
-    <title>{{ page_title }}</title>
-</head>
-<body>
-    {{ content_for_layout }}
-</body>
-</html>
-```
-
-## Verification
-
-After adding language attributes:
-
-### Test 1: View Source
-
-1. View page source
-2. Confirm `<html lang="XX">` present
-3. Verify correct language code
-4. Check language-specific sections marked
-
-### Test 2: Lighthouse
-
-1. Run Lighthouse accessibility audit
-2. "html element has lang attribute" should pass
-3. Accessibility score should improve
-
-### Test 3: W3C Validator
-
-1. Validate HTML
-2. No language warnings
-3. Valid language codes used
-
-### Test 4: Screen Reader
-
-1. Enable screen reader
-2. Navigate to page
-3. Listen to pronunciation
-4. Should use correct language voice
-5. Multi-language sections should switch voices
-
-### Test 5: Browser DevTools
-
-```javascript
-// Check current language
-console.log(document.documentElement.lang);
-// Output: "en"
-
-// Check all elements with lang
-document.querySelectorAll('[lang]').forEach(el => {
-    console.log(el.tagName, el.lang, el.textContent.substring(0, 50));
-});
-```
-
-## Common Mistakes
-
-1. **Using full language names** - Use ISO codes (`en`, not `english`)
-2. **Wrong code format** - Use lowercase (`en-US`, not `EN-us`)
-3. **Forgetting multi-language content** - Mark sections in different languages
-4. **Not updating dynamically** - Single-page apps need to update lang attribute
-5. **Incorrect region codes** - `en-UK` is wrong, use `en-GB`
-6. **Missing from iframe** - Iframes need own lang attribute
-7. **Using non-standard codes** - Stick to ISO 639-1 codes
-8. **Not considering RTL** - Arabic, Hebrew need `dir="rtl"` too
-
-## Language Code Reference
-
-Common ISO 639-1 language codes:
-
-| Code | Language |
-|------|----------|
-| `ar` | Arabic |
-| `de` | German |
-| `en` | English |
-| `es` | Spanish |
-| `fr` | French |
-| `hi` | Hindi |
-| `it` | Italian |
-| `ja` | Japanese |
-| `ko` | Korean |
-| `nl` | Dutch |
-| `pl` | Polish |
-| `pt` | Portuguese |
-| `ru` | Russian |
-| `zh` | Chinese |
-
-**Full list:** [ISO 639-1 Codes](https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes)
+Listening to a screen reader can mislead you here. When it reads from its own list of links, the language change inside a link is lost, and the page is not at fault. The W3C tells auditors to check the markup and not to go by the speech alone.[^3]

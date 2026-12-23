@@ -1,7 +1,19 @@
 name: Storyblok
 category: headless-cms
 status: active
-owner: Storyblok
+owner: Storyblok GmbH
 launched: 2017
 summary: Headless CMS with a visual editor; it stores content and serves it by API, and your own front end prints the pages.
-facts: {}
+facts:
+  users_path:
+    value: Settings → Users
+    source: https://www.storyblok.com/docs/concepts/roles
+    checked: 2026-12-22
+  roles_path:
+    value: Settings → Roles
+    source: https://www.storyblok.com/docs/concepts/roles
+    checked: 2026-12-22
+  tokens_path:
+    value: Settings → Access Tokens
+    source: https://www.storyblok.com/docs/concepts/access-tokens
+    checked: 2026-12-22

@@ -3,235 +3,128 @@ title: "HTTP/3 and QUIC"
 group: "Network"
 order: 1
 terms: ["HTTP/3"]
-summary: How to diagnose and fix HTTP/3 and QUIC adoption problems.
-status: imported
+summary: "What HTTP/3 improves, how to turn it on, and how to check that visitors really use it."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://almanac.httparchive.org/en/2025/cdn
+    quotes:
+      - "to 1 RTT through QUIC’s integrated cryptographic handshake"
+      - "29% were served on HTTP/3, 69% on HTTP/2, and only 2% on HTTP/1.1. While on origin requests served 0% HTTP/3"
+      - "When one HTTP/2 stream encounters packet loss, all multiplexed streams on that TCP connection stall."
+      - "should not be interpreted as representative of overall internet traffic"
+  - url: https://www.rfc-editor.org/rfc/rfc9114.html
+    quotes:
+      - "one stream that is blocked or suffers packet loss does not prevent progress on other streams"
+      - "clients SHOULD attempt to use TCP-based versions of HTTP in this case"
+      - "An HTTP origin can advertise the availability of an equivalent HTTP/3 endpoint via the Alt-Svc HTTP response header field"
+  - url: https://www.rfc-editor.org/rfc/rfc9000.html
+    quotes:
+      - "The use of a connection ID allows connections to survive changes to endpoint addresses (IP address and port), such as those caused by an endpoint migrating to a new network."
+  - url: https://www.rfc-editor.org/rfc/rfc9308.html
+    quotes:
+      - "Measurement studies have shown between 3% [Trammell16] and 5% [Swett16] of networks block all UDP traffic"
+      - "the default port for HTTP/3 [QUIC-HTTP] is UDP port 443"
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Alt-Svc
+    quotes:
+      - "The number of seconds for which the alternative service is considered fresh. If omitted, it defaults to 24 hours."
+      - "Alt-Svc: clear"
+  - url: https://www.rfc-editor.org/rfc/rfc9460.html
+    quotes:
+      - "Connecting directly to HTTP/3 (QUIC transport) alternative endpoints"
+  - url: https://developers.cloudflare.com/speed/optimization/protocol/http3/
+    quotes:
+      - "HTTP/3 is available to all plans"
+      - "HTTP/3 connection to the origin is not yet supported."
+  - url: https://nginx.org/en/docs/http/ngx_http_v3_module.html
+    quotes:
+      - "The module is experimental, caveat emptor applies."
+      - "This module is not built by default, it should be enabled with the --with-http_v3_module configuration parameter."
+      - "listen 8443 quic reuseport;"
+      - "used to advertise the availability of HTTP/3"
+  - url: https://nginx.org/en/docs/quic.html
+    quotes:
+      - "is available since 1.25.0, it is included in Linux binary packages"
+      - "QUIC requires TLSv1.3 protocol version"
+  - url: https://curl.se/docs/http3.html
+    quotes:
+      - "curl --http3-only https://example.org:4433/"
+  - url: https://developer.chrome.com/docs/devtools/network/reference
+    quotes:
+      - "Protocol. The protocol of the request (for example, h2 for HTTP/2, h3 for HTTP/3, etc)."
+  - url: https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/nextHopProtocol
+    quotes:
+      - "is a string representing the network protocol used to fetch the resource"
+  - url: https://www.rfc-editor.org/rfc/rfc8470.html
+    quotes:
+      - "The primary risk of using early data is that an attacker might capture and replay the request(s) it contains."
+  - url: https://nginx.org/en/docs/http/ngx_http_v2_module.html
+    quotes:
+      - "listen 443 ssl; http2 on; ssl_certificate server.crt;"
+      - "Default: http2 off;"
 ---
 
-## What HTTP/3 Changes
+HTTP/3 carries the same requests as HTTP/2 over a new transport, QUIC, which runs on UDP and not TCP. It helps most on mobile and other unreliable connections. If you use a CDN it is probably one switch, and you should turn it on. On your own server it is more work for a gain that many sites will not notice.
 
-HTTP/3 replaces TCP with QUIC (a UDP-based transport) for all HTTP communication. The practical differences that matter for website performance:
+## What gets better
 
-| Feature | HTTP/2 (TCP) | HTTP/3 (QUIC) |
-|---------|-------------|---------------|
-| Connection setup | 2–3 round trips (TCP + TLS) | 1 round trip (0-RTT on reconnect) |
-| Head-of-line blocking | One lost packet stalls all streams | Only the affected stream stalls |
-| Connection migration | Breaks on network change (WiFi→cellular) | Survives network changes via connection IDs |
-| Packet loss handling | TCP retransmission stalls everything | Per-stream retransmission, others continue |
+- **Connecting.** QUIC sets up the connection and the encryption together, in one round trip.[^1] The farther the visitor, the more this saves.
+- **Lost packets.** Over HTTP/2, one lost packet stalls every file on the connection.[^1] Over HTTP/3, only the file it belonged to waits.[^2]
+- **Changing networks.** A QUIC connection can survive a new IP address, as when a phone leaves Wi-Fi.[^3]
 
-**When HTTP/3 helps most:** High-latency connections (mobile, satellite, international users), lossy networks (WiFi, cellular), and users who switch networks mid-session. On fast, reliable connections (fiber, local CDN), the difference is small.
+It does nothing for a slow server, large images or heavy scripts. On a fast, stable line the difference is small. Check [time to first byte](doc:concepts/web-performance/ttfb) first.
 
-**When HTTP/3 doesn't help:** Same-origin requests on reliable networks, pages with few resources, or when the bottleneck is server processing time rather than transport latency.
+## The first request often uses HTTP/2
 
-## How HTTP/3 Negotiation Works
+A browser does not know in advance that a site speaks HTTP/3. It connects as before, and the response carries a header that offers the alternative:[^2]
 
-HTTP/3 isn't used on the first visit to a site. The browser discovers HTTP/3 support through the `Alt-Svc` response header:
-
-```
-1. Browser connects via HTTP/2 (TCP) on first visit
-2. Server responds with: Alt-Svc: h3=":443"; ma=86400
-3. Browser remembers this for 86400 seconds (24 hours)
-4. On next request, browser attempts QUIC (UDP port 443)
-5. If QUIC fails, browser falls back to HTTP/2 (TCP)
+```http
+Alt-Svc: h3=":443"; ma=86400
 ```
 
-This means: the first page load is always HTTP/2. HTTP/3 only kicks in on subsequent visits — and only if QUIC isn't blocked.
+The browser may then use HTTP/3 and remember the offer for `ma` seconds; 24 hours is the default.[^5] A test that loads a page once in a clean browser can therefore show `h2` on a site where HTTP/3 works. An HTTPS record in DNS solves this by telling the browser before it connects.[^6]
 
-## Diagnosing HTTP/3 Issues
+If UDP is blocked, browsers are meant to fall back to TCP.[^2] Studies quoted in RFC 9308 found that 3% to 5% of networks block UDP altogether.[^4] So keep HTTP/2 running and never expect 100%.
 
-### Check If Your Server Advertises HTTP/3
+## Turn it on
 
-```bash
-# Look for the Alt-Svc header
-curl -sI https://example.com | grep -i alt-svc
+**On a CDN.** Look for an HTTP/3 or QUIC setting. Cloudflare offers it on all plans. It covers the visitor's side only; Cloudflare does not use HTTP/3 to reach your server.[^7] The visitor's own connection is where the gain is.
 
-# Expected output for HTTP/3 support:
-# alt-svc: h3=":443"; ma=86400
+Adoption follows the CDNs. In HTTP Archive's 2025 crawl, 29% of mobile HTML requests served by a CDN used HTTP/3, against 0% of those served directly. The authors warn that the crawl does not represent all internet traffic.[^1]
 
-# If empty, your server isn't advertising HTTP/3
-```
-
-### Check If HTTP/3 Actually Works
-
-```bash
-# Attempt an HTTP/3 connection (requires curl 7.88+ with HTTP/3 support)
-curl --http3-only -I https://example.com
-
-# If this fails, HTTP/3 isn't working even though it might be advertised
-# Common error: "connection refused" = UDP port 443 blocked
-```
-
-### Browser Verification
-
-**Chrome:** Navigate to your site → DevTools → Network tab → right-click column headers → enable "Protocol" column. Look for `h3` (HTTP/3) vs `h2` (HTTP/2).
-
-**Chrome internal diagnostics:**
-- `chrome://net-internals/#alt-svc` — Shows cached Alt-Svc entries (which sites the browser knows support HTTP/3)
-- `chrome://net-internals/#quic` — Active QUIC sessions and connection details
-- `chrome://flags/#enable-quic` — Verify QUIC is enabled (it's on by default)
-
-**Firefox:** `about:networking#http3` — Shows active HTTP/3 connections
-
-### Network-Level Check
-
-```bash
-# Verify UDP port 443 is open (QUIC uses UDP, not TCP)
-nc -zuv example.com 443
-
-# Wireshark filter for QUIC traffic
-# Filter: quic || udp.port == 443
-```
-
-## Common Issues and Fixes
-
-### 1. Server Not Advertising Alt-Svc
-
-**Symptom:** Browser always uses HTTP/2 even though you think HTTP/3 is enabled.
-
-**Cause:** Missing or incorrect `Alt-Svc` header. The server must explicitly tell browsers that HTTP/3 is available.
-
-**nginx (1.25.0+):**
+**On nginx.** Support arrived in version 1.25.0 and needs TLS 1.3.[^9] nginx still calls the module experimental.[^8] The Linux packages from nginx.org include it;[^9] if you compile nginx yourself, add `--with-http_v3_module`.[^8] The configuration below follows the documentation, moved to port 443, with HTTP/2 switched on for the fallback because it is off by default.[^14] We have not run it.
 
 ```nginx
 server {
+    listen 443 quic reuseport;
     listen 443 ssl;
-    listen 443 quic;  # Enable QUIC listener
-
     http2 on;
-    http3 on;         # Enable HTTP/3
 
-    # Tell browsers HTTP/3 is available
-    add_header Alt-Svc 'h3=":443"; ma=86400' always;
+    ssl_certificate     certs/example.com.crt;
+    ssl_certificate_key certs/example.com.key;
 
-    ssl_certificate /path/to/cert.pem;
-    ssl_certificate_key /path/to/key.pem;
-
-    # Required for QUIC
-    ssl_early_data on;
-}
-```
-
-**Caddy (automatic):**
-
-Caddy enables HTTP/3 by default with no configuration needed. It automatically sets the Alt-Svc header. Verify with `curl -sI https://example.com | grep alt-svc`.
-
-**Apache (mod_http2 doesn't support HTTP/3):** Use a reverse proxy (Caddy, nginx) in front of Apache, or use a CDN that adds HTTP/3 at the edge.
-
-### 2. UDP Blocked by Firewall or ISP
-
-**Symptom:** Alt-Svc header is present but the browser never uses HTTP/3. Protocol column shows `h2` on all subsequent visits.
-
-**Cause:** Corporate firewalls, ISPs, or security appliances block UDP port 443. QUIC uses UDP instead of TCP, and many networks only allow TCP on port 443.
-
-**Diagnosis:** Check Chrome's `chrome://net-internals/#quic` — if no QUIC sessions appear for your domain, UDP is likely blocked.
-
-**Fix:**
-- **Server side:** Ensure your firewall allows UDP port 443 inbound. For cloud providers:
-  - **AWS:** Security group needs UDP 443 inbound rule (not just TCP)
-  - **GCP:** Firewall rule for UDP 443
-  - **Azure:** NSG rule for UDP 443
-- **You can't fix client-side blocking.** This is why HTTP/2 fallback must always work. Corporate networks often block UDP 443 — your site must serve content over HTTP/2 (TCP) when QUIC fails.
-- **CDNs handle this automatically:** Cloudflare, Fastly, AWS CloudFront, and Google Cloud CDN all serve HTTP/3 at the edge with automatic TCP fallback.
-
-### 3. CDN Not Passing Alt-Svc Header
-
-**Symptom:** Origin server sends Alt-Svc but it doesn't appear in responses served through the CDN.
-
-**Cause:** Some CDNs strip the Alt-Svc header from origin responses and add their own (or don't).
-
-**Fix — Enable HTTP/3 at the CDN level:**
-- **Cloudflare:** Dashboard → Speed → Optimization → Protocol Optimization → HTTP/3 (toggle on). Cloudflare adds its own Alt-Svc header at the edge.
-- **AWS CloudFront:** Console → Distribution → Behaviors → Supported HTTP versions → check HTTP/3.
-- **Fastly:** Dashboard → Origins → HTTP/3. Fastly handles Alt-Svc automatically when enabled.
-
-### 4. Fallback Not Working (Broken When QUIC Fails)
-
-**Symptom:** Users on networks that block QUIC experience page load failures or extremely slow loads.
-
-**Cause:** Client attempts QUIC, waits for timeout (several seconds), then falls back to HTTP/2. In rare cases, broken QUIC implementations cause the fallback to also fail.
-
-**Fix:** Modern browsers handle fallback automatically — they race QUIC and TCP connections and use whichever succeeds first (Happy Eyeballs v2 for QUIC). If you're seeing fallback issues:
-
-1. Ensure your server responds correctly on both TCP 443 (HTTP/2) and UDP 443 (QUIC).
-2. Set a reasonable `ma` (max-age) in Alt-Svc: `h3=":443"; ma=86400` (24 hours is standard; use shorter values like 3600 during rollout).
-3. Test by blocking UDP 443 locally and verifying the site loads via HTTP/2.
-
-## Measuring HTTP/3 Impact
-
-### Protocol Distribution
-
-```javascript
-// What protocol are your real users getting?
-const nav = performance.getEntriesByType('navigation')[0];
-console.log('Page protocol:', nav.nextHopProtocol);  // 'h3', 'h2', 'http/1.1'
-
-// Protocol distribution across all resources
-const protocols = {};
-performance.getEntriesByType('resource').forEach(r => {
-  const proto = r.nextHopProtocol || 'unknown';
-  protocols[proto] = (protocols[proto] || 0) + 1;
-});
-console.log('Protocol distribution:', protocols);
-```
-
-### Connection Time Comparison
-
-```javascript
-// Compare connection setup time (where HTTP/3's 0-RTT shines)
-const entries = performance.getEntriesByType('resource');
-const byProtocol = { h3: [], h2: [] };
-
-entries.forEach(r => {
-  const proto = r.nextHopProtocol;
-  const connectTime = r.connectEnd - r.connectStart;
-  if (proto && connectTime > 0) {
-    (byProtocol[proto] || []).push(connectTime);
-  }
-});
-
-Object.entries(byProtocol).forEach(([proto, times]) => {
-  if (times.length > 0) {
-    const avg = times.reduce((a, b) => a + b, 0) / times.length;
-    console.log(`${proto}: avg ${Math.round(avg)}ms connect (${times.length} resources)`);
-  }
-});
-```
-
-## Server Configuration Reference
-
-### nginx (1.25.0+)
-
-```nginx
-http {
-    server {
-        listen 443 ssl;
-        listen 443 quic reuseport;  # reuseport on first server block only
-
-        http2 on;
-        http3 on;
-        http3_hq on;  # Optional: HTTP/3 over QUIC (experimental)
-
-        quic_retry on;  # Requires address validation token (mitigates amplification)
-
-        ssl_early_data on;
-        ssl_protocols TLSv1.3;  # QUIC requires TLS 1.3
-
-        add_header Alt-Svc 'h3=":443"; ma=86400' always;
+    location / {
+        add_header Alt-Svc 'h3=":443"; ma=86400';
     }
 }
 ```
 
-### Caddy
+Open **UDP** port 443 in the firewall, and in the cloud provider's own firewall too. This is the step people miss, since the site keeps working over TCP and nothing looks wrong.
 
+## Check that it works
+
+1. See whether it is offered: `curl -sI https://www.example.com | grep -i alt-svc`.
+2. See whether it connects: `curl --http3-only -sI https://www.example.com`.[^10] This needs a curl built with HTTP/3. If step 1 passes and this fails, UDP is probably blocked on the way.
+3. In Chrome DevTools, open **Network**, right-click the column headers, turn on **Protocol** and reload twice. `h3` is HTTP/3.[^11]
+4. Measure real visitors with `nextHopProtocol`:[^12]
+
+```javascript
+const [nav] = performance.getEntriesByType('navigation');
+console.log(nav.nextHopProtocol); // "h3", "h2" or "http/1.1"
 ```
-example.com {
-    # HTTP/3 is enabled by default in Caddy 2.6+
-    # To explicitly control it:
-    servers {
-        protocols h1 h2 h3
-    }
-}
-```
 
-### LiteSpeed
+## Two cautions
 
-LiteSpeed Web Server has built-in QUIC/HTTP/3 support. Enable in WebAdmin Console → Listeners → SSL → Enable QUIC.
+**Early data can be replayed.** Returning visitors can send a request before the handshake is complete, called 0-RTT. An attacker who captures it may be able to send it again.[^13] Allow it only for requests that change nothing, or leave it off.
+
+**Turning HTTP/3 off takes time.** Browsers remember the offer until it expires. Send `Alt-Svc: clear` for a while,[^5] and use a short `ma` while you are testing.

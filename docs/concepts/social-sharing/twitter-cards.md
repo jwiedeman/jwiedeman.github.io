@@ -2,193 +2,99 @@
 title: "X (Twitter) cards"
 group: "Link previews"
 order: 2
-summary: How to diagnose and fix Twitter Card meta tag issues for enhanced link previews on X (formerly Twitter).
-status: imported
+summary: "Which twitter: tags are still worth adding, what X falls back to, and what can be relied on now that X has removed the documentation."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developer.x.com/en/docs/twitter-for-websites/cards/overview/markup
+    quotes:
+      - "Build, analyze, and innovate with X's real-time global data."
+  - url: https://docs.x.com/x-for-websites/post-button/overview
+    quotes:
+      - "A Card may appear for a shared URL."
+  - url: https://arquivo.pt/noFrame/replay/20240809102333/https://developer.x.com/en/docs/twitter-for-websites/cards/overview/markup
+    quotes:
+      - "If an og:type, og:title and og:description exist in the markup but twitter:card is absent, then a summary card may be rendered."
+      - "Title of content (max 70 characters)"
+      - "Description of content (maximum 200 characters)"
+      - "Images must be less than 5MB in size. JPG, PNG, WEBP and GIF formats are supported. Only the first frame of an animated GIF will be used. SVG is not supported."
+      - "Maximum 420 characters."
+      - "og:image:alt"
+  - url: https://arquivo.pt/noFrame/replay/20240809194310/https://developer.x.com/en/docs/twitter-for-websites/cards/guides/getting-started
+    quotes:
+      - "The card type, which will be one of \"summary\", \"summary_large_image\", \"app\", or \"player\"."
+      - "it first checks for the Twitter-specific property, and if not present, falls back to the supported Open Graph property"
+      - "Twitter's parser will fall back to using property and content"
+      - "If a page with card markup is blocked, no card will be shown."
+      - "If more than one twitter:card value exists in the page, the \"last\" one in sequence will take priority."
+      - "Images or media attached to Tweets will have precedence over any card attached to a URL."
+      - "@username for the website used in the card footer."
+      - "@username for the content creator / author."
+  - url: https://arquivo.pt/noFrame/replay/20240809102239/https://developer.x.com/en/docs/twitter-for-websites/cards/overview/summary-card-with-large-image
+    quotes:
+      - "features a large, full-width prominent image alongside a tweet"
+      - "aspect ratio of 2:1 with minimum dimensions of 300x157 or maximum of 4096x4096 pixels"
+      - "iOS, Android: Not displayed"
+      - "Photo Cards were deprecated and mapped to Summary Cards with Large Image."
+      - "Gallery Cards were deprecated and mapped to Summary Cards with Large Image."
+  - url: https://techcrunch.com/2024/01/03/x-briefly-brought-back-headlines-to-link-previews-but-theyre-gone-again
+    quotes:
+      - "Musk first talked about removing headlines from URL preview cards in August"
+      - "In October, the social network implemented the change."
+      - "is showing headlines on link preview images again on the web"
+      - "showing the title in tiny text on top of the image of the URL card"
+  - url: https://gihyo.jp/article/2022/08/twitter-card-validator-preview-removal
+    quotes:
+      - "Card Validatorからプレビュー機能を削除したことを告知した"
+      - "投稿前に現在の表示を確認することを勧めている"
+  - url: https://arquivo.pt/noFrame/replay/20231125005627/https://developer.twitter.com/en/docs/twitter-for-websites/cards/guides/troubleshooting-cards
+    quotes:
+      - "The most common cause is that the image specified via the twitter:image tag is not publicly accessible on the web."
+      - "Twitter uses the User-Agent of Twitterbot"
 ---
 
-## What This Means
-
-Twitter Cards are meta tags that control how your content appears when shared on Twitter/X. Without proper Twitter Card implementation:
-
-- Links appear as plain text URLs without previews
-- No image, title, or description shows in the tweet
-- Reduced engagement and click-through rates
-- Missed opportunity for brand visibility
-
-**Types of Twitter Cards:**
-- **Summary** - Title, description, and thumbnail image
-- **Summary Large Image** - Title, description, and large featured image
-- **Player** - Video or audio player embed
-- **App** - Mobile app installation card
-
-## How to Diagnose
-
-### 1. Twitter Card Validator
-
-1. Visit [Twitter Card Validator](https://cards-dev.twitter.com/validator) (requires Twitter login)
-2. Enter your page URL
-3. Review card preview and any error messages
-
-### 2. Manual HTML Check
+If a page already has [Open Graph tags](doc:concepts/social-sharing/open-graph), X needs one more line to show a large image:
 
 ```html
-<!-- Required Twitter Card tags -->
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Your Title">
-<meta name="twitter:description" content="Your description">
-<meta name="twitter:image" content="https://example.com/image.jpg">
-
-<!-- Optional but recommended -->
-<meta name="twitter:site" content="@yourbrand">
-<meta name="twitter:creator" content="@authorhandle">
+<meta name="twitter:card" content="summary_large_image" />
 ```
 
-### 3. DevTools Console
+X has taken its card documentation offline. The old addresses now open the front page of its developer site,[^1] although a page about the Post button still says a card may appear for a shared link.[^2] The details below come from copies archived in 2023 and 2024. Treat them as the last published rules, not a current promise.
 
-```javascript
-// Check Twitter Card tags
-Array.from(document.querySelectorAll('meta[name^="twitter:"]'))
-  .map(m => `${m.getAttribute('name')}: ${m.getAttribute('content')}`)
-  .join('\n');
-```
+## What X reads
 
-### 4. Common Issues
+The parser looks for a `twitter:` tag first and uses the matching Open Graph tag if there is none. It also accepts `property` in place of `name`.[^4] The table shows the limits.[^3]
 
-| Issue | Symptom |
-|-------|---------|
-| Missing twitter:card | No preview appears at all |
-| Wrong card type | Unexpected layout or missing elements |
-| Image too small | Image doesn't display or appears cropped |
-| Missing twitter:image | Falls back to og:image (may not be optimized) |
+| Tag | Falls back to | Limit |
+|---|---|---|
+| `twitter:card` | If missing, a small `summary` card may appear when `og:type`, `og:title` and `og:description` exist | |
+| `twitter:title` | `og:title` | 70 characters |
+| `twitter:description` | `og:description` | 200 characters |
+| `twitter:image` | `og:image` | Under 5 MB; JPG, PNG, WEBP or GIF, no SVG, first frame only for animations |
+| `twitter:image:alt` | `og:image:alt` | 420 characters |
 
-## General Fixes
+Repeat a value in `twitter:` form only when X should get something different. Two copies of the same title are two things to forget to update.
 
-### Summary Large Image Card (Most Common)
+`twitter:site` and `twitter:creator` name the accounts of the website and the author.[^4] They have no Open Graph equivalent.[^3]
 
-Best for blog posts, articles, and product pages:
+## Card types
 
-```html
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:site" content="@examplebrand">
-<meta name="twitter:creator" content="@authorhandle">
-<meta name="twitter:title" content="Complete Guide to Core Web Vitals Optimization">
-<meta name="twitter:description" content="Learn how to improve LCP, CLS, and INP scores with actionable techniques that deliver real results.">
-<meta name="twitter:image" content="https://example.com/images/twitter-cwv-guide.jpg">
-<meta name="twitter:image:alt" content="Core Web Vitals optimization guide cover">
-```
+There were four: `summary`, `summary_large_image`, `app` and `player`.[^4] For articles and products, choose the large image. Its image should be 2:1, from 300 x 157 up to 4096 x 4096 pixels.[^5] An ordinary 1.91:1 share image is close enough, as [Image sizes](doc:concepts/social-sharing/image-dimensions) explains.
 
-**Image Requirements for Summary Large Image:**
-- Minimum: 300 x 157 pixels
-- Recommended: 1200 x 628 pixels (2:1 ratio)
-- Maximum: 4096 x 4096 pixels
-- File size: Under 5MB
-- Formats: JPG, PNG, GIF, WEBP
+Old templates may still ask for `photo` or `gallery`. X retired both and mapped them to the large image card.[^5]
 
-### Summary Card (Compact)
+## The headline may not be visible
 
-Best for homepages, landing pages, or when you want a smaller preview:
+X removed headlines from link cards in October 2023. In January 2024 they came back on the web as small text laid over the image, according to TechCrunch.[^6] X's last published reference said that the iOS and Android apps do not show the description.[^5] So the image and the post's own words have to make sense without the title. We found no later statement from X about the layout.
 
-```html
-<meta name="twitter:card" content="summary">
-<meta name="twitter:site" content="@examplebrand">
-<meta name="twitter:title" content="Example">
-<meta name="twitter:description" content="Website analytics and optimization platform">
-<meta name="twitter:image" content="https://example.com/images/logo-square.jpg">
-```
+## Preview before posting
 
-**Image Requirements for Summary:**
-- Minimum: 144 x 144 pixels
-- Recommended: 400 x 400 pixels (1:1 ratio)
-- Maximum: 4096 x 4096 pixels
+Twitter removed the preview from its Card Validator in August 2022 and told developers to paste the link into the post composer instead, the Japanese publisher Gihyo reported.[^7] Do that, look at the card, and discard the draft.
 
-### Player Card (Video/Audio)
+If no card appears:
 
-For embedded video or audio content:
-
-```html
-<meta name="twitter:card" content="player">
-<meta name="twitter:title" content="Product Demo Video">
-<meta name="twitter:description" content="See our platform in action">
-<meta name="twitter:image" content="https://example.com/video-thumbnail.jpg">
-<meta name="twitter:player" content="https://example.com/embed/video123">
-<meta name="twitter:player:width" content="480">
-<meta name="twitter:player:height" content="270">
-```
-
-**Note:** Player cards require approval from Twitter.
-
-### Fallback to Open Graph
-
-Twitter will use Open Graph tags if Twitter-specific tags are missing:
-
-| Twitter Tag | OG Fallback |
-|-------------|-------------|
-| twitter:title | og:title |
-| twitter:description | og:description |
-| twitter:image | og:image |
-
-**Best Practice:** Implement both for optimal display across all platforms:
-
-```html
-<!-- Open Graph (Facebook, LinkedIn, others) -->
-<meta property="og:title" content="Page Title">
-<meta property="og:description" content="Description">
-<meta property="og:image" content="https://example.com/og-image.jpg">
-
-<!-- Twitter-specific (if different from OG) -->
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:site" content="@examplebrand">
-<!-- Twitter will use OG tags for title, description, image -->
-```
-
-### Framework-Specific Implementation
-
-**Next.js:**
-```tsx
-export const metadata = {
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Page Title',
-    description: 'Description',
-    site: '@examplebrand',
-    creator: '@authorhandle',
-    images: ['https://example.com/twitter-image.jpg'],
-  },
-};
-```
-
-**Nuxt.js:**
-```javascript
-useHead({
-  meta: [
-    { name: 'twitter:card', content: 'summary_large_image' },
-    { name: 'twitter:title', content: 'Page Title' },
-    { name: 'twitter:description', content: 'Description' },
-    { name: 'twitter:image', content: 'https://example.com/image.jpg' },
-  ],
-});
-```
-
-## Verification
-
-1. **Validate with Twitter's tool:**
-   - Use Card Validator to check implementation
-   - Note: Cards may take time to appear after first crawl
-
-2. **Test share behavior:**
-   - Tweet the link from a test account
-   - Verify image, title, and description render correctly
-
-3. **Clear cache if needed:**
-   - Twitter typically caches for 7 days
-   - Re-validate in Card Validator to force refresh
-
-## Common Mistakes
-
-| Mistake | Fix |
-|---------|-----|
-| Using `property` instead of `name` | Twitter uses `name` attribute, not `property` |
-| Relative image URLs | Use absolute URLs starting with https:// |
-| Image blocked by robots.txt | Ensure Twitter's crawler can access images |
-| Using wrong card type | Match card type to content (summary_large_image for articles) |
-| Missing twitter:card | Always specify the card type explicitly |
+1. Check that robots.txt and the firewall let `Twitterbot` in. A blocked page gets no card.[^4]
+2. Open the image address in a private window. An image that is not public was the most common cause of a missing picture.[^8]
+3. Look for a second `twitter:card` tag. The last one on the page wins.[^4]
+4. Remove any photo attached to the post. Attached media takes precedence over a card.[^4]
+5. If the card is only out of date, see [Stale previews](doc:concepts/social-sharing/preview-caching).

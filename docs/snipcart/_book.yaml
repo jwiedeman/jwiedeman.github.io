@@ -2,5 +2,30 @@ name: Snipcart
 category: ecommerce
 status: active
 owner: Duda
+launched: 2013
 summary: JavaScript shopping cart that adds products and checkout to an existing website.
-facts: {}
+facts:
+  users_path:
+    value: Account → Users
+    source: https://snipcart.com/faq
+    checked: 2026-12-22
+  api_keys_path:
+    value: Account → API keys
+    source: https://docs.snipcart.com/v3/testing/going-live
+    checked: 2026-12-22
+  checkout_path:
+    value: Store configurations → Checkout & cart
+    source: https://docs.snipcart.com/v3/setup/customer-dashboard
+    checked: 2026-12-22
+  domains_path:
+    value: Store configurations → Domains & URLs
+    source: https://docs.snipcart.com/v3/setup/order-validation
+    checked: 2026-12-22
+  webhooks_path:
+    value: Store configurations → Webhooks
+    source: https://docs.snipcart.com/v3/webhooks/introduction
+    checked: 2026-12-22
+  price:
+    value: 2% of sales, or $20 a month if you sell less than $1,000
+    source: https://snipcart.com/pricing
+    checked: 2026-12-22

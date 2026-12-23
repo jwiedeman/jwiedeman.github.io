@@ -1,142 +1,120 @@
 ---
 title: Common problems
-summary: Debug analytics issues on Oracle WebCenter Sites — JSP template rendering, Satellite Server caching, asset publishing pipeline, and multi-site...
-status: imported
+summary: Published changes that do not show, cached data shown to the wrong visitor, ignored parameters, broken previews and A/B tests that no longer work.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/develop/understanding-page-design-and-caching.html
+    quotes:
+      - 'If a page is uncached on WebCenter Sites but cached on Satellite Server, that page is not automatically flushed from the cache when its content is updated.'
+      - 'When assets are updated and published, WebCenter Sites and Satellite Server caches are automatically flushed and updated'
+      - 'must be specified in the SiteCatalog as page criteria'
+      - 'an error indicating this will be written to the log'
+      - 'pagelets that rely on session or context data are rarely cacheable anyway'
+      - 'If a pagelet is served from the Satellite Server cache, it is no longer protected by WebCenter Sites ACLs.'
+      - 'never cache your containing page'
+      - 'http://host:port/servlet/Inventory?username=username&password=passwordword&detail=value'
+      - 'This practice is discouraged because it can lead to unpredictable behavior.'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/develop/creating-template-cselement-and-siteentry-assets.html
+    quotes:
+      - 'If the cache expires on WebCenter Sites before it expires on Satellite Server, CacheManager will fail to flush the cache properly and invalid pages may be served from cache.'
+      - 'The pagelet is set to be cached forever.'
+      - 'Only those variables that are specified as Cache Criteria are used by the caching system to create the cache key for cached pages.'
+      - 'c,cid,context,foo,p,rendermode,site,sitepfx,ft_ss'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/develop/using-advanced-page-caching-techniques.html
+    quotes:
+      - 'http://{hostname}:{port}/{context}/CacheServer?all=true&authusername=fwadmin&authpassword=xceladmin'
+      - 'Satellite Server includes a servlet called FlushServer. By submitting a GET request to this servlet, specifying the user name, password and reset parameters, it is possible to flush all of the contents of the Satellite Server cache.'
+      - 'CacheManager is only able to flush entries on Satellite Server if a corresponding object is cached on WebCenter Sites.'
+      - 'It is not possible to flush individual entries using GET.'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/admin/troubleshooting-using-system-tools.html
+    quotes:
+      - 'expand the Cache Management node, expand the Sites Cache node, and then double-click Page Cache.'
+      - 'expand the Cache Management node, expand the Sites Cache node, and then double-click Summary.'
+      - 'expand the Cache Management node, expand the Co-Res SS Cache node, and then double-click Page Cache.'
+      - 'The Cache Management tool provides caching information only for WebCenter Sites cluster members and their co-resident Satellite Servers.'
+      - 'They should be used with caution, especially on a delivery system, as they can impact the performance of your site.'
+      - 'Searching the cache for specific pages'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/admin/understanding-publishing.html
+    quotes:
+      - 'the asset is held back from the publishing session until its dependencies on other assets are resolved'
+      - 'the second event attempts to run and then fails, reporting that a publishing session to that destination is underway'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/admin/using-realtime-publishing.html
+    quotes:
+      - 'the child page asset will not show up on any navigation the parent may have'
+      - 'the child page asset can be published without publishing the parent'
+      - 'The History tab shows summary information on prior publishing sessions.'
+      - 'To open the Publish Console, log in to the Admin interface and click Publishing on the button bar.'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/admin/using-incache-framework.html
+    quotes:
+      - 'It is recommended to restart the node which faces the network outage to keep the cache in sync at various nodes.'
+      - 'Each node has its own local cache'
+      - 'Save and delete operations made in this manner do not invalidate the asset cache.'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/12.2.1.3/wcsrn/general-issues-and-workarounds.html
+    quotes:
+      - 'Setting bs.security=true results in blobs failing to render in Web Mode or Preview.'
+      - 'will not include any slot assets in the approval'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/develop/running-b-testing.html
+    quotes:
+      - "You won’t be able to create experiments as these Management APIs are not available."
+      - 'we will use Oracle Maxymiser client-side integration with WebCenter Sites'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/admin/setting-external-security.html
+    quotes:
+      - 'map the URLs for the following servlets to an error page such as the 404 Not Found page'
+      - 'HelloCS CatalogManager TreeManager DebugServer CacheServer Inventory'
 order: 1
 ---
 
-Oracle WebCenter Sites (formerly FatWire) is a Java-based enterprise WCM platform with a Satellite Server caching layer, JSP-based templates, and a multi-site architecture. Analytics issues on WebCenter Sites typically involve the Satellite Server cache serving stale HTML, the asset publishing pipeline not propagating template changes, or JSP template rendering errors silently dropping script injections.
+When the public site shows the wrong thing, settle one question first: was the asset never published, or is a cached copy still being served?
 
-## WebCenter Sites-Specific Debugging Approach
+## A published change does not show
 
-WebCenter Sites uses a delivery infrastructure with multiple layers: the content management server (CS), the Satellite Server (cache), and potentially a CDN. Changes must flow through the asset publishing pipeline from CS to the delivery environment.
+**Check that it was published.** In the Admin interface, click **Publishing** and look at the **History** tab of the Publish Console.[^6] An approved asset is held back if it depends on another that is not approved.[^5] A page with slots is a common case: according to Oracle's 12.2.1.3 release notes, approving a page from the site tree does not approve the contents of its slots.[^8] A session also fails if another one to the same destination is still running.[^5]
 
-### Check Satellite Server Cache
+**Then look for the old copy.** Pages are cached twice: in WebCenter Sites, and in Satellite Server in front of it. Publishing normally clears both.[^1] It misses copies in these cases:
 
-```bash
-# Verify if Satellite Server is serving a cached page
-curl -sI "http://your-site.com/" | grep -iE "x-cache|x-satellite|age|via"
+| Cause | Fix |
+|---|---|
+| The piece is cached on Satellite Server but not on WebCenter Sites[^1] | Cache it on both or on neither |
+| The cache rule expires sooner on WebCenter Sites than on Satellite Server[^2] | Set **Cache Rules** to **Cached**, which keeps it until its content changes[^2] |
+| The code never recorded what it depends on | Add `render:logdep`, as in [Add the script](doc:oracle-webcenter-sites/setup/add-scripts#add-the-script) |
+| A tag sets `cachecontrol` itself, which Oracle discourages[^1] | Remove it and use the cache rule |
+| Someone changed the database directly, with Sites Explorer for instance[^7] | Save the asset in the normal interface |
+| One server in the cluster lost its network connection for a while | Restart that server, as Oracle recommends[^7] |
 
-# Check for analytics in the rendered output
-curl -s "http://your-site.com/" | grep -iE "gtag|gtm|analytics" | head -5
-```
+If only some visitors see the old page, compare the servers behind the load balancer one at a time. Each has its own cache.[^7]
 
-### Verify Asset Publishing Status
+## Clear the cache
 
-```bash
-# In WebCenter Sites admin:
-# Navigate to Admin > Publishing > check the publishing queue
-# Look for pending or failed publish jobs affecting your template assets
+Clearing everything on a busy site sends all traffic to the application servers at once. Remove a single page if you can, and otherwise pick a quiet hour.
 
-# Check CS server logs for publishing errors
-tail -100 /opt/oracle/wcs/logs/cas.log | grep -i "publish\|template\|error"
-```
+1. **WebCenter Sites.** In the General Admin tree, open **Admin > System Tools > Cache Management > Sites Cache > Page Cache**, find the page and flush it. **Summary**, in the same place, flushes whole caches.[^4] Oracle asks for caution with both on a delivery system.[^4]
+2. **Satellite Server.** The copy on the same machine has its own entry beside the first one: **Cache Management > Co-Res SS Cache > Page Cache**.[^4] The tool does not cover remote Satellite Servers.[^4] For a remote Satellite Server, request its `FlushServer` servlet with the user name, password and `reset` parameters. That clears everything on it; a single entry cannot be removed this way.[^3]
 
-### Check JSP Template Rendering
+Clear them in this order. If Satellite Server goes first, it can fetch the old page again from behind.
 
-```bash
-# Look for JSP compilation errors
-tail -100 /opt/oracle/wcs/logs/catalina.out | grep -i "jsp\|compile\|error\|exception"
+There is also a `CacheServer` address that flushes from a browser,[^3] and an `Inventory` address that lists what a Satellite Server holds.[^1] Both take a password in the URL, which ends up in server logs. Oracle tells you to block both on the public web server,[^10] so use them from inside the network.
 
-# Check if your analytics template asset is deployed
-# In CS admin: navigate to the template asset and check its publish status
-```
+## A visitor sees someone else's details
 
-## Most Common WebCenter Sites Analytics Issues
+A name, basket or price was printed into a cached piece, and the next visitor received the same copy. Set that piece to **Uncached**, or load the data with JavaScript after the page arrives. Oracle says that code relying on the session can rarely be cached.[^1]
 
-### 1. Satellite Server Cache Serving Old HTML
+Protected content can leak in the same way. Once a piece is served from Satellite Server, WebCenter Sites no longer checks permissions for it. Oracle's rule is never to cache the outer page and to check access there.[^1]
 
-**Symptoms:** Analytics code present in the CS preview but missing on the live site. Appears after cache flush.
+## A page ignores a parameter
 
-**Root cause:** Satellite Server aggressively caches rendered pages. After publishing template changes, the cache may still serve the old version until the cache TTL expires or a manual flush is triggered.
+The page shows the same content whatever the URL says, or a nested piece stays empty. Only parameters listed under **Cache Criteria** on the template count when a cached copy is chosen.[^2] For a nested piece, every parameter you pass must be on the list, or an error goes to the log.[^1]
 
-**Fix:**
-```bash
-# Flush Satellite Server cache
-# Via admin interface: Admin > Satellite Server > Cache Management > Flush
+Add the name to the existing list, for example `c,cid,context,foo,p,rendermode,site,sitepfx,ft_ss`, and do not remove the ones already there.[^2] Leave out campaign parameters such as `utm_source`: each new value would create another copy of the page.
 
-# Or via command line
-curl -u admin:password "http://satellite-server:8080/cs/ContentServer?pagename=System/FlushCache"
-```
+## A new page is missing from the menu
 
-### 2. Asset Publishing Pipeline Not Propagating Templates
+A child page can be published without its parent. The menu that belongs to the parent then stays as it was in the cache.[^6] Approve and publish the parent page too.
 
-**Symptoms:** Template changes with analytics code are saved in the authoring environment but never reach the delivery server.
+## Images are missing in preview only
 
-**Root cause:** WebCenter Sites uses an explicit publishing pipeline. Template assets must be approved and published through the workflow. If the template asset is not in the publishing queue, or if publishing fails silently, the delivery server never gets the update.
+Check whether `bs.security` is set to `true`. Oracle lists this as a known fault in 12.2.1.3: images do not appear in Web Mode or preview.[^8] The setting also [turns off image caching](doc:oracle-webcenter-sites/troubleshoot/slow-loading#images).
 
-**Fix:**
-1. In the CS admin, navigate to your template asset
-2. Check its **Status** — it should be "Published" or in the publishing queue
-3. If stuck, manually trigger a publish: **Admin > Publishing > Publish Now**
-4. Check the publishing log for errors
+## A/B tests cannot be created
 
-### 3. JSP Template Including Analytics in Wrong Scope
-
-**Symptoms:** Analytics loads on some pages but not others, depending on which template asset renders the page.
-
-**Root cause:** WebCenter Sites uses a hierarchy of template assets (Layout, Template, CSElement). If analytics is in a CSElement that is not referenced by all page templates, some pages will lack tracking.
-
-**Fix:** Place analytics in the top-level Layout template that all pages share:
-```jsp
-<%-- In your Layout template (e.g., Layout/Default) --%>
-<head>
-  <%-- Render head includes --%>
-  <render:calltemplate tname="Head/Includes" c="Layout" />
-
-  <%-- Analytics code --%>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX"></script>
-  <script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-XXXXXXX');
-  </script>
-</head>
-```
-
-### 4. Multi-Site Configuration Splitting Analytics
-
-**Symptoms:** Different sites within the same WebCenter Sites installation have inconsistent analytics. Some sites track, others do not.
-
-**Root cause:** WebCenter Sites supports multiple sites (publications) from a single installation. Each site can have its own template hierarchy, and analytics must be configured for each site.
-
-**Fix:** Create a shared CSElement for analytics that all sites reference:
-```jsp
-<%-- Create a shared CSElement: Analytics/GlobalTracking --%>
-<%-- Reference it from each site's Layout template: --%>
-<render:callelement elementname="Analytics/GlobalTracking" />
-```
-
-### 5. Preview/Contribution Mode Inflating Data
-
-**Symptoms:** Pageview spikes during content editing. CS admin URLs appear in analytics reports.
-
-**Fix:** Detect WebCenter Sites preview mode:
-```javascript
-// Detect WCS preview/contribution mode
-var isWcsPreview = window.location.hostname.includes('cs-admin') ||
-  window.location.search.includes('pagename=') ||
-  document.querySelector('div.cs-edit-toolbar') !== null;
-
-if (isWcsPreview) {
-  window['ga-disable-G-XXXXXXX'] = true;
-}
-```
-
-## Environment Considerations
-
-- **Java/JSP stack:** All template customization requires JSP knowledge. Template changes may require a server restart if JSP compilation caching is aggressive
-- **Satellite Server:** The caching layer between CS and the browser. All cache debugging starts here
-- **Oracle licensing:** WebCenter Sites is commercial Oracle software. Access to server logs and admin interfaces may be restricted by your organization's Oracle support agreement
-- **WebLogic/Tomcat:** WCS runs on either WebLogic or Tomcat. Server-level caching configurations differ between the two
-- **Content types:** WCS has "flex" and "basic" content types. Templates for each type are configured separately — check both
-
-## Performance Issues
-
-- **[LCP Issues](doc:oracle-webcenter-sites/troubleshoot/slow-loading)** - Satellite Server cache miss latency and JSP compilation overhead
-- **[CLS Issues](doc:oracle-webcenter-sites/troubleshoot/layout-shift)** - Layout shifts from template component lazy loading and AJAX content fetching
-
-## Tracking Issues
-
-- **[Events Not Firing](doc:oracle-webcenter-sites)** - Debug Satellite Server caching, asset publishing pipeline, and JSP template scope
+The built-in A/B testing used Google Analytics to create experiments, and the Google interface it needed is gone. Oracle's 14.1.2 documentation says so and points to Oracle Maxymiser, which runs in the browser instead.[^9] Remove old test code from the templates when you change tools.

@@ -1,695 +1,143 @@
 ---
-title: Fix nopCommerce Plugin Development Errors
-summary: Resolve nopCommerce plugin errors including ILocalizationService.AddOrUpdateLocaleResourceAsync failures, plugin migration exceptions, dependency...
-status: imported
+title: Plugin development errors
+summary: Most failures come from the version list in plugin.json, a DLL in the wrong folder, or a method that was renamed between nopCommerce versions.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Presentation/Nop.Web/App_Data/Localization/defaultResources.nopres.xml
+    quotes:
+      - '{0}: The plugin isn''t compatible with the current version. Hence this plugin can''t be loaded.'
+      - '{0}: The main assembly isn''t found. Hence this plugin can''t be loaded.'
+      - 'The ''{0}'' assembly has collision, application loaded the ''{1}'' assembly, but {2}'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/developer/plugins/plugin.json.md
+    quotes:
+      - 'otherwise, it will not be loaded in the plugin list'
+      - 'We cannot register more than one plugin with the same `SystemName`.'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/developer/plugins/how-to-write-plugin-5.00.md
+    quotes:
+      - 'if your DLLs do not exist in the correct folder in `Nop.Web`'
+      - 'You need to set this parameter to true if your plugin has a nuget package'
+      - '`\App_Data\plugins.json`'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-4.30/src/Libraries/Nop.Services/Localization/ILocalizationService.cs
+    quotes:
+      - 'void AddPluginLocaleResource(IDictionary<string, string> resources, int? languageId = null);'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-4.40.4/src/Libraries/Nop.Services/Localization/ILocalizationService.cs
+    quotes:
+      - 'Task AddLocaleResourceAsync(IDictionary<string, string> resources, int? languageId = null);'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-4.50.0/src/Libraries/Nop.Services/Localization/ILocalizationService.cs
+    quotes:
+      - 'Task AddOrUpdateLocaleResourceAsync(IDictionary<string, string> resources, int? languageId = null);'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Libraries/Nop.Services/Localization/ILocalizationService.cs
+    quotes:
+      - 'Task AddOrUpdateLocaleResourceAsync(IDictionary<string, string> resources, int? languageId = null);'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-4.90.0/src/Libraries/Nop.Services/Localization/ILocalizationService.cs
+    quotes:
+      - 'void AddOrUpdateLocaleResource(IDictionary<string, string> resources, int? languageId = null);'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Presentation/Nop.Web.Framework/Extensions/MigrationExtensions.cs
+    quotes:
+      - 'public static void AddOrUpdateLocaleResource(this IMigration _, Dictionary<string, string> resources)'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-4.50.0/src/Libraries/Nop.Services/Cms/IWidgetPlugin.cs
+    quotes:
+      - 'string GetWidgetViewComponentName(string widgetZone);'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-4.60.0/src/Libraries/Nop.Services/Cms/IWidgetPlugin.cs
+    quotes:
+      - 'Type GetWidgetViewComponent(string widgetZone);'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/developer/tutorials/permissions.md
+    quotes:
+      - 'in nopCommerce 4.80 and above'
+      - 'inherited from the `IPermissionConfigManager` interface'
+      - 'inherited from the `IPermissionProvider` interface'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Presentation/Nop.Web.Framework/Menu/IAdminMenuPlugin.cs
+    quotes:
+      - 'This interface is deprecated and will be removed in a future release.'
+      - 'Task ManageSiteMapAsync(AdminMenuItem rootNode);'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/developer/plugins/menu-item.md
+    quotes:
+      - 'To add menu items you should use **AdminMenuCreatedEvent** event.'
+      - '(for version 4.80 and above)'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Libraries/Nop.Services/Cms/IWidgetPlugin.cs
+    quotes:
+      - 'Type GetWidgetViewComponent(string widgetZone);'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Libraries/Nop.Services/Plugins/PluginService.cs
+    quotes:
+      - 'InsertPluginData(descriptor.pluginDescriptor.PluginType, MigrationProcessType.Installation);'
+      - 'await pluginInstance.InstallAsync();'
+      - '_pluginsInfo.PluginNamesToInstall.Remove(pluginToInstall);'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/developer/tutorials/migrations.md
+    quotes:
+      - 'In order to run new migrations you have to increase the version in your plugin.json file.'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/developer/tutorials/inversion-of-control.md
+    quotes:
+      - 'Note that each class implementing the **INopStartup** interface has an **Order** property.'
+      - 'The higher the number the later your objects will be registered.'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Presentation/Nop.Web.Framework/Infrastructure/NopStartup.cs
+    quotes:
+      - 'public int Order => 2000;'
+order: 5
 ---
 
-Troubleshoot and fix the most common nopCommerce plugin development errors across versions 4.30 through 4.70+. This guide covers breaking API changes, dependency injection failures, database migration exceptions, and the exact error messages you will encounter during plugin development and version upgrades.
+Read **System → Warnings** and **System → Log** first. Then find your symptom here. The code references are for 5.00.2 unless a version is named.
 
-## ILocalizationService Breaking Changes
+## The plugin is not in the list
 
-### AddOrUpdateLocaleResourceAsync Removed in 4.50+
+| Warning or symptom | Cause |
+|---|---|
+| "The plugin isn't compatible with the current version"[^1] | `SupportedVersions` in `plugin.json` does not include the running version, such as `"5.00"`[^2] |
+| "The main assembly isn't found"[^1] | `FileName` in `plugin.json` differs from the DLL you built |
+| Nothing at all | The build output did not land in the plugin's folder under `Nop.Web`.[^3] Check the output path, and that `plugin.json` is copied |
+| Error about the system name | Two plugins use the same `SystemName`, often an old copy of the folder[^2] |
 
-The most frequently encountered breaking change when upgrading nopCommerce plugins is the removal of `AddOrUpdateLocaleResourceAsync` from `ILocalizationService`. This method was the standard way to register locale resources during plugin installation in nopCommerce 4.40 and earlier.
+Do not only edit `SupportedVersions` to silence the first one. Rebuild against the new version, or the plugin fails later when it calls something that is gone.
 
-**Error Message:**
+## A method does not exist
 
-```
-'ILocalizationService' does not contain a definition for 'AddOrUpdateLocaleResourceAsync'
-and no accessible extension method 'AddOrUpdateLocaleResourceAsync' accepting a first argument
-of type 'ILocalizationService' could be found
-```
+The names of the text resource methods changed several times. Code copied from an older plugin then fails with "does not contain a definition for".
 
-**Why This Happened:**
+| Version | Add several texts from a dictionary |
+|---|---|
+| 4.30 | `AddPluginLocaleResource`[^4] |
+| 4.40 | `AddLocaleResourceAsync`[^5] |
+| 4.50 and later | `AddOrUpdateLocaleResourceAsync`[^6] |
 
-In nopCommerce 4.50, the localization subsystem was refactored. Locale resource management was separated from `ILocalizationService` into `ILocaleResourceService`. The bulk resource methods were also restructured to reduce database round-trips during plugin installation.
+`AddOrUpdateLocaleResourceAsync` is still there in 5.00.[^7] Some posts say it was removed; that is wrong. If the compiler cannot find it, check the version of nopCommerce you reference, and whether you pass a dictionary to a 4.40 build. What is gone in 5.00 is the version without `Async` that 4.90 still had on the service.[^8] In a migration, call the extension method `this.AddOrUpdateLocaleResource(...)` instead.[^9]
 
-### Migration Path: 4.40 to 4.50+
+Other changes that stop a build:
 
-**BEFORE (nopCommerce 4.40 and earlier -- broken in 4.50+):**
+| Old | New |
+|---|---|
+| `GetWidgetViewComponentName`, returns a name (4.50)[^10] | `GetWidgetViewComponent`, returns a `Type` (from 4.60)[^11] |
+| `IPermissionProvider` (up to 4.70) | `IPermissionConfigManager` (from 4.80)[^12] |
+
+For admin menu items, `IAdminMenuPlugin` still exists in 5.00 but is marked obsolete, and its method now gets an `AdminMenuItem`.[^13] The documentation says to handle `AdminMenuCreatedEvent` from 4.80 on.[^14]
+
+For a widget on 5.00, this is the shape the interface asks for:[^15]
 
 ```csharp
-public class MyPlugin : BasePlugin
+public Type GetWidgetViewComponent(string widgetZone)
 {
-    private readonly ILocalizationService _localizationService;
-
-    public MyPlugin(ILocalizationService localizationService)
-    {
-        _localizationService = localizationService;
-    }
-
-    public override async Task InstallAsync()
-    {
-        // THIS NO LONGER WORKS IN 4.50+
-        await _localizationService.AddOrUpdateLocaleResourceAsync(new Dictionary<string, string>
-        {
-            ["Plugins.MyPlugin.Title"] = "My Plugin",
-            ["Plugins.MyPlugin.Description"] = "Plugin description",
-            ["Plugins.MyPlugin.Settings.ApiKey"] = "API Key",
-            ["Plugins.MyPlugin.Settings.Enabled"] = "Enable Plugin"
-        });
-
-        await base.InstallAsync();
-    }
-
-    public override async Task UninstallAsync()
-    {
-        // THIS ALSO BREAKS IN 4.50+
-        await _localizationService.DeleteLocaleResourcesAsync("Plugins.MyPlugin");
-
-        await base.UninstallAsync();
-    }
+    return typeof(MyWidgetViewComponent);
 }
 ```
 
-**AFTER (nopCommerce 4.50+):**
+## "Could not load file or assembly"
 
-```csharp
-public class MyPlugin : BasePlugin
-{
-    private readonly ILocaleResourceService _localeResourceService;
-    private readonly ILanguageService _languageService;
+If your plugin uses a NuGet package, set `CopyLocalLockFileAssemblies` to `true` in the project file,[^3] or the package's DLL never reaches the plugin folder.
 
-    public MyPlugin(
-        ILocaleResourceService localeResourceService,
-        ILanguageService languageService)
-    {
-        _localeResourceService = localeResourceService;
-        _languageService = languageService;
-    }
+If another plugin brings a different version of the same DLL, only one is loaded. The Warnings page then says that the assembly "has collision".[^1] Move both plugins to the same version of the package.
 
-    public override async Task InstallAsync()
-    {
-        // 4.50+ approach: use ILocaleResourceService
-        var languages = await _languageService.GetAllLanguagesAsync(true);
+## Installation fails
 
-        var resources = new List<(string Name, string Value)>
-        {
-            ("Plugins.MyPlugin.Title", "My Plugin"),
-            ("Plugins.MyPlugin.Description", "Plugin description"),
-            ("Plugins.MyPlugin.Settings.ApiKey", "API Key"),
-            ("Plugins.MyPlugin.Settings.Enabled", "Enable Plugin")
-        };
+Database migrations run before your `InstallAsync` method, and the plugin leaves the waiting list only when all of it succeeds.[^16] Two effects follow:
 
-        foreach (var language in languages)
-        {
-            foreach (var (name, value) in resources)
-            {
-                var resource = await _localeResourceService
-                    .GetLocaleResourceByNameAsync(name, language.Id, false);
+- The same error comes back at every restart until you fix it or discard the change on the plugin page.
+- Tables from the migration can remain after a failed attempt. If the next attempt says that a table exists, remove what the first one left, on a development database.
 
-                if (resource == null)
-                {
-                    await _localeResourceService.InsertLocaleResourceAsync(
-                        new LocaleStringResource
-                        {
-                            LanguageId = language.Id,
-                            ResourceName = name,
-                            ResourceValue = value
-                        });
-                }
-                else
-                {
-                    resource.ResourceValue = value;
-                    await _localeResourceService.UpdateLocaleResourceAsync(resource);
-                }
-            }
-        }
+The list of installed plugins is in `App_Data/plugins.json`.[^3] Editing it by hand is a last resort when the site does not start.
 
-        await base.InstallAsync();
-    }
+## A migration does not run after an update
 
-    public override async Task UninstallAsync()
-    {
-        // 4.50+ approach to removing resources
-        var languages = await _languageService.GetAllLanguagesAsync(true);
+Raise `Version` in `plugin.json`. New migrations run only when that number has gone up.[^17]
 
-        foreach (var language in languages)
-        {
-            var resources = (await _localeResourceService
-                .GetAllResourceValuesAsync(language.Id, null))
-                .Where(r => r.Key.StartsWith("Plugins.MyPlugin"))
-                .ToList();
+## Your service is not used
 
-            foreach (var resource in resources)
-            {
-                var localeResource = await _localeResourceService
-                    .GetLocaleResourceByNameAsync(resource.Key, language.Id);
-                if (localeResource != null)
-                    await _localeResourceService.DeleteLocaleResourceAsync(localeResource);
-            }
-        }
-
-        await base.UninstallAsync();
-    }
-}
-```
-
-### Extension Method Approach (4.50+)
-
-If you prefer a cleaner pattern similar to the old API, create an extension method:
-
-```csharp
-public static class LocaleResourceExtensions
-{
-    public static async Task AddOrUpdatePluginResourcesAsync(
-        this ILocaleResourceService localeResourceService,
-        ILanguageService languageService,
-        Dictionary<string, string> resources)
-    {
-        var languages = await languageService.GetAllLanguagesAsync(true);
-
-        foreach (var language in languages)
-        {
-            foreach (var kvp in resources)
-            {
-                var existing = await localeResourceService
-                    .GetLocaleResourceByNameAsync(kvp.Key, language.Id, false);
-
-                if (existing == null)
-                {
-                    await localeResourceService.InsertLocaleResourceAsync(
-                        new LocaleStringResource
-                        {
-                            LanguageId = language.Id,
-                            ResourceName = kvp.Key,
-                            ResourceValue = kvp.Value
-                        });
-                }
-                else
-                {
-                    existing.ResourceValue = kvp.Value;
-                    await localeResourceService.UpdateLocaleResourceAsync(existing);
-                }
-            }
-        }
-    }
-
-    public static async Task DeletePluginResourcesAsync(
-        this ILocaleResourceService localeResourceService,
-        ILanguageService languageService,
-        string prefix)
-    {
-        var languages = await languageService.GetAllLanguagesAsync(true);
-
-        foreach (var language in languages)
-        {
-            var allResources = await localeResourceService
-                .GetAllResourceValuesAsync(language.Id, null);
-
-            foreach (var resource in allResources
-                .Where(r => r.Key.StartsWith(prefix)))
-            {
-                var localeResource = await localeResourceService
-                    .GetLocaleResourceByNameAsync(resource.Key, language.Id);
-                if (localeResource != null)
-                    await localeResourceService.DeleteLocaleResourceAsync(localeResource);
-            }
-        }
-    }
-}
-```
-
-**Usage with extension methods:**
-
-```csharp
-public override async Task InstallAsync()
-{
-    await _localeResourceService.AddOrUpdatePluginResourcesAsync(
-        _languageService,
-        new Dictionary<string, string>
-        {
-            ["Plugins.MyPlugin.Title"] = "My Plugin",
-            ["Plugins.MyPlugin.Settings.ApiKey"] = "API Key"
-        });
-
-    await base.InstallAsync();
-}
-```
-
-### Version-Specific Localization API Changes
-
-**nopCommerce 4.50 to 4.60:**
-
-In 4.60, `GetAllResourceValuesAsync` changed its signature. The `loadPublicLocales` parameter was removed:
-
-```csharp
-// 4.50
-var resources = await _localeResourceService.GetAllResourceValuesAsync(languageId, loadPublicLocales: null);
-
-// 4.60+ -- parameter removed
-var resources = await _localeResourceService.GetAllResourceValuesAsync(languageId);
-```
-
-**nopCommerce 4.60 to 4.70:**
-
-In 4.70, the caching mechanism for locale resources changed. If you were manually interacting with the locale resource cache, you need to update:
-
-```csharp
-// 4.60
-await _staticCacheManager.RemoveByPrefixAsync(NopLocalizationDefaults.LocaleStringResourcesAllPrefix);
-
-// 4.70+ -- cache key structure changed
-await _staticCacheManager.RemoveByPrefixAsync(
-    NopLocalizationDefaults.LocaleStringResourcesAllCacheKey.Prefix);
-```
-
-## Plugin Lifecycle Errors
-
-### InstallAsync Failures
-
-**Error: Plugin install hangs or times out**
-
-```
-System.OperationCanceledException: The operation was canceled.
-   at Nop.Services.Plugins.PluginService.InstallPluginAsync(PluginDescriptor pluginDescriptor)
-```
-
-1. Long-running database operations in `InstallAsync` without cancellation token support
-2. Circular dependency in DI container during install
-3. Missing database table that migration should have created
-
-**Fix -- add cancellation token support:**
-
-```csharp
-public override async Task InstallAsync()
-{
-    // Break large resource inserts into batches
-    var resources = GetAllResources();
-    var batchSize = 50;
-
-    for (int i = 0; i < resources.Count; i += batchSize)
-    {
-        var batch = resources.Skip(i).Take(batchSize);
-        foreach (var resource in batch)
-        {
-            await _localeResourceService.InsertLocaleResourceAsync(resource);
-        }
-    }
-
-    await base.InstallAsync();
-}
-```
-
-### UninstallAsync Failures
-
-**Error: Cannot uninstall plugin -- foreign key constraint**
-
-```
-Microsoft.Data.SqlClient.SqlException: The DELETE statement conflicted with the
-REFERENCE constraint "FK_MyPlugin_Table_Customer". The conflict occurred in database
-"nopCommerce", table "dbo.MyPlugin_Records", column 'CustomerId'.
-```
-
-**Fix -- clean up plugin data before uninstall:**
-
-```csharp
-public override async Task UninstallAsync()
-{
-    // Delete plugin data BEFORE removing schema
-    var repository = EngineContext.Current.Resolve<IRepository<MyPluginRecord>>();
-    await repository.TruncateAsync();
-
-    // Now remove locale resources
-    // ... resource cleanup ...
-
-    // Remove settings
-    await _settingService.DeleteSettingAsync<MyPluginSettings>();
-
-    await base.UninstallAsync();
-}
-```
-
-### PluginDescriptor Version Mismatch
-
-**Error: Plugin is not compatible with the current version of nopCommerce**
-
-```
-Plugin 'MyPlugin' is not compatible with the current version of nopCommerce.
-Supported versions: 4.40. Current version: 4.60.
-```
-
-**Fix -- update `plugin.json`:**
-
-```json
-{
-    "Group": "Widgets",
-    "FriendlyName": "My Plugin",
-    "SystemName": "Widgets.MyPlugin",
-    "Version": "2.00",
-    "SupportedVersions": [ "4.60", "4.70" ],
-    "Author": "Your Name",
-    "DisplayOrder": 1,
-    "FileName": "Nop.Plugin.Widgets.MyPlugin.dll",
-    "Description": "My plugin description",
-    "LimitedToStores": [],
-    "LimitedToCustomerRoles": [],
-    "DependsOnSystemNames": []
-}
-```
-
-**Important:** The `SupportedVersions` array must include the **exact major.minor** version of the nopCommerce instance. `"4.60"` will not match a `4.70` instance.
-
-## Dependency Injection Errors
-
-### Unable to Resolve Service
-
-**Error:**
-
-```
-System.InvalidOperationException: Unable to resolve service for type
-'Nop.Plugin.Widgets.MyPlugin.Services.IMyCustomService' while attempting to activate
-'Nop.Plugin.Widgets.MyPlugin.Controllers.MyPluginController'.
-```
-
-**Cause:** Service not registered in the DI container.
-
-**Fix -- create or update `DependencyRegistrar`:**
-
-```csharp
-using Microsoft.Extensions.DependencyInjection;
-using Nop.Core.Configuration;
-using Nop.Core.Infrastructure;
-using Nop.Core.Infrastructure.DependencyManagement;
-
-namespace Nop.Plugin.Widgets.MyPlugin.Infrastructure
-{
-    public class DependencyRegistrar : IDependencyRegistrar
-    {
-        public int Order => 1;
-
-        public void Register(
-            IServiceCollection services,
-            ITypeFinder typeFinder,
-            AppSettings appSettings)
-        {
-            services.AddScoped<IMyCustomService, MyCustomService>();
-            services.AddScoped<IMyPluginRepository, MyPluginRepository>();
-
-            // If you need to register a factory
-            services.AddScoped<IMyServiceFactory>(provider =>
-                new MyServiceFactory(
-                    provider.GetRequiredService<IStaticCacheManager>(),
-                    provider.GetRequiredService<ILogger>()));
-        }
-    }
-}
-```
-
-### Missing INopStartup Implementation
-
-**Error: Plugin routes not registering or middleware not loading**
-
-```
-// No explicit error, but plugin endpoints return 404
-GET /MyPlugin/Configure -> 404 Not Found
-```
-
-**Fix -- implement `INopStartup`:**
-
-```csharp
-using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Nop.Core.Infrastructure;
-
-namespace Nop.Plugin.Widgets.MyPlugin.Infrastructure
-{
-    public class NopStartup : INopStartup
-    {
-        public int Order => 100;
-
-        public void ConfigureServices(
-            IServiceCollection services,
-            IConfiguration configuration)
-        {
-            // Register services here as alternative to DependencyRegistrar
-            services.AddScoped<IMyCustomService, MyCustomService>();
-        }
-
-        public void Configure(IApplicationBuilder application)
-        {
-            // Configure middleware or routes
-        }
-    }
-}
-```
-
-### Common DI Registration Mistakes
-
-**Mistake 1: Registering as wrong lifetime**
-
-```csharp
-// WRONG: Singleton holds DbContext which is Scoped
-services.AddSingleton<IMyService, MyService>();
-
-// RIGHT: Match or use shorter lifetime than dependencies
-services.AddScoped<IMyService, MyService>();
-```
-
-**Mistake 2: Forgetting to register the interface mapping**
-
-```csharp
-// WRONG: Only registers concrete type
-services.AddScoped<MyService>();
-
-// RIGHT: Register interface-to-implementation mapping
-services.AddScoped<IMyService, MyService>();
-```
-
-**Mistake 3: Registering in wrong class for nopCommerce version**
-
-```csharp
-// nopCommerce 4.40 and earlier: use Autofac ContainerBuilder in DependencyRegistrar
-public void Register(ContainerBuilder builder, ITypeFinder typeFinder, NopConfig config)
-{
-    builder.RegisterType<MyService>().As<IMyService>().InstancePerLifetimeScope();
-}
-
-// nopCommerce 4.50+: use IServiceCollection in DependencyRegistrar
-public void Register(IServiceCollection services, ITypeFinder typeFinder, AppSettings appSettings)
-{
-    services.AddScoped<IMyService, MyService>();
-}
-```
-
-The switch from Autofac to the built-in Microsoft DI container in 4.50 is a major migration point. If your `DependencyRegistrar` still references `ContainerBuilder`, it will not compile.
-
-## Database Migration Errors
-
-### FluentMigrator Exceptions
-
-**Error: Migration failed during plugin install**
-
-```
-FluentMigrator.Runner.Exceptions.MissingMigrationsException:
-No migrations found in assemblies 'Nop.Plugin.Widgets.MyPlugin'
-```
-
-**Fix -- ensure your migration class is properly decorated:**
-
-```csharp
-using FluentMigrator;
-using Nop.Data.Migrations;
-
-namespace Nop.Plugin.Widgets.MyPlugin.Data
-{
-    [NopMigration("2024-01-15 12:00:00", "Widgets.MyPlugin base schema",
-        MigrationProcessType.Installation)]
-    public class SchemaMigration : AutoReversingMigration
-    {
-        public override void Up()
-        {
-            Create.TableFor<MyPluginRecord>();
-        }
-    }
-}
-```
-
-**Common migration pitfalls:**
-
-1. Missing `[NopMigration]` attribute (nopCommerce uses this instead of FluentMigrator's `[Migration]`)
-2. Wrong `MigrationProcessType` -- use `Installation` for plugin install, `Update` for upgrades
-3. Timestamp format must be parseable as `DateTime`
-
-### Schema Mismatch After Failed Migration
-
-**Error:**
-
-```
-Microsoft.Data.SqlClient.SqlException: There is already an object named
-'MyPlugin_Records' in the database.
-```
-
-This happens when a migration partially ran (created the table) but then failed on a subsequent step. The migration is not recorded as complete in `MigrationVersionInfo`, so it tries to run again.
-
-**Fix -- manual cleanup:**
-
-```sql
--- Check what migrations have been recorded
-SELECT * FROM [MigrationVersionInfo]
-WHERE [Description] LIKE '%MyPlugin%'
-ORDER BY [AppliedOn] DESC;
-
--- If table exists but migration is not recorded, insert the record manually
-INSERT INTO [MigrationVersionInfo] ([Version], [AppliedOn], [Description])
-VALUES (637123456789, GETUTCDATE(), 'Widgets.MyPlugin base schema');
-
--- OR drop the partially-created table and re-run the migration
-DROP TABLE IF EXISTS [MyPlugin_Records];
-```
-
-### Rolling Back Failed Migrations
-
-nopCommerce does not provide a built-in migration rollback UI. To roll back:
-
-```sql
--- 1. Identify the failed migration
-SELECT TOP 5 * FROM [MigrationVersionInfo]
-ORDER BY [AppliedOn] DESC;
-
--- 2. Remove the migration record
-DELETE FROM [MigrationVersionInfo]
-WHERE [Description] = 'Widgets.MyPlugin base schema';
-
--- 3. Manually reverse the schema changes
-DROP TABLE IF EXISTS [MyPlugin_Records];
-DROP TABLE IF EXISTS [MyPlugin_Settings];
-
--- 4. Restart the application and retry installation
-```
-
-**For code-based rollback**, implement `IReversibleMigration`:
-
-```csharp
-[NopMigration("2024-01-15 12:00:00", "Widgets.MyPlugin base schema",
-    MigrationProcessType.Installation)]
-public class SchemaMigration : Migration
-{
-    public override void Up()
-    {
-        Create.TableFor<MyPluginRecord>();
-    }
-
-    public override void Down()
-    {
-        Delete.Table(nameof(MyPluginRecord));
-    }
-}
-```
-
-### Entity Builder Pattern (4.50+)
-
-In nopCommerce 4.50+, the preferred approach for table creation uses `NopEntityBuilder`:
-
-```csharp
-using FluentMigrator.Builders.Create.Table;
-using Nop.Data.Mapping.Builders;
-
-namespace Nop.Plugin.Widgets.MyPlugin.Data
-{
-    public class MyPluginRecordBuilder : NopEntityBuilder<MyPluginRecord>
-    {
-        public override void MapEntity(CreateTableExpressionBuilder table)
-        {
-            table
-                .WithColumn(nameof(MyPluginRecord.Name))
-                    .AsString(400).NotNullable()
-                .WithColumn(nameof(MyPluginRecord.ConfigValue))
-                    .AsString(int.MaxValue).Nullable()
-                .WithColumn(nameof(MyPluginRecord.StoreId))
-                    .AsInt32().NotNullable()
-                    .ForeignKey<Store>(onDelete: System.Data.Rule.Cascade);
-        }
-    }
-}
-```
-
-## Version Upgrade Breaking Changes
-
-| Version Transition | Breaking Change | Migration Path |
-|---|---|---|
-| 4.30 to 4.40 | `IPlugin.Install()` / `Uninstall()` became async | Change signatures to `Task InstallAsync()` / `Task UninstallAsync()` and add `await` to all calls |
-| 4.30 to 4.40 | `PluginDescriptor.SupportedVersions` added | Add `SupportedVersions` array to `plugin.json` |
-| 4.40 to 4.50 | Autofac replaced with Microsoft DI | Rewrite `DependencyRegistrar` to use `IServiceCollection` instead of `ContainerBuilder` |
-| 4.40 to 4.50 | `ILocalizationService.AddOrUpdateLocaleResourceAsync` removed | Use `ILocaleResourceService` with manual insert/update pattern |
-| 4.40 to 4.50 | `NopConfig` replaced with `AppSettings` | Update all references in DI registrars and services |
-| 4.40 to 4.50 | `IRepository<T>.Table` property removed | Use `IRepository<T>.GetAllAsync()` or `Table` via `IRepository<T>.GetAllAsync(query => query)` |
-| 4.50 to 4.60 | `GetAllResourceValuesAsync` signature change | Remove `loadPublicLocales` parameter |
-| 4.50 to 4.60 | `IPermissionService.InstallPermissionsAsync` signature change | Update `IPermissionProvider` implementation to match new interface |
-| 4.60 to 4.70 | Cache key structure reorganized | Update `NopLocalizationDefaults` references to use new `.Prefix` property |
-| 4.60 to 4.70 | `BaseEntity.Id` setter visibility changed | Use constructor or mapped property for setting entity IDs |
-| 4.60 to 4.70 | `IScheduleTaskService` renamed methods | Update `GetTaskByTypeAsync` to `GetTaskByTypeAsync` (parameter change from `string` to `Type`) |
-| 4.70+ | `IWorkContext.WorkingLanguageAsync` property change | Use `await _workContext.GetWorkingLanguageAsync()` method instead of property |
-
-## Common Exception Messages Reference
-
-| Error Message | Cause | Fix |
-|---|---|---|
-| `'ILocalizationService' does not contain a definition for 'AddOrUpdateLocaleResourceAsync'` | API removed in nopCommerce 4.50 | Switch to `ILocaleResourceService` with manual insert/update logic |
-| `Unable to resolve service for type 'ILocalizationService'` | Wrong service injected or not registered | Verify DI registration in `DependencyRegistrar`; check if you need `ILocaleResourceService` instead |
-| `Plugin is not compatible with the current version of nopCommerce` | `SupportedVersions` in `plugin.json` does not include current version | Update `plugin.json` to include target nopCommerce version |
-| `System.InvalidOperationException: Unable to resolve service for type` | Service not registered in DI container | Add registration in `DependencyRegistrar` or `INopStartup` |
-| `No migrations found in assemblies` | Missing `[NopMigration]` attribute on migration class | Add `[NopMigration]` attribute with timestamp and `MigrationProcessType` |
-| `There is already an object named 'X' in the database` | Partially-failed migration left orphan tables | Manually drop the table or insert migration record into `MigrationVersionInfo` |
-| `ContainerBuilder does not exist in the current context` | Plugin still uses Autofac API from pre-4.50 | Rewrite `DependencyRegistrar` to use `IServiceCollection` |
-| `The DELETE statement conflicted with the REFERENCE constraint` | Foreign key prevents plugin data deletion during uninstall | Delete dependent records before calling `base.UninstallAsync()` |
-| `Could not load file or assembly 'Nop.Plugin.X'` | Plugin DLL not found or dependency missing | Verify build output copies to `Plugins/` directory; check all NuGet dependencies |
-| `NullReferenceException in PluginService.PreparePluginToInstall` | Malformed `plugin.json` or missing required fields | Validate JSON structure and ensure all required fields are present |
-| `System.TypeLoadException: Method 'InstallAsync' does not have an implementation` | Plugin interface changed between versions | Rebuild plugin against the target nopCommerce version NuGet packages |
-| `MissingMethodException: Method not found 'Void Nop.Services.Localization.ILocalizationService.DeleteLocaleResources'` | Non-async version removed | Switch to async `DeleteLocaleResourceAsync` on `ILocaleResourceService` |
-| `InvalidOperationException: Cannot resolve scoped service from root provider` | Singleton service depends on scoped service | Change service lifetime to `Scoped` or use `IServiceScopeFactory` |
-
-## Debugging Plugin Errors
-
-### Enable Detailed Errors
-
-```json
-// appsettings.json
-{
-    "Hosting": {
-        "UseDetailedErrors": true
-    },
-    "Logging": {
-        "LogLevel": {
-            "Default": "Debug",
-            "Nop": "Trace",
-            "FluentMigrator": "Debug"
-        }
-    }
-}
-```
-
-### Check Plugin Load Errors in Admin
-
-```
-Administration > System > Log
-
-Filter by:
-- Log level: Error
-- Message: Search for your plugin system name
-- Date range: Time of last install attempt
-```
-
-### Verify Plugin Assembly Loading
-
-```csharp
-// Temporary diagnostic code in your plugin's InstallAsync
-public override async Task InstallAsync()
-{
-    var assembly = typeof(MyPlugin).Assembly;
-    var logger = EngineContext.Current.Resolve<ILogger>();
-    await logger.InformationAsync(
-        $"Plugin loading: {assembly.FullName}, Location: {assembly.Location}");
-
-    await base.InstallAsync();
-}
-```
-
-## Related Resources
-
-- [nopCommerce Troubleshooting Overview](doc:nopcommerce/troubleshoot/common-problems) - General nopCommerce troubleshooting
-- [Events Not Firing](doc:nopcommerce/troubleshoot/events-not-firing) - Tracking event debugging
-- [CLS Issues](doc:nopcommerce/troubleshoot/layout-shift) - Layout shift fixes
-- [LCP Issues](doc:nopcommerce/troubleshoot/slow-loading) - Loading performance fixes
-- [GTM Setup](doc:google-tag-manager/setup/install) - Tag Manager configuration
+Register services in a class that implements `INopStartup`. To replace one of nopCommerce's own, yours must be registered later, which means a higher `Order`.[^18] The documentation says that anything above 0 will do, but the main services are registered at 2000,[^19] so use a higher number, such as 3000.

@@ -2,91 +2,78 @@
 title: "Title tags"
 group: "Page elements"
 order: 1
-summary: Craft meta title tags that rank and earn clicks.
-status: imported
+summary: "How to write a title tag that search engines are likely to keep, why there is no character limit, and what makes them replace it."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/appearance/title-link
+    quotes:
+      - "While there's no limit on how long a <title> element can be, the title link is truncated in Google Search results as needed, typically to fit the device width."
+      - "Make sure every page on your site has a title specified in the <title> element."
+      - "consider including just your site name at the beginning or end of each <title> element"
+      - "Google Search uses the following sources to automatically determine title links"
+      - "Content in og:title meta tags"
+      - "Text within links that point to the page"
+      - "When part of the title text is missing."
+      - "the <title> element didn't get updated to reflect the latest date"
+      - "omits the season numbers, and it's not clear which page is for what season"
+      - "it may use the first heading as the text for the title link"
+      - "If Google detects a mismatch, it may generate a title link that better matches the primary content."
+      - "Google may omit the site name from the title link, if it's repetitive with the site name that's already shown in the search result"
+      - "which may take a few days to a few weeks"
+      - "there's no reason to have the same words or phrases appear multiple times"
+  - url: https://developers.google.com/search/blog/2021/09/more-info-about-titles
+    quotes:
+      - "title elements are now used around 87% of the time"
+      - "A half-empty title often occurs when large sites use templates to craft titles for their web pages, and something is missing."
+  - url: https://blogs.bing.com/webmaster/June-2014/How-Does-Bing-Choose-The-Title-For-My-Web-Page/
+    quotes:
+      - "Bing needs to fit titles in the available space so long titles might get truncated"
+      - "OpenGraph annotations, or prominent text extracted from the page"
+      - "If you embed OpenGraph, etc., make sure it is consistent with the title you want"
+  - url: https://html.spec.whatwg.org/multipage/semantics.html
+    quotes:
+      - "There must be no more than one title element per document."
+      - "for example in a user's history or bookmarks, or in search results"
 ---
 
-The meta title tag is the single most influential on-page SEO element. It appears as the clickable headline in search results, browser tabs, and social shares. A well-optimized title tag directly improves both rankings and click-through rate.
-
-## Title Tag Syntax
+Give every page one `<title>` that names what is on that page, with the distinguishing words first:
 
 ```html
-<title>Primary Keyword - Secondary Keyword | Brand Name</title>
+<title>Waxed cotton trail jacket, men's - Acme</title>
 ```
 
-This is placed inside the `<head>` section of your HTML. Every page must have exactly one `<title>` tag with unique, descriptive text.
+Google sets no limit on its length. It cuts the displayed link to fit, typically to the width of the device.[^1] Bing may also shorten long titles.[^3] So a character count is only a rule of thumb: the cut depends on the screen, and a long title is not an error. Put the words that tell two results apart at the front, where a cut cannot reach them.
 
-## Optimal Length
+A title is also read away from its page, in browser history and bookmarks, and the HTML standard allows only one per document.[^4] [Page titles](doc:concepts/accessibility/document-title) covers what screen reader users need from it.
 
-Google displays approximately **600 pixels** of title text in desktop search results, which translates to roughly **50-60 characters** depending on letter width. Titles exceeding this limit get truncated with an ellipsis.
+## What to put in it
 
-### Character Guidelines
-- **Minimum:** 30 characters. Anything shorter wastes ranking opportunity.
-- **Target:** 50-60 characters. This range maximizes both keyword inclusion and display completeness.
-- **Maximum visible:** ~60 characters. Characters beyond this are hidden in SERPs.
+- **The subject of this page, once.** Google sees no reason to repeat the same words or phrases in a title.[^1]
+- **The detail that separates it from its neighbors**: size, city, season, year, model.
+- **The site name at one end**, after a hyphen, colon or pipe. Google suggests keeping it to the name and saving any slogan for the home page.[^1]
 
-Pixel width matters more than character count. Narrow characters like "i" and "l" allow longer titles, while wide characters like "W" and "M" shorten the effective limit. Test your titles with a SERP preview tool to verify they display fully.
+## Why the search result shows something else
 
-## Keyword Placement
+The title in a search result is chosen by the search engine. Besides `<title>`, Google draws on the main visible title, headings, `og:title`, other page text and the text of links pointing to the page.[^1] In September 2021 it said that it used the title element about 87% of the time.[^2] That is the last figure we found from Google itself.
 
-Place your primary target keyword as close to the beginning of the title as possible. Search engines give slightly more weight to words appearing earlier in the title, and users scan from left to right.
+These are the faults that Google says it may correct:[^1]
 
-```html
-<!-- Strong: keyword-first -->
-<title>SEO Audit Checklist: 15 Technical Checks for 2026</title>
+| Fault | Example | Fix |
+|---|---|---|
+| Half-empty | `\| Acme` | The template printed an empty field. Fall back to the heading |
+| Out of date | "2025 admissions" above a page headed 2026 | Build the title and the heading from the same field |
+| Repeated across a group | Every season of a show has the show's title | Add the part that varies |
+| Does not match the content | A fixed list of products on a page whose stock changes | Name the category |
+| Wrong language or script | English title on a Hindi page | Translate the title with the page |
+| No clear main title | Several headings that look equally important | Make one stand out. Otherwise Google may use the first |
 
-<!-- Weaker: keyword buried -->
-<title>The Complete Guide to Running an SEO Audit Checklist</title>
-```
+Half-empty titles often come from templates on large sites,[^2] so one fix can repair thousands of pages.
 
-## Title Tag Formulas
+Not every change means a fault. Google may drop the site name when the result already shows it separately.[^1] Bing's description of its own system, from 2014, is similar: it may use Open Graph tags or prominent page text, and advises keeping `og:title` consistent with the title you want.[^3]
 
-Effective title patterns for different page types:
+## Check and fix
 
-- **Blog posts:** `Primary Keyword: Specific Promise | Brand`
-- **Product pages:** `Product Name - Key Feature | Store Name`
-- **Category pages:** `Category Name - Shop Type | Brand`
-- **Service pages:** `Service Name in Location | Company`
-- **Homepage:** `Brand Name - Primary Value Proposition`
+Crawl the site, export the titles and sort them. Look for blanks, duplicates, and titles that begin with a separator. Then compare the title with the `<h1>` on your most visited pages.
 
-## Common Mistakes
-
-### Duplicate Titles
-Every page must have a unique title. Duplicate titles across pages signal to Google that those pages may be duplicate content. CMS templates that auto-generate the same title for category pages are a frequent source of this issue.
-
-### Keyword Stuffing
-```html
-<!-- Bad: stuffed -->
-<title>SEO Tools SEO Software SEO Platform Best SEO</title>
-```
-Repeating keywords makes the title unreadable and may trigger a spam filter. Use each keyword once.
-
-### Missing Titles
-Pages without a `<title>` tag force Google to generate one from page content, headings, or anchor text. The auto-generated title is almost always worse than a crafted one.
-
-### Brand Name Domination
-```html
-<!-- Bad: brand takes up all the space -->
-<title>Acme Corporation International LLC - About Us</title>
-```
-Keep brand names short and at the end of the title. The page-specific content should lead.
-
-## Google Title Rewrites
-
-Google rewrites approximately 60-70% of title tags in search results. Common triggers for rewrites:
-
-- Title is too long or too short
-- Title does not match the page content
-- Title is stuffed with keywords
-- Title matches other pages on the same site
-
-To reduce rewrites, keep titles concise, relevant to page content, and unique across your site. If Google consistently rewrites a particular title, it is signaling that your version does not accurately represent the page content.
-
-## Audit Process
-
-1. **Export all title tags** using a crawler like Screaming Frog. Sort by character length.
-2. **Flag titles under 30 or over 60 characters** for revision.
-3. **Identify duplicates** and rewrite each to reflect the unique content of its page.
-4. **Check for missing titles** and add them.
-5. **Verify primary keywords** appear in the first half of each title.
-6. **Test in SERP preview tools** to confirm full display without truncation.
+After a fix, wait. Google has to crawl the page again, which can take from a few days to a few weeks.[^1]

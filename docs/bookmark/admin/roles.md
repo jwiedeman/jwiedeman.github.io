@@ -1,61 +1,37 @@
 ---
-title: Roles and permissions
-summary: Bookmark website builder access control -- account owner permissions, team collaboration, and analytics integration access.
-status: imported
-order: 3
+title: Roles and access
+summary: Bookmark sites could have several users with different roles, and an agency's client could own the account. All access ended with the service.
+status: proven
+checked: 2026-12-22
+order: 1
+sources:
+  - url: https://aidude.info/tools/bookmark
+    quotes:
+      - The platform supported multiple users with role-based access
+      - Users cannot retrieve or edit their existing websites, nor can they access the platform's support services.
+  - url: https://top10.com/website-builders/reviews/bookmarkcom
+    quotes:
+      - Sign up with your name and email address or simply link your Facebook or Google account.
+  - url: https://appsumo.com/products/bookmark-agency/
+    quotes:
+      - Bookmark also offers agents the ability to create a client account that is owned by the client.
+      - The client will have access to their own login and will be able to kick out the agency if needed.
+  - url: https://opensrs.com/blog/standing-out-in-the-website-builder-space-an-interview-with-ai-powered-bookmark
+    quotes:
+      - manage all of your clients in one place
+      - do it yourself or have us bill them for you
 ---
 
-Bookmark is an AI-powered website builder with a simple single-owner model. Team collaboration is limited compared to traditional CMS platforms.
+Nobody can sign in to Bookmark now. Its former customers cannot retrieve or edit their sites or reach support.[^1] This page records how access worked, which still helps when a business and its old agency need to settle who held what.
 
-## Bookmark Permission Model
+## Signing in
 
-Bookmark uses an account-based model where the account owner has full control:
+People signed up with a name and email address, or with a Facebook or Google account.[^2] If you used Facebook or Google, Bookmark may still appear in that account's list of connected apps. Remove it there.
 
-| Role | Edit Website | Manage Domain | Billing Access | Analytics Settings | SEO Settings |
-|------|:----------:|:-------------:|:-------------:|:-----------------:|:------------:|
-| **Account Owner** | Yes | Yes | Yes | Yes | Yes |
+More than one person could work on a site, with access set by role, according to a directory that described the product.[^1] No source we could open lists the roles or says what each one allowed.
 
-### Account Owner
+## Sites built by an agency
 
-The account owner (the person who created the account) has full access to:
+Bookmark let an agency create an account that its client owned. The client had a separate login and could remove the agency.[^3] Agencies managed all their clients from one dashboard, and chose whether to bill them directly or let Bookmark do it.[^4]
 
-- Website editor (AiDA builder and manual editing)
-- Domain management and DNS settings
-- Billing and subscription management
-- Analytics and tracking code integration
-- SEO settings and meta tags
-- All published content
-
-### Team Access
-
-Bookmark's team features depend on the subscription plan. On supported plans, you can share editor access, but the account owner retains billing and administrative control.
-
-## Analytics-Relevant Permissions
-
-Since Bookmark is a closed platform, analytics integration is handled through the dashboard:
-
-```html
-<!-- Bookmark supports custom code injection via Dashboard > Settings > Custom Code -->
-<!-- Add to Header section: -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-XXXXXXXXXX');
-</script>
-```
-
-Navigate to **Dashboard > Settings > Custom Code > Header** to add tracking scripts.
-
-## Custom Roles
-
-Bookmark does not support custom roles. Access is tied to the account owner. For team workflows, consider using Bookmark's built-in sharing features or managing access through shared credentials (not recommended for security).
-
-## Best Practices
-
-1. Use the built-in Custom Code section for analytics rather than workarounds
-2. Enable two-factor authentication on the owner account
-3. If sharing access, use a password manager for credential management
-4. Bookmark provides basic built-in analytics -- evaluate whether external analytics is needed
-5. Document all custom code injections for future reference
+So an old invoice does not settle who owned a site, since either company may have sent it. If you are trying to recover a domain name or original files, ask the agency as well as searching your own records.

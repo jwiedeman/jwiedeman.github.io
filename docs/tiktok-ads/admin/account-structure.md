@@ -1,37 +1,68 @@
 ---
 title: Account structure
-summary: A Business Center holds your ad accounts, pixels, catalogs and people; each ad account holds campaigns, ad groups and ads, and budgets and attribution are set at the campaign and ad group levels.
-status: reviewed
-checked: 2026-12-16
+summary: A Business Center holds your ad accounts, pixels, catalogs and people. Each ad account holds campaigns, ad groups and ads, and most settings that matter sit on the ad group.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://ads.tiktok.com/help/article/about-business-center-roles-and-permissions
-  - https://ads.tiktok.com/help/article/about-assets-and-asset-level-permissions?lang=en
-  - https://ads.tiktok.com/help/article/add-users-tiktok-business-center?lang=en
-  - https://ads.tiktok.com/help/article/budget?lang=en
-  - https://ads.tiktok.com/help/article/attribution-settings-at-the-ad-group-level
+  - url: https://ads.tiktok.com/help/article/tiktok-business-center
+    quotes:
+      - 'Add advertiser accounts, TikTok accounts, TikTok One accounts, Shops, Pixels, catalogs, audiences, and leads to your Business Center.'
+      - 'Manage all these accounts and assets in one spot and share access with members in the Business Center or partners outside of it.'
+  - url: https://ads.tiktok.com/help/article/ad-set-up
+    quotes:
+      - 'TikTok Ads Manager structures ads into three parts: campaigns, ad groups, and ads.'
+      - 'URL: Enter the URL of the website you want your ad to drive traffic to.'
+  - url: https://ads.tiktok.com/help/article/campaign-set-up
+    quotes:
+      - 'you will need to set up the advertising objective, campaign name, and budget'
+  - url: https://ads.tiktok.com/help/article/ad-targeting
+    quotes:
+      - 'You can configure targeting settings at the ad group level during the campaign creation process.'
+  - url: https://ads.tiktok.com/help/article/attribution-settings-at-the-ad-group-level
+    quotes:
+      - 'In the Attribution settings section, click the edit icon.'
+      - 'Attribution settings cannot be changed once the ad group has been published.'
+  - url: https://ads.tiktok.com/help/article/create-tiktok-business-center
+    quotes:
+      - 'You must have a TikTok for Business account to create a Business Center.'
+      - 'Once you create your Business Center account, you may not be able to change your business information later.'
+      - 'each user can create up to 30 Business Centers'
+  - url: https://ads.tiktok.com/help/article/about-business-center-roles-and-permissions
+    quotes:
+      - 'Transfer from ad account to Business Center'
+      - 'Link with ad account'
+      - 'Share with partner'
+  - url: https://ads.tiktok.com/help/article/tiktok-business-center-partners
+    quotes:
+      - 'A partner is another business you work with to manage and build TikTok campaigns.'
+      - 'you can select the accounts and assets you''d like this partner to access and set the access permissions'
+  - url: https://ads.tiktok.com/help/article/budget?lang=en
+    quotes:
+      - 'you cannot switch between budget types once a campaign or ad group is live'
 order: 1
 ---
 
 | Level | Holds | Set here |
 |---|---|---|
-| **Business Center** | Members, partners, ad accounts, pixels, catalogs, TikTok accounts | Who can use which asset; billing groups and invoices |
-| **Ad account** | Campaigns, audiences, payment | Time zone, currency, account-level roles (Admin, Operator, Analyst) |
-| **Campaign** | Ad groups | Objective and an optional campaign budget |
-| **Ad group** | Ads | Targeting, placements, optimization event, bid, budget, [attribution window](doc:tiktok-ads/use/attribution) |
-| **Ad** | Creative | Video, text, landing page URL |
+| **Business Center** | Ad accounts, pixels, catalogs, audiences, TikTok accounts, shops[^1] | Who can use which asset |
+| **Ad account** | Campaigns | [Access levels](doc:tiktok-ads/admin/roles) for each person |
+| **Campaign**[^2] | Ad groups | Objective and budget[^3] |
+| **Ad group**[^2] | Ads | Targeting,[^4] budget, [attribution window](doc:tiktok-ads/use/attribution)[^5] |
+| **Ad**[^2] | Creative | Video or images, text, landing page URL |
 
 ## Why use a Business Center
 
-An ad account can exist on its own, but a Business Center lets a company own its assets instead of an individual's login. People are added to the Business Center and then given access to particular ad accounts and pixels. When someone leaves, removing them from the Business Center removes every grant at once. A Business Center can hold up to [[fact:tiktok-ads#bc_member_limit]] members.
+It lets the company, rather than one person's login, hold the accounts and pixels. People and agencies then get access to the assets they need.[^1] An agency joins as a **partner**, which is another business, and you choose what it can reach.[^8]
 
-Agencies work as **partners**: one Business Center shares an asset with another, and the agency then assigns it to its own staff. The advertiser keeps ownership and can withdraw the share.
+You need a TikTok for Business account to create one. Check the company details before you confirm, because TikTok warns that you may not be able to change them later. One person can create up to 30 Business Centers.[^6]
 
 ## Pixels belong to the Business Center
 
-A pixel is an asset. You can share one pixel with several ad accounts, which is what you want when one website is advertised from more than one account. Create the pixel in the Business Center that owns the website, not in an agency's, so it stays with you if the agency changes.
+A pixel created inside an ad account can be transferred to the Business Center. From there an Admin can link it to ad accounts and share it with a partner.[^7] That is what you want when one website is advertised from several accounts.
+
+Keep the pixel in the Business Center of the company that owns the website, not in the agency's. If the agency changes, the pixel and its history stay with you.
 
 ## Settings you cannot change later
 
-- **Attribution settings** of a published ad group are fixed. To change them, create a new ad group.
-- **Budget type** (daily or lifetime) of a live campaign or ad group is fixed; only the amount changes.
-- Plan the ad account's time zone and currency before the first campaign. Reports are in the account's time zone.
+- **Attribution settings** are fixed once the ad group is published. You have to create a new ad group.[^5]
+- **Budget type**, daily or lifetime, is fixed once the campaign or ad group is live. Only the amount can change.[^9]

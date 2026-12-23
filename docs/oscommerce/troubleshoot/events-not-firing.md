@@ -1,715 +1,93 @@
 ---
-title: Events not firing
-summary: Fix GA4, GTM, and pixel events not firing on osCommerce — template PHP file editing, includes/header.php placement, and checkout_process tracking
-status: imported
+title: "Events not firing"
+summary: "Start with the version. In osCommerce 4 most faults come from settings of the built-in modules. In 2.3, the Google Analytics module loads an outdated tag that cannot send to GA4."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/common/components/google/widgets/GoogleTagmanger.php
+    quotes:
+      - "if (Yii::$app->request->isAjax) return;"
+      - "return false; // deprecated"
+      - "if (Info::isAdmin() || ($Gt->module === FALSE))"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/common/modules/analytic/tagmanger.php
+    quotes:
+      - "if (\\Yii::$app->response->getIsNotFound()) return;"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/common/components/google/ModuleProvider.php
+    quotes:
+      - "createSetting($module->code, (string) $module->config[$module->code]['name'], serialize($module->config), $platform_id, $status);"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/frontend/themes/basic/boxes/product/buttons.tpl
+    quotes:
+      - "{if $after_add == 'popup'}"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/sql/trueloaded.sql
+    quotes:
+      - "TEXT_AFTER_ADDED','admin/design','After added to cart'"
+      - "TEXT_OPEN_CART_POPUP','admin/design','Open cart popup'"
+      - "TEXT_GO_TO_CART','admin/design','Go to cart'"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/frontend/controllers/CheckoutController.php
+    quotes:
+      - "GoogleTagmanger::setEvent('orderSuccess');"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/common/modules/analytic/ecommerce.php
+    quotes:
+      - "if (!$this->isTrackingAdded($order->getOrderId())) {"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/common/components/google/widgets/GoogleCommerce.php
+    quotes:
+      - "if (array_key_exists('analytics', $this->installed_modules)) {"
+  - url: https://github.com/osCommerce/oscommerce2/blob/v2.3.4.1/catalog/includes/modules/header_tags/ht_google_analytics.php
+    quotes:
+      - ".google-analytics.com/ga.js"
+      - "_gaq.push([\\'_addTrans\\',"
+  - url: https://developers.google.com/analytics/legacy/universal-analytics
+    quotes:
+      - "Universal Analytics has sunset and is no longer available as of July 1, 2024."
+  - url: https://github.com/CE-PhoenixCart/PhoenixCart/tree/master/includes/modules/header_tags
+    quotes:
+      - "ht_canonical.php"
+      - "ht_outgoing.php"
+  - url: https://github.com/osCommerce/oscommerce2/blob/v2.3.4.1/catalog/checkout_success.php
+    quotes:
+      - "order by date_purchased desc limit 1"
+      - "if (!tep_session_is_registered('customer_id')) {"
 order: 2
 ---
 
-## Overview
+The general checks, from the Network panel to consent, are in [Events not firing](doc:concepts/tracking/events-not-firing). The causes below are particular to osCommerce. We found them in the code of version 4.14 and 2.3.4.1, not by running a shop.
 
-Tracking events failing to fire is a common issue that can severely impact your analytics data and advertising performance. This guide covers systematic debugging for:
+## osCommerce 4
 
-- Google Analytics 4 (GA4)
-- Meta Pixel (Facebook Pixel)
-- Google Tag Manager (GTM)
-- Custom tracking implementations
+| You see | Likely cause |
+|---|---|
+| Nothing in one shop, all fine in another | Modules are installed for [each sales channel](#the-module-is-on-for-one-shop-only) |
+| Nothing in the theme designer | The modules print nothing there.[^1] Test in the shop itself |
+| Nothing on "not found" pages | The [Google modules skip them](doc:oscommerce/with/google-tag-manager#events)[^2] |
+| `add_to_cart` arrives a page late, or never | [The cart opens in a popup](#add_to_cart-comes-late) |
+| `remove_from_cart` is missing | The [old event format](doc:oscommerce/with/google-tag-manager#settings-that-matter) is on and breaks the script |
+| `select_item` is missing | The shop has code for it that never runs[^1] |
+| `begin_checkout` is too high | It is sent on [up to three pages](doc:oscommerce/with/google-tag-manager#events) |
+| Purchases counted twice | [Two modules, or a reload](#purchases-are-doubled-or-missing) |
+| A change in Tag Manager does not show | The shop serves [a saved copy](doc:oscommerce/with/google-tag-manager#published-changes-can-appear-late) |
 
-## Initial Diagnostics
+### The module is on for one shop only
 
-### Quick Check: Browser Console
+The page **[[fact:oscommerce#analytics_path]]** has a tab for every sales channel, and each stores its own modules and IDs.[^3] Check the tab of the shop you are looking at, and that the module is turned on as well as installed.
 
-1. **Open Browser Console**
-   - Press **F12** in Chrome/Firefox
-   - Go to **Console** tab
+### add_to_cart comes late
 
-2. **Check for Errors**
-   ```javascript
-   // Look for red error messages
-   // Common errors:
-   // - "gtag is not defined"
-   // - "fbq is not defined"
-   // - "dataLayer is not defined"
-   // - Script loading failures
-   ```
+The shop does not send `add_to_cart` from the button. It notes cart events in the session and prints them on the next full page. (The [old `addToCart`](doc:oscommerce/with/google-tag-manager#settings-that-matter) does come from the button.) Requests in the background print nothing.[^1]
 
-3. **Verify Tracking Functions Loaded**
-   ```javascript
-   // In console, type:
-   typeof gtag        // Should return "function" for GA4
-   typeof fbq         // Should return "function" for Meta Pixel
-   typeof dataLayer   // Should return "object" for GTM
-   typeof google_tag_manager  // Should return "object" for GTM
-   ```
+The theme setting **After added to cart** decides how long that takes. With **Go to cart**, the event appears on the cart page at once. With **Open cart popup**, no new page loads, so the event waits.[^4][^5] If you need the popup, build your own trigger on the button and leave the shop's `add_to_cart` out of your tags, or you will count both.
 
-### Network Tab Inspection
+### Purchases are doubled or missing
 
-1. **Open Network Tab** (F12 > Network)
-2. **Filter by tracking requests:**
-   - For GA4: Filter by `collect`
-   - For Meta Pixel: Filter by `facebook`
-   - For GTM: Filter by `googletagmanager`
+- **Doubled on every order.** The modules **ECommerce Tracking** and **Google Tag Manager** can both send a purchase. [Choose one](doc:oscommerce/with/google-analytics).
+- **Doubled now and then.** The Tag Manager module sends the event each time the success page is opened.[^6] See [Duplicate events](doc:concepts/tracking/duplicate-events).
+- **Missing when you test again.** ECommerce Tracking sends an order only once.[^7] Place a new test order rather than reloading.
+- **Missing always.** ECommerce Tracking needs the Google Analytics module beside it.[^8]
 
-3. **Trigger an event** (e.g., add to cart)
-4. **Check for new network requests:**
-   - Green = Success (200 status)
-   - Red = Failed (404, 403, blocked)
-   - No request = Event not firing
+## osCommerce 2 and Phoenix
 
-## GA4 Events Not Firing
+Version 2.3 has a Google Analytics module of its own, which can look healthy in the admin and send nothing useful. It loads `ga.js` and uses `_gaq` commands,[^9] and Google closed that whole line of products on 1 July 2024.[^10] A `G-` ID in its field does not help. Turn the module off and [add a current tag](doc:oscommerce/setup/add-scripts). Phoenix no longer has the module at all.[^11]
 
-### Issue 1: gtag Not Defined
+You have to build shop events yourself. Two traps are waiting on `checkout_success.php`:
 
-**Symptoms:**
-- Console error: `gtag is not defined`
-- No GA4 requests in Network tab
-
-#### A. Verify GA4 Code Installation
-
-Check if GA4 script is in header:
-
-**File:** `catalog/includes/header.php`
-
-```php
-<head>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-XXXXXXXXXX');
-</script>
-</head>
-```
-
-**Check:**
-1. View page source (Ctrl+U)
-2. Search for `gtag` (Ctrl+F)
-3. Verify Measurement ID is correct
-
-#### B. Check Script Load Order
-
-GA4 script must load before any `gtag()` calls:
-
-```html
-<!-- WRONG - gtag called before script loads -->
-<script>gtag('event', 'page_view');</script>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXX"></script>
-
-<!-- CORRECT - gtag.js loads first -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXX"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-XXX');
-</script>
-```
-
-#### C. Wait for gtag to Load
-
-If calling gtag from separate scripts:
-
-```javascript
-<script>
-// Wait for gtag to be available
-function trackAddToCart() {
-    if (typeof gtag !== 'undefined') {
-        gtag('event', 'add_to_cart', {
-            // event parameters
-        });
-    } else {
-        console.error('gtag not loaded yet');
-        // Retry after delay
-        setTimeout(trackAddToCart, 100);
-    }
-}
-</script>
-```
-
-### Issue 2: Events Firing but Not in GA4
-
-**Symptoms:**
-- Console shows gtag calls
-- Network tab shows `collect` requests
-- Events don't appear in GA4 DebugView or Reports
-
-#### A. Enable Debug Mode
-
-**File:** `catalog/includes/header.php`
-
-```php
-<script>
-gtag('config', 'G-XXXXXXXXXX', {
-    'debug_mode': true  // Enable debug mode
-});
-</script>
-```
-
-Then check **GA4 DebugView:**
-```
-Google Analytics > Admin > DebugView
-```
-
-#### B. Check Event Parameters
-
-Events may be rejected if parameters are invalid:
-
-```javascript
-// BAD - Wrong data types
-gtag('event', 'purchase', {
-    'transaction_id': 12345,        // Should be string
-    'value': '49.99',               // Should be number
-    'currency': 'USD',              // OK
-    'items': {                      // Should be array
-        'item_id': '123'
-    }
-});
-
-// GOOD - Correct data types
-gtag('event', 'purchase', {
-    'transaction_id': '12345',      // String
-    'value': 49.99,                 // Number
-    'currency': 'USD',              // String
-    'items': [                      // Array
-        {
-            'item_id': '123',       // String
-            'item_name': 'Product', // String
-            'quantity': 1,          // Number
-            'price': 49.99          // Number
-        }
-    ]
-});
-```
-
-#### C. Verify Measurement ID
-
-Wrong or missing Measurement ID:
-
-```javascript
-// Check in console
-console.log(dataLayer);
-
-// Look for config command with your Measurement ID
-// Format: G-XXXXXXXXXX (must start with G-)
-```
-
-**File:** `catalog/includes/header.php`
-
-```php
-<!-- Verify Measurement ID is correct -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-XXXXXXXXXX');  // Must match actual ID
-</script>
-```
-
-### Issue 3: Duplicate Events
-
-**Symptoms:**
-- Events fire multiple times
-- GA4 shows inflated counts
-
-#### A. Prevent Multiple Event Bindings
-
-```javascript
-// BAD - Binds event handler multiple times
-$(document).ready(function() {
-    $('#button-cart').on('click', function() {
-        gtag('event', 'add_to_cart', {...});
-    });
-});
-// If this code runs multiple times, you get multiple bindings
-
-// GOOD - Remove previous handlers first
-$(document).ready(function() {
-    $('#button-cart').off('click').on('click', function() {
-        gtag('event', 'add_to_cart', {...});
-    });
-});
-```
-
-#### B. Use Event Delegation
-
-```javascript
-// Instead of binding to multiple elements
-$('.add-to-cart-button').on('click', function() {...});
-
-// Use delegation on parent container
-$(document).on('click', '.add-to-cart-button', function() {...});
-```
-
-#### C. Check for Multiple GA4 Installations
-
-```javascript
-// In console, check how many times GA4 is initialized
-console.log(dataLayer.filter(item => item[0] === 'config').length);
-// Should be 1 (or number of properties you're tracking)
-```
-
-View page source and search for `gtag.js` - should appear only once.
-
-## Meta Pixel Events Not Firing
-
-### Issue 1: fbq Not Defined
-
-**Symptoms:**
-- Console error: `fbq is not defined`
-- No requests to `facebook.com/tr` in Network tab
-
-#### A. Verify Pixel Code Installation
-
-**File:** `catalog/includes/header.php`
-
-```php
-<head>
-<!-- Meta Pixel Code -->
-<script>
-!function(f,b,e,v,n,t,s)
-{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}(window, document,'script',
-'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', 'YOUR_PIXEL_ID');
-fbq('track', 'PageView');
-</script>
-<noscript>
-  <img height="1" width="1" style="display:none"
-       src="https://www.facebook.com/tr?id=YOUR_PIXEL_ID&ev=PageView&noscript=1"/>
-</noscript>
-</head>
-```
-
-**Verify in console:**
-```javascript
-typeof fbq  // Should return "function"
-```
-
-#### B. Check Ad Blockers
-
-Meta Pixel is commonly blocked:
-
-**Test:**
-1. Disable ad blockers (uBlock Origin, AdBlock Plus, etc.)
-2. Test in Incognito/Private mode
-3. Check browser extensions blocking trackers
-
-**Detection:**
-```javascript
-// Detect if fbq is blocked
-if (typeof fbq === 'undefined') {
-    console.warn('Meta Pixel blocked by ad blocker');
-    // Implement server-side fallback
-}
-```
-
-#### C. Check CORS Issues
-
-```javascript
-// In Network tab, look for:
-// connect.facebook.net/en_US/fbevents.js
-// Status: Failed, Type: CORS
-
-// Ensure no CORS errors in console
-```
-
-### Issue 2: Events Fire but Don't Appear in Events Manager
-
-**Symptoms:**
-- Meta Pixel Helper shows events
-- Events Manager shows no activity
-
-#### A. Use Test Events
-
-```
-Facebook Events Manager > Test Events
-Enter your website URL
-```
-
-Events appear instantly in Test Events (vs. 20-min delay in standard Events Manager).
-
-#### B. Check Event Parameters
-
-```javascript
-// BAD - Wrong parameter names
-fbq('track', 'Purchase', {
-    'value': '49.99',        // Should be number
-    'product_id': '123',     // Should be content_ids array
-    'currency': 'usd'        // Should be uppercase
-});
-
-// GOOD - Correct parameters
-fbq('track', 'Purchase', {
-    'value': 49.99,          // Number
-    'content_ids': ['123'],  // Array
-    'currency': 'USD',       // Uppercase
-    'content_type': 'product'
-});
-```
-
-#### C. Verify Pixel ID
-
-```javascript
-// Check in console
-console.log(_fbq.instance.pixelsByID);
-
-// Look for your Pixel ID
-// Format: 15-16 digit number
-```
-
-## GTM Events Not Firing
-
-### Issue 1: GTM Container Not Loading
-
-**Symptoms:**
-- No GTM requests in Network tab
-- `google_tag_manager` undefined in console
-
-#### A. Verify GTM Installation
-
-**File:** `catalog/includes/header.php`
-
-```php
-<head>
-<!-- Google Tag Manager -->
-<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-XXXXXXX');</script>
-<!-- End Google Tag Manager -->
-</head>
-
-<body>
-<!-- Google Tag Manager (noscript) -->
-<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-XXXXXXX"
-height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-<!-- End Google Tag Manager (noscript) -->
-```
-
-**Verify:**
-```javascript
-// In console
-typeof google_tag_manager  // Should return "object"
-typeof dataLayer           // Should return "object"
-console.log(dataLayer);    // Should show array
-```
-
-#### B. Check Container ID Format
-
-```javascript
-// WRONG formats
-'GTM-XXXXXXX' with too many X's
-'UA-XXXXXXX'  // This is GA Universal, not GTM
-'G-XXXXXXXXXX' // This is GA4, not GTM
-
-// CORRECT format
-'GTM-XXXXXX' or 'GTM-XXXXXXX'
-// Example: GTM-5F9M2K3
-```
-
-#### C. Clear OSCommerce Cache
-
-```
-Admin Panel > Dashboard > Blue gear icon (top-right)
-Select cache options
-Click Clear
-```
-
-### Issue 2: dataLayer Events Not Triggering Tags
-
-**Symptoms:**
-- GTM loads successfully
-- dataLayer.push() works in console
-- Tags still don't fire in Preview mode
-
-#### A. Use GTM Preview Mode
-
-```
-1. In GTM, click Preview (top right)
-2. Enter your store URL
-3. Click Connect
-4. Debugger opens in new window
-```
-
-Check:
-- **Tags** tab: Which tags fired/didn't fire
-- **Variables** tab: Are variables populated?
-- **Data Layer** tab: Is event in dataLayer?
-- **Errors** tab: Any JavaScript errors?
-
-#### B. Verify Trigger Configuration
-
-```
-Tag doesn't fire when dataLayer event occurs:
-
-1. Check trigger "Event name" matches exactly
-   - dataLayer.push({'event': 'addToCart'});
-   - Trigger: "addToCart" (case-sensitive!)
-
-2. Check trigger conditions
-   - Trigger Fires On: All Custom Events
-   - Or: Some Custom Events > event equals addToCart
-
-3. Check trigger variables
-   - Make sure variable names match dataLayer keys
-```
-
-#### C. Debug dataLayer
-
-**File:** `catalog/includes/header.php`
-
-```javascript
-<script>
-// Monitor dataLayer pushes
-window.dataLayer = window.dataLayer || [];
-
-// Original push function
-const originalPush = dataLayer.push;
-
-// Override to log
-dataLayer.push = function() {
-    console.log('dataLayer.push:', arguments);
-    return originalPush.apply(dataLayer, arguments);
-};
-</script>
-```
-
-## OSCommerce-Specific Issues
-
-### Issue 1: PHP Errors Breaking JavaScript
-
-**Problem:** PHP errors output before tracking code, breaking JavaScript
-
-**File:** Check PHP error logs
-
-```bash
-# Common PHP errors in OSCommerce:
-# - Notice: Undefined variable
-# - Warning: Division by zero
-# - Parse error: syntax error
-```
-
-```php
-<?php
-// File: catalog/includes/configure.php
-
-// Disable error display in production
-error_reporting(0);
-ini_set('display_errors', 0);
-
-// Log errors instead
-ini_set('log_errors', 1);
-ini_set('error_log', '/path/to/error.log');
-?>
-```
-
-### Issue 2: Session Variables Not Available
-
-**Problem:** Tracking code runs before session starts
-
-```php
-<?php
-// File: Ensure session is started before accessing $_SESSION
-
-// Check if session exists
-if (!isset($_SESSION)) {
-    session_start();
-}
-
-// Then access session variables
-$customer_id = isset($_SESSION['customer_id']) ? $_SESSION['customer_id'] : null;
-?>
-```
-
-### Issue 3: AJAX Cart Not Tracking
-
-**Problem:** Add to cart doesn't fire event when using AJAX
-
-**File:** `catalog/shopping_cart.php` or custom cart JavaScript
-
-```javascript
-<script>
-// Override add to cart function
-var originalAddToCart = cart.add;
-
-cart.add = function(product_id, quantity) {
-    // Call original function
-    originalAddToCart.call(this, product_id, quantity);
-
-    // Track event
-    if (typeof gtag !== 'undefined') {
-        gtag('event', 'add_to_cart', {
-            'items': [{
-                'item_id': product_id,
-                'quantity': quantity || 1
-            }]
-        });
-    }
-
-    if (typeof fbq !== 'undefined') {
-        fbq('track', 'AddToCart', {
-            'content_ids': [product_id],
-            'content_type': 'product'
-        });
-    }
-
-    if (typeof dataLayer !== 'undefined') {
-        dataLayer.push({
-            'event': 'addToCart',
-            'productId': product_id,
-            'quantity': quantity || 1
-        });
-    }
-};
-</script>
-```
-
-### Issue 4: Twig Variables Not Rendering (OSC 2.4+)
-
-**Problem:** Template shows `\{\{ variable \}\}` instead of value
-
-Check controller passes data to template:
-
-**File:** `catalog/controllers/product.php`
-
-```php
-<?php
-public function index() {
-    // ... existing code ...
-
-    // Make sure data is assigned
-    $data['product_id'] = $product_id;
-    $data['product_name'] = $product_info['name'];
-    $data['product_price'] = $product_info['price'];
-
-    // Pass to template
-    $this->response->setOutput($this->load->view('product/product', $data));
-}
-?>
-```
-
-### Issue 5: File Permissions
-
-**Problem:** Modified files not updating
-
-```bash
-# Check file permissions
-ls -la catalog/includes/header.php
-
-# Should be readable (644)
-chmod 644 catalog/includes/header.php
-
-# If still not working, check ownership
-chown www-data:www-data catalog/includes/header.php
-```
-
-## Debugging Tools
-
-### 1. Meta Pixel Helper
-
-Shows:
-- Pixel status
-- Events fired
-- Event parameters
-- Warnings/errors
-
-### 2. Google Analytics Debugger
-
-Shows:
-- GA4/UA hits
-- Event parameters
-- Configuration issues
-
-### 3. Tag Assistant
-
-Shows:
-- All Google tags (GA, GTM, Ads)
-- Tag health status
-- Implementation issues
-
-### 4. dataLayer Inspector+
-
-Shows:
-- Real-time dataLayer pushes
-- Variable values
-- Event timeline
-
-### 5. Console Debugging Script
-
-**Add to any page for comprehensive debugging:**
-
-```javascript
-<script>
-// Comprehensive tracking debug
-(function() {
-    console.log('%c=== Tracking Debug ===', 'color: blue; font-size: 16px;');
-
-    // Check GA4
-    if (typeof gtag !== 'undefined') {
-        console.log('%c✓ GA4 Loaded', 'color: green;');
-        console.log('dataLayer:', dataLayer);
-    } else {
-        console.log('%c✗ GA4 Not Loaded', 'color: red;');
-    }
-
-    // Check Meta Pixel
-    if (typeof fbq !== 'undefined') {
-        console.log('%c✓ Meta Pixel Loaded', 'color: green;');
-        console.log('Pixel IDs:', _fbq.instance.pixelsByID);
-    } else {
-        console.log('%c✗ Meta Pixel Not Loaded', 'color: red;');
-    }
-
-    // Check GTM
-    if (typeof google_tag_manager !== 'undefined') {
-        console.log('%c✓ GTM Loaded', 'color: green;');
-        console.log('Container:', Object.keys(google_tag_manager));
-    } else {
-        console.log('%c✗ GTM Not Loaded', 'color: red;');
-    }
-
-    // Monitor clicks
-    $(document).on('click', 'button, a', function() {
-        console.log('Clicked:', this);
-    });
-})();
-</script>
-```
-
-## Quick Troubleshooting Checklist
-
-- [ ] Check browser console for errors
-- [ ] Verify tracking scripts loaded (Network tab)
-- [ ] Test with ad blockers disabled
-- [ ] Clear browser cache and test
-- [ ] Clear OSCommerce cache
-- [ ] Check event parameters match documentation
-- [ ] Use browser extensions (Pixel Helper, GA Debugger)
-- [ ] Test in GTM Preview mode
-- [ ] Verify proper data types (string vs number)
-- [ ] Check for duplicate tracking codes
-- [ ] Test event handlers are attached correctly
-- [ ] Verify PHP variables render properly
-- [ ] Check file permissions
-- [ ] Review PHP error logs
-- [ ] Test on different browser
-
-## Next Steps
-
-- [Optimize LCP Performance](doc:oscommerce/troubleshoot/slow-loading)
-- [Fix CLS Issues](doc:oscommerce/troubleshoot/layout-shift)
-- [Set Up Enhanced Ecommerce](doc:google-analytics/setup/install)
-
-## Additional Resources
-
-- [GA4 DebugView Documentation](https://support.google.com/analytics/answer/7201382)
-- [Meta Pixel Troubleshooting](https://developers.facebook.com/docs/meta-pixel/support)
-- [GTM Debug Guide](https://support.google.com/tagmanager/answer/6107056)
-- [OSCommerce Forums](https://forums.oscommerce.com/)
+- **It does not know which order was just placed.** It loads the customer's latest order every time it is opened,[^12] so a purchase event printed there repeats on every visit. Remember the order IDs you have sent, in the session or the database.
+- **It needs a signed-in customer.** Anyone else is sent to the cart.[^12] A shop with a guest checkout add-on may handle this differently, so test an order as a guest.

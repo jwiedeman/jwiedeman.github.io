@@ -1,146 +1,118 @@
 ---
-title: Slow loading (LCP)
-summary: Improve GraphCMS LCP by using built-in image resizing, optimizing GraphQL query depth, and enabling ISR on your frontend framework.
-status: imported
-order: 3
+title: Slow loading
+summary: Use Hygraph's fast endpoint, write queries that stay cached after a publish, and ask for resized images in a modern format.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://hygraph.com/docs/api-reference/basics/caching
+    quotes:
+      - "any mutation will invalidate the cache for your project"
+      - "we only invalidate the models that were changed"
+      - "the cached response for the query is only invalidated if there are mutations sent that affect this specific entry"
+      - "This will only work for non-localized unique fields."
+      - "changes or creation of any Recipe"
+      - "The default stale-while-revalidate for our shared clusters is 0."
+      - "By default, we will set a TTL of 900s, you can set a minimum TTL of 60s."
+      - "it marks the entire response as not cacheable"
+      - "Hygraph Studio does not display this legacy endpoint."
+      - "we will fall back for at least 24h to the latest cached content on our edge servers"
+  - url: https://hygraph.com/docs/api-reference/basics/authorization
+    quotes:
+      - "https://[region].cdn.hygraph.com/content/[projectId]/[environment]"
+      - "https://[region].hygraph.com/v2/[projectId]/[environment]"
+      - "The URL that Studio labels Content API endpoint, in Project Settings > Access > Endpoints, is the high performance endpoint."
+  - url: https://hygraph.com/docs/api-reference/content-api/headers
+    quotes:
+      - "send a request to the high-performance endpoint and check the response headers called gcms-origin-cache-control"
+      - "hyg-stale-while-revalidate"
+      - "You can use this header to enable complexity debugging, so the complexity tree is returned."
+  - url: https://hygraph.com/docs/api-reference/content-api/query-complexity
+    quotes:
+      - "Nested objects multiply the estimated complexity by the pagination size default 10 (max 100)."
+      - "This is the preferred solution, as it offers significantly better performance."
+      - "using the Entity type and entities query entrypoint"
+      - "The authors field within comments is estimated to fetch 1000 documents"
+      - "you need to add the \"x-inspect-complexity\": true header to the playground"
+  - url: https://hygraph.com/docs/api-reference/assets/transformations.md
+    quotes:
+      - "document: {output: {format: autoImage}}"
+      - "We either send back a `webp` or an `avif`, depending on the **Accept** request header."
+      - "each one triggers a new transformation"
+      - "Request each new variant once, before a campaign, migration, or bulk import goes live."
+      - "100 megapixels"
+      - "40 RPS shared / 80 RPS dedicated"
+      - "Uncached transformations, per environment"
+      - "The unmodified asset URL has no resolution cap."
+      - "will not scale the image if the image is smaller than the output size"
+order: 5
 ---
 
-## What is LCP?
+In Hygraph, check the API address, how your queries are cached, how deeply they nest, and the size of your images. The server and scripts of your front end matter as much, and are covered in [server response time](doc:concepts/web-performance/ttfb) and [largest contentful paint](doc:concepts/web-performance/lcp).
 
-Largest Contentful Paint measures when the largest content element becomes visible. Google recommends LCP under 2.5 seconds. Hygraph (formerly GraphCMS) is a headless GraphQL CMS, so LCP depends on your frontend framework's rendering strategy, GraphQL query efficiency, and Hygraph's built-in image pipeline.
+## Use the fast endpoint
 
-## Hygraph-Specific LCP Causes
+Hygraph has two addresses for the same content:[^2]
 
-- **Client-side GraphQL fetching** -- browser-side queries add JS parse + network round-trip + render time before LCP
-- **Unoptimized asset URLs** -- Hygraph serves media through its CDN but default URLs deliver original-size assets
-- **Deep GraphQL queries** -- nested queries fetching relations, rich text ASTs, and multiple asset references create large payloads
-- **Frontend hydration delay** -- React/Next.js/Gatsby SPA hydration blocks content rendering
-- **Rich text AST rendering** -- Hygraph's rich text field returns an AST that must be parsed client-side
+| Endpoint | Address |
+|---|---|
+| High performance | `https://[region].cdn.hygraph.com/content/[projectId]/[environment]` |
+| Regular (legacy) | `https://[region].hygraph.com/v2/[projectId]/[environment]` |
 
-## Fixes
+On the regular one, any change to any entry clears the cache for the whole project. The fast one clears only the models that changed.[^1] Studio no longer shows the regular address,[^1] but older sites may still use it. Look in your environment variables for a Hygraph address without `.cdn.`, and copy the new one from **Project Settings → Access → Endpoints**.[^2]
 
-### 1. Use SSG/ISR with Hygraph
+The fast endpoint also protects you in an outage: it keeps serving the last cached answer for at least 24 hours.[^1]
 
-```javascript
-// Next.js with Hygraph -- getStaticProps eliminates client waterfall
-const HYGRAPH_ENDPOINT = process.env.HYGRAPH_ENDPOINT;
+## Keep answers in the cache
 
-export async function getStaticProps() {
-  const { data } = await fetch(HYGRAPH_ENDPOINT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      query: `{
-        page(where: { slug: "home" }) {
-          title
-          heroImage { url width height }
-          seo { title description }
-        }
-      }`
-    }),
-  }).then(r => r.json());
+What a publish clears depends on how the query is written:[^1]
 
-  return { props: { page: data.page }, revalidate: 60 };
-}
+| Query | Cleared by |
+|---|---|
+| One entry by `id`, or by a unique field such as `slug` | A change to that entry |
+| The same, but the unique field is localized | A change to any entry of that model |
+| A list | A change to any entry of that model, or a new one |
+
+A page that fetches its article and a "latest posts" list in one query loses both whenever anyone publishes a post. Split them in two.
+
+After an answer is cleared, the next visitor waits for a fresh one, because by default nothing old is served in the meantime.[^1] To serve the old answer while Hygraph fetches the new one, send this header, in seconds:[^3]
+
+```
+hyg-stale-while-revalidate: 60
 ```
 
-### 2. Use Hygraph Image Transformations
+To see what is in force, read the `gcms-origin-cache-control` response header.[^3]
 
-Hygraph assets support URL-based transforms via its CDN:
+## Remote fields can switch caching off
 
-```javascript
-// Hygraph image optimization helper
-function optimizeHygraphImage(url, { width = 800, quality = 80 } = {}) {
-  if (!url) return '';
-  // Hygraph uses a transformation proxy
-  return `${url}?width=${width}&quality=${quality}&format=auto`;
-}
+An answer that includes a remote field is kept for 15 minutes by default. If the outside service replies with `no-store`, the entire answer becomes uncacheable, including your own content.[^1] Have that service send a `Cache-Control` time of at least 60 seconds, the minimum Hygraph accepts, or fetch the outside value in a separate query.
 
-function HeroImage({ image }) {
-  return (
-    <img
-      src={optimizeHygraphImage(image.url, { width: 1920 })}
-      srcSet={`
-        ${optimizeHygraphImage(image.url, { width: 640 })} 640w,
-        ${optimizeHygraphImage(image.url, { width: 1024 })} 1024w,
-        ${optimizeHygraphImage(image.url, { width: 1920 })} 1920w
-      `}
-      sizes="100vw"
-      width={image.width}
-      height={image.height}
-      alt={image.alt || ''}
-      loading="eager"
-      fetchPriority="high"
-    />
-  );
-}
-```
+## Make heavy queries lighter
 
-### 3. Optimize GraphQL Queries
+Each level of nesting multiplies the cost by the page size, which is 10 by default and 100 at most.[^4] Posts, their comments and the comments' authors make an estimated 1,000 authors. Set a small `first` on every nested list.
 
-Request only the fields you need:
+Pages built from many block types are the other heavy case. Hygraph's advice is two steps: ask for only the `id` and type of each block, then fetch those blocks through the `entities` query.[^4] To see where the cost is, add the header `x-inspect-complexity: true` in the API Playground.[^4] Hygraph's page on headers calls it `x-debug-complexity`,[^3] so try that if the first does nothing.
+
+## Images
+
+The plain `url` of an image is the original upload.[^5] Ask for a size and let Hygraph choose the format:
 
 ```graphql
-# BAD: Over-fetching with deep nesting
-query { pages { title body heroImage { url } author { name avatar { url } posts { title } } } }
-
-# GOOD: Minimal fields, no unnecessary relations
-query HomePage {
-  page(where: { slug: "home" }) {
-    title
-    heroImage { url width height }
-    excerpt
-  }
+coverImage {
+  url(
+    transformation: {
+      image: { resize: { width: 1200, fit: max } }
+      document: { output: { format: autoImage } }
+    }
+  )
+  width
+  height
 }
 ```
 
-### 4. Preload LCP Image
+`autoImage` sends WebP or AVIF according to the browser, and `fit: max` never enlarges a small picture.[^5] This query was put together from Hygraph's reference and not run against a live project.
 
-```jsx
-import Head from 'next/head';
+- **Use a few fixed widths.** If the width comes from the visitor's screen, nearly every visitor triggers a new conversion.[^5]
+- **Open new pages once before a launch.** The first request for each size has to create it. On shared hosting, each environment can create 40 new versions a second. Beyond that, requests fail with error 429.[^5]
+- **Very large originals fail.** Above 100 megapixels, resizing returns an error, although the original still loads.[^5]
 
-function PageHead({ heroImage }) {
-  return (
-    <Head>
-      <link rel="preconnect" href="https://media.graphassets.com" />
-      {heroImage && (
-        <link rel="preload" as="image"
-              href={optimizeHygraphImage(heroImage.url, { width: 1920 })} />
-      )}
-    </Head>
-  );
-}
-```
-
-### 5. Cache GraphQL Responses
-
-```javascript
-// Edge cache for Hygraph API responses
-const cache = new Map();
-
-async function cachedQuery(query, variables = {}) {
-  const key = JSON.stringify({ query, variables });
-  if (cache.has(key)) return cache.get(key);
-
-  const result = await fetch(HYGRAPH_ENDPOINT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query, variables }),
-  }).then(r => r.json());
-
-  cache.set(key, result);
-  setTimeout(() => cache.delete(key), 300000); // 5 min TTL
-  return result;
-}
-```
-
-## Measuring LCP on Hygraph
-
-1. **Chrome DevTools Network tab** -- filter for `graphassets.com` requests to see asset sizes and CDN response times
-2. **Compare SSG vs CSR** -- static generation should be 2-3x faster for LCP
-3. **Hygraph Dashboard** -- check API analytics for query performance
-4. **Test page types**: landing pages (hero images), blog listings (thumbnails), content pages (rich text)
-
-## Analytics Script Impact
-
-Hygraph is headless -- analytics depends on your frontend. Use `next/script` with `strategy="afterInteractive"` or equivalent deferred loading in your framework.
+Do not lazy-load the main image. Hygraph's React renderer for Rich Text [lazy-loads all of them](doc:hygraph/troubleshoot/layout-shift#images-inside-rich-text), so keep the main image in its own field.

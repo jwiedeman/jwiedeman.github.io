@@ -1,448 +1,96 @@
 ---
 title: How access works
-summary: Manage user roles, permissions, and team access in ButterCMS — step-by-step admin guide.
-status: imported
+summary: People get a role in the dashboard, and applications use two shared API tokens. The read token also opens drafts, so handle it with care.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://buttercms.com/docs/support/account-management/account-ownership
+    quotes:
+      - "Only one account owner exists per account"
+      - "The owner has all Admin privileges plus billing access"
+      - "Ownership can only be transferred by ButterCMS support"
+  - url: https://buttercms.com/docs/create-content/collaborating-with-teams/team-management
+    quotes:
+      - "ButterCMS does not have environment-level permission restrictions for users at this time"
+      - "roles can be updated on a per-environment basis"
+      - "Normal admins can manage users and content for only those"
+      - "grant the multisite admin role"
+      - "How the user signs in. Only shown to admins"
+  - url: https://buttercms.com/docs/create-content/localization/locale-based-permissions
+    quotes:
+      - "User can only edit/create content in permitted locales"
+      - "API access is not affected (controlled separately via tokens)"
+  - url: https://buttercms.com/docs/create-content/authentication/api-tokens
+    quotes:
+      - "The add-on is available on Advanced and Professional plans, not on Basic"
+      - "Admins can limit the Write API token to a list of IP addresses."
+      - "The list applies only to the Write API token, not to the Read API token."
+      - "Resetting invalidates the existing token, so update every application that uses it."
+      - "Never expose tokens in client-side code"
+  - url: https://buttercms.com/docs/api/concepts/authentication-api-tokens
+    quotes:
+      - "This token is safe to use in client-side code and public applications."
+      - "to rotate a Write token"
+      - "Used for creating, updating, and deleting content."
+  - url: https://buttercms.com/docs/api-reference/pages/get-a-single-page
+    quotes:
+      - "Set to 1 to return the latest draft version of a page."
+  - url: https://buttercms.com/docs/support/account-management/account-settings
+    quotes:
+      - "The account settings menu is for organization wide settings"
+      - "API token access"
+      - "whether author email addresses are included in Blog API responses"
+  - url: https://buttercms.com/docs/create-content/authentication/single-sign-on
+    quotes:
+      - "SSO is available on ButterCMS Enterprise plans only."
+      - "it automatically applies to all users within that organization"
+      - "We do not support user auto-provisioning for security reasons."
+  - url: https://buttercms.com/docs/create-content/authentication/multi-factor-authentication
+    quotes:
+      - "Admins can check which team members have set up MFA in the"
+  - url: https://buttercms.com/pricing/
+    quotes:
+      - "Custom write limit"
+      - "Available add-ons: Single sign-on"
+  - url: https://buttercms.com/docs/api-reference/blog-posts/retrieve-single-post.md
+    quotes:
+      - "Include author email addresses in Blog API responses"
+  - url: https://buttercms.com/docs/create-content/collaborating-with-teams/default-roles
+    quotes:
+      - "Who need access to billing and account settings"
+      - "Manage billing"
 order: 1
 ---
 
-This section covers user management, roles, and permissions for ButterCMS and associated analytics tools. ButterCMS is a headless CMS and blogging platform that provides content infrastructure for websites and applications through APIs.
+ButterCMS has two separate kinds of access. People sign in to the dashboard and have a [role](doc:buttercms/admin/roles). Applications use an API token, which belongs to the account and not to a person.[^7] Removing someone therefore leaves you with a token they may have copied.
 
-## Overview
+## The account owner
 
-ButterCMS provides comprehensive user management capabilities designed for development teams and content creators working with headless architecture. As a SaaS-based headless CMS, ButterCMS emphasizes API-first content delivery with robust access controls for team collaboration.
+Each account has one owner, with admin rights plus billing. Only ButterCMS support can transfer ownership.[^1] The table of [roles](doc:buttercms/admin/roles) says that every admin can manage billing,[^12] so do not count on billing being hidden from other admins. Do it before that person leaves. If an agency opened the account for you, ask who the owner is.
 
-User management in ButterCMS features:
-- **Cloud-based user administration** through the dashboard
-- **Role-based access control** with customizable permissions
-- **API token management** for secure programmatic access
-- **Team workspaces** for organizing users and content
-- **Audit logging** for tracking user activities
-- **SSO support** for enterprise authentication (higher-tier plans)
+## Sites, environments and languages
 
-ButterCMS is ideal for modern web applications, headless websites, and multi-channel content delivery requiring developer-friendly APIs and flexible content management.
+- **Sites.** On a multi-site account, an ordinary admin manages only the sites they are assigned to. A multisite admin manages all of them, and can give that role to others.[^2]
+- **Environments.** You cannot keep a person out of one environment. Anyone with access to a site has access to every environment in it, although their role can be changed for each environment separately.[^2]
+- **Languages.** A user can be limited to certain locales. This restricts what they see and edit in the dashboard, not what the API returns.[^3]
 
-## Accessing User Management
+## The two API tokens
 
-1. Log in to your ButterCMS dashboard at [buttercms.com](https://buttercms.com)
-2. Navigate to **Settings** in the left sidebar
-3. Select **Team Members** or **Users**
-4. View current users, roles, and permissions
+Both are at **[[fact:buttercms#token_path]]**.
 
-User management capabilities depend on your subscription plan. Higher-tier plans offer more advanced features like SSO and custom roles.
+| | Read token | Write token |
+|---|---|---|
+| Can do | Fetch content | Create, update and delete content[^5] |
+| Available on | All plans | Advanced and Professional as a paid add-on,[^4] and Enterprise[^10] |
+| Can be tied to IP addresses | No[^4] | Yes, with **Allowed IP addresses**[^4] |
+| To replace it | **Reset API Token**, which stops the old one at once[^4] | Ask support[^5] |
 
-## ButterCMS User Roles
+Butter gives conflicting advice about the read token. One page says it is safe in browser code,[^5] and another says never to put a token there.[^4] Keep it on the server. A page request that adds `preview=1` gets the latest draft,[^6] so whoever has the token can read pages you have not announced.
 
-ButterCMS provides a flexible role system with default roles and custom role creation on enterprise plans:
+Check the blog response too. It includes authors' email addresses only if **Include author email addresses in Blog API responses** is on, under **Settings → General**.[^11] Leave that off unless your site prints them.
 
-### Admin
+## Signing in
 
-Administrators have full control over the ButterCMS account:
-- Complete access to all content and settings
-- Can manage all users and team members
-- Full billing and subscription control
-- Can create, modify, and delete content types
-- Access to all API tokens and webhooks
-- Configure integrations and extensions
-- View audit logs and analytics
-- Can delete or archive the account
+Admins can see who uses multi-factor authentication in the **Authentication** column of the **Users** page.[^9]
 
-**When to use**: Assign to account owners and senior technical leads. Limit to 2-3 users.
-
-### Developer
-
-Developers have technical access with some limitations:
-- Can create and modify content types
-- Full access to API tokens and documentation
-- Can configure webhooks and integrations
-- Cannot manage billing or subscriptions
-- Cannot delete the account
-- Can view but not modify user settings
-- Full access to developer tools and documentation
-- Can publish and unpublish content
-
-**When to use**: Assign to software engineers and technical team members who integrate ButterCMS.
-
-### Editor
-
-Editors focus on content management and publishing:
-- Can create, edit, and publish all content
-- Can upload and manage media files
-- Can create content within existing content types
-- Cannot modify content type schemas
-- Cannot access API tokens or developer settings
-- Cannot manage users or billing
-- Can preview content before publishing
-- Access to content scheduling features
-
-**When to use**: Assign to content managers and editorial team members.
-
-### Writer
-
-Writers have content creation permissions:
-- Can create and edit their own content
-- Can save drafts and submit for review
-- Can upload media files for their content
-- Cannot publish without approval (configurable)
-- Cannot edit others' content
-- Cannot modify content types or settings
-- Limited to assigned content sections
-- Can view published content
-
-**When to use**: Assign to content creators and contributors who write but don't publish.
-
-### Reviewer
-
-Reviewers manage content approval workflows:
-- Can review and approve content submissions
-- Can edit content from writers
-- Can publish approved content
-- Cannot create new content types
-- Cannot manage users or settings
-- Focus on quality control and approval
-- Can schedule content publication
-
-**When to use**: Assign to editors or managers responsible for content quality assurance.
-
-## Custom Roles and Permissions
-
-Enterprise plans support custom role creation:
-
-### Creating Custom Roles
-
-1. Navigate to **Settings** > **Team** > **Roles**
-2. Click **Create Custom Role**
-3. Define role name and description
-4. Select specific permissions:
-   - Content type access (per type)
-   - Publishing permissions
-   - Media library access
-   - Settings access
-5. Save the custom role
-6. Assign to team members as needed
-
-### Granular Permissions
-
-Available permission categories:
-- **Content Type Access**: Per-content-type read/write/publish permissions
-- **Media Management**: Upload, edit, delete media files
-- **Content Scheduling**: Schedule and unschedule content
-- **Webhook Management**: Create and modify webhooks
-- **API Token Access**: View and create API tokens
-- **User Management**: Invite and manage team members
-- **Billing Access**: View and modify subscription
-
-## Adding and Inviting Users
-
-### Inviting Team Members
-
-To add a user to ButterCMS:
-
-1. Navigate to **Settings** > **Team Members**
-2. Click **Invite User** or **Add Team Member**
-3. Enter the user's email address
-4. Select a role from the dropdown
-5. Optionally set content-specific permissions
-6. Click **Send Invitation**
-
-The invitee receives an email with instructions to:
-- Create a ButterCMS account (if new)
-- Accept the team invitation
-- Set up their profile and password
-
-### User Limits by Plan
-
-Team member limits vary by subscription:
-- **Developer Plan**: Up to 3 users
-- **Startup Plan**: Up to 5 users
-- **Business Plan**: Up to 10 users
-- **Enterprise Plan**: Unlimited users
-
-### Removing Team Members
-
-To remove a user:
-
-1. Go to **Settings** > **Team Members**
-2. Find the user to remove
-3. Click the menu icon (⋮) next to their name
-4. Select **Remove from Team**
-5. Confirm the removal
-
-Removed users immediately lose access. Their created content remains in the system.
-
-## API Token Management
-
-ButterCMS uses API tokens for programmatic access:
-
-### API Token Types
-
-**Read Tokens**:
-- Public, read-only access to content
-- Safe to use in client-side code
-- Cannot modify or delete content
-- Included in all plans
-
-**Write Tokens**:
-- Full API access including content creation
-- Must be kept secret (server-side only)
-- Can create, update, and delete content
-- Available on higher-tier plans
-
-**Preview Tokens**:
-- Access to draft and scheduled content
-- Used for content previews
-- Read-only access to unpublished content
-
-### Managing API Tokens
-
-To create and manage API tokens:
-
-1. Navigate to **Settings** > **API Tokens**
-2. View existing tokens and their permissions
-3. Click **Create Token** for new tokens
-4. Select token type and permissions
-5. Copy and securely store the token
-6. Revoke tokens when no longer needed
-
-### API Token Security
-
-Best practices for token management:
-1. **Never Commit Tokens**: Don't include in version control
-2. **Use Environment Variables**: Store tokens in environment configuration
-3. **Separate Environments**: Different tokens for dev/staging/production
-4. **Rotate Regularly**: Change tokens every 90 days
-5. **Limit Scope**: Use read tokens when write access isn't needed
-6. **Monitor Usage**: Review API usage logs regularly
-7. **Revoke Unused Tokens**: Delete old or unnecessary tokens
-
-## Webhooks and Integrations
-
-Webhooks enable real-time notifications of content changes:
-
-### Creating Webhooks
-
-1. Navigate to **Settings** > **Webhooks**
-2. Click **Add Webhook**
-3. Enter webhook URL (your endpoint)
-4. Select events to trigger webhook:
-   - Content published
-   - Content updated
-   - Content deleted
-   - Media uploaded
-5. Save webhook configuration
-
-### Webhook Security
-
-- Use HTTPS endpoints only
-- Implement signature verification
-- Validate webhook payloads
-- Monitor webhook logs for failures
-- Rotate webhook secrets regularly
-
-## Single Sign-On (SSO)
-
-Enterprise plans support SSO integration:
-
-### Supported SSO Providers
-
-- SAML 2.0
-- OAuth 2.0
-- Okta
-- Azure Active Directory
-- Google Workspace
-- Custom identity providers
-
-### Configuring SSO
-
-1. Contact ButterCMS support to enable SSO
-2. Provide identity provider metadata
-3. Configure SAML or OAuth settings
-4. Map user attributes (email, role, etc.)
-5. Test authentication flow
-6. Enable SSO enforcement for all users
-
-### SSO Benefits
-
-- Centralized authentication management
-- Automatic user provisioning
-- Enforced multi-factor authentication
-- Reduced password management overhead
-- Improved security compliance
-
-## Workspace Management
-
-Enterprise plans support multiple workspaces:
-
-### Creating Workspaces
-
-Workspaces allow complete separation of:
-- Content and content types
-- Users and permissions
-- API tokens and configuration
-- Billing (optional)
-
-### Use Cases for Workspaces
-
-- Multiple brands or websites
-- Client-specific content management
-- Staging vs. production environments
-- Department or team separation
-- Multi-tenant applications
-
-## Audit Logging
-
-Track user activities and content changes:
-
-### Audit Log Features
-
-Monitor:
-- User login and logout events
-- Content creation, updates, and deletions
-- User invitations and role changes
-- API token generation and revocation
-- Settings modifications
-- Failed authentication attempts
-
-### Accessing Audit Logs
-
-1. Navigate to **Settings** > **Audit Logs**
-2. Filter by:
-   - User
-   - Action type
-   - Date range
-   - Content type
-3. Export logs for compliance reporting
-
-## Security Best Practices
-
-### Access Control
-
-1. **Implement RBAC**: Use appropriate roles for each team member
-2. **Principle of Least Privilege**: Grant minimum necessary permissions
-3. **Regular Access Reviews**: Audit user list quarterly
-4. **Remove Inactive Users**: Delete accounts for departed team members
-5. **Use Custom Roles**: Create fine-grained permissions for specific needs
-
-### API Security
-
-1. **Protect Write Tokens**: Never expose in client-side code
-2. **Use Environment Variables**: Store tokens securely
-3. **Implement Rate Limiting**: Protect against API abuse
-4. **Monitor API Usage**: Set up alerts for unusual activity
-5. **Rotate Tokens**: Change API tokens every 90 days
-
-### Authentication Security
-
-1. **Enable SSO**: Use single sign-on for enterprise teams
-2. **Require Strong Passwords**: Enforce password complexity
-3. **Multi-Factor Authentication**: Enable MFA through SSO provider
-4. **Session Management**: Configure appropriate timeout values
-5. **Monitor Failed Logins**: Review failed authentication attempts
-
-## Common Issues and Solutions
-
-### Issue: API Token Not Working
-
-**Solution**:
-- Verify token hasn't been revoked
-- Check token type (read vs. write)
-- Ensure correct API endpoint URL
-- Verify token permissions for the action
-- Check for API rate limiting
-
-### Issue: User Cannot Access Content
-
-**Solution**:
-- Verify user role has permissions for content type
-- Check if content type is assigned to user
-- Ensure user invitation was accepted
-- Verify account is not suspended
-- Review custom permission settings
-
-### Issue: Webhook Not Triggering
-
-**Solution**:
-- Verify webhook URL is accessible
-- Check webhook is enabled for the event
-- Review webhook logs for errors
-- Ensure HTTPS endpoint (HTTP not supported)
-- Verify no firewall blocking requests
-
-### Issue: SSO Login Failures
-
-**Solution**:
-- Verify SAML/OAuth configuration
-- Check identity provider metadata
-- Ensure user email matches between systems
-- Review attribute mappings
-- Contact ButterCMS support for assistance
-
-### Issue: Cannot Invite More Users
-
-**Solution**:
-- Check your plan's user limit
-- Upgrade to higher-tier plan if needed
-- Remove inactive users to free slots
-- Contact support for enterprise custom limits
-
-## Content Workflow and Collaboration
-
-### Content Approval Workflows
-
-Implement editorial workflows:
-1. Writers create content and save as draft
-2. Reviewers approve or request changes
-3. Editors publish approved content
-4. Scheduled publication at specified times
-
-### Content Scheduling
-
-Schedule content publication:
-- Set publication date and time
-- Automatic publishing at scheduled time
-- Timezone-aware scheduling
-- Preview scheduled content before publishing
-
-### Content Localization
-
-Manage multi-language content:
-- Create localized versions of content
-- Assign translators to specific locales
-- Review translated content before publishing
-- Synchronize content across languages
-
-## Analytics Tool Access
-
-### Google Analytics 4
-
-ButterCMS content delivered via APIs:
-- Implement tracking in your frontend application
-- Use ButterCMS webhooks to trigger analytics events
-- Track content performance through your application analytics
-
-### Google Tag Manager
-
-Implement GTM in your frontend:
-- Add GTM container code to your application
-- Track ButterCMS content views and interactions
-- Use custom events for headless content tracking
-
-## Best Practices
-
-1. **Use Role-Based Access**: Assign roles based on job function, not individuals
-2. **Protect API Tokens**: Never commit write tokens to version control
-3. **Enable SSO**: Use single sign-on for enterprise teams
-4. **Monitor Audit Logs**: Review user activities regularly for security
-5. **Rotate API Tokens**: Change tokens every 90 days minimum
-6. **Document Permissions**: Maintain clear documentation of who has access to what
-7. **Use Webhooks**: Implement webhooks for real-time content synchronization
-8. **Separate Environments**: Use different accounts/tokens for dev/staging/production
-9. **Regular Access Audits**: Review team members and permissions quarterly
-10. **Implement Workflows**: Use content approval workflows for quality control
-
-## Additional Resources
-
-- [ButterCMS Documentation](https://buttercms.com/docs/)
-- [API Reference](https://buttercms.com/docs/api/)
-- [Team Management Guide](https://buttercms.com/docs/team-management/)
-- [Security Best Practices](https://buttercms.com/docs/security/)
-- [ButterCMS Support](https://buttercms.com/support/)
+Single sign-on is for Enterprise plans only,[^8] where the pricing page lists it as an add-on.[^10] Once on, it applies to everybody, so an outside contractor needs an account with your identity provider. Users are not created automatically, and each still has to be [invited](doc:buttercms/admin/add-users).[^8]

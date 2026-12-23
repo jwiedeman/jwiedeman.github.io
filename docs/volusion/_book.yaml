@@ -1,10 +1,19 @@
 name: Volusion
 category: ecommerce
 status: active
-owner: Volusion
+owner: Butter Payments & Commerce, LLC
+launched: 2002
 summary: Hosted ecommerce platform for small and medium stores, sold by monthly plan with sales limits.
 facts:
   order_script_article:
     value: Design → Site Content → Article 130 (ROI_Javascripts)
     source: https://help.volusion.com/s/howtoinstallroitrackingconversioncodeonyoursite
-    checked: 2026-12-16
+    checked: 2026-12-22
+  administrators_path:
+    value: Customers → Administrators
+    source: https://help.volusion.com/s/howtoaddanewadministratoraccount
+    checked: 2026-12-22
+  csp_path:
+    value: Settings → Maintenance → Managed 3rd Party Content Security Policy
+    source: https://help.volusion.com/s/understanding-content-security-policy-csp-and-sub-resource-integrity-sri
+    checked: 2026-12-22

@@ -1,90 +1,72 @@
 ---
 title: Events not firing
-summary: Fix GA4, GTM, and pixel events not firing on ButterCMS — headless frontend integration, API response timing, and client-side routing debugging
-status: imported
+summary: ButterCMS sends no events itself. Check the blog's template, preview mode, embedded forms whose scripts never run, and the values you push from the API.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://buttercms.com/docs/create-content/creating-editing-content/forms/embedding-forms
+    quotes:
+      - "you need to embed the code from your third-party form tool into your Blog Post or Page"
+      - "The iframe or script embed code"
+  - url: https://buttercms.com/docs/build-your-app/rendering-complex-field-types/embedding-forms
+    quotes:
+      - "dangerouslySetInnerHTML={{ __html: embed_code }}"
+      - "HubSpot forms"
+  - url: https://developer.mozilla.org/en-US/docs/Web/API/Element/innerHTML
+    quotes:
+      - "While the property does prevent <script> elements from executing when they are injected"
+  - url: https://buttercms.com/docs/api-reference/blog-posts/list-all-posts.md
+    quotes:
+      - "- name: test category"
+      - "email: apitest@buttercms.com"
+  - url: https://buttercms.com/docs/api/concepts/pages-key-concepts
+    quotes:
+      - "Reference fields return API URIs only (minimal data transfer)"
+      - "/v2/content/?keys=categories[_id=1234]"
+      - "/v2/pages/example-page-type/example-page-slug/"
+      - "Reference fields return complete objects"
+  - url: https://buttercms.com/docs/api-reference/pages/get-a-single-page.md
+    quotes:
+      - "API slug identifier of the page_type for the Page. null for Single"
 order: 2
 ---
 
-## Quick Diagnosis
+ButterCMS is not involved when a visitor loads your site, so a missing event is a fault in your front end. The general checks are in [events not firing](doc:concepts/tracking/events-not-firing). This page covers what a Butter site adds.
 
-### 1. Check Tag Installation
+## Nothing arrives from the blog
 
-Verify your tracking code is properly installed:
-- View page source and search for tracking ID
-- Use browser developer tools Network tab
-- Check for JavaScript errors in Console
+The rest of the site reports and the blog does not. A blog added to an existing application may have a template of its own. View the source of a post and look for the tag. If it is missing, [move it to the shared layout](doc:buttercms/setup/add-scripts).
 
-### 2. Browser Extensions
+Also check the address. With `preview=1` in it, [tags should be off](doc:buttercms/setup/add-scripts#skip-previews). Test in a private window with the public address.
 
-Common blockers:
-- Ad blockers (uBlock Origin, AdBlock)
-- Privacy extensions (Privacy Badger, Ghostery)
-- Brave browser shields
+If only the first page of a visit is recorded, the front end changes pages without reloading. See [single-page apps](doc:concepts/tracking/spa-tracking).
 
-Test in incognito mode without extensions.
+## An embedded form does not appear or report
 
-### 3. Consent Management
+Editors add a HubSpot or similar form by pasting its embed code into a rich text field, or into a component with an embed field.[^1] That code often contains a script. Butter's React example prints it with `dangerouslySetInnerHTML`,[^2] and browsers do not run a script inserted that way.[^3]
 
-If using cookie consent:
-- Verify consent is granted before tags fire
-- Check consent mode implementation
-- Test with consent granted
+The result is confusing. The form may work when the server sends the page, because the script is then part of the original HTML. It fails when the visitor arrives by clicking a link inside the app. No form means no form events.
 
-## ButterCMS-Specific Issues
+Store the form's ID in a short text field instead of the code, and load the provider's script from your own component. An embed that is a plain `<iframe>` does display, but your page's tags cannot see what happens inside it. Use the form provider's own integration for those events.
 
-### Headless Architecture
-ButterCMS is a headless CMS — it does not serve HTML or restrict JavaScript. Tracking issues are in your frontend framework, not ButterCMS itself.
+## The event arrives with odd values
 
-Common headless CMS tracking problems:
-- **SPA route changes not tracked** — Single-page apps (React, Vue, Next.js) don't trigger full page loads on navigation. You must fire `page_view` events manually on route changes or use GTM's History Change trigger.
-- **SSR hydration timing** — If using server-side rendering (Next.js, Nuxt), tracking scripts may fire before React hydrates. Place gtag/pixel initialization in a `useEffect` hook or `onMounted` lifecycle.
-- **Build-time vs. runtime** — Static site generators (Gatsby, Astro) pre-render pages at build time. Ensure tracking scripts are client-side only, not executed during the build.
+| You see | Cause | Fix |
+|---|---|---|
+| `[object Object]` | On a blog post, `author` is an object and `categories` is a list of objects[^4] | Send `author.slug` and `categories[0]?.slug` |
+| `/v2/content/?keys=…` or `/v2/pages/…` | A reference field was fetched with `levels=1`, which returns addresses and not content[^5] | Fetch that page with `levels=2`, the default |
+| An empty page type | `page_type` is null for single pages[^6] | Send a fixed word such as `single` |
 
-### Framework-Specific Fixes
+Send slugs, not names. An editor may reword a category's name at any time.
 
-**React / Next.js:**
-```javascript
-// Use next/script or useEffect for client-side only
-import Script from 'next/script';
-// or in _app.js useEffect to fire page_view on route change
+```js
+window.dataLayer = window.dataLayer || [];
+window.dataLayer.push({
+  event: 'content_view',
+  content_id: post.slug,
+  content_author: post.author?.slug ?? 'none',
+  content_category: post.categories?.[0]?.slug ?? 'none',
+});
 ```
 
-**Vue / Nuxt:**
-```javascript
-// Use vue-gtag plugin or nuxt-gtag module for automatic route tracking
-```
-
-**Gatsby:**
-```javascript
-// Use gatsby-plugin-google-gtag for automatic page tracking on route changes
-```
-
-## Debugging Tools
-
-### Google Tag Assistant
-1. Install [Tag Assistant](https://tagassistant.google.com/)
-2. Start recording
-3. Navigate your site
-4. Review tag status and errors
-
-### Meta Pixel Helper
-1. Install the Chrome extension
-2. Visit your site
-3. Check for pixel status and events
-
-### Browser Developer Tools
-1. Open Console tab for errors
-2. Check Network tab for tracking requests
-3. Search for your tracking ID
-
-## Verification Steps
-
-1. Clear cache and cookies
-2. Test in multiple browsers
-3. Check from different networks
-4. Verify in analytics platform real-time reports
-
-## Related
-
-- [Global Events Not Firing Guide](doc:concepts/tracking/events-not-firing)
-- [GTM Setup](doc:google-tag-manager/setup/install)
+Do not push the whole `author` object. It includes the author's email address if an [account setting](doc:buttercms/admin/access-overview#the-two-api-tokens) allows it. We have not run this sample against a live account.

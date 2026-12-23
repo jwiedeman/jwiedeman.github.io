@@ -1,103 +1,97 @@
 ---
 title: Slow loading (LCP)
-summary: Improve Kentico Kontent LCP by using image transformation API, reducing Delivery API payload sizes, and enabling frontend SSG/ISR.
-status: imported
+summary: Image URLs from Kontent.ai point at the original upload, so add a size and format. Then cut slow API calls out of the page request.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://kontent.ai/learn/docs/apis/image-transformation-api
+    quotes:
+      - "By adding parameters to your image URLs, you can enhance, resize, and crop images, compress them, or change their format"
+      - "This overrides the format parameter in browsers that support WebP."
+      - "Converting GIF to other formats works but if your GIF is animated, you'll lose the animation."
+      - "GIF images aren't converted to WebP even when requested."
+      - "The source image resolution must be 12,000 × 12,000 px or less."
+      - "File size must be less than 50 MB."
+      - "when using an invalid combination of parameters for the image, the Delivery API returns the original image without applying any changes"
+      - "Image transformation API requires the source images to be in one of the following formats: JPEG PNG GIF WebP"
+      - "the absolute URL for the image can be found in the url property of the images object and in the formatted text of the value property"
+      - "Because the Delivery API caches the results of image transformations"
+  - url: https://kontent.ai/learn/docs/apis/delivery-api/how-the-api-caches-your-content
+    quotes:
+      - "Your first request to the Delivery API is uncached."
+      - "If you repeat the same request, you get a cached response from the CDN."
+      - "If the content changes, the cached response is removed from the cache."
+      - "these responses would have also been removed from the cache"
+  - url: https://kontent.ai/learn/develop/optimize/optimize-performance/follow-best-practices
+    quotes:
+      - "When content in the CDN becomes stale, the CDN provides the stale cached content until it is replaced with updated content in the background."
+      - "The higher the depth, the higher the response times."
+      - "using this parameter may result in slower responses because the API needs to count the items per request"
+      - "specify the elements using the elements filter. This applies to linked items as well."
+      - "use the enumerate content items endpoint"
+  - url: https://kontent.ai/learn/docs/apis/delivery-api/api-limitations
+    quotes:
+      - "the Delivery API limits the maximum number of items returned within a response to 2000 items"
+      - "If the X-Request-Charge value of your requests exceeds 1000, we recommend applying more specific filters"
+  - url: https://kontent.ai/learn/docs/apis/delivery-api/content-items
+    quotes:
+      - "By default, all elements are retrieved."
+      - "The filter doesn't apply to content components."
+      - ".itemsFeed()"
+      - "The modular_content object property will contain only components used in rich text elements in the API response."
+  - url: https://kontent.ai/learn/docs/webhooks
+    quotes:
+      - "The header tells the API to wait while fetching content if the requested content has changed since the last request."
+  - url: https://kontent.ai/learn/docs/apis/delivery-api/linked-content-and-components
+    quotes:
+      - "By default, the API returns only one level of linked items."
+      - "To exclude all linked items, set the depth query parameter to 0."
 order: 3
 ---
 
-## What is LCP?
+[Largest Contentful Paint](doc:concepts/web-performance/lcp) explains the metric and how to find which part is slow. Two causes belong to Kontent.ai: full-size images, and API calls made while the visitor waits.
 
-Largest Contentful Paint measures when the largest content element becomes visible. Google recommends LCP under 2.5 seconds. Kontent.ai (formerly Kentico Kontent) is a headless CMS with a Delivery API and built-in image transformation. LCP depends on your frontend rendering strategy and how you use Kontent.ai's asset pipeline.
+## Ask for a smaller image
 
-## Kontent.ai-Specific LCP Causes
+The `url` of an image is the file the editor uploaded. Kontent.ai resizes it only if you add parameters:[^1]
 
-- **Client-side API fetching** -- fetching content items in the browser adds JS + network + render time before LCP
-- **Unoptimized asset URLs** -- Kontent.ai assets support URL-based transforms but most implementations use default URLs
-- **Large Delivery API payloads** -- requesting full content items with all elements and linked items when only a few fields are needed
-- **Rich text resolution overhead** -- Kontent.ai's rich text element requires client-side resolution of inline content items and links
-- **Frontend SPA hydration** -- React/Next.js/Gatsby hydration delays before content is visible
-
-## Fixes
-
-### 1. Use SSG/ISR with Kontent.ai SDK
-
-```javascript
-// Next.js with Kontent.ai JavaScript SDK
-import { DeliveryClient } from '@kontent-ai/delivery-sdk';
-
-const client = new DeliveryClient({ projectId: process.env.KONTENT_PROJECT_ID });
-
-export async function getStaticProps() {
-  const response = await client.item('homepage')
-    .elementsParameter(['hero_image', 'hero_title', 'seo_metadata'])
-    .toPromise();
-
-  return {
-    props: { page: response.data.item },
-    revalidate: 60,
-  };
-}
+```html
+<img
+  src="https://assets-us-01.kc-usercontent.com/ENV/ASSET/hero.jpg?w=1200&auto=format"
+  srcset="https://assets-us-01.kc-usercontent.com/ENV/ASSET/hero.jpg?w=600&auto=format 600w,
+          https://assets-us-01.kc-usercontent.com/ENV/ASSET/hero.jpg?w=1200&auto=format 1200w"
+  sizes="100vw" width="4000" height="2525" alt="" fetchpriority="high">
 ```
 
-### 2. Use Kontent.ai Image Transformations
+`auto=format` sends WebP to browsers that support it, and overrides `fm` there.
 
-Kontent.ai assets support URL-based transforms:
+The parameters do not always work:[^1]
 
-```javascript
-// Kontent.ai image URL optimization
-function optimizeKontentImage(assetUrl, { width = 800, quality = 80, format = 'webp' } = {}) {
-  if (!assetUrl) return '';
-  return `${assetUrl}?w=${width}&q=${quality}&fm=${format}&fit=crop`;
-}
+- Files of 50 MB or more, or larger than 12,000 × 12,000 pixels, cannot be transformed.
+- Formats other than JPEG, PNG, GIF and WebP cannot either.
+- A GIF is never converted to WebP. Other formats work, but an animated GIF loses its animation.
+- With an invalid combination of parameters you get the original, not an error. Look at the size in the Network tab rather than trusting the URL.
 
-function HeroImage({ asset }) {
-  return (
-    <img
-      src={optimizeKontentImage(asset.url, { width: 1920 })}
-      srcSet={`
-        ${optimizeKontentImage(asset.url, { width: 640 })} 640w,
-        ${optimizeKontentImage(asset.url, { width: 1024 })} 1024w,
-        ${optimizeKontentImage(asset.url, { width: 1920 })} 1920w
-      `}
-      sizes="100vw"
-      width={asset.width}
-      height={asset.height}
-      alt={asset.description || ''}
-      loading="eager"
-      fetchPriority="high"
-    />
-  );
-}
-```
+**Rich text is the usual gap.** The image address is already inside the HTML string,[^1] so the helper you use elsewhere never touches it. Rewrite those `src` values too, in the same place where you [add width and height](doc:kontent-ai/troubleshoot/layout-shift#images-in-rich-text-have-no-size).
 
-### 3. Reduce Delivery API Payloads
+## Keep API calls out of the page request
 
-```javascript
-// Use elementsParameter to request only needed fields
-const response = await client.items()
-  .type('blog_post')
-  .elementsParameter(['title', 'slug', 'thumbnail', 'summary', 'date'])
-  .limitParameter(10)
-  .depthParameter(0) // Don't resolve linked items
-  .toPromise();
-```
+The first request for something goes to the API itself. Repeats come from the CDN until the content changes. A change to an item affects every cached response that contained it, also as a linked item.[^2] An author or menu item that is linked from every page therefore invalidates much of the cache each time it is edited.
 
-### 4. Preload LCP Image
+Kontent.ai describes the next request in two ways. One page says the cached response is removed,[^2] which would make that visitor wait. Another says the CDN serves the old copy while it fetches the new one,[^3] so the visitor sees old content instead. Plan for both.
 
-```jsx
-<Head>
-  <link rel="preconnect" href="https://assets-us-01.kc-usercontent.com" />
-  <link rel="preload" as="image" href={optimizeKontentImage(heroAsset.url, { width: 1920 })} />
-</Head>
-```
+Build pages ahead of time, or cache the finished HTML in your framework and renew it from a [webhook](doc:kontent-ai#webhooks). Then no visitor waits for the API.
 
-## Measuring LCP on Kontent.ai
+Do not send `X-KC-Wait-For-Loading-New-Content` on ordinary page requests. It makes the API wait for fresh content.[^6] It belongs in the code that rebuilds a page after a webhook.
 
-1. **Kontent.ai Delivery API analytics** -- check response times in the project dashboard
-2. **Chrome DevTools Network tab** -- filter for `kc-usercontent.com` to see asset delivery times
-3. **Compare SSG vs CSR** -- static generation eliminates the API waterfall
-4. **Test content types**: landing pages, blog posts, product pages each have different API call patterns
+## Make each response smaller
 
-## Analytics Script Impact
+By default the API returns all elements,[^5] and one level of linked items.[^7] For a list of articles that usually means every full body text. Three settings help:
 
-Kontent.ai is headless; use your frontend framework's deferred loading. Kontent.ai's Web Spotlight preview adds its own script -- ensure this is excluded from production builds.
+1. **Name the elements you need** with `elements`. The filter applies to linked items too, so include the elements you need from them.[^3] It does not trim components inside rich text.[^5]
+2. **Lower `depth`.** Set it to 0 where you show no linked items.[^7] Each extra level slows the response.[^3]
+3. **Drop `includeTotalCount`** unless the page shows a total. Counting takes extra time.[^3]
+
+The `X-Request-Charge` response header shows how heavy a request is. Kontent.ai advises tighter filters above 1,000, and a response holds at most 2,000 items, linked ones included.[^4]
+
+For a full static build, use the enumerate endpoint (`itemsFeed` in the JavaScript SDK), which is meant for fetching most of a project.[^3] It returns components but not linked items, so your build has to join those itself.[^5]

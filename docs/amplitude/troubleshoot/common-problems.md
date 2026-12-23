@@ -1,64 +1,134 @@
 ---
-title: Common problems
-summary: Symptom, cause and fix for events that never arrive, short IDs, users counted twice, events past the type limit, lost campaigns and blocked requests.
-status: reviewed
-checked: 2026-12-16
+title: "Common problems"
+summary: "Symptom, cause and fix for events that never arrive, users counted twice, page views with the wrong title, lost campaigns, and charts that disagree with the event stream."
+status: proven
+checked: 2026-12-22
 sources:
-  - https://amplitude.com/docs/analytics/debug-analytics
-  - https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/get-started
-  - https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/identity-and-sessions
-  - https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/data-delivery
-  - https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/autocapture
-  - https://amplitude.com/docs/data/limits-and-quotas
-  - https://amplitude.com/docs/data/sources/amplitude-id-assignment
+  - url: https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/verify-events
+    quotes:
+      - "The promise resolves to a Result after the upload attempt finishes"
+      - "A 200 response means Amplitude's ingestion API accepted the event."
+      - "If getOptOut() returns true, the SDK drops every event before any plugin runs."
+      - "Amplitude can still exclude an accepted event from analysis later, for example when a block filter matches it."
+      - "The SDK then logs each step"
+  - url: https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/get-started
+    quotes:
+      - "serverZone doesn't match the project's data center."
+      - "400, Invalid API key: ..."
+      - "The snippet loads after your code runs, or a Content Security Policy blocks it."
+      - "An ad blocker or privacy extension blocks the CDN."
+      - "0, Event skipped due to optOut config"
+      - "the SDK gave up after five attempts"
+      - "500, Event rejected due to exceeded retry count, after about 10 seconds"
+      - "Ad blockers, a Content Security Policy, CORS on a proxy, or a server error cause this."
+      - "init() never ran on this instance, so the call is still queued."
+      - "Not an error. Set autocapture explicitly to silence it."
+      - "The page loads both this snippet and the Unified Script or @amplitude/unified."
+      - "If cookies stay blocked, set identityStorage: \"localStorage\"."
+      - "init() runs on the server (Next.js, Nuxt, SvelteKit, Remix)."
+  - url: https://amplitude.com/docs/analytics/debug-analytics
+    quotes:
+      - "Click Data in the top nav bar and select Sources from the left nav bar."
+      - "Amplitude lists throttled users and devices from the last 30 minutes"
+      - "navigate to Users > User Profiles"
+  - url: https://amplitude.com/docs/data/troubleshooting/missing-data
+    quotes:
+      - "Amplitude can't record events when you switch this feature to \"strict,\" or when you use a private browser window."
+      - "An event may appear in an event stream but not in a chart."
+      - "If it doesn't, Amplitude doesn't store the event or its properties."
+      - "Hidden or blocked events and properties still count toward your project's instrumentation limit."
+      - "charts return the user property value at the time of an event"
+      - "Campaign source changes Session continues New session begins"
+      - "Time zones align between Amplitude and the other platform"
+  - url: https://amplitude.com/docs/apis/analytics/http-v2
+    quotes:
+      - "Amplitude removes the ID value from the event"
+  - url: https://amplitude.com/docs/data/limits-and-quotas
+    quotes:
+      - "Once you reach a limit, Amplitude stops indexing new values."
+      - "A low-volume value can be missing from a dropdown even though Amplitude ingested it and charts still query it correctly."
+  - url: https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/data-delivery
+    quotes:
+      - "For bodies larger than 16 KB, switch to the beacon transport when the page hides"
+  - url: https://amplitude.com/docs/data/remove-invalid-data
+    quotes:
+      - "Drop filters don't affect event streams."
+  - url: https://amplitude.com/docs/data/sources/amplitude-id-assignment
+    quotes:
+      - "If you create a new user ID for an existing user, Amplitude recognizes them as different unique users."
+      - "Merged user mapping doesn't apply to raw data in Amazon Redshift"
+  - url: https://amplitude.com/docs/sdks/analytics/browser/browser-sdk-2/autocapture
+    quotes:
+      - "userProperty tracking reads the campaign only during init()."
+      - "so the page view records the previous page's title"
 order: 1
 ---
 
-## Tools
+## Ask the SDK first
 
-| Tool | Where | Use when |
+Every tracking call can tell you what became of it. In the browser console:
+
+```javascript
+const r = await amplitude.track("Test Event").promise;
+console.log(r.code, r.message);
+```
+
+Not run against a live project. This works where `amplitude` is a global, as it is with the script loader.
+
+| Result[^2] | Cause | Fix |
 |---|---|---|
-| Ingestion Debugger | Data → Sources → Ingestion Debugger | Requests fail or are throttled; it also lists throttled users and devices from the last 30 minutes |
-| User Lookup | Users → User Profiles, search by user or device ID | Events arrive but look wrong; the stream updates within about a minute |
-| Instrumentation Explorer | Chrome extension | You want to see each event as the page sends it |
+| `200` | Accepted | Look in Amplitude, below |
+| `0`, `optOut` | This browser is opted out, and the choice is remembered | `amplitude.setOptOut(false)` |
+| `400`, `Invalid API key` | Wrong key, or a key from the other region | Copy the key again. For the EU, set `serverZone: "EU"` |
+| `500`, `exceeded retry count` | Five uploads failed: ad blocker, Content Security Policy, a faulty proxy or a server error | Look at the request in the Network tab |
+| It never returns | `init()` did not run on this instance | Check the consent condition around it |
+| `amplitude is not defined` | The snippet comes after your code, or the policy blocks it | Move it up. Allow `https://*.amplitude.com` |
 
-## Nothing arrives
+The console warning that `options.defaultTracking` is set to undefined is not an error. Set `autocapture` to silence it.[^2]
 
-| Cause | Fix |
+## Nothing arrives from some visitors
+
+- **Firefox.** In strict mode and in private windows, it blocks Amplitude.[^4]
+- **Ad blockers** block the script and the uploads. See [install](doc:amplitude/setup/install#content-security-policy-and-ad-blockers).
+- **Server-rendered pages.** `init()` must run in the browser, not on the server.[^2]
+- **Events just before leaving the page.** Requests over 16 KB can be cut off. Switch to the `beacon` transport as the page hides.[^7]
+
+## Accepted, but missing in Amplitude
+
+A `200` means only that the upload was accepted.[^1] Then look here:
+
+| Where it is missing | Cause |
 |---|---|
-| EU organization without `serverZone: "EU"` | Set it, or events go to the US endpoint |
-| `amplitude is not defined` | The loader runs after your code, or CSP blocks `*.amplitude.com` |
-| Ad blocker (`ERR_BLOCKED_BY_CLIENT`) | Bundle the SDK from npm; proxy uploads with `serverUrl` |
-| Opted out | `amplitude.getOptOut()` returns true |
-| `init()` runs on the server | Call it in browser code only (Next.js, Nuxt, Remix, SvelteKit) |
-| Page opened from `file://` | Serve over HTTP(S) |
+| Everywhere | The event is blocked,[^1] or the tracking plan refuses events it does not know[^4] |
+| In charts, but it is in the user's event stream | Someone hid it, or a drop filter removes it.[^4] Drop filters do not touch streams[^8] |
+| In charts, for new event names only | The project is over its [event type limit](doc:amplitude/reference/limits)[^6] |
+| In a menu of values | The value is rare. Charts still find it[^6] |
+| Under the user ID you searched | The ID is under [[fact:amplitude#min_id_length]] and was removed[^5] |
 
-## Some events missing
+Blocking an event does not free a place under the limit. Deleting it does.[^4]
 
-- **ID too short.** User and device IDs under [[fact:amplitude#min_id_length]] are rejected. Test IDs like `123` never arrive.
-- **Over the event type limit.** Past 2,000 event types, new ones are stored and billed but cannot be queried. Check project settings for orange or red counts, and delete stray types.
-- **Blocked or deleted** in Amplitude Data. Blocked data is never ingested.
-- **Page closed before upload.** Events wait in a queue for about a second. Large final events may need the `beacon` transport; small ones are sent with `keepalive`.
-- **Over 1,000 queued events offline.** The rest are not saved.
+To see one person's stream, open Users → **User Profiles** and search by user or device ID. For failed requests and throttled users across the project, open Data → Sources → **Ingestion Debugger**.[^3]
 
 ## Users counted twice
 
 | Cause | Fix |
 |---|---|
-| Email used as user ID, then changed | User IDs cannot be merged; use a permanent database ID |
-| Different user ID formats in different projects | Use one format everywhere |
-| Identity lost on each page load | Cookies blocked; set `identityStorage: "localStorage"` |
-| Two domains | Pass `ampDeviceId` and `ampSessionId`; see [identify users](doc:amplitude/setup/user-id#across-domains) |
-| Two Amplitude entry points on the page | Keep one: Browser SDK 2 or Unified, not both |
+| The user ID changed, for example an email address[^9] | Use a [permanent ID](doc:amplitude/setup/user-id#choose-the-id) |
+| A new device ID on each page, because cookies are blocked[^2] | `identityStorage: "localStorage"` |
+| Two of your domains | [Pass both IDs in the link](doc:amplitude/setup/user-id#across-domains) |
 
-## Events from the next visitor credited to the last user
+If events, and not users, are doubled, look for two copies of Amplitude on the page, such as the snippet and the Unified SDK.[^2]
 
-Without `reset()` at log-out, Amplitude assigns later anonymous events on that browser to the last user who logged in. Call `reset()`.
+If a user has events that are not theirs, `reset()` is missing at [logout](doc:amplitude/setup/user-id#who-gets-the-anonymous-events).
 
-## Campaign data missing in a single-page app
+## Wrong values
 
-The SDK reads UTM tags and the referrer when `init()` runs. If your router strips the query string first, the campaign is gone. Initialize before routing and keep parameters through redirects.
+- **Page titles are one page behind.** The router sets the title after the address.[^10] See [page views in single-page apps](doc:amplitude/setup/track-events#page-views-in-single-page-apps).
+- **The campaign is missing on the user.** It is read only at `init()`,[^10] so the router may have removed it first.
+- **`(none)` in a chart.** The property was not set when the event happened. Setting it later does not fill in the past.[^4]
 
-## Counts differ from raw exports
+## Numbers differ from another tool
 
-Amplitude merges anonymous and known Amplitude IDs when you query, not in raw exports such as Redshift. Amplitude puts the typical difference in daily users at around 5%.
+Compare time zones first: a project uses UTC until you change it. Then compare how each counts a session. Amplitude keeps a session going through midnight and through a change of campaign, and says that Google Analytics starts a new one.[^4] That is out of date: [Google Analytics 4](doc:google-analytics/reference/metrics#sessions) restarts for neither.
+
+Raw data in Redshift shows more users than the charts, because the [merging of profiles](doc:amplitude/setup/user-id#who-gets-the-anonymous-events) is applied only in Amplitude.[^9]

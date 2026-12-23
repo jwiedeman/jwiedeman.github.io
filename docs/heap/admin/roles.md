@@ -7,6 +7,7 @@ sources:
   - https://help.heap.io/hc/en-us/articles/37271998011665-Teammates-Permissions
   - https://help.heap.io/hc/en-us/articles/37271986375185-Team-Permissions-that-Scale
   - https://help.heap.io/hc/en-us/articles/37271982769425-Teams-Overview
+  - https://www.heap.io/pricing
 order: 3
 ---
 
@@ -22,7 +23,7 @@ Heap's guidance is around one to three Admins per account.
 
 ## Custom roles
 
-Admins can create, rename and delete roles in **Account → Manage → Roles**: click **+ Add Role**, pick a starting permission set, then toggle individual permissions and **Save**. A role still assigned to someone cannot be deleted.
+The [pricing table](doc:heap/admin/plans) includes custom user permissions only in Premier. There, Admins can create, rename and delete roles in **Account → Manage → Roles**: click **+ Add Role**, pick a starting permission set, then toggle individual permissions and **Save**. A role still assigned to someone cannot be deleted.
 
 ## Projects and teams
 

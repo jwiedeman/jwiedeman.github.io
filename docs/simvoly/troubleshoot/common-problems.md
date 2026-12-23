@@ -1,143 +1,86 @@
 ---
 title: Common problems
-summary: Debug analytics issues on Simvoly — custom code injection limits, funnel page tracking, white-label domain configurations, and built-in analytics...
-status: imported
+summary: Fixes for a site that is offline, a domain without a certificate, changes that do not show, and events or orders that are counted wrong.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://simvoly.com/terms-and-conditions
+    quotes:
+      - "Upon completion of those 14 days the website will become non-active (expired) until the User subscribes for the paid Simvoly services."
+      - "We can delete the content of any trial or expired website without notice."
+  - url: https://intercom.help/swift-websites-ai/en/articles/11788711-page-size-speed-and-bandwidth-consumption
+    quotes:
+      - "If your website exceeds this limit, it will go offline."
+  - url: https://intercom.help/swift-websites-ai/en/articles/11802403-ssl-certificates
+    quotes:
+      - "it might take up to 48 hours for SSLs to install onto a newly connected domain"
+      - "There cannot be two A records."
+      - "see if there is an AAAA record appearing. If so, please delete it from the DNS."
+      - "Website Settings -> Domain -> Gear button next to the domain name -> Toggle DNS Settings"
+      - "open your domain with http instead of https"
+      - "give it 30 minutes to an hour and try again using http"
+  - url: https://intercom.help/swift-websites-ai/en/articles/11788397-connect-a-domain
+    quotes:
+      - "You should have only one A record with @ as Host/Name and only one CNAME record with www as Host/Name"
+  - url: https://simvoly.com/website-builder
+    quotes:
+      - "Edits are saved as a draft first, so you can review every page. Visitors only see the changes after you press Publish."
+      - "Compare earlier versions of a page and restore one in a click"
+  - url: https://static.web-repository.com/scripts/platform.client.min.js?v=1283
+    quotes:
+      - 'window.gtag?gtag("event","purchase",{transaction_id:'
+      - 'window.gtag?gtag("event","generate_lead"):window.dataLayer'
+      - 'gtag("event","begin_checkout",{currency:n||WebPlatform.Store.currency,items:WebPlatform.Store._getOrderProductsForGA(t.items)}):window.dataLayer'
+      - 'WebPlatform.Store.reportPurchase(r.uid,i.order.id,i.purchasedItems,i.total'
+  - url: https://intercom.help/swift-websites-ai/en/articles/11788819-upsells-and-downsells
+    quotes:
+      - "A single click instantly charges them and adds the product to their order."
+  - url: https://intercom.help/swift-websites-ai/en/articles/11788511-tracking-who-fills-out-forms-registers-or-checks-out-via-utm
+    quotes:
+      - "add a Hidden Field with name being utm_source"
+      - "map that field from the dropdown to the utm_source that we just created in the Contacts as a property"
+  - url: https://static.web-repository.com/scripts/common/hit.js?v=1283
+    quotes:
+      - "if (!WebPlatform.areSystemAnalyticsEnabled() || window.location.pathname.indexOf('/_preview') === 0 || isPreview"
 order: 1
 ---
 
-Simvoly is a website and funnel builder with white-label capabilities. Analytics troubleshooting on Simvoly is constrained by the platform's managed hosting model: you have limited code injection points, no server access, and the platform's funnel system creates unique tracking challenges for multi-step conversion flows.
+Some of these fixes come from [a reseller's help center](doc:simvoly#where-these-pages-get-their-facts), because Simvoly's own does not cover them.
 
-## Simvoly-Specific Debugging Approach
+## The whole site is offline
 
-Since Simvoly is a managed platform, all debugging happens through the Simvoly dashboard and browser-side inspection.
+- **The trial or subscription ended.** A site stops working after its 14-day trial until you subscribe. Act quickly, because Simvoly may delete an expired site without notice.[^1]
+- **The bandwidth is used up.** The site goes offline until you buy more or the billing period restarts.[^2] Then [make the pages lighter](doc:simvoly/troubleshoot/slow-loading).
 
-### Verify Code Injection Points
+## The domain shows "not secure"
 
-Simvoly provides specific locations for custom code:
+Simvoly installs the certificate by itself, which can take up to 48 hours after you connect the domain.[^3] If it is still missing, the DNS records at your registrar are the usual reason:
 
-1. **Settings > Custom Code > Header Code**: Global `<head>` injection
-2. **Settings > Custom Code > Body Code**: Global pre-`</body>` injection
-3. **Page-level code**: Individual page settings for per-page scripts
-4. **Funnel step code**: Each funnel step can have its own custom code
+1. Compare them with **Website Settings → Domain → gear button → Toggle DNS Settings**.[^3]
+2. Keep exactly one A record for `@` and one CNAME for `www`.[^4] Delete a leftover A record from the previous host.
+3. Delete any AAAA record.[^3]
+4. If the records are right and 48 hours have passed, open the domain with `http://` in a private window, wait 30 to 60 minutes and try again. The help article gives this as a way to force the installation.[^3]
 
-```javascript
-// In browser console on your Simvoly site
-document.querySelectorAll('script').forEach((s, i) => {
-  const src = s.src || '(inline: ' + s.textContent.substring(0, 40) + '...)';
-  if (src.includes('gtag') || src.includes('gtm') || src.includes('analytics') ||
-      s.textContent.includes('gtag') || s.textContent.includes('dataLayer')) {
-    console.log(`Script #${i}:`, src);
-  }
-});
-```
+## A change does not show
 
-### Check Plan Restrictions
+Edits are saved as a draft. Visitors see them after you click **Publish**. If the published version is wrong, restore an earlier version of the page.[^5]
 
-```javascript
-// Verify analytics code is actually present in the served HTML
-fetch(window.location.href)
-  .then(r => r.text())
-  .then(html => {
-    console.log('GTM present:', html.includes('googletagmanager'));
-    console.log('GA present:', html.includes('gtag') || html.includes('google-analytics'));
-    console.log('Custom code sections:', (html.match(/<!-- Custom/g) || []).length);
-  });
-```
+## Leads or orders are counted twice
 
-## Most Common Simvoly Analytics Issues
+Simvoly's script sends `purchase` and `generate_lead` to Google by itself.[^6] A tag on the thank-you page or on form submissions repeats them. Remove yours, or see [the full list of events](doc:simvoly/setup/add-scripts#events-simvoly-sends-by-itself).
 
-### 1. Custom Code Stripped on Lower Plans
+## Upsell revenue is missing in GA4
 
-**Symptoms:** Code entered in Settings > Custom Code does not appear in the rendered page.
+When a buyer accepts a one-click upsell, Simvoly sends another `purchase` with an order number, the items just bought and a total.[^6] The upsell is added to the existing order,[^7] so the number is probably the same as in the first event. GA4 [ignores a second purchase](doc:google-analytics/setup/ecommerce#stop-duplicate-orders) with the same number from the same user. We worked this out from the code and have not placed a test order. Nor does the code show whether that total is the upsell alone or the whole order. Compare Simvoly with GA4 for one order that has an upsell.
 
-**Root cause:** Simvoly restricts custom code injection to paid plans. Free or basic plans may not include this feature.
+## A Tag Manager trigger on `ecommerce` never fires
 
-**Fix:** Upgrade to a plan that supports custom code injection. Check your plan's feature list in Simvoly's pricing page.
+Simvoly's script sends that event only on pages without a `gtag` function,[^6] and the published pages we inspected had one. [Use the browser events](doc:simvoly/setup/add-scripts#with-google-tag-manager) instead.
 
-### 2. Funnel Steps Not Tracking as Separate Pages
+## Contacts have no campaign source
 
-**Symptoms:** Multi-step funnels show only one pageview. Individual funnel steps are not tracked as separate page views.
+The help center's way to record `utm_source` needs a field for it in each form. Create a contact property, add a hidden field called `utm_source` to the form or checkout, and map the field to the property.[^8]
 
-**Root cause:** Simvoly funnels can use client-side step transitions that do not change the URL or trigger full page loads.
+## Simvoly's visitor count differs from GA4
 
-**Fix:** Add step-specific tracking in each funnel step's custom code:
-```javascript
-// Add to each funnel step's page-level custom code
-// Step 1
-gtag('event', 'page_view', { page_path: '/funnel/step-1', page_title: 'Funnel - Step 1' });
-
-// Step 2
-gtag('event', 'page_view', { page_path: '/funnel/step-2', page_title: 'Funnel - Step 2' });
-
-// Thank you page
-gtag('event', 'page_view', { page_path: '/funnel/thank-you', page_title: 'Funnel - Complete' });
-gtag('event', 'conversion', { send_to: 'AW-XXXXXXX/XXXXXX' });
-```
-
-### 3. White-Label Domain Tracking Mismatch
-
-**Symptoms:** Analytics data splits between the Simvoly subdomain and the white-label custom domain. Cookie-based tracking breaks.
-
-**Root cause:** White-label Simvoly sites can be accessed via both `yoursite.simvoly.com` and `yourdomain.com`. If analytics cookies are set for one domain, they are not shared with the other.
-
-**Fix:**
-```javascript
-gtag('config', 'G-XXXXXXX', {
-  cookie_domain: 'yourdomain.com',
-  linker: {
-    domains: ['yoursite.simvoly.com', 'yourdomain.com']
-  }
-});
-```
-
-### 4. Built-in Simvoly Analytics Counting Differently
-
-**Symptoms:** Simvoly's dashboard shows different visitor counts than Google Analytics. Numbers do not match.
-
-**Root cause:** Simvoly includes its own analytics dashboard that uses different methodology (may count bots, include preview visits, or use different session definitions).
-
-**Fix:** This is expected. Use GA as your source of truth for external reporting. Simvoly's built-in analytics is useful for quick checks but should not be compared directly to GA numbers.
-
-### 5. Form Submission Events Not Triggering
-
-**Symptoms:** Simvoly form submissions complete successfully but no form submission event fires in GA.
-
-**Root cause:** Simvoly forms submit via AJAX. The form submission does not trigger a page load or a standard form submit event that GA's enhanced measurement can detect.
-
-**Fix:** Use Simvoly's form submission callback to fire GA events:
-```javascript
-// Add to the page with the form
-document.addEventListener('simvoly-form-submitted', function(e) {
-  gtag('event', 'generate_lead', {
-    event_category: 'form',
-    event_label: e.detail?.formName || 'contact_form'
-  });
-});
-
-// Alternative: observe the success message appearance
-var formObserver = new MutationObserver(function(mutations) {
-  mutations.forEach(function(m) {
-    if (m.target.classList?.contains('form-success') || m.target.textContent?.includes('Thank you')) {
-      gtag('event', 'generate_lead', { event_category: 'form' });
-    }
-  });
-});
-formObserver.observe(document.body, { childList: true, subtree: true, attributes: true });
-```
-
-## Environment Considerations
-
-- **Managed hosting:** No server access, no FTP, no SSH. All changes through the Simvoly dashboard
-- **CDN-served:** Simvoly sites use a CDN. Custom code changes may take several minutes to propagate after saving
-- **SSL included:** All Simvoly sites get automatic SSL. No mixed-content issues
-- **White-label:** Simvoly's white-label feature means your clients' sites run on Simvoly infrastructure but appear as your own product. Analytics must account for this additional domain layer
-- **Funnel vs website mode:** Simvoly treats funnels and websites differently in its builder. Analytics configuration may need to be applied separately for each
-
-## Performance Issues
-
-- **[LCP Issues](doc:simvoly/troubleshoot/slow-loading)** - Builder-generated layout rendering and CDN delivery timing
-- **[CLS Issues](doc:simvoly/troubleshoot/layout-shift)** - Layout shifts from funnel step transitions and dynamic form elements
-
-## Tracking Issues
-
-- **[Events Not Firing](doc:simvoly)** - Debug plan restrictions, funnel step tracking, and AJAX form submissions
+The built-in statistics skip previews and visitors who turned them off in the analytics popup.[^9] GA4 follows its own tag, consent signals and filters, so the two will not match. Use one of them for a given report. General causes are in [Why numbers differ](doc:google-analytics/troubleshoot/why-numbers-differ).

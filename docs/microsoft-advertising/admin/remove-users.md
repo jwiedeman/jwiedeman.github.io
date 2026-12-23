@@ -1,28 +1,52 @@
 ---
 title: Remove a user
-summary: A Super Admin or Standard User opens User management and deletes the person's tile. A primary contact must be replaced first, and agency access is removed by unlinking.
-status: reviewed
-checked: 2026-12-16
+summary: A Super Admin or Standard user opens User management, selects the person and deletes them. A primary contact must be replaced first, and agency access is ended by unlinking.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://learn.microsoft.com/en-us/advertising/msa-help/hlp_ba_conc_ssuserroles
-  - https://learn.microsoft.com/en-us/advertising/customer-management-service/deleteuser?view=bingads-13
-  - https://learn.microsoft.com/en-us/advertising/msa-help/hlp_ba_conc_aboutagencyclientprocess
+  - url: https://learn.microsoft.com/en-us/advertising/msa-help/hlp_ba_conc_ssuserroles
+    quotes:
+      - "Go to Settings > User management."
+      - "Select Delete."
+      - "Confirm the action."
+      - "The user will no longer be able to access the account."
+      - "Standard users can add or remove Standard, Campaign, and Viewer users."
+      - "Standard users can't edit, remove, or manage users assigned the Super role."
+      - "Serve as Primary Contact ✓ ✓ — —"
+  - url: https://learn.microsoft.com/en-us/advertising/customer-management-service/deleteuser?view=bingads-13
+    quotes:
+      - "You cannot delete a user who is the primary user of any accounts."
+      - "Only a user with Super Admin credentials can delete users."
+  - url: https://learn.microsoft.com/en-us/advertising/guides/account-hierarchy-permissions?view=bingads-13
+    quotes:
+      - "To programmatically act on behalf of a Microsoft Advertising user, you must obtain their consent."
+      - "The access token has the same roles and access to the same accounts as the user has in the Microsoft Advertising web application."
+  - url: https://learn.microsoft.com/en-us/advertising/msa-help/hlp_ba_conc_aboutagencyclientprocess
+    quotes:
+      - "hover over Settings and select Direct managers"
+      - "You can also select Immediately."
+  - url: https://learn.microsoft.com/en-us/advertising/customer-management-service/userinvitation?view=bingads-13
+    quotes:
+      - "Accepted invitations are not included in the SearchUserInvitations response."
+      - "After you invite a user, the only way to cancel the invitation is through the Microsoft Advertising web application."
+  - url: https://learn.microsoft.com/en-us/advertising/msa-help/hlp_ba_conc_hierarchiesversusmu
+    quotes:
+      - "With hierarchies, you grant management rights to a group of users from another account."
 order: 4
 ---
 
-1. If the person is an account's **primary contact**, first choose another under **Settings → Account settings**, edit, **Primary contact**.
-2. Open [[fact:microsoft-advertising#users_path]].
-3. Find the person's tile and select **delete**.
+1. If the person is the **primary contact** of an account, choose another first. Microsoft does not delete a user who is one.[^2] The new contact must be a Super Admin or Standard user.[^1]
+2. Open [[fact:microsoft-advertising#users_path]] and select the person.
+3. Select **Delete** and confirm. They lose access to the account.[^1]
 
-Standard Users can remove Standard Users, Advertiser Campaign Managers and Viewers. Only a Super Admin can remove a Super Admin.
+A Standard user can remove Standard, Campaign and Viewer users. Only a Super Admin can remove a Super Admin.[^1] Through the API, the `DeleteUser` reference asks for Super Admin credentials in every case.[^2]
 
 ## When someone leaves
 
-- **Agency staff** working through a client link are usually not in your user list. Remove the agency by unlinking it under **Settings → Direct managers → Unlink**, or ask the agency to remove the person.
-- **API tools and scripts** authorized with the person's login stop working once they are removed. Move them to a login your organization controls first.
-- **Shared UET tags and audiences** belong to the customer, not the person, and keep working.
-- **Linked products** such as Microsoft Clarity, Merchant Center and LinkedIn have their own access lists.
+- **Move API connections first.** A tool or script works through the consent of one person and has that person's access.[^3] Reconnect it with another login before you delete theirs.
+- **Check for open invitations.** Someone who was invited and never accepted is a pending invitation, not a user. Cancel it in the web interface.[^5]
+- **Check that another Super Admin remains.** See [roles](doc:microsoft-advertising/admin/roles#keep-two-super-admins).
 
-## The last Super Admin
+## Remove an agency
 
-Make sure another Super Admin exists before removing one. Without any, nobody can manage billing or appoint a new Super Admin, and you are left asking Microsoft Advertising support.
+Staff who work through a link are users of the agency's manager account, not of yours, so there is nobody to delete.[^6] Open **Settings → Direct managers**, select **Unlink**, and pick a date or **Immediately**.[^4] If the agency pays the bills, read [what happens to billing](doc:microsoft-advertising/admin/account-structure#agencies) before you do.

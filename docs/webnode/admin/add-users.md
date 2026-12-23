@@ -1,200 +1,84 @@
 ---
 title: Add and remove users
-summary: Adding & Removing Users on Webnode — setup, configuration, and best practices for Webnode.
-status: imported
+summary: Invite an editor or administrator under Administration, change or delete them in the same place, and pass a site to a new owner.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://webnode.freshdesk.com/en/support/solutions/articles/101000430741-how-to-invite-collaborators-to-edit-a-website
+    quotes:
+      - "In the project details, click on Administration, then on Administrators & editors."
+      - "Select the Website Editors tab and click Invite User."
+      - "Enter the email address of the user you want to invite and select their user rights"
+      - "Simply click Edit next to the selected user and adjust their rights. You can also revoke access in the same place by selecting the user and clicking Delete user."
+      - "If you want to give one person access to multiple projects, you will need to do so separately for each project."
+  - url: https://webnode.freshdesk.com/en/support/solutions/articles/101000430759-how-to-accept-an-invitation-to-collaborate-on-webnode
+    quotes:
+      - "If you already have a Webnode account, you will have access to the project automatically."
+      - "Just log in to Webnode and you will find the website among other projects."
+      - "If you do not yet have a Webnode account, you will receive an invitation in your e-mail box with a link"
+  - url: https://webnode.freshdesk.com/en/support/solutions/articles/101000575904-how-to-change-the-owner-of-a-specific-project-on-an-account
+    quotes:
+      - "To change ownership of only one project in your account, you will always need to contact our Customer Support team"
+  - url: https://webnode.freshdesk.com/en/support/solutions/articles/101000575905-how-to-change-the-owner-of-all-projects-on-an-account
+    quotes:
+      - "If the new owner email address already has an account with us, you will need to contact our Customer Support team"
+      - "If the new owner email address does not yet have an account with us, you can simply follow the guide How to change the login email."
+  - url: https://webnode.freshdesk.com/en/support/solutions/articles/101000430729-how-to-change-your-login-email-address
+    quotes:
+      - "By changing the email address, the ownership of all projects under the given account will change."
+      - "Please do not enter any email addresses you created using your own domain as the project owner's login email. If the domain expires, the email address will be inactive meaning that you would lose the ability to recover a lost/forgotten password"
+      - "Solving this situation can take several days"
+      - "The change will be made only after you click on the verification link in an email sent to the new email address."
+      - "Click the Edit button next to the login email."
+  - url: https://webnode.freshdesk.com/en/support/solutions/articles/101000430805-allowing-access-to-password-protected-pages
+    quotes:
+      - "registration and allowing access to users is only possible with the Standard (up to 100 users) or Profi (unlimited number of users) plans"
+      - "By default, user account approval is done manually."
+      - "clicking on the Registered members button"
+      - "it is also possible to manually add new users by clicking the Add member button"
+      - "The user account can be deleted by selecting the user then clicking Delete member."
+      - "He will not receive the email even if you manually add him in the site administration."
+  - url: https://webnode.freshdesk.com/en/support/solutions/articles/101000430716-how-to-update-your-account-information
+    quotes:
+      - "open the Menu in the upper-right corner (person icon) and select My account"
+  - url: https://webnode.freshdesk.com/en/support/solutions/articles/101000578093-benefits-and-features-of-business-premium-package
+    quotes:
+      - "Unlimited registered users"
 order: 2
 ---
 
-Webnode is a hosted website builder that uses a single-owner account model for website management. Unlike platforms with multi-user team features, Webnode ties each website to one account. Collaboration is handled through account sharing or the contributor features available on premium plans.
+1. Open the site's project details and go to **Administration → Administrators & editors**.
+2. Select the **Website Editors** tab and click **Invite User**, then **Invite new user**.
+3. Enter the person's email address, choose [editor or administrator](doc:webnode/admin/roles), and click **Invite new user**.[^1]
 
-## How Webnode User Management Works
+Someone who already has a Webnode account gets access at once, and finds the site among their projects. Someone who does not gets a link to create an account first.[^2] Ask which address they use for Webnode before you invite them.
 
-Webnode's user model is account-centric:
+An invitation covers one site. Repeat it for each site the person works on.[^1]
 
-- **Account Owner** -- The primary Webnode account holder who created the website. Has full control over the website editor, settings, domain, and billing.
-- **Contributors** (Premium plans) -- Additional users who can edit specific sections of the website. Available on the Standard plan and above.
-- **Registered Members** (Membership feature) -- Front-end users who create accounts to access protected content areas on your site.
-- **E-commerce Customers** -- Shoppers who create accounts during the checkout process on Webnode stores.
+## Change or remove someone
 
-The website editor is accessed at `https://www.webnode.com/editor/` after logging in to your Webnode account.
+The same screen does both. Click **Edit** next to a person to change their rights, or select them and click **Delete user**.[^1]
 
-## Adding Contributors
+Do this for every site they were invited to. Then change any passwords you shared with them, such as those of mailboxes.
 
-Contributors can edit website content without having full admin access:
+## Hand over a site
 
-1. Log in to your Webnode account
-2. Open the website in the editor
-3. Click **Settings** in the top navigation
-4. Navigate to **Contributors** (or **Team** depending on your plan)
-5. Click **Add Contributor**
-6. Enter the contributor's email address
-7. Select their access level:
-   - **Content Editor** -- Can edit text, images, and media on pages
-   - **Blog Editor** -- Can create and manage blog posts
-   - **Store Manager** -- Can manage products, orders, and inventory (e-commerce plans)
-8. Click **Invite**
+Making a client an administrator does not make them the owner. Ownership follows the login email address, and the way to change it depends on what you hand over:
 
-The contributor receives an email invitation. They log in through Webnode's standard authentication and see only the sections they have access to.
+| You want to pass on | How |
+|---|---|
+| One site out of several | Ask Webnode's support. You cannot do it yourself[^3] |
+| Everything in the account, to an address without a Webnode account | Change the login email address[^4] |
+| Everything in the account, to an address that has an account | Ask Webnode's support[^4] |
 
-### What Contributors Can and Cannot Do
+To change the login email, open the menu at the top right, choose **My account**,[^7] and click **Edit** next to the email. The change takes effect when the new address confirms it through a link. It moves every site in the account,[^5] so do not use it to pass on one client's site.
 
-| Action | Content Editor | Blog Editor | Store Manager |
-|--------|---------------|-------------|---------------|
-| Edit page text and images | Yes | No | No |
-| Add/remove pages | No | No | No |
-| Create blog posts | No | Yes | No |
-| Manage products | No | No | Yes |
-| Process orders | No | No | Yes |
-| Change site design | No | No | No |
-| Manage domain/billing | No | No | No |
-| Access site settings | No | No | No |
+If you build sites for clients, create each one under the client's own account and have them invite you. That avoids the support request at the end.
 
-## Adding Registered Members (Membership)
+Do not use an address on the site's own domain for the owner. If the domain expires, the mailbox stops and you can no longer reset the password. Webnode warns that sorting this out can take days.[^5]
 
-For sites using Webnode's membership feature to gate content:
+## Site members
 
-1. In the website editor, click the page you want to protect
-2. Open **Page Settings**
-3. Under **Visibility**, select **Members only**
-4. Navigate to **Settings > Membership** to configure registration options:
-   - **Open registration** -- Anyone can create an account
-   - **Approval required** -- New registrations require admin approval
-   - **Invite only** -- Disable public registration
-5. To manually add a member:
-   - Go to **Settings > Members**
-   - Click **Add Member**
-   - Enter their email address and name
-   - Click **Save**
+Members are visitors who register to see locked pages. They need a Standard plan, with up to 100 members,[^6] or Profi[^6] or Business,[^8] with no limit.
 
-The member receives an email to set their password.
-
-### Membership Registration Form Customization
-
-Webnode allows customizing the fields collected during membership registration:
-
-1. Go to **Settings > Membership > Registration Form**
-2. Add or remove fields:
-   - Name (required)
-   - Email (required)
-   - Phone (optional)
-   - Custom fields (text, dropdown)
-3. Configure confirmation email text
-4. Save changes
-
-## Bulk User Management
-
-### Limitations
-
-Webnode does not provide:
-- CSV import for contributors or members
-- A public REST API for user management
-- PowerShell or CLI tools for bulk operations
-
-For bulk operations, you must add users one at a time through the admin interface.
-
-### Workaround for Bulk Member Addition
-
-If you need to import many membership users, consider this approach:
-
-1. Export your member list to a spreadsheet
-2. For each member, manually add them through **Settings > Members > Add Member**
-3. Or enable **Open registration** temporarily, share a registration link with your user list, and switch back to **Invite only** after they register
-
-### Tracking Members with External Tools
-
-For organizations managing many members:
-
-```javascript
-// Example: Track Webnode members in an external spreadsheet
-// Since Webnode lacks a bulk API, maintain a parallel record
-
-const memberList = [
-  { email: 'member1@example.com', name: 'Member One', addedDate: '2026-01-15', status: 'active' },
-  { email: 'member2@example.com', name: 'Member Two', addedDate: '2026-01-20', status: 'active' },
-  { email: 'member3@example.com', name: 'Member Three', addedDate: '2026-02-01', status: 'pending' },
-];
-
-// Use this as your source of truth and sync manually with Webnode
-function generateAuditReport(members) {
-  const active = members.filter(m => m.status === 'active');
-  const pending = members.filter(m => m.status === 'pending');
-  const inactive = members.filter(m => m.status === 'inactive');
-
-  console.log(`Active members: ${active.length}`);
-  console.log(`Pending invitations: ${pending.length}`);
-  console.log(`Inactive (to remove): ${inactive.length}`);
-
-  inactive.forEach(m => {
-    console.log(`  Remove from Webnode: ${m.email} (inactive since ${m.addedDate})`);
-  });
-}
-
-generateAuditReport(memberList);
-```
-
-## Removing and Deactivating Users
-
-### Removing Contributors
-
-1. Go to **Settings > Contributors** in the editor
-2. Find the contributor in the list
-3. Click **Remove** next to their name
-4. Confirm the removal
-
-The contributor immediately loses access to the website editor. Their Webnode account remains active for their own websites.
-
-### Removing Registered Members
-
-1. Navigate to **Settings > Members**
-2. Find the member in the list
-3. Click **Delete** or **Remove**
-4. Confirm
-
-### What Happens to Their Content
-
-- **Contributors** do not own content. All website content belongs to the account owner. Removing a contributor has no effect on any pages, blog posts, or products.
-- **Blog posts** created by a Blog Editor contributor remain published. The author attribution may display the contributor's name or the site name depending on your template.
-- **Store orders** processed by a Store Manager contributor remain in the order history.
-- **Membership users** lose access to all protected pages. Their form submissions and any data collected through Webnode forms remain stored.
-- **E-commerce customers** -- if you delete a customer account, their order history remains in the system for your records, but they can no longer log in to track orders.
-
-### Deactivating Without Deleting
-
-Webnode does not have a native "deactivate" toggle. To effectively block access:
-
-**For contributors:** Remove them from the Contributors list. Re-invite when needed.
-
-**For members:** Remove them from the Members list. Their account data is deleted, but you can re-add them later with a new invitation.
-
-**For account owner transfers:** If the website owner needs to change:
-1. Go to **Settings > Account**
-2. Change the email address to the new owner's email
-3. Update the password
-4. The new owner now controls the website
-
-Note: This is a full account transfer. Webnode does not support transferring individual websites between accounts without contacting support.
-
-## SSO and Enterprise Authentication
-
-Webnode does not support SAML, LDAP, OpenID Connect, or any form of enterprise SSO. Authentication for all user types (owner, contributors, members) uses Webnode's built-in email/password system.
-
-**Available security measures:**
-- Strong password requirements enforced by Webnode
-- Account recovery via email
-- Session management (automatic logout after inactivity)
-
-**For organizations requiring centralized identity management:**
-- Use a shared password manager (1Password, Bitwarden) for team members who need contributor access
-- Maintain an external member directory and sync manually with Webnode's member list
-- Consider Webnode's limitations when evaluating it for enterprise use -- it is designed primarily for small businesses and individual users
-
-## Access Audit Checklist
-
-- Review all contributors under **Settings > Contributors** quarterly
-- Verify contributor access levels match their current responsibilities
-- Check the membership user list for inactive accounts
-- Confirm the account owner email is current and accessible (critical for password resets)
-- Review e-commerce customer accounts for test data from development
-- Verify that membership registration mode (open, approval, invite-only) is set appropriately
-- Check that protected pages are still correctly gated for members
-- Document all contributor and member changes in an external tracking sheet (since Webnode does not provide audit logs)
+Click **Registered members** in the site's administration to approve, block, add or delete them. New registrations wait for your approval unless you change that setting. If you add a member by hand, Webnode sends them no message, so tell them yourself.[^6]

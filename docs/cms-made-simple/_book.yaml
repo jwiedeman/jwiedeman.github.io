@@ -6,4 +6,16 @@ launched: 2004
 aliases:
   - 'CMSMS'
 summary: 'A free PHP content management system for small sites, using Smarty templates and maintained by a volunteer foundation.'
-facts: {}
+facts:
+  global_settings_path:
+    value: Site Admin > Settings - Global Settings
+    source: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/admin/lang/en_US.php
+    checked: 2026-12-22
+  clear_cache_path:
+    value: Site Admin > System Maintenance
+    source: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/admin/lang/en_US.php
+    checked: 2026-12-22
+  users_path:
+    value: User Management > Backend Users
+    source: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/admin/lang/en_US.php
+    checked: 2026-12-22

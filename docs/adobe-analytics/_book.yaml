@@ -2,7 +2,6 @@ name: Adobe Analytics
 category: analytics
 status: active
 owner: Adobe
-launched: 2013
 aliases:
   - SiteCatalyst
   - Omniture SiteCatalyst
@@ -12,84 +11,84 @@ facts:
   rs_settings_path:
     value: "Analytics → Admin → Report Suites → select a suite → Edit Settings"
     source: https://github.com/AdobeDocs/analytics.en/blob/main/help/admin/tools/manage-rs/edit-settings/conversion-var-admin/conversion-var-admin.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   evars_path:
     value: "Edit Settings → Conversion → Conversion Variables"
     source: https://github.com/AdobeDocs/analytics.en/blob/main/help/admin/tools/manage-rs/edit-settings/conversion-var-admin/conversion-var-admin.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   bot_rules_path:
     value: "Edit Settings → General → Bot Rules"
     source: https://github.com/AdobeDocs/analytics.en/blob/main/help/admin/tools/manage-rs/edit-settings/general/bot-removal/bot-removal.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   mc_expiration_path:
     value: "Edit Settings → Marketing Channels → Marketing Channel Expiration"
     source: https://github.com/AdobeDocs/analytics.en/blob/main/help/admin/tools/manage-rs/edit-settings/marketing-channels/visitor-engagement.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   admin_console:
     value: "adminconsole.adobe.com"
     source: https://github.com/AdobeDocs/analytics.en/blob/main/help/admin/admin-console/home.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   max_props:
     value: "75"
     source: https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/vars/page-vars/prop.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   max_evars:
     value: "250"
     source: https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/vars/page-vars/evar.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   max_events:
     value: "1,000"
     source: https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/vars/page-vars/events/events-overview.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   prop_bytes:
     value: "100 bytes"
     source: https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/vars/page-vars/prop.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   evar_bytes:
     value: "255 bytes"
     source: https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/vars/page-vars/evar.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   retention_default:
     value: "25 months"
     source: https://github.com/AdobeDocs/analytics.en/blob/main/help/technotes/data-retention.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   latency:
     value: "about 2 hours"
     source: https://github.com/AdobeDocs/analytics.en/blob/main/help/technotes/latency.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   unique_threshold:
     value: "2,000,000 unique values per dimension per month"
     source: https://github.com/AdobeDocs/analytics.en/blob/main/help/technotes/low-traffic.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   processing_rules_limit:
     value: "150 rules per report suite, 30 conditions per rule"
     source: https://github.com/AdobeDocs/analytics.en/blob/main/help/admin/tools/manage-rs/edit-settings/general/processing-rules/pr-overview.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   purchaseid_expiry:
     value: "37 months"
     source: https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/vars/page-vars/purchaseid.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   profile_inactivity:
     value: "13 months"
     source: https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/id/overview.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   mc_engagement_default:
     value: "30 days"
     source: https://github.com/AdobeDocs/analytics.en/blob/main/help/admin/tools/manage-rs/edit-settings/marketing-channels/visitor-engagement.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   api_rate_limit:
     value: "12 requests every 6 seconds per user (about 120 a minute)"
-    source: https://developer.adobe.com/analytics-apis/docs/2.0/guides/faq/
-    checked: 2026-12-16
+    source: https://github.com/AdobeDocs/analytics-2.0-apis/blob/main/src/pages/guides/faq.md
+    checked: 2026-12-22
   appmeasurement_version:
     value: "2.27.0 (August 2024)"
-    source: https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/appmeasurement-updates.md
-    checked: 2026-12-16
+    source: https://github.com/adobe/appmeasurement/releases
+    checked: 2026-12-22
   websdk_version:
     value: "2.37.1 (November 2026)"
     source: https://github.com/AdobeDocs/experience-platform.en/blob/main/help/collection/js/release-notes.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   dw_delivery:
     value: "up to 72 hours"
     source: https://github.com/AdobeDocs/analytics.en/blob/main/help/export/data-warehouse/data-warehouse.md
-    checked: 2026-12-16
+    checked: 2026-12-22

@@ -1,292 +1,104 @@
 ---
 title: Add and remove users
-summary: Adding & Removing Users on Fork CMS — setup, configuration, and best practices for Fork CMS.
-status: imported
+summary: "Users are made with a password you choose, and in the back end only the God user can change it for them later. Deactivate before you delete."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Backend/Modules/Users/Installer/Installer.php
+    quotes:
+      - "$navigationSettingsId = $this->setNavigation(null, 'Settings'); $this->setNavigation( $navigationSettingsId, 'Users', 'users/index',"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Backend/Modules/Users/Actions/Add.php
+    quotes:
+      - "$this->form->getField('password')->isFilled(BL::err('PasswordIsRequired'));"
+      - "$this->form->getField('email')->isFilled(BL::err('EmailIsRequired'))"
+      - "$this->form->getField('name')->isFilled(BL::err('NameIsRequired'));"
+      - "$this->form->getField('surname')->isFilled(BL::err('SurnameIsRequired'));"
+      - "$this->form->getField('nickname')->isFilled(BL::err('NicknameIsRequired'));"
+      - "$this->form->getField('groups')->isFilled(BL::err('FieldIsRequired'));"
+      - "// if there is only one group we can check it so the user isn't bothered with an error for not selecting one"
+      - "// save the password strength"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Backend/Modules/Users/Layout/Templates/Add.html.twig
+    quotes:
+      - "{{ 'lbl.Permissions'|trans|ucfirst }}"
+      - "{{ 'lbl.PersonalInformation'|trans|ucfirst }}"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Backend/Modules/Users/Installer/Data/locale.xml
+    quotes:
+      - "Enable CMS access for this account."
+      - 'A user with this emailaddress was deleted. <a href="%1$s">Restore this user</a>.'
+      - '<![CDATA[add user]]></translation>'
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Backend/Modules/Users/Actions/Edit.php
+    quotes:
+      - "if ($this->authenticatedUser->getUserId() == $this->id || $this->authenticatedUser->isGod()) { // allow to set new password"
+      - "// user is now de-activated, we now remove all sessions for this user so he is logged out immediately"
+      - "// disable active field for current users"
+      - "&& ($this->authenticatedUser->getUserId() != $this->id && !BackendAuthentication::isAllowedAction('Add'))"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Backend/Modules/Users/Engine/Model.php
+    quotes:
+      - "BackendModel::getContainer()->get('database')->update( 'users', ['active' => false, 'deleted' => true], 'id = ?', [$id] );"
+      - "// restore $database->update('users', ['active' => true, 'deleted' => false], 'id = ?', (int) $id);"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Backend/Core/Engine/Authentication.php
+    quotes:
+      - "FROM users_sessions AS us WHERE us.session_id = ? AND us.secret_key = ? LIMIT 1"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Backend/Modules/Users/Console/ResetPasswordCommand.php
+    quotes:
+      - "->setName('forkcms:users:reset-password')"
+      - "'(Optional) The users email-address'"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Backend/Modules/Authentication/Layout/Templates/Index.html.twig
+    quotes:
+      - "{{ 'msg.ForgotPassword'|trans }}"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/CHANGELOG.md
+    quotes:
+      - "CLI: Reset password CLI command"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Backend/Core/Installer/Data/locale.xml
+    quotes:
+      - "The name you want to be published as (e.g. as the author of an article)."
+      - '<![CDATA[publication name]]></translation>'
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/src/Backend/Modules/Users/Layout/Templates/Index.html.twig
+    quotes:
+      - "{{ macro.buttonIcon(geturl('add'), 'plus-square', 'lbl.Add'|trans|ucfirst) }}"
+  - url: https://github.com/forkcms/forkcms/blob/5.12.3/bin/console
+    quotes:
+      - "getenv('SYMFONY_ENV') ?: 'dev'"
 order: 2
 ---
 
-Fork CMS is a PHP-based open-source CMS that stores users in a MySQL database. Backend users (editors and admins) are managed through the Fork CMS backend at `/private/en/` (locale-prefixed). Fork CMS uses a group-based permission system where each user belongs to one or more groups with module-level access controls.
+## Add a user
 
-## Adding Users via the Backend
+1. Go to [[fact:fork-cms#users_path]][^1] and select **Add user**.[^4][^12]
+2. On the **Profile** tab enter the email address, a password (twice), and the name, surname and publication name. All are required.[^2] The publication name is shown as the author of articles.[^11]
+3. On the **Permissions** tab[^3] leave the box for CMS access ticked[^4] and choose at least one [group](doc:fork-cms/admin/roles).[^2]
+4. Save.
 
-### Creating a New User
+If the site has only one group, Fork ticks it for you.[^2] On a fresh installation that is `admin`, so check before you save.
 
-1. Log in to the Fork CMS backend (e.g., `https://your-site.com/private/en/`)
-2. Navigate to **Settings > Users** (or **Users** in the main navigation, depending on your version)
-3. Click **Add user**
-4. Fill in the **Account** tab:
-   - **Email** (used for login and notifications)
-   - **Password** (and confirmation)
-   - **Display Name** (shown in the backend and on content)
-   - **Active**: checked
-5. Under the **Groups** tab, select one or more groups:
-   - **Admin** -- Full backend access to all modules and settings
-   - **Pages** -- Access to the Pages module only
-   - **Custom groups** as configured
-6. Fill in optional **Profile** fields (avatar, biography, etc.)
-7. Click **Add**
+Fork does not send an invitation.[^2] Give the person the address of the back end, and tell them to choose their own password through the forgotten-password link on the login page.[^9] That way you never have to send one.
 
-### Managing Groups and Permissions
+A weak password is accepted. Fork scores its strength and stores the score,[^2] but refuses nothing except an empty field or two entries that differ.
 
-Fork CMS defines permissions at the group level. Each group specifies which backend modules and actions are accessible:
+## Reset someone's password
 
-1. Go to **Settings > Groups**
-2. Click **Add group** or edit an existing group
-3. Configure module-level permissions:
+A user can change their own password if their group may use Users → Edit. Without Users → Add, that permission opens only their own profile,[^5] so it is safe to give to editors. For anybody else, only the [God user](doc:fork-cms/admin/roles#the-god-user) sees the password fields. An ordinary administrator does not.[^5] The other routes are:
 
-```
-Group Permission Structure:
-├── Dashboard (view)
-├── Pages (add, edit, delete)
-├── Blog (add, edit, edit_own, delete, categories)
-├── Search (manage, statistics)
-├── Content Blocks (add, edit, delete)
-├── FAQ (add, edit, delete, categories)
-├── Location (add, edit, delete)
-├── Tags (manage)
-├── Profiles (manage, groups)
-└── Settings (general, modules, themes, translations)
-```
-
-Each module action has a checkbox. Users inherit permissions from all groups they belong to (union of permissions).
-
-## Adding Users via Direct Database
-
-For scripted or automated user creation:
-
-```sql
--- Create a new backend user in Fork CMS
--- Fork CMS uses MD5 hashed passwords (legacy) or bcrypt (newer versions)
-
--- Step 1: Insert the user record
-INSERT INTO users (email, password, active, is_god, date_added)
-VALUES (
-  'jsmith@example.com',
-  -- For bcrypt: php -r "echo password_hash('Pass123!', PASSWORD_BCRYPT);"
-  '$2y$10$hashed_password_here',
-  'Y',
-  'N',
-  NOW()
-);
-
-SET @uid = LAST_INSERT_ID();
-
--- Step 2: Add user settings (display name, etc.)
-INSERT INTO users_settings (user_id, name, value)
-VALUES
-  (@uid, 'nickname', 's:10:"John Smith";'),
-  (@uid, 'date_format', 's:5:"d/m/Y";'),
-  (@uid, 'time_format', 's:5:"H:i:s";'),
-  (@uid, 'number_format', 's:12:"dot_nothing";'),
-  (@uid, 'avatar', 's:11:"no-avatar.gif";');
-
--- Step 3: Add user to a group
--- Get the admin group ID first
-INSERT INTO users_groups (user_id, group_id)
-SELECT @uid, id FROM groups WHERE name = 'Admin';
-```
-
-### CLI User Creation Script
+- The forgotten-password link on the login page,[^9] if the site can send email.
+- The command line, since 5.12.0:[^8][^10]
 
 ```bash
-#!/bin/bash
-# create-fork-user.sh -- Create a Fork CMS user from the command line
-
-DB_NAME="fork_cms"
-DB_USER="fork_user"
-DB_PASS="db_password"
-
-read -p "Email: " EMAIL
-read -p "Display Name: " NICKNAME
-read -s -p "Password: " PASSWORD
-echo
-read -p "Group (Admin/Pages): " GROUP
-
-HASH=$(php -r "echo password_hash('$PASSWORD', PASSWORD_BCRYPT);")
-
-mysql -u "$DB_USER" -p"$DB_PASS" "$DB_NAME" <<SQL
-INSERT INTO users (email, password, active, is_god, date_added)
-VALUES ('$EMAIL', '$HASH', 'Y', 'N', NOW());
-SET @uid = LAST_INSERT_ID();
-INSERT INTO users_settings (user_id, name, value)
-VALUES (@uid, 'nickname', 's:${#NICKNAME}:"$NICKNAME";');
-INSERT INTO users_groups (user_id, group_id)
-SELECT @uid, id FROM groups WHERE name = '$GROUP';
-SQL
-
-echo "User created: $EMAIL ($GROUP)"
+php bin/console forkcms:users:reset-password name@example.com --env=prod
 ```
 
-## Removing and Deactivating Users
+It asks for the new password. Without `--env=prod` the console starts in development mode.[^13] You can add it as a second argument, but then it stays in the shell history. We read this command in the source code and did not run it.
 
-### Deactivating a User
+## Remove a user
 
-1. Go to **Settings > Users**
-2. Click **Edit** next to the user
-3. Uncheck the **Active** checkbox
-4. Click **Save**
+Deactivate first, then delete:
 
-Deactivated users cannot log in to the backend. Their content and attribution remain intact.
+1. Open the user, go to **Permissions**, untick the box for CMS access and save. Fork ends all their sessions at once.[^5]
+2. Open the user again and select **Delete**.
 
-### Deleting a User
+Step 1 matters. **Delete** only marks the account as deleted and inactive.[^6] It leaves open sessions alone, and the check on each request looks only for a matching session, not at whether the account still exists.[^7] Going by the source code, someone who is signed in when you delete them stays signed in. We have not tested this on a live site.
 
-1. Go to **Settings > Users**
-2. Click the **Delete** icon next to the user
-3. Confirm the deletion
+You cannot deactivate your own account.[^5]
 
-### What Happens to Their Content
+## Bring a user back
 
-When you delete a Fork CMS user:
-
-- **Blog posts** authored by the user remain published but the author reference may show as empty
-- **Pages** are not tied to individual users in the same way -- page revisions store the user ID, but pages persist
-- **Content blocks** created by the user remain active
-- The `users_settings` and `users_groups` records are deleted along with the user record
-- **Revision history** retains references to the deleted user's ID, which resolves to "Unknown"
-- **Media uploads** remain in the filesystem under `/src/Frontend/Files/`
-
-### SQL-Based Deactivation
-
-```sql
--- Deactivate a user
-UPDATE users SET active = 'N' WHERE email = 'jsmith@example.com';
-
--- Delete a user and all associated records
-SET @uid = (SELECT id FROM users WHERE email = 'jsmith@example.com');
-DELETE FROM users_groups WHERE user_id = @uid;
-DELETE FROM users_settings WHERE user_id = @uid;
-DELETE FROM users WHERE id = @uid;
-```
-
-## Bulk User Management
-
-### Export All Users
-
-```sql
--- Export all backend users with their groups
-SELECT u.id, u.email, u.active,
-       (SELECT value FROM users_settings WHERE user_id = u.id AND name = 'nickname') AS nickname,
-       GROUP_CONCAT(g.name) AS groups
-FROM users u
-LEFT JOIN users_groups ug ON u.id = ug.user_id
-LEFT JOIN groups g ON ug.group_id = g.id
-GROUP BY u.id
-ORDER BY u.email;
-```
-
-### Bulk Import Script
-
-```php
-<?php
-// bulk-import-fork-users.php
-// Usage: php bulk-import-fork-users.php < users.csv
-
-$pdo = new PDO(
-    'mysql:host=localhost;dbname=fork_cms',
-    'fork_user',
-    getenv('DB_PASSWORD')
-);
-
-$csv = array_map('str_getcsv', file('php://stdin'));
-$header = array_shift($csv);
-
-foreach ($csv as $row) {
-    $data = array_combine($header, $row);
-
-    // Check for existing user
-    $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ?");
-    $stmt->execute([$data['email']]);
-    if ($stmt->fetch()) {
-        echo "SKIP: {$data['email']} (exists)\n";
-        continue;
-    }
-
-    $hash = password_hash($data['password'], PASSWORD_BCRYPT);
-
-    $pdo->prepare("INSERT INTO users (email, password, active, is_god, date_added)
-                    VALUES (?, ?, 'Y', 'N', NOW())")
-         ->execute([$data['email'], $hash]);
-    $uid = $pdo->lastInsertId();
-
-    $nickname = $data['name'];
-    $serialized = 's:' . strlen($nickname) . ':"' . $nickname . '";';
-    $pdo->prepare("INSERT INTO users_settings (user_id, name, value) VALUES (?, 'nickname', ?)")
-         ->execute([$uid, $serialized]);
-
-    $pdo->prepare("INSERT INTO users_groups (user_id, group_id)
-                    SELECT ?, id FROM groups WHERE name = ?")
-         ->execute([$uid, $data['group']]);
-
-    echo "ADDED: {$data['email']} ({$data['group']})\n";
-}
-echo "Import complete.\n";
-```
-
-## Authentication and Security
-
-Fork CMS does not natively support LDAP or SAML SSO. Authentication is local, using the `users` table.
-
-### Security Configuration
-
-Fork CMS security settings are in `app/config/parameters.yml` and the database:
-
-```yaml
-# app/config/parameters.yml
-parameters:
-  site.default_language: en
-  fork.debug_mode: false
-  fork.debug_email: admin@example.com
-```
-
-### Brute-Force Protection
-
-Fork CMS does not include built-in login rate limiting. Protect the backend with server-level configuration:
-
-```apache
-# .htaccess -- Rate limit the backend login
-<Location /private>
-  <Limit POST>
-    # Use mod_evasive or mod_security for rate limiting
-    SetEnvIf Request_URI "/authentication" rate_limit
-  </Limit>
-</Location>
-```
-
-```nginx
-# nginx -- Rate limit backend login
-limit_req_zone $binary_remote_addr zone=fork_login:10m rate=5r/m;
-
-location /private {
-  location ~ /authentication {
-    limit_req zone=fork_login burst=3;
-    # ... pass to PHP-FPM
-  }
-}
-```
-
-### Two-Factor Authentication
-
-Fork CMS does not include built-in 2FA. To add it, implement a custom module or use a reverse proxy with 2FA (e.g., Cloudflare Access, Authelia):
-
-```yaml
-# Example: Authelia protection for Fork CMS backend
-# docker-compose.yml addition
-services:
-  authelia:
-    image: authelia/authelia
-    volumes:
-      - ./authelia/config:/config
-    environment:
-      - TZ=America/Chicago
-```
-
-## Offboarding Checklist
-
-1. **Deactivate the user** -- Set `active = 'N'` to preserve content attribution
-2. **Remove from all groups** -- Clear group memberships before deactivation
-3. **Review blog posts** -- Reassign authored blog posts if author attribution matters
-4. **Check content blocks** -- Verify no content blocks reference the departing user
-5. **Clear sessions** -- Delete the user's session data from the `sessions` table
-6. **Audit recent revisions** -- Review page revision history for recent changes by the user
-7. **Change shared credentials** -- If the user knew the database password or had SSH access, rotate those credentials
-8. **Update server access** -- Remove their SSH keys and any IP allowlist entries
+A deleted user stays in the database, so their email address stays taken. If you try to add it again, Fork says the user was deleted and offers a link to restore them.[^4] Restoring makes the account active again at once,[^6] with its old groups and its old password. Review both.

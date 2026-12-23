@@ -1,685 +1,111 @@
 ---
 title: Add and remove users
-summary: Step-by-step guide to creating, managing, and deleting users in Strapi CMS.
-status: imported
+summary: "Invite people under Settings > Administration panel > Users and send them the link yourself. Before you remove someone, replace the admin tokens they own."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.strapi.io/cms/features/rbac
+    quotes:
+      - 'Click on the Invite new user button.'
+      - 'it is the URL to send the new administrator for them to log in for the first time to your Strapi application'
+      - 'The administrator invitation URL is accessible from the administrator''s account until it has been activated.'
+      - 'Click on TRUE to activate the administrator''s account.'
+      - 'Path to use the feature: Settings > Administration panel > Users'
+      - 'The Invite new user button is disabled while the limit is reached or exceeded.'
+      - 'select one or more accounts by ticking the boxes on the left side of the accounts'' records then click on the Delete button above the table'
+      - '"Create (invite)" - allows you to create administrator accounts'
+  - url: https://docs.strapi.io/cms/cli
+    quotes:
+      - 'strapi admin:create-user --firstname=Kai --lastname=Doe --email=chef@strapi.io --password=Gourmet1234'
+      - 'strapi admin:reset-user-password --email=chef@strapi.io --password=Gourmet1234'
+      - 'when the --email option is passed, the account is deleted without confirmation'
+      - 'Interactive commands such as strapi admin:create-user don''t display prompts with npm.'
+      - 'Displays a table listing all administrator accounts, including their ID, email, first and last name, active status, blocked status, and assigned roles.'
+  - url: https://docs.strapi.io/cms/features/admin-tokens
+    quotes:
+      - 'If the token owner''s account is deleted, all Admin tokens owned by that user are automatically deleted along with their associated permissions. There is no recovery path.'
+      - 'any request authenticated with that owner''s Admin token is rejected. The token itself is not deleted.'
+      - 'The Admin Tokens page displays an Owner column'
+      - 'Rotate and replace Admin tokens before offboarding a team member who owns them.'
+  - url: https://github.com/strapi/strapi/blob/v5.67.0/packages/core/admin/server/src/strategies/admin.ts
+    quotes:
+      - 'if (!user || !(user.isActive === true)) { return { authenticated: false }; }'
+  - url: https://github.com/strapi/strapi/blob/v5.67.0/packages/core/admin/server/src/services/user.ts
+    quotes:
+      - 'You must have at least one user with super admin role.'
+  - url: https://github.com/strapi/strapi/blob/v5.67.0/packages/core/admin/server/src/controllers/user.ts
+    quotes:
+      - 'You cannot delete your own user'
+  - url: https://support.strapi.io/articles/6369876154-how-seats-work-when-upgrading-to-a-paid-strapi-plan
+    quotes:
+      - 'If your project has more active users than seats, any users beyond the limit are automatically deactivated'
+      - 'A seat represents one active Admin Panel user'
+      - 'Growth includes 3 seats by default'
+  - url: https://docs.strapi.io/cms/billing-portal
+    quotes:
+      - 'your Strapi CMS instance checks for license updates on startup and every 12 hours'
+      - 'A user is one email address per project, whatever the environment'
+      - 'only Growth subscriptions can be managed directly there'
+      - 'To make changes to your Enterprise plan, contact sales.'
+  - url: https://docs.strapi.io/cms/features/sso
+    quotes:
+      - 'CMS Enterprise plan, or SSO add-on with the CMS Growth plan'
+      - 'automatic creation of a new Strapi administrator when an SSO login does not match an existing Strapi administrator account'
+  - url: https://docs.strapi.io/cms/features/users-permissions
+    quotes:
+      - 'Click on the Create new entry button in the top right corner.'
+      - 'Go to the User collection type in the Content Manager.'
+      - '(optional) Click ON to block the account of the end user, to prevent them to access content.'
+  - url: https://docs.strapi.io/cms/features/api-tokens
+    quotes:
+      - 'API tokens can be helpful to give access to people or applications without managing a user account'
 order: 2
 ---
 
-Comprehensive guide for creating, managing, and removing user accounts in Strapi CMS, covering both Admin Panel and API approaches.
+This page is about people who log in to the admin panel. Members of your public site are [a different kind of user](doc:strapi/admin/access-overview), handled at the end.
 
-## Prerequisites
+## Invite someone
 
-**To manage users, you must have**:
-- Super Admin role in Strapi
-- Access to Strapi Admin Panel
-- Understanding of Strapi roles and permissions
-- For API access: Authentication token
+You need a role with the "Create (invite)" permission for users.[^1]
 
-**Required permissions**:
-- `admin::users.create` - Create users
-- `admin::users.read` - View users
-- `admin::users.update` - Edit users
-- `admin::users.delete` - Remove users
+1. Go to **[[fact:strapi#admin_users_path]]** and click **Invite new user**.[^1]
+2. Enter the name and email, and choose at least one [role](doc:strapi/admin/roles).
+3. Click **Invite user**. Strapi shows a link at the top of the window.[^1]
+4. Copy the link and send it to the person. They use it to log in for the first time.
 
-**Strapi versions covered**:
-- Strapi v4 (primary focus)
-- Strapi v3 (legacy, basic coverage)
+**Step 4 is yours to do.** The account stays inactive until the person has used the link. If the link gets lost, open the inactive account again, where it stays available until activation.[^1] Treat it like a password: whoever opens it first owns the account.
 
-## Understanding Strapi User Structure
+## The invite button is disabled
 
-### Admin Users vs. End Users
+On a paid license this means that all seats are taken.[^1] A seat is one active admin user,[^7] and the same email address counts once across development, staging and production.[^8] On Growth, buy seats in the billing portal. On Enterprise, ask Strapi's sales team.[^8] Or deactivate someone. New Growth seats can take up to 12 hours to appear, unless you restart Strapi.[^8]
 
-Strapi distinguishes between two user types:
+**Count your users before upgrading from the free plan to Growth.** Growth starts with 3 seats, and Strapi deactivates every active user above the limit.[^7]
 
-**Admin Users** (Content Creators):
-- Access Strapi Admin Panel
-- Manage content and settings
-- Defined by Admin Panel roles
-- Located in `admin::user` collection
+## Create or rescue an account from the server
 
-**End Users** (Application Users):
-- Frontend application users
-- Access via API only
-- Defined by custom roles
-- Located in `plugin::users-permissions.user` collection
-
-**This guide covers**: Admin Users (content management team)
-
-### User Components
-
-```plaintext
-Admin User
-├── Basic Info (name, email)
-├── Credentials (password)
-├── Role (permissions)
-├── Active Status
-└── Profile (optional fields)
-```
-
-## Adding Admin Users to Strapi
-
-### Method 1: Admin Panel (GUI)
-
-**Best for**: Adding individual administrators and editors
-
-#### Step 1: Access User Management
-
-**Strapi v4**:
-```plaintext
-Settings → Administration Panel → Users
-```
-
-Or:
-```plaintext
-Settings (gear icon) → Users
-```
-
-#### Step 2: Create New User
-
-1. **Click "Add new user"** button (top right)
-
-2. **Enter user information**:
-
-**Required fields**:
-- **First name**: User's first name
-  - Example: `John`
-- **Last name**: User's last name
-  - Example: `Doe`
-- **Email**: Unique email address
-  - Example: `john.doe@company.com`
-  - Used for login
-- **Password**: Initial password
-  - Min 8 characters
-  - Strong password recommended
-  - User can change later
-
-**Optional fields**:
-- **Username**: Display name (defaults to email)
-- **Active**: Enable/disable account (check to activate)
-
-3. **Assign Role**:
-
-Select from dropdown:
-- **Super Admin** - Full system access
-- **Editor** - Content management
-- **Author** - Create own content
-- **Custom roles** - Organization-specific
-
-See [Roles & Permissions](doc:strapi/admin/roles) for details.
-
-4. **Click "Save"** to create user
-
-#### Step 3: User Notification
-
-**Email notification**:
-- Strapi does NOT automatically email new users
-- Manually share credentials
-- Or configure email plugin for invitations
-
-**Best practice**: Enable email plugin and send invitation:
-
-```javascript
-// Custom email invitation (requires email plugin)
-await strapi.plugins['email'].services.email.send({
-  to: 'john.doe@company.com',
-  from: 'admin@yourapp.com',
-  subject: 'Welcome to Strapi CMS',
-  text: `Your account has been created.
-         Email: john.doe@company.com
-         Password: [provided separately]
-         Login: ${process.env.ADMIN_URL}/admin`
-});
-```
-
-### Method 2: Programmatic User Creation (API)
-
-**Best for**: Bulk user creation, automation, custom registration
-
-#### Using Strapi API (Authenticated)
-
-```javascript
-// Create admin user via API
-async function createAdminUser() {
-  const response = await fetch('http://localhost:1337/admin/users', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${adminToken}`
-    },
-    body: JSON.stringify({
-      firstname: 'John',
-      lastname: 'Doe',
-      email: 'john.doe@company.com',
-      password: 'SecurePassword123!',
-      roles: [roleId], // Role ID from admin::role
-      isActive: true
-    })
-  });
-
-  const user = await response.json();
-  console.log('User created:', user);
-  return user;
-}
-```
-
-#### Using Strapi Entity Service
-
-```javascript
-// Create user programmatically (in Strapi backend)
-const newUser = await strapi.entityService.create('admin::user', {
-  data: {
-    firstname: 'John',
-    lastname: 'Doe',
-    email: 'john.doe@company.com',
-    password: 'SecurePassword123!',
-    roles: [roleId],
-    isActive: true
-  }
-});
-
-console.log('Created user:', newUser.id);
-```
-
-#### Bulk User Creation Script
-
-```javascript
-// Bulk create admin users
-const users = [
-  { firstname: 'John', lastname: 'Doe', email: 'john@company.com', role: 'Editor' },
-  { firstname: 'Jane', lastname: 'Smith', email: 'jane@company.com', role: 'Author' },
-  { firstname: 'Bob', lastname: 'Johnson', email: 'bob@company.com', role: 'Editor' }
-];
-
-async function bulkCreateUsers(users) {
-  for (const userData of users) {
-    // Get role ID
-    const role = await strapi.db.query('admin::role').findOne({
-      where: { name: userData.role }
-    });
-
-    if (!role) {
-      console.error(`Role not found: ${userData.role}`);
-      continue;
-    }
-
-    // Create user
-    try {
-      const user = await strapi.entityService.create('admin::user', {
-        data: {
-          firstname: userData.firstname,
-          lastname: userData.lastname,
-          email: userData.email,
-          password: 'TempPassword123!', // Should be changed on first login
-          roles: [role.id],
-          isActive: true
-        }
-      });
-
-      console.log(`Created: ${user.email}`);
-    } catch (error) {
-      console.error(`Failed to create ${userData.email}:`, error.message);
-    }
-  }
-}
-
-// Run bulk creation
-bulkCreateUsers(users);
-```
-
-### Method 3: Command Line (strapi CLI)
-
-**Creating super admin via CLI**:
+With access to the project's files, the command line works when nobody can log in:[^2]
 
 ```bash
-# During initial setup
-npm run strapi admin:create-user
-
-# Follow prompts:
-# - Email
-# - Password
-# - First name
-# - Last name
+npx strapi admin:list-users
+npx strapi admin:create-user --firstname=Ana --email=ana@example.com --password='Str0ngPassword'
+npx strapi admin:reset-user-password --email=ana@example.com --password='N3wPassword'
 ```
 
-**Note**: This creates a Super Admin. For other roles, use Admin Panel or API.
+Pass the values as options. Under npm, the interactive version shows no prompts.[^2] These examples follow Strapi's reference and were not run against a live project.
 
-## Managing Existing Users
+## Remove someone
 
-### View All Users
+1. Go to **Settings > Administration Panel > Admin Tokens** and look at the **Owner** column.[^3] If a deployment script or an AI agent uses a token of this person, replace it now. Deactivating the owner stops the token, and deleting the owner deletes it for good.[^3] If the person must be locked out at once, do step 2 first and accept the interruption.
+2. Open the person's account and set **Active** to FALSE. Strapi checks this on every request, so an open session stops working at once.[^4] An inactive account frees its seat.[^7]
+3. Regenerate any [API token](doc:strapi/admin/access-overview#open-content-to-the-site) the person could have copied. API tokens belong to the project and not to a user account,[^11] so removing the person does not cancel them.
+4. Delete the account once nothing depends on it. Tick one or more accounts in the list and click **Delete**.[^1]
 
-**Admin Panel**:
-```plaintext
-Settings → Users
-```
+You cannot delete yourself,[^6] and Strapi refuses to remove the last Super Admin.[^5] On the command line, `admin:delete-user` with `--email` deletes without asking.[^2]
 
-**Displays**:
-- User name
-- Email address
-- Role
-- Active status
-- Last login (if available)
+## Single sign-on
 
-**Filter and search**:
-- Search by name or email
-- Filter by role
-- Filter by active/inactive
+SSO needs the Enterprise plan, or an add-on to Growth. With **Auto-registration** on, anyone who can log in through your identity provider gets a Strapi account with the default role.[^9] Set that default to a role with few rights.
 
-### Edit User Information
+## Members of your site
 
-**Via Admin Panel**:
-1. **Settings → Users**
-2. **Click user** to edit
-3. **Modify fields**:
-   - First name / Last name
-   - Email
-   - Username
-   - Active status
-   - Role assignment
-4. **Save changes**
-
-**Via API**:
-```javascript
-// Update user
-await strapi.entityService.update('admin::user', userId, {
-  data: {
-    firstname: 'Updated Name',
-    email: 'newemail@company.com',
-    isActive: false, // Disable user
-    roles: [newRoleId] // Change role
-  }
-});
-```
-
-### Change User Role
-
-**Via Admin Panel**:
-1. Edit user
-2. **Roles** dropdown
-3. Select new role
-4. Save
-
-**Via API**:
-```javascript
-// Change user role
-const editorRole = await strapi.db.query('admin::role').findOne({
-  where: { name: 'Editor' }
-});
-
-await strapi.entityService.update('admin::user', userId, {
-  data: {
-    roles: [editorRole.id]
-  }
-});
-```
-
-### Reset User Password
-
-**As administrator**:
-1. Edit user
-2. Enter new password
-3. Save
-
-**User self-reset**:
-- Login page → "Forgot password"
-- Requires email plugin configured
-- Receives reset link via email
-
-**Programmatically**:
-```javascript
-// Reset password
-const bcrypt = require('bcryptjs');
-const hashedPassword = await bcrypt.hash('NewPassword123!', 10);
-
-await strapi.entityService.update('admin::user', userId, {
-  data: {
-    password: hashedPassword
-  }
-});
-```
-
-### Activate/Deactivate User
-
-**Temporary deactivation** (preserve account):
-
-**Via Admin Panel**:
-1. Edit user
-2. **Uncheck "Active"**
-3. Save
-
-**Effect**: User cannot log in, but account preserved.
-
-**Via API**:
-```javascript
-// Deactivate user
-await strapi.entityService.update('admin::user', userId, {
-  data: { isActive: false }
-});
-
-// Reactivate user
-await strapi.entityService.update('admin::user', userId, {
-  data: { isActive: true }
-});
-```
-
-## Removing Admin Users from Strapi
-
-### Pre-Removal Checklist
-
-Before deleting a user:
-
-- [ ] **Review content ownership**: Content created by user
-- [ ] **Reassign content**: If necessary
-- [ ] **Export user data**: For records
-- [ ] **Document removal**: Reason and date
-- [ ] **Verify no active sessions**: Log user out
-- [ ] **Check dependencies**: Any automations or integrations using this user
-
-### Method 1: Delete via Admin Panel
-
-#### Step 1: Access Users
-
-```plaintext
-Settings → Users
-```
-
-#### Step 2: Delete User
-
-1. **Click user** to view/edit
-2. **Click "Delete"** button (bottom right or top)
-3. **Confirmation dialog**:
-   ```plaintext
-   Are you sure you want to delete this user?
-   This action cannot be undone.
-   ```
-4. **Click "Confirm"** to delete
-
-**What gets deleted**:
-- User account
-- User profile data
-- User sessions
-- Role assignments
-
-**What's preserved**:
-- Content created by user (not deleted)
-- Activity logs (if enabled)
-- Audit trails
-
-### Method 2: Delete via API
-
-```javascript
-// Delete admin user
-await strapi.entityService.delete('admin::user', userId);
-
-console.log(`User ${userId} deleted`);
-```
-
-#### Safe Deletion (Check Dependencies First)
-
-```javascript
-async function safeDeleteUser(userId) {
-  // Check if user exists
-  const user = await strapi.entityService.findOne('admin::user', userId);
-  if (!user) {
-    throw new Error('User not found');
-  }
-
-  // Check if it's the only Super Admin (prevent deletion)
-  const roles = await strapi.db.query('admin::role').findMany({
-    where: { name: 'Super Admin' }
-  });
-
-  const superAdminRole = roles[0];
-  if (user.roles.some(r => r.id === superAdminRole.id)) {
-    // Count super admins
-    const superAdmins = await strapi.db.query('admin::user').count({
-      where: {
-        roles: {
-          id: superAdminRole.id
-        },
-        isActive: true
-      }
-    });
-
-    if (superAdmins <= 1) {
-      throw new Error('Cannot delete the only Super Admin');
-    }
-  }
-
-  // Safe to delete
-  await strapi.entityService.delete('admin::user', userId);
-  return true;
-}
-```
-
-### Method 3: Disable Instead of Delete
-
-**Recommended approach** for audit trail:
-
-**Benefits**:
-- Preserves user data
-- Maintains audit history
-- Can be reactivated
-- Safer than permanent deletion
-
-**Implementation**:
-```javascript
-// Disable user instead of deleting
-await strapi.entityService.update('admin::user', userId, {
-  data: {
-    isActive: false,
-    email: `deleted_${Date.now()}_${user.email}` // Prevent email reuse
-  }
-});
-```
-
-## Special Scenarios
-
-### Cannot Delete Super Admin
-
-**Strapi prevents** deletion of last Super Admin.
-
-**Ensure**:
-- At least 2 Super Admins exist
-- Or promote another user first
-- Then delete
-
-**Process**:
-1. Create new Super Admin
-2. Verify they can log in
-3. Then delete old Super Admin
-
-### Emergency Access Revocation
-
-**Security incident**:
-
-**Immediate steps**:
-1. **Disable user** (Settings → Users → Uncheck Active)
-2. **Change their password** to random string
-3. **Review recent activity**:
-   - Check content changes
-   - Review API token usage
-   - Audit admin actions
-4. **Revoke API tokens** (if any)
-5. **Clear sessions**:
-   ```javascript
-   await strapi.admin.services.token.revoke(userId);
-   ```
-
-**Post-incident**:
-- Full security audit
-- Review all user permissions
-- Update security policies
-- Document incident
-
-### Bulk User Deletion
-
-```javascript
-// Delete inactive users (inactive for 90+ days)
-async function deleteInactiveUsers(daysInactive = 90) {
-  const cutoffDate = new Date();
-  cutoffDate.setDate(cutoffDate.getDate() - daysInactive);
-
-  const inactiveUsers = await strapi.db.query('admin::user').findMany({
-    where: {
-      isActive: false,
-      updatedAt: {
-        $lt: cutoffDate
-      }
-    }
-  });
-
-  for (const user of inactiveUsers) {
-    // Skip if Super Admin (safety check)
-    const isSuperAdmin = user.roles.some(r => r.name === 'Super Admin');
-    if (isSuperAdmin) continue;
-
-    await strapi.entityService.delete('admin::user', user.id);
-    console.log(`Deleted inactive user: ${user.email}`);
-  }
-}
-```
-
-## User Registration (End Users)
-
-**For frontend/API users** (not admin users):
-
-### Enable User Registration
-
-**Via Admin Panel**:
-```plaintext
-Settings → Users & Permissions Plugin → Advanced Settings
-```
-
-**Enable**:
-- ☑ Enable sign-ups
-- ☑ Email confirmation (optional)
-- Set default role for new users
-
-### API Endpoint for Registration
-
-```javascript
-// Public registration endpoint
-POST /api/auth/local/register
-
-// Request body
-{
-  "username": "john_doe",
-  "email": "john@example.com",
-  "password": "SecurePassword123!"
-}
-
-// Response
-{
-  "jwt": "eyJhbGciOiJIUzI1NiIsInR...",
-  "user": {
-    "id": 1,
-    "username": "john_doe",
-    "email": "john@example.com"
-  }
-}
-```
-
-## Best Practices
-
-### Adding Users
-
-**Security first**:
-- ✓ Strong password requirements (min 12 chars)
-- ✓ Assign minimum necessary role
-- ✓ Enable 2FA (if available)
-- ✓ Document user purpose
-- ✓ Set review date for temporary access
-- ✗ Don't share Super Admin access widely
-- ✗ Don't use weak passwords
-
-**Onboarding checklist**:
-- [ ] Create user account
-- [ ] Assign appropriate role
-- [ ] Send credentials securely
-- [ ] Provide admin panel training
-- [ ] Document responsibilities
-- [ ] Set access review date
-
-### Removing Users
-
-**Clean offboarding**:
-- ✓ Disable same day as departure
-- ✓ Review their content contributions
-- ✓ Revoke API tokens
-- ✓ Document removal reason
-- ✓ Export data if needed
-- ✗ Don't delay deactivation
-- ✗ Don't leave inactive accounts
-
-**Audit trail**:
-- Log removal date
-- Note who performed removal
-- Document reason
-- Keep for compliance
-
-### Regular Maintenance
-
-**Monthly review**:
-- [ ] List all active users
-- [ ] Verify each still needs access
-- [ ] Check for inactive accounts (90+ days)
-- [ ] Review role assignments
-- [ ] Remove unnecessary users
-
-## Troubleshooting
-
-### Cannot Create User - Email Exists
-
-**Error**: "Email already in use"
-
-**Solutions**:
-- Check existing users list
-- User may have been deleted but email persists
-- Use different email
-- Reactivate old account if appropriate
-
-### User Cannot Log In After Creation
-
-**Check**:
-1. **Active** checkbox is checked
-2. Password correct (case-sensitive)
-3. Email correct
-4. User role has admin panel access
-5. No browser cache issues
-
-**Fix**:
-- Verify user is active
-- Reset password
-- Clear browser cache
-- Try incognito/private mode
-
-### Deleted User's Content Missing
-
-**Strapi doesn't delete content** when removing users.
-
-**If content missing**:
-- Check content filters
-- Verify published status
-- Check user ID association
-- Review content deletion logs
-
-### Cannot Delete Super Admin
-
-**Expected**: Prevents deletion of sole Super Admin.
-
-**Solution**:
-1. Create additional Super Admin
-2. Verify new admin can log in
-3. Then delete old Super Admin
-
-## Next Steps
-
-- [Strapi Roles & Permissions](doc:strapi/admin/roles) - Understanding roles and access control
-- [Strapi User Management](doc:strapi/admin/access-overview) - Overview
-- [Strapi Documentation](https://docs.strapi.io) - Official docs
-
-## Related Resources
-
-- [Strapi Admin Panel](https://docs.strapi.io/user-docs/intro)
-- [Strapi API Reference](https://docs.strapi.io/developer-docs/latest/developer-resources/database-apis-reference/entity-service-api.html)
-- [Users & Permissions Plugin](https://docs.strapi.io/user-docs/users-roles-permissions)
+End users are entries of the **User** collection type in the Content Manager. Add one with **Create new entry**, or set **Blocked** to ON to shut one out without deleting it.[^10]

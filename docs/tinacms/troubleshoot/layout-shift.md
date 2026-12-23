@@ -1,176 +1,82 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize TinaCMS layouts by sizing Git-backed media images, reserving MDX component render space, and preloading static site fonts.
-status: imported
+summary: Tina stores an image as an address with no width or height, and its rich-text renderers print it that way. Record the size yourself or fix the shape in CSS.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://tina.io/docs/reference/types/image
+    quotes:
+      - "A dedicated file input that stores the URL or path of an uploaded image."
+  - url: https://github.com/tinacms/tinacms/blob/main/packages/tinacms/src/rich-text/index.tsx
+    quotes:
+      - "return <img src={sanitizeUrl(child.url)} alt={child.alt} />;"
+      - "img?: { url: string; caption?: string; alt?: string };"
+  - url: https://github.com/tinacms/tinacms/blob/main/packages/@tinacms/astro/src/ImageNode.astro
+    quotes:
+      - "<img src={sanitizeImageSrc(node.url)} alt={node.alt ?? ''} />"
+  - url: https://tina.io/docs/reference/types/rendering-markdown
+    quotes:
+      - "The <TinaMarkdown> component takes a components field"
+  - url: https://nextjs.org/docs/app/api-reference/components/image
+    quotes:
+      - "Since Next.js does not have access to remote files during the build process, you'll need to provide the width, height and optional blurDataURL props manually."
+  - url: https://tina.io/docs/contextual-editing/react
+    quotes:
+      - "In production, this hook will only pass through its initial data value."
+  - url: https://github.com/tinacms/tinacms/blob/main/packages/@tinacms/bridge/src/quick-edit-css.ts
+    quotes:
+      - "outline: 2px dashed rgba(34,150,254,0.5);"
 order: 4
 ---
 
-## What is CLS?
+[Cumulative Layout Shift](doc:concepts/web-performance/cls) explains the metric. On a Tina site, look at images first, because Tina never tells your page how big they are.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. TinaCMS sites generate CLS from images in Git-backed content loading without dimensions, custom MDX components rendering at variable heights after hydration, the TinaCMS editing toolbar appearing in edit mode, and web font loading in the frontend framework.
+## Image fields
 
-## TinaCMS-Specific CLS Causes
+An image field stores an address and nothing else.[^1] There is no width or height to query, and Next.js cannot measure a remote file at build time either.[^5] You have two choices.
 
-- **Markdown/MDX images without dimensions** -- images referenced in Markdown (`![alt](image.jpg)`) render without `width`/`height` attributes
-- **MDX component hydration** -- custom React components in MDX (accordions, tabs, carousels) render a loading state then swap to full content
-- **TinaCMS edit toolbar** -- the editing toolbar pushes page content down when entering edit mode
-- **Dynamic content from Tina queries** -- pages using `useTina()` hook may re-render when edit data loads
-- **Font loading** -- custom fonts in your Next.js/Astro theme cause text reflow
+**Fix the shape in CSS** when the design calls for one shape anyway, as with cards and page headers:
 
-## Fixes
-
-### 1. Size Images in MDX Content
-
-Override the default Markdown image renderer:
-
-```tsx
-// In your MDX component mapping
-export const mdxComponents = {
-  img: ({ src, alt, ...props }) => {
-    // If using Next.js Image
-    return (
-      <div style={{ aspectRatio: '16/9', overflow: 'hidden', background: '#f0f0f0' }}>
-        <img
-          src={src}
-          alt={alt || ''}
-          loading="lazy"
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          {...props}
-        />
-      </div>
-    );
-  },
-};
+```css
+.card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 ```
 
-Or with Next.js Image for automatic sizing:
+**Store the size** when shapes vary. Group the image with two number fields in the schema, and pass them to the `<img>` tag:
+
+```ts
+{
+  type: 'object',
+  name: 'hero',
+  label: 'Hero image',
+  fields: [
+    { type: 'image', name: 'src', label: 'Image' },
+    { type: 'number', name: 'width', label: 'Width in pixels' },
+    { type: 'number', name: 'height', label: 'Height in pixels' },
+  ],
+}
+```
+
+Editors have to type the numbers, and will sometimes get them wrong. If your images are in the repository, a build script that reads the files is more reliable.
+
+## Images inside rich text
+
+`TinaMarkdown` prints a plain `<img>` with an address and alt text, and no size. The React version[^2] and the Astro version[^3] both do this. Replace the image through the `components` prop.[^4] In React, yours receives `url`, `alt` and `caption`:[^2]
 
 ```tsx
-import Image from 'next/image';
+import type { Components } from 'tinacms/dist/rich-text';
 
-export const mdxComponents = {
-  img: ({ src, alt }) => (
-    <Image
-      src={src}
-      alt={alt || ''}
-      width={800}
-      height={450}
-      loading="lazy"
-      style={{ width: '100%', height: 'auto' }}
-    />
+const components: Components<{}> = {
+  img: ({ url, alt, caption }) => (
+    <figure>
+      <img src={url} alt={alt || ''} className="body-image" loading="lazy" />
+      {caption && <figcaption>{caption}</figcaption>}
+    </figure>
   ),
 };
 ```
 
-### 2. Reserve Space for MDX Components
+The prop is `url`, not `src`. Code copied from another Markdown library prints a broken image here. Give `.body-image` a fixed `aspect-ratio` with `object-fit: contain`, so that odd shapes get empty space at the sides and are not cropped. We have not run these samples against a live project.
 
-```tsx
-// Wrap interactive MDX components with min-height containers
-const Accordion = dynamic(() => import('./Accordion'), {
-  ssr: false,
-  loading: () => <div style={{ minHeight: 200, background: '#f8f8f8' }} />,
-});
+## What is not the cause
 
-const Tabs = dynamic(() => import('./Tabs'), {
-  ssr: false,
-  loading: () => <div style={{ minHeight: 300, background: '#f8f8f8' }} />,
-});
-
-const CodePlayground = dynamic(() => import('./CodePlayground'), {
-  ssr: false,
-  loading: () => <div style={{ minHeight: 400, background: '#1e1e1e' }} />,
-});
-```
-
-```css
-/* Generic MDX component containment */
-.mdx-component {
-  contain: layout;
-  min-height: 100px;
-}
-
-/* Specific component types */
-.mdx-accordion { min-height: 200px; }
-.mdx-tabs { min-height: 300px; }
-.mdx-gallery { min-height: 400px; }
-.mdx-code-playground { min-height: 400px; }
-```
-
-### 3. Handle TinaCMS Edit Mode Toolbar
-
-```css
-/* Prevent edit toolbar from pushing content */
-[data-tina-toolbar] {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 99999;
-}
-
-/* Only add padding in edit mode */
-body.tina-edit-mode {
-  padding-top: 48px; /* Toolbar height */
-}
-```
-
-### 4. Stabilize Tina Query Re-renders
-
-```tsx
-// Use useTina with stable initial data to prevent layout shifts
-import { useTina } from 'tinacms/dist/react';
-
-export function Page({ data: initialData }) {
-  const { data } = useTina({
-    query: '...', // your GraphQL query
-    variables: { relativePath: '...' },
-    data: initialData, // SSG/ISR data prevents flash
-  });
-
-  return (
-    <article>
-      {/* Content renders immediately from initialData,
-          then seamlessly updates if editing */}
-      <h1>{data.post.title}</h1>
-      <div dangerouslySetInnerHTML={{ __html: data.post.body }} />
-    </article>
-  );
-}
-```
-
-### 5. Preload Fonts
-
-```tsx
-// In your Next.js layout or _document.tsx
-import { Inter } from 'next/font/google';
-
-// Next.js font optimization (automatic preload + font-display: swap)
-const inter = Inter({ subsets: ['latin'], display: 'swap' });
-
-// Or manually in Astro
-// In your layout <head>:
-<link rel="preload" href="/fonts/custom.woff2" as="font" type="font/woff2" crossorigin />
-```
-
-```css
-@font-face {
-  font-family: 'CustomFont';
-  src: url('/fonts/custom.woff2') format('woff2');
-  font-display: swap;
-  size-adjust: 103%;
-}
-```
-
-## Measuring CLS on TinaCMS Sites
-
-1. **Chrome DevTools Performance tab** -- record page load and filter for layout-shift entries, especially during React hydration
-2. **Test MDX-heavy pages** -- pages with many custom MDX components have the highest CLS risk
-3. **Test edit mode vs. production** -- verify the TinaCMS toolbar does not cause CLS in edit mode
-4. **Next.js Web Vitals** -- enable `experimental.webVitalsAttribution` to get per-page CLS reporting
-
-## Analytics Script Impact
-
-- TinaCMS has no production-side analytics injection (edit-time only)
-- Use Next.js `Script` component with `strategy="afterInteractive"` for analytics
-- In Astro, use `<script>` tags with `defer` in your layout
-- Avoid analytics tools that inject visible elements before hydration completes
+`useTina` does not move the page for visitors. It returns the data it was given.[^6] Movement you see inside `/admin` is the page being redrawn as you type, and the dashed frames there are outlines,[^7] which take up no space. Measure on the public address.

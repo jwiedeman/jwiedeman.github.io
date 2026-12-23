@@ -2,223 +2,106 @@
 title: "Delaware DPDPA"
 group: "Privacy: United States"
 order: 6
-summary: Delaware Personal Data Privacy Act with the nation's lowest 35,000-consumer threshold.
-status: imported
+terms: ["DPDPA"]
+summary: "Who Delaware's privacy law covers, what a website must do, and the amendments of January 1, 2027 that cut the threshold from 35,000 people to 10,000."
+status: proven
+checked: 2026-12-22
+recheck: 2027-01-01
+sources:
+  - url: https://delcode.delaware.gov/title6/c012d/index.html
+    quotes:
+      - "Applicability of chapter [Effective Jan. 1, 2027]"
+      - "Controlled or processed the personal data of not less than 35,000 consumers, excluding personal data controlled or processed solely for the purpose of completing a payment transaction."
+      - "Controlled or processed the personal data of not less than 10,000 consumers and derived more than 20% of their gross revenue from the sale of personal data."
+      - "Controlled or processed the personal data of not less than 10,000 consumers, excluding personal data controlled or processed solely for the purpose of completing a payment transaction."
+      - "Controlled or processed the personal data of not less than 5,000 consumers and derived more than 20% of their gross revenue from the sale of personal data."
+      - "Third parties who acquire personal data from a controller."
+      - "“Consumer” means an individual who is a resident of this State."
+      - "Any nonprofit organization dedicated exclusively to preventing and addressing insurance crime."
+      - "but excluding any institution of higher education"
+      - "Any financial institution or affiliate of a financial institution, all as defined in 15 U.S.C."
+      - "Any federal or state-chartered bank, credit union, savings association, or any affiliate or subsidiary thereof that is principally engaged in financial activities"
+      - "the exchange of personal data for monetary or other valuable consideration by the controller to a third party"
+      - "Not later than January 1, 2026, allowing a consumer to opt out of any processing of the consumer’s personal data for the purposes of targeted advertising, or any sale of such personal data, through an opt-out preference signal"
+      - "Providing a clear and conspicuous link on the controller’s Internet website to an Internet web page that enables a consumer, or an agent of the consumer, to opt out of the targeted advertising or the sale"
+      - "at least 13 years of age but younger than 18 years of age"
+      - "Not process sensitive data concerning a consumer without obtaining the consumer’s consent"
+      - "that directly identifies the specific location of an individual with precision and accuracy within a radius of 1,750 feet"
+      - "not later than 45 days after receipt of the request. The controller may extend the response period by 45 additional days"
+      - "Obtain a list of the categories of third parties to which the controller has disclosed the consumer’s personal data."
+      - "Obtain a list of third parties to which the controller has disclosed the consumer’s personal data unless any of the following apply"
+      - "Enter into binding contractual agreements with third parties to whom personal data is disclosed, including in a sale of personal data or for targeted advertising."
+      - "assessing the third party through the use of questionnaires and review of relevant documents of the third party"
+      - "The disclosure of sensitive data is strictly necessary to provide or maintain a product or service affirmatively requested by the consumer"
+      - "The controller maintains a record of the consumer’s consent for a period of 5 years."
+      - "Data subject to Title V of the Gramm Leach Bliley Act"
+      - "The disclosure of personal data to a processor that processes the personal data on behalf of the controller"
+      - "does not have a contract as required by this chapter may not further process personal data"
+      - "in which case the controller must disclose all third parties to which the controller discloses personal data"
+      - "includes inferences made based on personal data"
+      - "A government-issued identification number, including a Social Security number"
+      - "if the Department of Justice determines that a cure is possible"
+      - "A controller that controls or processes the data of not less than 100,000 consumers"
+      - "A controller that processes the data of not less than 50,000 consumers"
+      - "Profiling in furtherance of solely-automated decisions"
+      - "Profiling in furtherance of automated decisions"
+      - "Beginning on January 1, 2026, the Department of Justice may, in determining whether to grant a controller or processor the opportunity to cure"
+      - "Nothing in this chapter shall be construed as providing the basis for, or be subject to, a private right of action"
+      - "A violation of this chapter shall be deemed an unlawful practice under § 2513 of this title"
+      - "shall be enforced solely by the Department of Justice"
+      - "During the period beginning on January 1, 2025, and ending on December 31, 2025"
+  - url: https://delcode.delaware.gov/title6/c025/sc02/index.html
+    quotes:
+      - "a civil penalty of not more than $10,000 for each violation"
+      - "knew or should have known that the conduct was of the nature prohibited"
+  - url: https://www.kelleydrye.com/viewpoints/blogs/ad-law-access/delawares-amended-privacy-law-key-impacts-on-adtech-contracts-and-diligence-processes.md
+    quotes:
+      - "On September 2, Delaware Gov. Matt Meyer signed"
+      - "in many instances, businesses tailored their agreements to apply only to CCPA-covered data"
+      - "fintech companies and payment processors may no longer be able to assert exemption from the law"
 ---
 
-## Overview
+Delaware's Personal Data Privacy Act (6 Del. C. ch. 12D) changes on January 1, 2027. The main threshold falls from 35,000 people to 10,000, and passing data to a third party, such as an ad network, starts to require a contract and a review of that company.[^1] The changes come from HB 380, signed on September 2, 2026.[^3]
 
-The Delaware Personal Data Privacy Act (DPDPA) establishes the **lowest data volume threshold** of any comprehensive U.S. state privacy law, applying to businesses processing personal data of just 35,000 Delaware consumers.
+## Who is covered
 
-### Full Name and Description
+The law covers anyone who does business in Delaware, or targets its residents, and met one of these tests in the previous calendar year (§ 12D-103). A consumer is a Delaware resident. Data handled only to complete a payment does not count toward the first test.[^1]
 
-**Delaware Personal Data Privacy Act (DPDPA)**: Signed into law on September 11, 2023, the DPDPA becomes effective January 1, 2025. It provides Delaware consumers with comprehensive data rights and imposes obligations on businesses processing their personal data.
+| Test | Through December 31, 2026 | From January 1, 2027 |
+|---|---|---|
+| Personal data of this many consumers | 35,000 | 10,000 |
+| Or this many, with more than 20% of gross revenue from selling data | 10,000 | 5,000 |
+| Or, as a third party, gets personal data from a covered company | not a test | covered, with no minimum count |
 
-### Enforcement Date
+The count looks back a year, so 2026 traffic decides whether you are covered on January 1. A third party that receives data without the required contract may not process it further (§ 12D-107A).[^1]
 
-- **Effective Date**: January 1, 2025
-- **Cure Period Expires**: December 31, 2025
+Do not assume an exemption you have elsewhere applies here. The only nonprofits exempt as organizations are those devoted to preventing insurance crime, and the government exemption leaves out colleges and universities. Until the end of 2026, financial institutions under the Gramm-Leach-Bliley Act are exempt as a whole. After that the exemption is limited to listed types such as banks, credit unions, insurers and regulated securities firms, though data covered by the federal act stays exempt.[^1] The law firm Kelley Drye expects some fintech companies and payment processors to lose it.[^3]
 
-### Governing Body
+## What the site must do now
 
-- **Delaware Attorney General**: Exclusive enforcement authority
-- **Delaware Department of Justice**: Primary enforcement unit
-- **No Private Right of Action**: Consumers cannot sue directly
+- **Offer an opt-out link and honor browser signals.** A clear link must lead to a page for opting out of targeted advertising and data sales. Since January 1, 2026, the site must also accept an opt-out preference signal. A sale is an exchange of personal data with a third party for money or other valuable consideration. Handing data to a processor that works only for you is not a sale.[^1]
+- **Treat teenagers as opt-in.** If you know a visitor is 13 to 17, or willfully disregard it, you need their consent before targeted advertising or a sale.[^1]
+- **Get consent for sensitive data.** This includes health conditions and location accurate to within 1,750 feet.[^1]
+- **Answer requests in 45 days**, extendable once by 45.[^1]
 
-### Primary Purpose
+## What changes on January 1, 2027
 
-The DPDPA aims to:
-- Extend privacy protections to Delaware's residents
-- Establish the most accessible threshold for consumer privacy coverage
-- Grant consumers comprehensive rights over their personal data
-- Require transparency in data processing practices
+All of this is in the amended text of chapter 12D:[^1]
 
----
+- **Contracts with third parties (§ 12D-106(a)(10)).** Any third party that gets personal data, including through a sale or for targeted advertising, must be bound by a contract that limits what the data is used for and lets you stop misuse.
+- **Due diligence (§ 12D-106(a)(11)).** You must assess each of those third parties. The minimum is a questionnaire and a review of its documents.
+- **Named recipients (§ 12D-104(a)(5)).** People can ask for a list of the third parties that got their data, where today they get only categories. There are exceptions for pseudonymous data and trade secrets. If you cannot compile the list for one person with reasonable effort, you must name every third party you disclose personal data to.
+- **More data is sensitive (§ 12D-102).** The list gains financial account log-ins, government ID numbers and neural data, and covers inferences drawn from ordinary data.
+- **Selling sensitive data (§ 12D-106(a)(12)).** Allowed only when strictly necessary for something the person asked for, with notice and consent. Keep the consent record for five years.
+- **Automated decisions.** The opt-out covers profiling behind automated decisions with legal or similarly significant effects, not only "solely" automated ones.
+- **Data protection assessments (§ 12D-108).** Required from 50,000 consumers, down from 100,000, for targeted advertising, sales, sensitive data and risky profiling.
 
-## Applicability
+Start with the ad tags: list every company that receives data from the site, then check which have terms that cover Delaware. Kelley Drye notes that many companies wrote their California terms to apply only to California data.[^3] A [third-party script inventory](doc:concepts/consent-and-privacy/third-party-scripts) is the place to begin.
 
-### Who Needs to Comply?
+## Enforcement
 
-The DPDPA applies to persons that conduct business in Delaware or target products/services to Delaware residents AND:
+Only the Delaware Department of Justice can enforce the law, and individuals cannot sue. The guaranteed 60 days to fix a violation that could be fixed ended on December 31, 2025. The department may still offer one, weighing things like the number of violations and the size of the company (§ 12D-111).[^1]
 
-1. **Control or process personal data of 35,000+ Delaware consumers** (excluding payment-only processing), OR
-2. **Control or process personal data of 10,000+ Delaware consumers** AND derive more than 20% of gross revenue from the sale of personal data
+A violation counts as an unlawful practice under Delaware's consumer fraud law,[^1] where each willful violation costs up to $10,000. Willful includes cases where you should have known.[^2]
 
-### Lowest Thresholds in the Nation
-
-| Comparison | Consumer Threshold | Revenue Threshold |
-|------------|-------------------|-------------------|
-| **Delaware** | **35,000 / 10,000** | **20%** |
-| Montana | 50,000 / 25,000 | 25% |
-| Colorado | 100,000 / 25,000 | Any revenue |
-| Virginia | 100,000 / 25,000 | 50% |
-| Connecticut | 100,000 / 25,000 | 25% |
-
-Delaware's thresholds are designed to capture more businesses despite the state's smaller population.
-
-### Key Exemptions
-
-**Entity-Level Exemptions:**
-- State and local government entities
-- Financial institutions subject to GLBA
-- HIPAA-covered entities and business associates
-- Nonprofit organizations
-- Higher education institutions
-
-**Data-Level Exemptions:**
-- Employment data
-- B2B contact information
-- Data subject to HIPAA, GLBA, FCRA, FERPA, COPPA, DPPA
-- Publicly available information
-
----
-
-## What the DPDPA Governs
-
-### Types of Data Covered
-
-**Personal Data** - Information linked or reasonably linkable to an identified or identifiable individual.
-
-**Sensitive Data** (requires opt-in consent):
-- Racial or ethnic origin
-- Religious beliefs
-- Mental or physical health condition or diagnosis
-- Sex life or sexual orientation
-- Citizenship or immigration status
-- Genetic data
-- Biometric data processed for identification
-- Known child's personal data
-- Precise geolocation data
-
-### Consumer Rights Under DPDPA
-
-Delaware consumers have six core rights:
-
-1. **Right to Access**: Confirm processing and access personal data
-2. **Right to Correct**: Request correction of inaccurate data
-3. **Right to Delete**: Request deletion of personal data
-4. **Right to Portability**: Obtain data in portable, usable format
-5. **Right to Opt-Out**: Decline sale, targeted advertising, and profiling
-6. **Right to Third-Party Information**: Obtain list of specific third parties
-
-Like Oregon, Delaware grants consumers the right to obtain **specific third-party names**, not just categories.
-
----
-
-## Compliance Requirements
-
-### Key Obligations for Controllers
-
-**1. Privacy Notice Requirements**
-
-Clear, accessible privacy notices must include:
-- Categories of personal data processed
-- Purposes for processing
-- How to exercise consumer rights
-- Categories shared with third parties
-- Categories of third parties receiving data
-- Information about third-party disclosure requests
-
-**2. Consumer Request Handling**
-
-| Requirement | Timeframe |
-|-------------|-----------|
-| Initial Response | 45 days |
-| Extension (reasonably necessary) | Additional 45 days |
-| Appeals Response | 60 days |
-| Third-Party List Response | 45 days |
-
-**3. Data Protection Assessments**
-
-Required for:
-- Targeted advertising
-- Sale of personal data
-- Profiling with significant effects
-- Sensitive data processing
-- Any processing presenting heightened risk
-
-**4. Third-Party Tracking**
-
-Controllers must maintain records of specific third parties receiving consumer data to fulfill disclosure requests.
-
-### Security Requirements
-
-- Implement reasonable administrative, technical, and physical security
-- Security appropriate to data volume and sensitivity
-
----
-
-## Consequences of Non-Compliance
-
-### Enforcement Process
-
-1. **Notice of Violation**: AG provides written notice
-2. **Cure Period**: 60 days to cure (until December 31, 2025)
-3. **Post-Cure Period**: No cure opportunity after 2025
-4. **Enforcement**: Civil action
-
-### Penalties and Fines
-
-- **Up to $10,000 per violation**
-- **Investigative costs and attorney fees**
-- **Injunctive relief** available
-
-### Higher Penalty Cap
-
-Delaware's $10,000 per violation penalty is higher than the $7,500 standard in most other states.
-
----
-
-## Why the DPDPA Exists
-
-### Historical Background
-
-- **2023 Legislative Session**: Delaware passes HB 154
-- **September 11, 2023**: Governor Carney signs DPDPA
-- **January 1, 2025**: DPDPA takes effect
-
-### Distinctive Features
-
-1. **Lowest thresholds**: 35,000/10,000 consumer thresholds
-2. **Lowest revenue percentage**: 20% from data sales
-3. **Third-party disclosure right**: Specific names required
-4. **Higher penalties**: $10,000 per violation
-5. **60-day appeal response**: Extended timeline
-
----
-
-## Implementation & Best Practices
-
-### How to Become Compliant
-
-**Step 1: Threshold Analysis**
-- Count Delaware consumers (lower bar than other states)
-- Calculate data sales revenue percentage (20% threshold)
-- Document applicability determination
-
-**Step 2: Third-Party Tracking System**
-- Implement detailed third-party sharing records
-- Prepare for specific name disclosure requests
-- Update records when sharing arrangements change
-
-**Step 3: Standard Compliance Framework**
-- Follow comprehensive state privacy compliance steps
-- Implement all consumer rights infrastructure
-- Conduct data protection assessments
-- Update privacy notices
-
-### Special Considerations
-
-Given Delaware's low thresholds:
-- More mid-sized businesses may be subject to DPDPA
-- The 20% revenue threshold is lowest among states
-- Third-party tracking requirements match Oregon
-- Higher penalties ($10,000) warrant careful compliance
-
----
-
-## Conclusion
-
-The Delaware Personal Data Privacy Act sets the most accessible thresholds for comprehensive privacy law coverage in the United States. At just 35,000 consumers (or 10,000 with 20% data sales revenue), more businesses will find themselves subject to Delaware's requirements than under other state laws.
-
-Organizations should carefully assess their Delaware consumer counts and implement third-party tracking systems to comply with the specific disclosure requirements. The higher $10,000 per-violation penalty makes compliance particularly important.
+Other states differ; see the [state law comparison](doc:concepts/compliance/state-privacy-law-comparison).

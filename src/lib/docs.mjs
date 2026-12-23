@@ -104,7 +104,7 @@ function build() {
         data = { title: f.rel, summary: '', status: 'imported', error: e.message };
       }
       const shelf = f.rel === 'index' ? '' : f.rel.includes('/') ? f.rel.split('/')[0] : CONCEPT_SHELF;
-      const page = { id: pid, book: id, rel: f.rel, shelf, path: f.path, links, ...data };
+      const page = { id: pid, book: id, rel: f.rel, shelf, path: f.path, links, ...data, sources: (data.sources ?? []).map((s) => (typeof s === 'string' ? { url: s, quotes: [] } : { ...s, quotes: s.quotes ?? [] })) };
       pages.set(pid, page);
       book.pages.push(page);
     }
@@ -123,6 +123,21 @@ function build() {
   const backlinks = new Map();
   for (const p of pages.values()) for (const to of p.links) backlinks.set(to, [...(backlinks.get(to) ?? []), p]);
   return { books, pages, pairsByTool, predecessors, backlinks, terms: buildTerms(books, pages) };
+}
+
+/** docs/_moved.yaml: `old/page/id: new/page/id` for merged, renamed and removed pages. Returns Astro redirects. */
+export function movedDocs() {
+  const file = join(DOCS_DIR, '_moved.yaml');
+  const moved = existsSync(file) ? (parseYaml(readFileSync(file, 'utf8')) ?? {}) : {};
+  const { pages } = getDocs();
+  return Object.fromEntries(
+    Object.entries(moved).map(([from, to]) => {
+      if (pages.has(from)) throw new Error(`docs/_moved.yaml: "${from}" still exists`);
+      if (!pages.has(String(to).split('#')[0])) throw new Error(`docs/_moved.yaml: "${from}" points to missing doc "${to}"`);
+      const [id, hash] = to.split('#');
+      return [`/docs/${from}`, docUrl(id) + (hash ? `#${hash}` : '')];
+    }),
+  );
 }
 
 const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -163,6 +178,24 @@ function autolink(html, page) {
     .join('');
 }
 
+/** Turn [^2] into a link to the second source, outside code. */
+function citations(html, page, where) {
+  let skip = 0;
+  return html
+    .split(/(<[^>]+>)/)
+    .map((part) => {
+      const tag = /^<(\/?)(code|pre)\b/.exec(part);
+      if (tag) skip += tag[1] ? -1 : 1;
+      if (skip || part[0] === '<') return part;
+      // The word joiner keeps a marker on the same line as the word before it.
+      return part.replace(/\s*\[\^(\d+)\]/g, (_, n) => {
+        if (!page.sources[n - 1]) throw new Error(`${where}: [^${n}] has no matching source`);
+        return `\u2060<sup class="doc-cite" data-pagefind-ignore><a href="#source-${n}" aria-label="Source ${n}">${n}</a></sup>`;
+      });
+    })
+    .join('');
+}
+
 /** Cached index. The dev server clears globalThis.__docs when a file in docs/ changes. */
 export function getDocs() {
   return (globalThis.__docs ??= build());
@@ -187,6 +220,7 @@ export function resolveFact(ref, where) {
 }
 
 const FACT = /\[\[fact:([a-z0-9/_.-]+#[a-z0-9_]+)\]\]/gi;
+export const CITE = /\[\^(\d+)\]/g;
 const DOC_LINK = /href="doc:([^"]+)"/g;
 
 export function renderDoc(page) {
@@ -215,7 +249,7 @@ export function renderDoc(page) {
   });
   return {
     headings,
-    html: autolink(html, page)
+    html: citations(autolink(html, page), page, where)
       .replace(DOC_LINK, (_, target) => `href="${resolveDocLink(target, where)}"`)
       .replace(/<(h[23]) id="([^"]+)">([\s\S]*?)<\/\1>/g, (_, h, slug, text) => `<${h} id="${slug}">${text}<a class="doc-anchor" href="#${slug}" aria-label="Link to this section" data-pagefind-ignore>#</a></${h}>`)
       .replace(/<table>/g, '<div class="doc-table"><table>')

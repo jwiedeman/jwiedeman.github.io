@@ -2,184 +2,82 @@
 title: "Tag conflicts"
 group: "When data is missing or wrong"
 order: 8
-summary: Understanding and fixing tracking tag conflicts that cause duplicate or missing data.
-status: imported
+summary: "What goes wrong when several tags share one page: events that leak into another account, a replaced data layer, and scripts that break each other or the site."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.facebook.com/documentation/meta-pixel/guides/track-multiple-events
+    quotes:
+      - "Even if there are two base Pixel codes, the `fbevents.js` code only downloads or loads once."
+      - "This is why the `Step4` custom event is fired for Pixel A"
+      - "These options enable you to selectively fire events for a specific Pixel"
+  - url: https://developers.google.com/tag-platform/gtagjs/routing
+    quotes:
+      - "If a send_to parameter is not set, events are routed to the default target group."
+      - "The default group includes all products and accounts from config commands on the page that have executed prior to the event."
+      - "is only sent to a Google Analytics property with the destination ID"
+  - url: https://developers.google.com/tag-platform/tag-manager/datalayer
+    quotes:
+      - "rely on a single, global JavaScript array named window.dataLayer"
+      - "overwriting it with window.dataLayer = [] after GTM has loaded"
+      - "Tags may not fire"
+      - "Always instantiate the data layer using window.dataLayer = window.dataLayer || []; once per page"
+  - url: https://developers.google.com/tag-platform/security/guides/consent
+    quotes:
+      - "If your consent code is called out of order, consent defaults won't work."
+  - url: https://api.jquery.com/jQuery.noConflict/
+    quotes:
+      - "from the second version will return the globally scoped jQuery variables to those of the first version"
+  - url: https://www.w3.org/TR/CSP3/
+    quotes:
+      - "adding additional policies to the list of policies to enforce can only further restrict the capabilities of the protected resource"
+  - url: https://developer.mozilla.org/en-US/docs/Web/API/Event/stopPropagation
+    quotes:
+      - "prevents further propagation of the current event in the capturing and bubbling phases"
+  - url: https://www.simoahava.com/gtm-tips/fix-problems-with-gtm-listeners/
+    quotes:
+      - "GTM attaches the listener on the top-most document node (the document itself)"
 ---
 
-## What This Means
+Tags on a page are not sealed off from each other. They share global names, the data layer, cookies and the page itself, so a tag can be correct alone and wrong next to another. If the problem is simply the same event counted twice in one account, see [duplicate events](doc:concepts/tracking/duplicate-events).
 
-Tag conflicts occur when multiple tracking implementations interfere with each other, causing duplicate data, missing events, or incorrect attribution. This commonly happens when using both native platform integrations and Google Tag Manager, or when multiple team members implement tracking independently.
+## Events that land in someone else's account
 
-**Impact:**
-- Duplicate transactions/conversions
-- Inflated or deflated metrics
-- Incorrect attribution
-- Data discrepancies between platforms
-- Wasted ad spend on incorrect optimization
+Two agencies each add their own pixel. Both assume that their events go to their own account. Often they do not.
 
-## How to Diagnose
+**Meta.** The pixel's library loads once, however many copies of the base code there are, and `fbq('track', ...)` sends to every pixel that has been set up on the page. Agency B's custom event shows up in agency A's account. Use `trackSingle` or `trackSingleCustom` with a pixel ID to address one.[^1]
 
-### Check for Duplicate Tags
+**Google's `gtag`.** An event without `send_to` goes to every account configured on the page before that moment.[^2] That makes the result depend on order: a `config` that runs late misses the early events. Name the destination when it matters:
 
-**Google Tag Assistant:**
-1. Install [Tag Assistant](https://chrome.google.com/webstore/detail/tag-assistant-legacy-by-g/)
-2. Navigate through your site
-3. Look for multiple GA4/UA tags loading
-
-**Browser DevTools:**
-1. Open Network tab (F12)
-2. Filter by "collect" or "analytics"
-3. Count requests - multiple per action indicates duplicates
-
-### Check Data Layer
-
-```javascript
-// Run in browser console
-console.log(window.dataLayer);
-
-// Look for duplicate events
-window.dataLayer.filter(item => item.event === 'purchase');
+```js
+gtag('event', 'sign_up', { send_to: 'G-XXXXXXX' });
 ```
 
-### Compare Platform Data
+This is also a privacy question. An event meant for your analytics may be reaching an ad account that your notice does not mention.
 
-- Compare GA4 conversions to platform conversions
-- Compare Meta Pixel events to actual sales
-- If numbers are 2x or 0.5x, likely duplicate or conflict
+## A data layer that was replaced
 
-## General Fixes
+Google's tags read one global array, `window.dataLayer`. If a plugin or theme runs `window.dataLayer = []` after Tag Manager has loaded, later pushes go into an array nobody is watching, and tags may not fire.[^3]
 
-### 1. Consolidate to Single Implementation
+Search the page source and scripts for `dataLayer =`. The safe form is `window.dataLayer = window.dataLayer || [];`, placed above the tag's own snippet.[^3] More faults of this kind are under [data layer problems](doc:concepts/tracking/data-layer-issues).
 
-**Choose one method:**
-- GTM for all tracking (recommended)
-- Native integrations only
-- Custom code only
+## Two sources of consent
 
-**Remove duplicates:**
-```html
-<!-- Remove if using GTM -->
-<!-- <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXX"></script> -->
+A site with a consent tool, a theme setting and a tag manager template can end up with several sets of consent defaults. Order decides: Google warns that defaults do not work if the consent code is called out of order.[^4] Let one tool set the default and send the update, and switch the others off.
 
-<!-- Keep only GTM container -->
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-XXXXX"></script>
-```
+Two security policies behave differently. If the CDN and the site each send a Content Security Policy, both apply, and a second one can only forbid more.[^6] Allowing your vendor in one of them is not enough.
 
-### 2. Audit All Tracking Sources
+## Tags that break the site, or each other
 
-Create an inventory:
-| Platform | Source | Status |
-|----------|--------|--------|
-| GA4 | GTM | Keep |
-| GA4 | Native app | Remove |
-| GA4 | Theme code | Remove |
-| Meta Pixel | GTM | Keep |
-| Meta Pixel | CAPI | Keep |
+- **A second jQuery.** A tag that loads its own copy takes over `$` and `jQuery`, and the site's plugins may vanish with the old copy. Calling `$.noConflict(true)` from the second copy hands the names back to the first.[^5] Not loading a second copy is better.
+- **Swallowed clicks.** A script that calls `stopPropagation()` on a click keeps it from listeners further up the page.[^7] Google Tag Manager's is at the very top, on the document.[^8]
+- **Loose variables.** Code in a custom HTML tag shares the page's global names. Wrap it in a function so that its `var data` cannot overwrite the site's.
 
-### 3. Fix GTM Container Conflicts
+## Find the culprit
 
-**Avoid multiple containers with same tags:**
-```javascript
-// Check for multiple GTM containers
-document.querySelectorAll('script[src*="gtm.js"]');
-```
+1. List every tag on the page and where it comes from: theme, plugin, platform setting, tag manager, hard-coded. The platform's own integrations are the ones people forget.
+2. Block one script's address in the browser's developer tools, reload, and repeat the action. If the fault disappears, you have one half of the conflict.
+3. Bring it back and block the others in halves until you have the second.
+4. Repeat with the cookie banner accepted and refused, because the order in which tags load changes.
 
-**Merge containers if needed:**
-- Export tags from duplicate container
-- Import into primary container
-- Remove duplicate container
-
-### 4. Handle Native + GTM Conflicts
-
-If you must use both:
-```javascript
-// In GTM, check if native already fired
-<script>
-  if (!window._nativeGA4Loaded) {
-    // Fire GTM GA4 tag
-  }
-</script>
-```
-
-### 5. Fix Event Timing Issues
-
-**Use trigger sequencing:**
-- Ensure data layer populated before tags fire
-- Use "All Pages" trigger with conditions
-- Add delays for async data
-
-### 6. Deduplicate Conversion Tracking
-
-**Use transaction ID:**
-```javascript
-// GTM data layer
-dataLayer.push({
-  'event': 'purchase',
-  'transaction_id': '12345', // Unique order ID
-  'value': 99.99
-});
-```
-
-GA4 and ad platforms will dedupe based on transaction ID.
-
-## Platform-Specific Guides
-
-| Platform | Common Conflict |
-|----------|-----------------|
-| Shopify | Native GA + GTM GA + App GA |
-| WordPress | Plugin GA + Theme GA + GTM GA |
-| Wix | Native analytics + custom code |
-| BigCommerce | Built-in + apps + custom |
-
-### Shopify Conflict Resolution
-
-1. Go to Settings > Customer events
-2. Remove custom pixels if using GTM
-3. Or disable GTM tags if using native
-
-### WordPress Conflict Resolution
-
-1. Audit all plugins for analytics
-2. Deactivate duplicate tracking plugins
-3. Keep one source of truth
-
-## Common Conflict Scenarios
-
-### Scenario 1: Double-Counting Purchases
-**Symptom:** GA4 shows 2x actual orders.
-**Cause:** GTM purchase tag + native checkout tracking.
-**Fix:** Disable native, use GTM only.
-
-### Scenario 2: Missing Events
-**Symptom:** Add to cart events not firing.
-**Cause:** JavaScript error in one implementation breaks both.
-**Fix:** Fix JS error or remove conflicting code.
-
-### Scenario 3: Attribution Mismatch
-**Symptom:** Meta reports different conversions than GA4.
-**Cause:** Different implementations with different timing.
-**Fix:** Unify tracking through GTM.
-
-## Prevention
-
-### Establish Tracking Governance
-
-1. Document all tracking implementations
-2. Designate tracking owner
-3. Require approval for new tags
-4. Regular audits (monthly)
-
-### Use GTM Workspaces
-
-- Separate workspaces for different teams
-- Review before publishing
-- Version control and rollback
-
-## Verification
-
-After fixing:
-1. Clear browser cache and cookies
-2. Complete test transaction
-3. Check GA4 DebugView - one event per action
-4. Check Meta Events Manager - matching conversions
-5. Compare to actual platform data
+Then decide on one owner for each vendor. A tag belongs either to the platform's integration or to the tag manager, never to both. The integration is usually the better choice where it can reach places you cannot, such as a hosted checkout. The tag manager is better where you need custom fields and one consent rule for everything.

@@ -1,647 +1,127 @@
 ---
 title: Slow loading (LCP)
-summary: Speed up Drupal LCP with responsive image styles, BigPipe streaming, render cache tuning, and aggregated CSS/JS delivery.
-status: imported
+summary: "Drupal loads image fields lazily and at full size until you change it, and visits from ad links miss its page cache."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/image/src/Plugin/Field/FieldFormatter/ImageFormatter.php
+    quotes:
+      - '''image_style'' => '''', ''image_link'' => '''', ''image_loading'' => [ ''attribute'' => ''lazy'', ],'
+      - '''#title'' => $this->t(''Image loading attribute''),'
+      - '''#empty_option'' => $this->t(''None (original image)''),'
+  - url: https://web.dev/articles/optimize-lcp?hl=en
+    quotes:
+      - 'Never lazy-load your LCP image, as that will always lead to unnecessary resource load delay'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/image/config/install/image.style.large.yml
+    quotes:
+      - 'width: 480 height: 480 upscale: false'
+      - 'id: image_convert_avif'
+      - 'extension: webp'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/recipes/standard_responsive_images/recipe.yml
+    quotes:
+      - 'Provides basic responsive images and accompanying image styles.'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/filter/src/Plugin/Filter/FilterImageLazyLoad.php
+    quotes:
+      - '//img[not(@loading="eager") and @width and @height]'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/profiles/standard/config/install/filter.format.basic_html.yml
+    quotes:
+      - '<img src alt data-entity-uuid data-entity-type height width data-caption data-align>'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/image/src/Controller/ImageStyleDownloadController.php
+    quotes:
+      - 'Don''t start generating the image if the derivative already exists'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/profiles/standard/standard.info.yml
+    quotes:
+      - '- page_cache - dynamic_page_cache - big_pipe'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/page_cache/src/StackMiddleware/PageCache.php
+    quotes:
+      - 'const HEADER = ''X-Drupal-Cache'';'
+      - '$request->getSchemeAndHttpHost() . $request->getRequestUri(),'
+      - 'Because of this, page cache ignores max age.'
+      - '$response->headers->set(static::HEADER, ''UNCACHEABLE (request policy)'');'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/lib/Drupal/Core/PageCache/RequestPolicy/NoSessionOpen.php
+    quotes:
+      - 'A policy allowing delivery of cached pages when there is no session open.'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/dynamic_page_cache/src/EventSubscriber/DynamicPageCacheSubscriber.php
+    quotes:
+      - 'const HEADER = ''X-Drupal-Dynamic-Cache'';'
+      - '''UNCACHEABLE (poor cacheability)'''
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/system/config/install/system.performance.yml
+    quotes:
+      - 'cache: page: max_age: 0'
+      - 'css: preprocess: true'
+      - 'js: preprocess: true'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/lib/Drupal/Core/EventSubscriber/FinishResponseSubscriber.php
+    quotes:
+      - '$response->headers->set(''Cache-Control'', ''no-cache, must-revalidate'');'
+      - '$response->headers->set(''Cache-Control'', ''public, max-age='' . $max_age);'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/system/system.links.menu.yml
+    quotes:
+      - 'title: Performance parent: system.admin_config_development'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/system/src/Form/PerformanceForm.php
+    quotes:
+      - '''#title'' => $this->t(''Browser and proxy cache maximum age''),'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/node/node.links.menu.yml
+    quotes:
+      - 'title: ''Content types'' parent: system.admin_structure'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/field_ui/src/Plugin/Derivative/FieldUiLocalTask.php
+    quotes:
+      - '''title'' => $this->t(''Manage display''),'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/image/config/install/image.style.wide.yml
+    quotes:
+      - 'label: ''Wide (1090)'''
+      - 'width: 1090 height: null'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/responsive_image/src/Plugin/Field/FieldFormatter/ResponsiveImageFormatter.php
+    quotes:
+      - '''image_loading'' => [ ''attribute'' => ''lazy'', ],'
+  - url: https://github.com/drupal/drupal/blob/12.0.1/core/modules/ckeditor5/src/Plugin/CKEditor5Plugin/SourceEditing.php
+    quotes:
+      - '''#title'' => $this->t(''Manually editable HTML tags''),'
 order: 3
 ---
 
-## **Overview**
+[Largest Contentful Paint](doc:concepts/web-performance/lcp) explains the metric. This page covers what Drupal 12.0.1 does that affects it. Find out first whether the HTML or the main image is late, because the fixes differ.
 
-Largest Contentful Paint (LCP) measures how quickly the main content of a page loads. Good LCP (under 2.5 seconds) is crucial for user experience and SEO. This guide covers Drupal-specific optimizations for improving LCP scores.
+## The main image is late
 
-## **Understanding LCP in Drupal**
+**Image fields load lazily by default.** That is right for images far down the page and wrong for the one at the top.[^1] Google's advice is never to lazy-load the largest image.[^2]
 
-### **What Counts as LCP?**
+1. Go to **Structure > Content types**,[^16] choose the type, and open **Manage display**.[^17]
+2. Click the gear next to the image field.
+3. Set **Image loading attribute** to **Eager**.
+4. In the same place, choose an **Image style**.
+5. Save, and repeat for the Teaser display only if its images appear at the top of a page.
 
-Common LCP elements on Drupal sites:
-- Hero images (often from field_image on nodes)
-- Banner regions
-- Large content images
-- Video thumbnails
-- Paragraphs module content blocks
+Step 4 matters as much as step 3. The starting value is "None (original image)",[^1] so a 6 MB photo from a phone goes to visitors as it is. The styles that come with Drupal also convert to AVIF, or to WebP where the server cannot make AVIF.[^3] They are small, though: **Large** is at most 480 pixels wide.[^3] For a full-width image use **Wide**, at 1,090 pixels,[^18] or make your own.
 
-## **Diagnosing LCP Issues**
+For different sizes on phones and desktops, use the Responsive Image module. Core has a recipe, Standard Responsive Images, with ready-made styles.[^4] That formatter starts as lazy too.[^19]
 
-### **Identify the LCP Element**
+**An image at the top of the text is harder to fix.** In the Basic HTML format, Drupal adds lazy loading to images with a known size.[^5] It would respect `loading="eager"`, but the format's list of allowed attributes leaves `loading` out,[^6] so your setting is removed when the page is shown. Put the top image in an image field. Otherwise add `<img loading>` to **Manually editable HTML tags** in the format's editor settings,[^20] and write the attribute in source view. We have not tested this.
 
-1. Open DevTools (F12)
-2. Go to **Performance** tab
-3. Click **Record**
-4. Reload page
-5. Stop recording
-6. Look for **LCP** marker in timeline
-7. Click to see which element
+The first request for a new size is slow, since Drupal creates the file at that moment.[^7] Test twice before you judge.
 
-**Using Web Vitals Extension:**
+## The HTML is late
 
-Install **Web Vitals** Chrome extension
-- View real-time LCP score
-- See which element is LCP
-- Get improvement suggestions
+A standard site has two caches switched on.[^8] The response headers in the browser's Network tab show whether they helped:
 
-### **Common Causes in Drupal**
+| Header | Serves | Values to look for |
+|---|---|---|
+| `X-Drupal-Cache` [^9] | The whole page, to visitors without a session [^10] | `HIT`, `MISS`, `UNCACHEABLE` |
+| `X-Drupal-Dynamic-Cache` [^11] | Most of the page, also to logged-in users | `HIT`, `MISS`, `UNCACHEABLE` |
 
-1. **Unoptimized images from WYSIWYG**
-2. **Large hero images without responsive styles**
-3. **Slow server response (TTFB)**
-4. **Render-blocking CSS/JS**
-5. **Multiple cache layers causing delays**
-6. **BigPipe placeholder delays**
+`UNCACHEABLE (request policy)` on the first header[^9] is normal when you are logged in. If anonymous visitors get it on every page, a module is probably starting a session for them. `UNCACHEABLE (poor cacheability)` on the second[^11] means something on the page changes for each visitor or is marked as never to be stored. Remove blocks one at a time on a test copy to find it.
 
-## **Solution 1: Image Optimization**
+### Visits from ads miss the page cache
 
-### **Configure Image Styles**
+The page cache stores pages by full address, including everything after the question mark.[^9] Ad clicks arrive with a click ID from [Google](doc:google-ads/reference/click-ids) or [Meta](doc:meta-ads/setup/click-ids) in the address, different each time, so Drupal builds each of those pages again, at least in part. **The paid visits are the slow ones**, while your own test of the plain address looks fine. Test with `?gclid=test123` on the end, and change the number each time.
 
-**Navigate to:** `/admin/config/media/image-styles`
+A CDN or proxy that ignores `gclid`, `fbclid` and `utm_` parameters when it looks up a stored page solves this. The browser still sees them, so tracking keeps working.
 
-**Create optimized styles:**
+### The CDN is not storing pages
 
-```yaml
-# Recommended image styles
-hero_desktop:
-  width: 1920
-  height: 1080
-  quality: 85
-  format: WebP (fallback: JPEG)
+Until you change a setting, Drupal tells browsers and proxies not to reuse pages without asking.[^12][^13] A CDN that follows the headers then stores images and scripts, but not HTML.
 
-hero_tablet:
-  width: 1024
-  height: 768
-  quality: 85
-  format: WebP
+Go to **Configuration > Development > Performance**[^14] and raise **Browser and proxy cache maximum age**.[^15] The price is that a CDN can show an old page for that long after an edit, unless it is purged. Start with a few minutes. The setting does not affect Drupal's own page cache.[^9]
 
-hero_mobile:
-  width: 640
-  height: 480
-  quality: 80
-  format: WebP
+## Scripts and styles
 
-content_large:
-  width: 1200
-  height: null (maintain aspect)
-  quality: 85
-```
-
-### **Install Image Optimization Modules**
-
-```bash
-# WebP support
-composer require drupal/imageapi_optimize drupal/imageapi_optimize_webp
-drush en imageapi_optimize imageapi_optimize_webp -y
-
-# Lazy loading (Drupal 9.2+)
-composer require drupal/lazy
-drush en lazy -y
-
-# Responsive images (core module)
-drush en responsive_image -y
-```
-
-### **Configure Responsive Images**
-
-**Create responsive image style:**
-
-Navigate to: `/admin/config/media/responsive-image-style/add`
-
-```
-Name: Hero Responsive
-Breakpoint group: Theme breakpoints
-
-Breakpoints:
-- Desktop (min-width: 1200px): hero_desktop
-- Tablet (min-width: 768px): hero_tablet
-- Mobile (max-width: 767px): hero_mobile
-
-Fallback image style: hero_desktop
-```
-
-### **Update Field Display**
-
-Navigate to: `/admin/structure/types/manage/[content-type]/display`
-
-**For hero image field:**
-- Format: **Responsive image**
-- Responsive image style: **Hero Responsive**
-- Enable lazy loading (but NOT for LCP image!)
-
-### **Preload LCP Image**
-
-**File:** `themes/custom/mytheme/mytheme.theme`
-
-```php
-<?php
-
-/**
- * Implements hook_preprocess_node().
- */
-function mytheme_preprocess_node(&$variables) {
-  $node = $variables['node'];
-
-  // Only for full view mode
-  if ($variables['view_mode'] !== 'full') {
-    return;
-  }
-
-  // Preload hero image (LCP optimization)
-  if ($node->hasField('field_hero_image') && !$node->get('field_hero_image')->isEmpty()) {
-    /** @var \Drupal\file\Entity\File $file */
-    $file = $node->get('field_hero_image')->entity;
-
-    if ($file) {
-      $image_style = \Drupal::entityTypeManager()
-        ->getStorage('image_style')
-        ->load('hero_desktop');
-
-      $image_url = $image_style->buildUrl($file->getFileUri());
-
-      // Add preload link
-      $variables['#attached']['html_head_link'][] = [
-        [
-          'rel' => 'preload',
-          'as' => 'image',
-          'href' => $image_url,
-          'imagesrcset' => _mytheme_generate_srcset($file),
-          'imagesizes' => '100vw',
-        ],
-        TRUE
-      ];
-    }
-  }
-}
-
-/**
- * Generate srcset for responsive images.
- */
-function _mytheme_generate_srcset($file) {
-  $styles = ['hero_mobile', 'hero_tablet', 'hero_desktop'];
-  $srcset = [];
-
-  foreach ($styles as $style_name) {
-    $image_style = \Drupal::entityTypeManager()
-      ->getStorage('image_style')
-      ->load($style_name);
-
-    if ($image_style) {
-      $url = $image_style->buildUrl($file->getFileUri());
-      $width = $image_style->getDerivativeExtension($file->getFileUri())['width'] ?? '';
-      $srcset[] = $url . ' ' . $width . 'w';
-    }
-  }
-
-  return implode(', ', $srcset);
-}
-```
-
-### **Lazy Load Non-LCP Images**
-
-**Twig template:** `templates/field/field--field-body.html.twig`
-
-```twig
-{#
-/**
- * @file
- * Theme override for body field with lazy loading.
- */
-#}
-{% for item in items %}
-  <div{{ item.attributes.addClass('field__item') }}>
-    {% if item.content['#type'] == 'processed_text' %}
-      {{ item.content|lazy_load_images }}
-    {% else %}
-      {{ item.content }}
-    {% endif %}
-  </div>
-{% endfor %}
-```
-
-**Create custom filter:**
-
-```php
-<?php
-
-/**
- * Implements hook_preprocess_field().
- */
-function mytheme_preprocess_field(&$variables) {
-  // Don't lazy load first image (likely LCP)
-  if ($variables['field_name'] === 'field_body') {
-    // Add flag to skip first image
-    $variables['skip_first_lazy'] = TRUE;
-  }
-}
-```
-
-## **Solution 2: Optimize Server Response Time (TTFB)**
-
-### **Enable Drupal Caching**
-
-**File:** `settings.php`
-
-```php
-<?php
-
-// Page cache for anonymous users
-$config['system.performance']['cache']['page']['max_age'] = 3600; // 1 hour
-
-// CSS/JS aggregation
-$config['system.performance']['css']['preprocess'] = TRUE;
-$config['system.performance']['js']['preprocess'] = TRUE;
-
-// Enable render cache
-$settings['cache']['bins']['render'] = 'cache.backend.database';
-
-// Dynamic page cache (for authenticated users)
-$settings['cache']['bins']['dynamic_page_cache'] = 'cache.backend.database';
-```
-
-### **Use Redis for Caching**
-
-```bash
-# Install Redis module
-composer require drupal/redis predis/predis
-drush en redis -y
-```
-
-**File:** `settings.php`
-
-```php
-<?php
-
-// Redis configuration
-if (extension_loaded('redis')) {
-  $settings['redis.connection']['interface'] = 'PhpRedis';
-  $settings['redis.connection']['host'] = 'localhost';
-  $settings['redis.connection']['port'] = 6379;
-
-  // Use Redis for all cache bins
-  $settings['cache']['default'] = 'cache.backend.redis';
-
-  // Keep important bins in database
-  $settings['cache']['bins']['bootstrap'] = 'cache.backend.chainedfast';
-  $settings['cache']['bins']['discovery'] = 'cache.backend.chainedfast';
-  $settings['cache']['bins']['config'] = 'cache.backend.chainedfast';
-
-  // Cache lifetime
-  $settings['cache_lifetime'] = 0;
-  $settings['cache_class_cache_page'] = 'Redis_Cache';
-}
-```
-
-### **Enable Varnish (Advanced)**
-
-```bash
-# Install Varnish purge module
-composer require drupal/purge drupal/varnish_purge
-drush en purge purge_ui varnish_purger varnish_purge_tags -y
-```
-
-**Configure:** `/admin/config/development/performance/purge`
-
-**Varnish VCL configuration:**
-
-```vcl
-vcl 4.0;
-
-backend default {
-  .host = "127.0.0.1";
-  .port = "8080";
-}
-
-sub vcl_recv {
-  # Allow purging
-  if (req.method == "PURGE") {
-    if (!client.ip ~ purge) {
-      return(synth(405, "Not allowed."));
-    }
-    return (purge);
-  }
-
-  # Don't cache admin pages
-  if (req.url ~ "^/admin" || req.url ~ "^/user") {
-    return (pass);
-  }
-
-  # Remove all cookies except session cookies
-  if (req.http.Cookie) {
-    set req.http.Cookie = ";" + req.http.Cookie;
-    set req.http.Cookie = regsuball(req.http.Cookie, "; +", ";");
-    set req.http.Cookie = regsuball(req.http.Cookie, ";(SESS[a-z0-9]+|SSESS[a-z0-9]+|NO_CACHE)=", "; \1=");
-    set req.http.Cookie = regsuball(req.http.Cookie, ";[^ ][^;]*", "");
-    set req.http.Cookie = regsuball(req.http.Cookie, "^[; ]+|[; ]+$", "");
-
-    if (req.http.Cookie == "") {
-      unset req.http.Cookie;
-    }
-    else {
-      return (pass);
-    }
-  }
-}
-```
-
-### **Database Optimization**
-
-```bash
-# Optimize database tables
-drush sql:query "OPTIMIZE TABLE cache_bootstrap, cache_config, cache_data, cache_default, cache_discovery, cache_dynamic_page_cache, cache_entity, cache_menu, cache_render, cache_page;"
-
-# Enable query caching (my.cnf)
-```
-
-**File:** `/etc/mysql/my.cnf`
-
-```ini
-[mysqld]
-query_cache_type = 1
-query_cache_size = 64M
-query_cache_limit = 2M
-innodb_buffer_pool_size = 512M
-```
-
-## **Solution 3: Reduce Render-Blocking Resources**
-
-### **Optimize CSS Loading**
-
-**File:** `themes/custom/mytheme/mytheme.libraries.yml`
-
-```yaml
-global-styling:
-  css:
-    theme:
-      css/critical.css: { preprocess: false, weight: -100 }
-      css/non-critical.css: { preprocess: true, weight: 0 }
-```
-
-Use tools like:
-- [Critical](https://github.com/addyosmani/critical) (Node.js)
-- [Penthouse](https://github.com/pocketjoso/penthouse)
-- [Critical CSS module](https://www.drupal.org/project/critical_css)
-
-**Install Critical CSS module:**
-
-```bash
-composer require drupal/critical_css
-drush en critical_css -y
-```
-
-**Configure:** `/admin/config/development/performance/critical-css`
-
-### **Defer Non-Critical CSS**
-
-**File:** `templates/html.html.twig`
-
-```twig
-<head>
-  {# Critical CSS inline #}
-  <style>
-    {{ critical_css|raw }}
-  </style>
-
-  {# Defer non-critical CSS #}
-  <link rel="preload" href="{{ base_path ~ directory }}/css/style.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="{{ base_path ~ directory }}/css/style.css"></noscript>
-
-  {{ page.head }}
-  <css-placeholder token="{{ placeholder_token }}">
-</head>
-```
-
-### **Optimize JavaScript Loading**
-
-**Use defer/async:**
-
-```php
-<?php
-
-/**
- * Implements hook_js_alter().
- */
-function mytheme_js_alter(&$javascript) {
-  foreach ($javascript as $key => $script) {
-    // Skip core libraries
-    if (strpos($key, 'core/') === 0) {
-      continue;
-    }
-
-    // Add defer to custom scripts
-    if (!isset($script['attributes'])) {
-      $javascript[$key]['attributes'] = [];
-    }
-    $javascript[$key]['attributes']['defer'] = TRUE;
-  }
-}
-```
-
-**Move scripts to footer:**
-
-```php
-// Move jQuery to footer
-$javascript['core/jquery']['footer'] = TRUE;
-```
-
-## **Solution 4: CDN Integration**
-
-### **Setup Cloudflare or CDN**
-
-```bash
-# Install CDN module
-composer require drupal/cdn
-drush en cdn -y
-```
-
-**Configure:** `/admin/config/development/cdn`
-
-```
-CDN domain: cdn.example.com
-Mode: File conveyor
-```
-
-**Or configure in settings.php:**
-
-```php
-<?php
-
-$config['cdn.settings']['status'] = TRUE;
-$config['cdn.settings']['mapping']['type'] = 'simple';
-$config['cdn.settings']['mapping']['domain'] = 'cdn.example.com';
-$config['cdn.settings']['mapping']['conditions'] = [
-  'extensions' => ['css', 'js', 'gif', 'jpg', 'jpeg', 'png', 'webp', 'svg', 'woff', 'woff2'],
-];
-```
-
-### **Cloudflare Specific Settings**
-
-**Page Rules:**
-```
-*.css - Cache Level: Cache Everything, Edge TTL: 1 month
-*.js - Cache Level: Cache Everything, Edge TTL: 1 month
-*.jpg|*.png|*.webp - Cache Level: Cache Everything, Edge TTL: 1 month
-```
-
-**Performance Settings:**
-- Auto Minify: HTML, CSS, JS
-- Brotli compression
-- HTTP/2 to Origin
-- Rocket Loader (test carefully)
-
-## **Solution 5: Font Optimization**
-
-### **Preload Web Fonts**
-
-**File:** `mytheme.theme`
-
-```php
-<?php
-
-/**
- * Implements hook_page_attachments().
- */
-function mytheme_page_attachments(array &$attachments) {
-  // Preload critical fonts
-  $attachments['#attached']['html_head_link'][] = [
-    [
-      'rel' => 'preload',
-      'href' => '/themes/custom/mytheme/fonts/font.woff2',
-      'as' => 'font',
-      'type' => 'font/woff2',
-      'crossorigin' => 'anonymous',
-    ],
-    TRUE
-  ];
-}
-```
-
-### **Use font-display: swap**
-
-**File:** `css/typography.css`
-
-```css
-@font-face {
-  font-family: 'CustomFont';
-  src: url('../fonts/font.woff2') format('woff2'),
-       url('../fonts/font.woff') format('woff');
-  font-weight: normal;
-  font-style: normal;
-  font-display: swap; /* Prevent invisible text */
-}
-```
-
-### **Self-Host Google Fonts**
-
-```bash
-# Use google-webfonts-helper
-# Download fonts from: https://google-webfonts-helper.herokuapp.com/
-# Place in themes/custom/mytheme/fonts/
-```
-
-## **Solution 6: BigPipe Optimization**
-
-### **Exclude Pages from BigPipe**
-
-```php
-<?php
-
-/**
- * Implements hook_page_attachments().
- */
-function mytheme_page_attachments(array &$attachments) {
-  $route_match = \Drupal::routeMatch();
-
-  // Disable BigPipe on landing pages for better LCP
-  if ($route_match->getRouteName() === 'entity.node.canonical') {
-    $node = $route_match->getParameter('node');
-
-    if ($node->bundle() === 'landing_page') {
-      // Remove BigPipe
-      $module_handler = \Drupal::service('module_handler');
-      if ($module_handler->moduleExists('big_pipe')) {
-        unset($attachments['#attached']['library'][array_search('big_pipe/big_pipe', $attachments['#attached']['library'])]);
-      }
-    }
-  }
-}
-```
-
-## **Monitoring LCP**
-
-### **Real User Monitoring (RUM)**
-
-**Install RUM Drupal module:**
-
-```bash
-composer require drupal/rum_drupal
-drush en rum_drupal -y
-```
-
-**Or implement custom RUM:**
-
-```javascript
-// Send Web Vitals to analytics
-import {getLCP} from 'web-vitals';
-
-getLCP(function(metric) {
-  // Send to GA4
-  gtag('event', 'web_vitals', {
-    event_category: 'Web Vitals',
-    event_label: 'LCP',
-    value: Math.round(metric.value),
-    metric_id: metric.id,
-    metric_value: metric.value,
-    metric_delta: metric.delta,
-    non_interaction: true,
-  });
-});
-```
-
-## **Testing & Validation**
-
-### **Before and After Comparison**
-
-1. **Measure baseline:**
-   ```bash
-   lighthouse https://yoursite.com --only-categories=performance
-   ```
-
-2. **Implement fixes**
-
-3. **Re-measure:**
-   ```bash
-   lighthouse https://yoursite.com --only-categories=performance --output=html --output-path=./after-report.html
-   ```
-
-4. **Compare scores**
-
-### **Test Multiple Pages**
-
-```bash
-# Create test script
-for url in /node/1 /node/2 /products /about; do
-  lighthouse "https://yoursite.com$url" --only-categories=performance --output=json --output-path="./lcp-test-$url.json"
-done
-```
-
-## **Quick Wins Checklist**
-
-- Enable image styles for all images
-- Use WebP format with JPEG fallback
-- Preload LCP image
-- Enable CSS/JS aggregation
-- Implement Redis caching
-- Use font-display: swap
-- Defer non-critical JavaScript
-- Enable Drupal page cache
-- Optimize database queries
-- Use CDN for static assets
-
-## **Resources**
-
-- [Web Vitals Chrome Extension](https://chrome.google.com/webstore/detail/web-vitals/ahfhijdlegdabablpippeagghigmibma)
-- [Drupal Performance Best Practices](https://www.drupal.org/docs/administering-a-drupal-site/optimizing-site-performance)
-- [Google PageSpeed Insights](https://pagespeed.web.dev/)
-- [WebPageTest](https://www.webpagetest.org/)
-
-## **Next Steps**
-
-- [Fix CLS Issues →](doc:drupal/troubleshoot/layout-shift)
-- [Troubleshoot Tracking →](doc:drupal/troubleshoot/events-not-firing)
-- [Back to Troubleshooting Overview →](doc:drupal/troubleshoot/common-problems)
+Drupal combines CSS and JavaScript files by default.[^12] If a page loads dozens of small files, someone turned this off while debugging. Both boxes are on the same Performance page. Tags from outside are not combined, and [where a script loads](doc:drupal/setup/add-scripts) decides whether it holds up the page.

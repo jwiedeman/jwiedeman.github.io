@@ -1,25 +1,25 @@
 name: Statcounter
 category: analytics
 status: active
-owner: StatCounter (Dublin, Ireland)
+owner: StatCounter (Ireland)
 launched: 1999
 aliases:
   - StatCounter
-summary: Long-running Irish web analytics and hit-counter service with a free plan, visitor-level activity logs, IP addresses and session replay, priced by sessions per month.
+summary: Irish web analytics and hit counter with a free plan, a live log of individual visitors and their IP addresses, session replay and heatmaps, priced by sessions per month.
 facts:
   free_plan:
     value: "5,000 sessions a month, 14 days of data retention"
     source: https://statcounter.com/pricing/
-    checked: 2026-12-16
+    checked: 2026-12-22
   premium_from:
     value: "$9 a month (or $97 a year) for 20,000 sessions a month, with 3 years of data retention"
     source: https://statcounter.com/pricing/
-    checked: 2026-12-16
+    checked: 2026-12-22
   add_user_path:
     value: "User menu (top right) → Add User"
     source: https://statcounter.com/support/set-up-multiple-users/
-    checked: 2026-12-16
+    checked: 2026-12-22
   retention_setting:
     value: "statcounter.com/log-quota/"
     source: https://statcounter.com/support/faq/314-statcounter-and-the-gdpr/
-    checked: 2026-12-16
+    checked: 2026-12-22

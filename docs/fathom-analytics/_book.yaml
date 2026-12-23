@@ -10,28 +10,28 @@ facts:
   plans_from:
     value: "$15 a month for up to 100,000 monthly pageviews"
     source: https://usefathom.com/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   trial:
     value: "7 days, card required"
-    source: https://usefathom.com/docs/start/trials
-    checked: 2026-12-16
+    source: https://usefathom.com/pricing
+    checked: 2026-12-22
   sites_included:
     value: "at least 50"
     source: https://usefathom.com/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   team_path:
     value: "Settings → Team"
     source: https://usefathom.com/docs/features/teams
-    checked: 2026-12-16
+    checked: 2026-12-22
   invite_expiry:
     value: "7 days"
     source: https://usefathom.com/docs/features/teams
-    checked: 2026-12-16
+    checked: 2026-12-22
   script_src:
     value: "https://cdn.usefathom.com/script.js"
     source: https://usefathom.com/docs/script/script-advanced
-    checked: 2026-12-16
+    checked: 2026-12-22
   deletion_after_cancel:
     value: "up to 60 days after the subscription ends"
     source: https://usefathom.com/docs/account/close
-    checked: 2026-12-16
+    checked: 2026-12-22

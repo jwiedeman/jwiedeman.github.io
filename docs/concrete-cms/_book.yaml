@@ -8,5 +8,17 @@ summary: "Concrete CMS is open-source PHP software for building websites by edit
 facts:
   tracking_codes_path:
     value: Dashboard → System & Settings → SEO & Statistics → Tracking Codes
-    source: https://github.com/concretecms/concretecms/blob/develop/concrete/config/install/base/single_pages/dashboard.xml
-    checked: 2026-12-16
+    source: https://github.com/concretecms/concretecms/blob/9.5.8/concrete/config/install/base/single_pages/dashboard.xml
+    checked: 2026-12-22
+  cache_settings_path:
+    value: Dashboard → System & Settings → Optimization → Cache & Speed Settings
+    source: https://github.com/concretecms/concretecms/blob/9.5.8/concrete/config/install/base/single_pages/dashboard.xml
+    checked: 2026-12-22
+  clear_cache_path:
+    value: Dashboard → System & Settings → Optimization → Clear Cache
+    source: https://github.com/concretecms/concretecms/blob/9.5.8/concrete/config/install/base/single_pages/dashboard.xml
+    checked: 2026-12-22
+  tasks_path:
+    value: Dashboard → System & Settings → Automation → Tasks
+    source: https://github.com/concretecms/concretecms/blob/9.5.8/concrete/config/install/base/single_pages/dashboard.xml
+    checked: 2026-12-22

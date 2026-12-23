@@ -1,530 +1,113 @@
 ---
 title: Common problems
-summary: Comprehensive troubleshooting guide for Magento 2 performance issues, tracking problems, and common configuration challenges.
-status: imported
+summary: "Find the cause of an error page, a missing change, stale prices, a lost admin address or a cron job that stopped."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/magento/magento2/blob/2.4.9/pub/errors/default/report.phtml
+    quotes:
+      - 'There has been an error processing your request'
+      - 'Error log record number:'
+  - url: https://github.com/magento/magento2/blob/2.4.9/pub/errors/processor.php
+    quotes:
+      - "/var/report/"
+  - url: https://experienceleague.adobe.com/en/docs/commerce-on-cloud/user-guide/develop/test/log-locations
+    quotes:
+      - 'Exception log: var/log/exception.log'
+      - 'System log: var/log/system.log'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-knowledge-base/kb/how-to/display-magento-error-report-number-instead-of-fastly-503-error-on-cloud
+    quotes:
+      - 'By default, Fastly hides all Adobe Commerce errors behind the 503 Service Unavailable error.'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-operations/configuration-guide/setup/application-modes
+    quotes:
+      - 'Errors and exceptions are logged to the file system and are never displayed to the user'
+      - 'you cannot enable or disable cache types using the Admin.'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-operations/configuration-guide/cli/manage-cache
+    quotes:
+      - 'Flush Cache Storage is equivalent to bin/magento cache:flush. Flush Magento Cache is equivalent to bin/magento cache:clean.'
+      - 'Flushing a cache type purges the cache storage, which might affect other processes applications that are using the same storage.'
+      - 'bin/magento cache:status'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-operations/configuration-guide/cli/static-view/static-view-file-deployment
+    quotes:
+      - 'Production mode: Static files are not generated or cached.'
+      - 'bin/magento setup:static-content:deploy'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-operations/configuration-guide/cli/manage-indexers
+    quotes:
+      - 'bin/magento indexer:status [indexer]'
+      - 'bin/magento indexer:reindex [indexer]'
+      - 'This command reindexes one time only. To keep indexers up to date, you must set up a cron job.'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-operations/installation-guide/tutorials/admin-uri
+    quotes:
+      - 'bin/magento info:adminuri'
+      - 'You can also view the Admin URI in <magento_root>/app/etc/env.php.'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-operations/configuration-guide/cli/configure-cron-jobs
+    quotes:
+      - 'All Commerce e-mails (including order confirmation and transactional)'
+      - 'Customer Alerts/Notifications (product price change, product back in stock)'
+      - 'Catalog price rules'
+      - 'Commerce depends on proper cron job configuration for many important system functions, including indexing.'
+      - 'bin/magento cron:install [--force]'
+      - 'Use --force to rewrite an existing crontab.'
+      - 'magento cron:install --force has no effect on any cron jobs outside the Commerce comments.'
+      - 'The second cron run must occur on or after the scheduled_at time for every task.'
+      - '* * * * * /usr/bin/php /var/www/html/magento2/bin/magento cron:run'
+      - 'You must run cron twice: the first time to discover tasks to run and the second time'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-operations/configuration-guide/cli/set-mode
+    quotes:
+      - 'All Magento CLI commands must be run by the file system owner.'
+  - url: https://github.com/magento/magento2/blob/2.4.9/app/code/Magento/Sales/etc/config.xml
+    quotes:
+      - '<async_sending>0</async_sending>'
+  - url: https://experienceleague.adobe.com/en/docs/commerce-operations/performance-best-practices/configuration
+    quotes:
+      - 'Enabling the Asynchronous email notifications setting moves processes that handle checkout and order processing email notifications to the background.'
+      - 'Stores > Settings > Configuration > Sales > Sales Emails > General Settings > Asynchronous Sending'
 order: 1
 ---
 
-This guide covers common Magento 2 and Adobe Commerce issues, from Core Web Vitals optimization to analytics tracking problems. Find solutions for performance bottlenecks, configuration errors, and implementation challenges.
+Many Magento faults come from three things: a cache, an index, or a cron job that stopped. Check those before you change code. Run every `bin/magento` command as the user that owns the files,[^11] or you add a permissions fault to the one you have.
 
-## **Common Issue Categories**
+## "There has been an error processing your request"
 
-### **Performance Issues**
+The page hides the real error and may show an "Error log record number".[^1] The details are in a file with that number under `var/report/`.[^2] The other two places to look are `var/log/exception.log` and `var/log/system.log`.[^3] In production mode, errors go only to files, never to the visitor.[^5]
 
-**Core Web Vitals:**
-- **[Largest Contentful Paint (LCP)](doc:magento/troubleshoot/slow-loading)** - Slow page loading, image optimization, caching
-- **[Cumulative Layout Shift (CLS)](doc:magento/troubleshoot/layout-shift)** - Layout instability, image dimensions, font loading
+On Adobe Commerce on cloud, Fastly shows a plain 503 page instead of the error. Adobe has steps for [reaching the store without Fastly](https://experienceleague.adobe.com/en/docs/commerce-knowledge-base/kb/how-to/display-magento-error-report-number-instead-of-fastly-503-error-on-cloud) to see the number.[^4]
 
-**General Performance:**
-- Slow page load times
-- High server response time (TTFB)
-- JavaScript blocking issues
-- CSS render blocking
+## A change does not show
 
-### **Tracking & Analytics Issues**
+First, ask what changed:
 
-- **[Events Not Firing](doc:magento/troubleshoot/events-not-firing)** - GA4, GTM, Meta Pixel tracking problems
-- Data layer not populating
-- Conversion tracking failures
-- Duplicate event tracking
+| What changed | What to do |
+|---|---|
+| A setting, block or page | Run `bin/magento cache:clean`, the same as **Flush Magento Cache** in the Admin[^6] |
+| CSS, JavaScript or a theme file | In production mode, Magento does not build these on request. Run `bin/magento setup:static-content:deploy`,[^7] then clean the cache |
+| A price, category or stock level | Check the indexes, below |
 
-### **Configuration Issues**
+Try `cache:clean` before `cache:flush`. A flush empties the whole cache storage, including anything another application keeps there.[^6]
 
-- Cache problems (FPC, Varnish, Redis)
-- Module conflicts
-- RequireJS errors
-- KnockoutJS binding issues
+If nothing seems to be cached at all, run `bin/magento cache:status`. In production mode, cache types can only be switched from the command line.[^5]
 
-## **Quick Diagnostics**
+## Prices, categories or search are out of date
 
-### **Performance Diagnostics**
+The storefront reads much of its catalog from indexes, not from the product record you edited. Run `bin/magento indexer:status`, then `bin/magento indexer:reindex` for what is behind. A reindex works once. If the same index falls behind again, the cause is cron.[^8]
 
-#### **1. Check Magento Mode**
-```bash
-php bin/magento deploy:mode:show
-```
-**Expected:** Production mode for live sites
-**Fix:**
-```bash
-php bin/magento deploy:mode:set production
-```
+## Cron is not running
 
-#### **2. Verify Caching Status**
-```bash
-php bin/magento cache:status
-```
-**Expected:** All caches enabled
-**Fix:**
-```bash
-php bin/magento cache:enable
-php bin/magento cache:flush
-```
+Cron reindexes the catalog, applies catalog price rules and sends newsletters and stock alerts.[^10] When it stops, the storefront stays up, so the fault can go unnoticed for days.
 
-#### **3. Check Indexers**
-```bash
-php bin/magento indexer:status
-```
-**Expected:** All indexes up-to-date
-**Fix:**
-```bash
-php bin/magento indexer:reindex
-```
+1. Run `crontab -l` as the file owner. You should see a line that runs `bin/magento cron:run` every minute.
+2. If it is missing, run `bin/magento cron:install`. Other cron lines of that user are kept. Add `--force` only to rewrite Magento's own block.
+3. To test by hand, run `bin/magento cron:run` twice, a few minutes apart. The first run schedules the tasks. The second carries out those whose time has come.
 
-#### **4. Test Full Page Cache**
-```bash
-curl -I https://your-store.com/
-```
-**Look for:** `X-Magento-Cache-Control: max-age=86400, public, s-maxage=86400`
+The schedule, the commands and the need for two runs are from Adobe's cron guide.[^10] The guide also lists all email as cron's work, but order emails do not wait for it by default: **Asynchronous Sending** is off.[^12] If it is on, under **Stores > Settings > Configuration > Sales > Sales Emails > General Settings**,[^13] order emails stop with cron too. If it is off and they do not arrive, look at the mail server.
 
-### **Tracking Diagnostics**
+## The admin address returns a 404
 
-#### **1. Check JavaScript Console**
-Open browser DevTools > Console tab
-**Look for:** JavaScript errors, failed network requests
+Magento can use its own admin path, so `/admin` may not be it. Run `bin/magento info:adminuri`, or look in `app/etc/env.php`.[^9]
 
-#### **2. Verify Network Requests**
-DevTools > Network tab
-**Look for:** Analytics requests to:
-- `google-analytics.com/collect`
-- `googletagmanager.com/gtm.js`
-- `facebook.com/tr`
+If the page loads but nobody can sign in, see [locked accounts and lost phones](doc:magento/admin/add-users#when-someone-cannot-sign-in).
 
-#### **3. Test Data Layer**
-Console:
-```javascript
-console.log(window.dataLayer);
-```
-**Expected:** Array with event objects
+## Other symptoms
 
-#### **4. Validate GTM Preview**
-- Enable GTM Preview mode
-- Visit store
-- Check Tags Fired tab
-
-## **Common Error Messages**
-
-### **1. "There has been an error processing your request"**
-
-**Causes:**
-- Exception in code
-- Database connection issues
-- File permissions
-
-**Diagnosis:**
-```bash
-tail -f var/log/system.log
-tail -f var/log/exception.log
-```
-
-**Solutions:**
-- Check error logs for specific error
-- Verify database credentials in `app/etc/env.php`
-- Fix file permissions:
-  ```bash
-  find var generated pub/static pub/media app/etc -type f -exec chmod 664 {} \;
-  find var generated pub/static pub/media app/etc -type d -exec chmod 775 {} \;
-  ```
-
-### **2. "The page isn't redirecting properly"**
-
-**Causes:**
-- Redirect loop in configuration
-- SSL/HTTPS misconfiguration
-- Web server rewrite issues
-
-**Solutions:**
-- Check base URLs:
-  ```bash
-  php bin/magento config:show web/unsecure/base_url
-  php bin/magento config:show web/secure/base_url
-  ```
-- Verify SSL settings in Admin:
-  ```
-  Stores > Configuration > General > Web > Secure
-  ```
-- Check `.htaccess` rewrite rules
-
-### **3. "404 Error" on Admin Panel**
-
-**Causes:**
-- Custom admin URL not configured
-- Web server rewrite issues
-- Static content deployment missing
-
-**Solutions:**
-- Check admin path:
-  ```bash
-  php bin/magento info:adminuri
-  ```
-- Enable rewrites in `.htaccess`
-- Deploy static content:
-  ```bash
-  php bin/magento setup:static-content:deploy
-  ```
-
-## **Performance Troubleshooting Tools**
-
-### **1. Magento Profiler**
-
-Enable built-in profiler:
-
-**File:** `index.php` or `pub/index.php`
-```php
-\Magento\Framework\Profiler::applyConfig([
-    'drivers' => [
-        [
-            'type' => 'html',
-            'output' => ''
-        ]
-    ]
-], BP, false);
-```
-
-### **2. New Relic APM**
-
-Monitor application performance:
-- Install New Relic PHP agent
-- Configure in Magento:
-  ```bash
-  php bin/magento config:set newrelicreporting/general/enable 1
-  ```
-
-### **3. Blackfire.io**
-
-Profile PHP performance:
-```bash
-blackfire curl https://your-store.com/
-```
-
-### **4. Chrome DevTools**
-
-**Performance Tab:**
-- Record page load
-- Analyze waterfall
-- Identify bottlenecks
-
-**Lighthouse:**
-- Run audit (Performance, Accessibility, Best Practices, SEO)
-- Review recommendations
-
-## **Caching Issues**
-
-### **Full Page Cache (FPC) Not Working**
-
-**Symptoms:**
-- Pages always dynamic
-- No performance improvement
-- X-Magento-Cache-Control header missing
-
-1. **Enable FPC:**
-   ```bash
-   php bin/magento config:set system/full_page_cache/caching_application 1
-   php bin/magento cache:enable full_page
-   ```
-
-2. **Check cache type:**
-   ```
-   Stores > Configuration > Advanced > System > Full Page Cache
-   ```
-   - Set to "Built-in" or "Varnish"
-
-3. **Verify cache hits:**
-   ```bash
-   curl -I https://your-store.com/
-   ```
-   Look for: `X-Magento-Cache-Debug: HIT`
-
-### **Varnish Not Caching**
-
-**Diagnosis:**
-```bash
-varnishstat -1 | grep MAIN.cache_hit
-```
-
-1. **Export Varnish VCL:**
-   ```bash
-   php bin/magento varnish:vcl:generate --export-version=6 > varnish.vcl
-   ```
-
-2. **Reload Varnish:**
-   ```bash
-   systemctl reload varnish
-   ```
-
-3. **Check Varnish config:**
-   ```
-   Stores > Configuration > Advanced > System > Full Page Cache
-   ```
-   - Caching Application: Varnish
-   - Backend Host: localhost
-   - Backend Port: 8080
-
-### **Redis Issues**
-
-**Test connection:**
-```bash
-redis-cli ping
-```
-**Expected:** `PONG`
-
-**Check Redis stats:**
-```bash
-redis-cli info stats
-```
-
-**Clear Redis cache:**
-```bash
-redis-cli flushall
-```
-
-## **JavaScript & RequireJS Issues**
-
-### **RequireJS Errors**
-
-**Common errors:**
-- "Mismatched anonymous define() module"
-- "Script error for..."
-- Module load timeout
-
-1. **Clear RequireJS cache:**
-   ```bash
-   rm -rf pub/static/frontend/
-   rm -rf var/view_preprocessed/
-   php bin/magento setup:static-content:deploy
-   ```
-
-2. **Disable JS bundling:**
-   ```bash
-   php bin/magento config:set dev/js/enable_js_bundling 0
-   ```
-
-3. **Check requirejs-config.js:**
-   - Verify paths are correct
-   - Check for circular dependencies
-   - Ensure shim configurations are valid
-
-### **KnockoutJS Binding Errors**
-
-**Error:** "Unable to process binding"
-
-1. **Check template syntax:**
-   ```html
-   <!-- Correct -->
-   <!-- ko if: isVisible -->
-   <div data-bind="text: message"></div>
-   <!-- /ko -->
-   ```
-
-2. **Verify data structure:**
-   - Ensure observables are properly initialized
-   - Check for undefined variables
-
-3. **Clear generated code:**
-   ```bash
-   rm -rf generated/code/
-   php bin/magento setup:di:compile
-   ```
-
-## **Database Issues**
-
-### **Slow Queries**
-
-**Enable query logging:**
-
-**File:** `app/etc/env.php`
-```php
-'db' => [
-    'connection' => [
-        'default' => [
-            'profiler' => [
-                'enabled' => 1,
-                'class' => '\Magento\Framework\DB\Profiler'
-            ]
-        ]
-    ]
-]
-```
-
-**Analyze slow queries:**
-```bash
-tail -f var/log/db.log
-```
-
-**Solutions:**
-- Add indexes to frequently queried columns
-- Optimize queries
-- Enable MySQL query cache
-- Upgrade to Elasticsearch for catalog search
-
-### **Database Connection Errors**
-
-**Error:** "SQLSTATE[HY000] [2002] Connection refused"
-
-1. **Check MySQL is running:**
-   ```bash
-   systemctl status mysql
-   ```
-
-2. **Verify credentials:**
-   **File:** `app/etc/env.php`
-   ```php
-   'db' => [
-       'connection' => [
-           'default' => [
-               'host' => 'localhost',
-               'dbname' => 'magento',
-               'username' => 'magento_user',
-               'password' => 'password',
-               'active' => '1'
-           ]
-       ]
-   ]
-   ```
-
-3. **Test connection:**
-   ```bash
-   mysql -u magento_user -p -h localhost magento
-   ```
-
-## **Elasticsearch Issues**
-
-### **Catalog Search Not Working**
-
-**Verify Elasticsearch:**
-```bash
-curl http://localhost:9200/_cluster/health?pretty
-```
-
-**Check Magento configuration:**
-```
-Stores > Configuration > Catalog > Catalog > Catalog Search
-```
-- Search Engine: Elasticsearch 7
-
-**Reindex catalog:**
-```bash
-php bin/magento indexer:reindex catalogsearch_fulltext
-```
-
-## **Module Conflicts**
-
-### **Identifying Conflicts**
-
-**Check for duplicate modules:**
-```bash
-php bin/magento module:status
-```
-
-**Disable problematic module:**
-```bash
-php bin/magento module:disable Vendor_Module
-php bin/magento setup:upgrade
-```
-
-**Check for di.xml conflicts:**
-- Review preference overrides
-- Check plugin order
-- Verify class rewrites
-
-## **Common CLI Commands**
-
-### **Maintenance Mode**
-```bash
-# Enable
-php bin/magento maintenance:enable
-
-# Disable
-php bin/magento maintenance:disable
-
-# Check status
-php bin/magento maintenance:status
-```
-
-### **Cache Management**
-```bash
-# Flush cache
-php bin/magento cache:flush
-
-# Clean cache
-php bin/magento cache:clean
-
-# Disable all caches (for debugging)
-php bin/magento cache:disable
-```
-
-### **Deployment**
-```bash
-# Full deployment
-php bin/magento setup:upgrade
-php bin/magento setup:di:compile
-php bin/magento setup:static-content:deploy -f
-php bin/magento cache:flush
-```
-
-## **Getting Help**
-
-### **Magento Logs**
-
-Check these log files:
-```bash
-var/log/system.log      # General system logs
-var/log/exception.log   # Exception traces
-var/log/debug.log       # Debug information
-var/report/            # Error reports
-```
-
-### **Enable Developer Mode**
-
-For detailed error messages:
-```bash
-php bin/magento deploy:mode:set developer
-```
-
-**Note:** Never use developer mode in production!
-
-### **Community Resources**
-
-- **[Magento Stack Exchange](https://magento.stackexchange.com/)** - Q&A community
-- **[Magento DevDocs](https://devdocs.magento.com/)** - Official documentation
-- **[Magento Forums](https://community.magento.com/)** - Community forums
-- **[GitHub Issues](https://github.com/magento/magento2/issues)** - Bug tracking
-
-## **Next Steps**
-
-- **[LCP Optimization](doc:magento/troubleshoot/slow-loading)** - Fix slow loading times
-- **[CLS Fixes](doc:magento/troubleshoot/layout-shift)** - Resolve layout shifts
-- **[Tracking Issues](doc:magento/troubleshoot/events-not-firing)** - Debug analytics problems
-
-## **Prevention Best Practices**
-
-### **Regular Maintenance**
-
-1. **Keep Magento Updated:**
-   ```bash
-   composer update
-   php bin/magento setup:upgrade
-   ```
-
-2. **Monitor Logs:**
-   ```bash
-   tail -f var/log/*.log
-   ```
-
-3. **Regular Backups:**
-   - Database backups
-   - Code backups
-   - Media file backups
-
-4. **Performance Monitoring:**
-   - Use APM tools (New Relic, Datadog)
-   - Monitor server resources
-   - Track Core Web Vitals
-
-### **Development Best Practices**
-
-- Use version control (Git)
-- Test in staging before production
-- Follow Magento coding standards
-- Use proper dependency injection
-- Implement comprehensive logging
-- Write unit and integration tests
+- A tag works everywhere except checkout: [events not firing](doc:magento/troubleshoot/events-not-firing).
+- Pages are slow to start: [slow loading](doc:magento/troubleshoot/slow-loading).

@@ -1,252 +1,99 @@
 ---
 title: Add and remove users
-summary: Adding & Removing Users on Magnolia CMS — setup, configuration, and best practices for Magnoliacms.
-status: imported
+summary: Create accounts in the Security app and give access through groups. To remove someone, disable the account or, with single sign-on, change it in the identity provider.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.magnolia-cms.com/product-docs/apps/list-of-apps/security-app/
+    quotes:
+      - 'Access the Security app from the App Launcher: Admin > Security.'
+      - 'Only users assigned the superuser role have permission to access the subapps.'
+      - 'By default, passwords must be at least 12 characters and include uppercase, lowercase, a digit, and a special character.'
+      - 'Assign groups to the user.'
+      - 'Edit user information such as user name, password, details, e-mail, and language.'
+  - url: https://docs.magnolia-cms.com/product-docs/administration/iam/users/
+    quotes:
+      - 'The Security app /admin/ folder stores users who have access to Admincentral.'
+      - 'The Security app /system/ folder is for users with administrative permissions.'
+      - 'The Security app /public/ folder users are visitors who register and log into a public Magnolia site using the PUR module.'
+      - 'The duplicated user is created with all the same groups and roles as the original.'
+      - 'The special characters +, -, ., _, @'
+      - 'Only an administrator can rename a user with a non-compliant username.'
+      - 'an account is automatically disabled after N+1 failed login attempts'
+      - 'maxFailedLoginAttempts 5'
+      - 'A lockout applies to both system and admin users, but not to public users.'
+      - 'an administrator can re-enable the account by selecting the Enabled checkbox in the user profile'
+      - 'You can use the tab to enable or disable a user account.'
+      - 'On a production system, create specific users with distinct roles and deactivate the superuser account.'
+      - 'From Magnolia 6.4.12, you can’t delete, move or rename the superuser and anonymous users'
+      - 'The LDAP Connector module is a standard JAAS login module that connects to any LDAP V3 supported directory service.'
+  - url: https://docs.magnolia-cms.com/product-docs/administration/iam/roles-groups-and-users/
+    quotes:
+      - 'If you create a new user and give it the superuser role, it won’t get task notifications by default.'
+      - 'They are only sent when the user is added to the publishing group.'
+  - url: https://docs.magnolia-cms.com/product-docs/administration/iam/roles-and-access-control-lists/
+    quotes:
+      - 'Users who are already logged in keep the permissions they received at login.'
+  - url: https://docs.magnolia-cms.com/product-docs/Administration/Security/Set-superuser-password/
+    quotes:
+      - 'In Magnolia 6.4 releases, this feature is available in 6.4.4 and later.'
+      - 'Magnolia ships with no default superuser password.'
+      - 'Anyone visiting the site can set the superuser password, locking you out of your own instance.'
+      - 'magnolia.superuser.bootstrap.password_file'
+  - url: https://docs.magnolia-cms.com/magnolia-sso/
+    quotes:
+      - 'delegates authentication from a Magnolia instance to an OpenID Connect identity and access management application'
+      - 'Edition DX Core'
+      - 'Security and authentication Unbundled: Extension'
+      - 'they have to belong to at least one group defined in the group mappings'
+      - 'won’t be able to go past the login screen'
+      - 'If you change a user’s username in your IdP, their preferences are reset in Magnolia.'
+      - 'User profile preferences related to the Magnolia instance for SSO users is stored in the profiles workspace'
+  - url: https://docs.magnolia-cms.com/product-docs/modules/list-of-modules/public-user-registration-module/
+    quotes:
+      - 'The user account is only created on the public instance.'
+      - 'need to be clustered to share accounts between different instances'
+      - 'Another option is to implement observation based synchronization'
 order: 2
 ---
 
-Magnolia CMS manages users through the Security app in the AdminCentral interface. Users are stored in Magnolia's JCR (Java Content Repository) workspace and can be synchronized with external directories via LDAP or JAAS modules.
+## Add an editor
 
-## How Magnolia User Management Works
+You need the `superuser` role to open the Security app.[^1]
 
-Magnolia organizes users into three distinct realms:
+1. Open [[fact:magnolia#security_app_path]] and go to **Users**.[^1]
+2. Create the user in the `admin` folder, which holds the people who use AdminCentral. `system` is for technical accounts and `public` for site visitors.[^2]
+3. Enter the name, email, language and password. A password needs at least 12 characters with upper and lower case, a digit and a special character, unless your site changed the rule.[^1]
+4. Assign groups rather than single roles, so that the next change is made once. [Roles and permissions](doc:magnolia/admin/roles) explains what each role gives.
 
-- **system** -- Internal system users (e.g., `superuser`, `anonymous`). Do not modify these.
-- **admin** -- Users who access the AdminCentral authoring interface
-- **public** -- Front-end users for community or membership features
+Usernames may contain letters, digits and `+ - . _ @`, but no spaces.[^2] Duplicating a colleague's account is quicker, but it copies all of their groups and roles,[^2] including any granted as an exception.
 
-Each user belongs to one or more **groups**, and groups are assigned **roles**. Roles define access to apps, workspaces, and URI patterns.
+A new user with the `superuser` role does not get workflow task notifications. Those go only to members of the publishing group, so add them to it as well.[^3]
 
-## Adding Users via AdminCentral
+## Single sign-on
 
-1. Log in to AdminCentral at `https://your-site.com/.magnolia/admincentral`
-2. Open the **Security** app from the app launcher (grid icon)
-3. Click the **Users** tab
-4. Select the **admin** or **public** realm in the left tree
-5. Click **Add user** in the action bar
-6. Fill in the user form:
-   - **Name** (login username, cannot contain spaces)
-   - **Full name** (display name)
-   - **Password** and **Password confirmation**
-   - **Email address**
-   - **Language** (interface language for AdminCentral)
-   - **Enabled** checkbox (checked by default)
-7. Click **Save**
+The SSO module hands login to an OpenID Connect provider. It is a DX Core extension and does not come in the standard bundle.[^6] A person must belong to at least one group that your configuration maps to Magnolia groups or roles, or they get no further than the login screen.[^6] You then add and remove people in the identity provider. Renaming someone there resets their Magnolia preferences.[^6]
 
-### Assigning Groups and Roles
+For a directory without OpenID Connect, there is an LDAP connector module.[^2]
 
-After creating the user:
+## Remove someone
 
-1. Open the user record in the Security app
-2. Click the **Groups** tab
-3. Click **Add group** and select from available groups (e.g., `editors`, `publishers`)
-4. Click the **Roles** tab to verify inherited roles or add direct role assignments
-5. Click **Save**
+Edit the user and clear **Enabled**. The account can no longer log in, and you can restore it with the same checkbox.[^2] We suggest disabling first and deleting later, once you know that nothing such as a REST integration used the account.
 
-## Adding Users via Magnolia CLI / REST
+- Magnolia says people who are already logged in keep the permissions they received at login.[^4] It does not say that disabling an account ends an open session, so do not count on it in an urgent case.
+- With single sign-on, remove the person in the identity provider. Magnolia keeps their preferences, including name and email, in its `profiles` workspace.[^6] Clear that too if you must erase personal data.
+- Change any shared `superuser` password the person knew.
 
-Magnolia's REST module exposes endpoints for user management:
+## A locked account
 
-```bash
-# Create a new user via Magnolia REST API
-curl -X PUT "https://your-site.com/.rest/nodes/v1/users/admin/jdeveloper" \
-  -H "Content-Type: application/json" \
-  -u "superuser:password" \
-  -d '{
-    "name": "jdeveloper",
-    "type": "mgnl:user",
-    "properties": [
-      {"name": "name", "type": "String", "values": ["jdeveloper"]},
-      {"name": "fullname", "type": "String", "values": ["Jane Developer"]},
-      {"name": "email", "type": "String", "values": ["jane@company.com"]},
-      {"name": "enabled", "type": "Boolean", "values": ["true"]},
-      {"name": "pswd", "type": "String", "values": ["hashedPassword"]}
-    ]
-  }'
-```
+The sample configuration allows five failed logins; the next one disables the account. An administrator re-enables it with the **Enabled** checkbox. This covers `admin` and `system` users but not public ones. The number is `maxFailedLoginAttempts` under `/server/security/userManagers`.[^2]
 
-### YAML-Based User Configuration (Light Modules)
+## The superuser account
 
-For repeatable deployments, define users in a light module's YAML configuration:
+From 6.4.4, Magnolia ships without a default superuser password. The first visitor to a new instance is asked to set one, whoever that is. Set `magnolia.superuser.bootstrap.password_file` before you put an instance on a reachable address.[^5]
 
-```yaml
-# light-modules/my-project/users/admin/content-editor.yaml
-name: content-editor
-fullname: Content Editor
-email: editor@company.com
-enabled: true
-groups:
-  - editors
-  - /publishers
-language: en
-```
+Once people have their own accounts, deactivate `superuser`.[^2] From 6.4.12 you cannot delete it.[^2]
 
-Bootstrap this configuration with the `magnolia-resources` module during deployment.
+## Site visitors
 
-## Removing and Deactivating Users
-
-### Disabling Users (Recommended)
-
-Disabling a user blocks their login without losing content attribution:
-
-1. Open the **Security** app in AdminCentral
-2. Navigate to the user in the **Users** tree
-3. Open the user record
-4. Uncheck the **Enabled** checkbox
-5. Click **Save**
-
-The disabled user cannot log in to AdminCentral or access protected front-end resources. All their authored content (pages, assets, content nodes) remains intact in the JCR workspace with full version history.
-
-### Permanent Deletion
-
-1. In the Security app, navigate to the user
-2. Select the user in the tree
-3. Click **Delete user** in the action bar
-4. Confirm the deletion in the dialog
-
-**What happens to their content:**
-- Content nodes in the JCR workspace retain the `mgnl:lastModifiedBy` and `mgnl:createdBy` properties as string values referencing the deleted username
-- Workflow tasks assigned to the deleted user become orphaned (reassign before deletion)
-- Activation history records preserve the username string
-- Versions created by the user remain in the version store
-- Audit log entries are immutable and retain the username
-
-### Deletion via JCR API (for automation)
-
-```java
-import info.magnolia.cms.security.SecuritySupport;
-import info.magnolia.cms.security.UserManager;
-
-// Get the user manager for the admin realm
-UserManager userManager = SecuritySupport.Factory.getInstance()
-    .getUserManager("admin");
-
-// Remove a user
-userManager.removeUser("jdeveloper");
-```
-
-## Bulk User Management
-
-### Groovy Script via AdminCentral
-
-Use the **Groovy** app (enable the `groovy` module) for bulk operations:
-
-```groovy
-import info.magnolia.cms.security.SecuritySupport
-import info.magnolia.cms.security.UserManager
-
-def userManager = SecuritySupport.Factory.getInstance().getUserManager("admin")
-
-// Bulk disable users who haven't logged in recently
-def inactiveEmails = [
-    "olduser1@company.com",
-    "olduser2@company.com",
-    "contractor@agency.com"
-]
-
-inactiveEmails.each { email ->
-    def user = userManager.getUser(email)
-    if (user) {
-        user.setEnabled(false)
-        println "Disabled: ${user.name}"
-    } else {
-        println "Not found: ${email}"
-    }
-}
-```
-
-### Bootstrap Import for Multiple Users
-
-Create a bootstrap XML file for importing multiple users at once:
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<sv:node xmlns:sv="http://www.jcp.org/jcr/sv/1.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         sv:name="team-import">
-  <sv:node sv:name="editor1">
-    <sv:property sv:name="jcr:primaryType" sv:type="Name">
-      <sv:value>mgnl:user</sv:value>
-    </sv:property>
-    <sv:property sv:name="name" sv:type="String">
-      <sv:value>editor1</sv:value>
-    </sv:property>
-    <sv:property sv:name="fullname" sv:type="String">
-      <sv:value>Editor One</sv:value>
-    </sv:property>
-    <sv:property sv:name="email" sv:type="String">
-      <sv:value>editor1@company.com</sv:value>
-    </sv:property>
-    <sv:property sv:name="enabled" sv:type="Boolean">
-      <sv:value>true</sv:value>
-    </sv:property>
-  </sv:node>
-</sv:node>
-```
-
-Import via **Tools > Import** in AdminCentral.
-
-## LDAP and SSO Integration
-
-### LDAP Connector
-
-Magnolia integrates with LDAP directories through the `magnolia-jaas` module:
-
-1. Edit `WEB-INF/config/jaas.config` to add the LDAP login module:
-
-```
-magnolia {
-  info.magnolia.jaas.sp.jcr.JCRAuthenticationModule requisite realm=admin;
-  com.sun.security.auth.module.LdapLoginModule sufficient
-    userProvider="ldap://ldap.company.com:389/ou=People,dc=company,dc=com"
-    authIdentity="{USERNAME}"
-    useSSL=false
-    debug=true;
-};
-```
-
-2. Configure user/group mapping in `magnolia.properties`:
-
-```properties
-magnolia.ldap.user.search.base=ou=People,dc=company,dc=com
-magnolia.ldap.user.search.filter=(uid={0})
-magnolia.ldap.group.search.base=ou=Groups,dc=company,dc=com
-magnolia.ldap.group.search.filter=(member={0})
-```
-
-3. Restart the Magnolia instance
-4. LDAP users can now log in with their directory credentials
-
-### SAML SSO (Enterprise Edition)
-
-Magnolia Enterprise supports SAML 2.0 single sign-on:
-
-1. Install the **Magnolia SSO** module
-2. Configure `WEB-INF/config/magnolia-sso.yaml`:
-
-```yaml
-callbackUrl: https://your-site.com/.auth
-postLogoutRedirectUri: https://your-site.com
-clients:
-  saml:
-    clientName: SAML2Client
-    cfg: /WEB-INF/config/idp-metadata.xml
-    destinationBindingType: POST
-    serviceProviderEntityId: magnolia-cms
-    serviceProviderMetadataPath: /WEB-INF/config/sp-metadata.xml
-userFieldMappings:
-  name: nameid
-  fullname: displayName
-  email: email
-groups:
-  - editors
-```
-
-## Access Audit Checklist
-
-- Review all admin-realm users in the Security app quarterly
-- Check the **Audit** app (Enterprise) for login history and permission changes
-- Verify that disabled users cannot access any AdminCentral URLs
-- Review group memberships: ensure no user has both `editors` and `publishers` roles unless intentional
-- Check that LDAP sync is running correctly by reviewing `magnolia.log` for `LdapLoginModule` entries
-- Document all user changes in your deployment changelog
+Visitors who register through the Public User Registration module get an account only on the public instance where they signed up. With several public instances, the `users` workspace has to be clustered or synchronized, or a login works on one server and fails on another.[^7]

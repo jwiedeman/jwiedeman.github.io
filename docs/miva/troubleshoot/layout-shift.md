@@ -1,81 +1,92 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize Miva Merchant layouts by sizing product images, reserving space for extension widgets, and constraining category grid cards.
-status: imported
+summary: Miva knows each image's width and height, but older themes and custom components can leave them out. Where to look and what to print.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.miva.com/developer/developer-resources/page-builder-flex-component/responsive-images/
+    quotes:
+      - 'The width and height attributes still come from the original upload, so the page doesn''t shift while images load.'
+      - 'As of Miva 26.03.00, these Shadows flex components output srcset and sizes on their images'
+  - url: https://docs.miva.com/developer/developer-training/working-with-theme-components/images/
+    quotes:
+      - '<img src="graphics/00000002/slide1.gif" alt="Homepage Banner" />'
+  - url: https://docs.miva.com/developer/developer-resources/page-builder-flex-component/properties/content-media/image/
+    quotes:
+      - 'Width and height fields are only hints for admin context — they do not resize or validate dimensions.'
+      - '<img src="&mvte:instance:hero_image:value;"'
+  - url: https://docs.miva.com/developer/additional-resources/code-samples/load-product-images/
+    quotes:
+      - 'ProductImageDataList_Load_Product'
+      - '&mvt:data:image:height;'
+      - '&mvt:data:image:width;'
+      - '&mvt:data:image:image;'
+  - url: https://docs.miva.com/mm5/merchant.mvc?Screen=PROD&Product_Code=commonly-used-items
+    quotes:
+      - 'img id="main_image"'
+      - 'The image will be displayed in the main image bounding box at whatever size was uploaded.'
+      - 'Images smaller than the bounding box are untouched.'
+      - 'The Image Machine is JavaScript code that helps to implement features such as Images'
+  - url: https://docs.miva.com/developer/developer-training/admin-overview/user-interface/branch-management/
+    quotes:
+      - 'Always use the preview URL to verify changes before merging into the primary branch'
+  - url: https://raw.githubusercontent.com/mivaecommerce/shadows/HEAD/flex-components/mmx-category-list/src/templates/instance.mvt
+    quotes:
+      - '<img slot="title" src="&mvte:category_cattitle:image;" alt="&mvte:category_cattitle:alt_text;" />'
+  - url: https://raw.githubusercontent.com/mivaecommerce/shadows/HEAD/flex-components/mmx-hero/src/templates/instance.mvt
+    quotes:
+      - 'width="&mvte:instance:image:img:width;"'
+      - 'height="&mvte:instance:image:img:height;"'
 order: 4
 ---
 
-## What is CLS?
+[Cumulative Layout Shift](doc:concepts/web-performance/cls) explains the score and how to find what moved. On Miva the first thing to check is whether the image code prints `width` and `height`. It depends on where the image comes from.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. Miva Merchant generates CLS from product images loading without dimensions, extension widgets injecting content, and variable-height product listings.
+| Source of the image | Width and height |
+|---|---|
+| Miva's hero, slider, banner and image components in Page Builder | Printed, from the original upload[^1] |
+| Category title image in Miva's category list component | Not printed[^7] |
+| ReadyTheme image item | Not in Miva's sample output[^2] |
+| Custom Flex Component | Only if its developer added them[^3] |
+| Product image loaded in a template | Available, but you have to print them[^4] |
 
-## Miva-Specific CLS Causes
+## ReadyTheme images
 
-- **Product images without dimensions** -- Miva's default templates output `<img>` tags without `width`/`height`
-- **Extension widget injection** -- payment badges, trust seals, and review widgets load after initial render
-- **Product grid variability** -- products with different name lengths and optional fields create inconsistent card heights
-- **Promo/sale banners** -- dynamically-inserted promotional banners push content down
-- **Faceted navigation loading** -- category filter widgets render after page load
-
-## Fixes
-
-### 1. Add Image Dimensions to Product Templates
+Miva's example prints only `src` and `alt`:[^2]
 
 ```html
-<!-- In your product display template -->
-<div class="product-image" style="aspect-ratio: 1/1; overflow: hidden; background: #f5f5f5;">
-  <img
-    src="&mvt:product:image:url;"
-    width="800" height="800"
-    alt="&mvte:product:name;"
-    loading="lazy"
-    style="width: 100%; height: 100%; object-fit: contain;"
-  >
-</div>
+<img src="graphics/00000002/slide1.gif" alt="Homepage Banner" />
 ```
+
+For a hero or banner, reserve the space in the theme's stylesheet, using the proportions of the uploaded file:
 
 ```css
-/* Consistent product grid cards */
-.product-card { min-height: 350px; contain: layout; }
-.product-card .product-name { max-height: 3em; overflow: hidden; }
-.product-card .product-price { min-height: 1.5em; }
+.homepage-banner img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1600 / 600;
+}
 ```
 
-### 2. Reserve Space for Extension Widgets
+Use your theme's own class name. The rule sets the shape for good, so an image of another shape is stretched to fit. Agree on one size, or add `object-fit: cover` to crop instead.
 
-```css
-/* Trust seal badges */
-.trust-seal-container { min-height: 60px; contain: layout; }
-/* Review stars */
-.review-widget { min-height: 25px; contain: layout; }
-/* Payment icons */
-.payment-icons { min-height: 40px; contain: layout; }
-```
+## Custom Flex Components
 
-### 3. Fix Promo Banner CLS
+A component's settings can include a width and height for an image. They are hints for the person in the admin and nothing enforces them.[^3] Miva's example templates do not print them. Miva's own hero component does, with `&mvte:instance:image:img:width;` and the matching `height`.[^8] There `img` is the code of the image field and `image` the group it sits in, so for an ungrouped field named `hero_image` the variable should be `&mvte:instance:hero_image:width;`. We have not run that. Use it, or set an `aspect-ratio` in the component's CSS.
 
-```css
-.promo-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 9999; }
-/* Or reserve space with a known height */
-.promo-banner-slot { min-height: 40px; }
-```
+## Product images in templates
 
-### 4. Stabilize Category Navigation
-
-```css
-.faceted-nav { min-height: 400px; contain: layout; }
-.category-filters { min-height: 300px; contain: layout; }
-```
-
-### 5. Preload Fonts
+Miva's `ProductImageDataList_Load_Product` function returns the size of each image with its path.[^4] Following Miva's sample, inside the loop:
 
 ```html
-<link rel="preload" href="/mm5/themes/yourtheme/fonts/body.woff2" as="font" type="font/woff2" crossorigin />
+<img src="&mvte:data:image:image;"
+     width="&mvte:data:image:width;"
+     height="&mvte:data:image:height;"
+     alt="&mvte:product:name;">
 ```
 
-## Measuring CLS on Miva
+Pair it with `height: auto` in CSS so the image still scales. We have not run this on a store, so test it in a branch and look at the preview address before you merge.[^6]
 
-1. **Chrome DevTools Performance tab** -- record page loads on product and category pages
-2. **Test product pages with/without extensions** -- disable extensions to isolate CLS sources
-3. **Mobile testing** -- product grids reflow significantly on mobile
-4. **PageSpeed Insights** for field data
+## The product page's main image
+
+On older themes a script called the Image Machine fills in the main image, an `img` with the ID `main_image`. Set to **No Constraints**, it shows each image at whatever size was uploaded. Set to fit a bounding box, it shrinks large images but leaves small ones as they are.[^5] So the area can change height as the first image arrives, and again when a shopper picks another. Give the element around it a fixed proportion in CSS, as above.

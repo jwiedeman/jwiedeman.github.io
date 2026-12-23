@@ -1,296 +1,120 @@
 ---
 title: Add and remove users
-summary: Adding & Removing Users on ProcessWire — setup, configuration, and best practices for ProcessWire.
-status: imported
+summary: Add people under Access → Users with a role that includes page-edit. To take access away, give them a login-disabled role or delete the account, which is permanent.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://processwire.com/docs/user-access/permissions/
+    quotes:
+      - 'Enables a user to administer all other users in the system (except superusers). Enables access to the Access > Users section of the admin. Also requires page-edit permission.'
+      - 'Enables a user to edit their profile and change their password.'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Process/ProcessPageType/ProcessPageType.module
+    quotes:
+      - "$this->set('addLabel', $this->_('Add New'));"
+  - url: https://processwire.com/docs/security/admin/
+    quotes:
+      - 'a user must have (at minimum) page-edit permission in one of their assigned roles (whether assigned to any templates or not). Otherwise the user will not be able to use the admin environment.'
+      - "To start using it, you'll want to install the 1st party TfaTotp module."
+      - 'you can enable them to be used in admin by configuring the ProcessLogin module settings (Modules > Configure > ProcessLogin)'
+      - 'which can be installed in your admin under Modules > Core > Process > Forgot Password'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Inputfield/InputfieldPassword/InputfieldPassword.module
+    quotes:
+      - "$this->attr('minlength', 6);"
+      - "$this->set('requirements', array(self::requireLetter, self::requireDigit));"
+  - url: https://processwire.com/api/ref/users/
+    quotes:
+      - "$john = $users->add('john');"
+      - "$john->addRole('editor');"
+      - 'Permanently delete a user, role, or permission.'
+      - '$user->hasRole($role)'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/config.php
+    quotes:
+      - 'Note that you must create these roles yourself in the admin.'
+      - 'that user will no longer be able'
+      - "'login-disabled'"
+      - '$config->sessionExpireSeconds = 86400;'
+      - 'How many seconds of inactivity before session expires'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/Session.php
+    quotes:
+      - 'Session account has a login disabled role'
+      - 'Session account is no longer available'
+      - 'if($user->isGuest() || $user->isUnpublished()) return false;'
+  - url: https://github.com/processwire/processwire/commit/95f47665dfb09635880336195b302948f471b576
+    quotes:
+      - "Login sessions are now associated with the account's current password. When a password is changed, other sessions for that account end."
+      - 'session validation for login disabled roles'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Process/ProcessPageEdit/ProcessPageEdit.module
+    quotes:
+      - "$deleteLabel = $this->_('Delete Permanently'); // Delete permanently checkbox label"
+      - 'if($deleteable && ($this->isTrash || $this->page->template->noTrash)) {'
+      - "$deleteLabel = $this->_('Delete'); // Tab Label: Delete"
+      - '$saveLabel = $this->_("Publish"); // Button: publish'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/install.sql
+    quotes:
+      - "(3,'user',3,8,0,'{\\\"useRoles\\\":1,\\\"noChildren\\\":1,\\\"parentTemplates\\\":[2],\\\"slashUrls\\\":1,\\\"pageClass\\\":\\\"User\\\",\\\"noGlobal\\\":1,\\\"noMove\\\":1,\\\"noTrash\\\":1"
+      - "'FieldtypeEmail','email',9,'E-Mail Address'"
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/PagePermissions.module
+    quotes:
+      - "if($page->id == $user->id) $deleteable = false; // can't delete self"
+      - "$deleteable = false; // non-superuser can't delete superuser"
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/Page.php
+    quotes:
+      - 'The user that created this page. Returns a User or a NullPage.'
+      - 'if(!$user) $user = $this->wire(new NullPage());'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Process/ProcessPageAdd/ProcessPageAdd.module
+    quotes:
+      - "don't make this page available until the user has"
 order: 2
 ---
 
-ProcessWire treats users as pages in its page tree, stored under `/processwire/access/users/`. This page-based architecture means user management follows the same patterns as content management -- you can use the admin UI, the API, or template files to create, modify, and delete users.
+## Add a user
 
-## How ProcessWire User Management Works
+You need to be a superuser, or have a role with both `user-admin` and `page-edit`.[^1]
 
-ProcessWire's user system is built on three core concepts:
+1. Open **[[fact:processwire#users_path]]** and choose **Add New**.[^1][^2]
+2. Enter a login name and save. The account now exists, but unpublished.[^13]
+3. On the next screen, enter an email address and a password, and tick the roles. By default the password needs at least six characters, with a letter and a digit.[^4]
+4. Choose **Publish**.[^9] An unpublished account cannot sign in.[^7]
 
-- **Users** -- Pages using the `user` template, stored under the users parent page
-- **Roles** -- Pages using the `role` template, stored under `/processwire/access/roles/`
-- **Permissions** -- Pages using the `permission` template, stored under `/processwire/access/permissions/`
+At least one role must include `page-edit`, or the person cannot use the admin at all.[^3] The role also has to be [allowed on the templates](doc:processwire/admin/roles#give-a-role-edit-access) they will edit. To let people change their own password, add `profile-edit` to the role.[^1]
 
-Every user must have at least the `guest` role. The `superuser` role grants unrestricted access. Custom roles combine any set of permissions to create fine-grained access levels.
+Avoid handing out the superuser role for convenience. See [what a superuser can do](doc:processwire/admin/roles#superuser-and-guest).
 
-## Adding Users via Admin UI
+For two-step login, install the vendor's TfaTotp module and enable it under **Modules → Configure → ProcessLogin**.[^3] The "forgot password" link is a separate core module, **Modules → Core → Process → Forgot Password**.[^3] It [needs a setting](doc:processwire/troubleshoot/common-problems#password-reset-stopped-working) on current versions.
 
-1. Log in to the ProcessWire admin at `https://your-site.com/processwire/`
-2. Navigate to **Access > Users** in the top menu
-3. Click **Add New** in the page tree or use the **Add New User** button
-4. Fill in the required fields:
-   - **Name** (username for login, lowercase, no spaces -- becomes the page name)
-   - **Email** (used for password resets)
-   - **Password** (minimum 6 characters by default, configurable)
-5. Under **Roles**, check the roles to assign:
-   - `guest` (assigned automatically)
-   - `superuser` (full admin access)
-   - Any custom roles you have created
-6. Click **Save**
+## Block someone but keep the account
 
-The user can immediately log in at `https://your-site.com/processwire/` with their credentials.
+ProcessWire reserves a role name for this:
 
-## Adding Users via the ProcessWire API
+1. Under **[[fact:processwire#roles_path]]**, add a role called exactly `login-disabled`. It does not exist until you create it.[^6]
+2. Add that role to the user and save.
 
-ProcessWire's API makes programmatic user creation straightforward:
+The person can no longer sign in.[^6] Since version 3.0.261 it also ends a session that is already open.[^7][^8] On an older version, a session lasts until the person has been inactive for a day, which is the default limit.[^6] If it is urgent there, delete the account.
 
-```php
-<?php
-// Create a new user via ProcessWire API
-$u = new User();
-$u->of(false); // Turn off output formatting
-$u->name = 'jdeveloper';
-$u->pass = 'SecurePass123!';
-$u->email = 'jane@company.com';
-$u->addRole('editor'); // Add a custom role
-$u->save();
+Changing the password works too: since 3.0.261 it signs the account out everywhere else.[^8]
 
-echo "Created user: {$u->name} (ID: {$u->id})";
-```
+## Delete a user
 
-**Using the `$users` API variable:**
+Open the user, go to the **Delete** tab, tick the box and confirm.[^9] Users skip the trash, so this is permanent.[^9][^10] You cannot delete yourself, and only a superuser can delete a superuser.[^11]
+
+Pages the person created stay, but they lose their author: `$page->createdUser` returns an empty page object.[^12] If your templates print author names from it, block the account instead.
+
+A departing developer usually has more than a login. Change the hosting, SFTP and database passwords as well, because anyone who can edit template files can do anything on the site.
+
+## Add users with code
+
+Run this in a template file, or in a script that loads ProcessWire's `index.php`. The methods come from the vendor's API reference.[^5] We have not run the sample.
 
 ```php
 <?php
-// Alternative: using the $users API
-$u = $users->add('jdeveloper');
-$u->of(false);
-$u->pass = 'SecurePass123!';
-$u->email = 'jane@company.com';
-$u->addRole('editor');
-$u->save();
-```
-
-**With custom fields (if your user template has additional fields):**
-
-```php
-<?php
-$u = new User();
-$u->of(false);
-$u->name = 'jdeveloper';
-$u->pass = 'SecurePass123!';
-$u->email = 'jane@company.com';
-$u->title = 'Jane Developer'; // Display name
-$u->department = 'Engineering'; // Custom field
-$u->phone = '555-0100';        // Custom field
-$u->addRole('editor');
-$u->addRole('page-editor');
-$u->save();
-```
-
-## Bulk User Management
-
-### Bulk Import via API Script
-
-Create a template file or module for bulk user imports:
-
-```php
-<?php
-// bulk-import-users.php -- run via ProcessWire bootstrap
-// Place in site root and access via CLI: php bulk-import-users.php
-
-include('./index.php');
-
-$csvFile = './user-import.csv';
-$handle = fopen($csvFile, 'r');
-$header = fgetcsv($handle); // name,email,password,role
-
-$created = 0;
-$skipped = 0;
-
-while (($row = fgetcsv($handle)) !== false) {
-    $data = array_combine($header, $row);
-
-    // Skip if user already exists
-    if ($users->get("name={$data['name']}")->id) {
-        echo "Skipped (exists): {$data['name']}\n";
-        $skipped++;
-        continue;
-    }
-
-    $u = new User();
-    $u->of(false);
-    $u->name = $data['name'];
-    $u->pass = $data['password'];
-    $u->email = $data['email'];
-    $u->addRole($data['role']);
-    $u->save();
-
-    echo "Created: {$data['name']} with role {$data['role']}\n";
-    $created++;
-}
-
-fclose($handle);
-echo "\nDone. Created: $created, Skipped: $skipped\n";
-```
-
-### Bulk Role Assignment
-
-```php
-<?php
-// Assign a new role to all users who have the 'editor' role
-$editors = $users->find("roles=editor");
-foreach ($editors as $editor) {
-    $editor->of(false);
-    $editor->addRole('page-publisher');
-    $editor->save();
-    echo "Added page-publisher to: {$editor->name}\n";
-}
-echo "Updated {$editors->count()} users.\n";
-```
-
-### Bulk Deactivation Script
-
-```php
-<?php
-// Deactivate users who haven't logged in within 90 days
-$cutoff = time() - (90 * 86400);
-$staleUsers = $users->find("login_timestamp<$cutoff, roles!=superuser");
-
-foreach ($staleUsers as $u) {
-    $u->of(false);
-    $u->status = Page::statusUnpublished; // Effectively disables login
-    $u->save();
-    echo "Deactivated: {$u->name} (last login: " . date('Y-m-d', $u->login_timestamp) . ")\n";
+if(!$users->get('jane')->id) {
+  $u = $users->add('jane');
+  $u->of(false);
+  $u->email = 'jane@example.com';
+  $u->pass = 'a-long-unique-password-1';
+  $u->addRole('editor');
+  $u->save();
 }
 ```
 
-## Removing and Deactivating Users
-
-### Deactivation (Recommended)
-
-Since users are pages, you can unpublish them to block login without deleting:
-
-**Via Admin UI:**
-1. Navigate to **Access > Users**
-2. Click on the user
-3. In the **Settings** tab, change **Status** to **Unpublished**
-4. Click **Save**
-
-```php
-<?php
-$u = $users->get('jdeveloper');
-$u->of(false);
-$u->status = Page::statusUnpublished;
-$u->save();
-echo "Deactivated: {$u->name}";
-```
-
-Unpublished users cannot log in. All their content and page edit history remains intact.
-
-### Removing Roles Without Deleting
-
-```php
-<?php
-$u = $users->get('jdeveloper');
-$u->of(false);
-$u->removeRole('editor');
-$u->removeRole('page-editor');
-// User retains 'guest' role only -- can log in but has no permissions
-$u->save();
-```
-
-### Permanent Deletion
-
-**Via Admin UI:**
-1. Navigate to **Access > Users**
-2. Click on the user
-3. In the **Settings** tab, click **Delete** (or move to Trash)
-4. Confirm deletion
-
-```php
-<?php
-$u = $users->get('jdeveloper');
-if ($u->id && !$u->isSuperuser()) {
-    $users->delete($u);
-    echo "Deleted user: jdeveloper";
-}
-```
-
-**What happens to their content:**
-- Pages created by the deleted user retain the `created_users_id` field pointing to the now-nonexistent user ID
-- Pages modified by the deleted user retain `modified_users_id` references
-- The admin page edit history (in the `pages_access` log) keeps the user ID as a number
-- File and image uploads remain in `/site/assets/files/` regardless of user deletion
-- Comments or forum posts (if using community modules) retain the user reference but display as "Unknown User"
-
-### Reassign Content Before Deletion
-
-```php
-<?php
-$oldUser = $users->get('departing-user');
-$newUser = $users->get('replacement-user');
-
-// Find all pages created by the departing user
-$pages = $pages->find("created_users_id={$oldUser->id}");
-foreach ($pages as $p) {
-    $p->of(false);
-    $p->created_users_id = $newUser->id;
-    $p->save();
-}
-echo "Reassigned {$pages->count()} pages from {$oldUser->name} to {$newUser->name}\n";
-```
-
-## SSO and External Authentication
-
-ProcessWire does not include built-in LDAP or SAML support, but its module system allows integration:
-
-### LoginRegisterPro Module (Third-Party)
-
-The `LoginRegisterPro` module supports external authentication:
-- Social login (Google, Facebook, Twitter)
-- Two-factor authentication
-- Custom login forms with CSRF protection
-
-### Custom LDAP Authentication Module
-
-```php
-<?php
-// site/modules/LdapAuth/LdapAuth.module
-class LdapAuth extends WireData implements Module {
-
-    public function init() {
-        $this->addHookBefore('Session::authenticate', $this, 'ldapAuthenticate');
-    }
-
-    public function ldapAuthenticate(HookEvent $event) {
-        $user = $event->arguments(0);
-        $pass = $event->arguments(1);
-
-        $ldapConn = ldap_connect('ldap://ldap.company.com');
-        ldap_set_option($ldapConn, LDAP_OPT_PROTOCOL_VERSION, 3);
-
-        $dn = "uid={$user->name},ou=People,dc=company,dc=com";
-        if (@ldap_bind($ldapConn, $dn, $pass)) {
-            // LDAP auth succeeded -- ensure PW user exists
-            if (!$user->id) {
-                $attrs = $this->getLdapAttrs($ldapConn, $dn);
-                $u = new User();
-                $u->of(false);
-                $u->name = $user->name;
-                $u->email = $attrs['mail'];
-                $u->pass = $pass;
-                $u->addRole('editor');
-                $u->save();
-            }
-            $event->return = true;
-            $event->replace = true;
-        }
-        ldap_unbind($ldapConn);
-    }
-}
-```
-
-## Access Audit Checklist
-
-- Review all users under **Access > Users**, checking roles and last login dates
-- Use `$users->find("roles=superuser")` to audit who has full admin access
-- Check for users with status `Unpublished` that should be permanently deleted
-- Verify that the `guest` user has no roles beyond `guest`
-- Review custom user template fields for any sensitive data that should be encrypted
-- Audit the `session_login_throttle` table for brute-force attempts
-- Document all user provisioning in your change management system
+For an import, loop over your rows. Delete the script afterward, because it contains passwords. `$users->delete($u)` removes a user for good.[^5]

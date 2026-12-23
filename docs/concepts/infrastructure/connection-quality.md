@@ -2,271 +2,99 @@
 title: "Slow connections"
 group: "Network"
 order: 5
-summary: How to detect and adapt to poor network conditions.
-status: imported
+summary: "What a site can learn about a visitor's connection, in which browsers, and what to do with it."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://raw.githubusercontent.com/mdn/browser-compat-data/main/api/NetworkInformation.json
+    quotes:
+      - "\"safari\": { \"version_added\": false, \"impl_url\": \"https://webkit.org/b/185697\" }"
+      - "\"firefox_android\": { \"version_added\": \"31\", \"version_removed\": \"99\" }"
+      - "\"chrome\": { \"version_added\": \"61\" }"
+      - "The value is never greater than 3000 ms, as a non-standard anti-fingerprinting measure."
+  - url: https://wicg.github.io/netinfo/
+    quotes:
+      - "as captured in April 2017"
+      - "slow-2g 2000 50 The network is suited for small transfers only such as text-only pages."
+      - "2g 1400 70 The network is suited for transfers of small images."
+      - "3g 270 700 The network is suited for transfers of large assets"
+      - "4g 0 ∞ The network is suited for HD video"
+  - url: https://developer.chrome.com/docs/crux/methodology/dimensions
+    quotes:
+      - "The Effective Connection Type dimension was removed from February 2025 and replaced with the RTT metric."
+      - "the majority of visits are likely on connections faster than 3G and thus classified as 4G"
+  - url: https://developer.chrome.com/docs/crux/methodology/metrics
+    quotes:
+      - "Provides an estimate of the HTTP (application layer) round trip time at the start of the navigation, based on recent network connections."
+      - "Round trip time is a measure of the users to your site (based on their recent internet activity), and not of the site itself."
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Save-Data
+    quotes:
+      - "A value of On indicates explicit user opt-in into a reduced data usage mode on the client."
+      - "The Vary header ensures that responses should be separately cached based on the value of the Save-Data header."
+  - url: https://raw.githubusercontent.com/mdn/browser-compat-data/main/http/headers/Save-Data.json
+    quotes:
+      - "\"safari\": { \"version_added\": false }"
+      - "\"firefox\": { \"version_added\": false }"
+  - url: https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-data
+    quotes:
+      - "This feature is not supported by any user agent and its specifics are subject to change."
+  - url: https://developer.mozilla.org/en-US/docs/Web/API/Navigator/onLine
+    quotes:
+      - "It’s been available across browsers since July 2015."
+      - "In general, connection to LAN is considered online, even though the LAN may not have Internet access."
+  - url: https://developer.chrome.com/docs/devtools/settings/throttling
+    quotes:
+      - "In Throttling > Network throttling profiles, click add Add profile."
+      - "Latency in milliseconds."
+  - url: https://developer.chrome.com/docs/crux/release-notes
+    quotes:
+      - "it is proving less useful as more and more internet traffic has moved to the wide-ranging 4G bucket"
 ---
 
-## What This Means
+Make the ordinary version of the page light enough for a poor connection. Do not build a second version for slow visitors: the browser can only tell you about the connection in some browsers, and what it says is rough. Use the signals below for extras, such as whether to play a video by itself.
 
-Connection quality detection allows your site to adapt to users' network conditions. Without it:
+## What the browser can tell you
 
-- Mobile users download unnecessary large assets
-- Slow connections timeout on heavy resources
-- Users on data-saver mode waste bandwidth
-- Poor experience on unreliable networks
+| Signal | Where it works | What it is worth |
+|---|---|---|
+| `navigator.connection` | Chrome, Edge and other Chromium browsers. Not Safari, and no longer Firefox[^1] | A rough class of speed |
+| `Save-Data: on` request header | Chromium browsers. Not Safari or Firefox[^6] | The user asked for less data[^5] |
+| `prefers-reduced-data` in CSS | No browser[^7] | Nothing yet |
+| `navigator.onLine` | Everywhere | `false` is useful. `true` only means there is some network, perhaps without internet[^8] |
 
-## How to Diagnose
+All iPhone visitors are missing from the first two rows. If you report connection types in analytics, label the rest "unknown" and do not count it as fast.
 
-### Network Information API
+## Why "4g" tells you little
 
-```javascript
-// Check for Network Information API support
-const connection = navigator.connection ||
-                   navigator.mozConnection ||
-                   navigator.webkitConnection;
+`navigator.connection.effectiveType` has four values. They describe measured speed and not the kind of network, so slow Wi-Fi can report `3g`. The limits were set from Chrome on Android data captured in April 2017.[^2]
 
-if (connection) {
-  console.log({
-    effectiveType: connection.effectiveType,  // '4g', '3g', '2g', 'slow-2g'
-    downlink: connection.downlink,            // Mbps
-    rtt: connection.rtt,                      // Round trip time in ms
-    saveData: connection.saveData,            // Data saver enabled
-    type: connection.type                     // 'wifi', 'cellular', etc.
-  });
-}
-```
+| Value | Round trip of at least | Download up to |
+|---|---|---|
+| `slow-2g` | 2,000 ms | 50 kbps |
+| `2g` | 1,400 ms | 70 kbps |
+| `3g` | 270 ms | 700 kbps |
+| `4g` | 0 | No limit |
 
-### Connection Types
+Everything faster than the `3g` row counts as `4g`, from a weak signal in a train to office fiber. Google dropped this grouping from its Chrome UX Report in February 2025 and now reports the round-trip time.[^3] It had explained that most traffic had moved into the wide 4G group, which made the split less useful.[^10] Do the same in your own data: record `navigator.connection.rtt` where it exists. Chrome never reports more than 3,000 ms there.[^1]
 
-| effectiveType | Typical Use Case |
-|--------------|------------------|
-| `4g` | Full experience, high-res images |
-| `3g` | Standard experience, optimized images |
-| `2g` | Minimal experience, critical content only |
-| `slow-2g` | Text-only or offline mode |
+## Reasonable uses
 
-## General Fixes
-
-### Adaptive Image Loading
+Honor the user's request to save data, and skip heavy extras on the slowest classes. Treat a missing value as normal:
 
 ```javascript
-// Load different image sizes based on connection
-function getOptimizedImageUrl(baseUrl) {
-  const connection = navigator.connection;
-
-  if (!connection) {
-    return `${baseUrl}?quality=80`;
-  }
-
-  if (connection.saveData) {
-    return `${baseUrl}?quality=30&width=400`;
-  }
-
-  switch (connection.effectiveType) {
-    case 'slow-2g':
-    case '2g':
-      return `${baseUrl}?quality=30&width=400`;
-    case '3g':
-      return `${baseUrl}?quality=60&width=800`;
-    default:
-      return `${baseUrl}?quality=80&width=1200`;
-  }
-}
-
-// Usage
-const imgUrl = getOptimizedImageUrl('/api/images/hero.jpg');
+const c = navigator.connection;
+const light = c?.saveData || ['slow-2g', '2g'].includes(c?.effectiveType);
+if (!light) document.querySelector('video.hero')?.play();
 ```
 
-### Conditional Feature Loading
+If the server reads `Save-Data` to send smaller images, add `Vary: Save-Data`, so that a cache does not give the small version to everyone.[^5] Check that your [CDN](doc:concepts/infrastructure/cdn-configuration) respects it.
 
-```javascript
-// Load heavy features only on good connections
-async function loadEnhancedFeatures() {
-  const connection = navigator.connection;
+Do not hide content, prices or features. A visitor cannot see that something was left out. For images, [responsive images](doc:concepts/mobile/responsive-images) let the browser choose and need none of this.
 
-  // Skip on slow connections or data saver
-  if (connection?.saveData ||
-      ['slow-2g', '2g'].includes(connection?.effectiveType)) {
-    console.log('Skipping enhanced features due to slow connection');
-    return;
-  }
+## Find out how slow your visitors are
 
-  // Load video backgrounds, animations, etc.
-  await import('./enhanced-features.js');
-}
+The Chrome UX Report gives the round-trip time of your visitors, if your site has enough traffic to be included. It describes their connections in general and not the speed of your site.[^4] A high value is a reason to cut the number of [requests that wait for each other](doc:concepts/infrastructure/request-waterfall), since each step costs one round trip, and to turn on [HTTP/3](doc:concepts/infrastructure/http3-adoption).
 
-// React with connection hook
-function useConnectionQuality() {
-  const [quality, setQuality] = useState('unknown');
+To feel it yourself, use the throttling menu in the **Network** panel of Chrome DevTools. You can add a profile with your visitors' speed and delay under **Settings > Throttling > Network throttling profiles**.[^9] Throttling does not reproduce a connection that drops out, so also try the site on a phone while moving.
 
-  useEffect(() => {
-    const connection = navigator.connection;
-    if (!connection) {
-      setQuality('unknown');
-      return;
-    }
-
-    const updateQuality = () => {
-      setQuality(connection.effectiveType);
-    };
-
-    updateQuality();
-    connection.addEventListener('change', updateQuality);
-
-    return () => {
-      connection.removeEventListener('change', updateQuality);
-    };
-  }, []);
-
-  return quality;
-}
-```
-
-### Preload Strategy Based on Connection
-
-```javascript
-// Aggressive preloading on fast connections only
-function setupPreloading() {
-  const connection = navigator.connection;
-
-  if (!connection || connection.effectiveType !== '4g' || connection.saveData) {
-    return; // Don't preload on slow or metered connections
-  }
-
-  // Preload likely next pages
-  const linksToPreload = document.querySelectorAll('a[data-preload]');
-  linksToPreload.forEach(link => {
-    const prefetch = document.createElement('link');
-    prefetch.rel = 'prefetch';
-    prefetch.href = link.href;
-    document.head.appendChild(prefetch);
-  });
-}
-```
-
-### Connection Change Handler
-
-```javascript
-// React to connection changes
-function setupConnectionMonitoring() {
-  const connection = navigator.connection;
-  if (!connection) return;
-
-  connection.addEventListener('change', () => {
-    console.log('Connection changed:', {
-      type: connection.effectiveType,
-      downlink: connection.downlink,
-      rtt: connection.rtt
-    });
-
-    // Adjust behavior
-    if (connection.effectiveType === 'slow-2g') {
-      pauseVideoPlayback();
-      reduceImageQuality();
-    }
-
-    // Show indicator to user
-    if (connection.effectiveType === '2g' || connection.effectiveType === 'slow-2g') {
-      showSlowConnectionBanner();
-    }
-  });
-}
-```
-
-### CSS-Based Adaptation
-
-```css
-/* Use low-quality images by default (save-data) */
-.hero-image {
-  background-image: url('/images/hero-low.jpg');
-}
-
-/* Upgrade on fast connections via JS */
-.hero-image.high-quality {
-  background-image: url('/images/hero-high.jpg');
-}
-
-/* Reduce animations on slow connections */
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-```
-
-```javascript
-// Apply high-quality class based on connection
-if (navigator.connection?.effectiveType === '4g' && !navigator.connection?.saveData) {
-  document.querySelectorAll('.hero-image').forEach(el => {
-    el.classList.add('high-quality');
-  });
-}
-```
-
-### Offline Detection
-
-```javascript
-// Handle offline state
-function setupOfflineDetection() {
-  window.addEventListener('online', () => {
-    console.log('Back online');
-    retryFailedRequests();
-    hideOfflineBanner();
-  });
-
-  window.addEventListener('offline', () => {
-    console.log('Gone offline');
-    showOfflineBanner();
-    queueRequestsForLater();
-  });
-
-  // Initial check
-  if (!navigator.onLine) {
-    showOfflineBanner();
-  }
-}
-```
-
-## Browser Support
-
-| Feature | Chrome | Firefox | Safari | Edge |
-|---------|--------|---------|--------|------|
-| Network Information API | Yes | Limited | No | Yes |
-| navigator.onLine | Yes | Yes | Yes | Yes |
-| connection.saveData | Yes | No | No | Yes |
-
-**Fallback strategy:**
-```javascript
-function getConnectionQuality() {
-  const connection = navigator.connection;
-
-  // Use Network Information API if available
-  if (connection?.effectiveType) {
-    return connection.effectiveType;
-  }
-
-  // Fallback: measure actual download speed
-  return measureConnectionSpeed();
-}
-
-async function measureConnectionSpeed() {
-  const startTime = performance.now();
-  const response = await fetch('/speed-test.bin'); // ~100KB file
-  const blob = await response.blob();
-  const duration = performance.now() - startTime;
-  const speedMbps = (blob.size * 8) / (duration * 1000);
-
-  if (speedMbps > 5) return '4g';
-  if (speedMbps > 1) return '3g';
-  if (speedMbps > 0.1) return '2g';
-  return 'slow-2g';
-}
-```
-
-## Verification
-
-1. Test with DevTools Network throttling
-2. Verify different assets load per connection
-3. Check saveData flag is respected
-4. Monitor connection change events
+When the connection fails altogether, a [service worker](doc:concepts/mobile/service-worker) can show saved pages. To know whether you are really online, make a small request to your own server and see if it returns.

@@ -1,91 +1,106 @@
 ---
 title: Roles and permissions
-summary: Liferay DXP role architecture -- regular roles, site roles, organization roles, and resource permissions.
-status: imported
+summary: A Liferay role works in the whole instance, one site, one organization, one asset library or one account. Choose the narrowest that fits.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/portal-kernel/src/com/liferay/portal/kernel/model/role/RoleConstants.java
+    quotes:
+      - "public static final int TYPE_REGULAR = 1;"
+      - "public static final int TYPE_SITE = 2;"
+      - "public static final int TYPE_ORGANIZATION = 3;"
+      - "public static final int TYPE_DEPOT = 5;"
+      - "public static final int TYPE_ACCOUNT = 6;"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/portal-impl/src/portal.properties
+    quotes:
+      - "Administrators are super users who can do anything."
+      - "Analytics Administrators are users who can view data across the company but cannot make changes except to the company preferences."
+      - "Unauthenticated users always have this role."
+      - "This is an implied role with respect to the objects users create."
+      - "Authenticated users should be assigned this role."
+      - "Power Users have their own personal site."
+      - "Site Administrators are super users of their site but cannot make other users into Site Administrators."
+      - "All users who belong to a site have this role within that site."
+      - "Site Owners are super users of their site and can assign site roles to users."
+      - "Organization Administrators are super users of their organization but cannot make other users into Organization Administrators."
+      - "Organization Owners are super users of their organization and can assign organization roles to users."
+      - "For example, if set to true, to be able to have access to a document, a"
+      - "permissions.view.dynamic.inheritance=true"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/roles/roles-admin-web/src/main/java/com/liferay/roles/admin/web/internal/application/list/RolesPanelApp.java
+    quotes:
+      - "PanelCategoryKeys.CONTROL_PANEL_USERS"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/roles/roles-admin-web/src/main/java/com/liferay/roles/admin/web/internal/display/context/RoleDisplayContext.java
+    quotes:
+      - 'tabsNames.add("define-permissions");'
+      - 'tabsNames.add("assignees");'
+      - "if (_currentRoleTypeContributor.isAllowAssignMembers(role) &&"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/roles/roles-admin-impl/src/main/java/com/liferay/roles/admin/internal/role/type/contributor/SiteRoleTypeContributor.java
+    quotes:
+      - "public boolean isAllowAssignMembers(Role role) { return false; }"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/site/site-memberships-web/src/main/java/com/liferay/site/memberships/web/internal/display/context/UsersManagementToolbarDisplayContext.java
+    quotes:
+      - 'httpServletRequest, "assign-roles"'
+      - "ActionKeys.ASSIGN_USER_ROLES"
+  - url: https://github.com/liferay/liferay-portal/blob/2026.q3.0/modules/apps/portal-language/portal-language-lang/src/main/resources/content/Language.properties
+    quotes:
+      - "define-permissions=Define Permissions"
+      - "assignees=Assignees"
+      - "category.site_administration.members=People"
+      - "assign-roles=Assign Roles"
 order: 3
 ---
 
-Liferay DXP/CE uses a comprehensive three-scoped role system: Regular (portal-wide), Site, and Organization roles. Permissions are assigned at the resource and action level.
+Every role has a type, and the type decides where it counts. You cannot give a site role to someone for the whole instance. The names and defaults here are from the source code of 2026.Q3.
 
-## Role Scopes
+| Type | Counts in |
+|---|---|
+| Regular | The whole instance |
+| Site | One site |
+| Organization | One organization |
+| Asset library | One asset library |
+| Account | One business account |
 
-| Scope | Applies To | Example |
-|-------|-----------|---------|
-| **Regular** | Entire portal | Administrator, Power User, User |
-| **Site** | Specific site | Site Administrator, Site Content Reviewer |
-| **Organization** | Organization hierarchy | Organization Administrator, Organization User |
+These are the types you will meet most.[^1] Pick the narrowest that does the job.
 
-## Built-in Regular Roles
+## The main built-in roles
 
-| Role | Portal Admin | Manage Users | All Sites Access | All Content | System Settings |
-|------|:----------:|:------------:|:----------------:|:-----------:|:---------------:|
-| **Administrator** | Yes | Yes | Yes | Yes | Yes |
-| **Power User** | No | No | Assigned sites | Assigned content | No |
-| **User** | No | No | Public sites | Own content | No |
-| **Guest** | No | No | Public only | Read-only | No |
+Liferay describes them like this:[^2]
 
-## Resource Permissions
+| Role | What it gives |
+|---|---|
+| Administrator | Everything, on every site |
+| Analytics Administrator | Sees data across the instance. Can change only the instance's preferences |
+| Power User | A personal site |
+| User | Meant for everyone with an account |
+| Guest | Every visitor who is not logged in |
+| Owner | Implied, for things you created yourself |
+| Site Administrator | Everything in one site, except making more Site Administrators |
+| Site Owner | Everything in one site, and may assign site roles |
+| Site Member | Everyone who belongs to the site |
 
-Liferay permissions are defined as actions on resources:
+Organizations have the same split between an administrator, who cannot appoint others, and an owner, who can.[^2]
 
-```properties
-# Example resource permission definitions
-# Resource: com.liferay.portal.kernel.model.Layout (pages)
-# Actions: VIEW, UPDATE, PERMISSIONS, DELETE, ADD_LAYOUT, CUSTOMIZE
-#
-# Resource: com.liferay.journal.model.JournalArticle (web content)
-# Actions: VIEW, UPDATE, DELETE, PERMISSIONS, ADD_DISCUSSION, EXPIRE
-```
+The difference between Site Administrator and Site Owner is the one people trip over. If a site administrator cannot promote a colleague, that is by design. Ask a Site Owner or an Administrator.
 
-## Custom Roles
+## Make a role of your own
 
-Create roles via **Control Panel > Roles > Add**:
+There is no built-in role for "may edit news, nothing else". You build it:
 
-```bash
-# Liferay supports role creation via JSON API
-curl -X POST "http://localhost:8080/o/headless-admin-user/v1.0/roles" \
-  -u admin@liferay.com:admin \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "Analytics Manager",
-    "description": "Manages analytics configuration and tracking",
-    "roleType": "regular"
-  }'
-```
+1. Open **Control Panel → Users → Roles**.[^3]
+2. On the tab for the type you want, add a role and save it.
+3. On its **Define Permissions** tab, search for the application, such as Blogs, and tick the actions.
 
-After creation, assign permissions via **Control Panel > Roles > Analytics Manager > Define Permissions**.
+Then assign it. Regular roles have an **Assignees** tab. **Site roles do not**,[^4][^5] because a site role means nothing until you say which site. Go to the site itself, open **People → Memberships**, select the people and choose **Assign Roles**.[^6][^7]
 
-## Analytics-Relevant Permissions
+## Who can place tracking code?
 
-| Action | Required Permission |
-|--------|-------------------|
-| Edit theme templates | Site Administrator + `UPDATE` on Layout |
-| Add JavaScript to pages | `UPDATE` on Layout or Page Fragment access |
-| Configure site settings | Site Administrator |
-| Access analytics (if Liferay Analytics Cloud) | Analytics Cloud admin |
+Liferay has no role called marketer or tag manager. Two kinds of access matter, and [the method you use](doc:liferay/setup/add-scripts) decides which:
 
-### Adding Analytics via Theme
+- The analytics field sits in Site Settings. The person needs access to that site's configuration.
+- A client extension has to be deployed or added for the instance first. After that, someone who can configure pages can turn it on.
 
-```html
-<!-- In your Liferay theme: src/templates/portal_normal.ftl -->
-<head>
-  <title>${the_title}</title>
-  ${theme.include(themeDisplay.getCompanyId(), top_head_include)}
-  <!-- Google Analytics 4 -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-XXXXXXXXXX');
-  </script>
-</head>
-```
+Both allow any script to run on the site. Give them to few people.
 
-## Best Practices
+## Someone cannot open a file they have access to
 
-1. Use Site Roles for site-specific permissions rather than granting portal-wide Regular Roles
-2. Create a custom "Analytics Manager" Regular Role with only Layout UPDATE permissions
-3. Leverage Organization Roles for multi-tenant setups
-4. Use Liferay Analytics Cloud for built-in analytics rather than manual script injection where possible
-5. Audit role assignments via **Control Panel > Roles > [Role] > Assignees**
+Check the folders above it. By default, a person needs permission to view a document's folder and all the folders above that one, not only the document.[^2]

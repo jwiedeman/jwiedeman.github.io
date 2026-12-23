@@ -1,7 +1,6 @@
 name: Drupal
 category: cms
 status: active
-owner: Open source community
 launched: 2001
-summary: Open-source PHP content management system built from modules, used mostly for large, structured or multilingual sites.
+summary: Open-source PHP content management system built from modules, suited to large, structured or multilingual sites.
 facts: {}

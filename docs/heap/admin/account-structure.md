@@ -1,45 +1,69 @@
 ---
 title: Projects and environments
-summary: A Heap account has projects for separate datasets and environments inside each for production and test data; the Main Production environment's ID is also the account's app ID.
-status: reviewed
-checked: 2026-12-16
+summary: A project is a separate workspace with its own definitions and charts; the environments inside it keep production and test data apart. Every snippet and API call names one environment by ID.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://help.heap.io/hc/en-us/articles/37271831324945-Projects-Environments
-  - https://help.heap.io/hc/en-us/articles/37272000762897-What-s-the-difference-between-the-app-ID-and-env-ID-in-Heap
-  - https://help.heap.io/hc/en-us/articles/37271982769425-Teams-Overview
-  - https://help.heap.io/hc/en-us/articles/37271973357329-How-do-I-delete-data-from-Heap
+  - url: https://www.heap.io/pricing
+    quotes:
+      - "A project is the workspace in which you collect and analyze the data from your app or website."
+      - "If your company has multiple products, we recommend opening a separate project workspace for each of them."
+      - "3 (Add-on More)"
+      - "Projects & Environments"
+  - url: https://developers.heap.io/docs/frequently-asked-questions
+    quotes:
+      - "by creating a new project, requiring the re-creation of any events, charts, or other analysis objects you may want to use"
+      - "create a new environment within an existing project"
+      - "still allows you to compare it against existing data collection and ensure events, charts, and other analysis are working as expected"
+  - url: https://developers.heap.io/docs/web
+    quotes:
+      - "replace YOUR_APP_ID with the app ID of the environment to which you want to send data"
+      - "be sure to use the app ID that corresponds to the environment in Heap you want to send data to"
+      - "it will be listed in brackets (ex: us-east-1)"
+  - url: https://developers.heap.io/docs/install-heapjs
+    quotes:
+      - "The ID will be listed under the environments section."
+  - url: https://developers.heap.io/reference/user-deletion
+    quotes:
+      - "The user deletion API checks all environments in your account for a matching user and deletes their records and data."
+      - "Using any other environment id in the request will result in an Unauthorized response."
+  - url: https://developers.heap.io/reference/track-1.md
+    quotes:
+      - "The environment ID corresponding to one of your environments."
+  - url: https://developers.heap.io/reference/identify-1.md
+    quotes:
+      - "The environment ID of your Main Production project."
+  - url: https://developers.heap.io/reference/identify
+    quotes:
+      - "no two users in one environment may share the same identity"
+  - url: https://developers.heap.io/reference/add-user-properties.md
+    quotes:
+      - "The environment ID of your Main Production project."
 order: 2
 ---
 
-| Level | Holds | Shares |
-|---|---|---|
-| **Account** (app) | Teammates, roles, SSO, billing | |
-| **Project** | One independent dataset | Nothing with other projects |
-| **Environment** | Data for one project, such as Production or Development | Event, segment and chart definitions with its project's other environments, but not data |
-
-New accounts get one **Main** project with **Production** and **Development** environments.
-
-## IDs
-
-- **Environment ID:** used in the snippet and for Heap Connect. Each environment has one.
-- **App ID:** the account's ID, used for teammates, SSO and the user deletion API. It is the same number as the Main Production environment ID.
-
-Find both in [[fact:heap#projects_path]], under **Environments** in the project's details.
-
-## How to split data
-
-| Setup | Use when |
+| Level | What it separates |
 |---|---|
-| One project, Production only | Marketing site, web app and mobile apps of one product, so you can follow a person from visit to customer (needs a shared identity) |
-| One project, several environments | Separating production from development or staging; or regional sites that share definitions but not data |
-| Several projects | Unrelated products with different users and definitions |
+| **Project** | A whole workspace. A new project starts empty: events, charts and other analysis have to be created again[^2] |
+| **Environment** | Data inside a project, such as production and staging. Existing events and charts can be used on the new data[^2] |
 
-Reports cannot combine environments or projects inside Heap; Heap Connect to a warehouse can.
+Identities are unique within one environment,[^8] so the same customer in two environments is two user records.
 
-## Teams
+## How to split your data
 
-Admins can group teammates into **teams** (Account → Manage → Teams) and give a team access to a set of projects.
+Use **one project with a production and a development environment** for one product. That keeps test traffic out of reports while your event definitions work in both. Check first that you can add the second environment: the pricing table has one row for "Projects & Environments", and it says 1 for Free and Growth.[^1] Put the marketing site, the web app and the mobile apps in the same environment if you want to follow a person from first visit to customer.
 
-## Fixing a wrong install
+Use **separate projects** for separate products. Heap recommends one for each.[^1] The cost is that nothing is shared between them, and [your plan](doc:heap/admin/plans) limits how many you can have.[^1]
 
-If a site sent data to the wrong environment, the usual fix is to delete that environment and create a new one. The Main Production environment cannot be deleted; contact support.
+## Find the ID
+
+Open [[fact:heap#projects_path]] and click the project. The IDs are in its environments section.[^4] The project picker shows which data center the account uses, for example `us-east-1`.[^3]
+
+Heap uses the names **app ID** and **environment ID** for the same kind of number, and which one you need depends on the job:
+
+| Job | ID |
+|---|---|
+| The web snippet | The environment that should receive the data[^3] |
+| Server-side Track | The environment that should receive the event[^6] |
+| Server-side Identify and Add User Properties | Main Production, according to Heap's reference[^7][^9] |
+| User Deletion API | Main Production only; any other ID returns `Unauthorized`. The deletion then covers every environment in the account[^5] |

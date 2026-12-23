@@ -2,74 +2,87 @@
 title: "Crawlability and indexability"
 group: "Crawling and indexing"
 order: 1
-summary: Ensure search engines can crawl and index your most important pages.
-status: imported
+summary: "The stages a page passes before it can appear in Google, how to tell which one stopped it, and which control acts on which stage."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/fundamentals/how-search-works
+    quotes:
+      - "Google Search works in three stages, and not all pages make it through each stage"
+      - "Google doesn't guarantee that it will crawl, index, or serve your page"
+      - "other pages may not be accessible without logging in to the site"
+      - "Other pages are discovered when Google extracts a link from a known page to a new page"
+      - "The quality of the content on page is low"
+  - url: https://developers.google.com/search/docs/crawling-indexing/block-indexing
+    quotes:
+      - "the page or resource must not be blocked by a robots.txt file"
+      - "Google will drop that page entirely from Google Search results"
+  - url: https://developers.google.com/search/docs/crawling-indexing/robots/intro
+    quotes:
+      - "it is not a mechanism for keeping a web page out of Google"
+      - "the search result won't have a description"
+  - url: https://developers.google.com/search/docs/crawling-indexing/canonicalization
+    quotes:
+      - "indicating a canonical preference is a hint, not a rule"
+  - url: https://developers.google.com/crawling/docs/troubleshooting/http-status-codes
+    quotes:
+      - "Google doesn't index URLs that return a 4xx status code"
+      - "The crawling frequency gradually decreases."
+  - url: https://developers.google.com/search/docs/crawling-indexing/remove-information
+    quotes:
+      - "Requests made in the Removals tool last for about 6 months"
+  - url: https://developers.google.com/crawling/docs/crawl-budget
+    quotes:
+      - "Large sites (1 million+ unique pages) with content that changes moderately often (once a week)"
+      - "Medium or larger sites (10,000+ unique pages) with very rapidly changing content (daily)"
+      - "Sites with a large portion of their total URLs classified by Search Console as Discovered - currently not indexed"
+      - "The numbers given here are a rough estimate"
+      - "the set of URLs that Google can and wants to crawl"
+      - "wasting crawling time"
+  - url: https://developers.google.com/webmaster-tools/v1/urlInspection.index/UrlInspectionResult
+    quotes:
+      - "Whether or not the page is blocked to Google by a robots.txt rule."
+      - "Whether or not the page blocks indexing through a noindex rule."
+      - "Whether or not Google could retrieve the page from your server."
+      - "The URL of the page that Google selected as canonical."
+      - "Last time this URL was crawled by Google using the primary crawler. Absent if the URL was never crawled successfully."
+  - url: https://developers.google.com/search/docs/crawling-indexing/troubleshoot-crawling-errors
+    quotes:
+      - "if there isn't sufficient value or user demand for the content"
 ---
 
-Crawlability and indexability are the foundation of organic search visibility. If Google cannot crawl a page, it cannot index it. If it cannot index a page, that page will never appear in search results regardless of how good the content is.
+A page is crawlable when a search engine can find its address and download it. It is indexable when nothing on it, or about it, stops the engine from storing it as a page of its own. Google describes three stages, crawling, indexing and serving, and promises none of them, even for a page that breaks no rule.[^1]
 
-## Crawlability vs Indexability
+## Find the stage that failed
 
-**Crawlability** refers to whether a search engine's bot can access and download the content of a URL. Crawl barriers include robots.txt blocks, server errors, authentication requirements, and network timeouts.
+Inspect the address with the URL Inspection tool in Search Console and work down this list. The fields are named as in its API.[^8]
 
-**Indexability** refers to whether a crawled page is eligible to appear in search results. A page can be crawlable but not indexable due to `noindex` directives, canonical tags pointing elsewhere, or low content quality.
+| Check | Field | If it fails |
+|---|---|---|
+| Has Google ever fetched it? | `lastCrawlTime` is absent if it never succeeded | Google may not know the address. It finds pages through links from pages it knows and through sitemaps.[^1] Look for an [orphan page](doc:concepts/seo/orphan-pages) |
+| May it fetch it? | `robotsTxtState` | A [robots.txt](doc:concepts/seo/robots-txt) rule blocks it |
+| Did the server deliver it? | `pageFetchState` | See [crawl errors](doc:concepts/seo/crawl-errors). A page behind a login fails here too |
+| May it be indexed? | `indexingState` | A `noindex` in the page or in its headers |
+| Is it the chosen version? | `googleCanonical` differs from `userCanonical` | Google treats it as a duplicate. See [canonical tags](doc:concepts/seo/canonical-issues) |
 
-## Crawl Budget
+If every check passes and the page is still missing, there may be no technical fault. Google lists low content quality among the common indexing problems,[^1] and says a crawled page may stay out of results if it lacks sufficient value or demand.[^9] Fixing tags will not change that.
 
-Google allocates a crawl budget to each domain based on two factors: crawl rate limit (how fast it can crawl without overloading your server) and crawl demand (how valuable Google considers your pages). Sites under 10,000 pages rarely need to worry about crawl budget. Sites above 100,000 pages must actively manage it.
+## Choose the control for the stage
 
-### Optimizing Crawl Budget
+Most mistakes come from using a crawling control to do an indexing job.
 
-- **Remove low-value pages from crawl paths** - Block faceted navigation, internal search results, and duplicate parameter URLs via robots.txt.
-- **Fix server errors** - Persistent 5xx responses reduce Google's crawl rate for your domain.
-- **Improve response times** - Faster servers allow more pages to be crawled in the same time window. Keep server response times under 200ms.
-- **Flatten site architecture** - Important pages should be reachable within 3 clicks from the homepage.
+| Control | Stops crawling | Keeps the page out of results |
+|---|---|---|
+| `Disallow` in robots.txt | Yes | No. The address can still be listed, without a description[^3] |
+| `noindex` | No | Yes, once Google has crawled the page and seen it[^2] |
+| `rel="canonical"` | No | Not reliably. It is a hint[^4] |
+| 404 or 410 | No, but visits become rarer | Yes. Pages that return them are dropped[^5] |
+| Removals tool | No | For about six months[^6] |
 
-## Common Crawl Barriers
+Do not combine the first two. If robots.txt blocks the page, the crawler never sees the `noindex`, and the address can stay in results.[^2] To take pages out and then save the crawling, add `noindex`, wait until they are gone, and only then block them. After that the `noindex` is out of sight again, so an address that other sites link to may come back without a description.[^3]
 
-### robots.txt Blocks
-The most common accidental crawl barrier. Verify your robots.txt is not blocking critical page sections, CSS files, or JavaScript files that Google needs for rendering.
+## Crawl budget is a problem for large sites
 
-### Server Errors (5xx)
-If Googlebot receives 5xx errors repeatedly, it reduces crawl frequency for the entire domain. Monitor server uptime and fix intermittent errors promptly.
+Crawl budget is the set of addresses Google can and wants to crawl on a host. Google's guide to it is written for sites with over a million pages that change weekly, or over 10,000 that change daily, and calls those figures rough estimates. It adds one group of any size: sites where Search Console lists a large share of the addresses as "Discovered - currently not indexed".[^7] Any other site with pages missing from the index should look at the table above first.
 
-### Redirect Chains
-Chains longer than 5 hops cause Googlebot to abandon the crawl for that URL. Flatten all chains to single-hop redirects.
-
-### Orphan Pages
-Pages with no internal links pointing to them are unlikely to be discovered by crawlers. Ensure every important page is linked from at least one other page on your site.
-
-## Indexability Signals
-
-### noindex Directive
-The `noindex` meta tag or X-Robots-Tag HTTP header prevents a crawled page from appearing in search results:
-
-```html
-<meta name="robots" content="noindex, follow" />
-```
-
-Use this for utility pages (login, cart, thank-you pages) that should not rank.
-
-### Canonical Tags
-A canonical tag pointing to a different URL tells Google to index that other URL instead. Check that canonicals are intentional and not created by CMS defaults.
-
-### Content Quality
-Google may choose not to index a page if it determines the content is too thin, too similar to other indexed pages, or of insufficient quality. Pages with fewer than 200 words of unique text are at higher risk of exclusion.
-
-## Diagnosing Index Issues
-
-**Google Search Console > Page Indexing** is the primary diagnostic tool. It categorizes every known URL by its indexing status:
-
-- **Crawled - currently not indexed** - Google crawled the page but decided not to include it. Usually a content quality issue.
-- **Discovered - currently not indexed** - Google knows about the URL but has not crawled it yet. This indicates crawl budget constraints.
-- **Blocked by robots.txt** - Verify this is intentional.
-- **Excluded by noindex tag** - Verify this is intentional.
-
-### URL Inspection Tool
-Test any individual URL to see Google's cached version, check for rendering issues, and request indexing. Use this to verify fixes after resolving crawl or index barriers.
-
-## JavaScript Rendering
-
-Google renders JavaScript but with a delay. Pages that rely entirely on client-side rendering may experience slower indexing compared to server-rendered content. For critical SEO pages, use server-side rendering (SSR) or static site generation (SSG) to ensure content is present in the initial HTML response.
-
-Test JavaScript rendering with the URL Inspection tool's "View Rendered Page" option to confirm Google sees the same content users see.
+Where crawl budget does matter, `noindex` does not save budget, because Google still has to request the page to read it.[^7] [Index bloat](doc:concepts/seo/index-bloat) covers which pages to remove and how.

@@ -3,528 +3,125 @@ title: "XML sitemaps"
 group: "Crawling and indexing"
 order: 3
 terms: ["XML sitemap"]
-summary: Fix sitemap errors to help search engines discover and index all your important pages
-status: imported
+summary: "Whether you need an XML sitemap, what belongs in it, the size and location rules, and why a listed page may still not be indexed."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/crawling-indexing/sitemaps/overview
+    quotes:
+      - "By small, we mean about 500 pages or fewer on your site."
+      - "Your site is new and has few external links to it."
+      - "guarantee that all the items in your sitemap will be crawled and indexed"
+      - "omitting or removing a URL from your sitemap doesn't prevent Google from"
+      - "every page is linked by at least one other page on the site"
+      - "Your site has a lot of rich media content (video, images) or is shown in Google News."
+      - "it's likely that your CMS has already"
+  - url: https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap
+    quotes:
+      - "Google will attempt to crawl your URLs"
+      - "Use fully-qualified, absolute URLs in your sitemaps."
+      - "All supported formats limit a single sitemap to 50MB (uncompressed) or 50,000"
+      - "affects only descendants of the parent directory"
+      - "The sitemap file must be UTF-8 encoded."
+      - "entity escaped"
+      - "submitting a sitemap is merely a hint"
+      - "Insert the following line anywhere in your robots.txt file"
+      - "This will allow you to see when Googlebot accessed the sitemap and also potential processing"
+      - "This may be useful if you want to track the search performance of each"
+      - "These are the"
+      - "HTML sitemap (a regular page that links to your important pages)"
+      - "You don't have to worry about the order of the URLs in your sitemap"
+      - "sitemaps that include URLs for all your verified sites"
+      - "make sure that the robots.txt file references the sitemap for that"
+  - url: https://developers.google.com/search/docs/crawling-indexing/sitemaps/large-sitemaps
+    quotes:
+      - "nested sitemap index"
+      - "index file may have up to 50,000 loc tags"
+      - "You can submit up to 500 sitemap index files for each site in your Search Console account."
+      - "directory as the sitemap index file, or lower in the site hierarchy"
+  - url: https://www.sitemaps.org/protocol.html
+    quotes:
+      - "Note that this means that all URLs listed in the Sitemap must use the same protocol"
+      - "URLs that are not considered valid are dropped from further consideration."
+      - "This value must be less than 2,048"
+  - url: https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls
+    quotes:
+      - "listed in a sitemap are suggested as canonicals"
+      - "don't specify one URL in a"
+  - url: https://developers.google.com/search/blog/2014/10/best-practices-for-xml-sitemaps-rssatom
+    quotes:
+      - "including URLs disallowed by robots.txt-which cannot be fetched by Googlebot, or including"
+      - "A common mistake is to include URLs of duplicate pages."
+  - url: https://developers.google.com/search/blog/2023/06/sitemaps-lastmod-ping
+    quotes:
+      - "but using the endpoint will also not do anything"
+      - "deprecating our support for sitemaps ping and the endpoint will stop functioning in 6 months"
+  - url: https://blogs.bing.com/webmaster/July-2025/Keeping-Content-Discoverable-with-Sitemaps-in-AI-Powered-Search
+    quotes:
+      - "it will revisit your sitemap on a regular basis, typically at least once per day"
+      - "Submit your sitemaps directly in Bing Webmaster Tools"
+  - url: https://developers.google.com/search/docs/crawling-indexing/sitemaps/news-sitemap
+    quotes:
+      - "Only include recent URLs for articles that were created in the last two days."
 ---
 
-## What This Means
+A sitemap is a list of the addresses you want in search. It helps crawlers find pages. It does not make Google crawl or index them, and leaving a page out does not keep it out of search.[^1]
 
-An XML sitemap is a file that lists all the important pages on your website, helping search engines discover, crawl, and index your content more efficiently. When sitemaps are missing, incorrect, or poorly structured, search engines may miss important pages, waste crawl budget on unimportant URLs, index wrong versions of pages, or struggle to understand your site's structure, leading to reduced search visibility and organic traffic.
+## Do you need one?
 
-### How XML Sitemaps Work
+Google says a site of about 500 pages or fewer, where every page can be reached by links, may not need one. It helps most when a site is large, is new with few links pointing to it, has a lot of images or video, or appears in Google News.[^1] Many content systems create one for you,[^1] so look for `/sitemap.xml` before you build anything.
 
-**Basic Sitemap Structure:**
+If a page is in the sitemap but no other page links to it, fix the links. A sitemap is a poor substitute: see [orphan pages](doc:concepts/seo/orphan-pages).
 
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-    <url>
-        <loc>https://example.com/</loc>
-        <lastmod>2025-01-15</lastmod>
-        <changefreq>daily</changefreq>
-        <priority>1.0</priority>
-    </url>
-    <url>
-        <loc>https://example.com/products/widget</loc>
-        <lastmod>2025-01-10</lastmod>
-        <changefreq>weekly</changefreq>
-        <priority>0.8</priority>
-    </url>
-</urlset>
-```
-
-**What Each Element Means:**
-- `<loc>` - Full URL of the page (required)
-- `<lastmod>` - Last modification date (optional but recommended)
-- `<changefreq>` - How often page changes (optional, advisory only)
-- `<priority>` - Relative importance 0.0-1.0 (optional, advisory only)
-
-### Impact on Your Business
-
-**SEO Consequences:**
-- **Pages not indexed** - Search engines can't find important content
-- **Delayed indexing** - New pages take weeks instead of days
-- **Wasted crawl budget** - Bots crawl wrong pages
-- **Lost organic traffic** - Products/articles don't appear in search
-- **Poor site architecture signals** - Google sees disorganized site
-
-**Common Sitemap Problems:**
-1. **No sitemap exists** - Search engines must discover pages organically
-2. **Outdated sitemap** - Lists deleted pages, missing new content
-3. **Too large** - Over 50,000 URLs or 50MB (Google limit)
-4. **Wrong URLs** - 404s, redirects, non-canonical URLs
-5. **Blocked by robots.txt** - Sitemap location blocked from crawling
-6. **Not submitted to Search Console** - Google doesn't know it exists
-
-**Real-World Impact:**
-- Sites with sitemaps get indexed 50% faster
-- E-commerce sites without sitemaps miss up to 30% of product indexing
-- News sites need sitemaps to appear in Google News
-- Large sites (10,000+ pages) need sitemaps for efficient crawling
-
-## How to Diagnose
-
-### Method 1: Check Sitemap Exists
-
-1. Visit `https://yoursite.com/sitemap.xml`
-2. or try `https://yoursite.com/sitemap_index.xml`
-3. Check if it loads
-
-**What to Look For:**
-
-**Good sitemap:**
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-    <url>
-        <loc>https://example.com/page1</loc>
-        <lastmod>2025-01-15</lastmod>
-    </url>
-</urlset>
-```
-
-**Problems:**
-```
-404 Not Found - No sitemap exists
-
-or
-
-<urlset>
-    <url>
-        <loc>example.com/page</loc> <!-- Missing protocol https:// -->
-    </url>
-</urlset>
-```
-
-### Method 2: Google Search Console Sitemaps Report
-
-1. Open [Google Search Console](https://search.google.com/search-console)
-2. Go to **Sitemaps** section (left menu)
-3. Check submitted sitemaps
-
-**Check For:**
-```
-Status: Success
-URLs discovered: 1,523
-URLs indexed: 1,487
-
-or
-
-Status: Couldn't fetch
-Error: 404 Not Found
-
-or
-
-Status: Has errors
-4 URLs couldn't be indexed
-```
-
-**Common Errors:**
-- "Couldn't fetch" - Sitemap URL doesn't exist or is blocked
-- "Sitemap is HTML page" - Not an XML file
-- "Parsing error" - Invalid XML syntax
-- "Sitemap contains URLs blocked by robots.txt"
-- "Sitemap is too large"
-
-### Method 3: XML Sitemap Validator
-
-1. Visit [XML Sitemap Validator](https://www.xml-sitemaps.com/validate-xml-sitemap.html)
-2. Enter your sitemap URL
-3. Click **Validate**
-
-**Check Results:**
-- Valid XML syntax
-- All URLs accessible
-- No 404 errors
-- Proper protocol (https://)
-- Correct domain
-
-### Method 4: Manual Sitemap Review
-
-**Common issues to check:**
-
-```xml
-<!-- HTTP instead of HTTPS -->
-<loc>http://example.com/page</loc>
-
-<!-- Relative URLs -->
-<loc>/page</loc>
-
-<!-- 404 pages in sitemap -->
-<loc>https://example.com/deleted-page</loc>
-
-<!-- Redirecting URLs -->
-<loc>https://example.com/old-url</loc> <!-- Redirects to new-url -->
-
-<!-- Non-canonical URLs -->
-<loc>https://example.com/page?tracking=123</loc>
-<!-- Canonical is: https://example.com/page -->
-
-<!-- Blocked URLs -->
-<loc>https://example.com/admin/</loc>
-<!-- Blocked in robots.txt -->
-
-<!-- Duplicate URLs -->
-<loc>https://example.com/page</loc>
-<loc>https://example.com/page</loc> <!-- Listed twice -->
-
-<!-- Wrong domain -->
-<loc>https://staging.example.com/page</loc>
-<!-- On production sitemap -->
-```
-
-### Method 5: Check Sitemap Size
-
-1. Download sitemap XML file
-2. Check file size
-3. Count URLs
-
-**Limits:**
-- Maximum 50,000 URLs per sitemap
-- Maximum 50MB uncompressed
-- If exceeded, use sitemap index
-
-```bash
-# Count URLs in sitemap
-curl -s https://example.com/sitemap.xml | grep -c "<loc>"
-
-# Check file size
-curl -sI https://example.com/sitemap.xml | grep -i content-length
-```
-
-## General Fixes
-
-### Fix 1: Create Basic XML Sitemap
-
-**Simple sitemap structure:**
+## What to list
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-    <!-- Homepage -->
-    <url>
-        <loc>https://example.com/</loc>
-        <lastmod>2025-01-15</lastmod>
-        <changefreq>daily</changefreq>
-        <priority>1.0</priority>
-    </url>
-
-    <!-- Important pages -->
-    <url>
-        <loc>https://example.com/about</loc>
-        <lastmod>2025-01-10</lastmod>
-        <changefreq>monthly</changefreq>
-        <priority>0.8</priority>
-    </url>
-
-    <url>
-        <loc>https://example.com/products</loc>
-        <lastmod>2025-01-14</lastmod>
-        <changefreq>weekly</changefreq>
-        <priority>0.9</priority>
-    </url>
-
-    <!-- Product pages -->
-    <url>
-        <loc>https://example.com/products/widget</loc>
-        <lastmod>2025-01-12</lastmod>
-        <changefreq>weekly</changefreq>
-        <priority>0.7</priority>
-    </url>
-
-    <!-- Blog posts -->
-    <url>
-        <loc>https://example.com/blog/post-title</loc>
-        <lastmod>2025-01-08</lastmod>
-        <changefreq>monthly</changefreq>
-        <priority>0.6</priority>
-    </url>
+  <url>
+    <loc>https://example.com/shoes?color=red&amp;size=9</loc>
+    <lastmod>2026-12-01</lastmod>
+  </url>
 </urlset>
 ```
 
-### Fix 2: Use Sitemap Index for Large Sites
+List the address you want shown in results, once, in full.[^2] Google takes a listed page as a suggestion that it is the canonical one, so a sitemap and a canonical tag that disagree send mixed signals.[^5] The common mistakes Google names are pages blocked by robots.txt, pages that do not exist, and duplicates.[^6] Leave out redirects and `noindex` pages for the same reason: you are asking for a page and refusing it at once.
 
-**When you have 50,000+ URLs:**
+The order of the addresses does not matter.[^2] What to put in `lastmod`, and why `priority` and `changefreq` can go, is in [lastmod, priority and changefreq](doc:concepts/seo/sitemap-priority-vs-crawl-rate).
 
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-    <sitemap>
-        <loc>https://example.com/sitemap-products.xml</loc>
-        <lastmod>2025-01-15</lastmod>
-    </sitemap>
-    <sitemap>
-        <loc>https://example.com/sitemap-blog.xml</loc>
-        <lastmod>2025-01-14</lastmod>
-    </sitemap>
-    <sitemap>
-        <loc>https://example.com/sitemap-pages.xml</loc>
-        <lastmod>2025-01-10</lastmod>
-    </sitemap>
-    <sitemap>
-        <loc>https://example.com/sitemap-images.xml</loc>
-        <lastmod>2025-01-12</lastmod>
-    </sitemap>
-</sitemapindex>
-```
+## Limits
 
-### Fix 3: Generate Sitemap Dynamically
+| Limit | Value |
+|---|---|
+| Addresses per file | 50,000[^2] |
+| Size per file | 50 MB, measured before compression[^2] |
+| Length of an address | Under 2,048 characters[^4] |
+| Sitemaps in one index file | 50,000[^3] |
+| Index files per site in Search Console | 500[^3] |
+| Age of articles in a news sitemap | Two days[^9] |
 
-**Node.js/Express example:**
+An index file lists other sitemaps, and cannot list another index file.[^3] Splitting well below the limit is useful for one reason: Search Console can report on each file separately.[^2] One file per page type shows you which type is not being indexed.
 
-```javascript
-const express = require('express');
-const { SitemapStream, streamToPromise } = require('sitemap');
+## Faults that make entries disappear
 
-app.get('/sitemap.xml', async (req, res) => {
-    try {
-        const sitemap = new SitemapStream({ hostname: 'https://example.com' });
+- **Wrong folder.** A sitemap at `/blog/sitemap.xml` covers only addresses under `/blog/`, unless you submit it in Search Console.[^2] The root folder avoids the question. Files named in an index must be in the same folder as the index or below it.[^3]
+- **Wrong protocol or host.** By the protocol, every address must match the sitemap's own protocol and host. Others are dropped.[^4] This is common after a move to HTTPS or from `www`. Google makes an exception for sites you have verified in Search Console, and for a sitemap on another host that the site's own robots.txt names.[^2]
+- **Unescaped characters.** An `&` in an address must be written `&amp;`, as above, and the file must be UTF-8.[^2] One stray character can make the whole file unreadable.
+- **Relative addresses.** `/page.html` is not valid. Google crawls addresses exactly as listed.[^2]
+- **An HTML page in place of XML.** A page of links for visitors is not a format you can submit.[^2] Open the sitemap's address while signed out: a login page or a bot check that answers there is HTML too.
 
-        // Add homepage
-        sitemap.write({ url: '/', changefreq: 'daily', priority: 1.0 });
+## Submit it
 
-        // Add products from database
-        const products = await getProductsFromDB();
-        products.forEach(product => {
-            sitemap.write({
-                url: `/products/${product.slug}`,
-                lastmod: product.updatedAt,
-                changefreq: 'weekly',
-                priority: 0.8
-            });
-        });
+Add a line to robots.txt, which any search engine can read:[^2]
 
-        // Add blog posts
-        const posts = await getPostsFromDB();
-        posts.forEach(post => {
-            sitemap.write({
-                url: `/blog/${post.slug}`,
-                lastmod: post.updatedAt,
-                changefreq: 'monthly',
-                priority: 0.6
-            });
-        });
-
-        sitemap.end();
-
-        const xml = await streamToPromise(sitemap);
-        res.header('Content-Type', 'application/xml');
-        res.send(xml.toString());
-    } catch (error) {
-        res.status(500).send('Error generating sitemap');
-    }
-});
-```
-
-### Fix 4: WordPress Sitemap
-
-**Use Yoast SEO or RankMath:**
-
-```php
-// Yoast generates sitemap automatically at:
-// https://example.com/sitemap_index.xml
-
-// RankMath generates at:
-// https://example.com/sitemap_index.xml
-
-// Or use WordPress core (5.5+):
-// Automatically creates at:
-// https://example.com/wp-sitemap.xml
-```
-
-**Custom WordPress sitemap:**
-
-```php
-// functions.php
-function generate_custom_sitemap() {
-    $posts = get_posts(['numberposts' => -1]);
-    $pages = get_pages();
-
-    header('Content-Type: application/xml');
-    echo '<?xml version="1.0" encoding="UTF-8"?>';
-    echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-
-    // Homepage
-    echo '<url>';
-    echo '<loc>' . home_url('/') . '</loc>';
-    echo '<lastmod>' . date('Y-m-d') . '</lastmod>';
-    echo '<priority>1.0</priority>';
-    echo '</url>';
-
-    // Posts
-    foreach ($posts as $post) {
-        echo '<url>';
-        echo '<loc>' . get_permalink($post) . '</loc>';
-        echo '<lastmod>' . get_post_modified_time('Y-m-d', false, $post) . '</lastmod>';
-        echo '<priority>0.6</priority>';
-        echo '</url>';
-    }
-
-    // Pages
-    foreach ($pages as $page) {
-        echo '<url>';
-        echo '<loc>' . get_permalink($page) . '</loc>';
-        echo '<lastmod>' . get_post_modified_time('Y-m-d', false, $page) . '</lastmod>';
-        echo '<priority>0.8</priority>';
-        echo '</url>';
-    }
-
-    echo '</urlset>';
-    exit;
-}
-
-// Create virtual sitemap
-add_action('init', function() {
-    add_rewrite_rule('^sitemap\.xml$', 'index.php?custom_sitemap=1', 'top');
-});
-
-add_filter('query_vars', function($vars) {
-    $vars[] = 'custom_sitemap';
-    return $vars;
-});
-
-add_action('template_redirect', function() {
-    if (get_query_var('custom_sitemap')) {
-        generate_custom_sitemap();
-    }
-});
-```
-
-### Fix 5: Shopify Sitemap
-
-**Shopify automatic sitemaps:**
-
-```
-# Main sitemap index
-https://yourstore.myshopify.com/sitemap.xml
-
-# Component sitemaps (auto-generated)
-https://yourstore.myshopify.com/sitemap_products_1.xml
-https://yourstore.myshopify.com/sitemap_collections_1.xml
-https://yourstore.myshopify.com/sitemap_pages_1.xml
-https://yourstore.myshopify.com/sitemap_blog_1.xml
-```
-
-### Fix 6: Clean Up Sitemap
-
-**Remove problematic URLs:**
-
-```xml
-<!-- BEFORE: Messy sitemap -->
-<urlset>
-    <url>
-        <loc>http://example.com/page</loc> <!-- HTTP -->
-    </url>
-    <url>
-        <loc>https://example.com/admin/</loc> <!-- Blocked -->
-    </url>
-    <url>
-        <loc>https://example.com/page?sort=price</loc> <!-- Parameter -->
-    </url>
-    <url>
-        <loc>https://example.com/deleted</loc> <!-- 404 -->
-    </url>
-    <url>
-        <loc>https://example.com/page</loc> <!-- Canonical -->
-    </url>
-</urlset>
-
-<!-- AFTER: Clean sitemap -->
-<urlset>
-    <url>
-        <loc>https://example.com/page</loc> <!-- Only canonical URL -->
-        <lastmod>2025-01-15</lastmod>
-    </url>
-</urlset>
-```
-
-### Fix 7: Submit to Search Engines
-
-**Google Search Console:**
-1. Go to **Sitemaps** section
-2. Enter sitemap URL: `sitemap.xml` or `sitemap_index.xml`
-3. Click **Submit**
-4. Monitor for errors
-
-**Bing Webmaster Tools:**
-1. Go to **Sitemaps** section
-2. Click **Submit sitemap**
-3. Enter full URL: `https://example.com/sitemap.xml`
-4. Click **Submit**
-
-**robots.txt reference:**
-```
-User-agent: *
-Disallow: /admin/
-
+```text
 Sitemap: https://example.com/sitemap.xml
 ```
 
-### Fix 8: Add Images to Sitemap
+Then submit it in Search Console, where you can see when Google last read it and any errors,[^2] and in Bing Webmaster Tools. Bing says it returns to a known sitemap at least once a day as a rule.[^8]
 
-**Image sitemap extension:**
+Google's old "ping" address no longer works. Google announced its end in June 2023, with six months' notice.[^7] Plugins that still call it do no harm, and no good.
 
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-    <url>
-        <loc>https://example.com/products/widget</loc>
-        <image:image>
-            <image:loc>https://example.com/images/widget-main.jpg</image:loc>
-            <image:caption>Blue Widget Product Photo</image:caption>
-            <image:title>Blue Widget</image:title>
-        </image:image>
-        <image:image>
-            <image:loc>https://example.com/images/widget-side.jpg</image:loc>
-            <image:caption>Blue Widget Side View</image:caption>
-        </image:image>
-    </url>
-</urlset>
-```
+## Listed but not indexed
 
-## Verification
-
-After creating/updating sitemap:
-
-### Test 1: Validate XML
-
-1. Visit sitemap URL directly
-2. Browser should display XML
-3. No syntax errors
-4. All URLs use https://
-
-### Test 2: XML Validator
-
-1. Use [XML Sitemap Validator](https://www.xml-sitemaps.com/validate-xml-sitemap.html)
-2. Enter sitemap URL
-3. Check for errors
-4. Verify all URLs return 200
-
-### Test 3: Google Search Console
-
-1. Submit sitemap
-2. Wait 24-48 hours
-3. Check **Sitemaps** report
-4. Verify "Success" status
-5. Check indexed vs discovered ratio
-
-### Test 4: Fetch as Google
-
-1. URL Inspection tool
-2. Enter a URL from sitemap
-3. Should be discoverable
-4. Should be indexable
-
-## Common Mistakes
-
-1. **No sitemap** - Create one!
-2. **Not submitting to Search Console** - Google may not find it
-3. **Including 404s** - Remove deleted pages
-4. **Including redirects** - Use final destination URL
-5. **Including noindex pages** - Don't list pages with noindex tag
-6. **Using HTTP** - All URLs should be HTTPS
-7. **Too many URLs** - Split into multiple sitemaps
-8. **Not updating** - Regenerate when adding/removing pages
-9. **Including blocked URLs** - Don't list robots.txt blocked pages
-10. **No lastmod dates** - Help crawlers prioritize
+Google calls a sitemap a hint.[^2] If the file is read without errors and pages are still missing, the sitemap is not the cause, and submitting it again will not help. Open one missing page in URL Inspection. The reason is usually the page: see [duplicate content](doc:concepts/seo/duplicate-content), [thin content](doc:concepts/seo/thin-content) and [crawlability and indexability](doc:concepts/seo/crawlability-indexability).

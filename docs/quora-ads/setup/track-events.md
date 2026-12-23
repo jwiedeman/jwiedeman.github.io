@@ -1,53 +1,66 @@
 ---
 title: Track conversions
-summary: Add an Event Pixel with one of Quora's fixed labels where the conversion happens, or define a Custom Event by URL in Ads Manager; only Event Pixels can track clicks, values and event IDs.
-status: reviewed
-checked: 2026-12-16
+summary: Add an Event Pixel with one of Quora's fixed labels where the conversion happens, or define a Custom Event by URL in Ads Manager; use an Event Pixel when you need a value or an event ID.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://quoraadsupport.zendesk.com/hc/en-us/articles/115010466208-How-do-I-install-the-Quora-pixel
-  - https://quoraadsupport.zendesk.com/hc/en-us/articles/360029101832-Standard-Events
-  - https://quoraadsupport.zendesk.com/hc/en-us/articles/360021496211-What-are-the-differences-between-Standard-Events-and-Custom-Events
-  - https://quoraadsupport.zendesk.com/hc/en-us/articles/360029101852-Custom-Events
-  - https://quoraadsupport.zendesk.com/hc/en-us/articles/23065751885069-Conversion-API-Overview
-  - https://quoraadsupport.zendesk.com/hc/en-us/articles/360001444792-How-do-I-track-multiple-conversion-events
+  - url: https://business.quora.com/resources/quora-pixel-explained
+    quotes:
+      - "installed on the specific page, or inline action event, of your website where a conversion event occurs"
+      - "Custom Events measure conversions based on URL page loads. An Event Pixel is not needed, but the Base Pixel is still required"
+      - "visit the \"Pixel & Events\" tab in your Ads Manager and click \"Setup Pixel.\" A prompt with instructions will appear"
+      - "you can choose from 9 pre-set labels"
+      - "Do not install Event Pixels on your landing page"
+      - "Do not install Event Pixels on the first page of a form"
+  - url: https://a.quora.com/qevents.js
+    quotes:
+      - 't!==undefined&&null!==t&&t.event_id!==undefined&&(e=t.event_id)'
+      - '"number"!=typeof(e=t.value)&&"string"!=typeof e'
+      - 'if(!r.length)throw new Error("Quora Pixel Error: Base pixel code is not installed properly.")'
+  - url: https://business.quora.com/advertising/setup-guide
+    quotes:
+      - "filter for q.quora.com, and look for a &v={value} parameter on the request"
+      - "qp('track', 'Generic', {event_id: '...'})"
+      - "link it to the \"Event ID\" field on your Quora Pixel tag"
+      - "a data-layer variable defaulting to an empty string"
+  - url: https://newage.agency/en/blog/quora-ads/amp/
+    quotes:
+      - "Custom Events can also be defined based on matching a particular URL substring"
 order: 2
 ---
 
-Quora has two ways to count a conversion.
+Quora has two ways to count a conversion.[^1]
 
 | | Standard event (Event Pixel) | Custom Event |
 |---|---|---|
-| Set up | Code on the page, or a GTM tag | A URL rule in Ads Manager, no code |
-| Tracks | Page loads and in-page actions such as a button click | Page loads only |
-| Name | One of Quora's fixed [labels](doc:quora-ads/reference/events) | Anything you like |
-| Conversion value | Yes | No |
-| Limit | None stated | [[fact:quora-ads#custom_event_limit]] per account |
+| Set up | Code on the page, or a tag manager tag | A URL rule in Ads Manager, no code |
+| Tracks | Page loads and in-page actions | Page loads only |
+| Needs the Base Pixel | Yes | Yes |
 
-Quora recommends standard events where you can use them.
+Choose the Event Pixel for anything with a price, and for anything you also send from your server. A Custom Event is only a URL rule, so there is no call to attach a value or an event ID to.
 
 ## Add an Event Pixel
 
-1. On the Pixels & Events tab, go through **Setup Pixel** to the Event Pixel step.
-2. Under **Event**, choose the label that fits.
-3. Copy the code for your case and paste it unchanged:
-   - **For Page Load Events:** right after the Base Pixel on the confirmation page.
-   - **For Inline Action Events:** inside a click handler.
-   - **For events with conversion value:** inside the handler, replacing the sample value with the real one.
+1. On the Pixels & Events tab, click **Setup Pixel**, follow the prompt and pick the [label](doc:quora-ads/reference/events) that fits.[^1]
+2. Put the code on the confirmation page, or run it from the action itself, such as a button click.[^1]
+3. Keep it off landing pages and off the first page of a form.[^1] There it would count visitors as conversions.
 
-To check the value, filter your browser's network tab for `q.quora.com` and look for `&v=` followed by your amount.
+With a value and an order number, the call looks like this. Both fields are read by the pixel script;[^2] we did not run it against a live account.
 
-The labels are names only: Quora says they all behave the same. Their purpose is to let you choose one as the optimization target. A campaign optimizes for one event, but reports can show them all.
+```html
+<script>qp('track', 'Purchase', { value: 25.00, event_id: 'ORDER-10001' });</script>
+```
+
+It must come after the Base Pixel on the page. If no pixel has been set up, the script throws "Base pixel code is not installed properly".[^2]
+
+To check the value, filter your browser's network tab for `q.quora.com` and look for `&v=` followed by your amount.[^3]
 
 ## Pixel and server together
 
-If the [Conversion API](doc:quora-ads/setup/server-side) sends the same conversion, add an `event_id` to the pixel's track call so Quora counts it once. Quora's example (not run by us):
+If the [Conversion API](doc:quora-ads/setup/server-side) sends the same conversion, give the pixel call the same `event_id`. In Google Tag Manager, create a data layer variable that holds the ID, with an empty string as its default, and select it in the **Event ID** field of the Quora Pixel tag.[^3]
 
-```html
-<script>qp('track', 'Generic', {event_id: 'ORDER-10001'});</script>
-```
-
-In GTM, put a variable holding the ID into the Quora tag's **Event ID** field.
+Use an ID both sides already know, such as the order number. A random ID made in the browser is useless unless you also pass it to the server.
 
 ## Add a Custom Event
 
-On the Pixels & Events tab, click **Create Event**, give it a name, a category and the URL rule that marks the conversion. The URL must be a page that loads and carries the Base Pixel. Name and description can be edited later; the URL rule and category cannot. Custom Event columns must be added to the performance table before they appear.
+In Ads Manager, create a Custom Event and give it the URL that marks the conversion. An agency guide says the rule can match part of a URL.[^4] The page must actually load and carry the Base Pixel,[^1] so a form that shows its thank-you message without a new URL needs an Event Pixel instead.

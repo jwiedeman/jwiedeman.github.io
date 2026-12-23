@@ -1,260 +1,113 @@
 ---
 title: Add and remove users
-summary: How to add and remove team members in Bloomreach.
-status: imported
+summary: Create an account and put it in a group, deactivate or delete it when somebody leaves, and set password rules, which are off by default.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.content.bloomreach.com/content/user-management/user-management
+    quotes:
+      - 'Go to Setup > Bloomreach Content User management.'
+      - 'Click Create user.'
+      - 'In the Make this user member of the group dropdown, select a group (for example, author) and click Add membership.'
+      - 'You can assign a user to multiple groups.'
+      - 'Click Set the members of the group.'
+  - url: https://docs.content.bloomreach.com/about/for-architects/security-architecture/userroles
+    quotes:
+      - 'Allows administration of users and groups; implies xm.security.viewer.'
+  - url: https://docs.content.bloomreach.com/about/security/core-security/users
+    quotes:
+      - 'Disabled users cannot log in to the repository.'
+      - 'Example user for development mode. Member of the author group.'
+      - 'Example user for development mode. Member of the editor group.'
+      - 'Default administrator. Has all privileges. Not a member of the admin group.'
+      - 'Users are stored in the repository at /hippo:configuration/hippo:users'
+  - url: https://raw.githubusercontent.com/bloomreach/brxm/brxm-16.1.1/cms/perspectives/src/main/resources/org/hippoecm/frontend/plugins/cms/admin/AdminPerspective.properties
+    quotes:
+      - 'user-delete=Delete user'
+      - 'user-edit=Edit user'
+      - 'user-active=Active'
+      - 'user-set-password=Set password'
+      - 'panel-plugin-panel-title=XM User management'
+  - url: https://raw.githubusercontent.com/bloomreach/brxm/brxm-16.1.1/cms/perspectives/src/main/java/org/hippoecm/frontend/plugins/cms/admin/users/ViewUserPanel.java
+    quotes:
+      - 'edit.setVisible(isSecurityUserAdmin && !user.isExternal());'
+      - 'password.setVisible(isSecurityUserAdmin && !user.isExternal());'
+      - 'deleteUserLabel.setVisible(isSecurityUserAdmin && !user.isExternal());'
+  - url: https://docs.content.bloomreach.com/about/security/core-security/configure-password-safety-validation-and-password-expiration
+    quotes:
+      - 'By default, password validation rules and expiration policies are disabled.'
+      - '/hippo:configuration/hippo:frontend/cms/cms-services/passwordValidationService'
+      - 'set the hipposys:passwordmaxagedays property'
+      - 'If the password is expired, the user account is inactivated and login is prevented.'
+      - 'The default value is 3 days. During this period, a message appears on the dashboard'
+      - 'Password expiration does not apply to system users.'
+      - 'From that point, the system checks the password expiration date at each login.'
+      - 'When a user changes their password through the CMS'
+  - url: https://docs.content.bloomreach.com/about/security/core-security/managing-system-users
+    quotes:
+      - 'System users do not appear in the user administration panel'
+      - 'System users cannot log in to the CMS or Console applications.'
+  - url: https://docs.content.bloomreach.com/build/enterprise-plugins/ldap-security/ldap-addon
+    quotes:
+      - 'Only users matching the search or filter can log in and will be synchronized.'
+      - 'To prevent user creation from the admin panel, set the user.creation.enabled property to false'
+  - url: https://docs.content.bloomreach.com/content/authoring/login
+    quotes:
+      - 'Do not log in with the same user account in multiple browser windows or tabs.'
+  - url: https://raw.githubusercontent.com/bloomreach/brxm/brxm-16.1.1/cms/perspectives/src/main/java/org/hippoecm/frontend/plugins/cms/admin/users/CreateUserPanel.html
+    quotes:
+      - '<wicket:message key="user-password-check"/>'
+  - url: https://raw.githubusercontent.com/bloomreach/brxm/brxm-16.1.1/cms/perspectives/src/main/java/org/hippoecm/frontend/plugins/cms/admin/users/User.java
+    quotes:
+      - 'public void savePassword(final String password)'
+      - 'node.setProperty(HippoNodeType.HIPPO_PASSWORDLASTMODIFIED, now);'
+  - url: https://raw.githubusercontent.com/bloomreach/brxm/brxm-16.1.1/repository/engine/src/main/java/org/hippoecm/repository/security/SecurityManager.java
+    quotes:
+      - 'if (!userMgr.isActive(userId)) {'
+      - '} else if (userMgr.isPasswordExpired(userId)) {'
+  - url: https://raw.githubusercontent.com/bloomreach/brxm/brxm-16.1.1/repository/engine/src/main/java/org/hippoecm/repository/security/user/RepositoryUserManager.java
+    quotes:
+      - 'return passwordLastModified + passwordMaxAge < System.currentTimeMillis();'
 order: 2
 ---
 
-Bloomreach Experience Manager (brXM, formerly Hippo CMS) uses a repository-based user system backed by Apache Jackrabbit. Users and groups are stored in the JCR content repository under `/hippo:configuration/hippo:users` and managed through the CMS admin console, the Repository REST API, or YAML configuration-as-code.
+You need an administrator account, or one with the userrole `xm.security.user-admin`.[^2]
 
-## Adding Users via the CMS Console
+## Add a user
 
-### Creating a Local User
+1. Go to **[[fact:bloomreach#user_admin_path]]** and select **Users**. Version 16.1 called the screen "XM User management".[^4]
+2. Click **Create user**, complete the form and select **Create**.[^1] You choose the password yourself, and type it twice.[^10] The form has no invitation email, so send the login details by a safe route.
+3. Select the new user. Under **Make this user member of the group**, choose a group and click **Add membership**.[^1]
 
-1. Log in to the CMS at `https://your-site.com/cms`
-2. Navigate to the **Admin** perspective (gear icon in the top bar)
-3. Select **User Management** in the left panel
-4. Click **Add User**
-5. Fill in the required fields:
-   - **Username** (lowercase, no spaces -- used for login)
-   - **First Name** and **Last Name**
-   - **Email**
-   - **Password** (minimum 8 characters by default)
-6. Assign the user to one or more **Groups** (e.g., `editor`, `author`, `admin`, `webmaster`)
-7. Click **Save**
+Do not skip step 3. [Groups carry the rights](doc:bloomreach/admin/roles), including the right to open the CMS. A person can be in several.[^1] To add many people to one group, open **Groups**, pick the group and use **Set the members of the group**.[^1]
 
-The user can immediately log in at `/cms` with their credentials.
+Give everyone their own account. Bloomreach warns against using one account in several browser windows or tabs at once.[^9]
 
-### Assigning Groups
+## Remove a user
 
-Groups in brXM control access to CMS functionality. Key built-in groups:
+Select the person in the same list. Bloomreach's manual does not cover this part, so the button names come from the source code of version 16.1.1:[^4]
 
-| Group | Access Level |
-|-------|-------------|
-| `admin` | Full system administration, user management, configuration |
-| `editor` | Edit and publish content in all channels |
-| `author` | Create and edit content, submit for review |
-| `webmaster` | Manage channels, templates, and site configuration |
-| `xm-sitemenu-editor` | Edit site menus |
-| `xm-urlrewriter-editor` | Manage URL rewrites |
+- **Edit user**, then clear **Active**. The account stays but can no longer log in.[^3] This is the safer choice when somebody leaves, because it can be undone.
+- **Delete user** removes the account.
+- **Set password** replaces a password, for instance after a leak.
 
-To add a user to a group:
+These buttons are hidden for accounts that come from LDAP or another outside directory.[^5] Remove such a person in the directory. Only people who match the configured search there can log in.[^8]
 
-1. In **Admin > Group Management**, select the group
-2. Click **Add Member**
-3. Search for and select the user
-4. Click **Save**
+## Check these accounts on a live site
 
-## Adding Users via Configuration-as-Code (YAML)
+- `author` and `editor` are example accounts for development. Neither belongs on a live server.[^3]
+- `admin` has every right but is not a member of the `admin` group,[^3] so a review of the group's members will miss it. Change its password.
+- System users such as `liveuser` and `workflowuser` do not appear in the list.[^3][^7] The site and the CMS run on them. Do not remove them from the Console because they look unused.
 
-brXM supports bootstrapping users through YAML files in your project repository. This is the recommended approach for reproducible environments:
+## Password rules are off by default
 
-```yaml
-# repository-data/application/src/main/resources/hcm-config/configuration/users/jsmith.yaml
-definitions:
-  config:
-    /hippo:configuration/hippo:users/jsmith:
-      jcr:primaryType: hipposys:user
-      hipposys:active: true
-      hipposys:firstname: John
-      hipposys:lastname: Smith
-      hipposys:email: jsmith@example.com
-      hipposys:password: $2a$10$hashed_password_here
-      hipposys:securityprovider: internal
-```
+brXM does not check length or strength, and passwords do not expire, until a developer turns this on.[^6]
 
-```yaml
-# Add user to the editor group
-# repository-data/application/src/main/resources/hcm-config/configuration/groups/editor.yaml
-definitions:
-  config:
-    /hippo:configuration/hippo:groups/editor:
-      jcr:primaryType: hipposys:group
-      hipposys:members:
-        - jsmith
-        - existinguser1
-```
+| Rule | Where to set it[^6] |
+|---|---|
+| Length, characters, no reuse | Validators under `/hippo:configuration/hippo:frontend/cms/cms-services/passwordValidationService` |
+| Expiry | `hipposys:passwordmaxagedays` on `/hippo:configuration/hippo:security` |
 
-Apply configuration changes by rebuilding and redeploying, or use the Console document to force a reload.
+The clock starts when a password is set or changed in the CMS.[^6][^11] People see a warning on the dashboard during the last three days, unless you change that number.[^6] Once the password has expired they cannot log in, so they cannot change it themselves. An administrator has to use **Set password**. In the source of version 16.1.1 that is enough: the login checks the age of the password separately from the **Active** box.[^12][^13] System users are exempt.[^6]
 
-## Adding Users via the REST API
-
-brXM exposes a Repository REST API for programmatic user management:
-
-```bash
-# Create a new user via the REST API
-curl -X POST "https://your-site.com/cms/ws/users" \
-  -H "Content-Type: application/json" \
-  -u admin:admin_password \
-  -d '{
-    "username": "jsmith",
-    "firstName": "John",
-    "lastName": "Smith",
-    "email": "jsmith@example.com",
-    "password": "SecurePass123!",
-    "active": true,
-    "groups": ["editor", "xm-sitemenu-editor"]
-  }'
-
-# List all users
-curl -s "https://your-site.com/cms/ws/users" \
-  -u admin:admin_password | python3 -m json.tool
-
-# Get specific user details
-curl -s "https://your-site.com/cms/ws/users/jsmith" \
-  -u admin:admin_password
-```
-
-## Removing and Deactivating Users
-
-### Deactivating a User (Recommended)
-
-Deactivation preserves the user record and all content attribution:
-
-1. Go to **Admin > User Management**
-2. Select the user
-3. Uncheck the **Active** checkbox
-4. Click **Save**
-
-Deactivated users cannot log in but their name appears correctly on all authored content. Their workflow tasks are preserved and can be reassigned.
-
-### Deleting a User
-
-1. Go to **Admin > User Management**
-2. Select the user
-3. Click **Delete**
-4. Confirm the deletion
-
-- Published content remains published and accessible
-- Content attribution shows the username string but links to a nonexistent profile
-- **Workflow items assigned to the deleted user become orphaned** -- reassign these before deletion
-- Draft content in their personal workspace is lost
-- Version history records retain the original username
-
-### Programmatic Deactivation
-
-```bash
-# Deactivate a user via REST API
-curl -X PUT "https://your-site.com/cms/ws/users/jsmith" \
-  -H "Content-Type: application/json" \
-  -u admin:admin_password \
-  -d '{"active": false}'
-
-# Delete a user via REST API
-curl -X DELETE "https://your-site.com/cms/ws/users/jsmith" \
-  -u admin:admin_password
-```
-
-## Bulk User Management
-
-### Scripting with Groovy Console
-
-brXM includes a Groovy scripting console for bulk operations:
-
-```groovy
-// Bulk deactivate users who haven't logged in for 90 days
-// Run in CMS Console > Groovy Scripts
-
-import javax.jcr.query.Query
-
-def cutoffDate = Calendar.getInstance()
-cutoffDate.add(Calendar.DAY_OF_YEAR, -90)
-
-def query = session.workspace.queryManager.createQuery(
-  "//hippo:configuration/hippo:users/element(*, hipposys:user)" +
-  "[@hipposys:active='true']",
-  Query.XPATH
-)
-
-def results = query.execute().nodes
-results.each { userNode ->
-  def lastLogin = userNode.hasProperty("hipposys:lastlogin") ?
-    userNode.getProperty("hipposys:lastlogin").date : null
-  if (lastLogin == null || lastLogin.before(cutoffDate)) {
-    userNode.setProperty("hipposys:active", false)
-    println "Deactivated: ${userNode.name}"
-  }
-}
-session.save()
-```
-
-### CSV Import Script
-
-```bash
-#!/bin/bash
-# bulk-add-users.sh -- Import users from CSV via REST API
-# CSV format: username,firstname,lastname,email,group
-
-API_URL="https://your-site.com/cms/ws/users"
-ADMIN_CREDS="admin:admin_password"
-
-while IFS=',' read -r username firstname lastname email group; do
-  curl -s -X POST "$API_URL" \
-    -H "Content-Type: application/json" \
-    -u "$ADMIN_CREDS" \
-    -d "{
-      \"username\": \"$username\",
-      \"firstName\": \"$firstname\",
-      \"lastName\": \"$lastname\",
-      \"email\": \"$email\",
-      \"password\": \"ChangeMe123!\",
-      \"active\": true,
-      \"groups\": [\"$group\"]
-    }"
-  echo "Created: $username ($group)"
-done < users.csv
-```
-
-## LDAP and SSO Integration
-
-### LDAP Configuration
-
-brXM supports LDAP authentication through Spring Security. Configure in `platform/src/main/resources/`:
-
-```yaml
-# platform/src/main/resources/application.yaml
-spring:
-  security:
-    ldap:
-      enabled: true
-      urls: ldap://ldap.example.com:389
-      base: dc=example,dc=com
-      username: cn=admin,dc=example,dc=com
-      password: ${LDAP_BIND_PASSWORD}
-      user-search:
-        base: ou=people
-        filter: (uid={0})
-      group-search:
-        base: ou=groups
-        filter: (member={0})
-        role-attribute: cn
-```
-
-### SAML SSO Configuration
-
-For enterprise SAML SSO (Okta, Azure AD, etc.):
-
-```properties
-# hippo-cms/src/main/webapp/WEB-INF/saml-config.properties
-saml.idp.metadata.url=https://idp.example.com/metadata
-saml.sp.entity-id=https://your-site.com/cms
-saml.sp.acs-url=https://your-site.com/cms/saml/acs
-saml.attribute.username=urn:oid:0.9.2342.19200300.100.1.1
-saml.attribute.email=urn:oid:0.9.2342.19200300.100.1.3
-saml.attribute.firstname=urn:oid:2.5.4.42
-saml.attribute.lastname=urn:oid:2.5.4.4
-saml.group-mapping.CMS_EDITORS=editor
-saml.group-mapping.CMS_ADMINS=admin
-```
-
-When LDAP or SAML is enabled, user provisioning happens automatically on first login. The user record is created in the JCR repository with the `hipposys:securityprovider` set to `ldap` or `saml` instead of `internal`.
-
-## Offboarding Checklist
-
-1. **Reassign workflow tasks** -- Check the user's pending review and publication tasks
-2. **Transfer document locks** -- Unlock any documents the user has checked out
-3. **Deactivate (don't delete)** -- Preserve content attribution and audit history
-4. **Remove from groups** -- Strip all group memberships before deactivation
-5. **Revoke API tokens** -- If the user had personal API tokens, rotate them
-6. **Update LDAP/SSO** -- Disable the account in your identity provider to prevent re-authentication
-7. **Audit channel access** -- Verify the user is removed from all channel-specific permission sets
+If all accounts should come from LDAP, set `user.creation.enabled` to `false` on `/hippo:configuration/hippo:frontend/cms/cms-admin/users` to stop people from creating local ones.[^8]

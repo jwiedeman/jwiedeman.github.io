@@ -1,447 +1,145 @@
 ---
 title: Common problems
-summary: Troubleshoot common Shopware 6 issues including performance problems and tracking failures.
-status: imported
+summary: "Shopware 6 faults that are not about speed or tracking: changes that do not show, background jobs that stall, broken scripts, and an extension that takes the shop down."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/shopware/docs/blob/main/guides/plugins/plugins/framework/caching/index.md
+    quotes:
+      - 'To clear all caches, you can execute the `cache:clear:all` command, which clears the HTTP-Cache and the object caches'
+      - "The `cache:clear` command on the other hand will only clear the object caches, but won't invalidate the HTTP-Cache."
+      - "the `cache:clear:http` command will clear the complete HTTP-Cache, but won't invalidate the object caches"
+      - 'runs every 5 minutes (default setting)'
+      - 'You can also manually invalidate the cache entries that are marked for delayed invalidation by running the `cache:clear:delayed` command'
+      - "If your caches don't seem to be invalidated at all, please ensure that the scheduled tasks are running correctly."
+  - url: https://github.com/shopware/shopware/blob/v6.7.17.1/src/Administration/Resources/app/administration/src/module/sw-settings-cache/snippet/en.json
+    quotes:
+      - '"mainMenuItemGeneral": "Caches & indexes"'
+      - '"clearCachesButton": "Clear cache"'
+      - 'Use this option to make changes to your shop data immediately visible without having to wait for the automatic cache refresh'
+  - url: https://github.com/shopware/docs/blob/main/guides/plugins/themes/styling/add-css-js-to-theme.md
+    quotes:
+      - 'you need to compile your theme by running the `bin/console theme:compile` command'
+      - 'JavaScript cannot be compiled by PHP'
+      - 'by running the command `shopware-cli project storefront-build` your custom JS plugin is loaded'
+  - url: https://docs.shopware.com/en/shopware-6-en/settings/saleschannel
+    quotes:
+      - 'In the Theme tab you can assign a theme to your sales channel.'
+  - url: https://github.com/shopware/docs/blob/main/guides/hosting/infrastructure/message-queue.md
+    quotes:
+      - 'By default, tasks in Shopware are stored in the database and processed via the browser as long as you are logged into the Administration.'
+      - 'It is recommended to run one or more `messenger:consume` workers.'
+      - 'If you have configured the cli-worker, you should turn off the admin worker'
+      - 'enable_admin_worker: false'
+      - 'Make sure to set up the CLI worker also for the failed queue.'
+  - url: https://github.com/shopware/docs/blob/main/guides/hosting/infrastructure/scheduled-task.md
+    quotes:
+      - '*/5 * * * * /usr/bin/php /var/www/html/bin/console scheduled-task:run --no-wait'
+      - '`bin/console scheduled-task:list` shows the next execution, the last execution, the run interval and the status of every task.'
+      - 'The scheduler does not select rows with status `failed`.'
+      - 'Available starting with Shopware 6.7.2.0. ::: You can schedule a scheduled task with the command'
+      - 'bin/console scheduled-task:schedule log_entry.cleanup --immediately'
+      - '| shopware.sitemap_generate | 86400 |'
+      - '| product_export_generate_task | 60 |'
+  - url: https://github.com/shopware/docs/blob/main/guides/plugins/plugins/storefront/javascript/add-javascript-as-script-tag.md
+    quotes:
+      - 'Otherwise, the core JS functionalities of the Storefront will be overwritten and will stop working.'
+  - url: https://github.com/shopware/shopware/blob/v6.7.17.1/src/Core/Framework/Plugin/Command/Lifecycle/PluginDeactivateCommand.php
+    quotes:
+      - "name: 'plugin:deactivate', description: 'Deactivates a plugin',"
+  - url: https://github.com/shopware/shopware/blob/v6.7.17.1/src/Core/Framework/Plugin/Command/PluginListCommand.php
+    quotes:
+      - "name: 'plugin:list', description: 'Lists all plugins',"
+  - url: https://github.com/shopware/docs/blob/main/guides/hosting/infrastructure/filesystem.md
+    quotes:
+      - '**Theme or plugin assets are missing after the switch.**'
+      - 'Run `bin/console asset:install` and `bin/console theme:compile` so they are written to the new storage.'
+  - url: https://github.com/shopware/shopware/blob/v6.7.17.1/src/Core/Maintenance/SalesChannel/Command/SalesChannelMaintenanceDisableCommand.php
+    quotes:
+      - "name: 'sales-channel:maintenance:disable',"
+      - 'extends SalesChannelMaintenanceEnableCommand'
+  - url: https://github.com/shopware/docs/blob/main/guides/hosting/installation-updates/performing-updates.md
+    quotes:
+      - 'bin/console sales-channel:maintenance:enable --all'
+  - url: https://github.com/shopware/shopware/blob/v6.7.17.1/src/Administration/Resources/app/administration/src/module/sw-sales-channel/snippet/en.json
+    quotes:
+      - 'In maintenance mode the Sales Channel will be invisible to visitors. However, you will be able to access it, using white listed IPs.'
+  - url: https://github.com/shopware/docs/blob/main/guides/development/tooling/shopware-toolbox.md
+    quotes:
+      - 'When you override a Twig block with `sw_extends`, the override can silently become outdated.'
+  - url: https://github.com/shopware/docs/blob/main/guides/hosting/configurations/observability/logging.md
+    quotes:
+      - 'The log files are located in the `var/log` directory of your Shopware installation.'
+  - url: https://github.com/shopware/docs/blob/main/concepts/framework/http_cache.md
+    quotes:
+      - 'listing pages cannot guarantee strict, immediate consistency under caching'
+  - url: https://github.com/shopware/shopware/blob/v6.7.17.1/src/Core/Framework/Adapter/Asset/AssetInstallCommand.php
+    quotes:
+      - "name: 'assets:install',"
 order: 1
 ---
 
-Common issues you may encounter with your Shopware 6 store and how to diagnose and fix them.
+Some problems have their own pages:
 
-## Performance Issues
+- Slow pages: [slow loading](doc:shopware/troubleshoot/slow-loading)
+- Content that jumps: [layout shift](doc:shopware/troubleshoot/layout-shift)
+- Missing analytics data: [events not firing](doc:shopware/troubleshoot/events-not-firing)
+- Nobody can log in: [get back in](doc:shopware/admin/add-users#get-back-in-from-the-command-line)
+- "Missing permission" errors: [fix a role](doc:shopware/admin/roles#fix-missing-permission-errors)
 
-Shopware store performance directly impacts conversion rates and SEO. Core Web Vitals are critical metrics that affect both user experience and search rankings.
+## A change is not visible
 
-### [Largest Contentful Paint (LCP)](doc:shopware/troubleshoot/slow-loading)
+Which command you need depends on what you changed:
 
-LCP measures loading performance. Shopware-specific LCP issues include:
-- Symfony application overhead and server response time
-- Unoptimized hero images and product images
-- Third-party plugins adding render-blocking scripts
-- Theme JavaScript and CSS blocking render
-- Database queries and cache configuration
-- CDN configuration and asset delivery
+| You changed | Run |
+|---|---|
+| A template | `bin/console cache:clear:all` |
+| SCSS in a theme | `bin/console theme:compile`[^3] |
+| JavaScript in a theme or plugin | `shopware-cli project storefront-build`, because PHP cannot compile it[^3] |
 
-### [Cumulative Layout Shift (CLS)](doc:shopware/troubleshoot/layout-shift)
+**`cache:clear` alone is the usual trap.** It clears the internal caches but leaves the stored pages, so visitors keep the old version. `cache:clear:http` does the opposite, and `cache:clear:all` does both.[^1] Without command-line access, use **Clear cache** under **Settings > System > Caches & indexes**.[^2]
 
-CLS measures visual stability. Shopware-specific CLS issues include:
-- Product images without explicit dimensions
-- Dynamic content from plugins shifting layouts
-- Font loading causing layout shifts
-- Off-canvas cart and navigation animations
-- Lazy-loaded content without proper placeholders
-- CMS blocks with dynamic heights
+If the change shows in one shop and not in another, check the **Theme** tab of the sales channel. Themes are assigned to each channel separately.[^4]
 
-### General Performance Best Practices
+## Changes appear late, or background jobs do not run
 
-**Theme Selection:**
-- Use modern, optimized themes built on Shopware 6
-- Avoid heavily customized themes without performance testing
-- Regularly update theme to latest version
-- Test theme performance before purchase
+**Symptoms:** edited products show old data for minutes or hours, the sitemap or product feed is out of date, or imports stay in the queue.
 
-**Plugin Management:**
-- Audit installed plugins quarterly
-- Remove unused plugins completely (don't just deactivate)
-- Check plugin performance impact before installation
-- Consolidate plugin functionality where possible
-- Use Shopware profiler to identify slow plugins
+A delay of up to about five minutes is normal. Shopware collects cache updates and applies them in a scheduled task that runs every 5 minutes.[^1] To apply them now, run `bin/console cache:clear:delayed`,[^1] or use **Refresh cache** in the admin.[^2] Category and search pages can stay behind for longer, because Shopware does not catch every listing that a change affects.[^16]
 
-**Server & Hosting:**
-- Use PHP 8.1+ for better performance
-- Enable OPcache and configure properly
-- Use MySQL 8.0+ or MariaDB 10.5+
-- Consider dedicated hosting or managed Shopware hosting
-- Configure Redis or similar for caching
-- Enable HTTP/2 or HTTP/3
+If the delay is longer, the tasks are not running. **Out of the box, background work is done only while someone has the admin open in a browser.**[^5] The shop works by day and falls behind at night. On a live shop:
 
-**Cache Configuration:**
-- Enable HTTP cache in production
-- Configure cache warming
-- Use reverse proxy (Varnish) for high traffic
-- Set appropriate cache TTLs
-- Clear cache strategically (not after every change)
-
-**Database Optimization:**
-- Regularly optimize database tables
-- Use proper indexes
-- Archive old order data
-- Monitor slow queries
-- Consider read replicas for high traffic
-
-**Asset Optimization:**
-- Enable theme compilation in production
-- Minify JavaScript and CSS
-- Use WebP images with fallbacks
-- Implement lazy loading for images
-- Optimize SVG files
-- Use Shopware's built-in image optimization
-
-## Tracking & Analytics Issues
-
-### [Events Not Firing](doc:shopware/troubleshoot/events-not-firing)
-
-Common causes of tracking failures on Shopware:
-- JavaScript errors from theme or plugins
-- Cache preventing updated tracking code from loading
-- Incorrect configuration in tracking code
-- Cookie consent blocking tracking scripts
-- Data layer not populating correctly
-- Plugin conflicts
-
-**Common scenarios:**
-- GA4 events missing from specific pages
-- Meta Pixel not tracking AddToCart
-- GTM container not loading
-- Purchase events firing multiple times
-- Events firing in preview but not production
-
-### Tracking Best Practices
-
-**Consolidate Tracking:**
-- Use GTM as single source for all tags
-- Remove redundant tracking implementations
-- Document all tracking implementations
-- Use version control for tracking code
-
-**Test Thoroughly:**
-- Test in staging environment first
-- Use browser extensions (GTM debugger, GA debugger, Meta Pixel Helper)
-- Test in incognito/private browsing
-- Test across different browsers
-- Test on mobile devices
-- Verify in platform analytics (GA4, Meta Events Manager)
-
-**Monitor Continuously:**
-- Set up alerts for tracking failures
-- Review data quality weekly
-- Monitor conversion tracking accuracy
-- Check for unusual traffic patterns
-- Validate data against order reports
-
-## Common Shopware-Specific Issues
-
-### Cache-Related Problems
-
-**Problem**: Changes not appearing on storefront or tracking not working.
-
-**Diagnosis:**
-```bash
-# Check cache status
-bin/console cache:pool:list
-
-# View cache statistics
-bin/console cache:pool:stats
-```
-
-**Solution:**
-```bash
-# Clear all caches
-bin/console cache:clear
-
-# Warm up cache
-bin/console cache:warmup
-
-# Clear HTTP cache
-bin/console http:cache:clear
-
-# Recompile theme
-bin/console theme:compile
-
-# Complete cache clear
-bin/console cache:clear && bin/console theme:compile && bin/console cache:warmup
-```
-
-**Prevention:**
-- Don't clear cache unnecessarily in production
-- Use cache warming after clearing
-- Configure cache tags properly
-- Use development mode during testing
-
-### Plugin Conflicts
-
-**Problem**: Plugin causes errors, crashes, or conflicts with other plugins.
-
-**Diagnosis:**
-1. Check Shopware error logs: `var/log/`
-2. Check browser console for JavaScript errors
-3. Enable debug mode to see detailed errors:
+1. Run `messenger:consume` permanently, with systemd or Supervisor.[^5] Include the failed queue.
+2. Run the scheduler from cron, for example every five minutes:[^6]
    ```bash
-   APP_ENV=dev bin/console cache:clear
+   */5 * * * * /usr/bin/php /var/www/html/bin/console scheduled-task:run --no-wait
    ```
-4. Deactivate plugins one by one to identify culprit
+3. Set `shopware.admin_worker.enable_admin_worker` to `false`, so the browser stops doing the same work.[^5]
 
-**Common Conflicts:**
-- Multiple tracking plugins interfering
-- Theme incompatibilities
-- Plugin requiring specific Shopware version
-- Database migration failures
+`bin/console scheduled-task:list` shows the status of each task. One marked `failed` is not picked up again by itself. After fixing the cause, restart it with `bin/console scheduled-task:schedule <name> --immediately`, available from 6.7.2.0.[^6]
 
-**Solution:**
-- Update all plugins to latest compatible versions
-- Contact plugin developer for support
-- Check plugin compatibility matrix
-- Use alternative plugins
-- Report bugs to plugin developer
+## An extension broke the shop or the admin
 
-### Theme Customizations Lost on Update
+Deactivate it from the command line, which does not need the admin:
 
-**Problem**: Theme updates overwrite custom code.
-
-**Prevention:**
-- Use theme inheritance instead of direct edits
-- Create child theme for customizations
-- Use Twig block overrides
-- Document all customizations
-- Use version control (Git)
-- Test updates on staging first
-
-**Recovery:**
-- Check if Shopware keeps backup of old theme
-- Restore from Git if using version control
-- Re-implement customizations from documentation
-- Consider creating proper child theme
-
-### Slow Backend Performance
-
-**Problem**: Shopware Administration loads slowly.
-
-**Common Causes:**
-- Large product catalog (50k+ products)
-- Many installed plugins
-- Inefficient custom admin extensions
-- Database not optimized
-- Server resources insufficient
-
-**Solutions:**
 ```bash
-# Optimize database
-bin/console dal:refresh:index
-
-# Rebuild search index
-bin/console es:index
-
-# Clear doctrine cache
-bin/console doctrine:cache:clear-metadata
-bin/console doctrine:cache:clear-query
-bin/console doctrine:cache:clear-result
-```
-
-**Long-term Fixes:**
-- Upgrade server resources (RAM, CPU)
-- Optimize database indexes
-- Archive old data
-- Use Elasticsearch for better search performance
-- Limit loaded data in admin grids
-
-### Data Layer Issues
-
-**Problem**: GTM data layer is empty or has incorrect values.
-
-**Causes:**
-- Cache preventing updated code from loading
-- Twig variables not available in context
-- JavaScript errors preventing data layer pushes
-- Incorrect variable names or paths
-
-**Debug:**
-```javascript
-// Check data layer in browser console
-console.table(window.dataLayer);
-
-// Monitor data layer pushes
-(function() {
-    const originalPush = Array.prototype.push;
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push = function() {
-        console.log('dataLayer.push:', arguments[0]);
-        return originalPush.apply(this, arguments);
-    };
-})();
-```
-
-**Solutions:**
-- Clear cache and recompile theme
-- Verify Twig variables exist with `{% if variable is defined %}`
-- Add fallback values: `\{\{ variable|default('') \}\}`
-- Check JavaScript console for errors
-- Use GTM Preview mode to debug
-
-### Multi-Sales Channel Tracking
-
-**Problem**: Tracking IDs mixing between sales channels.
-
-**Solutions:**
-```twig
-{# Conditional tracking per sales channel #}
-{% if context.salesChannel.id == 'channel-id-1' %}
-    {% set gaId = 'G-XXXXXXXXX1' %}
-    {% set gtmId = 'GTM-AAAAAAA' %}
-{% elseif context.salesChannel.id == 'channel-id-2' %}
-    {% set gaId = 'G-XXXXXXXXX2' %}
-    {% set gtmId = 'GTM-BBBBBBB' %}
-{% endif %}
-```
-
-- Use separate GTM containers per channel
-- Configure cross-domain tracking if needed
-- Test each sales channel independently
-
-## Debugging Tools
-
-### Shopware-Specific Tools
-
-**Shopware Profiler:**
-```bash
-# Enable profiler
-APP_ENV=dev
-
-# Access profiler toolbar at bottom of page
-# Shows database queries, cache hits, performance metrics
-```
-
-**Shopware CLI:**
-```bash
-# System information
-bin/console system:info
-
-# Check requirements
-bin/console system:check-requirements
-
-# View configuration
-bin/console debug:config
-
-# List plugins
 bin/console plugin:list
-
-# View events
-bin/console debug:event-dispatcher
+bin/console plugin:deactivate ExtensionName
+bin/console cache:clear:all
 ```
 
-**Database Console:**
-```bash
-# Access database console
-bin/console dbal:run-sql "SELECT * FROM product LIMIT 10"
+Use the name from the list.[^8][^9] These commands are for plugins. If you cannot tell which one is at fault, look at the newest file in `var/log` first.[^15]
 
-# Check migrations
-bin/console database:migrate --dry-run
+## Menus, cart or search stopped responding
 
-# Check database status
-bin/console database:status
-```
+If this began after a theme or plugin change, a template block was probably replaced without `{{ parent() }}`. In the head template, that removes Shopware's own JavaScript.[^7] Add the call and clear all caches.
 
-### Browser Developer Tools
+After an update, compare your overrides with the new templates. An override keeps the old code and gives no warning when the original changes.[^14]
 
-**Chrome DevTools (F12):**
-- **Console**: Check for JavaScript errors
-- **Network**: Verify tracking requests sent
-- **Application**: Check localStorage, cookies, session data
-- **Performance**: Record page load, analyze bottlenecks
-- **Lighthouse**: Run performance audits
+## The shop has no styling after a move or deployment
 
-### Performance Testing Tools
+The compiled theme files are probably missing. Run `bin/console assets:install`[^17] and `bin/console theme:compile`,[^10] then clear all caches.
 
-- [Google PageSpeed Insights](https://pagespeed.web.dev/)
-- [WebPageTest](https://www.webpagetest.org/)
-- [GTmetrix](https://gtmetrix.com/)
-- Shopware's built-in profiler
-- New Relic or similar APM tools
-- Blackfire.io for PHP profiling
+## Visitors see a maintenance page
 
-### Analytics Debugging Tools
-
-**Platform Tools:**
-- GA4 DebugView
-- Meta Events Manager Test Events
-- GTM Preview Mode
-- Google Tag Assistant
-
-## Getting Help
-
-### Shopware Support Channels
-
-**Shopware Documentation:**
-- [docs.shopware.com](https://docs.shopware.com)
-- Comprehensive developer docs
-- Admin user guides
-
-**Shopware Community:**
-- [forum.shopware.com](https://forum.shopware.com)
-- Active community forum
-- Search existing questions
-- Ask new questions
-
-**Shopware Slack:**
-- Join [Shopware Slack](https://slack.shopware.com)
-- Real-time community help
-- Developer channels
-
-**Shopware Support:**
-- Commercial support for Enterprise customers
-- Partner support channels
-- Bug tracker for core issues
-
-### When to Hire a Developer
-
-Consider hiring a Shopware developer when:
-- Complex custom functionality needed
-- Multiple persistent errors you can't resolve
-- Theme requires significant customization
-- Performance issues persist despite optimizations
-- Migration from another platform
-- Plugin development needed
-- Advanced server configuration required
-
-**Find Shopware Partners:**
-- [store.shopware.com/en/partners](https://store.shopware.com/en/partners)
-- Certified Shopware agencies
-- Rated by community and Shopware
-
-## Next Steps
-
-**Prevention:**
-- Document your setup and customizations
-- Test in staging before deploying to production
-- Monitor performance and tracking regularly
-- Keep Shopware core, themes, and plugins updated
-- Regular database maintenance
-- Implement proper caching strategy
-
-## Emergency Troubleshooting
-
-### Site is Down
-
-1. **Check server status** - Is server running?
-2. **Check error logs** - `var/log/`
-3. **Check .env file** - Database credentials correct?
-4. **Check database** - Is database accessible?
-5. **Clear cache** - `bin/console cache:clear`
-6. **Check disk space** - `df -h`
-7. **Check PHP version** - Compatible with Shopware version?
-
-### Cannot Access Admin
-
-1. **Clear browser cache and cookies**
-2. **Try different browser**
-3. **Check admin URL** - `/admin` by default
-4. **Reset admin password**:
-   ```bash
-   bin/console user:change-password admin
-   ```
-5. **Check admin user exists**:
-   ```bash
-   bin/console user:list
-   ```
-6. **Create new admin user**:
-   ```bash
-   bin/console user:create
-   ```
-
-### Payment Issues
-
-1. **Check payment plugin is active**
-2. **Verify API credentials**
-3. **Check payment plugin logs**
-4. **Test in sandbox/test mode first**
-5. **Contact payment provider support**
-
-For urgent production issues, contact your hosting provider or Shopware partner immediately.
+Maintenance mode is set per sales channel, and people on the allowed IP list do not see it.[^13] That makes it easy to forget after an update. Turn it off with `bin/console sales-channel:maintenance:disable --all`,[^11] the counterpart of the command used before updates.[^12]

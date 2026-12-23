@@ -1,426 +1,98 @@
 ---
 title: Common problems
-summary: Troubleshoot common Tilda issues including performance problems, tracking failures, and publishing issues.
-status: imported
+summary: "What to check when a Tilda site shows old content, a blank page, a security warning, missing leads or disabled features."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://tilda.cc/en/answers/a/no-changes-en/
+    quotes:
+      - "If you are seeing an old version of a page, it means your browser is showing a saved version from a cache."
+  - url: https://help.tilda.cc/not-working
+    quotes:
+      - "You did not publish the home page."
+      - "You did not assign a home page for your website in the Site Settings."
+      - "You activated an IP restriction in the Site Settings. Go to the Site Settings → Permissions → remove restrictions → save the changes."
+  - url: https://help.tilda.cc/customdomain-errors
+    quotes:
+      - "The process of updating IP addresses in DNS takes from 3 to 24 hours on average."
+      - "AAAA record keeps the Tilda website from working correctly. Delete it."
+      - "Make sure that you have specified one A record each for the main domain and the WWW subdomain"
+      - "Open Site Settings → Domain."
+      - "this means that you have selected the \"Use HTTPS scheme in robots.txt, sitemap.xml, and canonical URL\" in the Site Settings and haven't configured HTTPS"
+  - url: https://help.tilda.cc/https
+    quotes:
+      - "Check whether the DNSSEC option on the registrar's website is enabled. If it is, disable it."
+      - "Disable the \"HTTP → HTTPS\" and \"WWW → without WWW\" redirects if you have enabled them before"
+      - "Go to the Site Settings → SEO → HTTPS settings."
+      - "Wait for 5-30 minutes."
+      - "Disable the HTTPS and WWW schemes in \"robots.txt\""
+      - "Once you export the project, the certificate won't work"
+  - url: https://help.tilda.cc/forms-errors
+    quotes:
+      - "check the Error log in the Leads section of your website"
+      - "This error is usually caused by transferring the page from another project."
+      - "This error can occur if no data collection services are assigned in the Content panel of the block with the form or the page was not re-published"
+      - "The submitted data has been recognized as duplicate, so it cannot be sent to the data capture service."
+  - url: https://tilda.cc/en/answers/a/leads-no-sending/
+    quotes:
+      - "By default, payment service integrations have the send data to data collection services only after payment option enabled."
+      - "If the form is located in the header or footer, republish all website pages so the changes are applied correctly."
+      - "This is usually caused by HTTP notifications not being configured in the payment service."
+  - url: https://tilda.cc/en/answers/a/nonpayment-en/
+    quotes:
+      - "your website will be unpublished and the domain will be disconnected 5 days after your subscription expires"
+      - "In 6 months, the website will be deleted automatically."
+      - "All added posts will be deleted in 30 days with no recovery option."
+      - "All added products will be deleted in 30 days with no recovery option."
+      - "All data will be deleted in 30 days with no recovery option."
+      - "it will be disabled"
+  - url: https://help.tilda.cc/html
+    quotes:
+      - "In editing and preview modes, the code will appear as text only."
+  - url: https://help.tilda.cc/header-footer
+    quotes:
+      - "publish all pages (not just the pages assigned as a header and footer)"
 order: 1
 ---
 
-## Performance Issues
-
-Tilda website performance directly impacts user experience, conversion rates, and SEO. Core Web Vitals are critical metrics that affect both user experience and search rankings.
-
-### [Largest Contentful Paint (LCP)](doc:tilda/troubleshoot/slow-loading)
-
-LCP measures loading performance. Tilda-specific LCP issues include:
-- Large hero images in blocks
-- Custom fonts loading slowly
-- Multiple embedded widgets
-- Heavy HTML blocks with external scripts
-- Zero Block animations blocking render
-- Third-party tracking scripts (analytics, pixels)
-
-### [Cumulative Layout Shift (CLS)](doc:tilda/troubleshoot/layout-shift)
-
-CLS measures visual stability. Tilda-specific CLS issues include:
-- Images without explicit dimensions
-- Web fonts causing text reflow
-- Dynamic content in HTML blocks
-- Popup windows appearing unexpectedly
-- Embedded iframes (forms, videos) without reserved space
-- Lazy-loaded images shifting content
-
-### General Performance Best Practices
-
-**Block Management:**
-- Use Tilda's built-in blocks when possible (optimized)
-- Avoid excessive HTML blocks with custom code
-- Minimize use of heavy widgets
-- Remove unused blocks from pages
+## The live page shows old content
 
-**Image Optimization:**
-- Upload optimized images (< 500KB for heroes)
-- Use Tilda's image optimization features
-- Avoid oversized images
-- Use proper formats (WebP when supported)
-
-**Code Optimization:**
-- Minimize custom JavaScript
-- Use async/defer for external scripts
-- Combine multiple HTML blocks into one when possible
-- Remove duplicate tracking codes
-
-**Zero Block Usage:**
-- Avoid complex animations on page load
-- Use CSS animations instead of JavaScript when possible
-- Optimize Zero Block element count
-- Test performance after adding Zero Blocks
-
-## Tracking & Analytics Issues
-
-### [Events Not Firing](doc:tilda/troubleshoot/events-not-firing)
-
-Common causes of tracking failures on Tilda:
-- Site not republished after adding tracking code
-- JavaScript errors in custom code
-- Ad blockers preventing pixel loads
-- Testing in preview mode instead of published site
-- jQuery not ready when code executes
-- Tilda event listeners not properly attached
-
-**Common scenarios:**
-- Form submissions not tracked (event listener issue)
-- GA4/Meta Pixel not loading (code placement)
-- Duplicate events (multiple implementations)
-- Events work in test but not production (republishing issue)
-
-### Tracking Best Practices
-
-**Code Placement:**
-- Use Site Settings → Analytics for global code
-- Use HTML blocks for page-specific tracking
-- Add event listeners after jQuery ready
-- Test on published site, not preview
-
-**Event Implementation:**
-- Use Tilda's built-in events (`tildaform:aftersuccess`)
-- Leverage jQuery (already loaded by Tilda)
-- Add console logging for debugging
-- Test each event type individually
-
-**Monitoring:**
-- Use browser extensions (GA debugger, Pixel Helper)
-- Check browser console for errors
-- Verify in platform real-time reports
-- Monitor data quality regularly
-
-## Common Tilda-Specific Issues
-
-### Publishing Problems
-
-**Problem**: Changes don't appear on live site.
-
-**Cause**: Forgot to republish site after changes.
-
-**Fix**:
-1. Click **Publish** button (top right)
-2. Select pages to republish
-3. Wait for publishing to complete
-4. Clear browser cache
-5. Test on published URL
-
-**Verification**:
-- Check timestamp on published site
-- View source to verify code changes
-- Test in incognito mode
-
-### Preview Mode Limitations
-
-**Problem**: Tracking or custom code doesn't work in preview.
-
-**Cause**: Preview mode has limited JavaScript execution.
-
-**Fix**: Always test on **published site**, not preview mode.
-
-**What works in preview:**
-- Visual design
-- Block layout
-- Basic functionality
-
-**What may not work in preview:**
-- Custom JavaScript
-- External tracking pixels
-- Third-party widgets
-- Some form validations
-
-### Custom Code Not Loading
-
-**Problem**: JavaScript in HTML blocks or Site Settings doesn't execute.
-
-**Diagnosis**:
-1. Open browser console (F12)
-2. Look for JavaScript errors
-3. Check if code is present in page source
-4. Verify site has been republished
-
-**Common causes:**
-- Syntax errors in JavaScript
-- Missing closing tags
-- Code in wrong location (inside vs outside script tags)
-- jQuery not ready when code runs
-
-**Fix**:
-```javascript
-// Always wrap custom code in document ready
-$(document).ready(function() {
-  // Your code here
-});
-```
-
-### Form Submission Issues
-
-**Problem**: Forms don't submit or tracking doesn't work.
-
-**Diagnosis**:
-1. Check browser console for errors
-2. Test form submission
-3. Check email receipt
-4. Verify tracking code
-
-**Common causes:**
-- Required fields not filled
-- Email service not configured (Settings → Forms)
-- Event listener not attached properly
-- JavaScript errors blocking submission
-
-**Fix for tracking:**
-```javascript
-$(document).ready(function() {
-  $(document).on('tildaform:aftersuccess', function(e, data) {
-    console.log('Form submitted:', data);
-    // Add your tracking here
-  });
-});
-```
-
-### Zero Block Not Loading
-
-**Problem**: Zero Block content doesn't appear or appears broken.
-
-**Common causes:**
-- Browser compatibility issues
-- JavaScript errors
-- Missing dependencies
-- Complex animations causing issues
-
-**Fix**:
-1. Check browser console for errors
-2. Test in different browsers
-3. Simplify animations
-4. Check element z-index conflicts
-
-### Embedded Content Issues
-
-**Problem**: iframes, videos, or widgets don't load.
-
-**Common causes:**
-- HTTPS/HTTP mixed content
-- Embed code incorrect
-- Domain restrictions
-- Ad blockers
-
-**Fix**:
-- Ensure embed URLs use HTTPS
-- Verify embed code from source
-- Check if content allows embedding
-- Test with ad blocker disabled
-
-## Debugging Tools
-
-### Browser Developer Tools
-
-**Chrome DevTools (F12):**
-- **Console**: Check for JavaScript errors
-- **Network**: Verify resource loading
-- **Elements**: Inspect HTML structure
-- **Application**: Check cookies, localStorage
-
-### Tilda-Specific Tools
-
-**Page Info:**
-- View page record ID in editor URL
-- Check block IDs in page source
-- Verify jQuery version loaded
-
-**Testing Commands:**
-```javascript
-// Check if jQuery is loaded
-console.log(typeof jQuery);
-// Should return "function"
+Publish the page, then reload. If it still looks old, your browser is showing a saved copy, so clear the cache or use a private window.[^1] If only some pages are old, you changed something shared, such as the header, footer or a site setting. Publish all pages, not only the header or footer page.[^9]
 
-// Check Tilda version
-console.log(window.tildaVersion);
+## Embedded code shows as text
 
-// Test form event listener
-$(document).trigger('tildaform:aftersuccess', [{
-  formId: 'test',
-  formname: 'Test Form'
-}]);
-```
+That is normal in the editor and in preview. The code runs only on the [published page](doc:tilda/setup/add-scripts).[^8]
 
-## Tilda Support Resources
+## Blank page with the Tilda logo
 
-### Official Tilda Help
+There are three causes:[^2]
 
-**Tilda Help Center:**
-- [help.tilda.cc](https://help.tilda.cc/)
-- Comprehensive documentation
-- Video tutorials
-- FAQs
+- The home page is not published.
+- No home page is chosen under **Site Settings → Home page**.
+- An IP restriction is on. Remove it under **Site Settings → Permissions**.
 
-**Tilda Community:**
-- [tilda.cc/community](https://tilda.cc/community)
-- User forums
-- Share experiences
-- Ask questions
+## The domain does not open
 
-**Tilda Support:**
-- Email: support@tilda.cc
-- Live chat (for paid plans)
-- Response within 24 hours
+Open **Site Settings → Domain**, where Tilda checks your DNS records and explains errors. You need one A record for the main domain and one for `www`. Delete any AAAA record, because Tilda does not work with it. DNS changes take 3 to 24 hours on average.[^3]
 
-### When to Contact Support
+## "Connection is not secure"
 
-**Tilda Support is best for:**
-- Publishing issues
-- Form delivery problems
-- Domain connection issues
-- Billing questions
-- Feature requests
-
-**Not for Tilda Support:**
-- Custom code debugging
-- Third-party integrations
-- Analytics setup
-- Advanced JavaScript issues
-
-### When to Hire a Developer
-
-Consider hiring a web developer when:
-- Complex custom functionality needed
-- Advanced tracking requirements
-- Multiple integrations needed
-- Performance optimization required
-- Zero Block customization beyond basics
-- API integrations
-
-**Where to find developers:**
-- [Tilda Experts](https://tilda.cc/experts/)
-- Freelance platforms (Upwork, Fiverr)
-- Web development agencies
+Turn on the free certificate under **Site Settings → SEO → HTTPS settings**. Before you do, switch off DNSSEC at your registrar, and in Tilda the HTTP and `www` redirects and the HTTPS and `www` options for `robots.txt`. The certificate then takes 5 to 30 minutes.[^4]
 
-## Common Error Messages
-
-### "Please publish the website to see changes"
+If only visitors from search engines see the warning, the option to use HTTPS in `robots.txt`, the sitemap and canonical addresses is on, but HTTPS itself is not set up.[^3] An exported site needs its own certificate on your server.[^4]
 
-**Cause**: Changes saved but not published.
+## Leads do not reach your email, sheet or CRM
 
-**Fix**: Click **Publish** button.
+Look in **Leads → Error log** first.[^5] The first message below is the exception: the visitor sees it on the form.
 
-### "jQuery is not defined"
-
-**Cause**: Code runs before jQuery loads.
+| What you see | Cause and fix |
+|---|---|
+| "Data cannot be sent" | No receiver is selected in the form's **Content** panel, or the page was not republished[^5] |
+| "Service belongs to another project" | The page was moved from another project. Select the receiver again and republish[^5] |
+| "Double post data" | The same data was sent twice. Tilda keeps the copy in the log and does not pass it on[^5] |
+| Nothing in the log, form in the header or footer | Republish all pages, not only the one you edited[^6] |
+| Nothing in the log, cart order | By default Tilda passes orders on only after payment. If the money arrived but the order still waits for payment, turn on HTTP notifications at the payment service[^6] |
 
-**Fix**:
-```javascript
-$(document).ready(function() {
-  // Your code here
-});
-```
-
-### "Uncaught TypeError: Cannot read property"
-
-**Cause**: Trying to access element that doesn't exist.
+## Features stopped after a plan ended
 
-**Fix**:
-```javascript
-// Check if element exists first
-if ($('.element').length > 0) {
-  // Your code here
-}
-```
-
-### "Mixed Content" warning
-
-**Cause**: Loading HTTP resources on HTTPS site.
-
-**Fix**: Change all resource URLs to HTTPS.
-
-### "gtag is not defined" or "fbq is not defined"
-
-**Cause**: Analytics script not loaded.
-
-**Fix**:
-- Verify code in Site Settings → Analytics
-- Check site has been republished
-- Verify script loads in Network tab
-- Disable ad blockers for testing
-
-## Debugging Workflow
-
-### Step-by-Step Troubleshooting
-
-1. **Identify the Issue**
-   - What's not working?
-   - When did it start?
-   - What changed recently?
-
-2. **Check Basic Setup**
-   - [ ] Site published recently
-   - [ ] Browser cache cleared
-   - [ ] Testing on published site (not preview)
-   - [ ] No JavaScript errors in console
-
-3. **Isolate the Problem**
-   - [ ] Disable other custom code temporarily
-   - [ ] Test in different browser
-   - [ ] Test in incognito mode
-   - [ ] Check on different device
-
-4. **Review Code**
-   - [ ] Check syntax errors
-   - [ ] Verify selectors match page elements
-   - [ ] Ensure jQuery ready wrapper
-   - [ ] Add console logs for debugging
-
-5. **Test Fix**
-   - [ ] Make one change at a time
-   - [ ] Republish site
-   - [ ] Clear cache
-   - [ ] Verify fix works
-   - [ ] Test on multiple pages
-
-6. **Document Solution**
-   - Note what was wrong
-   - Record how you fixed it
-   - Save working code snippets
-   - Update documentation
-
-## Prevention Best Practices
-
-### Before Making Changes
-
-- [ ] Document current working state
-- [ ] Test on duplicate page first
-- [ ] Keep backup of working code
-- [ ] Plan changes before implementing
-
-### During Development
-
-- [ ] Test incrementally
-- [ ] Use console logs for debugging
-- [ ] Comment your code
-- [ ] Validate code syntax
-
-### After Changes
-
-- [ ] Always republish site
-- [ ] Test on published URL
-- [ ] Check browser console
-- [ ] Verify tracking still works
-- [ ] Test forms and interactions
-
-### Regular Maintenance
-
-- [ ] Review performance monthly
-- [ ] Check analytics data quality
-- [ ] Test forms regularly
-- [ ] Update external libraries/widgets
-- [ ] Remove unused code/blocks
-
-## Next Steps
-
-**Prevention:**
-- Document your setup
-- Test before deploying
-- Monitor regularly
-- Keep backups of working code
+The site is unpublished five days after the subscription ends and deleted after six months. If you move to the Free plan instead, custom code stops running. Products in the Catalog, posts in Feeds and data in the CRM are deleted after 30 days and cannot be restored.[^7] Export what you need before you downgrade.

@@ -1,271 +1,131 @@
 ---
 title: Events not firing
-summary: Fix GA4, GTM, and pixel events not firing on Salesforce Commerce Cloud — ISML template injection, page caching conflicts, and SFRA controller debugging
-status: imported
+summary: Cached pages, failed cart adds, consent settings and hybrid storefronts are what breaks tracking on Commerce Cloud.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://salesforcecommercecloud.github.io/b2c-dev-doc/docs/current/sfrajsdoc/js/client/product_base.js.html
+    quotes:
+      - '$(this).trigger(''updateAddToCartFormData'', form);'
+      - '$(''body'').trigger(''product:afterAddToCart'', data);'
+      - 'var messageType = response.error ? ''alert-danger'' : ''alert-success'';'
+      - 'quantity: getQuantitySelected($(this))'
+      - 'pidsObj = JSON.stringify(setPids);'
+  - url: https://salesforcecommercecloud.github.io/b2c-dev-doc/docs/current/sfrajsdoc/js/client/cart_cart.js.html
+    quotes:
+      - '$(''body'').trigger(''cart:update'');'
+  - url: https://developer.salesforce.com/docs/commerce/b2c-commerce/guide/b2c-iscache.html
+    quotes:
+      - 'After a page is cached, the system bypasses the controller that renders the page.'
+      - 'If session information gets cached and is mistakenly displayed to other shoppers, unexpected results can occur.'
+      - 'display session information only in a remotely included, non-cached request'
+      - 'attribute setting, which explicitly disables page caching, is deprecated.'
+  - url: https://salesforcecommercecloud.github.io/b2c-dev-doc/docs/current/sfrajsdoc/js/server/app_storefront_base_cartridge_scripts_middleware_cache.js.html
+    quotes:
+      - 'function applyPromotionSensitiveCache(req, res, next) {'
+      - 'res.cachePeriod = 24;'
+      - 'res.personalized = true;'
+  - url: https://developer.salesforce.com/docs/commerce/sfra/guide/b2c-sfra-consent-tracking.html
+    quotes:
+      - 'When set to Opt-in, personal information is not tracked by default for all shoppers visiting the site'
+      - 'To set this preference, select Merchant Tools > site > Site Preferences > Privacy.'
+      - 'If the shopper allows tracking, it is enabled during the shopper''s session.'
+  - url: https://developer.salesforce.com/docs/commerce/pwa-kit-managed-runtime/guide/tracking-consent.html
+    quotes:
+      - 'The cookie value is 0 if tracking is consented to and 1 if it isn''t.'
+      - 'PWA Kit overrides any default tracking configuration that you set under privacy preferences in Business Manager.'
+      - 'If a shopper closes the banner or doesn''t make a selection in the banner, the default DNT state is set to false (track activity).'
+      - 'Use effectiveDnt to trigger or prevent actions such as API calls.'
+  - url: https://developer.salesforce.com/docs/commerce/sfnext/guide/sfnext-analytics.html
+    quotes:
+      - 'No analytics events are sent until a shopper grants consent'
+      - 'so adapters that require a category never fire'
+      - 'these requests don''t appear under the Fetch/XHR filter in your browser''s Network tab'
+      - 'Engagement adapter configuration is protected. To change adapter settings, update config.server.ts, rebuild, and redeploy.'
+      - 'Use eventToggles to determine which events the adapter processes.'
+  - url: https://developer.salesforce.com/docs/commerce/b2c-commerce/guide/hybrid-auth-shared-setup.html
+    quotes:
+      - 'When a shopper moves from a PWA Kit page to an SFRA page, the DNT cookie''s expiration changes from the refresh token''s expiry to a session-based expiry.'
+      - 'the tracking consent popup/banner is displayed again as expected'
+      - 'go to Merchant Tools > Select Site > Site Preferences > Hybrid Auth Settings'
+  - url: https://salesforcecommercecloud.github.io/b2c-dev-doc/docs/current/sfrajsdoc/js/server/app_storefront_base_cartridge_controllers_Product.js.html
+    quotes:
+      - 'server.get(''Show'', cache.applyPromotionSensitiveCache, consentTracking.consent, function (req, res, next) {'
+  - url: https://developer.salesforce.com/docs/commerce/commerce-solutions/guide/caching-strategies-sk.html
+    quotes:
+      - 'With personalized caching the cache key is amended by the currently active price books and the applicable promotions.'
 order: 2
 ---
 
-> **General Guide:** See [Global Events Not Firing Guide](doc:concepts/tracking/events-not-firing) for universal concepts and fixes.
+First find out which [storefront type](doc:salesforce-commerce-cloud#storefront-types) the page runs on, because the causes differ. The general method, from click to collection server, is in [events not firing](doc:concepts/tracking/events-not-firing). This page covers what is particular to Commerce Cloud.
 
-## SFCC-Specific Causes
+## Add to cart on SFRA
 
-### 1. Page Caching Conflicts
+SFRA adds products without loading a new page, so a tag that waits for a page view never sees it. Listen for SFRA's own event, `product:afterAddToCart`.
 
-SFCC's aggressive caching can prevent dynamic data layer values:
+Two details in Salesforce's published source cause wrong data:[^1]
 
-```html
-<!-- Problem: Cached page has stale customer data -->
-<iscache type="relative" hour="24"/>
-<script>
-    dataLayer.push({
-        'userLoggedIn': ${customer.authenticated} // Cached value!
-    });
-</script>
-```
+- **The event also fires when the add failed.** If the server answers with an error message, the event still runs. Check `data.error`.
+- **The event carries the server's answer, not the product you clicked.** The product ID and quantity are in an earlier event, `updateAddToCartFormData`.
 
-### 2. AJAX-Based Cart Updates
-
-SFRA cart operations use AJAX, requiring client-side event handling:
+This listener uses both. We have not run it on a live store.
 
 ```javascript
-// Problem: Cart events handled without tracking
-$('.add-to-cart').on('click', function() {
-    $.post('/Cart-AddProduct', data); // No tracking!
+var lastAdd = null;
+
+$(document).on('updateAddToCartFormData', function (event, form) {
+    // Product sets use form.pidsObj. Skip them here.
+    lastAdd = form.pidsObj ? null : { item_id: form.pid, quantity: Number(form.quantity) };
 });
-```
 
-### 3. Controller Response Format
-
-Non-JSON responses don't include tracking data:
-
-```javascript
-// Problem: Render response without tracking data
-server.get('AddProduct', function (req, res, next) {
-    res.render('cart/miniCart', viewData); // No event data
-    return next();
-});
-```
-
-### 4. Content Security Policy Blocking
-
-Strict CSP can block GTM or analytics scripts:
-
-```
-Content-Security-Policy: script-src 'self'; // Blocks GTM!
-```
-
-### 5. Consent Management Conflicts
-
-Third-party consent tools blocking tracking:
-
-```javascript
-// OneTrust or similar blocking analytics
-if (typeof OptanonActiveGroups === 'undefined') {
-    // Scripts blocked by consent
-}
-```
-
-## SFCC-Specific Fixes
-
-### Fix 1: Disable Caching for Dynamic Data
-
-Use cache bypass for user-specific data:
-
-```html
-<!-- Exclude from page cache -->
-<iscache status="off"/>
-
-<!-- Or use remote include for dynamic parts -->
-<isinclude url="${URLUtils.url('DataLayer-Get')}" />
-```
-
-Better approach - use client-side API:
-
-```javascript
-// Fetch dynamic data client-side
-$(document).ready(function() {
-    $.get('/DataLayer-GetUserData', function(data) {
-        dataLayer.push(data);
+$('body').on('product:afterAddToCart', function (event, data) {
+    if (!lastAdd || !data || data.error) { return; }
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({
+        event: 'add_to_cart',
+        ecommerce: { items: [lastAdd] }
     });
 });
 ```
 
-### Fix 2: Hook into SFRA Events
+It covers single products. For a product set with one button for everything, the products are in `form.pidsObj` instead.[^1]
 
-Use SFRA's built-in event system:
+Put it in your cartridge's own JavaScript, so that it uses the store's copy of jQuery.
 
-```javascript
-// Listen for SFRA cart events
-$(document).on('cart:update', function(e, data) {
-    if (data.action === 'add') {
-        gtag('event', 'add_to_cart', {
-            currency: data.currency,
-            value: data.totalPrice,
-            items: data.items
-        });
-    }
-});
+`cart:update` is no substitute. The cart page fires it after a change but passes no data with it,[^2] so it cannot tell you what changed.
 
-// Product added successfully
-$(document).on('product:afterAddToCart', function(e, data) {
-    gtag('event', 'add_to_cart', {
-        items: [{
-            item_id: data.pid,
-            item_name: data.pname,
-            price: data.price,
-            quantity: data.quantity
-        }]
-    });
-});
-```
+## Data belongs to another shopper, or is old
 
-### Fix 3: Include Tracking Data in Controller Responses
+SFRA's standard product page is cached for 24 hours.[^4][^9] While a page is cached, its controller does not run,[^3] so whatever the data layer held at first is served to everyone who follows. SFRA keeps a separate copy only for each combination of price books and promotions.[^4][^10]
 
-Add event data to JSON responses:
+- **Safe to print in the page:** product ID, name and category.
+- **Never print in a cached page:** customer ID, login status, basket contents or anything else from the session. Salesforce warns that other shoppers can see it.[^3]
 
-```javascript
-// cartridges/app_custom/cartridge/controllers/Cart.js
-server.extend(Cart);
+Load shopper data from its own uncached route, either as a remote include or with a request from the browser. Do not switch caching off for the whole page with `<iscache status="off"/>`. That setting is deprecated,[^3] and the page gets slower for everyone.
 
-server.append('AddProduct', function (req, res, next) {
-    var viewData = res.getViewData();
+## Consent
 
-    if (!viewData.error) {
-        var addedProduct = viewData.cart.items[viewData.cart.items.length - 1];
+| Storefront | Until the shopper answers | Where to look |
+|---|---|---|
+| SFRA | Not tracked if the **Tracking** preference is **Opt-in**. Tracked if it is not | **Merchant Tools > site > Site Preferences > Privacy**[^5] |
+| PWA Kit | Tracked if the shopper closes or ignores the banner, unless a developer changed the default | The project code. It overrides the Business Manager preference[^6] |
+| Storefront Next | Nothing is sent | `config.server.ts`[^7] |
 
-        viewData.trackingEvent = {
-            event: 'add_to_cart',
-            items: [{
-                item_id: addedProduct.id,
-                item_name: addedProduct.productName,
-                price: addedProduct.price.sales.value,
-                quantity: addedProduct.quantity
-            }],
-            value: addedProduct.price.sales.value * addedProduct.quantity,
-            currency: viewData.cart.totals.currencyCode
-        };
-    }
+These settings control Salesforce's own tracking. Do not assume that they hold back a tag you added. Connect that tag to the choice yourself: in PWA Kit, Salesforce suggests the `effectiveDnt` value for calls to tools such as Google Analytics.[^6] The choice is kept in the `dw_dnt` cookie, where `0` means yes to tracking and `1` means no.[^6]
 
-    res.setViewData(viewData);
-    return next();
-});
+## Storefront Next sends nothing
 
-module.exports = server.exports();
-```
+- **Accepting the banner changes nothing.** If consent is on but `consentCategories` is missing, there is no category to grant, and adapters that need one never fire.[^7]
+- **You are looking in the wrong place.** Events go out as beacons, which the **Fetch/XHR** filter in the Network panel hides. Choose **All** and search for the analytics host.[^7]
+- **One event is missing.** Check `eventToggles` for that adapter. A changed setting needs a new build and release.[^7]
 
-Client-side handler:
+## Tracking breaks between old and new pages
 
-```javascript
-// Handle tracking from AJAX response
-$(document).ajaxComplete(function(event, xhr, settings) {
-    if (settings.url.includes('Cart-AddProduct')) {
-        try {
-            var response = JSON.parse(xhr.responseText);
-            if (response.trackingEvent) {
-                gtag('event', response.trackingEvent.event, {
-                    items: response.trackingEvent.items,
-                    value: response.trackingEvent.value,
-                    currency: response.trackingEvent.currency
-                });
-            }
-        } catch (e) {
-            console.error('Tracking parse error:', e);
-        }
-    }
-});
-```
+On a hybrid site, some pages run on SFRA and others on PWA Kit. Two things go wrong:
 
-### Fix 4: Configure CSP for Analytics
+- **The tag exists on one side only.** Test a full journey that crosses the border, such as home page to cart.
+- **The consent banner comes back.** When a shopper moves from PWA Kit to SFRA, the cookie is shortened to last until the browser closes, so the banner returns on the next visit. Salesforce describes this as expected. The setting that shares the choice between the two is under **Site Preferences > Hybrid Auth Settings**.[^8]
 
-Update CSP in Business Manager or controller:
+## The script is blocked
 
-```javascript
-// In controller or custom CSP cartridge
-response.setHttpHeader('Content-Security-Policy',
-    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com; " +
-    "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com; " +
-    "img-src 'self' https://www.googletagmanager.com https://www.google-analytics.com;"
-);
-```
-
-### Fix 5: Handle Consent Mode
-
-Implement Google Consent Mode:
-
-```javascript
-// Before GTM loads
-window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-
-// Default to denied
-gtag('consent', 'default', {
-    'ad_storage': 'denied',
-    'analytics_storage': 'denied',
-    'wait_for_update': 500
-});
-
-// Update on consent
-function updateConsent(granted) {
-    gtag('consent', 'update', {
-        'ad_storage': granted ? 'granted' : 'denied',
-        'analytics_storage': granted ? 'granted' : 'denied'
-    });
-}
-
-// Hook into your consent tool
-OneTrust.OnConsentChanged(function() {
-    var analyticsConsent = OnetrustActiveGroups.includes('C0002');
-    updateConsent(analyticsConsent);
-});
-```
-
-## Debugging Checklist
-
-### Step 1: Verify Script Loading
-
-```javascript
-// Check GTM loaded
-console.log('GTM:', typeof google_tag_manager);
-
-// Check GA loaded
-console.log('gtag:', typeof gtag);
-
-// Check dataLayer
-console.log('dataLayer:', dataLayer);
-```
-
-### Step 2: Check Network Requests
-
-In browser DevTools Network tab:
-- Filter by `google` or `analytics`
-- Look for failed requests (red)
-- Check request payloads
-
-### Step 3: Use GTM Preview
-
-1. Open GTM and click Preview
-2. Enter your SFCC URL
-3. Check which tags fire
-4. Review trigger conditions
-
-### Step 4: Check SFCC Logs
-
-**Business Manager > Administration > Operations > Custom Object Editor**
-
-Look for JavaScript errors in custom logging.
-
-## Common Error Patterns
-
-| Symptom | Likely Cause | Solution |
-|---------|--------------|----------|
-| No events at all | Script blocked or not loaded | Check CSP and network |
-| Events on some pages | Inconsistent implementation | Review all controllers |
-| Duplicate events | Multiple listeners | Deduplicate event handlers |
-| Missing parameters | Data layer not populated | Check ISML rendering |
-| Wrong values | Caching issues | Use client-side API calls |
-
-## Next Steps
-
-- [GA4 Setup Guide](doc:google-analytics/setup/install)
-- [GTM Data Layer](doc:google-tag-manager/setup/install)
-- [Global Tracking Issues](doc:concepts/tracking)
+PWA Kit and Storefront Next send a security policy that blocks unknown script hosts, and payment pages can have a stricter one. [Add scripts and tags](doc:salesforce-commerce-cloud/setup/add-scripts) shows where to allow a host.

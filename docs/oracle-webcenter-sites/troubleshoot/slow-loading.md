@@ -1,146 +1,124 @@
 ---
 title: Slow loading (LCP)
-summary: Reduce Oracle WCS LCP by enabling Satellite Server caching, optimizing BlobServer image delivery, and reducing JSP rendering time.
-status: imported
+summary: Find the page pieces that are not cached, reduce how many there are, and turn on the image filter that WebCenter Sites leaves for you to set up.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/develop/using-advanced-page-caching-techniques.html
+    quotes:
+      - 'should have a maximum of six to ten cached primary pagelets served by Remote Satellite Server'
+      - 'then just one roundtrip for the entire product list pagelet is required'
+      - 'ten roundtrips between the WebCenter Sites servlet and Remote Satellite Server would be required to render this list'
+      - 'there is no advantage in caching them separately'
+      - 'When the cid is passed to every cached pagelet, the cache is not shared between webpages.'
+      - 'change the leftnav so that it always takes a Page cid, and not just any cid'
+      - 'BlobServer caching is disabled if security is enabled, or if bs.security=true.'
+      - 'Co-Resident SatelliteServer is likely to give better response times than Remote Satellite Server when there are more uncached pagelets on a page.'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/12.2.1.4/wcseb/JSP/render-calltemplate.html
+    quotes:
+      - 'The default value is pagelet.'
+      - 'Satellite Server does not see embedded pagelets as separate from their caller'
+      - 'This causes the pagelet to be independently rendered (and possibly cached) by Sites'
+      - 'Setting this attribute value to element will result in the template being called as an element.'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/prop-ref/cache-properties.html
+    quotes:
+      - 'Comma separated list of valid headers which are allowed by BlobServer.'
+      - 'pages will still be cached in memory'
+      - 'do not leave this value set to true on a live system'
+      - 'When this property is set to true, the Satellite Server cache is flushed completely (when a single asset is updated).'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/admin/using-incache-framework.html
+    quotes:
+      - 'If crawling is not implemented, pages are regenerated only when they are requested.'
+      - 'crawling is used to regenerate pages during RealTime publishing sessions'
+      - 'Use the Property Management tool to update regen.servers to point to'
+      - 'The list of URLs and the crawl depth must be specified in the FW_RegenCriteria table'
+      - "Add serveStale=true to the remote Satellite Server's wcs_properties.json file"
+      - 'If a browser requests the pagelet after 30 minutes, remote Satellite Server uses its normal process for regenerating pagelets'
+      - 'the browser is served the invalidated pagelet from remote Satellite Server'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/develop/configuring-webcenter-sites-support-mobile-websites.html
+    quotes:
+      - 'The image optimization feature of WebCenter Sites is available for flex asset families.'
+      - 'From the Filter dropdown list, choose ImageOptimizationFilter'
+      - 'So, to apply this filter on existing images, they must be edited and saved.'
+      - "(<render:getbloburl c=... cid=.. optimize='true' />)"
+      - 'This must be in percentage. For example, 40% of the full-size image.'
+      - 'the formats are: jpg,png,bmp,gif'
+      - 'Include the filter you created in step 1 in the image definition for your site'
+      - 'enter a name in format <blob_attribute_name>_<Suffix>'
+      - 'Under the Mobility tab, double-click Image Properties node.'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/12.2.1.3/wcsrn/general-issues-and-workarounds.html
+    quotes:
+      - 'The default Image Optimization filter does not optimize GIF images.'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/develop/introduction-developing-webcenter-sites.html
+    quotes:
+      - 'Blobs are not processed in any way. They are served as is, as they are stored.'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/12.2.1.4/wcseb/JSP/render-satelliteblob.html
+    quotes:
+      - 'You can use the blobheadername and blobheadervalue parameters to specify http headers in the BlobServer response.'
+      - 'blobheadername1="Cache-Control"'
+      - 'Name/value modifiers for the HTML tag.'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/develop/coding-elements-templates-and-cselements.html
+    quotes:
+      - 'updated in the page caches after each Mirror to Server publishing session, whether it needs it or not'
+      - 'This tag logs a compositional dependency of unknown for the rendered page.'
 order: 3
 ---
 
-## What is LCP?
+[Largest Contentful Paint](doc:concepts/web-performance/lcp) explains the metric and how to split a slow load into parts. On WebCenter Sites, look at two of those parts first: the time until the HTML arrives, which depends on the cache, and the size of the main image, which the system does not reduce by itself.
 
-Largest Contentful Paint measures when the largest content element becomes visible. Google recommends LCP under 2.5 seconds. Oracle WebCenter Sites (formerly FatWire) uses JSP-based templates, Satellite Server for page assembly, and BlobServer for asset delivery. LCP depends heavily on Satellite Server cache configuration, BlobServer image serving, and the complexity of asset template rendering chains.
+## The HTML is slow
 
-## Oracle WebCenter Sites-Specific LCP Causes
+Load the same page twice while signed out. If the second load is much faster, the page is cached and the problem is how often the copy is thrown away. If both are slow, some piece of the page is not cached at all.
 
-- **Satellite Server cache misses** -- uncached pages execute full asset rendering chains through Content Server, which can take seconds per request
-- **BlobServer image delivery** -- images served via BlobServer URLs (`/cs/BlobServer?blobkey=...`) are dynamically resolved and lack CDN-level caching by default
-- **Deep asset template nesting** -- WCS renders pages by assembling nested asset templates (Layout, Slot, Detail), each requiring a Content Server call
-- **Uncached CSElement and SiteEntry assets** -- every uncached template fragment triggers a database query and JSP compilation
-- **No image processing pipeline** -- uploaded images serve at original resolution without server-side resizing or format conversion
+### Pieces that are never cached
 
-## Fixes
+In the templates behind the page, look at **Cache Rules**. Each one set to **Uncached** runs its code and database queries for every visitor. Keep that for pieces that really differ per visitor, and make them small.
 
-### 1. Configure Satellite Server Caching
+Two settings weaken caching for the whole site. `cs.nocache` turns off page caching on disk for debugging and leaves only the copy in memory. Oracle warns against leaving it on. `ss.flushall` empties the whole Satellite Server cache whenever a single asset is updated.[^3] Check that both are `false` on the delivery system.
 
-Ensure all page and fragment assets have proper cache headers:
+### Too many pieces
 
-```xml
-<!-- In your Template asset's CSElement -->
-<ics:setvar name="cachecontrol" value="max-age=3600"/>
-<ics:setvar name="pagecriteria" value="c,cid,p"/>
+A page can also be cut into too many parts. Oracle's guideline is six to ten cached main pieces per page.[^1] The number grows by itself, because `render:calltemplate` makes a separate piece unless told otherwise.[^2] The `style` attribute controls this:
 
-<!-- For SiteEntry assets, set cache rules in the WCS admin -->
-<!-- Admin > Sites > Cache Rules > Add Rule -->
-<!-- Pattern: /cs/Satellite/site/* -->
-<!-- Cache Time: 3600 seconds -->
-<!-- Vary: c,cid,rendermode -->
-```
+| `style` | What happens | Use it when |
+|---|---|---|
+| `pagelet` (default) | Cached separately on Satellite Server | The piece is shared by many pages |
+| `embedded` | Can be cached on WebCenter Sites, and is part of its parent on Satellite Server | The items of a list |
+| `element` | Runs as part of its parent, with no cache of its own | The piece shows the same asset as its parent |
 
-Verify caching is active:
+A list of ten products with the default style takes ten round trips to a remote Satellite Server. With `embedded` and a cached list around it, it takes one.[^1] If the templates cannot be changed, Oracle suggests using the Satellite Server on the same machine instead of a remote one.[^1]
 
-```bash
-# Check Satellite Server cache status
-curl -I "https://yoursite.com/cs/Satellite/site/page" | grep -i "x-cache"
-# Should return: X-Cache: HIT from Satellite
-```
+### Slow after every publish
 
-### 2. Optimize BlobServer Image Delivery
+Publishing removes the affected copies, and the next visitor waits for a new one. Three things help:
 
-Move hero images from BlobServer to a CDN, or add caching headers:
+- **Share pieces between pages.** If the side menu receives the ID of the current article, there is one copy of the menu per article, and all of them expire together. Pass it the ID of the section page instead.[^1]
+- **Avoid `render:unknowndeps`** where the code can name the assets it uses. A page marked this way is rebuilt after every publish, needed or not.[^9]
+- **Rebuild before visitors arrive.** Pages are otherwise rebuilt only on request. With RealTime publishing, you can list the home page and other busy pages in the `FW_RegenCriteria` table and point the `regen.servers` property at the delivery server. The listed pages are then rebuilt during publishing if their content changed.[^4]
 
-```jsp
-<%-- In your Detail template JSP --%>
-<%-- Instead of raw BlobServer URL: --%>
-<img
-  src="/cs/BlobServer?blobkey=id&blobnocache=true&blobwhere=<%= imageId %>&blobcol=urldata"
-  width="1200" height="630"
-  alt="<%= assetName %>"
-  loading="eager"
-  fetchpriority="high"
-  style="aspect-ratio: 1200/630; width: 100%; height: auto; object-fit: cover;"
->
+On a remote Satellite Server you can also set `serveStale=true`. For the first 30 minutes after a change, visitors get the old piece while the new one is built in the background. After that they wait as usual.[^4] Do not use it if a correction must be visible at once.
 
-<%-- Better: Use a static URL via Satellite Server with caching --%>
-<satellite:link pagename="ImageRender" c="Image" cid="<%= imageId %>"
-  assembler="query" fragment="true"/>
-```
+## Images
 
-Pre-optimize images before uploading to the DAM:
+Images stored as assets are sent exactly as they were uploaded.[^7] A photo straight from a camera stays that size until someone sets up a smaller version.
 
-```bash
-# Resize and compress before uploading to WCS
-mogrify -strip -quality 80 -resize "1920>" *.jpg
-cwebp -q 80 hero.jpg -o hero.webp
-```
+There is a built-in **ImageOptimizationFilter** for images stored as flex assets. It was made for mobile sites and saves one smaller version per group of devices.[^5] To set it up:[^5]
 
-### 3. Reduce Template Nesting Depth
+1. Create a filter of that type and enter the name of your image attribute.
+2. Add the filter to your site's image definition.
+3. Create one more attribute per device group, named after the original with the group's suffix, such as `imageFile_Touch`.
+4. Under **Mobility > Image Properties**, set the target size as a percentage of the original.
+5. Add `optimize='true'` to the `render:getbloburl` tag in the templates.
+6. Open and save every existing image. The filter runs only when an image is saved.
 
-Flatten your asset template chain where possible:
+It has limits. Sizes are percentages, so a huge original still gives a large result. Oracle's example uses JPEG, PNG, BMP and GIF, with no mention of WebP or AVIF,[^5] and the 12.2.1.3 release notes say GIFs are not optimized.[^6] For [modern formats and exact widths](doc:concepts/web-performance/image-optimization), resize before upload or use an image service or CDN in front of the site.
+
+Then check three more things:
+
+- **`bs.security`.** When it is on, the image servlet's cache is disabled.[^1] It protects private files, so find out why it was turned on before you change it.
+- **Browser caching.** Look at the `Cache-Control` header of an image. You can set it on the image tag with `blobheadername1="Cache-Control"` and a matching `blobheadervalue1`.[^8] If the header does not appear, check that the property `bs.validheadernames` allows it.[^3] Use a long time only if the address changes when the image does.
+- **Priority.** Attributes for the `<img>` tag are passed with `render:argument`.[^8] For the main image of the page, add this inside `render:satelliteblob` (we have not run it on a live installation):
 
 ```jsp
-<%-- SLOW: 4 levels deep --%>
-<%-- Layout -> Wrapper -> Slot -> Detail -> Fragment --%>
-
-<%-- FASTER: Inline fragments into Detail templates --%>
-<%-- Layout -> Slot -> Detail (with inlined fragments) --%>
-
-<%-- Use ics:callelement with caching instead of deep nesting --%>
-<ics:callelement element="ContentRender/HeroImage"
-  cscachecontrol="max-age=1800"
-  cscriteria="c,cid">
-  <ics:argument name="c" value="Page"/>
-  <ics:argument name="cid" value='<%= ics.GetVar("cid") %>'/>
-</ics:callelement>
+<render:argument name="fetchpriority" value="high"/>
 ```
-
-### 4. Preload Critical Assets in Layout Templates
-
-```jsp
-<%-- In your Layout template's <head> section --%>
-<head>
-  <%-- Inline critical CSS --%>
-  <style>
-    body { font-family: system-ui, sans-serif; margin: 0; }
-    .header { display: flex; height: 64px; align-items: center; }
-    .hero { width: 100%; aspect-ratio: 16/9; }
-    .content { max-width: 1200px; margin: 0 auto; padding: 1rem; }
-  </style>
-
-  <%-- Preload hero image if available --%>
-  <% if (heroImageUrl != null) { %>
-    <link rel="preload" as="image" href="<%= heroImageUrl %>">
-  <% } %>
-
-  <%-- Defer non-critical CSS --%>
-  <link rel="preload" href="/cs/Satellite/theme/main.css" as="style"
-        onload="this.onload=null;this.rel='stylesheet'">
-</head>
-```
-
-### 5. Enable Composition Caching
-
-```properties
-# In wcs_properties.json or Satellite Server config
-# Enable page composition caching
-satellite.cachemanager.enabled=true
-satellite.cachemanager.maxentries=10000
-satellite.cachemanager.defaultexpiry=3600
-
-# Enable blob caching
-cs.blobcachefolder=/opt/wcs/blobcache
-cs.blobcacheexpiry=86400
-```
-
-## Measuring LCP on Oracle WCS
-
-1. **WCS Activity Logging** -- enable `futuretense.ini` debug logging to see asset render times: `cs.debug=true`, `cs.debug.logfile=/opt/wcs/debug.log`
-2. **Satellite Server cache stats** -- check hit/miss ratios in the Satellite Server admin console
-3. **PageSpeed Insights** -- test public-facing pages to identify the LCP element
-4. **TTFB baseline** -- `curl -w "TTFB: %{time_starttransfer}\n" -o /dev/null -s https://yoursite.com` -- if over 800ms, focus on Satellite Server caching
-5. **Template profiling** -- use WCS's built-in render time logging to identify the slowest asset templates in the chain
-
-## Analytics Script Impact
-
-- Place analytics scripts at the bottom of the Layout template before `</body>`
-- Use `async` or `defer` on all tracking scripts
-- Oracle WCS Visitor Tracking (if enabled) adds minimal overhead since it runs server-side
-- Avoid synchronous calls to Oracle Maxymiser (personalization) in the critical rendering path

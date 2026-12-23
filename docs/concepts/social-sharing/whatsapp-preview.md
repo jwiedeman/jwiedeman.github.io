@@ -1,186 +1,89 @@
 ---
-title: "WhatsApp previews"
+title: "WhatsApp and Apple Messages"
 group: "Link previews"
 order: 3
-summary: How to fix broken or missing link previews in WhatsApp, Telegram, iMessage, and other messaging apps.
-status: imported
+summary: "What WhatsApp and Apple's Messages need from a page before they show a link with a picture."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.facebook.com/documentation/business-messaging/whatsapp/link-previews/
+    quotes:
+      - "must appear within the first 300KB of the HTML"
+      - "They should not be empty."
+      - "is an absolute URL for an image used as the thumbnail for the link preview"
+      - "This image should be under 600KB in size. Image should be 300px or more in width with 4:1 width/height or less aspect ratio."
+      - "It is limited to 1 or 2 lines and 80 characters will suffice."
+      - "in bold and in at most 2 lines"
+      - "reverting to small link previews. However, this should not be relied on."
+      - "On behalf of the sender, WhatsApp will crawl this URL"
+      - "If a preview does not come up above the composer box after 10 seconds"
+      - "WhatsApp crawls the web page via an HTTP GET request."
+      - "Some examples of valid `User-Agent` header values: `WhatsApp/2.22.20.72 A`"
+      - "header set to the language selected by the recipient, if any"
+      - "Note that the language set by the recipient will also be seen by the recipient."
+      - "If a preview does not show up in the expected large size, please check the image requirements above are met."
+  - url: https://developer.apple.com/documentation/technotes/tn3156-create-rich-previews-for-messages.md
+    quotes:
+      - "as gray bubbles with the page title, domain, and small icon belonging to the linked web page"
+      - "Images should be at least 900 pixels in width."
+      - "Images less than 150 pixels in width may be ignored or presented as icons."
+      - "The total size of associated resources (icons, images, and videos, etc) is limited to 10 MB."
+      - "Avoid text in preview images."
+      - "Clients shouldn't have to change the `User-Agent` header to receive useful metadata."
+      - "Icons should be square, at least 108 pixels per side."
+      - "use an `apple-touch-icon` instead"
+      - "Link previews do not follow `meta` redirects"
+      - "These recommendations are guidelines only."
+  - url: https://phabricator.wikimedia.org/T295521
+    quotes:
+      - "Whatsapp which has a 300kb limit on byte size for images"
+  - url: https://developers.facebook.com/documentation/sharing/webmasters/images
+    quotes:
+      - "The size of the image file must not exceed 8 MB."
 ---
 
-## What This Means
+WhatsApp builds its preview from the page's [Open Graph tags](doc:concepts/social-sharing/open-graph), with tighter limits than Facebook. If a link looks right on Facebook but arrives in WhatsApp without a picture, check the weight of the image first: WhatsApp asks for under 600 KB,[^1] and Facebook accepts 8 MB.[^4]
 
-When you share a link on WhatsApp, iMessage, Telegram, or other messaging apps, the platform fetches Open Graph metadata to display a preview. Issues with these previews can result in:
+## What WhatsApp asks for
 
-- No preview appearing at all
-- Missing or broken images
-- Wrong title or description
-- Generic "link" appearance without rich content
+Meta documents these requirements:[^1]
 
-## How to Diagnose
+| Item | Requirement |
+|---|---|
+| `<head>` | Within the first 300 KB of the HTML |
+| `og:title`, `og:description`, `og:url` | Present and not empty |
+| `og:title` | Shown on at most two lines |
+| `og:description` | One or two lines; 80 characters is enough |
+| `og:image` | Absolute URL, under 600 KB, at least 300 pixels wide, no wider than 4:1 |
 
-### 1. Test in WhatsApp
+You will still meet the older figure of 300 KB for the image, for example in Wikimedia's bug tracker.[^3] The current documentation says 600 KB. Staying under 300 KB costs little if the picture is a photo saved as JPEG.
 
-1. Send the link to yourself or a test group
-2. Observe the preview that appears
-3. Compare with your intended OG tags
+A page that misses a requirement may get a small preview, or one built from other tags. Meta says not to rely on that.[^1]
 
-### 2. Check OG Tags
+## Test it without sending
 
-WhatsApp uses standard Open Graph tags:
+Paste the link into a chat and wait. WhatsApp fetches the page on the sender's behalf, and the preview should appear above the message box within 10 seconds.[^1]
 
-```html
-<meta property="og:title" content="Page Title">
-<meta property="og:description" content="Description">
-<meta property="og:image" content="https://example.com/image.jpg">
-<meta property="og:url" content="https://example.com/page">
-```
+- **Nothing appears:** check that the tags are in the HTML the server sends, then the 300 KB position, then the firewall.
+- **A small preview appears:** the image breaks one of the rules above.[^1]
 
-### 3. Use Facebook Debugger
+Meta's page gives no way to refresh a preview, so to test a change, [use a different URL](doc:concepts/social-sharing/preview-caching).
 
-WhatsApp (owned by Meta) uses similar crawling:
-- [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/)
-- Enter URL and check for issues
+## Let the crawler through
 
-### 4. Common Issues
+Requests come as an ordinary `GET` with a `User-Agent` such as `WhatsApp/2.22.20.72 A`, where the final letter stands for Android, iOS or web.[^1] A bot rule that only knows Facebook's crawler will miss it.
 
-| Symptom | Likely Cause |
-|---------|--------------|
-| No preview at all | Missing or inaccessible OG tags |
-| Broken image | Image URL blocked or wrong format |
-| Old content showing | Cached metadata |
-| Preview works on desktop but not mobile | Different app caching behavior |
+The request also carries an `Accept-Language` header, set to the recipient's language if there is one.[^1] A site that redirects or translates by that header can therefore preview in a language other than the one you expected. Give each language its own URL if that matters.
 
-## General Fixes
+## Apple Messages
 
-### Basic WhatsApp-Compatible Setup
+Messages shows a gray bubble with the title, domain and a small icon unless the page has Open Graph tags. Apple's guidance differs from WhatsApp's in these ways:[^2]
 
-```html
-<!-- Minimum required for WhatsApp previews -->
-<meta property="og:title" content="Your Page Title">
-<meta property="og:description" content="Brief description under 150 characters">
-<meta property="og:image" content="https://example.com/preview.jpg">
-<meta property="og:url" content="https://example.com/page">
-<meta property="og:type" content="website">
+- The image should be at least 900 pixels wide. Below 150 pixels it may be ignored or shown as an icon.
+- Icons, images and video together may total 10 MB.
+- Text inside the image is discouraged, because it can become unreadable at small sizes.
+- If you have no good image, provide a square `apple-touch-icon` of at least 108 pixels instead.
+- Serve the same tags to every `User-Agent`. A site that sends tags only to crawlers it recognizes may leave Messages without them.
+- `<meta>` redirects are not followed.
 
-<!-- Recommended additions -->
-<meta property="og:image:width" content="400">
-<meta property="og:image:height" content="400">
-```
-
-### Image Requirements
-
-WhatsApp has specific image considerations:
-
-| Requirement | Specification |
-|-------------|--------------|
-| Minimum size | 300 x 200 pixels |
-| Recommended | 400 x 400 pixels (square) |
-| Maximum file size | 5MB |
-| Formats | JPG, PNG, GIF |
-| URL | Must be HTTPS |
-
-```html
-<!-- Optimal for WhatsApp -->
-<meta property="og:image" content="https://example.com/whatsapp-preview.jpg">
-<meta property="og:image:width" content="400">
-<meta property="og:image:height" content="400">
-```
-
-### Common Fixes
-
-**1. Ensure HTTPS:**
-```html
-<!-- Correct -->
-<meta property="og:image" content="https://example.com/image.jpg">
-
-<!-- Wrong - will fail on WhatsApp -->
-<meta property="og:image" content="http://example.com/image.jpg">
-```
-
-**2. Use absolute URLs:**
-```html
-<!-- Correct -->
-<meta property="og:image" content="https://example.com/images/preview.jpg">
-
-<!-- Wrong -->
-<meta property="og:image" content="/images/preview.jpg">
-```
-
-**3. Ensure image accessibility:**
-```nginx
-# Make sure crawler can access images
-location /images/ {
-    # Don't require authentication
-    allow all;
-}
-```
-
-**4. Check robots.txt:**
-```txt
-# Allow all crawlers to access OG images
-User-agent: *
-Allow: /images/
-Allow: /og-images/
-```
-
-### Clear WhatsApp Cache
-
-WhatsApp caches previews for approximately 7 days. To force refresh:
-
-1. **Add query parameter:**
-   ```
-   https://example.com/page?v=2
-   ```
-
-2. **Use different URL:**
-   - Add/remove trailing slash
-   - Use www vs non-www variant
-
-3. **Wait for cache expiry:**
-   - WhatsApp cache typically expires within 7 days
-
-4. **Facebook refresh (may help):**
-   - Use [Facebook Debugger](https://developers.facebook.com/tools/debug/)
-   - Click "Scrape Again"
-   - Since WhatsApp is Meta-owned, this sometimes helps
-
-### Telegram-Specific Considerations
-
-Telegram has its own bot for fetching previews:
-
-```html
-<!-- Standard OG tags work for Telegram -->
-<meta property="og:title" content="Title">
-<meta property="og:description" content="Description">
-<meta property="og:image" content="https://example.com/image.jpg">
-
-<!-- Telegram also supports -->
-<meta property="og:site_name" content="Site Name">
-```
-
-**Telegram instant view:**
-- Telegram can display instant view for articles
-- Requires [Instant View template](https://instantview.telegram.org/)
-
-### iMessage Considerations
-
-iMessage uses similar OG tag parsing:
-- Prefers larger images (1200 x 630)
-- Shows animated GIFs if provided
-- Uses standard Open Graph tags
-
-## Verification
-
-1. Send link to yourself on WhatsApp
-2. Check preview on both mobile and desktop WhatsApp
-3. Test after clearing conversation cache
-4. Try from different device to avoid local caching
-
-## Common Mistakes
-
-| Mistake | Fix |
-|---------|-----|
-| HTTP image URLs | Use HTTPS for all images |
-| Very large images | Keep under 1MB for faster loading |
-| Relative URLs | Use full absolute URLs |
-| JavaScript-only OG tags | Server-render OG tags for crawlers |
-| Blocked by robots.txt | Allow crawler access to images |
+Apple calls these guidelines and says the limits may change. One image of 1200 x 630 pixels under 600 KB satisfies both apps.

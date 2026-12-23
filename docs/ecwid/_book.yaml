@@ -2,10 +2,18 @@ name: Ecwid
 category: ecommerce
 status: active
 owner: Lightspeed
-aliases: [Ecwid by Lightspeed]
+aliases: [Ecwid by Lightspeed, eCom (E-Series)]
 summary: A hosted store that embeds into an existing website or runs on its own Instant Site.
 facts:
   tracking_path:
-    value: Settings > General > Tracking & Analytics
-    source: https://support.ecwid.com/hc/en-us/articles/207100449-Enabling-Google-Analytics-for-your-Ecwid-store
-    checked: 2026-12-16
+    value: Settings → General → Tracking & Analytics
+    source: https://www.ecwid.com/blog/how-to-add-google-analytics-to-your-online-store.html
+    checked: 2026-12-22
+  staff_path:
+    value: My Profile → Staff Accounts
+    source: https://www.ecwid.com/blog/how-to-manage-staff-accounts.html
+    checked: 2026-12-22
+  staff_limits:
+    value: two staff accounts on Business, unlimited on Unlimited
+    source: https://www.ecwid.com/pricing
+    checked: 2026-12-22

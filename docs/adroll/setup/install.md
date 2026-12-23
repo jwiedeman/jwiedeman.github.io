@@ -2,32 +2,83 @@
 title: Install the pixel
 summary: Copy the pixel from Analytics → Insights → Website → View Pixel and put it in the head of every page, or let a shop integration or Google Tag Manager place it, but only one of these.
 status: reviewed
-checked: 2026-12-16
+checked: 2026-12-22
 sources:
-  - https://help.adroll.com/hc/en-us/articles/211846018-What-is-the-AdRoll-Pixel
-  - https://help.adroll.com/hc/en-us/articles/360040116252-Connect-AdRoll-to-your-Site-Add-the-Pixel-to-your-Website-Header
-  - https://help.adroll.com/hc/en-us/articles/212675687-Connect-AdRoll-to-your-Site-Install-the-Pixel-with-GTM
-  - https://help.adroll.com/hc/en-us/articles/360049390271-Can-I-place-one-pixel-on-multiple-websites
-  - https://help.adroll.com/hc/en-us/articles/6964547103629-Pixel-Troubleshooting-CSP-Errors
-  - https://help.adroll.com/hc/en-us/articles/211846028-Pixel-Troubleshooting
-  - https://gist.github.com/dennismarlowe/830a770085174b09a05be1f6b8481b72
+  - url: https://web.archive.org/web/20260830020103/https://help.adroll.com/hc/en-us/articles/211846018-What-is-the-AdRoll-Pixel
+    quotes:
+      - "Choose only one of the following methods to connect AdRoll to your site"
+      - "Scroll down to AdRoll Pixel and click View Pixel."
+      - "If you haven't yet, select a cookie consent banner option and Save."
+      - "Click Copy under Connect your Pixel."
+      - "PrestaShop Integration"
+      - "PixelPal is a Chrome extension that helps you to validate if your Pixel is implemented correctly"
+  - url: https://web.archive.org/web/20251114093229/https://help.adroll.com/hc/en-us/articles/360040116252-Connect-AdRoll-to-your-Site-Add-the-Pixel-to-your-Website-Header
+    quotes:
+      - "Paste the pixel code in the global header section, just above the closing </head> tag."
+      - "click Verify Connection. This will prompt our AdRoll team to search for your pixel, which can take up to 24 hours."
+      - "AdRoll will provide you with an individual Pixel code for each of your advertiser profiles"
+  - url: https://gist.github.com/dennismarlowe/830a770085174b09a05be1f6b8481b72
+    quotes:
+      - "June 16, 2020"
+      - 'adroll_version = "2.0";'
+      - 'var roundtripUrl = "https://s.adroll.com/j/" + adroll_adv_id + "/roundtrip.js";'
+  - url: https://web.archive.org/web/20250715100441/https://help.adroll.com/hc/en-us/articles/211846028-Pixel-Troubleshooting
+    quotes:
+      - "It can take up to an hour for your AdRoll Pixel to activate."
+      - "Altering your AdRoll Pixel, including changing formatting affects the script's ability to fire."
+  - url: https://raw.githubusercontent.com/AdRoll/gtm-smart-pixel/HEAD/template.tpl
+    quotes:
+      - '"displayName": "Advertisable EID"'
+      - '"displayName": "Pixel EID"'
+      - "adroll.track(\"pageView\");"
+  - url: https://raw.githubusercontent.com/AdRoll/gtm-smart-pixel/HEAD/README.md
+    quotes:
+      - 'click on "AdRoll Smart Pixel - Official"'
+      - "fires on All DOM Ready Events with Page View - DOM Ready trigger type"
+      - "you will start seeing traffic being tracked in AdRoll under Website Audiences within a few hours"
+  - url: https://web.archive.org/web/20251022060719/https://help.adroll.com/hc/en-us/articles/212675687-Connect-AdRoll-to-your-Site-Install-the-Pixel-with-GTM
+    quotes:
+      - "Click Allow to grant NextRoll all the permissions needed to publish and manage GTM containers."
+      - "Use this option if your site is developed as a single page application (SPA)."
+      - "Leave Conversion Value and Segment Name blank."
+      - 'Set the Trigger Type to "History Change"'
+      - "__adroll.record_user({});"
+      - "The instructions in this guide only apply to you if you use the NextRoll Cookie Consent Banner, or you don't use a banner."
+  - url: https://web.archive.org/web/20251006020612/https://help.adroll.com/hc/en-us/articles/6964547103629-Pixel-Troubleshooting-CSP-Errors
+    quotes:
+      - "with the img-src and script-src directives"
+      - "some domains are not applicable and depends on which networks have been enabled on your advertisable"
+      - "a.adroll.com"
+      - "x.adroll.com"
+      - "d.adroll.mgr.consensu.org"
+  - url: https://s.adroll.com/j/roundtrip.js
+    quotes:
+      - '"function"===typeof navigator.sendBeacon?navigator.sendBeacon(d):m.imgRequest(d)'
+      - 'c="/uev/"+this._global("adroll_adv_id")'
+      - 'return"https://d.adroll.com'
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src
+    quotes:
+      - "Navigator.sendBeacon()"
+  - url: https://apidocs.nextroll.com/guides/ecommerce-integration.html
+    quotes:
+      - "If you have cart and checkout pages on separate domains, be sure to render the store's Pixel there as well."
 order: 1
 ---
 
-Choose one method. Two copies of the pixel count every visit twice.
+Choose one method. AdRoll says to use only one,[^1] and two copies of the pixel would each report the same visit.
 
 | Your site | Method |
 |---|---|
-| Shopify, WooCommerce, BigCommerce, Wix, Squarespace, PrestaShop | Connect the store from AdRoll's integrations. It places the pixel and syncs the product feed |
-| Uses Google Tag Manager | The **AdRoll Smart Pixel** tag template |
+| Shopify, WooCommerce, BigCommerce, Wix, Squarespace or PrestaShop | AdRoll's integration for that shop[^1] |
+| Uses Google Tag Manager | The **AdRoll Smart Pixel - Official** tag template[^6] |
 | Anything else | Paste the code into the head of every page |
 
 ## Get the code
 
-1. Choose a [consent banner option](doc:adroll/setup/consent) first. AdRoll asks for it before it shows the code.
-2. Open [[fact:adroll#pixel_path]] and click **Copy** under **Connect your Pixel**. A new account also shows a red **Pixel Setup Required** banner that leads to the same place.
+1. Choose a [consent option](doc:adroll/setup/consent) and save it. AdRoll asks for it first.[^1]
+2. Open [[fact:adroll#pixel_path]] and click **Copy** under **Connect your Pixel**.[^1]
 
-The code carries two IDs: `adroll_adv_id` (the advertiser profile) and `adroll_pix_id` (the pixel). Version 2 of the pixel looks like this. Copy yours from the dashboard rather than typing it, since AdRoll says any change to the code can stop it firing.
+The code carries two IDs: `adroll_adv_id` for the advertiser profile and `adroll_pix_id` for the pixel. Version 2.0 looks like this:[^3]
 
 ```html
 <script type="text/javascript">
@@ -52,26 +103,28 @@ The code carries two IDs: `adroll_adv_id` (the advertiser profile) and `adroll_p
 </script>
 ```
 
-This is AdRoll's published sample with the IDs replaced by placeholders. We have not run it.
+This is the sample embedded in AdRoll's help page, published in June 2020,[^3] with placeholders for the IDs. We have not run it, and your code may differ. Copy yours from the dashboard, because AdRoll says that even reformatting the code can stop it firing.[^4]
 
 ## Paste it into the page
 
-Put it in the shared header, just above `</head>`, so it is on every page. Then click **Verify Connection** in AdRoll. AdRoll says the check can take up to 24 hours and the pixel up to an hour to activate.
+Put it in the shared header, just above `</head>`, then click **Verify Connection** in AdRoll. That check can take up to 24 hours.[^2] The pixel itself can take up to an hour to become active.[^4]
+
+If your cart or checkout is on another domain, the pixel has to be there too.[^11] Otherwise AdRoll sees the visit and never the order.
 
 ## Google Tag Manager
 
-1. In GTM, click **New Tag** and choose the **AdRoll Smart Pixel** template.
-2. Enter the Advertisable ID (`adroll_adv_id`) and Pixel ID (`adroll_pix_id`) from the code. Leave Conversion Value and Segment Name blank.
-3. Trigger it on **DOM Ready** for all pages, as AdRoll's guide does.
-4. Submit and publish.
+1. Create a tag and choose **AdRoll Smart Pixel - Official** as its type.[^6]
+2. Enter the Advertisable EID (`adroll_adv_id`) and the Pixel EID (`adroll_pix_id`). These are the template's only two fields.[^5] AdRoll's older guide tells you to leave **Conversion Value** and **Segment Name** blank;[^7] the current template no longer has them.
+3. Trigger it on **DOM Ready** for all pages.[^6]
+4. Submit and publish. Visitors should appear in AdRoll within a few hours.[^6]
 
-AdRoll also offers an automatic option: from the **Pixel Setup Required** banner choose **Google Tag Manager**, sign in with Google and allow NextRoll to publish to your container. That grants it permission to manage and publish containers in that GTM account, so use the manual tag if that is too much access. AdRoll also says to use the manual tag for single-page apps or when the pixel should fire only on some pages.
+With your own consent tool, trigger the tag only after consent. AdRoll's guide says its steps assume its own banner or none.[^7]
 
-AdRoll's GTM steps assume you use its own banner or none. With your own consent tool, fire the tag only after consent.
+There is also an automatic setup, in which you sign in with Google and AdRoll publishes the tag for you. It asks for permission to publish and manage your containers.[^7] Use the manual tag if that is more access than you want to give.
 
 ### Single-page apps
 
-The pixel records a page view on load only. For route changes, AdRoll's guide adds a GTM **History Change** trigger and a Custom HTML tag that calls the pixel again:
+AdRoll says to use the manual method for a single-page app. The base code sends one page view when it loads, so later route changes need a call of their own. AdRoll's guide adds a **History Change** trigger and a Custom HTML tag:[^7]
 
 ```html
 <script type="text/javascript">
@@ -81,20 +134,21 @@ try {
 </script>
 ```
 
-This is from AdRoll's guide and was not run.
+We have not run it.
 
 ## Several websites
 
-AdRoll gives each advertiser profile its own pixel. You can put one pixel on several sites, but AdRoll advises against it because the audiences mix and reports cannot be split. Create a profile per site instead.
+AdRoll issues one pixel per advertiser profile.[^2] Create a profile for each site. If two sites share a pixel, their visitors land in the same audiences.
 
 ## Content Security Policy
 
-A strict `Content-Security-Policy` header blocks the pixel and the partner pixels it loads. At minimum allow `s.adroll.com`, `d.adroll.com`, `a.adroll.com` and `x.adroll.com` in `script-src`, `img-src` and `connect-src`. AdRoll's [CSP article](https://help.adroll.com/hc/en-us/articles/6964547103629-Pixel-Troubleshooting-CSP-Errors) lists about forty further partner domains, including Google, Meta, LinkedIn and several ad exchanges; which ones you need depends on the networks turned on in your account.
+A strict policy blocks both the pixel and the partner pixels it loads. AdRoll says to allow its domains in `script-src` and `img-src`: `s.adroll.com`, `d.adroll.com`, `a.adroll.com`, `x.adroll.com` and `d.adroll.mgr.consensu.org`. Its [CSP article](https://help.adroll.com/hc/en-us/articles/6964547103629-Pixel-Troubleshooting-CSP-Errors) lists about 35 more partner domains. Which of them you need depends on the ad networks enabled for your profile.[^8]
+
+AdRoll does not mention `connect-src`, but the pixel script sends some data to `d.adroll.com` with `navigator.sendBeacon`,[^9] which that directive controls.[^10] Add the domain there as well.
 
 ## Check it
 
-- AdRoll's **PixelPal** Chrome extension shows whether the pixel fired and which audiences matched.
-- In the browser's network panel, look for requests to `s.adroll.com` and `d.adroll.com`.
-- Visitors appear under **Analytics → Insights → Website** after a delay.
+- AdRoll's **PixelPal** extension for Chrome checks whether the pixel is in place.[^1]
+- In the browser's network panel, look for `roundtrip.js` from `s.adroll.com`, then for requests to `d.adroll.com`. Calls to `adroll.track()` have `/uev/` in the address.[^9]
 
-To remove the pixel later, reverse the method you used: delete the code, delete the GTM tag and publish, or uninstall the shop app.
+To take it off again, see [remove the pixel](doc:adroll/troubleshoot/common-problems#remove-the-pixel).

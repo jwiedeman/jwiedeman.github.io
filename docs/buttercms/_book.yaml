@@ -3,4 +3,16 @@ category: headless-cms
 status: active
 owner: Tiugo Technologies
 summary: Hosted headless CMS with a ready-made blog engine, marketing pages and collections, delivered through a REST API.
-facts: {}
+facts:
+  token_path:
+    value: Settings → General
+    source: https://buttercms.com/docs/create-content/authentication/api-tokens
+    checked: 2026-12-22
+  webhook_path:
+    value: Settings → Webhooks
+    source: https://buttercms.com/docs/api/concepts/webhooks-overview
+    checked: 2026-12-22
+  preview_path:
+    value: Settings → Previews
+    source: https://buttercms.com/docs/create-content/publishing-lifecycle/previewing-changes
+    checked: 2026-12-22

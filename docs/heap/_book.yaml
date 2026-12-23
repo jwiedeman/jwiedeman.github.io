@@ -4,33 +4,33 @@ category: analytics
 status: active
 owner: Contentsquare
 launched: 2013
-summary: Product analytics that records every click, change, submit and page view automatically, so events can be defined afterwards and apply to past data. Part of Contentsquare since December 2023.
+summary: Product analytics that records clicks, field changes, submits and page views automatically, so events can be defined afterwards and apply to past data. Part of Contentsquare since December 2023.
 facts:
   free_sessions:
     value: "10,000 sessions a month"
     source: https://www.heap.io/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   history_by_plan:
-    value: "Free 6 months; Growth 12; Pro and Premier 12, extendable to 36"
-    source: https://help.heap.io/hc/en-us/articles/37271837236113-Data-history
-    checked: 2026-12-16
+    value: "Free 6 months; Growth 12 months; Pro and Premier 1 year, extendable to 3 years"
+    source: https://www.heap.io/pricing
+    checked: 2026-12-22
   teammates_path:
     value: "Account → Manage → Teammates"
     source: https://help.heap.io/hc/en-us/articles/37271998011665-Teammates-Permissions
     checked: 2026-12-16
   privacy_path:
     value: "Account → Manage → Privacy & Security"
-    source: https://help.heap.io/hc/en-us/articles/37271965468305-How-do-I-block-the-collection-of-IP-or-geolocation-information
-    checked: 2026-12-16
+    source: https://developers.heap.io/docs/ignoring-sensitive-data-and-pii
+    checked: 2026-12-22
   projects_path:
     value: "Account → Manage → Projects"
-    source: https://help.heap.io/hc/en-us/articles/37272000762897-What-s-the-difference-between-the-app-ID-and-env-ID-in-Heap
-    checked: 2026-12-16
+    source: https://developers.heap.io/docs/google-tag-manager
+    checked: 2026-12-22
   session_timeout:
-    value: "30 minutes without a page view (5 minutes on mobile)"
-    source: https://help.heap.io/hc/en-us/articles/37271985221137-Autocaptured-Data
-    checked: 2026-12-16
+    value: "30 minutes without a page view (5 minutes of inactivity on mobile)"
+    source: https://www.heap.io/pricing
+    checked: 2026-12-22
   server_track_url:
     value: "https://heapanalytics.com/api/track"
     source: https://developers.heap.io/reference/track-1
-    checked: 2026-12-16
+    checked: 2026-12-22

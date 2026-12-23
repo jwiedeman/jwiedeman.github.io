@@ -1,99 +1,116 @@
 ---
 title: How access works
-summary: Manage staff users, roles, and integrations in Ghost.
-status: imported
+summary: Ghost keeps staff, members and integrations apart. Staff get one role from a fixed list. An integration's Admin API key can delete posts and read every member, so treat it like a password.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/TryGhost/Ghost/blob/v6.85.1/ghost/core/server/models/role-utils.ts
+    quotes:
+      - "Staff roles a user can be given."
+      - "'Administrator', 'Super Editor', 'Editor', 'Author', 'Contributor',"
+  - url: https://docs.ghost.org/content-api
+    quotes:
+      - "These keys are safe for use in browsers and other insecure environments, as they only ever provide access to public data."
+      - "Sites in private mode should consider where they share any keys they create."
+  - url: https://ghost.org/integrations/custom-integrations/
+    quotes:
+      - "All custom integrations automatically come with Content API and Admin API keys"
+      - "click on the Add custom integration button"
+  - url: https://docs.ghost.org/admin-api
+    quotes:
+      - "able to perform API requests independently of users"
+      - "Using a token found in a user’s settings page you authenticate as a specific user with their role-based permissions."
+      - "The API Key is secret, and therefore this authentication method is only suitable for secure server side environments."
+  - url: https://ghost.org/help/does-ghost-use-2fa/
+    quotes:
+      - "they will be required to enter a 6-digit 2FA code, sent to their registered email address"
+      - "as part of every staff user login, regardless of device"
+  - url: https://github.com/TryGhost/Ghost/blob/v6.85.1/clients/admin/src/settings/general/users.tsx
+    quotes:
+      - "Require email 2FA codes to be used on all staff logins"
+  - url: https://github.com/TryGhost/Ghost/blob/v6.85.1/clients/admin/src/settings/advanced/danger-zone.tsx
+    quotes:
+      - "Rotate every API key, sign out every staff user, and require a password reset."
+      - "Your members aren&apos;t affected."
+      - 'title="Danger zone"'
+  - url: https://ghost.org/help/history/
+    quotes:
+      - "The history log can be accessed by staff users with a role of Administrator or higher from the Settings → Advanced → History → View history area"
+  - url: https://docs.ghost.org/staff
+    quotes:
+      - "you should ensure that Ghost-Admin and your site’s front-end run on separate domains"
+      - "Ghost considers staff users to be “trusted” by default"
+  - url: https://ghost.org/help/transfer-publication-ownership/
+    quotes:
+      - "Only an administrator role staff user can be made a publication owner."
+      - "The site owner is the only person who can manage the Ghost(Pro) subscription."
+      - 'click the "..." icon in the top right corner and select Make owner'
+      - "If the owner can't log in to make the change"
+      - "contact Ghost(Pro) support"
+      - "Consider using a shared company address as the owner's email."
+  - url: https://ghost.org/help/members-sign-in/
+    quotes:
+      - "Sign-in to your Ghost site is password-less for members."
+  - url: https://github.com/TryGhost/Ghost/blob/v6.85.1/ghost/core/server/web/api/endpoints/admin/middleware.js
+    quotes:
+      - "we're using an integration token, check allowlist for permitted endpoints"
+      - "posts: ['GET', 'PUT', 'DELETE', 'POST'],"
+      - "users: ['GET'],"
+      - "themes: ['POST', 'PUT'], members: ['GET', 'PUT', 'DELETE', 'POST'],"
+      - "settings: ['GET'],"
+      - "invites: ['POST'],"
+      - "deleting all content, transferring ownership and resetting authentication."
+  - url: https://github.com/TryGhost/Ghost/blob/v6.85.1/ghost/core/server/services/users/users-service.ts
+    quotes:
+      - "the session endpoint catches that, generates a reset token, and emails the user"
+      - "await this.models.ApiKey.destroy({ ...frameOptions, require: true, destroyBy: { user_id: frameOptions.id, },"
+  - url: https://docs.ghost.org/security
+    quotes:
+      - "shares the same domain as the admin application then browsers do not offer sufficient protections"
+  - url: https://ghost.org/pricing/
+    quotes:
+      - "Full access to Ghost's Admin API for creating, editing, and managing content programmatically. – No Yes Yes Yes"
+      - "Build custom integrations with third-party services using Ghost's flexible APIs and webhook system. – No Yes Yes Yes"
 order: 1
 ---
 
-Ghost uses a fixed set of five staff roles with clearly defined permission boundaries. The role system is intentionally simple -- there are no custom roles, no per-post permissions, and no granular toggles. Each role is a strict superset of the one below it.
+Ghost has three kinds of access:
 
-## Permission model overview
+| Who | Signs in with | Can reach |
+|---|---|---|
+| **Staff** | Email, password and sometimes a code | Ghost Admin, as far as their role allows |
+| **Members** | A link or code sent by email, no password[^11] | The public site only |
+| **Integrations** | API keys | The API, without belonging to any person[^4] |
 
-Ghost's access control is straightforward:
+The code details below are from Ghost 6.85.1.
 
-- **Staff Users** -- People who log into the Ghost admin panel (`yourdomain.com/ghost`). Each is assigned one of five fixed roles.
-- **Members** -- Subscribers to your publication (free or paid). Members do not have admin access. They are managed separately through the membership system.
-- **Integrations** -- Automated API access using Content API keys or Admin API keys. Not tied to staff user accounts.
+## Staff roles
 
-Staff roles are hierarchical: each higher role can do everything the lower roles can, plus additional capabilities.
+The roles are Contributor, Author, Editor, Administrator and Owner, plus a beta version of Editor. The list is fixed in Ghost's code,[^1] so you cannot make your own. [Roles and permissions](doc:ghost/admin/roles) says what each can do, and [Add and remove users](doc:ghost/admin/add-users) covers inviting people.
 
-## The five staff roles
+There is one Owner. Only the Owner can manage a Ghost(Pro) subscription, and only an Administrator can be made the next Owner. To hand over, the Owner opens that person's profile and chooses **… → Make owner**.[^10] Do this before the Owner leaves. If they are already gone, Ghost(Pro) customers have to prove the connection to support.[^10]
 
-- **Contributor** -- Can create and edit their own draft posts. Cannot publish. Cannot edit other people's posts. Cannot access settings, members, or integrations. Useful for guest writers who need editorial review.
-- **Author** -- Everything a Contributor can do, plus: can publish their own posts, manage their author profile, and view their own post analytics. Cannot edit or publish other people's posts.
-- **Editor** -- Everything an Author can do, plus: can create, edit, and publish any post (including other authors' work). Can manage tags. Cannot access settings, integrations, or staff management.
-- **Administrator** -- Everything an Editor can do, plus: can manage staff users, configure integrations, edit navigation, change themes, manage members and subscriptions, and access all site settings. Cannot change the site owner or billing.
-- **Owner** -- Everything an Administrator can do, plus: can manage billing (on Ghost(Pro)), transfer ownership, and delete the site. Only one Owner per Ghost installation.
+## Sign-in codes
 
-## Managing staff users
+The first sign-in from a new device needs a six-digit code sent by email.[^5] To ask for a code every time, turn on **Require email 2FA codes to be used on all staff logins** in the [[fact:ghost#staff_path]] section.[^6]
 
-Staff users are managed under **Settings > Staff** in the Ghost admin panel (`/ghost/#/settings/staff`).
+On a self-hosted site this makes working email a condition of getting in. [No sign-in code arrives](doc:ghost/troubleshoot/common-problems#email-from-ghost-does-not-arrive) has the way out.
 
-**Inviting a staff user:**
-1. Go to **Settings > Staff**
-2. Click **Invite people** (at the top)
-3. Enter the email address and select a role
-4. Click **Send invitation** -- the user receives an email with a setup link
-5. The invitation appears in the "Invited" section until accepted
+## API keys
 
-**Changing a user's role:**
-1. Go to **Settings > Staff**
-2. Click the user's name
-3. Change the **Role** dropdown
-4. Scroll down and click **Save**
+An Administrator creates an integration with **Add custom integration** on the Integrations screen. On Ghost(Pro) this needs Publisher or higher: Starter has no custom integrations and no Admin API.[^15] An integration comes with two keys:[^3]
 
-**Removing a staff user:**
-1. Go to **Settings > Staff**
-2. Click the user's name
-3. Scroll to the bottom and click **Delete user**
-4. Choose whether to also delete their posts or reassign them to another author
-5. Confirm deletion
+- The **Content API key** reads published content. It is safe in a browser, unless the site is private.[^2]
+- The **Admin API key** must stay on a server.[^4] It can create, read and delete posts and members, upload a theme and invite staff. It can read settings and the staff list but not change either.[^12]
 
-## Integrations and API keys
+Each staff user also has a personal **staff access token**. It carries that person's own role,[^4] except that it can never delete all content, transfer ownership or reset authentication.[^12] The token goes when the account is deleted.[^13] Integration keys do not, so after someone leaves, regenerate the ones they could see.
 
-Ghost has two API types, each with separate keys:
+## After a break-in
 
-- **Content API** -- Read-only access to published content (posts, pages, tags, authors, settings). Keys are generated per-integration under **Settings > Integrations**. Content API keys are safe to use in frontend JavaScript.
-- **Admin API** -- Full read-write access to all Ghost data including drafts, members, and settings. Uses JWT authentication with a secret key. Admin API keys must be kept server-side.
+**Settings → Advanced → Danger zone → Reset all authentication** replaces every API key, signs out all staff and makes them set a new password. Members are not affected.[^7] Every integration stops until you give it its new key, and staff set the password through a link emailed when they next try to sign in,[^13] so check that email works first.
 
-**Creating a custom integration:**
-1. Go to **Settings > Integrations**
-2. Scroll to the bottom and click **Add custom integration**
-3. Name the integration (e.g., "Analytics Pipeline," "CI/CD Publishing")
-4. Ghost generates a Content API key and an Admin API key
-5. Use the Content API key for read-only frontends, the Admin API key for content management automation
+To see who changed what, Administrators and the Owner can open **Settings → Advanced → History → View history**.[^8]
 
-Each integration also gets a set of webhooks that can trigger on content events (post.published, page.deleted, etc.).
+## Separate the admin address
 
-Built-in integrations (Zapier, Slack, etc.) are pre-configured and available under **Settings > Integrations** with their own API keys.
-
-## Analytics and tracking permissions
-
-- **Built-in analytics** -- Ghost provides post-level analytics (views, email open rates, member signups) visible in the post editor and under **Dashboard**. Authors can see analytics for their own posts. Editors and above can see all post analytics.
-- **Members analytics** -- Member growth, retention, and revenue data is visible under **Members** and **Dashboard**. Requires Administrator or Owner role.
-- **Google Analytics / external tracking** -- Implemented by injecting code via **Settings > Code Injection** (Header and Footer fields). Only Administrators and the Owner can access Code Injection.
-- **Theme-level tracking** -- For custom data layer implementation, edit the theme's `default.hbs` file. This requires developer access to the theme files (via **Settings > Design > Change theme** > upload, or direct file access on self-hosted instances).
-- **Ghost(Pro) analytics** -- On Ghost(Pro) hosting, additional traffic analytics may be available in the hosting dashboard, accessible only to the Owner.
-
-Contributors and Authors cannot install or modify tracking code. Editors can manage content but cannot access Code Injection or settings. Only Administrators and the Owner can set up analytics tracking.
-
-## Member management vs. staff management
-
-Ghost draws a clear line between staff (content creators/admins) and members (audience):
-
-- **Staff** -- Manage under Settings > Staff. Limited by plan (Ghost(Pro) Starter: 1 staff; Creator: 2; Team: 5; Business: unlimited)
-- **Members** -- Managed under the **Members** section. Unlimited on all plans. Members have tiers (free, paid) and can be imported/exported in CSV format. Member management requires Administrator role.
-
-## Security features
-
-- Ghost supports **Staff 2FA** via TOTP apps (Google Authenticator, Authy, etc.) -- enabled per-user in their profile settings
-- **Password-protected sites** -- Enable a simple site-wide password under **Settings > General > Make this site private** (separate from member authentication)
-- Self-hosted Ghost supports custom authentication via reverse proxy headers or custom integrations, but the admin panel always uses Ghost's built-in auth
-- Ghost(Pro) provides automatic SSL and DDoS protection
-- There is no SSO, SCIM, or LDAP support for staff accounts
-- Admin login attempts are rate-limited with progressive lockout
-
-## Sub-pages in this section
-
-- [Roles and Permissions](doc:ghost/admin/roles) -- Detailed capability matrix for each role and integration API scope reference
-- [Adding and Removing Users](doc:ghost/admin/add-users) -- Staff invitation workflow, role changes, and secure offboarding procedures
+Ghost trusts its staff to publish scripts. If you self-host and do not fully trust everyone who can write, run Ghost Admin on a different domain from the site, as Ghost advises.[^9] On a shared domain, browsers cannot fully stop a script in a post from reaching the admin side.[^14]

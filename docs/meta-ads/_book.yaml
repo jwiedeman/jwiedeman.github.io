@@ -12,56 +12,56 @@ facts:
   graph_api_version:
     value: "v27.0"
     source: https://developers.facebook.com/docs/graph-api/changelog/
-    checked: 2026-12-16
+    checked: 2026-12-22
   capi_batch_limit:
     value: "1,000 events per request"
     source: https://developers.facebook.com/docs/marketing-api/conversions-api/using-the-api/
-    checked: 2026-12-16
+    checked: 2026-12-22
   capi_max_age:
     value: "7 days"
     source: https://developers.facebook.com/docs/marketing-api/conversions-api/parameters/server-event/
-    checked: 2026-12-16
+    checked: 2026-12-22
   dedup_window:
     value: "48 hours"
     source: https://developers.facebook.com/docs/marketing-api/conversions-api/deduplicate-pixel-and-server-events/
-    checked: 2026-12-16
+    checked: 2026-12-22
   custom_event_name_length:
     value: "50 characters"
     source: https://developers.facebook.com/docs/meta-pixel/implementation/conversion-tracking/
-    checked: 2026-12-16
+    checked: 2026-12-22
   custom_conversions_limit:
     value: "100 per ad account"
     source: https://developers.facebook.com/docs/meta-pixel/implementation/conversion-tracking/
-    checked: 2026-12-16
+    checked: 2026-12-22
   emq_target:
     value: "6.0 or higher, on a scale of 1 to 10"
     source: https://developers.facebook.com/docs/marketing-api/conversions-api/verifying-setup/
-    checked: 2026-12-16
+    checked: 2026-12-22
   cookie_lifetime:
     value: "90 days"
     source: https://developers.facebook.com/docs/marketing-api/conversions-api/parameters/fbp-and-fbc/
-    checked: 2026-12-16
+    checked: 2026-12-22
   default_attribution:
-    value: "7-day click and 1-day view"
-    source: https://www.jonloomer.com/meta-ads-attribution-setting-a-complete-guide/
-    checked: 2026-12-16
+    value: "7-day click, 1-day view and 1-day engage-through"
+    source: https://sociallyin.com/blog/meta-attribution-changes/
+    checked: 2026-12-22
   insights_retention:
     value: "37 months"
     source: https://developers.facebook.com/blog/post/2025/10/16/ads-insights-api-metric-availability-updates/
-    checked: 2026-12-16
+    checked: 2026-12-22
   people_path:
     value: "Meta Business Suite → Settings → People"
-    source: https://www.facebook.com/business/help/2169003770027706
-    checked: 2026-12-16
+    source: https://support.chatarchitect.com/books/meta-business-portfolio-setup/page/add-people-to-a-business-portfolio-and-assign-a-business-asset
+    checked: 2026-12-22
   domains_path:
     value: "Meta Business Suite → Settings → Brand safety → Domains"
-    source: https://developers.facebook.com/docs/sharing/domain-verification/verifying-your-domain/
-    checked: 2026-12-16
+    source: https://support.chatarchitect.com/books/meta-business-portfolio-setup/page/share-your-domain-with-a-partner
+    checked: 2026-12-22
   capi_token_path:
     value: "Events Manager → your dataset → Settings → Conversions API → Generate access token"
     source: https://developers.facebook.com/docs/marketing-api/conversions-api/get-started/
-    checked: 2026-12-16
+    checked: 2026-12-22
   test_events_path:
     value: "Events Manager → Data sources → your dataset → Test events"
     source: https://developers.facebook.com/docs/marketing-api/conversions-api/using-the-api/
-    checked: 2026-12-16
+    checked: 2026-12-22

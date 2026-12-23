@@ -5,22 +5,28 @@ status: reviewed
 checked: 2026-12-16
 sources:
   - https://help.x.com/en/business-and-advertising/multi-user-login-faq
-  - https://docs.x.com/x-ads-api/fundamentals/accessing-ads-accounts
+  - url: https://docs.x.com/x-ads-api/campaign-management/reference
+    quotes:
+      - "Full access to modify campaigns and view stats, including the ability to add or remove users and change settings"
+      - "This is only available for users with ACCOUNT_ADMIN, AD_MANAGER, or CREATIVE_MANAGER access."
+  - url: https://docs.x.com/x-ads-api/fundamentals/accessing-ads-accounts
+    quotes:
+      - "Each advertising account can grant permission to one or more X user accounts."
+      - "Making requests on behalf of an Advertiser (recommended)"
+      - "Ads API developers should never request that our X advertisers share their login credentials."
 order: 3
 ---
 
-People get access with their own X handle; there is no email invitation to a separate login.
+People get access through their own X handle.[^3] Only an Account administrator can add them.[^2]
 
 1. Sign in at ads.x.com as an Account administrator.
-2. Open [[fact:x-ads#access_path]].
-3. Click **Add access** and enter the person's X handle.
-4. Choose a [level](doc:x-ads/admin/roles). For Account administrator or Ad manager, decide whether to tick **Can compose promotable posts**.
+2. Open [[fact:x-ads#access_path]].[^1]
+3. Click **Add access** and enter the person's X handle.[^1]
+4. Choose a [level](doc:x-ads/admin/roles). For an Account administrator, Ad manager or Creative manager, decide whether they may also [write posts as the brand](doc:x-ads/admin/roles#writing-posts-as-the-brand).
 5. Save.
-
-## Change a level
-
-Use the same **Edit access to account** screen to change the person's level or the compose switch.
 
 ## Agencies and developers
 
-Add each agency person by their own handle. A developer who builds an integration can either be added this way and use their own token, or ask the advertiser to authorize their app, which X recommends.
+Add each agency person by their own handle, never by sharing the brand's password.
+
+A developer who builds an integration can be added the same way and use their own token. X recommends the other route, where the advertiser authorizes the developer's app instead.[^3]

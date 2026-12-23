@@ -1,27 +1,29 @@
 ---
 title: Roles
-summary: Statcounter has five access levels for extra users (Admin, Web Designer, Billing, Stats Viewer, Summary Stats Viewer); all but Admin are limited to the projects you tick.
-status: reviewed
-checked: 2026-12-16
+summary: Extra users get one of five access levels. Admin covers the whole account; Web Designer, Billing, Stats Viewer and Summary Stats Viewer are limited to the projects you tick.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://statcounter.com/support/set-up-multiple-users/
+  - url: https://statcounter.com/support/set-up-multiple-users/
+    quotes:
+      - "This gives the user FULL access to your account including adding and deleting other users and projects."
+      - "They can view stats and configure the tracking and installation code."
+      - "They can view stats, view and pay billing statements and upgrade/downgrade your account."
+      - "This gives the user the ability to view the projects checked under Project Access. The user can not edit billing information or configure your account."
+      - "This is the most restricted access. The user can view only summary stats on the projects checked under Project Access."
 order: 2
 ---
 
-Users belong to your account, and each gets one access level.
+You choose the access level when you create the user, then tick the projects it applies to.[^1]
 
-| Access | Can | Projects |
+| Access | Can do | Projects |
 |---|---|---|
-| **Admin** | Full access to the account, including adding and deleting users and projects | All |
-| **Web Designer** | View stats and configure the tracking and installation code | Only those ticked |
-| **Billing** | View stats, view and pay statements, upgrade or downgrade the account | Only those ticked |
-| **Stats Viewer** | View stats; cannot edit billing or configure the account | Only those ticked |
-| **Summary Stats Viewer** | View summary stats only | Only those ticked |
+| **Admin** | Everything, including adding and deleting users and projects | All |
+| **Web Designer** | View stats and configure the tracking code | Ticked ones |
+| **Billing** | View stats, view and pay statements, change the plan | Ticked ones |
+| **Stats Viewer** | View stats | Ticked ones |
+| **Summary Stats Viewer** | View summary stats only | Ticked ones |
 
-## Choosing
+Choose **Summary Stats Viewer** for clients and anyone else who has no reason to see visitor records, because the full reports show IP addresses and individual visits. **Billing** can change the plan for the entire account even if the person can see only one project, so it is not a harmless role to hand out.
 
-- Give clients **Stats Viewer**, or **Summary Stats Viewer** if they should not see visitor-level detail such as IP addresses.
-- Give whoever edits the site **Web Designer**.
-- Keep **Admin** to the people who own the account; an Admin can delete projects and users.
-
-How to add people is on [Add a user](doc:statcounter/admin/add-users).
+The steps are under [add a user](doc:statcounter/admin/add-users).

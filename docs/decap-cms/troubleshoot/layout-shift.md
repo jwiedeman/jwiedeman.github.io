@@ -1,504 +1,115 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize Netlify CMS static sites by sizing Hugo/Jekyll image shortcodes, preloading build-time fonts, and constraining widget output.
-status: imported
+summary: Decap saves an image's path but not its width or height, so the template has to find them. Where uploads are stored decides whether it can.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://decapcms.org/docs/widgets/image/
+    quotes:
+      - "The path to the image file will be saved to the field as a string."
+      - "allowing image files (jpg, jpeg, webp, gif, png, bmp, tiff, svg) only"
+  - url: https://raw.githubusercontent.com/decaporg/decap-cms/main/packages/decap-cms-editor-component-image/src/index.js
+    quotes:
+      - "toBlock: ({ alt, image, title }) =>"
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img
+    quotes:
+      - "This aspect ratio is used to reserve the space needed to display the image, reducing or even preventing a layout shift"
+  - url: https://gohugo.io/content-management/page-resources/
+    quotes:
+      - "Page resources are files in a page bundle, global resources are files in the assets directory, and remote resources are files on a remote server."
+  - url: https://decapcms.org/docs/hugo/
+    quotes:
+      - "media_folder: static/img"
+      - "static files that don't need to be processed by the build commands live in the static/ directory"
+  - url: https://decapcms.org/docs/collection-folder/
+    quotes:
+      - "the following configuration will result in media files being saved in the same directory as the entry, and the image field being populated with the relative path to the image"
+  - url: https://gohugo.io/methods/resource/width/
+    quotes:
+      - "This works with global resources, page resources, and remote resources."
+      - "Returns the width of the given image resource."
+  - url: https://docs.astro.build/en/guides/images/
+    quotes:
+      - "Files in the public/ directory are always served or copied into the build folder as-is, with no processing."
+      - "Images stored in the public/ folder are never optimized."
+      - "infers image dimensions to avoid Cumulative Layout Shift (CLS)"
+  - url: https://www.11ty.dev/docs/plugins/image/
+    quotes:
+      - "Easily add width and height attributes for proper aspect ratio to reduce layout shift."
+  - url: https://decapcms.org/docs/configuration-options/
+    quotes:
+      - "Image transformations apply to JPEG, PNG, and WebP files uploaded directly through Decap CMS."
+      - "Decap CMS center-crops the source image to that ratio"
+      - "If you provide width without height, Decap CMS calculates the height from aspect_ratio or from the original image ratio."
+      - "If an image can't be processed, Decap CMS uploads the original and shows a warning."
+  - url: https://github.com/decaporg/decap-cms/releases/tag/decap-cms%403.16.0
+    quotes:
+      - "Support browser image transformations"
+  - url: https://gohugo.io/functions/reflect/isimageresourcewithmeta/
+    quotes:
+      - "New in v0.157.0"
+      - "Use this function before calling the Width, Height, or Meta method on an image resource."
+      - "SVG true false false"
 order: 4
 ---
 
-Cumulative Layout Shift (CLS) measures visual stability during page load. Static sites should have minimal CLS since content is pre-rendered, but images without dimensions, web fonts, and dynamic ads can cause layout shifts.
+An image field in Decap saves one thing: the path to the file, as text.[^1] An image that an editor puts in the body becomes plain Markdown with a path, alt text and title.[^2] Neither records a width or height. Browsers need those two numbers to [keep space free](doc:concepts/web-performance/cls) before the image arrives,[^3] so your site generator has to read them from the file.
 
-## What is CLS?
+## Store uploads where the generator can read them
 
-**CLS** measures unexpected layout shifts during page load.
+Decap's guides put uploads in the static folder, such as `static/img` for Hugo.[^5] Generators copy that folder as it is, without processing it.
 
-**Common CLS Causes on Static Sites:**
-- Images without dimensions
-- Web fonts loading (FOIT/FOUT)
-- Ads, embeds, iframes
-- Dynamically injected content
-- Animations that cause reflow
+**Hugo** finds image sizes only for files in a page's own folder, in `assets/`, or on a remote server.[^4] The simplest fix is to save each upload next to its entry:[^6]
 
-## Measuring CLS
-
-### PageSpeed Insights
-
-1. Go to [PageSpeed Insights](https://pagespeed.web.dev/)
-2. Enter your site URL
-3. View **Cumulative Layout Shift** metric
-4. Check **Diagnostics** for specific elements causing shifts
-
-### Lighthouse CLI
-
-```bash
-lighthouse https://yoursite.com --view
-
-# Focus on layout shift elements
-lighthouse https://yoursite.com --only-categories=performance --view
+```yaml
+collections:
+  - name: posts
+    label: Posts
+    folder: content/posts
+    create: true
+    path: '{{slug}}/index'
+    media_folder: ''
+    public_folder: ''
+    fields:
+      - { label: Title, name: title, widget: string }
+      - { label: Cover, name: image, widget: image, required: false }
+      - { label: Body, name: body, widget: richtext }
 ```
 
-### Web Vitals Extension
+The template can then ask the image for its size:[^7]
 
-Install [Web Vitals Chrome Extension](https://chrome.google.com/webstore/detail/web-vitals/) to see CLS in real-time.
-
-## Common CLS Issues on Static Sites
-
-### 1. Images Without Dimensions
-
-**Problem:** Images load after layout, causing content shift.
-
-**Hugo Solution:**
-```html
-<!-- Bad - no dimensions -->
-<img src="{{ .Src }}" alt="{{ .Alt }}">
-
-<!-- Good - explicit dimensions -->
-{{ $image := resources.Get .Src }}
-<img
-  src="{{ $image.RelPermalink }}"
-  width="{{ $image.Width }}"
-  height="{{ $image.Height }}"
-  alt="{{ .Alt }}">
-
-<!-- Better - responsive with aspect ratio -->
-{{ $image := resources.Get .Src }}
-<img
-  src="{{ $image.RelPermalink }}"
-  width="{{ $image.Width }}"
-  height="{{ $image.Height }}"
-  style="aspect-ratio: {{ $image.Width }} / {{ $image.Height }}; width: 100%; height: auto;"
-  alt="{{ .Alt }}">
-```
-
-**Jekyll Solution:**
-```liquid
-<!-- Use imagemagick or sharp to get dimensions at build time -->
-{% assign image = site.static_files | where: "path", include.src | first %}
-
-<img
-  src="{{ include.src }}"
-  width="{{ image.width }}"
-  height="{{ image.height }}"
-  alt="{{ include.alt }}">
-```
-
-**Gatsby Solution:**
-```javascript
-import { GatsbyImage } from 'gatsby-plugin-image';
-
-// Automatic aspect ratio preservation
-<GatsbyImage
-  image={data.heroImage.childImageSharp.gatsbyImageData}
-  alt="Hero"
-/>
-```
-
-**Next.js Solution:**
-```javascript
-import Image from 'next/image';
-
-// Automatic aspect ratio with width/height
-<Image
-  src="/hero.jpg"
-  width={1920}
-  height={1080}
-  alt="Hero"
-/>
-
-// Or use fill with container
-<div style={{ position: 'relative', width: '100%', aspectRatio: '16/9' }}>
-  <Image
-    src="/hero.jpg"
-    fill
-    style={{ objectFit: 'cover' }}
-    alt="Hero"
-  />
-</div>
-```
-
-### 2. Web Font Loading
-
-**Problem:** Fonts load and cause text to reflow (FOIT/FOUT).
-
-**Solution: font-display: swap**
-```css
-@font-face {
-  font-family: 'YourFont';
-  src: url('/fonts/your-font.woff2') format('woff2');
-  font-display: swap; /* Show fallback immediately */
-}
-```
-
-**Solution: Preload fonts**
-```html
-<link rel="preload" href="/fonts/primary.woff2" as="font" type="font/woff2" crossorigin>
-```
-
-**Solution: Match fallback font metrics**
-```css
-/* Size fallback font to match web font */
-body {
-  font-family: 'YourWebFont', Arial, sans-serif;
-  font-size: 16px;
-  line-height: 1.5;
-}
-
-/* Adjust fallback to match web font metrics */
-@font-face {
-  font-family: 'YourWebFont Fallback';
-  src: local('Arial');
-  ascent-override: 105%;
-  descent-override: 35%;
-  line-gap-override: 10%;
-  size-adjust: 95%;
-}
-```
-
-**Solution: Use system fonts (no CLS)**
-```css
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-}
-```
-
-### 3. Ads and Embeds
-
-**Problem:** Ads/embeds without reserved space cause layout shifts.
-
-**Solution: Reserve space for ads**
-```html
-<!-- Reserve space before ad loads -->
-<div style="min-height: 250px;">
-  <div id="ad-container"></div>
-</div>
-```
-
-**Solution: Use aspect ratio for embeds**
-```html
-<!-- YouTube embed with aspect ratio -->
-<div style="position: relative; padding-bottom: 56.25%; height: 0;">
-  <iframe
-    src="https://www.youtube.com/embed/VIDEO_ID"
-    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;"
-    frameborder="0"
-    allowfullscreen>
-  </iframe>
-</div>
-```
-
-**Hugo shortcode for embeds:**
-```html
-<!-- layouts/shortcodes/youtube.html -->
-<div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden;">
-  <iframe
-    src="https://www.youtube.com/embed/{{ .Get 0 }}"
-    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;"
-    frameborder="0"
-    allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
-    allowfullscreen>
-  </iframe>
-</div>
-```
-
-Usage:
-```markdown
-{{< youtube "dQw4w9WgXcQ" >}}
-```
-
-### 4. Dynamic Content Injection
-
-**Problem:** Analytics scripts, chat widgets inject content that shifts layout.
-
-**Solution: Load below-the-fold**
-```html
-<!-- Place dynamic scripts at end of body -->
-<body>
-  <!-- Static content -->
-
-  <!-- Dynamic scripts at end -->
-  <script src="analytics.js"></script>
-  <script src="chat-widget.js"></script>
-</body>
-```
-
-**Solution: Reserve space for dynamic elements**
-```html
-<!-- Chat widget placeholder -->
-<div id="chat-widget" style="position: fixed; bottom: 20px; right: 20px; width: 60px; height: 60px;"></div>
-```
-
-**Solution: Delay loading**
-```javascript
-// Load chat widget after page is stable
-window.addEventListener('load', function() {
-  setTimeout(function() {
-    loadChatWidget();
-  }, 2000);
-});
-```
-
-### 5. CSS Animations and Transitions
-
-**Problem:** Animations that affect layout cause CLS.
-
-**Bad (causes CLS):**
-```css
-/* Animating width/height causes layout shift */
-.element {
-  transition: width 0.3s;
-}
-.element:hover {
-  width: 200px;
-}
-```
-
-**Good (no CLS):**
-```css
-/* Animating transform doesn't cause layout shift */
-.element {
-  transition: transform 0.3s;
-}
-.element:hover {
-  transform: scaleX(1.2);
-}
-```
-
-**Use transform instead of:**
-- `width`, `height` → `transform: scale()`
-- `top`, `left` → `transform: translate()`
-- `margin`, `padding` → Use fixed dimensions
-
-### 6. Loading Indicators
-
-**Problem:** Spinners/loaders that appear then disappear shift content.
-
-**Solution: Absolute positioning**
-```html
-<div style="position: relative; min-height: 200px;">
-  <!-- Content loads here -->
-  <div id="content"></div>
-
-  <!-- Loader doesn't affect layout -->
-  <div id="loader" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">
-    <div class="spinner"></div>
-  </div>
-</div>
-```
-
-## Framework-Specific Fixes
-
-### Hugo CLS Prevention
-
-**Image dimensions from resources:**
-```html
-{{ $image := resources.Get "images/hero.jpg" }}
-{{ $resized := $image.Resize "1920x jpg q85" }}
-
-<img
-  src="{{ $resized.RelPermalink }}"
-  width="{{ $resized.Width }}"
-  height="{{ $resized.Height }}"
-  alt="Hero">
-```
-
-**Responsive images with aspect ratio:**
-```html
-{{ $image := resources.Get .Src }}
-{{ $small := $image.Resize "640x webp q85" }}
-{{ $medium := $image.Resize "1024x webp q85" }}
-{{ $large := $image.Resize "1920x webp q85" }}
-
-<img
-  srcset="{{ $small.RelPermalink }} 640w,
-          {{ $medium.RelPermalink }} 1024w,
-          {{ $large.RelPermalink }} 1920w"
-  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 1024px, 1920px"
-  src="{{ $large.RelPermalink }}"
-  width="{{ $large.Width }}"
-  height="{{ $large.Height }}"
-  style="width: 100%; height: auto;"
-  alt="{{ .Alt }}">
-```
-
-### Gatsby CLS Prevention
-
-**Use gatsby-plugin-image:**
-```javascript
-import { GatsbyImage, getImage } from 'gatsby-plugin-image';
-
-const BlogPost = ({ data }) => {
-  const image = getImage(data.markdownRemark.frontmatter.hero);
-
-  return (
-    <article>
-      {/* Automatic aspect ratio, no CLS */}
-      <GatsbyImage image={image} alt="Hero" />
-      <div dangerouslySetInnerHTML={{ __html: data.markdownRemark.html }} />
-    </article>
-  );
-};
-
-export const query = graphql`
-  query($slug: String!) {
-    markdownRemark(fields: { slug: { eq: $slug } }) {
-      html
-      frontmatter {
-        hero {
-          childImageSharp {
-            gatsbyImageData(width: 1920, placeholder: BLURRED)
-          }
-        }
-      }
-    }
-  }
-`;
-```
-
-### Next.js CLS Prevention
-
-**Use next/image:**
-```javascript
-import Image from 'next/image';
-
-// Layout="responsive" prevents CLS
-<Image
-  src="/hero.jpg"
-  width={1920}
-  height={1080}
-  layout="responsive"
-  alt="Hero"
-/>
-
-// Or use fill with container
-<div style={{ position: 'relative', width: '100%', aspectRatio: '16/9' }}>
-  <Image
-    src="/hero.jpg"
-    fill
-    sizes="100vw"
-    alt="Hero"
-  />
-</div>
-```
-
-**Reserve space for dynamic content:**
-```javascript
-const [content, setContent] = useState(null);
-
-return (
-  <div style={{ minHeight: '500px' }}>
-    {content ? (
-      <div>{content}</div>
-    ) : (
-      <div style={{ height: '500px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Spinner />
-      </div>
-    )}
-  </div>
-);
-```
-
-## Tracking Script CLS Prevention
-
-### Analytics Scripts
-
-**Load in footer:**
-```html
-<!-- Hugo -->
-{{ define "main" }}
-  {{ .Content }}
-{{ end }}
-
-{{ define "footer" }}
-  {{ partial "analytics.html" . }}
+```go-html-template
+{{ with .Params.image }}
+  {{ with $.Resources.Get . }}
+    {{ if reflect.IsImageResourceWithMeta . }}
+      <img src="{{ .RelPermalink }}" width="{{ .Width }}" height="{{ .Height }}" alt="">
+    {{ else }}
+      <img src="{{ .RelPermalink }}" alt="">
+    {{ end }}
+  {{ end }}
 {{ end }}
 ```
 
-**Async loading:**
-```html
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+The check matters because Hugo cannot read a size from an SVG file, and editors can pick one.[^1] It needs Hugo 0.157 or later.[^12] We have not run this template on a live site. Images in the body need the same treatment in a Hugo image render hook.
+
+**Astro** never processes files in `public/`. For images under `src/`, its `<Image />` component fills in the dimensions.[^8]
+
+**Eleventy** has an image plugin that adds width and height when it builds the page.[^9]
+
+Changing the folders affects new uploads only. Move the old files, and correct the paths in old entries, yourself.
+
+## Or make every upload the same shape
+
+Since version 3.16, Decap can resize and crop images in the editor's browser before saving them.[^11] Give a field a fixed width and ratio, and the template can use fixed numbers:
+
+```yaml
+- label: Cover
+  name: image
+  widget: image
+  media_processing:
+    enabled: true
+    width: 1200
+    aspect_ratio: 3x2
 ```
 
-### GTM Container
-
-**Defer GTM loading:**
-```javascript
-// Load GTM after page is stable
-window.addEventListener('load', function() {
-  (function(w,d,s,l,i){
-    w[l]=w[l]||[];w[l].push({'gtm.start': new Date().getTime(),event:'gtm.js'});
-    var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';
-    j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;
-    f.parentNode.insertBefore(j,f);
-  })(window,document,'script','dataLayer','GTM-XXXXXX');
-});
-```
-
-## Testing for CLS
-
-### Visual Regression Testing
-
-```bash
-# Install BackstopJS
-npm install -g backstopjs
-
-# Initialize
-backstop init
-
-# Configure backstop.json
-{
-  "scenarios": [
-    {
-      "label": "Homepage",
-      "url": "https://yoursite.com",
-      "delay": 1000
-    }
-  ]
-}
-
-# Create reference
-backstop reference
-
-# Test for changes
-backstop test
-```
-
-### Monitor Real Users
-
-```javascript
-import {getCLS} from 'web-vitals';
-
-getCLS(({name, value, id}) => {
-  // Send to GA4
-  gtag('event', name, {
-    event_category: 'Web Vitals',
-    value: Math.round(value * 1000),
-    event_label: id,
-    non_interaction: true,
-  });
-});
-```
-
-## Checklist for CLS Prevention
-
-- [ ] **All images have width/height** - Prevents layout shift
-- [ ] **Use aspect-ratio CSS** - Maintain layout during load
-- [ ] **Preload web fonts** - Reduce FOUT/FOIT
-- [ ] **font-display: swap** - Show fallback text immediately
-- [ ] **Reserve space for ads/embeds** - Use min-height or aspect ratio
-- [ ] **Load analytics in footer** - Don't inject above-the-fold
-- [ ] **Absolute position for loaders** - Don't affect layout
-- [ ] **Use transform for animations** - Not width/height/margin
-- [ ] **Static site = pre-rendered layout** - Leverage build-time rendering
-- [ ] **Test with slow 3G** - Exaggerate loading delays
-
-## Next Steps
-
-- [Fix LCP Issues](doc:decap-cms/troubleshoot/slow-loading) - Largest Contentful Paint
-- [Debug Tracking Impact](doc:decap-cms/troubleshoot/events-not-firing) - Ensure tracking doesn't cause CLS
-- [Global CLS Guide](doc:concepts/web-performance/cls) - Universal concepts
-
-## Related Resources
-
-- [Web.dev - CLS](https://web.dev/cls/)
-- [Hugo Image Processing](https://gohugo.io/content-management/image-processing/)
-- [Gatsby Image Plugin](https://www.gatsbyjs.com/plugins/gatsby-plugin-image/)
-- [Next.js Image Component](https://nextjs.org/docs/api-reference/next/image)
+Decap crops from the center, so every cover is then 1200 by 800,[^10] and the template can say `width="1200" height="800"`. It works for JPEG, PNG and WebP files uploaded through Decap. GIF and SVG files, images already in the repository and images that could not be processed keep their own size,[^10] so set `object-fit: cover` in the CSS as well.

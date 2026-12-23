@@ -2,65 +2,71 @@
 title: "Engagement time"
 group: "Measuring"
 order: 7
-summary: Understand GA4 average engagement time metrics, set benchmarks by content type, and apply data-driven optimizations to increase time on page.
-status: imported
+summary: "What GA4's average engagement time divides by, why two reports show different figures for the same traffic, and why other tools cannot be compared with it."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema
+    quotes:
+      - "The total amount of time (in seconds) your website or app was in the foreground of users` devices."
+  - url: https://developers.google.com/analytics/devguides/reporting/data/v1/predefined-reports
+    quotes:
+      - "userEngagementDuration/activeUsers"
+      - "userEngagementDuration/sessions"
+      - "averageEngagementTimePerSession"
+  - url: https://developers.google.com/analytics/devguides/collection/protocol/ga4/reference
+    quotes:
+      - "events sent without these parameters may still appear in some reports, they won't contribute correctly to metrics like Average engagement time or Engaged sessions"
+  - url: https://plausible.io/docs/metrics-definitions
+    quotes:
+      - "Visitors who only view one page are counted with a duration of 0 seconds rather than excluded."
+      - "time spent on a page in an inactive tab is not counted, and visitors who bounce are included rather than ignored"
+  - url: https://developer.matomo.org/guides/tracking-javascript-guide
+    quotes:
+      - "a visit containing only one page view has a visit duration of 0 seconds"
+      - "By default, Matomo sends a heartbeat request only if at least 15 seconds have passed"
+      - "help Matomo record time spent on individual pages, including the final page of a visit"
+  - url: https://developers.google.com/search/docs/monitor-debug/google-analytics-search-console
+    quotes:
+      - "Landing page report with a filter to include only sessions from google organic"
 ---
 
-## The Shift from Time on Page to Engagement Time
+Engagement time is how long a page was actually in front of someone. GA4 adds up the seconds your site was in the foreground of the visitor's device.[^1] A tab left open behind another one adds nothing.
 
-In Universal Analytics, "Average Time on Page" was notoriously unreliable. It could not measure time for the last page in a session (exit pages showed 0 seconds), leading to significant underreporting. GA4 replaced this with "Average engagement time per session" and "Average engagement time per page," which use a fundamentally different measurement method.
+The number tells you whether people stayed. It does not tell you whether they were satisfied: a visitor who finds a phone number in eight seconds has been served well.
 
-GA4 measures engagement time using the Page Visibility API. It tracks how long the page is in the foreground and the user is actively interacting with it. When a user switches tabs, minimizes the browser, or locks their phone, the timer pauses. This gives you a far more accurate picture of actual content consumption.
+## The same traffic, two averages
 
-## Key Metrics in GA4
+GA4 divides the total in different ways in different reports. Google's own API recipes for rebuilding the standard reports show it:[^2]
 
-- **Average engagement time per session**: Total engaged time divided by sessions. Found in the Engagement overview report.
-- **Average engagement time per page**: Engagement time on a specific page across all sessions. Found in Pages and screens report.
-- **Engaged sessions**: Sessions lasting longer than 10 seconds, having a conversion event, or having 2+ page views. The 10-second threshold is configurable in Admin > Data Streams > Configure tag settings.
+| Report | Calculation |
+|---|---|
+| Pages and screens | Engagement time ÷ active users |
+| User acquisition | Engagement time ÷ active users |
+| Traffic acquisition | Engagement time ÷ sessions |
+| Landing page | Engagement time ÷ sessions |
 
-## Benchmarks by Content Type
+Someone who visits three times counts once in the first two and three times in the others, so the per-user figure is normally the higher one. Name the divisor in any report you send. Neither figure is time per page view: a person who opens the same page four times adds all four readings to one user.
 
-These benchmarks represent median values across a broad set of sites. Use them as a starting reference, then establish your own baselines:
+## Other tools measure something else
 
-| Content Type | Good | Average | Needs Improvement |
-|---|---|---|---|
-| Blog post (1,500+ words) | 4+ minutes | 2-4 minutes | Under 2 minutes |
-| Product page | 1.5+ minutes | 45s-1.5 minutes | Under 45 seconds |
-| Landing page | 1+ minute | 30s-1 minute | Under 30 seconds |
-| Documentation/how-to | 5+ minutes | 3-5 minutes | Under 3 minutes |
-| Home page | 30+ seconds | 15-30 seconds | Under 15 seconds |
+| Tool | A visit with one page view |
+|---|---|
+| Plausible, visit duration | Counted as 0 seconds[^4] |
+| Plausible, time on page | Measured, without time in an inactive tab[^4] |
+| Matomo, by default | Visit duration of 0 seconds[^5] |
+| Matomo 6 with the heartbeat timer | Final page is timed too, once the visitor has been active for 15 seconds (adjustable)[^5] |
 
-Pages consistently below their category benchmark are candidates for content improvement or UX investigation.
+[Universal Analytics](doc:universal-analytics/reference/sessions-and-metrics#session-duration-and-time-on-page) worked from the gaps between hits. A jump or drop on the day you changed tools is therefore the change of method, not of readers.
 
-## Why Engagement Time Matters for SEO
+## When the number is suspiciously low
 
-Google does not directly use GA4 engagement time as a ranking factor. However, engagement metrics correlate strongly with the behavioral signals Google does measure through Chrome User Experience Report (CrUX) data. Pages with low engagement time tend to have higher pogo-sticking rates (users returning to search results quickly), which is a negative search quality signal.
+Events you send from a server need the `engagement_time_msec` and `session_id` parameters. Without them they can appear in reports yet not count properly toward average engagement time or engaged sessions.[^3] See [Measurement Protocol](doc:google-analytics/setup/measurement-protocol).
 
-Improving engagement time is a proxy for improving content quality, which improves dwell time, reduces bounce-to-SERP behavior, and ultimately supports better rankings.
+## Use it on search traffic
 
-## Diagnosing Low Engagement Time
+Open GA4's Landing page report and filter it to sessions from google / organic, which is what Google suggests for judging how useful a page is to searchers.[^6] Then compare pages of the same kind with each other, or one page with itself before and after a rewrite. Do not borrow a benchmark: the right length of a visit depends on what the page is for.
 
-### Content Problems
+A long page with a very short time deserves a look at the queries that bring people to it. If the queries fit, read the page on a phone before you rewrite it.
 
-Check whether the page actually answers the query it ranks for. Use Google Search Console to see which queries drive traffic to the page, then evaluate whether the content satisfies that search intent. Mismatched intent is the number one cause of low engagement.
-
-### Above-the-Fold Issues
-
-If users leave within 5-10 seconds, the problem is usually above the fold. Common culprits: intrusive interstitials, misleading titles that set wrong expectations, slow loading that makes users abandon before content renders, and poor mobile formatting that makes text unreadable.
-
-### Content Structure
-
-Long-form content without visual breaks loses readers. Add subheadings every 200-300 words, use images or diagrams to break up text walls, include a table of contents for articles over 2,000 words, and use bullet points for scannable lists.
-
-## Improving Engagement Time
-
-1. **Match search intent precisely**: Restructure content to answer the primary query in the first paragraph, then go deeper
-2. **Front-load value**: Put the most important information at the top, not behind a lengthy introduction
-3. **Add interactive elements**: Calculators, configurators, or embedded tools keep users engaged
-4. **Optimize page speed**: Every additional second of load time reduces engagement. Target LCP under 2.5 seconds.
-5. **Internal linking**: Link to related content mid-article to encourage deeper exploration
-6. **Video embedding**: Pages with relevant embedded video see 2-3x higher engagement times on average
-
-## Tracking Improvements
-
-Create a custom exploration in GA4 comparing engagement time before and after content optimizations. Use the page_path dimension and average_engagement_time metric. Allow 4-6 weeks of data collection after changes before drawing conclusions, and ensure you have at least 1,000 sessions per page for statistical significance.
+Whether Google uses engagement in ranking is covered under [user experience metrics](doc:concepts/seo/user-experience-metrics).

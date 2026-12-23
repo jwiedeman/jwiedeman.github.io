@@ -9,32 +9,32 @@ facts:
   recordings_per_day:
     value: "100,000 per project per day"
     source: https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-api
-    checked: 2026-12-16
+    checked: 2026-12-22
   playback_retention:
     value: "30 days"
     source: https://learn.microsoft.com/en-us/clarity/setup-and-installation/data-retention
-    checked: 2026-12-16
+    checked: 2026-12-22
   long_retention:
     value: "9 months"
     source: https://learn.microsoft.com/en-us/clarity/setup-and-installation/data-retention
-    checked: 2026-12-16
+    checked: 2026-12-22
   session_timeout:
     value: "30 minutes"
     source: https://learn.microsoft.com/en-us/clarity/setup-and-installation/glossary-of-terms
-    checked: 2026-12-16
+    checked: 2026-12-22
   consent_regions:
     value: "the EEA, the UK and Switzerland"
     source: https://learn.microsoft.com/en-us/clarity/setup-and-installation/consent-management
-    checked: 2026-12-16
+    checked: 2026-12-22
   consent_enforced:
     value: "31 October 2025"
     source: https://learn.microsoft.com/en-us/clarity/setup-and-installation/consent-management
-    checked: 2026-12-16
+    checked: 2026-12-22
   team_path:
     value: "Settings → Team"
     source: https://learn.microsoft.com/en-us/clarity/setup-and-installation/team-management
-    checked: 2026-12-16
+    checked: 2026-12-22
   masking_path:
     value: "Settings → Masking"
     source: https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-masking
-    checked: 2026-12-16
+    checked: 2026-12-22

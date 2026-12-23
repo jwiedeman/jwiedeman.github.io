@@ -1,649 +1,88 @@
 ---
 title: Roles and permissions
-summary: Complete guide to understanding and managing roles and permissions in Strapi CMS
-status: imported
+summary: "Three admin roles come with Strapi: Super Admin, Editor and Author. You can add your own on every plan, down to single fields."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.strapi.io/cms/features/rbac
+    quotes:
+      - 'Author: to be able to create and manage their own content.'
+      - 'Editor: to be able to create content, and manage and publish any content.'
+      - 'Super Admin: to be able to access all features and settings. This is the role attributed by default to the first administrator'
+      - 'It isn''t possible to edit the permissions of the Super Admin role.'
+      - 'It is displayed as a table, split into 4 categories: Collection types, Single types, Plugins and Settings.'
+      - 'For each content-type, the administrators can have the permission to perform the following actions: create, read, update, delete and publish.'
+      - 'Untick the field and action-related boxes to prevent access and/or action for the fields of your choice.'
+      - 'Click on that Add new role button to create a new role'
+      - 'click on the duplicate button to create a new role by duplicating an existing one'
+      - 'they can only be deleted once they are no more attributed to any administrator'
+      - 'the administrator must be the creator, the administrator must have the same role as the creator.'
+      - 'If you are not a Super Admin, you can only grant permissions that you hold yourself'
+      - 'choose a new role, and/or add it to the already attributed one'
+      - 'Learn how to create custom RBAC conditions from scratch by customizing the code of your Strapi application.'
+  - url: https://github.com/strapi/strapi/blob/v5.67.0/packages/core/admin/server/src/services/role.ts
+    quotes:
+      - '.filter(({ action }: any) => action !== ACTIONS.publish)'
+      - 'permissionDomain.create({ ...permission, conditions: [''admin::is-creator''] })'
+      - 'The roles already exist at this point and are never seeded again'
+      - '{ action: ''plugin::upload.assets.create'' }'
+      - 'editorPermissions.push(...getDefaultPluginPermissions());'
+      - 'const someRolesExist = await exists(); if (someRolesExist) { return; }'
+      - 'Gets the content-type permissions of the Editor and Author roles created at first boot'
+  - url: https://strapi.io/pricing-self-hosted
+    quotes:
+      - 'Roles ∞Unlimited ∞Unlimited ∞Unlimited'
+      - 'Role Based Access Control'
+  - url: https://docs.strapi.io/cms/features/content-type-builder
+    quotes:
+      - 'Available in Development environment only.'
+  - url: https://docs.strapi.io/cms/features/review-workflows
+    quotes:
+      - 'CMS Enterprise Plan'
+      - 'create and manage workflows for your various content-types'
+  - url: https://docs.strapi.io/cms/features/audit-logs
+    quotes:
+      - 'searchable and filterable display of all activities performed by users of the Strapi application'
+      - 'CMS Enterprise plan'
+      - 'The retention period defaults to 90 days.'
 order: 3
 ---
 
-Comprehensive guide to Strapi's powerful role-based access control (RBAC) system for both Admin Panel users and API end users.
+These roles govern the admin panel only. What the API returns is set [somewhere else](doc:strapi/admin/access-overview). Roles are at **[[fact:strapi#admin_roles_path]]**.[^1] The free plan has no limit on how many you create.[^3]
 
-## Understanding Strapi's Permission Architecture
+| Role | Content | Publish | Settings |
+|---|---|---|---|
+| Super Admin | Everything | Yes | Everything. Its permissions cannot be changed [^1] |
+| Editor | Anyone's | Yes [^1] | None [^2] |
+| Author | Only what they created [^1] | No [^2] | None [^2] |
 
-### Two Permission Systems
+Editor and Author can also upload files to the Media Library.[^2]
 
-Strapi has two distinct permission systems:
+**An Author cannot publish.** That comes as a surprise on small teams, where a new writer finishes an article and finds no way to release it. Give them Editor, or tick Publish in a copy of the Author role.
 
-**1. Admin Panel Permissions** (Content Creators):
-- Controls access to Strapi Admin Panel
-- Manages content creation/editing
-- System administration
-- This guide's primary focus
+## New content types are invisible to Editors
 
-**2. Users & Permissions Plugin** (End Users):
-- Controls API access for frontend users
-- Public/authenticated routes
-- Custom application roles
-- Mobile app users
+Strapi gives Editor and Author their content permissions once, when the project first starts.[^2] A content type added later is not included, so only Super Admins see it in the Content Manager. After each deployment that adds a type, open every role that needs it and tick the new row. Do the same for the [API role or token](doc:strapi/admin/access-overview#open-content-to-the-site).
 
-```plaintext
-Permission Architecture
-├── Admin Panel Roles (Content Team)
-│   ├── Super Admin
-│   ├── Editor
-│   ├── Author
-│   └── Custom Roles
-└── API Roles (End Users)
-    ├── Public
-    ├── Authenticated
-    └── Custom Roles
-```
+## Make a role of your own
 
-## Admin Panel Roles
+1. Click **Add new role**, or use the duplicate button on the role that comes closest.[^1]
+2. Under **Collection types** and **Single types**, tick create, read, update, delete and publish for each type. Click the name of a type to do this field by field.[^1]
+3. Use the **Plugins** and **Settings** categories for the Media Library, webhooks, tokens and users.
+4. Save, then log in as a test user with that role.
 
-### Default Admin Roles
+A person can hold more than one role.[^1] A role in use cannot be deleted until nobody has it.[^1]
 
-Strapi provides three default admin roles:
+Someone who manages roles without being a Super Admin can hand out only the permissions they hold themselves.[^1]
 
-#### Super Admin
+## Limit a permission to some entries
 
-**Complete system access**:
+The **Settings** button beside a ticked permission adds a condition. Two come with Strapi: the person created the entry, or the person has the same role as whoever created it.[^1] The second suits departments that share one content type. Anything else, such as "only entries of my country", has to be written in code.[^1]
 
-**Permissions**:
-- ✓ Full access to all content types
-- ✓ Create/read/update/delete all content
-- ✓ Manage users and roles
-- ✓ Configure plugins
-- ✓ Manage settings
-- ✓ Access database
-- ✓ Deploy and configure
-- ✓ View logs and metrics
-- ✓ All admin panel features
+## Give marketing the tag IDs and nothing else
 
-**Use cases**:
-- System administrators
-- Technical leads
-- DevOps engineers
-- Site owners
+If you keep analytics IDs in Strapi, [as a single type](doc:strapi/setup/add-scripts#store-tag-ids-as-content), fill in the entry once yourself, then make a role with read, update and publish on that type alone. The person can then change an ID without touching articles or settings. They cannot add a new field, because the Content-Type Builder works only in development.[^4]
 
-**Security note**: Limit to 2-3 trusted individuals.
+## What roles do not give you
 
-**Cannot restrict**: Super Admin has unrestricted access.
-
-#### Editor
-
-**Content management focus**:
-
-**Permissions** (default, customizable):
-- ✓ Create/read/update content
-- ✓ Delete own content
-- ✓ Publish/unpublish content
-- ✓ Upload media
-- ✓ Manage content types
-- ✗ Cannot manage users
-- ✗ Cannot configure plugins
-- ✗ Cannot change settings
-- ✗ Limited access to system features
-
-**Use cases**:
-- Content managers
-- Editorial leads
-- Marketing managers
-- Senior content creators
-
-**Best for**: Team members who manage content without needing system access.
-
-#### Author
-
-**Content creation focus**:
-
-**Permissions** (default, customizable):
-- ✓ Create content
-- ✓ Read all content
-- ✓ Edit own content
-- ✓ Delete own content
-- ✓ Upload media (own only)
-- ✗ Cannot edit others' content
-- ✗ Cannot publish (may require approval)
-- ✗ Cannot manage settings
-- ✗ No user management
-
-**Use cases**:
-- Content writers
-- Bloggers
-- Junior editors
-- Contributors
-
-**Best for**: Content creators who need review/approval workflow.
-
-### Custom Admin Roles
-
-Create custom roles for specific organizational needs:
-
-#### Creating Custom Role
-
-**Via Admin Panel**:
-```plaintext
-Settings → Administration Panel → Roles → Add new role
-```
-
-**Step 1: Define Role**
-- **Name**: Role identifier (e.g., "SEO Manager")
-- **Description**: Role purpose
-
-**Step 2: Configure Permissions**
-
-**Permission categories**:
-- **Content types**: Per-content-type permissions
-- **Plugins**: Plugin-specific access
-- **Settings**: System configuration access
-- **Media Library**: Asset management
-- **Webhooks**: Webhook management
-
-**Step 3: Set Granular Permissions**
-
-For each content type:
-- **Create**: Can create new entries
-- **Read**: Can view entries
-- **Update**: Can edit entries
-- **Delete**: Can remove entries
-- **Publish**: Can publish/unpublish
-
-**Additional options**:
-- Apply to all fields or specific fields
-- Conditions (own content vs. all content)
-- Filters and limits
-
-#### Example: SEO Manager Role
-
-**Purpose**: Manage SEO fields across content without full editing access
-
-**Permissions**:
-```plaintext
-Articles Content Type:
-☑ Read (all entries)
-☑ Update (SEO fields only)
-☐ Create
-☐ Delete
-
-SEO Fields:
-☑ meta_title
-☑ meta_description
-☑ slug
-☑ canonical_url
-
-Other Fields:
-☐ title (read-only)
-☐ content (read-only)
-
-Media Library:
-☑ Read
-☐ Create
-☐ Update
-☐ Delete
-
-Settings:
-☐ All settings disabled
-```
-
-#### Example: Product Manager Role
-
-**Purpose**: Manage e-commerce products only
-
-**Permissions**:
-```plaintext
-Products Content Type:
-☑ Create
-☑ Read
-☑ Update
-☑ Delete
-☑ Publish
-
-Categories Content Type:
-☑ Read
-☑ Update (limited)
-
-Media Library:
-☑ Create (product images)
-☑ Read
-☑ Update
-☑ Delete
-
-Other Content Types:
-☐ All disabled
-
-Settings:
-☐ No access
-```
-
-## Permission Granularity
-
-### Content Type Permissions
-
-**Four CRUD operations**:
-1. **Create**: Add new entries
-2. **Read**: View entries
-3. **Update**: Edit existing entries
-4. **Delete**: Remove entries
-
-**Additional actions**:
-5. **Publish**: Make content live
-6. **Unpublish**: Take content offline
-
-### Field-Level Permissions
-
-**Control access per field**:
-
-**All fields**: Apply permission to all fields
-**Selected fields**: Choose specific fields
-
-**Example**:
-```plaintext
-Article Content Type:
-├── Title (all roles can edit)
-├── Content (all roles can edit)
-├── SEO Title (SEO Manager only)
-├── Internal Notes (Editor and Super Admin only)
-└── Published At (Editor and Super Admin only)
-```
-
-**Configure**:
-```plaintext
-Role → Content Type → Update → Fields
-Select specific fields for update permission
-```
-
-### Conditional Permissions
-
-**Own vs. All**:
-- **Own content**: User can only modify their own entries
-- **All content**: User can modify any entry
-
-**Example**:
-```plaintext
-Author Role - Articles:
-├── Create: Yes
-├── Read: All entries
-├── Update: Own entries only
-├── Delete: Own entries only
-└── Publish: No (requires Editor approval)
-
-Editor Role - Articles:
-├── Create: Yes
-├── Read: All entries
-├── Update: All entries
-├── Delete: All entries
-└── Publish: Yes
-```
-
-## Plugin Permissions
-
-### Content-Type Builder
-
-**Who can access**:
-- Super Admin: Full access
-- Custom roles: Restrict for safety
-
-**Permissions**:
-- Create content types
-- Edit content types
-- Delete content types
-
-**Security**: Limit to developers/admins (structural changes).
-
-### Media Library
-
-**Permissions**:
-- **Upload**: Add new media
-- **Read**: View media
-- **Update**: Edit metadata
-- **Delete**: Remove media
-
-**Configuration**:
-```plaintext
-Role → Plugins → Upload
-☑ Read
-☑ Create (upload)
-☐ Update (limited roles)
-☐ Delete (limited roles)
-```
-
-### Email Plugin
-
-**Permissions**:
-- Configure email settings
-- Send emails
-- View email templates
-
-**Typical access**: Super Admin and specific roles only.
-
-## API Permissions (Users & Permissions Plugin)
-
-### End User Roles
-
-**For frontend application users**:
-
-#### Public Role
-
-**Unauthenticated access**:
-- No login required
-- Read-only access (typically)
-- Limited endpoints
-
-**Common permissions**:
-```plaintext
-☑ Articles: Find (list)
-☑ Articles: FindOne (single)
-☐ Articles: Create
-☐ Articles: Update
-☐ Articles: Delete
-
-☑ Products: Find
-☑ Products: FindOne
-☐ Products: Create
-```
-
-**Use**: Public website content, product listings.
-
-#### Authenticated Role
-
-**Logged-in users**:
-- Requires authentication
-- More permissions than public
-- Custom application features
-
-**Common permissions**:
-```plaintext
-☑ Comments: Create
-☑ Comments: Update (own)
-☑ Comments: Delete (own)
-☑ Profile: Update (own)
-☑ Orders: Create
-☑ Orders: Find (own)
-```
-
-**Use**: User-specific features, user-generated content.
-
-### Custom API Roles
-
-**Create role for specific user types**:
-
-#### Example: Premium Member Role
-
-```plaintext
-Settings → Users & Permissions → Roles → Add role
-
-Name: Premium Member
-
-Permissions:
-Articles:
-☑ Find
-☑ FindOne
-☑ Premium-Content: Find (custom route)
-
-Downloads:
-☑ Create (download resources)
-☑ Find (own downloads)
-
-Public Role:
-☐ Premium-Content: Find (restricted from public)
-```
-
-### Configuring API Permissions
-
-**Via Admin Panel**:
-```plaintext
-Settings → Users & Permissions → Roles → Select Role
-```
-
-**For each content type**:
-- ☑ find - List entries
-- ☑ findOne - Get single entry
-- ☑ create - Create new entry
-- ☑ update - Update entry
-- ☑ delete - Delete entry
-
-**Custom routes**: Enable custom controller actions.
-
-## Permission Scenarios
-
-### Small Content Team
-
-**Setup**:
-```plaintext
-├── Super Admin (1): Technical lead
-├── Editor (2): Content managers
-└── Author (3): Content writers
-```
-
-**Workflow**:
-1. Authors create drafts
-2. Editors review and publish
-3. Super Admin maintains system
-
-### Marketing Department
-
-**Setup**:
-```plaintext
-├── Super Admin (1): IT administrator
-├── Marketing Manager (1): Custom role (full content access)
-├── Content Creators (5): Author role
-├── SEO Specialist (1): Custom role (SEO fields only)
-└── Social Media (2): Custom role (blog + social posts)
-```
-
-**Custom roles**:
-- Marketing Manager: Editor-equivalent
-- SEO Specialist: SEO fields across content
-- Social Media: Blog and social content only
-
-### Multi-Brand Organization
-
-**Setup per brand**:
-```plaintext
-Brand A Team:
-├── Brand A Manager: Custom role (Brand A content only)
-└── Brand A Writers: Custom role (Brand A content only)
-
-Brand B Team:
-├── Brand B Manager: Custom role (Brand B content only)
-└── Brand B Writers: Custom role (Brand B content only)
-
-Super Admins:
-└── Can access all brands
-```
-
-**Implementation**: Use content type filters or separate Strapi instances.
-
-### E-commerce Platform
-
-**Admin roles**:
-```plaintext
-├── Super Admin: System administration
-├── Store Manager: Products, orders, customers
-├── Product Manager: Products and categories only
-├── Customer Service: Orders and customers (read/update)
-└── Content Team: Blog and marketing content
-```
-
-**API roles** (customer-facing):
-```plaintext
-├── Public: Browse products
-├── Customer: Place orders, view order history
-├── Premium Customer: Early access, special pricing
-└── Wholesaler: Bulk ordering, custom pricing
-```
-
-## Security Best Practices
-
-### Principle of Least Privilege
-
-**Start minimal**:
-- ✓ Grant minimum permissions needed
-- ✓ Use Author role before Editor
-- ✓ Use custom roles for specific needs
-- ✗ Don't default to Super Admin
-- ✗ Don't grant all permissions "just in case"
-
-**Questions to ask**:
-1. What content does user need to manage?
-2. Should they publish or need approval?
-3. Do they need settings access?
-4. Should they see others' content?
-
-### Separate Duties
-
-**Don't combine**:
-- Content editing + System administration
-- User management + Content creation (unless needed)
-- Plugin configuration + General editing
-
-**Create specific roles**:
-- Content-only roles (no settings)
-- Settings-only roles (no content)
-- Department-specific roles
-
-### Regular Audits
-
-**Monthly review**:
-- [ ] List all users and roles
-- [ ] Verify permissions appropriate
-- [ ] Check for inactive users
-- [ ] Review custom role usage
-- [ ] Test permission restrictions
-
-**Quarterly audit**:
-- [ ] Full permission review
-- [ ] Update role definitions
-- [ ] Verify principle of least privilege
-- [ ] Document changes
-
-### Dangerous Permissions
-
-**Limit to Super Admin**:
-```plaintext
-☐ Plugin configuration
-☐ User management
-☐ Role editing
-☐ Settings management
-☐ Database access
-☐ API token management
-```
-
-**For custom roles**: Be very selective with these permissions.
-
-## Programmatic Permission Management
-
-### Create Custom Role via API
-
-```javascript
-// Create custom role
-const role = await strapi.admin.services.role.create({
-  name: 'SEO Manager',
-  description: 'Manages SEO fields across content types'
-});
-
-// Assign permissions
-await strapi.admin.services.role.assignPermissions(role.id, {
-  permissions: [
-    {
-      action: 'plugin::content-manager.explorer.read',
-      subject: 'api::article.article'
-    },
-    {
-      action: 'plugin::content-manager.explorer.update',
-      subject: 'api::article.article',
-      fields: ['meta_title', 'meta_description', 'slug']
-    }
-  ]
-});
-```
-
-### Check User Permissions
-
-```javascript
-// Check if user has permission
-const hasPermission = await strapi.admin.services.permission.canAccess({
-  userId: user.id,
-  action: 'plugin::content-manager.explorer.create',
-  subject: 'api::article.article'
-});
-
-if (hasPermission) {
-  // User can create articles
-}
-```
-
-## Troubleshooting
-
-### User Cannot Access Content
-
-**Check**:
-1. User role has read permission for content type
-2. User is active
-3. Content is within their scope (own vs. all)
-4. No conflicting permissions
-
-**Solution**: Review role permissions, grant read access.
-
-### User Can See But Not Edit
-
-**Expected**: Read permission but not update permission.
-
-**To grant edit**: Add update permission to role.
-
-### User Can Edit But Not Publish
-
-**Expected**: Author role typically cannot publish.
-
-**Solution**: Upgrade to Editor role or add publish permission to custom role.
-
-### Permissions Not Taking Effect
-
-**Solutions**:
-1. Log out and back in
-2. Clear browser cache
-3. Restart Strapi server (for role changes)
-4. Verify permissions saved correctly
-
-## Next Steps
-
-- [Adding and Removing Users](doc:strapi/admin/add-users) - User management
-- [Strapi User Management](doc:strapi/admin/access-overview) - Overview
-- [Strapi Documentation](https://docs.strapi.io) - Official docs
-
-## Related Resources
-
-- [Admin Panel Roles](https://docs.strapi.io/user-docs/users-roles-permissions/configuring-administrator-roles)
-- [Users & Permissions Plugin](https://docs.strapi.io/user-docs/users-roles-permissions)
-- [Permission API](https://docs.strapi.io/developer-docs/latest/setup-deployment-guides/configurations/required/admin-panel.html#admin-panel)
-
-## Quick Reference
-
-### Default Role Comparison
-
-| Feature | Super Admin | Editor | Author |
-|---------|-------------|--------|--------|
-| Create content | ✓ | ✓ | ✓ |
-| Edit own content | ✓ | ✓ | ✓ |
-| Edit all content | ✓ | ✓ | ✗ |
-| Delete content | ✓ | Own/All | Own |
-| Publish | ✓ | ✓ | ✗ |
-| Manage users | ✓ | ✗ | ✗ |
-| Configure plugins | ✓ | ✗ | ✗ |
-| Change settings | ✓ | ✗ | ✗ |
-
-### Permission Actions
-
-**CRUD operations**:
-- `create` - Create new entries
-- `read` - View entries
-- `update` - Edit entries
-- `delete` - Remove entries
-
-**Publishing**:
-- `publish` - Make content live
-- `unpublish` - Take offline
-
-**Special**:
-- `plugin::*` - Plugin-specific actions
-- `admin::*` - Admin panel actions
+Roles do not add an approval step or a record of who did what. Review Workflows and Audit Logs do, and both need the Enterprise plan.[^5][^6] Audit Logs keep 90 days by default.[^6]

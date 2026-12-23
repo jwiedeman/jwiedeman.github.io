@@ -2,90 +2,98 @@
 title: "Review markup"
 group: "Structured data"
 order: 4
-summary: Implement Review and AggregateRating structured data correctly to earn star ratings in Google search results while avoiding manual action penalties.
-status: imported
+summary: "When star ratings can appear in Google results, why reviews of your own business never qualify, and the rules on fake and paid reviews."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/appearance/structured-data/review-snippet
+    quotes:
+      - "structured data are ineligible for star review feature"
+      - "embedded third-party widget (for example, Google Business reviews or Facebook reviews widget)"
+      - "sites that capture reviews about other local businesses; see the guidelines about self-serving reviews"
+      - "Specifies the number of people who provided a review with or without an accompanying rating."
+      - "Don't aggregate reviews or ratings from other websites."
+      - "Provide review information about a specific item, not about a category or a list of items."
+      - "Don't include fake or undisclosed incentivized reviews on your page or in your structured"
+      - "If you include multiple individual reviews, also include an aggregate rating of the individual reviews."
+      - "For decimal numbers, use a dot instead of a comma to specify the value"
+      - "ratingCount or reviewCount is required."
+      - "This field must be shorter than 100 characters."
+      - "users should be able to see that aggregate rating on the page"
+      - "then Google may take manual action against it"
+  - url: https://developers.google.com/search/blog/2019/09/making-review-rich-results-more-helpful
+    quotes:
+      - "You won't get a manual action just for this."
+      - "It applies to Review and AggregateRating."
+      - "Reviews are allowed and displayed for other schema types listed in the documentation."
+  - url: https://developers.google.com/search/updates
+    quotes:
+      - "Added a new guideline to the review snippet documentation about fake and undisclosed incentivized reviews."
+      - "should avoid using multiple ways of indicating what's being reviewed"
+  - url: https://www.ecfr.gov/current/title-16/chapter-I/subchapter-D/part-465
+    quotes:
+      - "the writing or creation of consumer reviews expressing a particular sentiment, whether positive or negative"
+      - "§ 465.2 Fake or false consumer reviews, consumer testimonials, or celebrity testimonials."
+      - "§ 465.7 Review suppression."
+  - url: https://www.ftc.gov/business-guidance/resources/consumer-reviews-testimonials-rule-questions-answers
+    quotes:
+      - "went into effect on October 21, 2024"
+      - "The rule authorizes courts to impose civil penalties for knowing violations"
+      - "But remember that failing to disclose incentives could be a violation of the FTC Act."
 ---
 
-## What Review Snippets Look Like in Search
+Stars can appear in Google results for reviews of a book, course, event, movie, product, recipe, software app and a few other types. Reviews of a local business or an organization count only on a site that reviews other companies.[^1]
 
-Review snippets display star ratings, review counts, and rating values directly in Google search results. These golden stars make your listing visually prominent and signal social proof to searchers. Pages with review snippets consistently see 10-25% higher click-through rates than listings without them.
+## Stars for your own business will not show
 
-Google renders review snippets for specific content types: products, recipes, local businesses, books, courses, events, software applications, and creative works. Google does not render review stars for pages that aggregate reviews about a category of items (e.g., "best laptops" comparison pages) or for organization/business home pages.
+If a business controls the page that carries reviews about itself, its `LocalBusiness` or `Organization` markup cannot earn stars. An embedded widget of Google or Facebook reviews counts the same way.[^1] The rule dates from 2019 and covers both `Review` and `AggregateRating`. Leaving the markup in place does not by itself lead to a manual action; Google just ignores it.[^2]
 
-## Review Schema vs AggregateRating Schema
+Reviews of the products you sell are a different case. The restriction applies to those two types, and other supported types still show.[^2] So a shop can mark up customer reviews on a product page, but not a "4.9 stars from 300 clients" line about the shop on its home page. Plugins that add a site-wide rating are selling something that does not work.
 
-Use `Review` when displaying a single individual review:
+## Write the rating
 
-```json
-{
-  "@context": "https://schema.org",
-  "@type": "Product",
-  "name": "Standing Desk Pro",
-  "review": {
-    "@type": "Review",
-    "reviewRating": {
-      "@type": "Rating",
-      "ratingValue": "5",
-      "bestRating": "5"
-    },
-    "author": {
-      "@type": "Person",
-      "name": "Sarah M."
-    },
-    "datePublished": "2026-02-15",
-    "reviewBody": "Rock-solid build quality. The electric motor is whisper-quiet and the memory presets work flawlessly."
-  }
-}
-```
-
-Use `AggregateRating` when summarizing multiple reviews:
-
-```json
+```html
+<script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "Product",
   "name": "Standing Desk Pro",
   "aggregateRating": {
     "@type": "AggregateRating",
-    "ratingValue": "4.7",
-    "bestRating": "5",
-    "worstRating": "1",
-    "ratingCount": "2,341",
-    "reviewCount": "892"
+    "ratingValue": 4.7,
+    "ratingCount": 2341,
+    "reviewCount": 892
+  },
+  "review": {
+    "@type": "Review",
+    "author": { "@type": "Person", "name": "Sarah M." },
+    "datePublished": "2026-02-15",
+    "reviewRating": { "@type": "Rating", "ratingValue": 5 },
+    "reviewBody": "Quiet motor, and the presets work."
   }
 }
+</script>
 ```
 
-The distinction: `ratingCount` is the total number of ratings (including those without written text), while `reviewCount` is the number of full written reviews. Include both when available.
+This passes the review rules. The [product requirements](doc:concepts/seo/product-schema-validation) are separate. What Google checks:[^1]
 
-## Eligibility Rules That Trigger Manual Actions
+- An aggregate needs `ratingValue`, and `ratingCount` or `reviewCount`. The first counts ratings, the second counts people who left a review, with or without a rating.
+- Decimals use a dot. `4,7` is wrong even on a site that displays a comma.
+- The scale is assumed to be 1 to 5. Set `bestRating` and `worstRating` for any other.
+- The `author` must be a valid name of under 100 characters.
+- If you mark up several single reviews, include the aggregate as well.
 
-Google enforces strict guidelines on review markup. Violations result in manual actions that remove all rich results from your site:
+State the reviewed item once. Either nest the review inside the product, as above, or use `itemReviewed`. Google asks sites not to do both.[^3]
 
-- **Self-serving reviews**: A business cannot mark up reviews about itself on its own site unless the reviews are genuinely from customers (third-party review widgets like Trustpilot or Yotpo are acceptable)
-- **Fake or incentivized reviews**: Markup must reflect real, unbiased customer feedback
-- **Review markup on non-qualifying pages**: Do not add AggregateRating to your home page, category pages, or "best of" comparison pages
-- **Mismatched data**: The star rating and count in schema must exactly match what is displayed on the page
-- **Review gating**: Collecting only positive reviews and filtering out negative ones before marking them up violates guidelines
+## What costs you the stars
 
-## Common Validation Errors
+Breaking these rules can bring a manual action:[^1]
 
-### Missing author
+- The rating must be visible on the page that carries the markup.
+- It must be about one specific item. A "best laptops" list or a category page does not qualify.
+- Do not add in reviews or ratings from other websites.
+- Fake reviews are banned, and so are reviews written for money, discounts or free goods unless that is clearly disclosed. Google added this wording in July 2026.[^3]
 
-Every `Review` object requires an `author` property with either a `Person` or `Organization` type and a `name` value. Anonymous reviews without author information will not generate rich results.
+## The law behind it in the United States
 
-### Invalid ratingValue
-
-The `ratingValue` must be a number between `worstRating` and `bestRating`. If you use a 5-star scale, explicitly set `bestRating` to 5 and `worstRating` to 1. Omitting these defaults to a 1-5 scale, but being explicit avoids errors.
-
-### reviewCount of Zero
-
-If you have ratings but no written reviews yet, use `ratingCount` only and omit `reviewCount`. A `reviewCount` of 0 generates a warning.
-
-## Implementation for Third-Party Review Platforms
-
-If you use Trustpilot, Bazaarvoice, Yotpo, or similar platforms, they typically inject their own schema markup. Verify that their markup does not conflict with your existing product schema. The safest approach is to let the review platform handle review/rating markup and keep your product schema focused on product details, offers, and availability.
-
-## Monitoring in Search Console
-
-Check the Review snippets enhancement report in GSC for valid items, warnings, and errors. Filter the Performance report by "Review snippet" search appearance to measure the traffic impact. If valid items drop suddenly after a site update, audit your review template's schema output immediately.
+The FTC's review rule, 16 CFR Part 465, has applied since October 21, 2024, and courts can impose civil penalties for knowing violations.[^5] It bans fake reviews (§ 465.2), paying for reviews of a particular sentiment (§ 465.4) and hiding negative reviews while presenting the rest as most or all of those received (§ 465.7).[^4] Rewarding honest reviews is not banned by the rule, but failing to disclose the reward could break the FTC Act.[^5] Google is stricter about reviews on your Business Profile: it [bans incentives altogether](doc:concepts/seo/local-seo-gmb-optimization#ask-for-reviews-without-breaking-rules).

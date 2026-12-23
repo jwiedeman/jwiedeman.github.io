@@ -1,142 +1,99 @@
 ---
 title: Common problems
-summary: Debug analytics issues on Miva Merchant — MVPS template engine conflicts, ReadyTheme script injection, order tracking discrepancies, and built-in...
-status: imported
+summary: Why a change is not live, why a template edit vanished, why a script breaks on some products, and what the API's access_denied messages mean.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.miva.com/developer/developer-training/admin-overview/user-interface/branch-management/
+    quotes:
+      - 'The branch you are currently editing in the admin interface'
+      - 'The Branch Status Box is located in the upper-left corner of the User Interface panel.'
+      - 'Only the changesets you explicitly select are applied'
+      - 'Restore any template to an earlier state'
+      - 'Each version includes a timestamp, author, and diff view highlighting what changed'
+      - 'https://yourdomain.com/storefront.html?BranchKey=<unique_branch_key>'
+  - url: https://docs.miva.com/developer/developer-training/pages-items/pages-overview/
+    quotes:
+      - 'changes in Point-and-Click mode may overwrite customizations made in Advanced mode'
+  - url: https://docs.miva.com/developer/developer-resources/miva-feature-documentation/integrating-page-builder/
+    quotes:
+      - 'editing a hardcoded CSS or JS file in a branch immediately affects the live site'
+      - 'Deleting a Resource Group in a development branch removes it from production immediately.'
+  - url: https://docs.miva.com/developer/developer-training/template-language/core-syntax-fundamentals/entities_encoding/
+    quotes:
+      - 'Depending on the items assigned to a page, different entities become accessible'
+      - 'preventing syntax errors in the JavaScript object'
+      - 'Encodes special characters into their HTML entity equivalents.'
+  - url: https://docs.miva.com/developer/developer-training/pages-items/items-overview/
+    quotes:
+      - 'To use an item within a template, it must first be assigned to the corresponding page.'
+      - 'Starting with Miva Version 10.08.00, item assignments are branch-specific.'
+      - 'Open the Items tab.'
+  - url: https://docs.miva.com/developer/developer-resources/json-api/troubleshooting/
+    quotes:
+      - 'if you do not pass the Miva X-Miva-API-Authorization header or its name is incorrect, no response will be given'
+      - 'IP address is not whitelisted'
+      - 'This message will appear when the function has not been assigned to the token.'
+      - '"error_message": "Timestamp outside configured window"'
+      - '"error_message": "Invalid request signature"'
+      - '"error_message": "API token is disabled"'
+      - 'Your request must use http method type of "POST".'
+      - 'Your request must pass a content type of "application/json"'
+      - 'Access Token does not have sufficient privileges'
+  - url: https://docs.miva.com/developer/developer-resources/json-api/concepts/timeouts-and-limits/
+    quotes:
+      - 'Default timeout in most Miva stores is 60 seconds.'
+      - 'X_MIVA_API_TIMEOUT'
+  - url: https://docs.miva.com/release-notes/miva10/miva-10-13-00-feature-list/
+    quotes:
+      - 'one must also assign privileges to it before it can be used'
+  - url: https://docs.miva.com/release-notes/miva26/miva-26-02-00-feature-list/
+    quotes:
+      - 'Page Cache now automatically updates cache keys when related product, category, or page content changes.'
 order: 1
 ---
 
-Miva Merchant is a proprietary ecommerce platform with its own template engine (MVPS/MivaScript) and a ReadyTheme framework. Analytics issues on Miva are unique because the template engine uses a non-standard syntax, ecommerce tracking requires Miva-specific order data extraction, and the platform's built-in analytics features can conflict with third-party tracking.
+A script that never appears on the page has its own checklist in [Add scripts and tags](doc:miva/setup/add-scripts#if-it-does-not-appear). For missing or wrong analytics events, see [Google Analytics on Miva](doc:miva/with/google-analytics#why-the-numbers-look-odd).
 
-## Miva-Specific Debugging Approach
+## My change is not on the live store
 
-Miva's template system uses `&mvt:` and `&mvte:` tags for variable output. Understanding where analytics code can be safely injected requires knowledge of the page template hierarchy.
+Look at the Branch Status Box, in the upper-left corner of the User Interface panel. It names the branch you are editing, which may not be the live one. Merging copies only the changesets you select, so one you missed stays behind.[^1]
 
-### Check Template Output
+To see a branch as a shopper would, use its preview address, which ends in `?BranchKey=` and a code.[^1] If you are testing on that address, remember that customers are not.
 
-```bash
-# Verify analytics tags in the rendered page
-curl -s "https://your-miva-store.com/" | grep -iE "gtag|gtm|analytics" | head -5
+If the branch is right, suspect the page cache. Since version 26.02, editing a product, a category or a page makes Miva build a fresh copy.[^9] On an older version, clear the cache after a change that matters. [Slow loading](doc:miva/troubleshoot/slow-loading#is-the-page-cached) shows how to tell whether a page came from the cache.
 
-# Check for Miva's built-in Google Analytics module output
-curl -s "https://your-miva-store.com/" | grep -i "google.*analytics\|ua-\|G-" | head -5
-```
+## A change went live too early
 
-### Verify via Miva Admin
+Two things ignore branches:[^3]
 
-1. Log into **Miva Admin > Menu > Modules > Scripting/Optimization**
-2. Check for "Google Analytics" or "Google Tag Manager" modules
-3. Go to **User Interface > Templates** to inspect template code
-4. Check **Global Header/Footer** templates for tracking code placement
+- **Files linked directly in a template.** The branch and the live store share the file, so an edit shows at once. Make a copy under a new name and link the branch to that.
+- **Resource groups.** Deleting one in a branch deletes it on the live store.
 
-```javascript
-// In browser console, check what Miva rendered
-console.log('Miva store:', document.querySelector('meta[name="generator"]')?.content);
-console.log('Analytics scripts:', document.querySelectorAll('script[src*="gtag"], script[src*="gtm"]').length);
+## A template edit disappeared
 
-// Check for Miva's ecommerce data layer
-console.log('Miva basket:', typeof Basket_Count !== 'undefined' ? Basket_Count : 'N/A');
-```
+Some templates have two editors, Point-and-Click and Advanced. Saving in Point-and-Click can overwrite code written in Advanced.[^2] Agree on one editor per page, and use the template's version history to see who saved it and when, and to restore an earlier copy.[^1]
 
-## Most Common Miva Analytics Issues
+## A script breaks on some products
 
-### 1. Built-in GA Module Conflicting with Manual GTM
+The usual cause is a quote mark in the product name. `&mvt:` prints the raw value, and `&mvte:` prints HTML codes such as `&quot;`. Inside JavaScript or JSON use `&mvtj:`, which escapes the value correctly.[^4]
 
-**Symptoms:** Double pageview counts. Both Miva's GA module and your manually-added GTM container fire analytics.
+## A template variable prints nothing
 
-**Root cause:** Miva's built-in "Google Analytics" module (found in Modules > Scripting/Optimization) auto-injects GA tracking. Adding GTM separately creates duplicate tracking.
+Variables come from items, and an item has to be assigned to the page.[^4] Go to **User Interface → Templates**, open the page and look at its **Items** tab. Since version 10.08 these assignments belong to a branch, so an item can be present in one and missing in another.[^5]
 
-**Fix:** Use one method, not both:
-```
-# Option A: Disable the built-in module
-# Miva Admin > Modules > find "Google Analytics" > Uninstall or disable
+## The API says access_denied
 
-# Option B: Use only the built-in module
-# Configure it with your GA4 Measurement ID and remove manual code
-```
+Read `error_message`, which names the cause.[^6]
 
-### 2. MVPS Template Tags Breaking JavaScript
+| Message | What to check |
+|---|---|
+| Function not assigned to token | Give the token that function, or a group that includes it. A new token has no permissions[^8] |
+| Invalid request signature | The signing key, or a missing signature |
+| Timestamp outside configured window | The clock on your server |
+| API token is disabled | The token's settings |
+| Access denied | The token and its permissions, the caller's IP address, or the content type, which must be `application/json` |
 
-**Symptoms:** JavaScript syntax errors in the console. Analytics code has `&mvt:` or `&mvte:` fragments rendered as literal text or causing parse errors.
+No reply at all means the `X-Miva-API-Authorization` header is missing or misspelled. Requests must use `POST`.[^6]
 
-**Root cause:** Miva's template engine processes all content for MVPS tags. If your JavaScript happens to contain sequences that look like Miva tags, the engine will attempt to parse them.
-
-**Fix:** Place analytics code in a way that avoids MVPS parsing conflicts:
-```html
-<!-- In Miva Admin > User Interface > Global Header Template -->
-<!-- Use external script file to avoid MVPS parsing entirely -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX"></script>
-<script src="/mm5/themes/yourtheme/js/analytics-init.js"></script>
-```
-
-For the external file (uploaded via **User Interface > CSS/JS Resources**):
-```javascript
-// analytics-init.js — no MVPS parsing issues
-window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', 'G-XXXXXXX');
-```
-
-### 3. Order Confirmation Tracking Not Firing
-
-**Symptoms:** Pageviews track correctly but ecommerce purchase events are missing or have incorrect revenue data.
-
-**Root cause:** The confirmation page is `INVC`. `OCST` and `OSEL` are earlier checkout steps, where no order exists yet, so code placed there sends nothing useful.
-
-**Fix:** Use the data layer resource that Miva supplies, which sends `purchase` on `INVC`. See [Google Analytics on Miva](doc:miva/with/google-analytics). Check that the resource is active and that the `INVC` template prints the `head_tag` group.
-
-### 4. ReadyTheme AJAX Cart Updates Not Tracked
-
-**Symptoms:** Add-to-cart events do not fire. The cart uses AJAX updates that bypass page loads.
-
-**Root cause:** Miva's ReadyTheme framework uses AJAX for cart operations (add, update, remove). These AJAX calls do not trigger page-level analytics events.
-
-**Fix:** Hook into Miva's ReadyTheme AJAX events:
-```javascript
-// Listen for Miva ReadyTheme cart events
-document.addEventListener('ReadyTheme_Basket_Updated', function(e) {
-  gtag('event', 'add_to_cart', {
-    currency: 'USD',
-    items: [{
-      item_id: e.detail?.product_code || '',
-      item_name: e.detail?.product_name || '',
-      quantity: e.detail?.quantity || 1
-    }]
-  });
-});
-```
-
-### 5. Miva URL Structure Fragmenting Analytics Data
-
-**Symptoms:** The same page appears with multiple URL paths in GA. Product pages show different URLs for the same product.
-
-**Root cause:** Miva's URL structure can include screen codes, session IDs, and category paths. The same product may be accessible via `/product-slug`, `/category/product-slug`, and `/mm5/merchant.mvc?Screen=PROD&Product_Code=XXX`.
-
-**Fix:** Normalize page paths in your analytics configuration:
-```javascript
-// Strip Miva session IDs and normalize paths
-var cleanPath = window.location.pathname
-  .replace(/\/mm5\/merchant\.mvc.*/, function(match) {
-    var screen = new URLSearchParams(match.split('?')[1]).get('Screen');
-    return '/' + (screen || 'home').toLowerCase();
-  });
-
-gtag('config', 'G-XXXXXXX', { page_path: cleanPath });
-```
-
-## Environment Considerations
-
-- **Miva-hosted vs self-hosted:** Miva offers both SaaS and self-hosted deployments. SaaS customers cannot access server logs or modify `.htaccess` files
-- **MivaScript engine:** Miva's proprietary scripting language is processed server-side. All MVPS tags render before the page reaches the browser
-- **ReadyTheme vs custom themes:** ReadyTheme provides pre-built AJAX functionality. Custom themes may not include these event hooks
-- **PCI compliance:** Miva's checkout pages have strict requirements. Custom JavaScript on checkout/payment pages may be restricted by PCI policies
-- **Module system:** Analytics modules in Miva are installed via the admin panel. Check **Modules > Scripting/Optimization** for any active analytics modules
-
-## Performance Issues
-
-- **[LCP Issues](doc:miva/troubleshoot/slow-loading)** - MivaScript rendering overhead and product image loading
-- **[CLS Issues](doc:miva/troubleshoot/layout-shift)** - Layout shifts from AJAX cart updates and ReadyTheme dynamic content
-
-## Tracking Issues
-
-- **[Events Not Firing](doc:miva)** - Debug built-in module conflicts, MVPS template parsing, and AJAX cart tracking gaps
+If a large request stops partway, it may have hit the time limit, which is 60 seconds on most stores. Send the `X_MIVA_API_TIMEOUT` header with a higher number, or split the work.[^7]

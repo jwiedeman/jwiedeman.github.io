@@ -1,98 +1,80 @@
 ---
 title: How access works
-summary: Strapi RBAC system covering admin roles, content-type permissions, API token scopes, and analytics data access controls.
-status: imported
+summary: "Strapi has two unrelated sets of users and roles: one for people who log in to the admin panel, one for whoever calls the API. Tokens are a third way in."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.strapi.io/cms/features/rbac
+    quotes:
+      - 'the management of the administrators, who are the users of the admin panel'
+      - 'Path to configure the feature: Settings > Administration panel > Roles'
+  - url: https://docs.strapi.io/cms/features/users-permissions
+    quotes:
+      - 'Unlike the administrators, they do not have access to the admin panel.'
+      - 'Path: Users & Permissions plugin > Roles'
+      - 'Any request without a token will assume the public role permissions by default.'
+      - 'Authenticated: for end users to access content only if they are logged in to a front-end application.'
+      - 'A role with the upload action can also update and replace any existing file, including files uploaded by other users or by administrators.'
+      - 'Click on FALSE to prevent end-user registration to your front-end application(s).'
+      - 'Path: Users & Permissions plugin > Advanced settings'
+  - url: https://docs.strapi.io/cms/features/api-tokens
+    quotes:
+      - 'Path to configure the feature: Settings > Global settings > API Tokens'
+      - 'Choose a token type: Read-only, Full access, or Custom.'
+      - 'Choose a token duration: 7 days, 30 days, 90 days, or Unlimited.'
+      - 'a Content API token is rejected on admin routes, and an admin token is rejected on Content API routes'
+      - 'Strapi pre-generates 2 API tokens for you, a Full access one and a Read-only one.'
+      - 'If no encryption key is set, tokens will only be viewable once, immediately after creation or regeneration.'
+      - 'Changing the salt invalidates all the existing API tokens.'
+  - url: https://docs.strapi.io/cms/features/admin-tokens
+    quotes:
+      - 'Each token is scoped to a subset of its owner''s permissions'
+      - 'Path to configure the feature: Settings > Administration Panel > Admin Tokens'
+  - url: https://docs.strapi.io/cms/api/rest
+    quotes:
+      - 'All content types are private by default'
+  - url: https://github.com/strapi/strapi/blob/v5.67.0/packages/plugins/users-permissions/server/src/bootstrap/index.js
+    quotes:
+      - 'allow_register: true'
+  - url: https://github.com/strapi/strapi/blob/v5.67.0/packages/plugins/users-permissions/server/src/services/users-permissions.js
+    quotes:
+      - '{ action: ''plugin::users-permissions.auth.register'', roleType: ''public'' }'
+  - url: https://docs.strapi.io/cloud/projects/collaboration
+    quotes:
+      - 'Users invited to collaborate on a project, called maintainers, do not have the same permissions as the project owner.'
+      - 'Cannot access the Billing section of project settings'
 order: 1
 ---
 
-Strapi uses a **dual-layer RBAC system** that separates admin panel users from API (public) users. Admin users access the Strapi back office and are controlled by **Admin Roles** with granular permissions on content types, plugins, and settings. API users (front-end consumers) are managed by the **Users & Permissions** plugin with its own role system. This separation means you configure permissions in two distinct places depending on whether you are managing editors or application consumers.
+Strapi keeps the people who write content apart from whoever reads it through the API. The two have separate accounts, separate roles and separate settings screens, and a role in one means nothing in the other.
 
-## Permission model
-
-**Admin RBAC (back-office):**
-- **Admin Roles** -- named roles assigned to admin accounts. Each role has a permission matrix covering every content type, plugin, and settings page.
-- **Permission granularity** -- per content type, you can allow/deny: `create`, `read`, `update`, `delete`, `publish`. Per plugin, you control access to specific features. Settings permissions cover general, API tokens, webhooks, and other configuration areas.
-- **Conditions (Enterprise)** -- Enterprise edition adds permission conditions like "only content the user created" for content-type-level row filtering.
-
-**Users & Permissions plugin (API):**
-- **API Roles** -- roles assigned to front-end users. Default roles: Authenticated, Public.
-- **Route-based permissions** -- each role can access specific API routes (e.g., `GET /api/articles`, `POST /api/comments`). Permissions map to controller actions.
-
-## Built-in admin roles
-
-| Role | Permissions | Notes |
+| Who | Set in | What it controls |
 |---|---|---|
-| **Super Admin** | All permissions, cannot be restricted | Created during Strapi setup, full access including role management |
-| **Editor** | Create, read, update, publish content. No settings or user management. | Default content role |
-| **Author** | Create, read own content. Cannot publish or manage others' content. | Restrictive authoring role |
+| Administrators: editors, developers, anyone who logs in to the panel [^1] | **[[fact:strapi#admin_roles_path]]** | What they can see and change in the admin panel |
+| End users: visitors and members of your site, with no access to the panel [^2] | **[[fact:strapi#api_roles_path]]** | Which API endpoints they can call |
+| Programs reading or writing content [^3] | **[[fact:strapi#api_tokens_path]]** | Which API endpoints the token can call |
+| Programs acting as an administrator [^4] | **Settings > Administration Panel > Admin Tokens** | Part of what the token's owner can do |
 
-Custom admin roles are created at **Settings > Administration Panel > Roles**. Each custom role starts with no permissions and you build up access.
+The most common mistake is to change an admin role to cure a 403 from the API. Admin roles have no effect there. [Roles and permissions](doc:strapi/admin/roles) covers the admin side. The rest of this page is about the API.
 
-Common custom role patterns:
+## Open content to the site
 
-| Custom role | Permissions | Use case |
-|---|---|---|
-| **Content Manager** | All content type CRUD + publish, no settings | Senior editors |
-| **Translator** | Update on specific content types, read on all | Localization teams |
-| **Analytics Admin** | Read on all content types, custom plugin access | Reporting and data teams |
-| **Developer** | Content Type Builder, API tokens, webhooks, no content | Technical administration |
+Every content type is private until you open it.[^5] There are two ways:
 
-## Admin UI paths
+- **Public role.** A request with no token gets the permissions of the role named Public.[^2] Tick `find` and `findOne` for each type that anyone may read. Use this when the browser calls Strapi directly.
+- **API token.** The server that builds your pages sends a token, and Public stays closed. Choose this when you can, because nobody can then read the API without going through your site.
 
-| Task | Path |
-|---|---|
-| Manage admin users | Settings > Administration Panel > Users |
-| Admin roles and permissions | Settings > Administration Panel > Roles |
-| API users (front-end) | Content Manager > Users (Users & Permissions plugin) |
-| API roles and permissions | Settings > Users & Permissions Plugin > Roles |
-| API tokens | Settings > API Tokens |
-| Webhooks | Settings > Webhooks |
-| Content Type Builder | Plugins > Content-Type Builder |
-| Media Library settings | Settings > Media Library |
+The other built-in role, Authenticated, is for end users who have logged in on your front end.[^2]
 
-## API access management
+A token has a type (Read-only, Full access or Custom) and a duration (7, 30 or 90 days, or Unlimited).[^3] A token with an expiry date takes the site's content down with it when it runs out, so put the date in a calendar. Never put any token in browser code, where every visitor can copy it.
 
-**REST API:**
-- Endpoints auto-generated per content type at `/api/{pluralName}`
-- Authentication: JWT Bearer token from `/api/auth/local` (Users & Permissions) or API token
-- Permissions enforced based on the authenticated user's API role
+## Check these on any project you take over
 
-**GraphQL API (plugin):**
-- Enabled via `@strapi/plugin-graphql`
-- Schema auto-generated from content types
-- Same permission system as REST -- API role controls which queries/mutations are allowed
+- **Sign-up is open.** A new project allows registration,[^6] and the Public role may call it.[^7] If the site has no member accounts, set **Enable sign-ups** to FALSE under **Settings > Users & Permissions plugin > Advanced settings**.[^2]
+- **Two tokens already exist.** Strapi creates a Full access token and a Read-only one by itself.[^3] Delete the ones nobody uses.
+- **The upload permission is wider than its name.** An API role that can upload can also replace any file in the Media Library, including those added by your editors.[^2]
+- **Tokens depend on a secret.** Changing `API_TOKEN_SALT` cancels every API token at once. Without an encryption key, a token is shown only once, so a lost one has to be regenerated.[^3]
 
-**API Tokens:**
-- Created at Settings > API Tokens
-- Three types: **Read-only** (GET only), **Full access** (all CRUD), **Custom** (select specific actions per content type)
-- Tokens are passed via `Authorization: Bearer <token>` header
-- Token types determine access regardless of content type permissions -- a Read-only token cannot create content even if the route is open
-- Tokens have optional expiration dates (7 days, 30 days, 90 days, or unlimited)
+## Strapi Cloud has its own accounts
 
-**Transfer tokens (Strapi 4.6+):**
-- Special tokens for `strapi transfer` CLI operations
-- Created at Settings > Transfer Tokens
-- Used for content migration between environments
-
-## Analytics-specific permissions
-
-Strapi's analytics permissions depend on whether you consume analytics data or manage tracking configuration:
-
-- **Content type permissions for analytics data** -- if you store analytics events, metrics, or dashboard configurations as Strapi content types, admin role permissions control who can read/write them. Create a custom "Analytics" admin role with read-only access to analytics content types.
-- **API tokens for data pipelines** -- create a dedicated Read-only API token for your analytics service to query content metadata. Name it clearly (e.g., "Analytics Pipeline Token") and set an expiration.
-- **Plugin access** -- analytics plugins (if installed) appear as plugin permissions in the admin role matrix. Control which roles can access plugin configuration pages.
-- **Webhook triggers** -- configure webhooks at Settings > Webhooks to trigger analytics events on content publish/update. Creating webhooks requires the "Webhooks" setting permission.
-- **Audit logs (Enterprise)** -- Enterprise edition includes audit logs tracking admin actions (login, content changes, permission modifications). Access the log at Settings > Audit Logs. Requires the Audit Log settings permission.
-- **Content versioning** -- Strapi's draft/publish system and content history let you track when analytics-related content changed. The `publishedAt` and `updatedAt` fields are available via API for content freshness analysis.
-
-To create a reporting-only admin role:
-1. Go to Settings > Administration Panel > Roles > Create New Role
-2. Under Content Types, enable `read` on all content types, disable `create`, `update`, `delete`, `publish`
-3. Under Plugins, enable read access to relevant plugin pages
-4. Under Settings, deny all settings access
-5. Assign to analytics team members
-
-## Sub-pages
-
-- [Roles and Permissions](doc:strapi/admin/roles) -- admin RBAC configuration, API role setup, and Enterprise conditions
-- [Adding and Removing Users](doc:strapi/admin/add-users) -- provisioning admin and API users, token management, and offboarding
+Access to the Cloud dashboard is separate again. The project's owner invites maintainers, who cannot see billing, share the project or delete it.[^8] Removing someone from the admin panel does not remove them from the dashboard, or the other way round.

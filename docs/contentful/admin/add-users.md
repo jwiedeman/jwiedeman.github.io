@@ -1,541 +1,93 @@
 ---
 title: Add and remove users
-summary: How to add and remove team members in Contentful.
-status: imported
+summary: Invite people under Organization settings → Users, giving an organization role and a role in each space. Before you remove someone, replace the tokens they made.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://help.smartling.com/hc/en-us/articles/360000557574-Set-Up-the-Contentful-Connector
+    quotes:
+      - "In Contentful, go to Organization settings > Users."
+      - "Click Invite user."
+      - "Set Organization role to member."
+      - "Under Access to space, check the Smartling connector role"
+      - "Check the invited user's email inbox and complete the invitation."
+  - url: https://growthx.ai/docs/product/connections/contentful
+    quotes:
+      - "An organization admin opens the organization's **Users** page and clicks **Invite users**"
+      - "A user who belongs to this one space limits the token to it, and keeps it working when people leave."
+  - url: https://docs.mia-app.co/en/connectors/contentful
+    quotes:
+      - "Organization owner or administrator permissions to invite or remove users."
+      - "This API is available to Enterprise organizations on current pricing plans"
+      - "Invitations still go through an alpha endpoint of Contentful"
+  - url: https://github.com/contentful/skills/blob/main/skills/contentful-env-analysis/references/security.md
+    quotes:
+      - "CMA tokens inherit their owner's access rights"
+  - url: https://support.phrase.com/hc/en-us/articles/5709656617628-Contentful-TMS
+    quotes:
+      - "The Contentful OAuth token that the connector uses is tied to the user who authorized it."
+      - "Complete these steps before the original user's Contentful access is removed, or the token may no longer be visible."
+  - url: https://contentful.com/developers/docs/references/user-management-api/organization-memberships.md
+    quotes:
+      - "Only organization admins and owners can access this endpoint."
+      - "This action only affects whether a user can access an organization; it does not remove the user account itself."
+      - "It is not possible to delete an organization membership with an `owner` role if there are no other owner memberships remaining"
+  - url: https://learn.microsoft.com/en-us/entra/identity/saas-apps/contentful-provisioning-tutorial
+    quotes:
+      - "Remove users in Contentful when they don't require access anymore"
+  - url: https://github.com/contentful/skills/blob/main/skills/contentful-api/references/authentication.md
+    quotes:
+      - "| Content Preview API token | Preview API | Read draft + published content | Settings → API keys |"
+  - url: https://www.stitchflow.com/user-management/contentful/manual
+    quotes:
+      - "Click the options menu (three dots) next to the user's name."
+      - "Select 'Remove from organization'."
+      - "Removing a user from a space only revokes access to that space while retaining their organization membership."
+      - "Being an Organization Member does not grant any space access by default"
+      - "Locate the user, click the options menu, and select 'Remove from space'."
+      - "Content entries and assets created by the removed user remain in the space and are not deleted."
+  - url: https://github.com/contentful/skills/blob/main/skills/contentful-guide/references/lexicon.md
+    quotes:
+      - "**Space**: Project container for content, settings, and API keys."
 order: 2
 ---
 
-Comprehensive guide for managing Contentful organization members, from inviting team members to removing access.
+You must be an owner or admin of the organization to invite or remove people.[^3][^6]
 
-## Prerequisites
+## Invite someone
 
-**To manage users, you must have**:
-- Organization owner or admin role in Contentful
-- Active Contentful subscription
-- Understanding of Contentful's space and organization structure
+1. Open **Organization settings → Users**.
+2. Click **Invite users**.
+3. Enter the email address.
+4. Set the organization role. **Member** is enough for someone who only works on content.
+5. Under **Access to space**, choose a role in each space they need. Leave the others empty.
+6. Send it. The person has to accept from the email.
 
-**Plan Considerations**:
-- **Free**: Limited team members
-- **Team**: Up to 5 users
-- **Business**: Up to 10 users
-- **Enterprise**: Unlimited users
+These steps come from two companies that connect their products to Contentful and publish the setup.[^1][^2] One labels the button "Invite user", so expect small differences in wording. We could not read Contentful's own help page for this check.
 
-## Understanding Contentful Structure
+Step 5 is the one people skip. Being a Member of the organization does not open any space.[^9]
 
-### Organization vs Space
+## Give an integration its own account
 
-**Organization**:
-- Top-level account container
-- Billing and subscription
-- Team member management
-- Multiple spaces
+Do not connect a translation service, an import script or a publishing tool through a colleague's login. Invite a shared mailbox as a member, with a role in one space. The tool is then limited to that space, and it keeps working when people leave.[^2]
 
-**Space**:
-- Content repository
-- Content models
-- Assets and entries
-- Per-space permissions
+## Before you remove someone
 
-```plaintext
-Organization (Company)
-├── Member 1 (org role + space roles)
-├── Member 2 (org role + space roles)
-└── Spaces
-    ├── Production Space
-    ├── Staging Space
-    └── Development Space
-```
+A management token has the rights of the person who made it.[^4] When those rights go, expect whatever uses the token to stop. A connected app can depend on a person in the same way: Phrase, a translation vendor, says its token is tied to the user who authorized it.[^5]
 
-## Adding Users to Contentful
+1. List the scripts, build jobs and connected apps that person set up.
+2. Create new tokens from a dedicated account and switch each one over.
+3. Revoke the old tokens while the person can still sign in. Phrase warns that afterward the token may no longer be visible.[^5]
+4. Replace any delivery or preview key they could have copied. These belong to the space,[^10] so they keep working. A leaked preview key shows unpublished content.[^8]
 
-### Method 1: Organization Level
+## Remove someone
 
-**Best for**: Adding team members to organization
+To end all access, find the person in the organization's user list, open the menu beside the name and choose **Remove from organization**. To end access to one space only, do the same in that space's member list and choose **Remove from space**. The second leaves them in the organization. These labels come from a third-party guide,[^9] and yours may differ.
 
-#### Step 1: Access Organization Settings
+Removal does not delete the person's own Contentful account. The last owner of an organization cannot be removed,[^6] so make someone else an owner first. Entries and images the person created stay in the space.[^9]
 
-```plaintext
-Organization Settings → Members → Invite member
-```
+If your company provisions users from an identity provider, remove the person there. Microsoft Entra ID, for example, can remove Contentful users who no longer need access.[^7]
 
-**Screenshot reference**: `/screenshots/contentful-invite-member.png`
+## Do it by script
 
-#### Step 2: Send Invitation
-
-**Required information**:
-- **Email address**: Member's email
-- **Organization role**: Admin, Developer, or Member
-
-**Organization roles**:
-- **Admin**: Full organization control
-- **Developer**: Technical access, no billing
-- **Member**: Space-level access only
-
-#### Step 3: Invitation Process
-
-1. **Click "Invite"**
-2. **Email sent** to invitee
-3. **They create Contentful account** (if new)
-4. **Accept invitation**
-5. **Gain organization access**
-
-### Method 2: Space-Level Access
-
-**Grant access to specific space**:
-
-```plaintext
-Space Settings → Members → Add member
-```
-
-**Requirements**:
-- User must be organization member first
-- Then grant space access
-- Assign space role
-
-**Space roles** (see [Roles & Permissions](doc:contentful/admin/roles)):
-- Developer
-- Content Editor
-- Content Author
-- Translator
-- Custom roles
-
-### Method 3: API-Based User Management
-
-**For automation and integrations**:
-
-#### Contentful Management API
-
-```javascript
-const contentful = require('contentful-management');
-
-const client = contentful.createClient({
-  accessToken: 'YOUR_CMA_TOKEN'
-});
-
-async function inviteUserToOrganization() {
-  try {
-    const organization = await client.getOrganization('ORG_ID');
-
-    // Create invitation
-    const invitation = await organization.createOrganizationInvitation({
-      email: 'newuser@example.com',
-      role: 'developer', // or 'admin', 'member'
-      sendEmail: true
-    });
-
-    console.log('Invitation sent:', invitation);
-  } catch (error) {
-    console.error('Error:', error);
-  }
-}
-```
-
-#### Add User to Space
-
-```javascript
-async function addUserToSpace() {
-  const space = await client.getSpace('SPACE_ID');
-
-  const spaceMembership = await space.createSpaceMembership({
-    admin: false,
-    roles: [
-      {
-        sys: {
-          type: 'Link',
-          linkType: 'Role',
-          id: 'ROLE_ID'
-        }
-      }
-    ],
-    email: 'user@example.com'
-  });
-
-  console.log('User added to space:', spaceMembership);
-}
-```
-
-## Managing Existing Users
-
-### View Organization Members
-
-```plaintext
-Organization Settings → Members
-```
-
-**Information displayed**:
-- Name and email
-- Organization role
-- Spaces accessed
-- Status (Active/Pending)
-- Last activity
-
-### Change Organization Role
-
-1. **Organization Settings → Members**
-2. **Select member**
-3. **Change role** dropdown
-4. **Save**
-
-**Roles**:
-- Admin → Developer (downgrade)
-- Developer → Admin (upgrade)
-- Any → Member (restrict to spaces)
-
-### Manage Space Access
-
-**Grant space access**:
-```plaintext
-Space Settings → Members → Add existing member
-```
-
-**Remove space access**:
-```plaintext
-Space Settings → Members → Select member → Remove
-```
-
-**Change space role**:
-```plaintext
-Space Settings → Members → Select member → Change role
-```
-
-### Suspend User (Temporary)
-
-**Contentful doesn't have "suspend" feature**:
-
-**Workarounds**:
-- Remove from all spaces (keep org membership)
-- Downgrade to Member role (no access)
-- Document suspension reason
-- Re-add when needed
-
-## Removing Users from Contentful
-
-### Pre-Removal Checklist
-
-- [ ] **Review user's content**: Entries created/modified
-- [ ] **Transfer ownership**: Reassign if needed
-- [ ] **Export activity logs**: For records
-- [ ] **Document removal**: Reason and date
-- [ ] **Revoke API tokens**: If they created any
-- [ ] **Notify stakeholders**: Team communication
-
-### Method 1: Remove from Organization
-
-#### Step 1: Navigate to Members
-
-```plaintext
-Organization Settings → Members
-```
-
-#### Step 2: Remove Member
-
-1. **Find member** in list
-2. **Click menu** (three dots)
-3. **Click "Remove"**
-4. **Confirmation dialog**:
-   ```plaintext
-   Remove [Name] from organization?
-   They will lose access to all spaces.
-   Their content will be preserved.
-   This action cannot be undone.
-   ```
-5. **Click "Remove"** to confirm
-
-**What happens**:
-- Removed from organization
-- All space access revoked
-- Cannot log into account
-- Content entries preserved
-- Audit history maintained
-
-### Method 2: Remove from Space Only
-
-**Keep org membership, remove space access**:
-
-```plaintext
-Space Settings → Members → Find user → Remove from space
-```
-
-**Effects**:
-- Loses access to that space only
-- Retains organization membership
-- Can access other spaces
-- Space content preserved
-
-### Method 3: API-Based Removal
-
-**Remove from organization**:
-```javascript
-async function removeUserFromOrganization() {
-  const organization = await client.getOrganization('ORG_ID');
-
-  const memberships = await organization.getOrganizationMemberships();
-
-  const membership = memberships.items.find(
-    m => m.user.email === 'user@example.com'
-  );
-
-  if (membership) {
-    await membership.delete();
-    console.log('User removed from organization');
-  }
-}
-```
-
-**Remove from space**:
-```javascript
-async function removeUserFromSpace() {
-  const space = await client.getSpace('SPACE_ID');
-
-  const spaceMemberships = await space.getSpaceMemberships();
-
-  const membership = spaceMemberships.items.find(
-    m => m.user.email === 'user@example.com'
-  );
-
-  if (membership) {
-    await membership.delete();
-    console.log('User removed from space');
-  }
-}
-```
-
-## Special Scenarios
-
-### Removing Organization Owner
-
-**Owner cannot be removed directly**
-
-**Transfer ownership**:
-```plaintext
-Organization Settings → Transfer ownership
-```
-
-**Process**:
-1. Designate new owner (must be Admin)
-2. New owner accepts
-3. Ownership transfers
-4. Billing transfers
-5. Old owner becomes Admin or removed
-
-### Emergency Access Revocation
-
-**Security incident**:
-1. **Remove from organization** immediately
-2. **Revoke API tokens**: Organization Settings → API keys
-3. **Change passwords**: If shared (not recommended)
-4. **Review recent activity**: Space → Activity log
-5. **Audit content changes**: Check entries
-6. **Rotate API keys**: Create new keys
-7. **Document incident**: Security log
-
-**Post-incident**:
-- Full security audit
-- Review all user permissions
-- Enable SSO/2FA
-- Update security policies
-
-### Contractor/Agency Offboarding
-
-**End of project**:
-1. Export final content
-2. Document completed work
-3. Remove from spaces
-4. Revoke API access
-5. Archive project documentation
-6. Send project closure email
-
-**Keep records**:
-- Content created
-- API usage logs
-- Project documentation
-- Contract details
-
-## API Token Management
-
-### User Access Tokens
-
-**Personal access tokens**:
-```plaintext
-User Settings → API keys → Generate personal access token
-```
-
-**When user leaves**:
-- [ ] Identify their tokens
-- [ ] Revoke all tokens
-- [ ] Update dependent systems
-- [ ] Document changes
-
-**Find user's tokens**:
-```javascript
-async function getUserAccessTokens(userId) {
-  const organization = await client.getOrganization('ORG_ID');
-
-  const tokens = await organization.getPersonalAccessTokens();
-
-  const userTokens = tokens.items.filter(
-    t => t.user.sys.id === userId
-  );
-
-  return userTokens;
-}
-```
-
-### Content Management Tokens
-
-**Space API keys**:
-```plaintext
-Space Settings → API keys
-```
-
-**Review when removing users**:
-- Check if user created API keys
-- Rotate keys if sensitive
-- Update applications
-
-## Monitoring and Auditing
-
-### Activity Logs
-
-**View activity**:
-```plaintext
-Space → Activity log
-```
-
-**Tracked events**:
-- Entry changes (create, update, delete)
-- Asset uploads
-- Publishing actions
-- Role changes
-- Space configuration
-
-**Filter by**:
-- User
-- Date range
-- Action type
-- Content type
-
-### User Analytics
-
-**Organization insights**:
-```plaintext
-Organization Settings → Usage
-```
-
-**Metrics**:
-- Active users
-- API calls per user
-- Content contributions
-- Space activity
-
-### Regular Audits
-
-**Monthly review**:
-- [ ] List all organization members
-- [ ] Verify space access appropriateness
-- [ ] Check API token usage
-- [ ] Review role assignments
-- [ ] Identify inactive users (90+ days)
-- [ ] Remove unnecessary access
-
-**Quarterly audit**:
-- [ ] Full permission review
-- [ ] Content ownership check
-- [ ] API security review
-- [ ] Update documentation
-
-## Best Practices
-
-### Adding Users
-
-**Security-first**:
-- ✓ Use least privilege (Member + specific space roles)
-- ✓ Enable SSO if available (Enterprise)
-- ✓ Require strong passwords
-- ✓ Document access reason
-- ✓ Set review date
-- ✓ Use custom roles for specific needs
-- ✓ Enable 2FA for organization
-
-**Avoid**:
-- ✗ Giving Admin by default
-- ✗ Sharing accounts
-- ✗ Granting all space access
-- ✗ No access review process
-
-### Removing Users
-
-**Clean offboarding**:
-- ✓ Remove same day as departure
-- ✓ Revoke all API tokens
-- ✓ Export relevant data
-- ✓ Document removal
-- ✓ Notify team
-- ✓ Audit recent activity
-
-**Avoid**:
-- ✗ Delaying removal
-- ✗ Leaving inactive accounts
-- ✗ Forgetting API tokens
-- ✗ No documentation
-
-## Troubleshooting
-
-### Can't Invite User - Already Member
-
-**Issue**: User already in organization
-
-**Solutions**:
-- They're already a member (check members list)
-- Pending invitation exists (resend)
-- Previously removed (re-add)
-
-### User Can't Access Space
-
-**Debug**:
-1. **Verify org membership**: Organization → Members
-2. **Check space access**: Space → Members
-3. **Verify role**: Correct space role assigned?
-4. **Check invite status**: Pending or accepted?
-5. **Clear cache**: Have them logout/login
-
-**Common fixes**:
-- Add to space (if only org member)
-- Assign appropriate role
-- Resend invitation
-
-### Cannot Remove User
-
-**Possible causes**:
-- You lack permission (not Admin/Owner)
-- Last organization owner (transfer first)
-- API limitation
-
-**Solutions**:
-- Request Admin/Owner assistance
-- Transfer ownership if last owner
-- Check permissions
-
-### API Token Issues After Removal
-
-**User's tokens still work**:
-- Tokens don't auto-revoke on user removal
-- Must manually revoke
-- Rotate space API keys if needed
-
-**Fix**:
-1. Organization Settings → API keys
-2. Revoke user's tokens
-3. Rotate space keys if sensitive
-
-## Next Steps
-
-- [Contentful Roles & Permissions](doc:contentful/admin/roles) - Role details
-- [Contentful User Management](doc:contentful/admin/access-overview) - Overview
-- [Contentful Documentation](https://www.contentful.com/developers/docs/)
-
-## Related Resources
-
-- [Contentful User Management](https://www.contentful.com/help/user-management/)
-- [Roles and Permissions](https://www.contentful.com/help/roles-and-permissions/)
-- [API Reference](https://www.contentful.com/developers/docs/references/content-management-api/)
+Contentful has a User Management API for listing, inviting and removing people. One vendor that uses it says it is limited to Enterprise organizations on current plans, and that invitations still go through an alpha endpoint.[^3] Check that yours is enabled before you build on it.

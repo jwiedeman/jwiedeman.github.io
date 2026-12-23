@@ -2,129 +2,84 @@
 title: "Images"
 group: "Loading"
 order: 5
-summary: Understanding and fixing image optimization problems that impact website performance.
-status: imported
+summary: "How to choose size, format and priority for images, and which of the three your page is getting wrong."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://web.dev/learn/performance/image-performance
+    quotes:
+      - "is now the optimal size. Similarly, if the"
+      - "In most cases, the human eye is unable to benefit from a DPR of 3."
+      - "You can probably use an image that is smaller than the optimal size, without a"
+      - "srcset width descriptors must have both sizes attribute and width"
+      - "every additional image variant comes at a cost and makes less efficient use of"
+      - "Vary response header"
+      - "imagery containing sharp edges such as line art"
+  - url: https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Image_types
+    quotes:
+      - "when using AVIF, you should include fallbacks to formats with better browser support"
+      - "AVIF and WebP have better performance but less broad browser support."
+      - "AVIF offers slightly better compression, but is not quite as well-supported in browsers and does not support progressive rendering."
+  - url: https://developer.chrome.com/docs/performance/insights/image-delivery
+    quotes:
+      - "Ideally, your page should never serve images that are larger than the version"
+      - "Note: Any images with estimated byte savings less than 4 KiB won't be flagged."
+      - "an SVG image can scale to any size"
+      - "Large GIFs are inefficient for delivering animated content compared to videos."
+  - url: https://web.dev/articles/fetch-priority
+    quotes:
+      - "Images start at \"Low\" priority by default. At layout time, images within the viewport are boosted to \"High\"."
+      - "the first 5 large images are set to \"Medium\""
+      - "in an image carousel, only the first visible image needs a higher priority"
+  - url: https://web.dev/articles/browser-level-image-lazy-loading
+    quotes:
+      - "dimensions, unless they're explicitly specified. To let the browser reserve"
+  - url: https://developer.chrome.com/docs/performance/insights/lcp-discovery
+    quotes:
+      - "Use fetchpriority=high on the image element, or on its preload directive."
 ---
 
-## What This Means
+Three things can be wrong with an image: it has more pixels than the screen shows, it is in a heavy format, or it starts loading too late. Fix them in that order. An oversized photo in a modern format is still oversized.
 
-Unoptimized images are one of the most common causes of poor website performance. They contribute to slow page loads, poor Core Web Vitals scores, and excessive bandwidth usage.
+## Send no more pixels than are shown
 
-**Impact:**
-- Slow Largest Contentful Paint (LCP)
-- High bandwidth costs
-- Poor mobile experience
-- Lower search rankings
-- Increased bounce rates
+An image shown 500 CSS pixels wide needs 1,000 pixels on a screen with a device pixel ratio of 2, and 1,500 at a ratio of 3. You can probably go below that without most people noticing, above all at a ratio of 3.[^1] Capping at twice the display size is a sensible default for photographs.
 
-## How to Diagnose
+One file cannot fit both a phone and a desktop, so offer several with `srcset`. Width descriptors such as `1000w` only work together with a `sizes` attribute that says how wide the image will be shown.[^1] [Responsive images](doc:concepts/mobile/responsive-images) shows how to write it. A handful of widths is enough: each extra version is another file to cache.[^1]
 
-### 1. PageSpeed Insights
+## Pick the format
 
-Run [PageSpeed Insights](https://pagespeed.web.dev/) and check for:
-- "Properly size images"
-- "Serve images in next-gen formats"
-- "Efficiently encode images"
-- "Defer offscreen images"
+| Content | Format |
+|---|---|
+| Photographs | AVIF or WebP, with JPEG as the fallback[^2] |
+| Logos, icons, simple charts | SVG, which scales to any size[^3] |
+| Screenshots and hard-edged graphics | Lossless WebP or PNG, since lossy compression leaves marks around sharp edges[^1] |
+| Animation | Video. Animated GIFs are inefficient[^3] |
 
-### 2. DevTools Network Analysis
+AVIF usually gives the smallest file, but it does not support progressive rendering, so on a slow connection people do not get a rough version first.[^2] Use `<picture>` to offer the formats in order:
 
-1. Open DevTools > Network tab
-2. Filter by "Img"
-3. Check Size column for large images (>500KB is concerning)
-4. Note format (JPEG, PNG, WebP, AVIF)
-
-### 3. Lighthouse Audit
-
-DevTools > Lighthouse > Performance audit shows:
-- Image optimization opportunities
-- Potential savings in KB/MB
-
-## General Fixes
-
-### 1. Resize Images Appropriately
-
-**Rule of thumb**: Image dimensions should match display size.
-
-| Display Size | Max Image Width |
-|--------------|-----------------|
-| Full-width hero | 1920px |
-| Content area | 1200px |
-| Thumbnail | 400px |
-| Icon | 100px |
-
-### 2. Use Modern Formats
-
-| Format | Best For | Browser Support |
-|--------|----------|-----------------|
-| WebP | Most images | 97%+ |
-| AVIF | Next-gen compression | 85%+ |
-| JPEG | Photos (fallback) | 100% |
-| PNG | Transparency needed | 100% |
-| SVG | Icons, logos | 100% |
-
-**HTML with fallback:**
 ```html
 <picture>
-  <source srcset="image.avif" type="image/avif">
-  <source srcset="image.webp" type="image/webp">
-  <img src="image.jpg" alt="Description">
+  <source type="image/avif" srcset="/team.avif">
+  <source type="image/webp" srcset="/team.webp">
+  <img src="/team.jpg" width="1200" height="800" alt="The team at the workshop">
 </picture>
 ```
 
-### 3. Compress Images
+An image CDN can choose by the browser's `Accept` header instead, which keeps the HTML short. If your own server does this, send `Vary: Accept`. Otherwise a shared cache may give one browser's format to another.[^1]
 
-**Tools:**
-- [Squoosh](https://squoosh.app/) - Online, visual comparison
-- [TinyPNG](https://tinypng.com/) - Batch compression
-- [ImageOptim](https://imageoptim.com/) - Mac app
-- [ShortPixel](https://shortpixel.com/) - WordPress plugin
+## Load the main image first
 
-**Target file sizes:**
-- Hero images: &lt;200KB
-- Content images: &lt;100KB
-- Thumbnails: &lt;30KB
-
-### 4. Implement Lazy Loading
+Chrome starts images at low priority and raises them only after layout shows that they are on screen. It gives the first five large images a medium priority to soften this.[^4] For the one image that is the [largest element on the page](doc:concepts/web-performance/lcp), do not wait for that:
 
 ```html
-<img src="image.jpg" loading="lazy" alt="Description">
+<img src="/hero.avif" fetchpriority="high" width="1600" height="900" alt="...">
 ```
 
-**Platform implementations:**
-- Shopify: Built-in lazy loading
-- WordPress: Built-in since 5.5
-- Custom: Use Intersection Observer
+Mark one image, not five. In a carousel, only the first slide deserves it.[^4] The image must also be a plain `<img>` in the HTML, or the [preload scanner](doc:concepts/web-performance/resource-hints#what-hides-a-file-from-the-preload-scanner) misses it. Images further down the page are for [lazy loading](doc:concepts/web-performance/lazy-loading).
 
-### 5. Set Explicit Dimensions
+Always set `width` and `height`. Without them, the browser cannot reserve the space,[^5] and the text below jumps when the image arrives.
 
-Always include width and height to prevent layout shift:
+## Check it
 
-```html
-<img src="image.jpg" width="800" height="600" alt="Description">
-```
-
-### 6. Use CDN with Image Optimization
-
-Many CDNs offer automatic optimization:
-- Cloudflare Polish
-- Imgix
-- Cloudinary
-- Shopify's CDN
-- WordPress Jetpack
-
-## Verification
-
-After optimizations:
-1. Re-run PageSpeed Insights
-2. Check LCP improvement
-3. Verify images still look acceptable
-4. Test on mobile devices
-5. Check bandwidth savings in Network tab
-
-## Automated Solutions
-
-For ongoing optimization:
-- **CDN-based**: Cloudinary, Imgix (transform on the fly)
-- **CMS plugins**: ShortPixel, Smush (WordPress)
-- **Build tools**: imagemin, sharp (development)
+The "Improve image delivery" insight in Lighthouse and DevTools lists oversized and badly compressed images. It leaves out any that would save less than 4 KiB.[^3] "LCP request discovery" checks the priority of the main image.[^6] Rules for being found in image search are on [the image search page](doc:concepts/seo/image-seo).

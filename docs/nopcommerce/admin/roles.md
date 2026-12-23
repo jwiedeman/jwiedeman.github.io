@@ -1,781 +1,152 @@
 ---
-title: Roles and permissions
-summary: Configure customer roles and Access Control Lists (ACL) in NopCommerce to manage permissions, restrict access to features, and implement role-based...
-status: imported
-order: 3
+title: 'Roles and access'
+summary: 'Staff, vendors and shoppers are all customer records, and roles decide what each can open. How to build a staff role and protect the admin area.'
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/running-your-store/customer-management/managing-customers.md
+    quotes:
+      - 'In nopCommerce, customers include all users, such as administrators, vendors, and buyers.'
+      - 'should have the "Registered" customer role among others'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/running-your-store/customer-management/access-control-list.md
+    quotes:
+      - 'go to **Configuration → Access control list**'
+      - 'Click **Edit** and select the required roles beside the *Permission* items.'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Libraries/Nop.Services/Installation/InstallRequiredData.cs
+    quotes:
+      - 'SystemName = NopCustomerDefaults.AdministratorsRoleName'
+      - 'SystemName = NopCustomerDefaults.RegisteredRoleName'
+      - 'SystemName = NopCustomerDefaults.GuestsRoleName'
+      - 'SystemName = NopCustomerDefaults.VendorsRoleName'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Plugins/Nop.Plugin.Misc.Forums/Services/ForumInstallService.cs
+    quotes:
+      - 'Name = "Forum Moderators"'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/running-your-store/customer-management/customer-roles.md
+    quotes:
+      - 'go to **Customers → Customer roles**'
+      - 'Click **Add new** to add a new customer role.'
+      - 'This setting shows whether this role is used in the code.'
+      - 'tax exemption, free shipping, and more'
+      - 'A customer is added to this customer role once this product is purchased (paid).'
+      - 'In the case of refund or order cancellation, you must manually remove a customer from this role.'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Libraries/Nop.Services/Security/DefaultPermissionConfigManager.cs
+    quotes:
+      - 'new ("Access admin area", StandardPermission.Security.ACCESS_ADMIN_PANEL, nameof(StandardPermission.Security), NopCustomerDefaults.AdministratorsRoleName, NopCustomerDefaults.VendorsRoleName)'
+      - '"Access admin area"'
+      - '"Admin area. Orders. View"'
+      - '"Admin area. Orders. Create, edit, delete"'
+      - '"Admin area. Orders. Import and export"'
+      - '"Admin area. Reports. Sales summary", Reports.SALES_SUMMARY, nameof(Reports), NopCustomerDefaults.AdministratorsRoleName)'
+      - '"Admin area. Reports. Bestsellers"'
+      - '"Admin area. Reports. Country sales"'
+      - '"Admin area. Widgets. Manage"'
+      - '"Admin area. Settings. Manage"'
+      - '"Admin area. Plugins. Manage"'
+      - '"Admin area. ACL. Manage"'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/running-your-store/vendor-management.md
+    quotes:
+      - 'Each vendor can be provided with administrator panel access to manage their products, review sales reports and order details regarding their products.'
+      - "Vendors can't see each other's activities."
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/developer/web-api/index.md
+    quotes:
+      - 'a special "Access Web API Backend" permission is required. By default, this permission is provided for the administrator role only.'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Presentation/Nop.Web.Framework/Mvc/Filters/AuthorizeAdminAttribute.cs
+    quotes:
+      - 'if (!await _permissionService.AuthorizeAsync(StandardPermission.Security.ACCESS_ADMIN_PANEL))'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Libraries/Nop.Services/Security/PermissionService.cs
+    quotes:
+      - '//yes, we have such permission'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Plugins/Nop.Plugin.Widgets.GoogleAnalytics/Controllers/WidgetsGoogleAnalyticsController.cs
+    quotes:
+      - '[CheckPermission(StandardPermission.Configuration.MANAGE_WIDGETS)]'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Presentation/Nop.Web/Areas/Admin/Controllers/SettingController.cs
+    quotes:
+      - '[CheckPermission(StandardPermission.Configuration.MANAGE_SETTINGS)] public virtual async Task<IActionResult> GeneralCommon()'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/developer/tutorials/permissions.md
+    quotes:
+      - 'in nopCommerce 4.80 and above'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-4.70.0/src/Libraries/Nop.Services/Security/StandardPermissionProvider.cs
+    quotes:
+      - 'Name = "Admin area. Manage Orders"'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Libraries/Nop.Core/Domain/Security/PermissionRecordCustomerRoleMapping.cs
+    quotes:
+      - 'public int PermissionRecordId { get; set; }'
+      - 'public int CustomerRoleId { get; set; }'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/getting-started/advanced-configuration/plugins-in-nopcommerce.md
+    quotes:
+      - 'From the **Limited to customer roles** dropdown list, choose roles you want to be able to use this plugin.'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Plugins/Nop.Plugin.Widgets.GoogleAnalytics/EventConsumer.cs
+    quotes:
+      - 'return await _widgetPluginManager.IsPluginActiveAsync(GoogleAnalyticsDefaults.SystemName);'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/getting-started/advanced-configuration/security-settings.md
+    quotes:
+      - 'In the **Admin area allowed IP** field, enter the IP addresses that are allowed to access the back end.'
+      - 'Use commas between the IP addresses'
+  - url: https://github.com/nopSolutions/nopCommerce/blob/release-5.00.2/src/Presentation/Nop.Web.Framework/Mvc/Filters/ValidateIpAddressAttribute.cs
+    quotes:
+      - 'ipAddresses.Any(ip => ip.Equals(currentIp, StringComparison.InvariantCultureIgnoreCase))'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/getting-started/advanced-configuration/multi-factor-authentication.md
+    quotes:
+      - 'By default, the Google Authenticator plugin is not installed.'
+      - 'Go to **Configuration → Authentication → Multi-factor authentication**.'
+      - 'a customer should visit the **My account - Multi-factor authentication** page'
+  - url: https://github.com/nopSolutions/nopCommerce-Docs/blob/master/en/running-your-store/customer-management/activity-log.md
+    quotes:
+      - 'go to **Customers → Activity log**'
+order: 1
 ---
 
-Configure customer roles and implement granular permissions using NopCommerce's Access Control List (ACL) system for secure, role-based access control.
+There is no separate list of staff users. Everyone with an account is a customer, administrators included.[^1] An account gets its rights from its customer roles, and each role is given permissions in one table under **Configuration → Access control list**.[^2]
 
-## Understanding NopCommerce Roles
+So a shopping account becomes a staff account when you add a role, and it keeps its order history and address book. We suggest a separate account for admin work.
 
-### Customer Roles vs. Permissions
+A new store has four roles that the code depends on: **Administrators**, **Registered**, **Guests** and **Vendors**.[^3] The Forums plugin adds a fifth, **Forum Moderators**.[^4] The code uses the roles marked **Is system role**.[^5] Roles also serve shoppers, with free shipping or a tax exemption,[^5] so give staff roles a clear name, such as "Staff: reports".
 
-**Customer Role:**
-- Group of customers with common characteristics
-- Determines what features/content they can access
-- Examples: Registered, Administrators, Vendors, VIP
+## Who can get in
 
-**Permissions:**
-- Specific actions that can be performed
-- Assigned to customer roles
-- Examples: Manage products, View orders, Access admin
+| Way in | What controls it |
+|---|---|
+| Admin area | The permission **Access admin area**. By default the Administrators and Vendors roles have it[^6] |
+| Vendor access | A vendor account sees its own products and orders, not those of other vendors[^7] |
+| Web API for the admin area, if that plugin is installed | The permission **Access Web API Backend**, by default only for administrators[^8] |
+| The server, its files and the database | Your hosting accounts. nopCommerce has no say over these |
 
-**Access Control List (ACL):**
-- Controls which roles can access specific entities
-- Applied to: Products, Categories, Manufacturers, Topics
-- Restricts visibility based on customer role
+The last row is easy to forget when someone leaves. Anyone who can write to the database can give an account the Administrators role.
 
-## Default Customer Roles
+## Make a role for staff
 
-### Built-in Roles
+1. Go to **Customers → Customer roles**, click **Add new**, name the role and save it.[^5]
+2. Go to **Configuration → Access control list**. Click **Edit** beside each permission and select your role.[^2]
+3. Always include **Access admin area**. Without it the other admin permissions have no effect.[^9]
+4. Give the person both the new role and **Registered**. An account without Registered cannot sign in.[^1]
 
-```
-Administration > Customers > Customer roles
-```
+Permissions only add up. If any of the person's roles has a permission, they have it,[^10] and no role can take one away. A role that seems to allow too much is usually combined with another one.
 
-**1. Administrators**
-- Full access to admin panel
-- All permissions enabled
-- Can manage all aspects of store
-- System role (cannot be deleted)
+## Which permissions to tick
 
-**2. Forum Moderators**
-- Manage forum posts
-- Edit/delete forum topics
-- Moderate user comments
-- Optional (if forums enabled)
+Names as in 5.00.2:[^6]
 
-**3. Registered**
-- Standard customer account
-- Can place orders
-- Manage own account
-- Access customer features
-- System role (cannot be deleted)
+| Person | Permissions, besides Access admin area |
+|---|---|
+| Analyst who reads sales reports | Admin area. Reports. Sales summary, Country sales, Bestsellers and the other Reports lines you want |
+| Someone who checks orders but changes nothing | Admin area. Orders. View |
+| Marketer who configures the bundled tracking plugins, once an administrator has installed them | Admin area. Widgets. Manage |
+| Someone who pastes scripts | Admin area. Settings. Manage |
 
-**4. Guests**
-- Anonymous visitors
-- No account required
-- Can browse products
-- Can place orders (if allowed)
-- System role (cannot be deleted)
+The bundled Google Analytics plugin's settings page asks for the widget permission.[^11] The [custom HTML fields](doc:nopcommerce/setup/add-scripts) ask for the settings permission,[^12] and that one opens many other store settings too. It also lets a person run any script on the checkout page. Consider pasting scripts for them instead.
 
-**5. Vendors**
-- Third-party sellers
-- Manage own products
-- View own orders
-- Limited admin access
-- Optional (if multi-vendor enabled)
+Treat these as administrator rights in practice: **Admin area. Plugins. Manage** and **Admin area. ACL. Manage**.[^6] A person with the first can install code on the server.
 
-## Creating Custom Customer Roles
+The code behind permissions changed in version 4.80,[^13] and so did the names. Guides for older versions, and parts of nopCommerce's own documentation, still use names such as "Manage Orders".[^14]
 
-### Step-by-Step Role Creation
+## Limits of roles
 
-**Step 1: Create New Role**
+- **A role applies to all stores.** The access control list links a permission to a role, with no field for a store.[^15] You cannot make someone administrator of one store in a multi-store installation. A [vendor user](doc:nopcommerce/admin/add-users#add-a-vendor-user), tied to one vendor's products, is the exception.
+- **Roles gained by buying stay.** A role can be given to customers who buy a product. After a refund you remove it by hand.[^5]
+- **Plugins can be limited to roles.** On the plugin's edit window, **Limited to customer roles** decides who can use it.[^16] For a tracking plugin, that also decides on whose pages its script appears. The server events of the bundled Google Analytics plugin ignore this limit.[^17]
 
-```
-Administration > Customers > Customer roles > Add new
-```
+## Protect the admin area
 
-**Step 2: Basic Information**
-
-```
-Name: VIP Customer
-System name: VIPCustomer (no spaces)
-Free shipping: ✓ (Optional benefit)
-Tax exempt: ✓ (Optional benefit)
-Active: ✓
-Is system role: ☐ (Only for built-in roles)
-Enable password lifetime: ☐
-Purchased with product: (Optional - auto-assign when product purchased)
-```
-
-**Step 3: Configure Benefits**
-
-```
-Free shipping: ✓
-  - Customers with this role get free shipping
-
-Tax exempt: ✓
-  - No tax charged for customers in this role
-
-Override default tax display type: ☐
-  - Or override to show prices including/excluding tax
-```
-
-**Step 4: Assign to Customers**
-
-```
-Administration > Customers > Customers > Edit customer
-
-Customer roles:
-✓ Registered
-✓ VIP Customer
-
-Save
-```
-
-### Common Custom Roles
-
-**Wholesale Customers:**
-
-```
-Name: Wholesale Customer
-System name: WholesaleCustomer
-Free shipping: ☐
-Tax exempt: ✓
-Active: ✓
-
-Use case: B2B customers with special pricing
-```
-
-**Staff Members:**
-
-```
-Name: Staff
-System name: Staff
-Free shipping: ✓
-Tax exempt: ✓
-Active: ✓
-
-Use case: Employees with special discounts
-```
-
-**Premium Members:**
-
-```
-Name: Premium Member
-System name: PremiumMember
-Free shipping: ✓
-Tax exempt: ☐
-Active: ✓
-Purchased with product: Premium Membership (Product ID)
-
-Use case: Subscription-based benefits
-```
-
-## Permission System
-
-### Accessing Permissions
-
-```
-Administration > Configuration > Access control list
-```
-
-### Permission Categories
-
-**Customers Permissions:**
-- Access admin area
-- Manage customers
-- Manage vendors
-- Manage activity log
-- Manage newsletter subscribers
-
-**Catalog Permissions:**
-- Manage products
-- Manage categories
-- Manage manufacturers
-- Manage product reviews
-- Manage product attributes
-- Manage specifications
-
-**Orders Permissions:**
-- Manage orders
-- Manage shipments
-- Manage return requests
-- Manage gift cards
-- Manage shopping cart
-
-**Promotions Permissions:**
-- Manage discounts
-- Manage campaigns
-- Manage affiliates
-
-**Content Management:**
-- Manage topics
-- Manage message templates
-- Manage blog
-- Manage news
-- Manage forums
-- Manage polls
-
-**Configuration:**
-- Manage settings
-- Manage payment methods
-- Manage shipping methods
-- Manage tax settings
-- Manage currencies
-- Manage languages
-- Manage plugins
-- Manage widgets
-- Manage themes
-
-**System:**
-- Manage system log
-- Manage message queue
-- Manage maintenance
-- Manage scheduled tasks
-- Access closed store
-
-### Configuring Permissions
-
-**Step 1: Select Customer Role**
-
-```
-Administration > Configuration > Access control list
-
-Customer role: [Select role from dropdown]
-Example: Staff
-```
-
-**Step 2: Enable Permissions**
-
-Check permissions this role should have:
-
-```
-For "Staff" role:
-✓ Access admin area
-✓ Manage orders
-✓ Manage shipments
-✓ Manage customers
-✓ Manage product reviews
-☐ Manage products (read-only via ACL instead)
-☐ Manage settings (too sensitive)
-☐ Manage plugins (admin only)
-```
-
-**Step 3: Save Permissions**
-
-```
-Click "Save" button
-
-Result: Role now has selected permissions
-```
-
-### Permission Best Practices
-
-```
-Start with minimal permissions
-Add only what's needed
-Review regularly
-Remove unused permissions
-```
-
-**Common Permission Sets:**
-
-**Customer Service Role:**
-```
-✓ Access admin area
-✓ Manage customers
-✓ Manage orders
-✓ Manage return requests
-✓ View products (via ACL, not edit)
-✓ Manage newsletter subscribers
-✓ View reports
-☐ Manage settings
-☐ Manage payment methods
-☐ Manage plugins
-```
-
-**Inventory Manager Role:**
-```
-✓ Access admin area
-✓ Manage products
-✓ Manage categories
-✓ Manage manufacturers
-✓ Manage product attributes
-✓ Manage shipments
-✓ View orders
-☐ Manage customers
-☐ Manage settings
-☐ Manage discounts
-```
-
-**Marketing Manager Role:**
-```
-✓ Access admin area
-✓ Manage discounts
-✓ Manage campaigns
-✓ Manage affiliates
-✓ Manage newsletter subscribers
-✓ Manage blog
-✓ Manage news
-✓ View customers
-✓ View products
-☐ Manage orders
-☐ Manage settings
-```
-
-## Access Control Lists (ACL)
-
-### Entity-Level Access Control
-
-**What is ACL?**
-- Restricts access to specific entities
-- Based on customer role
-- Applied to: Products, Categories, Manufacturers, Topics
-
-**Use Cases:**
-- B2B products only for wholesale customers
-- VIP-only categories
-- Internal documentation for staff
-- Vendor-specific products
-
-### Configuring Product ACL
-
-**Step 1: Edit Product**
-
-```
-Administration > Catalog > Products > Edit product
-```
-
-**Step 2: Configure ACL**
-
-```
-Product info tab:
-
-Limited to customer roles:
-☐ Administrators
-☐ Forum Moderators
-✓ Registered
-✓ VIP Customer
-☐ Guests
-✓ Wholesale Customer
-
-Result: Only checked roles can see this product
-```
-
-**Step 3: Save Product**
-
-```
-Click "Save and Continue Edit"
-
-Product now only visible to selected roles
-```
-
-### Category ACL
-
-```
-Administration > Catalog > Categories > Edit category
-
-Limited to customer roles:
-✓ Wholesale Customer
-✓ Administrators
-
-Result: Entire category hidden from other roles
-```
-
-### Manufacturer ACL
-
-```
-Administration > Catalog > Manufacturers > Edit manufacturer
-
-Limited to customer roles:
-✓ VIP Customer
-✓ Administrators
-
-Result: All products from this manufacturer restricted
-```
-
-### Topic (Pages) ACL
-
-```
-Administration > Content management > Topics (pages) > Edit topic
-
-Limited to customer roles:
-✓ Administrators
-✓ Staff
-
-Result: Help documentation only for staff
-```
-
-## Advanced Role Configuration
-
-### Role Priority/Hierarchy
-
-**Multiple Roles:**
-
-Customers can have multiple roles:
-
-```
-Customer: John Doe
-Roles:
-✓ Registered (default)
-✓ VIP Customer (special benefits)
-✓ Wholesale Customer (B2B pricing)
-
-Access: Union of all role permissions and benefits
-```
-
-**Permissions:** Most permissive wins
-**Pricing:** Special pricing can be configured per role
-**Shipping:** Free shipping if ANY role has it
-**Tax:** Tax exempt if ANY role has it
-
-### Automatic Role Assignment
-
-**Based on Purchase:**
-
-```
-Customer role configuration:
-Purchased with product: Premium Membership (Product ID: 123)
-
-When customer buys Product 123:
-- Automatically assigned to this role
-- Benefits activate immediately
-- Can be temporary or permanent
-```
-
-### Role-Based Pricing
-
-**Catalog Tier Prices:**
-
-```
-Administration > Catalog > Products > Edit product > Tier prices tab
-
-Add tier price:
-Customer role: Wholesale Customer
-Quantity: 1
-Price: 45.00 (instead of regular $50.00)
-
-Add tier price:
-Customer role: VIP Customer
-Quantity: 1
-Price: 47.50
-
-Result: Different customers see different prices
-```
-
-### Role-Based Discounts
-
-```
-Administration > Promotions > Discounts > Add new
-
-Discount type: Assigned to categories
-Discount name: VIP 10% Off
-Discount percentage: 10
-Assigned to customer roles:
-✓ VIP Customer
-
-Requirement type: Must be assigned to customer role
-Apply discount to: Matching products with selected customer role
-
-Result: 10% off for VIP customers only
-```
-
-## Vendor Permissions (Multi-Vendor)
-
-### Enable Multi-Vendor
-
-```
-Administration > Configuration > Settings > Vendor settings
-
-Allow customers to apply for vendor account: ✓
-Allow vendors to edit info: ✓
-Notify store owner about new vendors: ✓
-Allow vendors to import products: ☐
-```
-
-### Vendor Role Permissions
-
-```
-Administration > Configuration > Access control list
-Customer role: Vendors
-
-Typical vendor permissions:
-✓ Access admin area (limited)
-✓ Manage products (own products only)
-✓ Manage orders (own orders only)
-✓ View customers (limited)
-☐ Manage categories (usually no)
-☐ Manage manufacturers (usually no)
-☐ Manage settings (no)
-```
-
-### Vendor-Specific Restrictions
-
-**What Vendors Can Do:**
-- Add/edit/delete own products
-- View orders for own products
-- Manage own product reviews
-- View own reports
-- Update own vendor profile
-
-**What Vendors Cannot Do:**
-- See other vendors' products
-- Modify store settings
-- Manage discounts (unless allowed)
-- Access customer personal data
-- Manage store-wide categories
-
-## C# Permission Checking
-
-### Check Permission in Code
-
-```csharp
-using Nop.Services.Security;
-
-public class CustomController : BasePublicController
-{
-    private readonly IPermissionService _permissionService;
-
-    public CustomController(IPermissionService permissionService)
-    {
-        _permissionService = permissionService;
-    }
-
-    public async Task<IActionResult> ManageProducts()
-    {
-        // Check if current user has permission
-        if (!await _permissionService.AuthorizeAsync(StandardPermissionProvider.ManageProducts))
-        {
-            return AccessDeniedView();
-        }
-
-        // User has permission, continue...
-        return View();
-    }
-}
-```
-
-### Custom Permissions
-
-```csharp
-// Define custom permission
-public class CustomPermissionProvider : IPermissionProvider
-{
-    public static readonly PermissionRecord ManageCustomFeature = new PermissionRecord
-    {
-        Name = "Admin area. Manage Custom Feature",
-        SystemName = "ManageCustomFeature",
-        Category = "Custom"
-    };
-
-    public virtual IEnumerable<PermissionRecord> GetPermissions()
-    {
-        return new[]
-        {
-            ManageCustomFeature
-        };
-    }
-
-    public virtual HashSet<(string systemRoleName, PermissionRecord[] permissions)> GetDefaultPermissions()
-    {
-        return new HashSet<(string, PermissionRecord[])>
-        {
-            (
-                NopCustomerDefaults.AdministratorsRoleName,
-                new[] { ManageCustomFeature }
-            )
-        };
-    }
-}
-
-// Use in controller
-if (!await _permissionService.AuthorizeAsync(CustomPermissionProvider.ManageCustomFeature))
-{
-    return AccessDeniedView();
-}
-```
-
-### Check Customer Role
-
-```csharp
-using Nop.Services.Customers;
-
-public class ProductController : BasePublicController
-{
-    private readonly IWorkContext _workContext;
-    private readonly ICustomerService _customerService;
-
-    public async Task<IActionResult> Index()
-    {
-        var customer = await _workContext.GetCurrentCustomerAsync();
-
-        // Check if customer is in specific role
-        if (await _customerService.IsInCustomerRoleAsync(customer, "VIPCustomer"))
-        {
-            // Show VIP pricing
-        }
-
-        // Check if customer is admin
-        if (await _customerService.IsAdminAsync(customer))
-        {
-            // Show admin features
-        }
-
-        // Check if customer is registered
-        if (await _customerService.IsRegisteredAsync(customer))
-        {
-            // Show registered customer features
-        }
-
-        return View();
-    }
-}
-```
-
-## Testing Permissions
-
-### Test as Different Roles
-
-**Method 1: Customer Impersonation**
-
-```
-Administration > Customers > Customers > Edit customer
-Click "Impersonate" button
-
-Browse site as this customer
-Test features/access
-Exit impersonation
-```
-
-**Method 2: Multiple Browser Profiles**
-
-```
-Chrome Profile 1: Admin account
-Chrome Profile 2: VIP Customer account
-Chrome Profile 3: Regular customer account
-
-Test simultaneously in different profiles
-```
-
-**Method 3: Incognito Windows**
-
-```
-Regular window: Admin
-Incognito window 1: Customer role 1
-Incognito window 2: Customer role 2
-```
-
-## Troubleshooting
-
-### Permission Not Working
-
-1. **Role Has Permission:**
-   ```
-   Administration > Configuration > Access control list
-   Select role > Verify permission checked
-   ```
-
-2. **Customer Has Role:**
-   ```
-   Administration > Customers > Customers > Edit customer
-   Verify correct role assigned
-   ```
-
-3. **Cache Cleared:**
-   ```
-   Administration > System > Warnings > Clear cache
-   Permissions cached, must clear after changes
-   ```
-
-4. **Not System Role Conflict:**
-   ```
-   System roles (Guests, Registered) have default permissions
-   Custom permissions may be overridden
-   ```
-
-### ACL Not Restricting Access
-
-**Verify:**
-
-1. **Entity ACL Configured:**
-   ```
-   Edit product/category/manufacturer/topic
-   "Limited to customer roles" has selections
-   ```
-
-2. **ACL Enabled Globally:**
-   ```
-   Administration > Configuration > Settings > Catalog settings
-   Ignore ACL rules (sitewide): ☐ (should be unchecked)
-   ```
-
-3. **Customer Has Role:**
-   ```
-   Customer must have at least one selected role
-   ```
-
-4. **No Admin Override:**
-   ```
-   Administrators can always see all entities
-   Test with non-admin role
-   ```
-
-### User Cannot Access Admin Panel
-
-**Diagnose:**
-
-1. **Has Admin Role:**
-   ```
-   Customer roles must include "Administrators"
-   ```
-
-2. **Has "Access admin area" Permission:**
-   ```
-   ACL > Administrators role > Access admin area: ✓
-   ```
-
-3. **Account is Active:**
-   ```
-   Customer > Active: ✓
-   ```
-
-4. **Correct Login URL:**
-   ```
-   https://yourstore.com/admin
-   Not /login (that's customer login)
-   ```
-
-## Security Best Practices
-
-### Role Management
-
-1. **Minimal Permissions:**
-   - Start with no permissions
-   - Add only what's needed
-   - Review quarterly
-
-2. **Separation of Duties:**
-   - Don't give all permissions to one role
-   - Different people for different functions
-   - No single point of failure
-
-3. **Regular Audits:**
-   - Review role assignments monthly
-   - Remove inactive accounts
-   - Update permissions as roles change
-
-4. **Documentation:**
-   - Document each role's purpose
-   - List permissions and why
-   - Update when changes made
-
-### Admin Account Security
-
-1. **Unique Admin Accounts:**
-   ```
-   Don't share admin accounts
-   One account per administrator
-   Use real names/emails
-   ```
-
-2. **Strong Authentication:**
-   ```
-   Strong passwords required
-   Two-factor authentication enabled
-   Regular password changes
-   ```
-
-3. **Activity Logging:**
-   ```
-   Administration > System > Log > Activity log
-   Review admin actions regularly
-   Investigate suspicious activity
-   ```
-
-## Next Steps
-
-- **[Adding/Removing Users](doc:nopcommerce/admin/add-users)** - Manage customer accounts
-- **[User Management Overview](doc:nopcommerce/admin/access-overview)** - Best practices
+- **Limit it by address.** Under **Configuration → Settings → General settings**, the field **Admin area allowed IP** lists the addresses that may open it, separated by commas.[^18] Each entry is compared with the visitor's address as a whole,[^19] so ranges do not work. Add your own address first, or you lock yourself out.
+- **Add a second factor.** The Google Authenticator plugin comes with nopCommerce but is not installed by default. After installing it, activate it under **Configuration → Authentication → Multi-factor authentication**. Each staff member then has to turn it on under **My account → Multi-factor authentication** in the store.[^20]
+- **Look at who did what** under **Customers → Activity log**.[^21]

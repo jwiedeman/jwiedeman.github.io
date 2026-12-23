@@ -1,43 +1,75 @@
 ---
 title: Attribution and lookback windows
-summary: Adobe Advertising credits the last click or impression inside its lookback windows and weights view-throughs, so its settings must match Analytics for reports to agree.
-status: reviewed
-checked: 2026-12-16
+summary: "Adobe Advertising credits the last click or impression inside its lookback windows, prefers clicks over views, and counts a view-through at 40% by default."
+status: proven
+checked: 2026-12-22
 sources:
-  - https://github.com/AdobeDocs/advertising.en/blob/main/help/integrations/analytics/prerequisites.md
-  - https://github.com/AdobeDocs/advertising.en/blob/main/help/integrations/analytics/ids.md
-  - https://github.com/AdobeDocs/advertising.en/blob/main/help/integrations/analytics/data-variances.md
-  - https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/tracking-about.md
-  - https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/conversion-tracking-advertising.md
+  - url: https://github.com/AdobeDocs/advertising.en/blob/main/help/integrations/analytics/prerequisites.md
+    quotes:
+      - "By default, this value is 60 days; the maximum is 90 days"
+      - "By default, this value is 14 days; the maximum is 30 days"
+      - "expiration: 60 days by default for AMO IDs"
+      - "The persistence setting is configured on the Adobe Advertising back end, and your Adobe Account Team can change it."
+      - "then the visitor's click-through ID overrides the view-through ID for site reporting"
+      - "conversions are currently tracked and attributed only to a visitor on the same device"
+      - "doesn't support in-app view-through conversions"
+      - "View-through tracking isn't supported for advertisers using a server-side forwarding implementation"
+  - url: https://github.com/AdobeDocs/advertising.en/blob/main/help/integrations/analytics/data-variances.md
+    quotes:
+      - "The default view-through weight is 40%"
+      - "the attribution model is configurable not only at the advertiser level (for bid optimization) but also within individual data views and reports (for reporting purposes only)"
+      - "[!UICONTROL Weight First Event More]"
+      - "[!UICONTROL U-Shaped] | [!UICONTROL U-Shaped]"
+      - "The best practice is to use the same lookback windows and attribution model in both Adobe Advertising and"
+      - "[!DNL Analytics] attributes success events equally across all [!DNL eVar] values within a single visit"
+  - url: https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/glossary.md
+    quotes:
+      - "A specified percentage of a conversion value to attribute to impressions that occur within the client's impression lookback window when the conversion is preceded by both paid clicks and impressions."
+      - "When a conversion is preceded only by impressions, the advertiser's view-through weight, rather than the impression override weight, is applied"
+  - url: https://github.com/AdobeDocs/advertising.en/blob/main/help/search-social-commerce/tracking/faqs-tracking.md
+    quotes:
+      - "By default, conversions are attributed to the last (most recent) event"
+      - "Changing the attribution rule affects how future bids are calculated."
+      - "Advertisers who provide all conversion data in a feed file must attribute the conversion to the related transaction events themselves."
+  - url: https://github.com/AdobeDocs/advertising.en/blob/main/help/integrations/analytics/ids.md
+    quotes:
+      - "The visitor has no click-throughs for a [!DNL DSP] or [!DNL Search, Social, & Commerce] ad during the"
+      - "The last impression is passed as the view-through."
+      - "The URL contains no tracking codes, but the Adobe Advertising JavaScript code detects a click within the last two minutes."
 order: 3
 ---
 
 ## The windows
 
-| Setting | Value | Where |
+| Setting | Value | Where it is set |
 |---|---|---|
 | Click lookback | [[fact:adobe-advertising#click_lookback]] | Adobe Advertising, per advertiser |
 | Impression lookback | [[fact:adobe-advertising#impression_lookback]] | Adobe Advertising, per advertiser |
-| Analytics AMO ID and EF ID variables | Expire after [[fact:adobe-advertising#analytics_evar_expiration]] | Analytics report suite, set by Adobe |
-| View-through weight | [[fact:adobe-advertising#view_through_weight]] of a click conversion | Adobe Advertising |
+| AMO ID and EF ID in Analytics | Expire after [[fact:adobe-advertising#analytics_evar_expiration]] by default | On Adobe's side. Ask your account team to change it[^1] |
+| View-through weight | [[fact:adobe-advertising#view_through_weight]] of a click conversion by default | Adobe Advertising[^2] |
 
-The lookback windows are advertiser settings in Adobe Advertising; the Analytics variable expiration is set on Adobe's side and changed by your Adobe account team. Ask for the current values before comparing reports.
+A separate setting, the **impression override weight**, gives impressions a share of the credit when a conversion had both clicks and impressions. The view-through weight applies only when there were impressions and no click.[^3]
 
 ## How credit is assigned
 
-Unless you choose another model, Adobe Advertising credits a conversion to the last ad click, or for display and video the last impression, inside the windows. Models such as weighting events evenly are available for bidding at advertiser level and, separately, in individual reports and data views. Conversions can be reported by **click or event date** (when the ad was clicked or seen) or by **transaction date**; Analytics only has the latter.
+By default the last event before the conversion gets the credit.[^4] The other models are first event, more weight on the first or last event, even distribution and U-shaped.[^2]
 
-When Analytics is connected, a site entry counts as:
+The model is set in two places, and they do different things. The advertiser-level model feeds bidding, so changing it changes how future bids are calculated.[^4] The model chosen in a report or data view changes only what that report shows.[^2]
 
-- **Click-through** when the landing URL carries an AMO ID and EF ID, or when the Last Event Service sees an ad click in the previous two minutes even without the parameters.
-- **View-through** when there was no click inside the click window but at least one DSP impression inside the impression window; the last impression is used. Adobe assigns the IDs on its side with a supplemental ID.
+If all your conversions come from a feed, none of this applies. You decide which click gets each sale before you send the file.[^4]
 
-A click within the window beats an impression. Conversions are tied to the same device only, in-app view-throughs are not supported, and view-through tracking does not work with server-side forwarding of Analytics.
+## Clicks and views with Analytics connected
 
-## Why Analytics and Adobe Advertising disagree
+A visit counts as a **click-through** when the landing URL carries the two [tracking codes](doc:adobe-advertising/reference/click-ids). It also counts when they are missing but Adobe's script finds a click in the last two minutes.[^5]
 
-- Analytics uses one window for click-throughs and view-throughs (the eVar expiration); Adobe Advertising uses separate click and impression windows. A view-through visit on day 2 followed by an order on day 45 is credited in Analytics (60 days) but not in Adobe Advertising (14-day impression window).
-- Adobe Advertising weights view-throughs; Analytics does not.
-- Analytics marketing channels see every channel, so an order after an email click goes to email there and to the ad in Adobe Advertising.
+A visit counts as a **view-through** when there was no ad click inside the click window but at least one DSP impression inside the impression window. The last impression gets it.[^5] If a visitor has both, the click wins.[^1]
 
-Adobe's advice is to keep windows and models the same in both. Linear allocation on the Analytics side splits credit only within a visit, which gives misleading advertising results. More reasons are in [why numbers differ](doc:adobe-advertising/troubleshoot/why-numbers-differ).
+Some conversions are never credited:[^1]
+
+- Those on a different device from the ad.
+- View-throughs inside apps.
+- View-throughs on sites that collect Analytics data by server-side forwarding.
+
+## Which settings to choose
+
+Adobe advises the same windows and model in both products.[^2] Avoid linear allocation on the Analytics side: it shares credit only among values seen in a single visit, so ads from earlier visits get nothing.[^2] Even with matching settings the totals differ, and [why numbers differ](doc:adobe-advertising/troubleshoot/why-numbers-differ) explains what is left.

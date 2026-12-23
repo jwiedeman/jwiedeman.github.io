@@ -1,266 +1,86 @@
 ---
 title: Add and remove users
-summary: Manage CMS users in SilverStripe including creating, editing, and removing user accounts.
-status: imported
+summary: Add a person in the Security section and put them in a group. To take access away, delete them there, because removing them from one group is not enough.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://userhelp.silverstripe.org/en/6/managing_your_website/changing_and_managing_users/
+    quotes:
+      - 'Navigate to the tab Users and click the button Add Member.'
+      - 'By default, an email address can only be used once in the system.'
+      - 'If you delete a user from a group, they are only removed from that group, not from the system.'
+      - 'To delete a user click the button Delete which is shown as a trash icon'
+  - url: https://github.com/silverstripe/silverstripe-framework/blob/6.3.22/src/Security/Member.php
+    quotes:
+      - 'if (Permission::check(''EDIT_PERMISSIONS'')) {'
+      - '// Members are not allowed to remove themselves,'
+      - '// Don''t not allow for an non-Admin to delete an Admin'
+      - 'Requires password change on next log in'
+      - '$auto_login_token_lifetime = 172800;'
+  - url: https://docs.silverstripe.org/en/6/developer_guides/security/sudo_mode/
+    quotes:
+      - 'Any actions that modify data, e.g. POSTing an edit form submission, will require the user to enter their password.'
+  - url: https://github.com/silverstripe/silverstripe-framework/blob/6.3.22/src/Security/SudoMode/SudoModeService.php
+    quotes:
+      - '$lifetime_minutes = 45;'
+  - url: https://docs.silverstripe.org/en/6/changelogs/6.0.0/
+    quotes:
+      - 'This constraint determines if a password is strong enough based on its entropy, rather than on arbitrary rules about what characters it contains.'
+  - url: https://github.com/silverstripe/silverstripe-admin/blob/3.3.2/code/SecurityAdmin.php
+    quotes:
+      - '// Limit import to admin since the import logic can affect assigned permissions'
+  - url: https://userhelp.silverstripe.org/en/6/managing_your_website/session_manager/
+    quotes:
+      - 'A member can only view login sessions for their own profile.'
+      - 'Administrators can also revoke all active sessions for all users by triggering the dev/tasks/InvalidateAllSessions task'
+  - url: https://github.com/silverstripe/silverstripe-framework/blob/6.3.22/src/Security/MemberCsvBulkLoader.php
+    quotes:
+      - '$group = new Group(); $group->Code = $groupCode;'
+      - 'Group::get()->filter(''Code'', $groupCode)->first();'
+  - url: https://docs.silverstripe.org/en/6/developer_guides/cookies_and_sessions/managing_sessions/
+    quotes:
+      - 'or running sake tasks:InvalidateAllSessions via the CLI'
+      - 'Not even an administrator can see other users'' sessions.'
 order: 2
 ---
 
-Manage user access to SilverStripe CMS by adding, editing, and removing user accounts.
+You need access to the **Security** section. To put people in groups from their own record you also need "Manage permissions for groups", or the **Groups** field does not appear.[^2]
 
-## Prerequisites
+## Add a person
 
-- Admin access to SilverStripe CMS
-- Understanding of SilverStripe permission groups
+1. Go to **Security > Users** and click **Add Member**.[^1]
+2. Enter their name, email and a temporary password. They log in with the email, and each address can be used once.[^1]
+3. Choose a group under **Groups**. Without one, the account can log in but has nothing to open.
+4. Tick "Requires password change on next log in".[^2]
+5. Save.
 
-## Adding Users via CMS
+The CMS may ask for your own password first. It does this before a change to users or groups[^3] and remembers the answer for 45 minutes.[^4]
 
-### Step 1: Access Security Section
+Version 6 judges a password by how hard it is to guess, not by rules such as "one capital letter".[^5] A long phrase can pass where a short password with symbols fails. To avoid sending a password at all, have the person use the lost password link on the login page. The link they are emailed works for two days.[^2]
 
-1. Log in to SilverStripe CMS
-2. Click **Security** in the left sidebar
-3. Select **Users** tab
+## Add many people from a file
 
-### Step 2: Create New User
+Only administrators can import a CSV file.[^6] It matches groups by their code, such as `content-authors`, and creates any it cannot find.[^8] A typing mistake in the **Groups** column gives you a new group with no permissions instead of an error, so check **Security > Groups** afterward.
 
-1. Click **Add Member**
-2. Fill in required fields:
-   - **First Name**
-   - **Surname**
-   - **Email** (must be unique)
-   - **Password**
+## Remove a person
 
-### Step 3: Assign Groups
+1. Go to **Security > Users**, not to a group. Deleting someone inside a group only takes them out of that group.[^1]
+2. Open the person and click the trash icon.[^1]
 
-1. Go to **Groups** tab
-2. Select appropriate groups (e.g., "Administrators", "Content Authors")
-3. Click **Save**
+You cannot delete yourself, and only an administrator can delete an administrator.[^2] To keep the record but end the access, remove the person from every group.
 
-## User Groups
+Then deal with access that is not in the user list:
 
-### Default Groups
+- the [login in the .env file](doc:silverstripe/admin/access-overview#the-login-that-lives-in-env), if they had seen it
+- hosting, the code repository and Composer accounts
+- analytics and tag tools, which have their own user lists
 
-- **Administrators:** Full CMS access
-- **Content Authors:** Can edit content
-- **Content Publishers:** Can publish pages
+## Log someone out everywhere
 
-### Custom Groups
-
-Create custom groups in **Security > Groups > Add Group**
-
-## Adding Users Programmatically
-
-### Via Build Task
-
-**File:** `app/src/Tasks/CreateUserTask.php`
-
-```php
-<?php
-
-namespace App\Tasks;
-
-use SilverStripe\Dev\BuildTask;
-use SilverStripe\Security\Member;
-use SilverStripe\Security\Group;
-
-class CreateUserTask extends BuildTask
-{
-    private static $segment = 'create-user';
-
-    protected $title = 'Create CMS User';
-
-    protected $description = 'Creates a new CMS user';
-
-    public function run($request)
-    {
-        $member = Member::create();
-        $member->FirstName = 'John';
-        $member->Surname = 'Doe';
-        $member->Email = 'john@example.com';
-        $member->setPassword('SecurePassword123!');
-        $member->write();
-
-        // Add to administrators group
-        $adminGroup = Group::get()->filter('Code', 'administrators')->first();
-        if ($adminGroup) {
-            $member->Groups()->add($adminGroup);
-        }
-
-        echo "User created: {$member->Email}\n";
-    }
-}
-```
-
-Run:
+By default you cannot see or end another person's sessions, even as an administrator.[^9] Each person sees only their own, on their profile page.[^7] If an account was taken over, an administrator can end all sessions for everyone, by running the `InvalidateAllSessions` task.[^7] The command is:[^9]
 
 ```bash
-sake dev/tasks/create-user
+vendor/bin/sake tasks:InvalidateAllSessions
 ```
 
-## Editing Users
-
-### Via CMS
-
-1. **Security > Users**
-2. Click user to edit
-3. Modify fields
-4. **Save**
-
-### Change Password
-
-1. Open user
-2. Go to **Password** field
-3. Enter new password
-4. Confirm password
-5. Save
-
-## Removing Users
-
-### Via CMS
-
-1. **Security > Users**
-2. Select user
-3. Click **Delete**
-4. Confirm deletion
-
-**Warning:** Deletion is permanent.
-
-### Alternative: Deactivate User
-
-Better practice than deletion:
-
-**File:** `app/src/Extensions/MemberExtension.php`
-
-```php
-<?php
-
-namespace App\Extensions;
-
-use SilverStripe\ORM\DataExtension;
-use SilverStripe\Forms\FieldList;
-use SilverStripe\Forms\CheckboxField;
-
-class MemberExtension extends DataExtension
-{
-    private static $db = [
-        'IsActive' => 'Boolean',
-    ];
-
-    private static $defaults = [
-        'IsActive' => true,
-    ];
-
-    public function updateCMSFields(FieldList $fields)
-    {
-        $fields->addFieldToTab(
-            'Root.Main',
-            CheckboxField::create('IsActive', 'User is active')
-        );
-    }
-}
-```
-
-Register extension:
-
-```yaml
-SilverStripe\Security\Member:
-  extensions:
-    - App\Extensions\MemberExtension
-```
-
-## Bulk User Management
-
-### Import Users from CSV
-
-**File:** `app/src/Tasks/ImportUsersTask.php`
-
-```php
-<?php
-
-namespace App\Tasks;
-
-use SilverStripe\Dev\BuildTask;
-use SilverStripe\Security\Member;
-use SilverStripe\Security\Group;
-
-class ImportUsersTask extends BuildTask
-{
-    private static $segment = 'import-users';
-
-    public function run($request)
-    {
-        $csvFile = BASE_PATH . '/users.csv';
-        $handle = fopen($csvFile, 'r');
-
-        // Skip header row
-        fgetcsv($handle);
-
-        while (($data = fgetcsv($handle)) !== false) {
-            $member = Member::create();
-            $member->FirstName = $data[0];
-            $member->Surname = $data[1];
-            $member->Email = $data[2];
-            $member->setPassword($data[3]);
-            $member->write();
-
-            echo "Created: {$member->Email}\n";
-        }
-
-        fclose($handle);
-    }
-}
-```
-
-**CSV Format (users.csv):**
-
-```csv
-FirstName,Surname,Email,Password
-John,Doe,john@example.com,password123
-Jane,Smith,jane@example.com,password456
-```
-
-## Security Best Practices
-
-### Password Requirements
-
-**File:** `app/_config/config.yml`
-
-```yaml
-SilverStripe\Security\Member:
-  password_validator:
-    min_length: 8
-    require_digits: true
-    require_lowercase: true
-    require_uppercase: true
-```
-
-### Lock Accounts After Failed Logins
-
-```yaml
-SilverStripe\Security\Member:
-  lock_out_after_incorrect_logins: 5
-  lock_out_delay_mins: 15
-```
-
-## Troubleshooting
-
-### Can't Create User
-
-**Error:** Email already exists
-
-**Solution:** Email must be unique. Check if user exists.
-
-### Password Not Working
-
-**Solution:**
-1. Verify password meets requirements
-2. Check no extra spaces
-3. Use "Forgot Password" link
-
-## Next Steps
-
-- [Configure Roles and Permissions](doc:silverstripe/admin/roles)
-
-## Additional Resources
-
-- [SilverStripe Security Documentation](https://docs.silverstripe.org/en/4/developer_guides/security/)
-- [Member Class Reference](https://api.silverstripe.org/4/SilverStripe/Security/Member.html)
+Everyone has to log in again, including you. Change the password of the affected account first.

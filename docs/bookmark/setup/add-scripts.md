@@ -1,28 +1,28 @@
 ---
 title: Add scripts and tags
-summary: "Bookmark sites took custom HTML through a Code module placed on a page; the service is gone."
-status: imported
-sources:
-  - https://web.archive.org/web/20210801001605/https://help.bookmark.com/en/articles/2644595-how-to-add-a-code-snippet
-  - https://web.archive.org/web/20211016212549/https://help.bookmark.com/en/articles/2648292-using-the-code-embed-module-css-grids-and-tables
+summary: Bookmark took custom code in the site header and footer and in the page itself. The service has closed, so nothing can be added now.
+status: proven
+checked: 2026-12-22
 order: 1
+sources:
+  - url: https://top10.com/website-builders/reviews/bookmarkcom
+    quotes:
+      - "you can add custom code snippets to the header and footer of your site to do things like connect Google Analytics"
+      - "Add JavaScript, CSS, HTML, and more to add extra functionality to your site."
+  - url: https://tooldirectory.ai/tools/ai-powered-website-builder-bookmark
+    quotes:
+      - "Bookmark shut down on January 18, 2024"
 ---
 
-Bookmark no longer exists, so there is nothing left to configure. This page records how it worked.
+Bookmark has closed,[^2] so there is no dashboard left to paste a tag into. This page records what the builder allowed, for anyone working out how an old site was tagged.
 
-Custom code went into a **Code** module:
+| Place | What it took |
+|---|---|
+| Header and footer of the site | Code snippets. A Top10 review gives connecting Google Analytics as the example.[^1] |
+| Inside a page | Embedded JavaScript, CSS or HTML.[^1] |
 
-1. You opened the page in the website builder.
-2. You chose **Modules** in the left menu.
-3. You dragged the **Code** module to the place you wanted it.
-4. You pasted the HTML into the box and saved.
+## Tags on an old site
 
-```html
-<script async src="https://example.com/tag.js"></script>
-```
+Closing the builder did not close the accounts its tags reported to. An analytics or advertising account belongs to that vendor, so sign in there, not at bookmark.com. Install the same tag on the replacement site to keep one history, and expect a gap for the time the old site was down.
 
-The module sat on one page, at one position. Bookmark's own examples used it for tables and grids built with Bootstrap classes.
-
-Older guides also describe site-wide header and footer fields under Settings, and a plan requirement for using them. No surviving help page was found that confirms either, so treat both as unverified.
-
-If you are rebuilding an old Bookmark site, the Internet Archive may hold copies of its pages. Analytics and advertising accounts belong to their own vendors and were not affected. Only the tags need to be installed again on the new site.
+To find out which tags a lost site carried, open an archived copy and search the page source for the vendor's ID, such as `G-`, `UA-` or `GTM-`. [Common problems](doc:bookmark/troubleshoot/common-problems) covers what else to look for.

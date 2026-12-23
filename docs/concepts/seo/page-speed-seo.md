@@ -2,579 +2,84 @@
 title: "Page speed and rankings"
 group: "Site health"
 order: 1
-summary: Diagnose and fix slow page load speeds that hurt search rankings through Core Web Vitals and impact user experience
-status: imported
+summary: "How much speed counts in Google's ranking, which measurements count, and when a slow server limits crawling."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/appearance/page-experience
+    quotes:
+      - "Core Web Vitals are used by our ranking systems."
+      - "trying to get a perfect score just for SEO reasons may not be the best use of your time"
+      - "But for many queries, there is lots of helpful content available."
+      - "Google Search always seeks to show the most relevant content, even if the page experience is sub-par."
+      - "Our core ranking systems generally evaluate content on a page-specific basis"
+      - "However, we do have some site-wide assessments."
+      - "or third-party tools doesn't guarantee that your pages will rank at the top of Google Search results"
+  - url: https://developers.google.com/search/docs/appearance/core-web-vitals
+    quotes:
+      - "Core Web Vitals is a set of metrics that measure real-world user experience for loading performance, interactivity, and visual stability of the page."
+  - url: https://developers.google.com/search/blog/2010/04/using-site-speed-in-web-search-ranking
+    quotes:
+      - "we've decided to take site speed into account in our search rankings"
+  - url: https://developers.google.com/search/blog/2018/01/using-page-speed-in-mobile-search
+    quotes:
+      - "starting in July 2018, page speed will be a ranking factor for mobile searches"
+      - "will only affect pages that deliver the slowest experience to users and will only affect a small percentage of queries"
+      - "that signal was focused on desktop searches"
+  - url: https://developers.google.com/search/blog/2021/11/bringing-page-experience-to-desktop
+    quotes:
+      - "update we rolled out on mobile between June and August 2021"
+      - "The rollout will be complete by the end of March 2022."
+      - "has replaced FID as a part of Core Web Vitals"
+  - url: https://developers.google.com/crawling/docs/crawl-budget
+    quotes:
+      - "If the site slows down (latency increases or response times become longer), or responds with server errors (5xx HTTP status codes)"
+      - "the limit goes down and Google crawls less"
+      - "Large sites (1 million+ unique pages) with content that changes moderately often (once a week)"
+      - "Medium or larger sites (10,000+ unique pages) with very rapidly changing content (daily)"
+      - "Sites with a large portion of their total URLs classified by Search Console as Discovered - currently not indexed"
+  - url: https://developers.google.com/search/blog/2020/11/search-console-crawl-stats-report
+    quotes:
+      - "total download size and average response time"
+  - url: https://developers.google.com/speed/docs/insights/v5/about
+    quotes:
+      - "The lab data is based on a simulated load of a page on a single device and fixed set of network conditions."
+      - "At the top of the section are scores for each category, determined by running Lighthouse"
+      - "Both data sources represent trailing 28-day periods."
 ---
 
-## What This Means
+Speed counts, but relevance counts more. Google's ranking systems use [Core Web Vitals](doc:concepts/web-performance/core-web-vitals), and Google still shows the most relevant content even when the experience is poor.[^1] Google adds that a good experience can help on the many searches with plenty of helpful content to choose from,[^1] so expect speed to matter most between pages that answer equally well.
 
-Page speed refers to how quickly your web pages load and become interactive for users. Since 2010, Google has used page speed as a ranking factor, and with the 2021 Page Experience update, Core Web Vitals became critical ranking signals. Slow-loading websites rank lower in search results, lose visitors, and suffer reduced conversions.
+## Which numbers count
 
-### Core Web Vitals
+Core Web Vitals measure real visits,[^2] not a test run. The [Lighthouse](doc:concepts/web-performance/lighthouse-performance) score in PageSpeed Insights comes from a simulated load on one device with fixed network conditions.[^8] Use it to find causes, and judge by the field data.
 
-**Largest Contentful Paint (LCP):**
-- Measures loading performance
-- Time until largest content element renders
-- Target: &lt;2.5seconds
-- Most important visible content appears
+Google says good results in its reports do not guarantee a high position, and that chasing a perfect score for SEO alone may not be the best use of your time.[^1] Once a page passes all three metrics, spend the effort on content.
 
-**Interaction to Next Paint (INP):**
-- Measures interactivity and responsiveness
-- Replaced First Input Delay (FID) in March 2024
-- Target: &lt;200 milliseconds
-- How quickly page responds to user interactions
+Assessment is generally page by page, with some site-wide parts.[^1] So start with the templates that bring in search traffic, not with the home page out of habit.
 
-**Cumulative Layout Shift (CLS):**
-- Measures visual stability
-- How much content shifts during loading
-- Target: &lt;0.1- Prevents frustrating layout jumps
+## Is speed why a page dropped?
 
-### Additional Speed Metrics
+Probably not, if nothing about the page's speed changed. Work through this order:
 
-**First Contentful Paint (FCP):**
-- Time to first text or image
-- Target: &lt;1.8seconds
-- First impression of speed
+1. In Search Console, see whether the drop is in position, or only in impressions or clicks.
+2. Open the Core Web Vitals report around the same dates. Chrome's field data covers a trailing 28 days,[^8] so a sudden slowdown shows up gradually. If the page's group did not move from good to poor, look elsewhere: content, competitors, or a [change in indexing](doc:concepts/seo/crawl-errors).
+3. If it did move, find the metric that failed and fix that one: [LCP](doc:concepts/web-performance/lcp), [INP](doc:concepts/web-performance/inp) or [CLS](doc:concepts/web-performance/cls).
 
-**Time to First Byte (TTFB):**
-- Server response time
-- Target: &lt;800ms
-- Server and network performance
+## When a slow server limits crawling
 
-**Total Blocking Time (TBT):**
-- Main thread blocking time
-- Target: &lt;200ms
-- JavaScript execution delay
+This is separate from ranking, and concerns the server more than the page's design. When responses get slower or return errors, Google lowers its limit and crawls less.[^6] New and changed pages then take longer to appear.
 
-### Impact on Your Business
+Most sites never notice. Google aims its crawl budget advice at sites with over a million pages that change about weekly, sites with over 10,000 pages that change daily, and sites where many URLs are "Discovered - currently not indexed".[^6] The Crawl Stats report in Search Console charts the average response time.[^7] If it climbs while crawl requests fall, work on [server response time](doc:concepts/web-performance/ttfb).
 
-**Search Rankings:**
-- Google uses Core Web Vitals as ranking factor
-- Slow sites rank lower than fast competitors
-- Mobile speed especially critical
-- Page Experience signals affect visibility
+## How the signal has changed
 
-**User Experience:**
-- 53% of mobile users abandon sites taking >3 seconds
-- Each second delay reduces conversions
-- Slow sites frustrate users
-- Higher bounce rates
+| When | What Google announced |
+|---|---|
+| April 2010 | Site speed enters ranking,[^3] at first aimed at desktop searches[^4] |
+| July 2018 | Speed counts on mobile, for the slowest pages and a small share of searches[^4] |
+| June to August 2021 | Page experience, with Core Web Vitals, on mobile[^5] |
+| February to March 2022 | The same on desktop[^5] |
+| March 2024 | INP replaces FID[^5] |
 
-**Conversion Rates:**
-- Amazon: 100ms delay = 1% revenue loss
-- Google: 500ms delay = 20% traffic loss
-- Walmart: 1s improvement = 2% conversions
-- Speed directly impacts bottom line
-
-**Mobile Performance:**
-- Mobile-first indexing prioritizes mobile speed
-- Mobile users have less patience
-- Slower networks magnify speed issues
-- Mobile commerce increasingly dominant
-
-**Competitive Advantage:**
-- Fast sites outrank slow competitors
-- Better user engagement
-- Higher customer satisfaction
-- Improved brand perception
-
-## How to Diagnose
-
-### Method 1: Google PageSpeed Insights (Recommended)
-
-1. Visit [PageSpeed Insights](https://pagespeed.web.dev/)
-2. Enter your URL
-3. Run test for both Mobile and Desktop
-4. Review Core Web Vitals:
-   - LCP (Largest Contentful Paint)
-   - INP (Interaction to Next Paint)
-   - CLS (Cumulative Layout Shift)
-5. Check "Field Data" (real user data from Chrome)
-6. Review "Lab Data" (simulated test results)
-
-**What to Look For:**
-- Red metrics (poor performance)
-- Core Web Vitals failures
-- Specific optimization opportunities
-- Mobile vs desktop performance gaps
-
-### Method 2: Google Search Console
-
-1. Log into [Google Search Console](https://search.google.com/search-console)
-2. Navigate to "Experience" → "Core Web Vitals"
-3. Review URL performance:
-   - Poor (red)
-   - Needs Improvement (yellow)
-   - Good (green)
-4. Check Mobile and Desktop tabs separately
-5. Click "Open Report" for details
-
-**What to Look For:**
-- Pages failing Core Web Vitals
-- Trends over time
-- Mobile vs desktop differences
-- Specific URLs needing fixes
-
-### Method 3: Lighthouse Audit
-
-1. Open your page in Google Chrome
-2. Right-click → Inspect → Lighthouse tab
-3. Select:
-   - Categories: Performance
-   - Device: Mobile and Desktop
-4. Click "Analyze page load"
-5. Review Performance score and metrics
-
-**What to Look For:**
-- Performance score &lt;90 - Core Web Vitals in red
-- Opportunities (biggest improvements)
-- Diagnostics (detailed issues)
-
-### Method 4: WebPageTest
-
-1. Visit [WebPageTest.org](https://www.webpagetest.org/)
-2. Enter your URL
-3. Select:
-   - Test Location (near your audience)
-   - Browser (Chrome recommended)
-   - Connection speed (3G, 4G, Cable)
-4. Run test
-5. Review detailed waterfall chart
-
-**What to Look For:**
-- TTFB >800ms
-- Render start time
-- Fully loaded time
-- Number of requests
-- Total page size
-- Render-blocking resources
-
-### Method 5: Real User Monitoring (RUM)
-
-**Use analytics to track real user data:**
-
-1. **Chrome User Experience Report (CrUX):**
-   - Public dataset of real Chrome users
-   - Powers PageSpeed Insights field data
-   - Shows actual user experience
-
-2. **Google Analytics 4:**
-   - Track Web Vitals with custom events
-   - Segment by device, location, browser
-   - Monitor trends over time
-
-3. **Third-party RUM tools:**
-   - Cloudflare Web Analytics
-   - New Relic
-   - Datadog
-   - SpeedCurve
-
-**What to Look For:**
-- 75th percentile metrics
-- Real user experience vs lab tests
-- Performance by geography
-- Mobile vs desktop real data
-- Performance trends
-
-## General Fixes
-
-### Fix 1: Optimize Images
-
-**Images are the #1 cause of slow pages:**
-
-1. **Compress images:**
-   ```bash
-   # Use tools like:
-   # - TinyPNG, Squoosh, ImageOptim
-   # - Target: <100KB per image
-   # - Hero images: <200KB
-   ```
-
-2. **Use modern formats:**
-   ```html
-   <picture>
-     <source srcset="image.avif" type="image/avif">
-     <source srcset="image.webp" type="image/webp">
-     <img src="image.jpg" alt="Description" width="800" height="600">
-   </picture>
-   ```
-
-3. **Implement lazy loading:**
-   ```html
-   <!-- Don't lazy load LCP image -->
-   <img src="hero.jpg" alt="Hero" loading="eager">
-
-   <!-- Lazy load below-fold images -->
-   <img src="product.jpg" alt="Product" loading="lazy">
-   ```
-
-4. **Use responsive images:**
-   ```html
-   <img src="image-800.jpg"
-        srcset="image-400.jpg 400w,
-                image-800.jpg 800w,
-                image-1200.jpg 1200w"
-        sizes="(max-width: 600px) 400px,
-               (max-width: 1000px) 800px,
-               1200px"
-        alt="Description">
-   ```
-
-### Fix 2: Minimize and Defer JavaScript
-
-**Reduce JavaScript blocking:**
-
-1. **Defer non-critical JavaScript:**
-   ```html
-   <!-- Bad - blocks rendering -->
-   <script src="analytics.js"></script>
-
-   <!-- Good - deferred -->
-   <script src="analytics.js" defer></script>
-
-   <!-- For non-dependent scripts -->
-   <script src="social-widget.js" async></script>
-   ```
-
-2. **Inline critical JavaScript:**
-   ```html
-   <!-- Inline small critical scripts -->
-   <script>
-     // Critical functionality here
-     // Keep under 1-2KB
-   </script>
-   ```
-
-3. **Remove unused JavaScript:**
-   ```bash
-   # Use Chrome DevTools Coverage tab
-   # Identify unused code
-   # Remove or code-split unused libraries
-   ```
-
-4. **Code splitting:**
-   ```javascript
-   // Load code only when needed
-   button.addEventListener('click', async () => {
-     const module = await import('./feature.js');
-     module.init();
-   });
-   ```
-
-### Fix 3: Optimize CSS Delivery
-
-**Eliminate render-blocking CSS:**
-
-1. **Inline critical CSS:**
-   ```html
-   <head>
-     <style>
-       /* Critical above-fold CSS */
-       /* Extract using tools like Critical */
-       body { margin: 0; font-family: sans-serif; }
-       header { background: #333; color: white; }
-       /* Keep under 14KB */
-     </style>
-   </head>
-   ```
-
-2. **Defer non-critical CSS:**
-   ```html
-   <!-- Load non-critical CSS async -->
-   <link rel="preload" href="styles.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-   <noscript><link rel="stylesheet" href="styles.css"></noscript>
-   ```
-
-3. **Remove unused CSS:**
-   ```bash
-   # Use PurgeCSS or similar tools
-   # Remove framework CSS not being used
-   # Minify remaining CSS
-   ```
-
-### Fix 4: Leverage Browser Caching
-
-**Cache static resources:**
-
-1. **Set cache headers:**
-   ```nginx
-   # Nginx
-   location ~* \.(jpg|jpeg|png|gif|ico|css|js|svg|woff|woff2)$ {
-       expires 1y;
-       add_header Cache-Control "public, immutable";
-   }
-   ```
-
-   ```apache
-   # Apache .htaccess
-   <IfModule mod_expires.c>
-     ExpiresActive On
-     ExpiresByType image/jpg "access plus 1 year"
-     ExpiresByType image/jpeg "access plus 1 year"
-     ExpiresByType image/png "access plus 1 year"
-     ExpiresByType text/css "access plus 1 year"
-     ExpiresByType text/javascript "access plus 1 year"
-   </IfModule>
-   ```
-
-2. **Use cache versioning:**
-   ```html
-   <!-- Version or hash in filename -->
-   <link rel="stylesheet" href="styles.v2.css">
-   <script src="app.a3f2b1.js"></script>
-   ```
-
-### Fix 5: Enable Compression
-
-**Compress text-based resources:**
-
-1. **Enable Gzip or Brotli:**
-   ```nginx
-   # Nginx - Brotli
-   brotli on;
-   brotli_comp_level 6;
-   brotli_types text/plain text/css text/xml text/javascript
-                application/json application/javascript application/xml+rss;
-
-   # Nginx - Gzip fallback
-   gzip on;
-   gzip_vary on;
-   gzip_comp_level 6;
-   gzip_types text/plain text/css text/xml text/javascript
-              application/json application/javascript application/xml+rss;
-   ```
-
-   ```apache
-   # Apache .htaccess
-   <IfModule mod_deflate.c>
-     AddOutputFilterByType DEFLATE text/html
-     AddOutputFilterByType DEFLATE text/css
-     AddOutputFilterByType DEFLATE text/javascript
-     AddOutputFilterByType DEFLATE application/javascript
-     AddOutputFilterByType DEFLATE application/json
-   </IfModule>
-   ```
-
-### Fix 6: Reduce Server Response Time (TTFB)
-
-**Optimize server performance:**
-
-1. **Use a CDN:**
-   ```html
-   <!-- Content Delivery Network -->
-   <!-- Cloudflare, AWS CloudFront, Fastly -->
-   <!-- Serves content from edge locations -->
-   ```
-
-2. **Optimize database queries:**
-   ```sql
-   -- Add database indexes
-   CREATE INDEX idx_user_email ON users(email);
-
-   -- Cache frequent queries
-   -- Use Redis or Memcached
-   ```
-
-3. **Enable server-side caching:**
-   ```php
-   // PHP - page caching example
-   $cache_file = 'cache/page.html';
-   $cache_time = 3600; // 1 hour
-
-   if (file_exists($cache_file) && time() - filemtime($cache_file) < $cache_time) {
-       readfile($cache_file);
-   } else {
-       ob_start();
-       // Generate page
-       $content = ob_get_contents();
-       ob_end_flush();
-       file_put_contents($cache_file, $content);
-   }
-   ```
-
-4. **Upgrade hosting:**
-   - Move from shared to VPS or dedicated
-   - Use SSD storage
-   - Increase PHP memory limit
-   - Enable OpCode caching
-
-### Fix 7: Optimize Core Web Vitals Specifically
-
-**Fix LCP (Largest Contentful Paint):**
-
-1. **Optimize LCP element:**
-   ```html
-   <!-- If hero image is LCP element -->
-   <link rel="preload" as="image" href="hero.jpg">
-   <img src="hero.jpg" alt="Hero" loading="eager" fetchpriority="high">
-   ```
-
-2. **Reduce render-blocking resources**
-3. **Improve server response time**
-4. **Use CDN for LCP resources**
-
-**Fix INP (Interaction to Next Paint):**
-
-1. **Reduce JavaScript execution:**
-   ```javascript
-   // Break up long tasks
-   async function processLargeArray(items) {
-     for (let i = 0; i < items.length; i++) {
-       processItem(items[i]);
-
-       // Yield to main thread every 50 items
-       if (i % 50 === 0) {
-         await new Promise(resolve => setTimeout(resolve, 0));
-       }
-     }
-   }
-   ```
-
-2. **Defer third-party scripts**
-3. **Optimize event handlers**
-4. **Use web workers for heavy processing**
-
-**Fix CLS (Cumulative Layout Shift):**
-
-1. **Set dimensions on media:**
-   ```html
-   <!-- Always include width and height -->
-   <img src="photo.jpg" alt="Photo" width="800" height="600">
-   <video width="640" height="360" src="video.mp4"></video>
-   ```
-
-2. **Reserve space for ads:**
-   ```css
-   .ad-container {
-     min-height: 250px; /* Reserve space */
-   }
-   ```
-
-3. **Avoid inserting content above existing content**
-4. **Use CSS transforms for animations:**
-   ```css
-   /* Good - doesn't cause layout shift */
-   .element {
-     transform: translateY(10px);
-   }
-
-   /* Bad - causes layout shift */
-   .element {
-     margin-top: 10px;
-   }
-   ```
-
-### Fix 8: Implement Resource Hints
-
-**Help browser load resources faster:**
-
-1. **DNS prefetch:**
-   ```html
-   <!-- Resolve DNS early for third-party domains -->
-   <link rel="dns-prefetch" href="https://fonts.googleapis.com">
-   <link rel="dns-prefetch" href="https://www.google-analytics.com">
-   ```
-
-2. **Preconnect:**
-   ```html
-   <!-- Establish connection early -->
-   <link rel="preconnect" href="https://fonts.googleapis.com">
-   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-   ```
-
-3. **Preload:**
-   ```html
-   <!-- Load critical resources early -->
-   <link rel="preload" as="font" href="font.woff2" type="font/woff2" crossorigin>
-   <link rel="preload" as="image" href="hero.jpg">
-   <link rel="preload" as="style" href="critical.css">
-   ```
-
-4. **Prefetch:**
-   ```html
-   <!-- Load resources for next page -->
-   <link rel="prefetch" href="/next-page.html">
-   ```
-
-## Verification
-
-After implementing speed optimizations:
-
-1. **PageSpeed Insights:**
-   - Re-run tests
-   - Verify Core Web Vitals improved
-   - Check score increased
-   - Monitor Field Data changes (takes time)
-
-2. **Google Search Console:**
-   - Wait 28 days for data update
-   - Check Core Web Vitals report
-   - Monitor URL status changes
-   - Track poor → good transitions
-
-3. **WebPageTest:**
-   - Re-run tests
-   - Compare before/after waterfalls
-   - Verify load time reduced
-   - Check filmstrip view
-
-4. **Real user monitoring:**
-   - Track actual user metrics
-   - Monitor 75th percentile
-   - Check different locations
-   - Verify mobile improvements
-
-5. **Business metrics:**
-   - Monitor bounce rate
-   - Track conversion rate
-   - Check time on site
-   - Review revenue impact
-
-## Common Mistakes
-
-1. **Only testing desktop** - Mobile speed more critical
-2. **Ignoring field data** - Lab tests don't show real experience
-3. **Lazy loading LCP image** - Delays most important content
-4. **Too many third-party scripts** - Slow down entire page
-5. **Not compressing images** - Biggest performance killer
-6. **Render-blocking CSS/JS** - Delays page rendering
-7. **No CDN** - Slow server response times
-8. **Missing cache headers** - Repeat visitors load slowly
-9. **Unoptimized fonts** - Web fonts block rendering
-10. **Layout shifts from missing dimensions** - Hurts CLS
-
-## Page Speed Checklist
-
-**Images:**
-- [ ] All images compressed (&lt;100KB typically)
-- [ ] Modern formats (WebP/AVIF) implemented
-- [ ] Responsive images with srcset
-- [ ] Lazy loading on below-fold images
-- [ ] LCP image optimized and preloaded
-- [ ] Dimensions specified (width/height)
-
-**JavaScript:**
-- [ ] Defer non-critical JavaScript
-- [ ] Unused JavaScript removed
-- [ ] Code splitting implemented
-- [ ] Third-party scripts minimized
-- [ ] Main thread work reduced (&lt;200ms TBT)
-
-**CSS:**
-- [ ] Critical CSS inlined
-- [ ] Non-critical CSS deferred
-- [ ] Unused CSS removed
-- [ ] CSS minified
-- [ ] No render-blocking stylesheets
-
-**Server:**
-- [ ] TTFB &lt;800ms
-- [ ] Compression enabled (Brotli/Gzip)
-- [ ] CDN implemented
-- [ ] Cache headers configured
-- [ ] Database optimized
-
-**Core Web Vitals:**
-- [ ] LCP &lt;2.5s
-- [ ] INP &lt;200ms
-- [ ] CLS &lt;0.1- [ ] All metrics pass in GSC
+Advice that still tells you to improve FID is out of date.

@@ -1,19 +1,69 @@
 ---
-title: Add scripts and tags
-summary: Use a header-and-footer plugin, or a few lines of PHP in a child theme or small plugin. Which to choose, what WordPress.com allows, and what caching does to your script.
-status: reviewed
-checked: 2026-12-16
+title: 'Add scripts and tags'
+summary: 'Use a header-and-footer plugin, or a few lines of PHP in a child theme or small plugin. Which to choose, what WordPress.com allows, and what caching does to your script.'
+status: proven
+checked: 2026-12-22
 sources:
-  - https://wordpress.com/support/adding-code-to-headers/
-  - https://wordpress.com/support/plugins/install-a-plugin/
-  - https://wordpress.com/support/code/
-  - https://wordpress.org/plugins/insert-headers-and-footers/
-  - https://developer.wordpress.org/reference/functions/wp_enqueue_script/
-  - https://developer.wordpress.org/reference/hooks/wp_body_open/
-  - https://developer.wordpress.org/advanced-administration/wordpress/edit-files/
-  - https://wordpress.org/documentation/article/roles-and-capabilities/
-  - https://github.com/WordPress/wordpress-develop/blob/trunk/src/wp-includes/template-canvas.php
-  - https://wp-rocket.me/docs/delay-javascript-execution/
+  - url: https://github.com/WordPress/wordpress-develop/blob/7.2.0/src/wp-admin/menu.php
+    quotes:
+      - '__( ''Add Plugin'' ), ''install_plugins'', ''plugin-install.php'''
+  - url: https://wordpress.com/support/adding-code-to-headers/
+    quotes:
+      - 'Install and activate the free Insert Headers and Footers plugin by WPCode.'
+      - 'From your site’s dashboard, navigate to Code Snippets → Header & Footer.'
+      - 'Paste the code into the Header or Footer box.'
+  - url: https://wordpress.org/plugins/insert-headers-and-footers/
+    quotes:
+      - 'If you ever update your theme or switch to another theme, then you will lose all custom code functions that you added in your functions.php file.'
+      - 'JavaScript code snippets, CSS code snippets, HTML code snippets, and text snippets with full conditional logic support'
+  - url: https://developer.wordpress.org/themes/advanced-topics/child-themes/
+    quotes:
+      - 'can still receive updates to the parent theme without losing those modifications'
+  - url: https://developer.wordpress.org/reference/functions/wp_enqueue_script/
+    quotes:
+      - 'As of WordPress 6.3, the new $args parameter'
+      - 'the scripts dependency tree is taken into consideration and the most eligible loading strategy is applied'
+      - 'the intended (delayed) strategy passed by the code author may not be the final one, it will never be a stricter one'
+  - url: https://github.com/WordPress/wordpress-develop/blob/7.2.0/src/wp-includes/plugin.php
+    quotes:
+      - 'Lower numbers correspond with earlier execution,'
+      - 'in the order in which they were added to the filter. Default 10.'
+  - url: https://developer.wordpress.org/reference/hooks/wp_body_open/
+    quotes:
+      - 'Triggered after the opening body tag.'
+      - '5.2.0 Introduced.'
+  - url: https://github.com/WordPress/wordpress-develop/blob/7.2.0/src/wp-includes/template-canvas.php
+    quotes:
+      - '<?php wp_head(); ?>'
+      - '<?php wp_body_open(); ?>'
+      - '<?php wp_footer(); ?>'
+  - url: https://wordpress.com/support/plugins/install-a-plugin/
+    quotes:
+      - 'Installing plugins is available on all WordPress.com paid plans: Personal, Premium, Business, and Commerce plans.'
+      - 'If you haven’t activated your plan’s hosting features yet, installing a plugin activates them'
+  - url: https://wordpress.com/support/code/
+    quotes:
+      - 'You can use JavaScript on sites with a plugin-enabled plan and activated hosting features.'
+      - 'Before activation, the same limits as free sites apply.'
+  - url: https://github.com/WordPress/wordpress-develop/blob/7.2.0/src/wp-includes/capabilities.php
+    quotes:
+      - 'case ''unfiltered_html'':'
+      - '} elseif ( is_multisite() && ! is_super_admin( $user_id ) ) {'
+      - 'case ''install_plugins'':'
+      - 'if ( defined( ''DISALLOW_FILE_EDIT'' ) && DISALLOW_FILE_EDIT ) {'
+  - url: https://github.com/WordPress/wordpress-develop/blob/7.2.0/src/wp-includes/kses.php
+    quotes:
+      - 'if ( ! current_user_can( ''unfiltered_html'' ) ) { kses_init_filters();'
+  - url: https://github.com/WordPress/wordpress-develop/blob/7.2.0/src/wp-admin/includes/schema.php
+    quotes:
+      - '$role = get_role( ''editor'' ); $role->add_cap( ''moderate_comments'' ); $role->add_cap( ''manage_categories'' ); $role->add_cap( ''manage_links'' ); $role->add_cap( ''upload_files'' ); $role->add_cap( ''unfiltered_html'' );'
+  - url: https://wp-rocket.me/docs/delay-javascript-execution/
+    quotes:
+      - 'delaying the loading of all JavaScript files and inline scripts until there is a user interaction'
+      - 'Adding file URLs or keywords in the “Excluded JavaScript Files” text area.'
+  - url: https://wordpress.org/documentation/article/query-loop-block/
+    quotes:
+      - 'This setting reloads the entire page when visitors move between pages of Query Loop results.'
 order: 1
 ---
 
@@ -29,20 +79,20 @@ Add each tool **one way only**. Two plugins, or a plugin plus theme code, count 
 
 ## With a plugin
 
-1. Go to **Plugins → Add Plugin** and install **WPCode** (listed as "Insert Headers and Footers").
-2. Open **[[fact:wordpress#wpcode_path]]**.
+1. Go to **Plugins → Add Plugin** [^1] and install **WPCode**, listed as "Insert Headers and Footers".[^2]
+2. Open **[[fact:wordpress#wpcode_path]]**.[^2]
 3. Paste the script in the **Header** box.
-4. Click **Save Changes**.
+4. Save your changes.
 
 ```html
 <script async src="https://example.com/tag.js"></script>
 ```
 
-The code is stored outside the theme, so it survives theme updates and theme changes. For one page or one type of page, create a snippet with conditional logic instead of using the global box.
+The code is stored outside the theme, so a theme update or a new theme does not remove it. For one page or one type of page, create a snippet with conditional logic instead of using the global box.[^3]
 
 ## With PHP
 
-Put this in a child theme's `functions.php` or in a small plugin. Code in a parent theme is lost at the next theme update.
+Put this in a child theme's `functions.php` or in a small plugin. A child theme survives updates of its parent. Changes made in the parent itself do not.[^4]
 
 ```php
 add_action( 'wp_enqueue_scripts', function () {
@@ -56,40 +106,40 @@ add_action( 'wp_enqueue_scripts', function () {
 } );
 ```
 
-`strategy` needs WordPress 6.3 or later. WordPress may load the script in a less delayed way than you asked if another script depends on it.
+`strategy` needs WordPress 6.3 or later. WordPress may load the script in a less delayed way than you asked if another script depends on it.[^5]
 
 For inline code, print it from a hook:
 
 | Hook | Position |
 |---|---|
-| `wp_head` | Inside `<head>`. Lower priority numbers print first; the default is 10. |
-| `wp_body_open` | Just after `<body>`. Added in 5.2; an older classic theme may not call it. |
+| `wp_head` | Inside `<head>`. Lower priority numbers print first, and the default is 10.[^6] |
+| `wp_body_open` | Just after `<body>`. Added in 5.2,[^7] so an older classic theme may not call it. |
 | `wp_footer` | Before `</body>` |
 
 Wrap the code in a condition such as `if ( is_page( 'thank-you' ) )` to limit it to one page.
 
-**Block themes** have no `header.php` to edit. WordPress itself prints the page shell and calls all three hooks, so both methods above work without touching a template.
+**Block themes** have no `header.php` to edit. WordPress itself prints the page shell and calls all three hooks,[^8] so both methods above work without touching a template.
 
 ## WordPress.com
 
-Plugins can be installed on every paid plan: Personal, Premium, Business and Commerce. Free sites cannot install them, and cannot add a `<script>` tag. On a paid plan, scripts work only after hosting features are activated; installing the first plugin does that.
+Plugins can be installed on every paid plan: Personal, Premium, Business and Commerce.[^9] A `<script>` tag needs the same plans, and works only once the plan's hosting features are activated.[^10] Installing the first plugin does that.[^9]
 
 ## Permissions
 
-- Installing plugins is an administrator job. On a multisite network it belongs to the network's super admin unless they allow it.
-- A `<script>` in a Custom HTML block is kept only if the author has the `unfiltered_html` capability. Administrators and editors have it on a single site. On multisite only super admins do, and for everyone else the tag is removed on save.
-- The built-in theme file editor can be switched off in `wp-config.php` with `DISALLOW_FILE_EDIT`. It is a poor place for tracking code in any case.
+- On a multisite network only a super admin can install plugins.[^11] A site's own administrator has to ask for one.
+- A `<script>` in a Custom HTML block survives only if the person saving has the `unfiltered_html` capability. For anyone else WordPress filters the content.[^12] On a single site that means administrators and editors.[^13] On multisite it means super admins only.[^11]
+- The built-in theme and plugin file editors can be switched off in `wp-config.php` with `DISALLOW_FILE_EDIT`.[^11] They are a poor place for tracking code in any case.
 
 ## Caching and script delays
 
-- **Page cache**: clear it after adding a script, or visitors keep getting the old HTML. The stored page also goes to everyone, so do not print user-specific values into it.
-- **Delayed JavaScript**: WP Rocket's *Delay JavaScript execution* holds all scripts until the visitor moves, scrolls, taps or types. Someone who reads and leaves is never counted. Exclude scripts that must run on page load. Other optimization plugins have similar settings.
-- **Content-Security-Policy**: WordPress does not send one for the public site by default. If a host or security plugin does, add the script's domain to it.
+- **Page cache**: clear it after adding a script, or visitors keep getting the old HTML. The stored page goes to everyone, so do not print user-specific values into it.
+- **Delayed JavaScript**: WP Rocket's *Delay JavaScript execution* holds all scripts until the visitor moves the mouse, scrolls, taps or types. Someone who reads and leaves is never counted. List scripts that must run on page load under **Excluded JavaScript Files**.[^14]
+- **Content-Security-Policy**: if your host or a security plugin sends one, add the script's domain to it.
 
-Standard themes load a full page on each navigation, so the script runs once per page view.
+An ordinary link loads a full page, so the script runs once per page view. The exception is a Query Loop block with **Reload Full Page** turned off,[^15] covered in [Events not firing](doc:wordpress/troubleshoot/events-not-firing#lists-that-change-page-without-a-page-load).
 
 ## Check that it works
 
-1. Open the site in a private window, logged out. Many tools skip logged-in administrators, and most caches do too.
+1. Open the site in a private window, logged out. Some plugins [leave out logged-in users](doc:wordpress/with/google-analytics).
 2. View the page source and search for the script's domain. It should appear once.
 3. In the browser's Network panel, confirm the file loads without you touching the page. If it waits for a click or scroll, something is delaying it.

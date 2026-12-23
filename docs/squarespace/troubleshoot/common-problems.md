@@ -1,380 +1,95 @@
 ---
 title: Common problems
-summary: Common issues and solutions for Squarespace websites, including performance problems, tracking issues, and platform-specific challenges.
-status: imported
+summary: Site down, editor broken, code not showing, store not taking orders. The usual Squarespace cause of each and how to fix it.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://support.squarespace.com/hc/en-us/articles/223738767-Fix-a-site-that-s-down-or-not-loading
+    quotes:
+      - "Your site expires if we can't process your renewal payment or if auto-renew is turned off."
+      - "Your domain can expire separately from your site"
+      - "If you don't verify it within 15 days, it's temporarily suspended"
+      - "If your site loads in a private window, in another browser, or on another device, the issue is with your browser, device, or network rather than your site."
+      - "confirm your domain has records labeled Website Defaults"
+      - "SSL certificates need correct DNS records to process"
+      - "wait up to [48] hours for it to finish"
+  - url: https://support.squarespace.com/hc/en-us/articles/206545697-Common-error-messages-in-Squarespace
+    quotes:
+      - "Either our servers blocked your IP address due to a high volume of requests, or there's a problem with your domain's DNS settings."
+      - "The block on your IP address usually clears within six hours."
+      - "If you can access your built-in domain but not your custom domain, there's probably an issue with your DNS settings."
+      - "This error appears if you use third-party blocks or custom code to display content from sites that don't support SSL."
+      - "This usually happens when two contributors work on a site at the same time, or when you edit the site in multiple browser windows."
+      - "Copy any new text, screenshot your layout changes, and refresh the page."
+      - "It can also appear if there are many devices on the same network visiting your site."
+      - "Click Fix now in the banner at the bottom of your site."
+  - url: https://support.squarespace.com/hc/en-us/articles/205815908-Customize-parts-of-your-site-with-code-injection
+    quotes:
+      - "Custom code can sometimes prevent you from securely editing your site"
+      - "Type /safe directly after /config at the end of your secure editing URL"
+  - url: https://support.squarespace.com/hc/en-us/articles/205815928-Ways-to-add-custom-code-to-your-site
+    quotes:
+      - "As a security measure, code in a code block may not appear for you when you’re logged in, even if visitors can see it."
+      - "Your code might not render if you've added it to a page within an index."
+      - "Occasionally, Ajax may conflict with embedded custom code"
+  - url: https://support.squarespace.com/hc/en-us/articles/205815238-Fix-store-checkout-errors-and-payment-processing-failures
+    quotes:
+      - "Your store can't accept real payments in test mode"
+      - "Customers can't complete checkout on a private site."
+      - "Check for custom code in the product's additional information and in your site's header code injection field."
+      - "Express Checkout disables the shopping cart."
+      - "disconnecting can pause active customer subscriptions"
+      - "In most templates the cart icon appears after a customer adds a product."
+      - "Stripe or PayPal unlinks automatically if an account connects to multiple sites at once or if security details change, like updating a password."
+  - url: https://support.squarespace.com/hc/en-us/articles/205815528-Site-wide-passwords
+    quotes:
+      - "Customers can't complete the checkout process if you have a site-wide password enabled."
+  - url: https://support.squarespace.com/hc/en-us/articles/115015517328-Premium-features
+    quotes:
+      - "Code injection is disabled. The code stays in the Code injection panel for your reference"
+      - "Premium blocks disappear from your live site. They’ll still appear when you're logged in."
 order: 1
 ---
 
-This section covers common issues encountered on Squarespace websites and how to diagnose and fix them. From performance optimization to tracking problems, find solutions to keep your site running smoothly.
+Open the site in a private window first. If it works there, the fault is in your browser, device or network, not the site.[^1]
 
-## **Common Problem Categories**
+## The site does not load
 
-### **1. Performance Issues**
+| What you see | Likely cause | Fix |
+|---|---|---|
+| "Website Expired" | The renewal payment failed or auto-renew is off[^1] | Click **Owner Login**, then **Fix now** in the banner, and enter a card[^2] |
+| The `squarespace.com` address works, your domain does not | The domain expired separately, was never verified, or has wrong DNS records. A new Squarespace domain is suspended if not verified in 15 days[^1] | Check it in the **Domains** panel. A Squarespace domain should have the **Website Defaults** records[^1] |
+| "Your connection is not private" | The SSL certificate is missing or still processing, usually after a domain change[^1] | Correct the DNS records, then wait up to 48 hours[^1] |
+| "Not fully secure" | An embed or your own code loads something from a site without SSL[^2] | Change the address to `https` or remove it. See [mixed content](doc:concepts/security/mixed-content) |
+| 403 or 429 | Your IP address sent too many requests, or the DNS is wrong[^2] | Pass the CAPTCHA on Squarespace's demo site. The block usually clears within six hours. If only your own domain fails and the `squarespace.com` address works, check the DNS[^2] |
 
-Performance problems can affect user experience, SEO rankings, and conversion rates.
+A related message, "Unusual traffic detected", can appear when many devices on one network visit the site.[^2] Test from a phone with Wi-Fi off before you change any DNS records.
 
-**Common Symptoms:**
-- Slow page load times
-- Poor Core Web Vitals scores
-- Images loading slowly
-- Delayed interactivity
+## The editor misbehaves
 
-**Causes on Squarespace:**
-- Large, unoptimized images
-- Heavy custom code in Code Injection
-- Too many third-party scripts (analytics, pixels, widgets)
-- Poorly optimized templates
-- Large video backgrounds
-- Excessive custom fonts
+**It will not load or save.** Injected code can cause this.[^3] Type `/safe` directly after `/config` in the address, which turns scripts off for you alone.[^3] If the editor recovers, remove your code in pieces until you find the culprit.
 
-**Resources:**
-- [LCP Optimization](doc:squarespace/troubleshoot/slow-loading) - Fixing Largest Contentful Paint issues
-- [CLS Optimization](doc:squarespace/troubleshoot/layout-shift) - Reducing Cumulative Layout Shift
+**"Your changes conflict with a newer version of this document."** Two people, or two of your own windows, edited the same page. This version will not be saved. Copy your new text, take a screenshot of the layout and refresh.[^2]
 
-### **2. Tracking & Analytics Issues**
+## Custom code does not appear
 
-Problems with tracking tags, pixels, and analytics implementations.
+Work through these in order.
 
-**Common Symptoms:**
-- Events not firing
-- Missing conversion data
-- Duplicate tracking
-- Inaccurate analytics reports
-- Tags not loading
+1. You are logged in. Code blocks can be hidden from you while visitors see them.[^4]
+2. The plan changed. On Basic, Code Injection stops running although the code is still in the panel. Blocks that need a higher plan vanish for visitors but not for you.[^7]
+3. The page sits inside a version 7.0 index page.[^4]
+4. Ajax loading is on, on version 7.0.[^4] See [page loads](doc:squarespace/setup/add-scripts#page-loads).
 
-**Causes on Squarespace:**
-- Code Injection order issues
-- Ajax cart/navigation conflicts
-- Ad blockers (for testing)
-- Multiple tracking implementations
-- JavaScript errors
-- Member area restrictions
+If the code shows up but no data arrives, go to [events not firing](doc:squarespace/troubleshoot/events-not-firing).
 
-**Resources:**
-- [Events Not Firing](doc:squarespace/troubleshoot/events-not-firing) - Diagnosing and fixing tracking issues
+## The store takes no orders
 
-### **3. Template & Display Issues**
+- **The site is private or has a site-wide password.** Customers cannot check out in either case.[^5][^6]
+- **Test mode is still on.** The store cannot take real payments.[^5]
+- **Stripe or PayPal came unlinked.** This happens by itself when the same account is connected to several sites or its password changes. Disconnect and reconnect it. Disconnecting Stripe can pause customers' active subscriptions.[^5]
+- **Nothing can be added to the cart.** Take custom code out of the header and the product's additional information, then try again.[^5]
+- **The cart icon is missing.** In most templates it shows only once something is in the cart. Express Checkout turns the cart off altogether.[^5]
 
-Visual and layout problems specific to Squarespace templates.
+## Something else
 
-**Common Symptoms:**
-- Layout shifting
-- Mobile display issues
-- Custom CSS not applying
-- Blocks not displaying correctly
-- Responsive design problems
-
-**Squarespace-Specific Causes:**
-- 7.0 vs 7.1 template differences
-- Fluid Engine limitations
-- Custom CSS overridden by template styles
-- Mobile styles not specified
-- Browser compatibility
-
-### **4. Commerce Issues**
-
-Problems related to Squarespace Commerce functionality.
-
-**Common Symptoms:**
-- Cart not updating
-- Checkout errors
-- Payment processing issues
-- Order confirmation not loading
-- Product variants not working
-- Inventory tracking errors
-
-**Common Causes:**
-- Ajax cart conflicts with custom code
-- Payment gateway configuration issues
-- Tax/shipping calculation errors
-- Stock management settings
-- Digital product delivery problems
-
-## **Diagnostic Steps**
-
-### **Step 1: Identify the Problem**
-
-**Questions to Ask:**
-- When did the issue start?
-- Does it happen on all pages or specific ones?
-- Is it browser-specific?
-- Does it occur on mobile, desktop, or both?
-- Can you reproduce it consistently?
-
-### **Step 2: Check Browser Console**
-
-1. Open your site
-2. Press F12 (or right-click > Inspect)
-3. Go to **Console** tab
-4. Look for red error messages
-5. Note any warnings or failed requests
-
-**Common Errors:**
-- `Uncaught ReferenceError: X is not defined` - Script not loaded
-- `Failed to load resource` - File not found or blocked
-- `Blocked by CORS policy` - Cross-origin issue
-
-### **Step 3: Test in Incognito/Private Mode**
-
-Many issues are caused by:
-- Browser extensions (especially ad blockers)
-- Cached files
-- Cookie conflicts
-
-**Test:**
-1. Open an incognito/private window
-2. Visit your site
-3. Check if the issue persists
-
-### **Step 4: Check Squarespace Version**
-
-Squarespace 7.0 and 7.1 behave differently.
-
-**Identify Your Version:**
-1. Log in to Squarespace
-2. Look at the template name
-3. Check if you have access to "Fluid Engine" (7.1 only)
-
-Or check the `<body>` class:
-- 7.1: `<body class="squarespace-7.1">`
-- 7.0: Various template classes
-
-### **Step 5: Review Recent Changes**
-
-**Check:**
-- Recent Code Injection updates
-- New plugins or integrations
-- Template changes
-- Squarespace platform updates
-
-**How to Check:**
-1. Pages > Website Tools > Code Injection - review all sections
-2. Check activity log if available
-3. Review any custom CSS
-
-## **Common Quick Fixes**
-
-### **Fix 1: Clear Cache**
-
-**Squarespace Cache:**
-- Changes can take a few minutes to propagate
-- Try adding `?nocache` to your URL
-- Log out and back in to Squarespace
-
-**Browser Cache:**
-- Hard refresh: Ctrl+Shift+R (Windows) or Cmd+Shift+R (Mac)
-- Clear browser cache completely
-- Test in incognito mode
-
-### **Fix 2: Disable Conflicting Code**
-
-If you recently added custom code:
-
-1. Go to Pages > Website Tools > Code Injection
-2. Comment out recent additions:
-```html
-<!-- Temporarily disabled
-<script>
-  // Your code here
-</script>
--->
-```
-3. Save and test
-4. Re-enable code piece by piece to identify the culprit
-
-### **Fix 3: Check Mobile Display**
-
-Test mobile-specific issues:
-1. Use browser DevTools device emulation (F12 > Device Toolbar)
-2. Test on actual mobile devices
-3. Check both portrait and landscape orientations
-4. Verify touch interactions work
-
-### **Fix 4: Validate Code Syntax**
-
-Common syntax errors:
-- Missing closing tags (`</script>`, `</div>`)
-- Unmatched quotes (`"` vs `'`)
-- Missing semicolons in JavaScript
-- Invalid CSS selectors
-
-**Tools:**
-- [JavaScript Validator](https://jshint.com/)
-- [HTML Validator](https://validator.w3.org/)
-- Browser console error messages
-
-## **Platform-Specific Considerations**
-
-### **Squarespace 7.0**
-
-**Characteristics:**
-- Traditional template system
-- More stable DOM structure
-- Template-specific quirks
-- Older JavaScript libraries (YUI)
-
-**Common Issues:**
-- Template-specific CSS conflicts
-- YUI framework compatibility
-- Less responsive than 7.1
-
-### **Squarespace 7.1 (Fluid Engine)**
-
-**Characteristics:**
-- Modern, flexible page builder
-- Dynamic content loading
-- Better mobile responsiveness
-- Sections-based layout
-
-**Common Issues:**
-- Ajax navigation affecting tracking
-- Dynamic content loading timing
-- CSS selectors changing dynamically
-- History state changes not triggering events
-
-**Solutions:**
-- Use History Change triggers in GTM
-- Add event listeners after DOMContentLoaded
-- Use more general CSS selectors
-- Test both initial load and navigation
-
-## **Testing Tools**
-
-### **Performance Testing**
-- [PageSpeed Insights](https://pagespeed.web.dev/) - Google's performance tester
-- [GTmetrix](https://gtmetrix.com/) - Detailed performance analysis
-- [WebPageTest](https://www.webpagetest.org/) - Advanced testing with multiple locations
-- Chrome DevTools Lighthouse - Built-in performance audit
-
-### **Tracking Testing**
-- [Google Tag Assistant](https://tagassistant.google.com/) - Verify Google tags
-- [Meta Pixel Helper](https://chrome.google.com/webstore/detail/facebook-pixel-helper/fdgfkebogiimcoedlicjlajpkdmockpc) - Test Meta Pixel
-- Browser Network tab - Monitor all requests
-- GA4 DebugView - Real-time event debugging
-
-### **Mobile Testing**
-- Chrome DevTools Device Mode - Simulate mobile devices
-- [BrowserStack](https://www.browserstack.com/) - Test on real devices
-- [Responsive Design Checker](https://responsivedesignchecker.com/) - Quick viewport testing
-
-### **Code Validation**
-- [W3C HTML Validator](https://validator.w3.org/)
-- [JSHint](https://jshint.com/) - JavaScript validator
-- [CSS Validator](https://jigsaw.w3.org/css-validator/)
-
-## **When to Contact Squarespace Support**
-
-Contact Squarespace support for:
-- Core platform issues (login problems, billing, account access)
-- Template bugs or errors
-- Commerce functionality problems
-- Domain and DNS issues
-- Email service issues
-
-**Don't contact for:**
-- Custom code debugging (they don't support custom code)
-- Third-party integration issues (GA4, GTM, Meta Pixel)
-- SEO or marketing strategy
-- Design customization beyond template settings
-
-**How to Contact:**
-1. Go to [Squarespace Help Center](https://support.squarespace.com/)
-2. Click "Contact Us"
-3. Choose chat or email support
-4. Provide detailed information about your issue
-
-## **Preventive Measures**
-
-### **1. Regular Backups**
-
-While Squarespace handles hosting backups:
-- Export your site content periodically
-- Keep copies of custom code
-- Document your integrations and settings
-
-### **2. Test Before Publishing**
-
-- Use Squarespace's preview mode
-- Test on multiple devices and browsers
-- Verify tracking in test mode
-- Check all forms and commerce functions
-
-### **3. Monitor Performance**
-
-- Set up Google Search Console
-- Check Core Web Vitals monthly
-- Monitor page speed trends
-- Review analytics for anomalies
-
-### **4. Document Changes**
-
-- Keep notes on custom code additions
-- Track integration implementations
-- Record settings changes
-- Note any workarounds or fixes
-
-## **Troubleshooting Resources**
-
-### **Performance Optimization**
-- [LCP (Largest Contentful Paint) Fixes](doc:squarespace/troubleshoot/slow-loading)
-- [CLS (Cumulative Layout Shift) Fixes](doc:squarespace/troubleshoot/layout-shift)
-
-### **Tracking Issues**
-- [Events Not Firing Solutions](doc:squarespace/troubleshoot/events-not-firing)
-
-### **Integration Guides**
-- [GA4 Setup](doc:google-analytics/setup/install)
-- [GTM Setup](doc:google-tag-manager/setup/install)
-- [Meta Pixel Setup](doc:meta-ads/setup/install)
-
-## **Community Resources**
-
-- [Squarespace Forum](https://forum.squarespace.com/) - Official community forum
-- [Squarespace Circle](https://circle.squarespace.com/) - Professional community
-- [r/squarespace](https://www.reddit.com/r/squarespace/) - Reddit community
-- Stack Overflow - For technical questions
-
-## **Best Practices to Avoid Issues**
-
-1. **Keep It Simple:**
-   - Minimize custom code
-   - Use native features when possible
-   - Avoid over-complicating integrations
-
-2. **Test Thoroughly:**
-   - Test changes in preview mode first
-   - Verify on multiple devices
-   - Check all critical paths (checkout, forms, etc.)
-
-3. **Stay Updated:**
-   - Follow Squarespace update announcements
-   - Update custom code for compatibility
-   - Review integration documentation regularly
-
-4. **Monitor Continuously:**
-   - Set up uptime monitoring
-   - Check analytics regularly
-   - Review error reports
-
-5. **Document Everything:**
-   - Note all customizations
-   - Keep backup copies of code
-   - Maintain a changelog
-
-## **Quick Reference: Common Error Messages**
-
-| Error Message | Likely Cause | Quick Fix |
-|---------------|-------------|-----------|
-| "fbq is not defined" | Meta Pixel not loaded | Check pixel installation in Code Injection |
-| "gtag is not defined" | GA4 not loaded | Verify GA4 setup |
-| "Y.Squarespace is undefined" | YUI not loaded or wrong timing | Wrap code in Y.use() callback |
-| "Cannot read property of undefined" | Element not found on page | Add null checks before accessing properties |
-| "Failed to load resource" | File not found or blocked | Check file path and ad blockers |
-| "Mixed Content" warning | HTTP resource on HTTPS site | Update resource URLs to HTTPS |
-
-## **Next Steps**
-
-Based on your specific issue:
-- **Performance problems?** See [LCP Optimization](doc:squarespace/troubleshoot/slow-loading) or [CLS Fixes](doc:squarespace/troubleshoot/layout-shift)
-- **Tracking not working?** See [Events Not Firing](doc:squarespace/troubleshoot/events-not-firing)
-- **Need to set up tracking?** Start with [Integrations Overview](doc:squarespace)
+A slow site and a jumping layout have their own pages: [slow loading](doc:squarespace/troubleshoot/slow-loading) and [layout shift](doc:squarespace/troubleshoot/layout-shift).

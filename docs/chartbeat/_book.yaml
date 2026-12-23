@@ -12,20 +12,16 @@ facts:
   script_url:
     value: "//static.chartbeat.com/js/chartbeat.js"
     source: https://docs.chartbeat.com/cbp/tracking/standard-websites/our-javascript
-    checked: 2026-12-16
+    checked: 2026-12-22
   ping_interval:
     value: "every 15 seconds"
     source: https://docs.chartbeat.com/cbp/tracking/standard-websites/our-javascript
-    checked: 2026-12-16
-  aq_retention:
+    checked: 2026-12-22
+  history_kept:
     value: "13 months"
-    source: https://help.chartbeat.com/hc/en-us/articles/210286377-FAQ-Advanced-Queries-data-retention-policy
-    checked: 2026-12-16
-  historical_lookback:
-    value: "the previous 12 calendar months"
-    source: https://help.chartbeat.com/hc/en-us/articles/5176921482267-April-2022-Expanding-the-number-of-viewable-months-in-Historical-Dashboards
-    checked: 2026-12-16
+    source: https://chartbeat.com/product/dashboards/
+    checked: 2026-12-22
   realtime_api_limit:
-    value: "200 requests per minute per domain"
-    source: https://help.chartbeat.com/hc/en-us/articles/360045337214-Guide-to-Chartbeat-APIs
-    checked: 2026-12-16
+    value: "200 requests per minute per host"
+    source: https://docs.chartbeat.com/cbp/api/real-time-apis/getting-started-with-our-real-time-api
+    checked: 2026-12-22

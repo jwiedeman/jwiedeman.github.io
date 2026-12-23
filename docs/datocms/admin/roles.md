@@ -1,430 +1,93 @@
 ---
 title: Roles and permissions
-summary: Comprehensive guide to DatoCMS user roles, permissions, and access control for secure content management.
-status: imported
+summary: The three default roles, what a custom role can limit, which limits need an Enterprise plan, and the permissions that amount to full control.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.datocms.com/docs/general-concepts/roles-and-permission-system
+    quotes:
+      - "Can do everything, including work with records, create and update models, configure project settings and work with API keys."
+      - "Can work with records, does not have access to models, API keys or project settings."
+      - "everything which is not explicitly allowed is denied"
+      - "you also need to give them permissions to view them"
+      - "Only the primary environment (useful for content editors)"
+      - "it's possible to edit only the content which the user has created themselves (or users with its same role)"
+      - "On an Enterprise plan, your project and models can have locale-specific permissions."
+      - "for each existing role, DatoCMS duplicates the content-level permissions you had on the original environment to the copy"
+      - "the permission to access the environments takes precedence over the content-level permissions"
+      - "Inherits permissions from"
+  - url: https://www.datocms.com/product-updates/new-projects-now-get-safer-api-tokens-by-default
+    quotes:
+      - "Both use a new Read-only role, which you'll find in your Roles settings next to Admin and Editor."
+      - "If your project was created before this change, nothing changes for you"
+  - url: https://www.datocms.com/pricing
+    quotes:
+      - "Tailor access rights to suit your unique requirements by creating custom roles and permissions"
+      - "The free plan provides access to all the functionalities of the Professional plan but with lower limits on resources."
+  - url: https://www.datocms.com/docs/content-management-api/resources/role
+    quotes:
+      - "Negative entries always win when they overlap."
+      - "Can create and edit roles and invite/remove collaborators"
+      - "Can manage API tokens"
+      - "Can promote a sandbox environment to primary (atomic swap) and toggle the project's maintenance mode."
+      - "require Workflows, an Enterprise feature"
+      - "Can create and edit the project schema: models, block models, fields, fieldsets, validators, and plugins"
+      - "When debugging \"why can't this user do X?\", read meta.final_permissions, not attributes."
+      - "wrest a record from another user currently editing it"
+      - "Can edit favicon, global SEO settings and no-index policy"
+  - url: https://www.datocms.com/docs/content-management-api/resources/role/create
+    quotes:
+      - "Most custom roles are easier to build by duplicating the closest-matching built-in role"
+  - url: https://www.datocms.com/docs/general-concepts/primary-and-sandbox-environments
+    quotes:
+      - "If enabled, no user can edit the primary environment and make changes to its schema and configuration, regardless of their role."
+      - "You can do this by going to Project settings > Global properties"
+  - url: https://www.datocms.com/docs/content-management-api/resources/access-token
+    quotes:
+      - "Returned on every endpoint (create, update, retrieve, list, rotate) to callers whose current role has can_manage_access_tokens"
 order: 3
 ---
 
-Understanding DatoCMS roles and permissions is essential for secure and efficient project management. This guide explains each role, their capabilities, and best practices for access control.
+A role belongs to one project and is given to collaborators, single sign-on users and [API tokens](doc:datocms/admin/access-overview#api-tokens). Organization members have a [separate pair of roles](doc:datocms/admin/access-overview#organization-members), Owner and Viewer.
 
-## DatoCMS Permission Model
+## Default roles
 
-DatoCMS uses a role-based access control (RBAC) system with predefined roles and customizable permissions per environment.
+| Role | Can do |
+|---|---|
+| Admin | Everything: records, models, project settings and API tokens[^1] |
+| Editor | Work with records. No models, tokens or project settings[^1] |
+| Read-only | Read content. New projects have had it since November 2026; older ones were left as they were[^2] |
 
-### Key Concepts
+Any other role, such as translator or author, you make yourself. Custom roles are part of the Professional plan, and the free plan has the same features with lower limits.[^3]
 
-**Roles**: Predefined sets of permissions for different user types
-**Environments**: Separate content spaces (primary, sandbox)
-**API Tokens**: Programmatic access with specific scopes
-**Content Model**: Schema defining content structure
+The quickest start is to duplicate the nearest role and change the copy.[^5]
 
-## Standard DatoCMS Roles
+## Limit what a role can touch
 
-### 1. Owner
+Anything you do not allow is denied. That includes viewing: a role that may edit a model but not view it cannot open the record at all.[^1] You can limit a role by:
 
-**Access Level**: Full control over everything
+- **Environment.** All, only the primary, or only the sandboxes. Editors normally need the primary only.[^1]
+- **Model and action.** View, create, edit, publish, delete and so on, for each model. "Take over" lets someone take a record away from a colleague who is editing it.[^4]
+- **Creator.** Only records made by the person, or by anyone with the same role.[^1]
+- **Language.** Enterprise plan only.[^1]
+- **Workflow stage.** Enterprise plan only, because workflows are.[^4]
 
-**Capabilities:**
-- Manage all project settings
-- Manage billing and subscription
-- Invite and remove collaborators
-- Assign roles to users
-- Manage all environments
-- Configure content model
-- Create/edit/delete all content
-- Manage API tokens and webhooks
-- Configure roles and permissions
-- Delete project
+A role can inherit from other roles through **Inherits permissions from**.[^1] When roles disagree, a "not allowed" rule beats an "allowed" one.[^4] If someone cannot do what their role seems to allow, look at the role's `meta.final_permissions` in the Content Management API. It shows the result after inheritance.[^4]
 
-**Use Cases:**
-- Project founders
-- Business owners
-- Senior leadership with full oversight
+## Permissions that amount to full control
 
-**Security Requirements:**
-- **Mandatory**: SSO + MFA enforcement
-- Regular security audits
-- Documented approval for role assignment
-- Quarterly access review
+Before you add one of these to a custom role, consider whether the person should simply be an Admin:
 
-**Best Practices:**
-- Limit to 1-2 people per project
-- Never share credentials
-- Use dedicated email (not personal)
-- Enable all available security features
+| Permission | Why it is risky |
+|---|---|
+| Manage users | It covers editing roles as well as inviting people[^4] |
+| Manage API tokens | Shows the secret of every token, including any that can write[^7] |
+| Edit the schema | Covers plugins as well as models and fields[^4] |
+| Promote environments | Swaps the live content in one step, and also controls maintenance mode[^4] |
+| Edit favicon and global SEO | Includes the setting that tells search engines not to index the site[^4] |
 
-### 2. Admin
+## Roles and environments
 
-**Access Level**: Full access except billing and project deletion
+Content permissions are stored for each environment. When you fork one, they are copied to the sandbox.[^1] So you can change an editor's permissions in the sandbox, and they take effect when it becomes the primary. The editor cannot enter the sandbox meanwhile, because the permission to enter an environment is checked first.[^1]
 
-**Capabilities:**
-- Invite and remove collaborators
-- Assign Editor/Translator roles (cannot assign Admin)
-- Manage all environments
-- Configure content model
-- Create/edit/delete all content
-- Manage API tokens
-- Configure webhooks
-- View activity logs
-
-**Cannot Do:**
-- Manage billing
-- Delete project
-- Assign Admin role to others
-- Remove Owner
-
-**Use Cases:**
-- Content managers
-- Technical leads
-- Project managers
-
-**Security Requirements:**
-- SSO + MFA recommended
-- Regular permission audits
-- Document role assignments
-- Monthly access review
-
-**Best Practices:**
-- Limit to 2-5 people per project
-- Grant only when full access needed
-- Review quarterly
-- Document all Admin actions
-
-### 3. Editor
-
-**Access Level**: Full content management, limited settings
-
-**Capabilities:**
-- Create/edit/delete content in assigned environments
-- Upload and manage assets
-- Publish content
-- Use all content types
-- View and use content model
-- Collaborate with other editors
-
-**Cannot Do:**
-- Modify content model
-- Invite users
-- Manage API tokens
-- Access billing
-- Configure webhooks
-- Change project settings
-
-**Use Cases:**
-- Content creators
-- Content managers
-- Marketing team members
-- Regular contributors
-
-**Security Requirements:**
-- MFA recommended
-- Environment-specific access
-- Content approval workflows (optional)
-
-**Best Practices:**
-- Most common role for team members
-- Grant access only to needed environments
-- Use for day-to-day content work
-- Review access quarterly
-
-### 4. SEO Editor
-
-**Access Level**: Content editing with focus on SEO fields
-
-**Capabilities:**
-- Edit SEO metadata (title, description, OG tags)
-- Edit content in assigned environments
-- View content structure
-- Upload images for SEO
-- Manage meta tags
-
-**Cannot Do:**
-- Modify content model
-- Delete content
-- Invite users
-- Access settings
-
-**Use Cases:**
-- SEO specialists
-- Marketing coordinators
-- Content optimizers
-
-**Best Practices:**
-- Use for SEO-focused team members
-- Combine with Editor role if broader access needed
-- Review SEO changes regularly
-
-### 5. Translator
-
-**Access Level**: Translation-focused content editing
-
-**Capabilities:**
-- Edit translated content fields
-- View content in all locales
-- Translate content
-- Manage locale-specific content
-
-**Cannot Do:**
-- Edit content model
-- Delete content
-- Publish content (in some configurations)
-- Access settings
-
-**Use Cases:**
-- Translation team
-- Localization specialists
-- Multilingual content managers
-
-**Best Practices:**
-- Grant access to specific locales only
-- Use for multi-language projects
-- Review translations before publication
-
-### 6. Read-only / Viewer
-
-**Access Level**: View-only access to content
-
-**Capabilities:**
-- View all content in assigned environments
-- View content model
-- View assets
-- Export content (if enabled)
-
-**Cannot Do:**
-- Edit any content
-- Create content
-- Delete content
-- Upload assets
-- Change settings
-
-**Use Cases:**
-- Stakeholders needing visibility
-- Auditors
-- Clients reviewing content
-- Temporary contractors
-- External reviewers
-
-**Best Practices:**
-- Use for oversight without editing rights
-- Time-box access for external users
-- Review and remove when no longer needed
-- Grant only to specific environments
-
-## Custom Roles
-
-DatoCMS allows creating custom roles with granular permissions.
-
-### Creating Custom Roles
-
-1. Navigate to **Settings** → **Roles**
-2. Click **Add role**
-3. Configure permissions:
-   - **Content permissions**: CRUD on specific models
-   - **Asset permissions**: Upload, edit, delete
-   - **Environment access**: Which environments
-   - **Locale access**: Which languages
-
-### Custom Role Examples
-
-**Content Approver:**
-- View all content: Yes
-- Edit content: No
-- Publish content: Yes
-- Delete content: No
-
-**Asset Manager:**
-- View content: Yes
-- Edit content: No
-- Manage assets: Yes
-- Upload assets: Yes
-
-**Draft Writer:**
-- Create content: Yes
-- Edit own content: Yes
-- Publish content: No
-- Delete content: No
-
-## Environment-Based Permissions
-
-### Primary Environment
-
-**Typical Access:**
-- Owner: Full access
-- Admin: Full access
-- Editor: Limited to approved editors
-- Others: Read-only or no access
-
-### Sandbox/Staging Environments
-
-**Typical Access:**
-- Developers: Full access for testing
-- Editors: Limited access
-- External: No access
-
-### Best Practices
-
-- Restrict primary environment to trusted users
-- Use sandbox for experimentation
-- Test content model changes in sandbox first
-- Promote changes to primary after review
-
-## API Token Permissions
-
-### Token Types
-
-**Full Access Token:**
-- Read and write all content
-- Modify content model
-- Manage assets
-
-**Read-only Token:**
-- Read content via GraphQL API
-- No write permissions
-- Safe for frontend applications
-
-**Environment-Scoped Token:**
-- Access limited to specific environment
-- Useful for preview deployments
-
-### API Token Best Practices
-
-1. **Use read-only tokens** for frontend applications
-2. **Scope to specific environment** when possible
-3. **Rotate regularly** (quarterly minimum)
-4. **Never commit to git** - use environment variables
-5. **Revoke immediately** when user leaves
-6. **Monitor usage** via activity logs
-
-## Permission Matrix
-
-| Action | Owner | Admin | Editor | SEO Editor | Translator | Read-only |
-|--------|-------|-------|--------|------------|-----------|-----------|
-| Manage billing | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ |
-| Delete project | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ |
-| Invite users | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ |
-| Assign roles | ✓ | ✓* | ✗ | ✗ | ✗ | ✗ |
-| Modify content model | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ |
-| Create content | ✓ | ✓ | ✓ | ✓ | ✓** | ✗ |
-| Edit content | ✓ | ✓ | ✓ | ✓ | ✓** | ✗ |
-| Delete content | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ |
-| Publish content | ✓ | ✓ | ✓ | ✓ | Varies | ✗ |
-| Manage assets | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ |
-| Manage API tokens | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ |
-| Configure webhooks | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ |
-| View activity logs | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ |
-
-*Admin cannot assign Admin role
-**Only in assigned locales
-
-## Role Selection Guidelines
-
-### Choose Owner for:
-- Business owners
-- Legal entity representatives
-- 1-2 maximum per project
-
-### Choose Admin for:
-- Technical leads
-- Content operations managers
-- 2-5 maximum per project
-
-### Choose Editor for:
-- Content creators
-- Marketing team
-- Daily content contributors
-- Most team members
-
-### Choose SEO Editor for:
-- SEO specialists
-- Marketing coordinators
-- When full editor access not needed
-
-### Choose Translator for:
-- Translation teams
-- Localization specialists
-- Multi-language projects only
-
-### Choose Read-only for:
-- Stakeholders
-- Auditors
-- Temporary reviewers
-- External clients
-
-## Access Control Best Practices
-
-### Principle of Least Privilege
-
-Grant minimum access needed:
-1. Start with Read-only
-2. Upgrade to Editor if needed
-3. Only grant Admin when absolutely necessary
-4. Owner role extremely rare
-
-### Regular Access Reviews
-
-**Monthly:**
-- Review new users added
-- Verify role appropriateness
-- Check for inactive accounts
-
-**Quarterly:**
-- Full collaborator audit
-- Environment access review
-- API token review
-- Role justification check
-
-**Annually:**
-- Complete access recertification
-- Document all access
-- Archive audit logs
-
-### Documentation Requirements
-
-Document for each user:
-- Date added
-- Approver
-- Role assigned
-- Environment access
-- Justification
-- Review date
-- Removal date (if applicable)
-
-## Security Incidents
-
-### If Account Compromised
-
-1. **Immediate Actions:**
-   - Remove user from project
-   - Revoke all API tokens
-   - Review recent activity logs
-   - Check for unauthorized content/model changes
-   - Verify no malicious webhooks added
-
-2. **Investigation:**
-   - Determine scope of compromise
-   - Check if API keys exposed
-   - Review content modifications
-   - Verify no data exfiltration
-
-3. **Remediation:**
-   - Restore any damaged content
-   - Rotate all shared credentials
-   - Reset project API tokens
-   - Notify affected team members
-
-4. **Prevention:**
-   - Implement stronger access controls
-   - Mandatory MFA for all users
-   - Regular security training
-   - Quarterly access audits
-
-## Next Steps
-
-- [Adding and Removing Users](doc:datocms/admin/add-users) - User lifecycle management
-- [DatoCMS Integrations](doc:datocms) - Configure tracking and tools
-
-## Related Resources
-
-- [DatoCMS Roles Documentation](https://www.datocms.com/docs/general-concepts/roles-and-permissions)
-- [DatoCMS API Tokens](https://www.datocms.com/docs/content-delivery-api/authentication)
-- [DatoCMS Security](https://www.datocms.com/security)
+If you want nobody, Admins included, to change models directly on the live content, turn on **Force the use of sandbox environments** under **Project settings → Global properties**.[^6]

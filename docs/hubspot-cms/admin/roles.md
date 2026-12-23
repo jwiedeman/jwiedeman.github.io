@@ -1,476 +1,96 @@
 ---
 title: Roles and permissions
-summary: HubSpot Super Admin and hub-specific permissions for CMS, Marketing, Sales, and Service — including custom permission sets and seat types.
-status: imported
+summary: HubSpot has few fixed roles. Access is a list of switches per user, and these are the ones that control the website.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://knowledge.hubspot.com/user-management/hubspot-user-permissions-guide
+    quotes:
+      - "toggle the Edit switch on to let the user create, edit, and delete blog content, as well as create and edit blog authors. However, they cannot publish new posts or update live posts."
+      - "toggle the Edit switch on to let the user create, edit, and delete website page content. However, they cannot create new pages or update live pages."
+      - "toggle the Publish switch on to let the user publish and update website page content"
+      - "toggle the Design tools switch on to let the user edit templates and modules"
+      - "toggle the Website settings switch on to let the user edit website settings. This will also give the user the ability to update the SEO tool and manage the email account settings."
+      - "toggle the Global content and theme settings switch on to let the user edit global content and themes for website content"
+      - "toggle the Domain settings switch on to let the user connect and edit domains"
+      - "toggle the Edit switch on to let the user create, edit, and delete URL redirects"
+      - "toggle the HubDB table settings switch on to let the user configure table settings and create, clone, unpublish, or delete HubDB tables"
+      - "With Marketing Access switched on, you can turn on more specific marketing tool permissions."
+      - "personal access keys for CLI authentication"
+      - "it's recommended to start with the Developer permission template"
+      - "Super Admin can do virtually anything in the account"
+      - "Only a Super Admin can set another user as a super admin."
+      - "Partner Admin permissions can only be granted to HubSpot Solutions Partner employees working in your account."
+      - "you must be a Super Admin to access private apps"
+      - "A Content Hub or Marketing Hub Enterprise subscription is required to limit access to blog posts and pages by teams."
+      - "Even if access to specific assets has been restricted to certain teams or users, Super Admins still have the ability to view them."
+  - url: https://knowledge.hubspot.com/user-management/create-permission-sets
+    quotes:
+      - "Super Admin permissions are required to create and edit permission sets."
+      - "Assigning a permission set will override an individual's permissions."
+      - "Changes will apply to all users currently assigned to the permission set."
+      - "Up to 100 permission sets can be created."
+      - "copy another user's permissions or use a suggested set of permissions based on common roles"
+  - url: https://knowledge.hubspot.com/user-management/manage-user-permissions
+    quotes:
+      - "Users need to log out of the account and back in before updates to their permissions take effect."
+      - "Permission updates can take up to five minutes to take effect across HubSpot's systems."
+      - "An Enterprise subscription is required to create and edit permission sets."
+      - "In the user table, click a user record, then click the Access tab."
+      - "HubSpot assets can have limited access, which will override permissions."
+      - "any new permissions added to the set will be turned on by default for them"
+      - "Under Permissions, click Edit permissions."
+  - url: https://knowledge.hubspot.com/website-and-landing-pages/approve-hubspot-content
+    quotes:
+      - "Content Hub Enterprise is required for blog posts and pages."
+      - "Super Admins can skip approvals."
 order: 3
 ---
 
-HubSpot provides predefined roles with specific permissions to control what users can access and modify. Understanding these roles is critical for secure and efficient team management.
-
-## Permission Model Overview
-
-HubSpot uses a role-based access control (RBAC) system:
-- **Roles** define a set of permissions
-- **Users** are assigned one or more roles
-- **Permissions** control access to tools and data
-
-### Permission Levels
-
-1. **View** - Can see data but not edit
-2. **Edit** - Can modify existing records
-3. **Create** - Can create new records
-4. **Delete** - Can remove records
-5. **Publish** - Can make content live (CMS specific)
-6. **Access** - Can use specific tools or settings
-
-## Standard HubSpot Roles
-
-### Super Admin
-
-**Description:** Full access to everything in the portal. Assign only to account owners and technical administrators.
-
-**Permissions:**
-- All HubSpot tools and features
-- All content (create, edit, publish, delete)
-- All settings (account, integrations, billing)
-- User management (add, edit, remove users)
-- Design tools (templates, modules)
-- API access and integrations
-- Billing and subscription management
-- Domain and DNS settings
-- Delete portal (critical action)
-
-**CMS Specific:**
-- Full access to Site Header/Footer HTML
-- Can modify templates and modules
-- Can publish and unpublish any content
-- Can manage domains and URLs
-
-**Caution:** Only assign to trusted administrators. Super Admins can:
-- Delete all portal data
-- Remove other admins
-- Change billing
-- Access all customer data
-
-### Marketing
-
-**Description:** Access to all marketing tools -- emails, landing pages, forms, workflows, social, and analytics. Does not include billing, portal settings, or user management.
-
-**Permissions:**
-- Email campaigns
-- Landing pages
-- Forms and CTAs
-- Blogs
-- Social media tools
-- Marketing analytics
-- Workflows
-- Lists and contacts
-- Cannot delete portal
-- Cannot manage billing
-- Limited user management
-
-**CMS Specific:**
-- Can create and edit pages
-- Can publish pages
-- Can edit blog posts
-- Can manage website files
-- Cannot access Site Header/Footer HTML
-- Cannot modify templates (view only)
-
-**Use case:** Team member who creates campaigns and content but doesn't need full admin access.
-
-### Sales
-
-**Description:** CRM and sales tool access -- contacts, deals, pipelines, sequences, and calling. No CMS or portal settings access.
-
-**Permissions:**
-- Contacts and companies
-- Deals and pipelines
-- Sales activities
-- Sequences
-- Sales analytics
-- Calling and meeting scheduler
-- Limited marketing tools
-- No CMS access
-- No settings access
-
-**CMS Specific:**
-- No page editing capabilities
-- No blog access
-- May view published content
-
-**Use case:** Sales team members who need CRM access but not website/content management.
-
-### Service
-
-**Description:** Tickets, conversations, knowledge base, and customer feedback tools. No CMS editing access.
-
-**Permissions:**
-- Tickets and conversations
-- Knowledge base
-- Customer feedback
-- Service analytics
-- Help desk tools
-- Limited marketing/sales tools
-- No CMS editing access
-
-**CMS Specific:**
-- Can view knowledge base articles
-- Can create/edit KB content
-- No website page access
-
-### Website Editor
+Apart from Super Admin and Partner Admin, HubSpot has no fixed roles such as "editor" or "author". Each user has a list of switches, and templates or saved sets only fill the list in for you. To see someone's list, open them in **[[fact:hubspot-cms#users_path]]** and click the **Access** tab, then **Edit permissions** to change it.[^3]
 
-**Description:** CMS content management without access to settings, templates, or user management. Typical role for content editors.
-
-**Permissions:**
-- Create and edit website pages
-- Create and edit landing pages
-- Create and edit blog posts
-- Manage files and images
-- Edit HubSpot forms and CTAs
-- View page analytics
-- Cannot access Site Header/Footer HTML
-- Cannot edit templates or modules
-- Cannot manage domains
-- Cannot access settings
-- Cannot manage users
-
-**CMS Specific:**
-- Full content editing capabilities
-- Can publish content
-- Can organize files in File Manager
-- Can use Design Tools (view only)
-- Cannot modify tracking codes
-
-**Use case:** Content manager who creates and publishes pages but doesn't need access to technical settings.
-
-### Website Contributor
-
-**Description:** Blog-only access. Posts require review before publishing. Cannot create website pages or access settings. Intended for guest bloggers, freelancers, and contractors.
-
-**Permissions:**
-- Create blog posts
-- Edit own blog posts
-- Upload images to blog posts
-- View blog analytics
-- Cannot publish blog posts (must submit for review)
-- Cannot create website pages
-- Cannot access settings
-- Cannot manage users
-- Cannot edit other users' posts
-
-**CMS Specific:**
-- Blog-only access
-- Submit posts for review workflow
-- Cannot access File Manager directly
-- Cannot edit templates
-
-**Use case:** External contributor who writes blog content that needs approval before publishing.
-
-### View-Only
-
-**Description:** Read-only access to all portal data -- content, analytics, contacts, and deals. Cannot edit, create, or publish anything.
-
-**Permissions:**
-- View all content
-- View analytics and reports
-- View contacts and deals
-- Cannot edit anything
-- Cannot create content
-- Cannot publish
-- Cannot access settings
-
-**CMS Specific:**
-- Can view published pages
-- Can view page analytics
-- Cannot edit or create
-
-**Use case:** Executive who needs to review performance but not make changes.
-
-## Hub-Specific Roles
-
-### CMS Hub Professional
-
-**Additional roles:**
-- **CMS Contributor** - Content creation with approval workflow
-- **CMS Editor** - Content editing and publishing
-
-### Marketing Hub Enterprise
-
-**Additional roles:**
-- **Marketing Administrator** - Settings access without Super Admin
-- **Campaign Manager** - Campaign-specific permissions
-
-### Sales Hub Enterprise
-
-**Additional roles:**
-- **Sales Administrator** - Sales settings management
-- **Sales Manager** - Team oversight capabilities
-
-### Service Hub Enterprise
-
-**Additional roles:**
-- **Service Administrator** - Service settings management
-- **Service Manager** - Team and workflow management
-
-## Custom Roles (Enterprise Only)
-
-Enterprise subscriptions allow creating custom roles with granular permissions.
-
-### Creating Custom Roles
-
-1. **Settings → Users & Teams → Permission Sets**
-2. Click **Create permission set**
-3. Name the role
-4. Select specific permissions:
-   - Tool access (which tools)
-   - Data access (which records)
-   - Scope (all teams or specific teams)
-
-### Custom Permission Examples
-
-**Content Approver:**
-- View: All content
-- Edit: None
-- Publish: All content
-- Settings: None
-
-**SEO Specialist:**
-- View: All pages
-- Edit: Page meta data, URLs
-- Publish: None (submit for review)
-- Settings: URL redirects
-
-**Analytics Viewer:**
-- View: All analytics reports
-- Edit: None
-- Publish: None
-- Settings: None
-
-### Permission Scopes
-
-**Account-level:**
-- All content across portal
-- All teams
-
-**Team-level:**
-- Only content owned by specific teams
-- Useful for multi-brand or multi-site setups
+## Website permissions
 
-**Individual-level:**
-- Only content created by that user
-- Prevents editing others' work
-
-## Permission Matrix
-
-### CMS Permissions
-
-| Action | Super Admin | Marketing | Website Editor | Website Contributor |
-|--------|-------------|-----------|----------------|---------------------|
-| Create pages | | | | |
-| Edit pages | | | | |
-| Publish pages | | | | |
-| Delete pages | | | | |
-| Create blog posts | | | | |
-| Edit own blog posts | | | | |
-| Edit others' posts | | | | |
-| Publish blog posts | | | | |
-| Access Design Tools | | View only | View only | |
-| Edit templates | | | | |
-| Edit Site Header HTML | | | | |
-| Manage domains | | | | |
-| Manage files | | | | Blog only |
+These switches appear when you edit a user. Blog, page, redirect and design permissions are on the **Marketing** tab, under **Marketing Access**. The settings, HubDB and developer permissions are on the **Account** tab.[^1]
 
-### Settings Permissions
+| Permission | Lets the user |
+|---|---|
+| Website pages, Landing pages, Blog: **Edit** | Work on drafts and delete content, but not publish or update live content |
+| Website pages, Landing pages, Blog: **Publish** | Publish and update live content |
+| **Design tools** | Edit templates and modules |
+| **Global content and theme settings** | Edit global content and themes |
+| **Website settings** | Edit website settings, including [site-wide code](doc:hubspot-cms/setup/add-scripts), and also the SEO tool and email account settings |
+| **Domain settings** | Connect and edit domains |
+| **URL Redirects** | View, or create, edit and delete, redirects |
+| **HubDB table settings** | Create, clone, unpublish or delete tables |
+| **Developer tools access** | Use developer features, including keys for the command-line tools |
 
-| Action | Super Admin | Marketing | Sales | Website Editor |
-|--------|-------------|-----------|-------|----------------|
-| Account settings | | | | |
-| User management | | Limited | Limited | |
-| Billing | | | | |
-| Integrations | | Limited | Limited | |
-| Marketing settings | | | | |
-| Sales settings | | | Limited | |
-| CMS settings | | Limited | | |
-| API access | | | | |
-
-## Special Permissions
+All of these come from HubSpot's permissions guide.[^1]
 
-### Design Tools Access
-
-**Who has access:**
-- Super Admin: Full (edit, create, delete)
-- Marketing: View only
-- Website Editor: View only
+Three things surprise people:
 
-**What you can do:**
-- Create templates
-- Edit modules
-- Modify global CSS/JavaScript
-- Build custom CMS components
+- **Edit includes delete.**[^1] Someone who should only draft can still delete a page.
+- **Edit may not be enough to start a page.** The guide says that users with Edit can create page content, and then that they cannot create new pages.[^1] If a writer has to start pages, test with their account.
+- **Website settings is a powerful switch.** Whoever has it can run any script on every page. Give it to the people you would trust with that.
 
-**Requirement:** Technical knowledge of HTML, CSS, HubL
+## Super Admin
 
-### Site Header/Footer HTML
+A Super Admin can do nearly everything in the account, including things no switch covers, and only another Super Admin can appoint one.[^1] Private apps, which hold API tokens, are open to Super Admins only.[^1] Keep the number small, but have at least two, so one lost login does not lock you out.
 
-**Who has access:**
-- Super Admin only
+If you made a developer a Super Admin only for the tools, move them off it. HubSpot recommends starting from the **Developer** permission template.[^1] Agency staff can be [Partner Admins](doc:hubspot-cms/admin/access-overview#give-an-agency-access).
 
-**What it controls:**
-- Global tracking codes (GA4, GTM, Meta Pixel)
-- Custom scripts and styles
-- Third-party integrations
+## Reuse a set of permissions
 
-**Why restricted:** Critical for analytics; incorrect code can break site.
+You can start from a template or copy another user's permissions.[^2] Saved **permission sets**, which update everyone assigned to them when you change the set, need an Enterprise subscription.[^2][^3] Super Admins create them, up to 100.[^2]
 
-### Domain Management
+Two side effects: assigning a set replaces the permissions the person had,[^2] and when HubSpot adds new permissions to a set, they are switched on by default for the people in it.[^3] Review your sets from time to time.
 
-**Who has access:**
-- Super Admin only
+## Limit who can touch which pages
 
-**What you can do:**
-- Connect domains
-- Configure DNS
-- Set up SSL certificates
-- Manage URL redirects
+Restricting pages and posts to certain teams requires Content Hub or Marketing Hub Enterprise, and Super Admins still see everything.[^1] Requiring approval before a page or post goes live needs Content Hub Enterprise, and Super Admins can skip it.[^4] On lower plans, the nearest thing is to give writers Edit and keep Publish for reviewers.
 
-**Why restricted:** Domain changes can break website access.
+## A permission does not work
 
-## Role Assignment Best Practices
-
-### 1. Start Minimal
-
-Assign the least permissive role:
-- Blog writer → Website Contributor
-- Content manager → Website Editor
-- Only trusted admins → Super Admin
-
-Increase permissions only when necessary.
-
-### 2. Regular Role Reviews
-
-**Quarterly review:**
-- Is role still appropriate?
-- Has user's job changed?
-- Do they need more/fewer permissions?
-
-### 3. Document Role Assignments
-
-Maintain spreadsheet:
-```
-User | Role | Reason | Date Assigned | Review Date
-John | Super Admin | IT Manager | 2024-01-01 | 2024-07-01
-Jane | Website Editor | Content Lead | 2024-02-15 | 2024-08-15
-```
-
-### 4. Limit Super Admins
-
-**Recommended:**
-- 2-3 Super Admins maximum
-- Primary account owner
-- Technical administrator
-- Backup administrator
-
-**Avoid:** Giving Super Admin to anyone who "might need it."
-
-### 5. Use Team Permissions
-
-For large organizations:
-- Assign users to teams
-- Use team-based permissions
-- Content owned by teams, not individuals
-
-## Upgrading User Permissions
-
-### When to Upgrade
-
-**Website Contributor → Website Editor:**
-- Consistently creates quality content
-- Needs to edit pages, not just blog
-- Requires self-publishing capability
-
-**Website Editor → Marketing:**
-- Managing campaigns beyond content
-- Needs workflow and email access
-- Responsible for marketing strategy
-
-**Marketing → Super Admin:**
-- Promoted to admin role
-- Needs user management access
-- Requires full settings control
-
-### How to Upgrade
-
-1. Settings → Users & Teams → Users
-2. Click user name
-3. Edit → Change role
-4. Save
-5. Document change in audit log
-
-## Troubleshooting Permission Issues
-
-### User Can't Access Feature
-
-**Check:**
-1. User's role includes that permission
-2. Feature available in subscription (Professional, Enterprise)
-3. Not restricted by team permissions
-4. Not blocked by custom permission set
-
-### User Can't Publish Content
-
-**Common causes:**
-- Website Contributor role (can't publish)
-- Content assigned to different team
-- Approval workflow enabled
-
-**Solution:** Upgrade to Website Editor or have authorized user publish.
-
-### User Can't See Analytics
-
-**Check:**
-- Role includes analytics access
-- Not filtered by team (only see own team's data)
-- Sufficient subscription level
-
-### User Can Edit But Not Delete
-
-**Expected behavior:** Some roles can edit but not delete.
-
-**Example:** Website Editor can edit pages but not delete them (Super Admin only).
-
-## Security Recommendations
-
-### Critical Permissions
-
-Restrict to Super Admins only:
-- Billing and subscriptions
-- User management (adding/removing)
-- Domain and DNS settings
-- Site Header/Footer HTML
-- API key management
-- Portal deletion
-
-### Multi-Factor Authentication
-
-**Require for:**
-- All Super Admins (mandatory)
-- Marketing users (recommended)
-- Anyone with publishing access (recommended)
-
-### Activity Monitoring
-
-**Review regularly:**
-- Settings → Users & Teams → Activity Log
-- Track user logins
-- Monitor permission changes
-- Review data exports
-
-## Next Steps
-
-- **[Adding/Removing Users](doc:hubspot-cms/admin/add-users)** - Manage users step-by-step
-- **[User Management Overview](doc:hubspot-cms/admin/access-overview)** - General user management
-- **[HubSpot CMS Hub](doc:hubspot-cms)** - Platform overview
-
-For official documentation, see [HubSpot User Permissions](https://knowledge.hubspot.com/settings/hubspot-user-permissions-guide).
+1. Have the user log out and in again. Changes do not apply until they do, and can take five minutes to spread.[^3]
+2. Check the [seat](doc:hubspot-cms/admin/access-overview#seats). A View-Only seat cannot edit, whatever the switches say.
+3. Check whether access to that page is limited to certain people. That limit overrides permissions.[^3]

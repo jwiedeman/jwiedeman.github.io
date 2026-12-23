@@ -14,7 +14,7 @@ sources:
 2. Click **Connect** beside Google Analytics, paste the GA4 Measurement ID, and click **Submit**.
 3. Click **Submit** again in the settings window, then publish.
 
-The connection is free for all Sitebuilder+ users, while custom code can require a paid plan. On a free site this is the way to get GA4.
+The connection is free for all Sitebuilder+ users, while custom code needs the Business plan. On a Free or Personal site this is the way to get GA4.
 
 It takes an ID and nothing else. Yola does not document any settings for extra events. To send your own, add the Google tag as [custom code](doc:yola/setup/add-scripts) and disconnect the integration, or page views are counted twice.
 
@@ -24,4 +24,4 @@ Classic has a Google Analytics field under **Settings → Tracking**, but Yola's
 
 ## Yola's own numbers
 
-Yola has built-in statistics as well. They are collected separately, so the totals will not match GA4.
+Yola has [built-in statistics](doc:yola/troubleshoot/common-problems#yolas-statistics-are-missing-or-do-not-match) from the Personal plan up. They are collected separately, so the totals will not match GA4.

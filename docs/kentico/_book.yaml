@@ -4,4 +4,8 @@ status: active
 owner: Kentico
 aliases: [Kentico CMS, Xperience by Kentico]
 summary: A .NET content management and marketing platform; Xperience by Kentico is the current product.
-facts: {}
+facts:
+  kx13_support_ends:
+    value: December 31, 2026
+    source: https://www.kentico.com/services/support/support-lifecycle
+    checked: 2026-12-22

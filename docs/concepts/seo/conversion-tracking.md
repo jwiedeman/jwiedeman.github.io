@@ -2,90 +2,73 @@
 title: "Conversions from search"
 group: "Measuring"
 order: 9
-summary: Configure GA4 conversion events, Google Ads import, and server-side tracking to accurately attribute leads and revenue to organic search traffic.
-status: imported
+summary: "Tie leads and sales to organic search: the report to use, why you cannot get conversions per query, and why clicks and sessions never match."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/monitor-debug/google-analytics-search-console
+    quotes:
+      - "how well the page does in terms of driving engagement and conversions on your website"
+      - "you could use the country, device, landing page dimensions"
+      - "using Search Console bulk exports and Google Analytics BigQuery exports"
+      - "Search Console reports only on the Google Search canonical URL, whereas Google Analytics reports on any URL that includes the tracking code"
+      - "the default time zone is Pacific Time (PT)"
+      - "while Search Console counts every click in Google Search"
+      - "If your site is asking users to accept tracking, and users opt out, that can skew Google Analytics data."
+      - "If the difference is small, you can ignore the discrepancies."
+      - "what's important is that the general trends have the same pattern"
+  - url: https://developers.google.com/search/docs/monitor-debug/identify-google-search-traffic
+    quotes:
+      - "The Referer header doesn't include the search query that the user entered."
+      - "shows up as referral or direct traffic, check whether custom channel rules, referral exclusions"
+      - "may replace the Referer with your own page's URL"
+      - "When users in the United Kingdom click a link in Search generative AI features"
+      - "it isn't added to links from Google Ads"
+      - "This represents only part of your traffic from generative AI features in Google Search"
+      - "redirects that don't preserve the query string drop URL parameters"
+  - url: https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema
+    quotes:
+      - "The page path associated with the first pageview in a session."
+      - "The percentage of sessions in which any key event was triggered."
+  - url: https://developers.google.com/search/blog/2025/05/succeeding-in-ai-search
+    quotes:
+      - "clicks are higher quality, where users are more likely to spend more time on the site"
+      - "you might not optimize for these if you focus too much on clicks instead of the overall value of your visits from Search"
 ---
 
-## Why SEO Needs Its Own Conversion Tracking Strategy
+Search Console knows what people did before the click. Your analytics knows what they did after it. No shared ID joins the two, so conversions from search are measured by landing page, not by query.
 
-SEO traffic converts differently than paid traffic. The user journey is longer, often spanning multiple sessions over days or weeks. Without proper conversion tracking configured for multi-session attribution, you will undercount SEO-driven conversions by 30-60% compared to last-click models, making organic search look far less valuable than it actually is.
+First set up the conversion itself: [key events](doc:google-analytics/setup/key-events) in GA4, or [event tracking](doc:concepts/tracking/event-tracking) in general. Nothing about the event is special to search.
 
-Conversion tracking for SEO requires three things: correctly configured conversion events, an attribution model that credits multi-touch journeys, and enough data quality to trust the numbers when making investment decisions.
+## The report to use
 
-## Setting Up Conversions in GA4
+Open GA4's Landing page report and filter it to sessions from google / organic. Google recommends that view for seeing how well a page drives engagement and conversions.[^1] Two terms matter:
 
-### Step 1: Identify Your Conversion Events
+- **Landing page** is the first page of the session, not the page with the form.[^3] An article gets the credit when its reader goes on to buy.
+- **Session key event rate** is the share of sessions with any key event.[^3] Filter it to the one you mean, or newsletter signups will hide a fall in sales.
 
-Map your business goals to specific GA4 events:
+People often find you through search and buy on a later visit. How that credit is shared is a matter of [attribution](doc:google-analytics/use/attribution): the session columns and the key event columns answer different questions.
 
-| Business Goal | GA4 Event | Key Parameters |
-|---|---|---|
-| Lead generation | `generate_lead` | `value`, `currency`, `form_name` |
-| Ecommerce purchase | `purchase` | `transaction_id`, `value`, `currency`, `items` |
-| Account signup | `sign_up` | `method` |
-| Demo request | `demo_request` (custom) | `value`, `product_interest` |
-| Content engagement | `scroll` + `engagement_time` | Built-in parameters |
-| File download | `file_download` | `file_name`, `file_extension`, `link_url` |
+## Conversions per query are an estimate
 
-### Step 2: Mark Events as Conversions
+Google does not pass the search query to your site.[^2] The closest you can get is to join Search Console and GA4 on landing page, country and device, best done in BigQuery with both exports.[^1] That gives you the queries that led to a page and the conversions on that page. It does not say which query brought which buyer.
 
-In GA4, navigate to Admin > Events and toggle the "Mark as conversion" switch for each conversion event. Alternatively, create conversion events under Admin > Conversions > New conversion event if the event does not exist yet.
+Sharing a page's conversions among its queries by clicks assumes that all of them convert equally. They seldom do: someone who typed your name is closer to buying than someone who typed a question. Separate [brand from non-brand](doc:concepts/seo/brand-vs-nonbrand-traffic) before you draw conclusions.
 
-### Step 3: Assign Monetary Values
+## Clicks and sessions will not match
 
-Every conversion should have a value, even non-ecommerce events. Estimate lead values by dividing revenue by lead count over a historical period. A lead generation form might be worth $50 per submission if 1 in 20 leads converts at a $1,000 deal size. Pass this value with the event:
+Compare the trends, and ignore a small gap.[^1] When it is large or suddenly changes, check these:
 
-```javascript
-gtag('event', 'generate_lead', {
-  value: 50.00,
-  currency: 'USD',
-  form_name: 'contact_page'
-});
-```
+| Cause | Effect |
+|---|---|
+| Visitor refuses tracking[^1] | Clicks can go without a session in GA4 |
+| Time zone: Search Console defaults to Pacific Time[^1] | Days do not line up |
+| Search Console reports only the canonical URL[^1] | GA4 lists more addresses; group the variants before joining |
+| JavaScript or meta refresh redirect on arrival[^2] | The referrer may become your own page, so the visit no longer looks like one from Google |
+| Custom channel rules or referral exclusions[^2] | Search visits filed as referral or direct |
 
-## Attribution Model Configuration
+## Visits from AI answers
 
-GA4 defaults to data-driven attribution, which uses machine learning to distribute credit across touchpoints. This is the best default for SEO because it credits organic search visits that initiate journeys even when the final conversion happens through a direct visit or branded search.
+For people in the United Kingdom, Google adds `googsrc=ai-uk` to the address when they click a link in AI Overviews, AI Mode or similar features. It is not added to ads. Record it as a filter or custom dimension on the landing page address, and make sure your redirects keep the query string.[^2] You can then compare how those visitors convert.
 
-To review attribution: GA4 > Advertising > Attribution paths. Filter by "Organic Search" in any touchpoint position to see how SEO contributes across the full funnel.
-
-For comparison, also check the Model comparison report to see how organic search credit changes across last-click, first-click, linear, and data-driven models.
-
-## Server-Side Conversion Tracking
-
-Client-side tracking misses 15-30% of conversions due to ad blockers, cookie consent rejection, and browser privacy features. Server-side tracking solves this by sending conversion data from your server directly to analytics and advertising platforms.
-
-For GA4, implement the Measurement Protocol to send server-side events:
-
-```bash
-curl -X POST "https://www.google-analytics.com/mp/collect?measurement_id=G-XXXXXXX&api_secret=YOUR_SECRET" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "client_id": "stored_client_id",
-    "events": [{
-      "name": "purchase",
-      "params": {
-        "transaction_id": "T12345",
-        "value": 149.99,
-        "currency": "USD"
-      }
-    }]
-  }'
-```
-
-This ensures conversions from privacy-conscious users still appear in your reports.
-
-## Importing SEO Conversions into Google Ads
-
-If you run both SEO and Google Ads, import GA4 conversions into Google Ads to compare performance on equal footing. In Google Ads, go to Tools > Conversions > Import > Google Analytics 4 properties and select your conversion events. This gives you a unified view of cost-per-conversion across paid and organic channels.
-
-## Conversion Tracking Audit Checklist
-
-Run this monthly to maintain data quality:
-
-1. Verify each conversion event fires correctly in GA4 DebugView
-2. Confirm conversion counts in GA4 match backend records (within 10% tolerance)
-3. Check that monetary values are accurate and in the correct currency
-4. Review attribution paths for unexpected patterns (e.g., all conversions showing as "Direct")
-5. Test cross-device conversion tracking by completing a conversion across phone and desktop
-6. Validate that server-side events are deduplicating correctly against client-side events
+It covers UK users only.[^2] Do not scale it up to other countries. Google said in May 2025 that clicks from results with AI Overviews are of higher quality, and advised looking at conversions, not only clicks.[^4] That is the company's own claim, without figures; the parameter lets you test it on your UK traffic.

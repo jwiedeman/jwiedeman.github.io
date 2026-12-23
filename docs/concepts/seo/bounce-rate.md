@@ -3,76 +3,58 @@ title: "Bounce rate"
 group: "Measuring"
 order: 6
 terms: ["bounce rate"]
-summary: Understand what bounce rate means in GA4 vs Universal Analytics, set realistic benchmarks by page type, and fix the root causes driving users away.
-status: imported
+summary: "Bounce rate is a different calculation in GA4, Universal Analytics and Plausible. What each one counts, and which settings move the number without any change in visitors."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema
+    quotes:
+      - "The percentage of sessions that were not engaged ((Sessions Minus Engaged sessions) divided by Sessions)."
+      - "The number of sessions that lasted longer than 10 seconds, or had a key event, or had 2 or more screen views."
+      - "Marking an event as a key event affects reports from time of creation. It doesn't change historic data."
+  - url: https://www.analyticsmania.com/post/bounce-rate-in-google-analytics-4/
+    quotes:
+      - "In the past, bounce rate was calculated as a percentage of sessions where there was only one pageview or interaction (event)."
+      - "The default is 10 seconds. But you can increase it up to 60 seconds."
+      - "Then go to Configure tag settings > Show more > Adjust session timeout."
+      - "fewer sessions will be considered engaged, and your bounce rate will go up"
+  - url: https://plausible.io/docs/metrics-definitions
+    quotes:
+      - "By default, Plausible marks a visit as a bounce unless the visitor does at least one of the following"
+      - "Any custom event a visitor triggers counts as engagement and removes them from the bounce count."
+      - "plausible('Custom Event', {interactive: false})"
+  - url: https://developers.google.com/search/docs/monitor-debug/google-analytics-search-console
+    quotes:
+      - "making sure that the page content is closely related to the queries your audience is using to find you"
+      - "Landing page report with a filter to include only sessions from google organic"
 ---
 
-## Bounce Rate in GA4 vs Universal Analytics
+Bounce rate is the share of visits in which nothing much happened. What counts as "nothing much" depends on the tool, so a bounce rate means little until you know which one produced it.
 
-The definition of bounce rate changed significantly with GA4. In Universal Analytics, a bounce was a single-page session with no interaction. In GA4, bounce rate is the inverse of engagement rate. A session is "engaged" if it lasts longer than 10 seconds, includes a conversion event, or involves 2+ page views. Anything else is a bounce.
+| Tool | A visit is a bounce when |
+|---|---|
+| GA4 | It lasted 10 seconds or less, had no key event and had fewer than two page views[^1] |
+| Universal Analytics (closed) | It had only one page view or interaction, according to the training site Analytics Mania[^2] |
+| Plausible | The visitor saw one page and triggered no custom event[^3] |
 
-This means GA4 bounce rates are typically 10-20 percentage points lower than Universal Analytics bounce rates for the same pages. Do not compare GA4 numbers against old UA benchmarks.
+Take someone who reads one article for five minutes and leaves. Universal Analytics called that a bounce. GA4 does not, because the visit passed 10 seconds. Plausible does, unless an event fired. Never put GA4 and Universal Analytics figures on one trend line, and ignore any benchmark that does not name its tool.
 
-## Realistic Bounce Rate Benchmarks
+In GA4, bounce rate is simply 100% minus engagement rate.[^1] Report one of them, not both.
 
-Bounce rate varies dramatically by page type and traffic source. Healthy ranges in GA4:
+## Changes that move it without any change in visitors
 
-- **Blog posts from organic search**: 55-70% bounce rate. Users often find their answer and leave. This is normal.
-- **Product/service pages**: 30-50%. These pages should drive deeper engagement and conversions.
-- **Landing pages from paid traffic**: 40-60%. Depends heavily on offer relevance and page design.
-- **Homepage**: 35-50%. The homepage should route visitors to relevant content.
-- **Documentation and support pages**: 60-75%. Users frequently find the answer and leave satisfied.
+**A new key event.** One key event is enough to make a session engaged.[^1] Mark something that fires on every page, such as a scroll or a page view, and the bounce rate falls toward zero. The change starts on the day you mark it, because past data is not recalculated,[^1] so it looks like a sudden improvement. See [key events](doc:google-analytics/setup/key-events).
 
-A bounce rate above 85% on any page type signals a problem. A bounce rate below 20% on any page usually indicates a tracking issue (double-fired tags or incorrect GA4 configuration).
+**The engaged session timer.** The 10 seconds can be raised to as much as 60. In the web data stream, open **Configure tag settings**, choose **Show more**, then **Adjust session timeout**. A longer timer raises the bounce rate.[^2] Note the date of the change.
 
-## Why Bounce Rate Affects SEO
+**A new custom event in Plausible.** Any custom event ends the bounce, even one that fires by itself. Add `{interactive: false}` to events that are not a sign of interest.[^3]
 
-Google does not use GA4 bounce rate data directly as a ranking signal. However, the behaviors that cause high bounce rates -- pogo-sticking back to search results, short dwell time, and lack of engagement -- are signals Google does measure through Chrome user experience data and click patterns.
+**A tag that fires twice.** Two page views in one load make every visit engaged. A bounce rate close to zero is a reason to look for [duplicate events](doc:concepts/tracking/duplicate-events), not to celebrate.
 
-When a user clicks your search result and immediately returns to Google to click a different result, this pattern signals to Google that your page did not satisfy the query. Sustained pogo-sticking from your pages leads to ranking demotions.
+## Read it on search landing pages
 
-## Diagnosing High Bounce Rate Root Causes
+Use GA4's Landing page report, filtered to google / organic.[^4] Compare pages with the same job: a glossary entry and a product page should not have the same rate. If engagement from search drops, Google's advice is to check that the page is closely related to the queries that bring people to it.[^4]
 
-### Slow Page Load
+A high rate is not a fault in itself. Opening hours, a definition or a phone number can be read in under ten seconds. Look at whether the page produces [conversions](doc:concepts/seo/conversion-tracking) before you redesign it.
 
-Pages loading in over 3 seconds see bounce rates increase by 32% compared to pages loading in 1 second. Check Core Web Vitals in PageSpeed Insights. If LCP exceeds 2.5 seconds, prioritize performance fixes before content changes.
-
-### Intent Mismatch
-
-The page does not deliver what the searcher expected based on the title tag and meta description. Audit your top landing pages by comparing the search queries driving traffic (from GSC) against the actual page content. If users searching "free SEO audit tool" land on a page selling paid audits, they will bounce.
-
-### Poor Above-the-Fold Content
-
-Users decide within 3-5 seconds whether a page is relevant. If the first visible content is a large cookie banner, interstitial ad, or irrelevant hero image, users leave before scrolling. Ensure the above-the-fold content immediately communicates value and relevance to the target query.
-
-### Weak Internal Linking
-
-Pages with no compelling next step naturally produce high bounce rates. Add contextual internal links within the content body, related article sections, and clear calls to action that guide users deeper into the site.
-
-### Mobile Usability Issues
-
-If bounce rate on mobile is 15+ percentage points higher than desktop for the same page, investigate mobile-specific issues: tiny tap targets, horizontal scrolling, overlapping elements, or intrusive popups. Use Chrome DevTools device emulation or BrowserStack to test real mobile rendering.
-
-## Fixing Bounce Rate Systematically
-
-### Prioritize by Impact
-
-Sort your pages by organic sessions (descending) in GA4 and focus on pages with above-average bounce rates. Fixing bounce rate on a page with 5,000 monthly sessions produces more impact than fixing a page with 50 sessions.
-
-### Test Incremental Changes
-
-Change one element at a time and measure over 2-4 weeks:
-
-1. Improve above-the-fold content to match search intent
-2. Add a table of contents for long articles (reduces perceived effort)
-3. Improve page speed (target sub-2-second LCP)
-4. Add related content sections and contextual internal links
-5. Reduce intrusive interstitials and aggressive ad placements
-
-### Track Engagement Time Alongside Bounce Rate
-
-GA4 engagement time is more informative than bounce rate alone. A blog post with 65% bounce rate but 3-minute average engagement time is performing well -- users read the content and left satisfied. A product page with 65% bounce rate and 8-second average engagement time has a real problem.
-
-## Connecting Bounce Rate to Rankings
-
-After reducing bounce rate on a batch of pages, monitor their GSC rankings over 6-8 weeks. Improved engagement metrics frequently correlate with ranking improvements, especially for pages in positions 5-15 where small ranking signal changes produce visible position shifts.
+For what Google does and does not take from visitor behavior, see [user experience metrics](doc:concepts/seo/user-experience-metrics).

@@ -11,10 +11,11 @@ sources:
   - https://help.hotjar.com/hc/en-us/articles/36819965075473
   - https://help.hotjar.com/hc/en-us/articles/36820006120721
   - https://help.hotjar.com/hc/en-us/articles/36819988791313
+  - https://script.hotjar.com/modules.3b00393d397cfe9dd0bd.js
 order: 1
 ---
 
-Hotjar never tells a visitor's browser it has stopped recording. Sessions over the limit are simply not kept.
+Most of the limiting happens in the visitor's browser. The script receives a recording rate for the site, picks at random whether each new session is in the sample, and records nothing if it is not. Hotjar's server can also refuse a session part-way, and the script then stops sending. With `?hjDebug=1` on the address, the console shows which happened: `Included in session/CC sample? false`, `Session was rate limited` or `Session became too large`.
 
 ## Sampling
 
@@ -45,6 +46,8 @@ Each site has a daily session allowance that comes from the plan and covers reco
 | Distinct events per session usable in filters | 50 |
 | User attribute names per site | 100 |
 | Attribute name, text value | 50, 200 characters |
+| Email address as an attribute | Only under the reserved name `email`; other text attributes holding one are rejected |
+| Date attribute | ISO 8601 text, for example from `toISOString()` |
 
 ## Data retention
 

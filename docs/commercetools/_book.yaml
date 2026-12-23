@@ -3,4 +3,12 @@ category: ecommerce
 status: active
 owner: commercetools
 summary: "commercetools is a commerce platform made of APIs, with no storefront of its own."
-facts: {}
+facts:
+  teams_path:
+    value: Profile icon > Manage organizations & teams
+    source: https://docs.commercetools.com/merchant-center/organizations-teams-projects
+    checked: 2026-12-22
+  developer_settings_path:
+    value: Settings > Developer settings
+    source: https://docs.commercetools.com/merchant-center/developer-settings
+    checked: 2026-12-22

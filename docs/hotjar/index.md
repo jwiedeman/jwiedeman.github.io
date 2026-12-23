@@ -1,56 +1,99 @@
 ---
 title: Hotjar
 summary: Hotjar records sessions, builds heatmaps and runs on-site surveys from one script; it no longer takes new customers and existing accounts are being moved onto Contentsquare.
-status: reviewed
-checked: 2026-12-16
+status: proven
+checked: 2026-12-22
 sources:
-  - https://contentsquare.com/hotjar/
-  - https://contentsquare.com/press/contentsquare-acquires-hotjar/
-  - https://help.hotjar.com/hc/en-us/articles/46691014447761
-  - https://help.hotjar.com/hc/en-us/articles/36819964438545
-  - https://help.hotjar.com/hc/en-us/articles/36820043374865
-  - https://help.hotjar.com/hc/en-us/articles/36820034051601
-  - https://help.hotjar.com/hc/en-us/articles/36819957176721
-  - https://help.hotjar.com/hc/en-us/articles/36819990504593
-  - https://help.hotjar.com/hc/en-us/articles/36819956605329
-  - https://support.contentsquare.com/hc/en-us/articles/37271913608721
+  - url: https://contentsquare.com/hotjar/
+    quotes:
+      - "Hotjar is now Contentsquare."
+      - "Everything you know from Hotjar — heatmaps, recordings, and surveys"
+      - "It's no longer possible to create a new account on Hotjar."
+      - "Sessions captured 35 / day"
+  - url: https://contentsquare.com/press/contentsquare-acquires-hotjar/
+    quotes:
+      - "Wednesday, September 1, 2021 — Contentsquare, the global leader in digital experience analytics, today announces it is joining forces with Hotjar"
+  - url: https://contentsquare.com/hotjar/your-new-ai-powered-platform/
+    quotes:
+      - "You have 30 days to explore Contentsquare alongside Hotjar."
+      - "Contentsquare will become your main platform unless your Account Owner opts out by the deadline"
+      - "Your Hotjar account stops collecting new data and becomes read-only for 12 months."
+  - url: https://www.responsly.com/blog/hotjar-surveys-alternative/
+    quotes:
+      - "since August 26, 2026 existing accounts have been getting 30-day notices"
+      - "its own documentation says it is “not compatible with mobile apps”"
+  - url: https://script.hotjar.com/modules.3b00393d397cfe9dd0bd.js
+    quotes:
+      - '_hjSettings.wsHost="ws.hotjar.com"'
+      - 'hj.debug.emit("mutation",a)'
+      - "Setting up mouse move listeners."
+      - "Setting up mouse click listeners."
+      - "Setting up scroll listeners."
+      - 'pageInfo:{url:e,urlMD5'
+      - 'r&&B(e)?(n||hj.metrics.count("tracked-features",{tag:{feature:"data-hj-allow"}'
+      - "f=/([+(]{0,2}\\d[-_ ()/]{0,4}){9,}/"
+      - 'o=["password","email","hidden"]'
+      - 'hj.settings.session_capture_console_consent&&(hj.isPreview'
+      - 'window.addEventListener("unhandledrejection",D.onUnhandledRejection)'
+      - "Visitor has opted out of tracking."
+      - "Cookies are not enabled"
+      - "Included in session/CC sample? "
+      - "t.event=function(e){l(e),h([[e[0]]])}"
+      - "(0,L.deferToCSQTag)((function(){(0,s.runWidgets)(e)}))"
+  - url: https://raw.githubusercontent.com/hotjar/hotjar-js/main/src/utils.ts
+    quotes:
+      - "'https://static.hotjar.com/c/hotjar-','.js?sv='"
+  - url: https://static.hotjar.com/c/hotjar-14.js?sv=6
+    quotes:
+      - "For security reasons, Hotjar only works over HTTPS."
+      - "Hotjar not launching due to suspicious userAgent:"
+  - url: https://documentation.consenter.eu/tools-configuration/hotjar
+    quotes:
+      - "following the merger of Hotjar Ltd. into Contentsquare on 1 July 2025"
+      - "session capture is required for heatmap generation"
+      - "Disabled (country-level location data collected)"
+  - url: https://www.marketingupgrade.pro/glossary/hotjar
+    quotes:
+      - "Above the plan's daily session limit Hotjar samples evenly across the day"
 ---
 
-Hotjar shows what visitors did on your pages: where they clicked and scrolled (heatmaps), what a single visit looked like (recordings), and what they said when asked (surveys). One script per site does all three.
+Hotjar shows what visitors did on your pages: where they clicked and scrolled (heatmaps), what a single visit looked like (recordings), and what they said when asked (surveys).[^1] One script per site does all three.
 
 ## Status: being folded into Contentsquare
 
-Contentsquare bought Hotjar in 2021 and merged the company into its group on 1 July 2025. Contentsquare's Hotjar page now says new Hotjar accounts cannot be created, and hotjar.com redirects to contentsquare.com. From [[fact:hotjar#move_start]], existing accounts are offered a 30-day trial of Contentsquare and then switched to it unless the account owner opts out. After a switch, Hotjar stops collecting and stays read-only for [[fact:hotjar#read_only_period]] before the data is deleted. [Moving to Contentsquare](doc:hotjar/admin/move-to-contentsquare) covers what carries over.
+Contentsquare announced the purchase on 1 September 2021[^2] and merged Hotjar Ltd. into itself on 1 July 2025.[^8] New Hotjar accounts can no longer be created.[^1] Third-party guides date the first notices to [[fact:hotjar#move_start]].[^4] Each account gets 30 days with both products, then switches to Contentsquare unless the Account Owner opts out. Hotjar then stops collecting and stays read-only for [[fact:hotjar#read_only_period]] before it is deleted.[^3] [Moving to Contentsquare](doc:hotjar/admin/move-to-contentsquare) covers what carries over.
 
-So this book is for people who still run Hotjar, who opted out of the move, or who are working out what an existing Hotjar setup does before it changes. If you are choosing a tool today, Hotjar is not on offer.
+So this book is for people who still run Hotjar, who opted out of the move, or who are working out what an existing Hotjar setup does before it changes.
 
 ## How it works
 
-1. An account holds one or more **organizations**, and each organization holds **sites**. Each site has its own tracking code with a numeric site ID.
-2. The script loads from `static.hotjar.com`, sets first-party cookies, and streams page changes and interactions to Hotjar over a WebSocket.
-3. Recordings are not video. Hotjar captures the page structure and what changed, then rebuilds the page in its player. Heatmaps are drawn from the same recorded sessions.
-4. Surveys are separate. They are shown by targeting rules and count against a monthly response allowance, not the session allowance.
+1. A short loader fetches your site's settings from `static.hotjar.com`, using a numeric site ID.[^6]
+2. The main script watches page changes, mouse movement, clicks and scrolling, and sends them over a WebSocket to `ws.hotjar.com`.[^5]
+3. Recordings are therefore not video. They are the page's structure plus a log of what changed. Heatmaps need the same session capture to be on.[^8]
+4. Surveys run separately from capture, so they can appear to visitors who are not being recorded.[^5]
 
 ## What it captures and what it does not
 
+This table is read from Hotjar's own script, as served on 22 December 2026.[^5]
+
 | Captured | Not captured |
 |---|---|
-| Page structure and changes, clicks, taps, mouse movement, scrolling, page URLs | Keystrokes in form fields, unless you allow a field |
-| Device, browser, country (can be suppressed) | Numbers of [[fact:hotjar#digit_mask]], email-like text, password fields |
-| Events you send with `hj('event', ...)` | Content inside iframes, `<canvas>` and WebGL |
-| User attributes you send with `hj('identify', ...)` | Pages served over plain HTTP |
-| Browser console logs, if you turn that on | Visitors with Do Not Track on, cookies off, or the script blocked |
+| Page changes, clicks, mouse movement, scrolling, full page URLs | What is typed in a field, unless you [allow the field](doc:hotjar/setup/masking#reveal-an-input-field) |
+| Names of events sent with `hj('event', ...)` | Password, email and hidden fields, and numbers of [[fact:hotjar#digit_mask]] |
+| Attributes sent with `hj('identify', ...)` | Visitors with Do Not Track on, or with cookies or browser storage off |
+| Uncaught JavaScript errors, if the setting is on | Sessions left out by sampling |
+
+The visitor's country is stored too, unless you suppress it.[^8] The loader refuses to start on plain HTTP pages and for browsers that identify as bots.[^7]
 
 ## Sampling decides how much you see
 
-Each site has a daily session allowance set by the plan. When traffic exceeds it, Hotjar records an even sample through the day rather than stopping at midday. By default it also drops sessions shorter than 30 seconds. Both mean Hotjar shows far fewer sessions than your analytics tool, and that is expected. The rules are in [Limits](doc:hotjar/reference/limits).
+Hotjar's free plan captures 35 sessions a day.[^1] Above a plan's daily limit, Hotjar samples evenly across the day, according to a third-party review that read Hotjar's documentation.[^9] Expect far fewer sessions than in your analytics tool. The rules are in [Limits](doc:hotjar/reference/limits).
 
 ## When to use something else
 
-- **You need every session, or exact counts.** Hotjar samples; it is not an analytics counter.
-- **You need replays of apps.** Hotjar is for websites. It does not work in native iOS, Android or desktop apps, or on AMP pages.
-- **Your key screens live in iframes or canvas.** Those areas show up blank.
-- **You cannot send page content to a third party.** Masking reduces what leaves the browser but you must configure it page by page.
-- **You are starting fresh.** New Hotjar accounts are closed. Contentsquare, [Microsoft Clarity](doc:microsoft-clarity) and others cover the same ground.
+- **You need exact counts.** Hotjar samples; it is not an analytics counter.
+- **You need replays of mobile apps.** Hotjar does not support them.[^4]
+- **You cannot send page content to a third party.** Masking reduces what leaves the browser, but you have to configure it.
+- **You are starting fresh.** Hotjar is closed to you. Contentsquare, [Microsoft Clarity](doc:microsoft-clarity) and others cover the same ground.
 
-Start with [installing the tracking code](doc:hotjar/setup/install), then [set up masking](doc:hotjar/setup/masking) before real traffic arrives.
+If you still run it, check [the tracking code](doc:hotjar/setup/install) and [masking](doc:hotjar/setup/masking) first.

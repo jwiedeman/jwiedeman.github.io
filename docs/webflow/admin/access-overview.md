@@ -1,425 +1,95 @@
 ---
 title: How access works
-summary: Understand Webflow workspace and site permissions, user roles, and access management for teams and collaborators.
-status: imported
+summary: People join a Workspace, take a seat and get a role on each site. Guests and clients join without a paid seat, and where the site lives decides who controls it.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://webflow.com/webflow-way/collaboration/inviting-your-team
+    quotes:
+      - "By default, sites are restricted"
+      - "only workspace owners and admins and explicitly invited users can access them"
+      - "This feature is only available on Growth, Agency, Freelancer, and Enterprise workspaces. It is not available on Starter or Core."
+  - url: https://webflow.com/webflow-way/collaboration/working-with-clients
+    quotes:
+      - "If the site lives in your Freelancer or Agency Workspace, you can give your client free access to the site via client seats."
+      - "When the client owns the site in their own Workspace, they can give you free access via guest role."
+      - "The Designer and Site Manager roles are not available to clients."
+      - "Transferring a site is a seamless process"
+      - "Site plan fees are billed to the credit card that is attached to the Workspace where the site lives"
+      - "your client will start a new subscription in their own Workspace"
+      - "you can host a client’s site in your own Workspace while attaching the client’s credit card as the payment method"
+      - "the components will be detached and stored as local components on the site"
+      - "by re-authorizing them to their own Workspace when accepting the transfer"
+      - "many freelancers and agencies choose to duplicate the site and retain a copy in their own Workspace"
+  - url: https://webflow.com/pricing
+    quotes:
+      - "One full seat is included for the Workspace owner."
+      - "Add agency and freelancer guests for free without using seats."
+      - "Invite reviewers and commenters from the team page."
+      - "Control which sites each team member or guest can access."
+      - "Record and review changes to your site, with API access to pull that data into external tools."
+  - url: https://support.webflow.com/resources/transfer-workspace-owner
+    quotes:
+      - "Submit a request to transfer ownership of a Workspace."
+      - "the new owner is a member of the Workspace AND has the role you wish to inherit after the transfer"
+      - "the new owner has upgraded or archived their Starter (free) Workspace, if necessary."
+  - url: https://webflow.com/updates/client-seats
+    quotes:
+      - "Client seats are site-specific, while limited seats apply to the entire Workspace"
+      - "the legacy Editor will no longer be available starting August 4, 2026"
+      - "All client seat users must have a Webflow account."
+  - url: https://webflow.com/feature/security
+    quotes:
+      - "Webflow offers features like two-factor authentication, single sign-on for Enterprise customers, and granular access controls to protect your account."
+  - url: https://developers.webflow.com/data/v2.0.0/reference/authentication/site-token.md
+    quotes:
+      - "If an administrator leaves or their role changes, revoke their token to maintain security."
+      - "Site tokens are valid until they're manually revoked or after 365 days of inactivity."
+  - url: https://webflow.com/blog/simplified-plans-and-updated-pricing-2026
+    quotes:
+      - "it unlocks capabilities that were previously not available on our self-serve plans: our new AEO agents, publishing workflows, page branching, single-page publishing, and site activity log"
 order: 1
 ---
 
-Effective user management in Webflow ensures team members have appropriate access to design, publish, and manage your websites while maintaining security and governance. This guide explains Webflow's permission model and access management.
-
-## Webflow's Two-Level Permission System
-
-Webflow uses a two-tier permission system:
-
-### 1. Workspace Level
-
-**Workspaces** are top-level containers for your Webflow sites and team members:
-
-- Contain multiple sites/projects
-- Manage billing and plans
-- Control workspace-level team access
-- Share resources across sites
-
-### 2. Site Level
-
-**Sites** are individual projects within a workspace:
-
-- Specific to one website
-- Independent permission settings
-- Can have different collaborators than workspace
-- Inherit workspace member access (with site-specific roles)
-
-## Permission Hierarchy
-
-```
-Workspace Owner
-  └─ Workspace Admin
-      └─ Site-Specific Roles
-          ├─ Designer
-          ├─ Content Editor
-          └─ Billing Manager
-```
-
-## Workspace Roles
-
-### Workspace Owner
-
-**Full control** over workspace:
+A site belongs to a Workspace, and people get in by joining that Workspace. There are three ways to join, and they differ in who pays and how much the person can see.
 
-- **Access**: All sites and workspace settings
-- **Capabilities**:
-  - Add/remove workspace members
-  - Delete workspace
-  - Manage billing and plans
-  - Transfer workspace ownership
-  - Full site access across all projects
-- **Limitations**: Only one owner per workspace
-- **Best for**: Primary account holder, business owner
-
-### Workspace Admin (Team Plans)
-
-**Administrative access** without ownership:
-
-- **Access**: All sites in workspace
-- **Capabilities**:
-  - Add/remove workspace members (except owner)
-  - Manage workspace settings
-  - Full site access across all projects
-  - Cannot delete workspace
-  - Cannot transfer ownership
-- **Limitations**: Available on Team and higher plans
-- **Best for**: Lead designer, technical director, agency owner
+| Joins as | Uses a paid seat | Sees |
+|---|---|---|
+| Member | Yes, unless only reviewing[^3] | Sites they are invited to, or all of them[^1] |
+| Guest, for an outside agency or freelancer | No[^3] | The same as a member: chosen sites only where the plan has site access control[^3] |
+| Client, in a freelancer's or agency's Workspace | No[^2] | Only the site they were invited to[^5] |
 
-## Site Roles
+The Workspace owner holds the one full seat that every plan includes.[^3] What each person may do is set by their [role](doc:webflow/admin/roles).
 
-### Designer
+## Who can open which site
 
-**Full design and development** access:
-
-- **Access**: Complete site editing in Designer
-- **Capabilities**:
-  - Edit all pages and components
-  - Modify styles and interactions
-  - Add/edit custom code
-  - Configure site settings
-  - Publish to staging
-  - Manage CMS collections
-  - Add/remove site collaborators (if permitted)
-- **Cannot**:
-  - Delete site
-  - Manage workspace billing
-  - Transfer site ownership
-- **Best for**: Web designers, developers, agencies
-
-### Content Editor (CMS Editor)
-
-**Content-only access** via Webflow Editor:
-
-- **Access**: Webflow Editor (not Designer)
-- **Capabilities**:
-  - Edit CMS collection items
-  - Edit static page content
-  - Upload images and media
-  - Publish content changes
-  - Cannot change design or structure
-- **Cannot**:
-  - Access Webflow Designer
-  - Modify site structure
-  - Edit styles or interactions
-  - Access site settings
-- **Best for**: Content managers, marketers, blog writers
+New sites are restricted: only owners, admins and people who were invited can open them. An admin can open a site to everyone in the Workspace instead. Starter and Core Workspaces do not have this control,[^1] so do not count on hiding one site from a colleague there.
 
-### Billing Manager
+## Decide where the site lives first
 
-**Financial management** access:
+This settles who pays and who has the last word. By default the Site plan is charged to the card of the Workspace that holds the site. A freelancer or agency can keep the site and still have it billed to the client's card, through client payments.[^2]
 
-- **Access**: Workspace billing only
-- **Capabilities**:
-  - View and manage billing
-  - Update payment methods
-  - View invoices
-  - Manage plan upgrades/downgrades
-- **Cannot**:
-  - Access Designer or Editor
-  - Edit sites
-  - Manage team members
-- **Best for**: Finance team, accountants, business managers
-
-## Site Plans and Access Limitations
-
-Access control varies by Webflow plan:
+- **In the client's Workspace.** The agency joins as a guest. The client keeps the site when the agency leaves. Choose this if the client wants full control: a client in the agency's Workspace can never be a Designer or Site manager.[^2]
+- **In the agency's Workspace.** The client gets a free client seat on that site.[^2] Simple for a client who only edits text, but ending the contract means moving the site.
 
-### Starter/Basic Site Plans
+Clients who used the old Editor need this too. It was switched off on August 4, 2026, and its users now sign in with a Webflow account of their own.[^5]
 
-- **Workspace members**: Unlimited
-- **Site collaborators**: Limited to workspace members
-- **CMS Editors**: Not available
-- **Publishing**: Workspace members can publish
+## Move a site to another Workspace
 
-### CMS Site Plan
+Settings and custom domains go along when the other side accepts. Three things change:[^2]
 
-- **Workspace members**: Unlimited
-- **Site collaborators**: Workspace members + invited guests
-- **CMS Editors**: Up to 3 (included)
-- **Publishing**: Workspace members + CMS Editors can publish
+- The new owner starts their own subscription.
+- Components from the old Workspace's Shared Libraries become local copies, cut off from later updates.
+- Apps have to be authorized again. Test every integration after the move.
 
-### Business Site Plan
+Many agencies duplicate the site first and keep the copy.[^2]
 
-- **Workspace members**: Unlimited
-- **Site collaborators**: Workspace members + invited guests
-- **CMS Editors**: Up to 10 (included)
-- **Advanced permissions**: Site-specific role assignments
-- **Publishing**: Controlled by permissions
+## Hand over the Workspace itself
 
-### Enterprise Plan
+The owner sends Webflow a [transfer request](https://support.webflow.com/resources/transfer-workspace-owner). The new owner must already be a member, and may first have to upgrade or archive a free Workspace of their own.[^4] Do it before the owner's account disappears with an email address nobody can open.
 
-- **Custom limits**: Negotiable based on needs
-- **SSO/SAML**: Single Sign-On available
-- **Advanced security**: IP allowlisting, 2FA enforcement
-- **Dedicated support**: Priority support and success manager
+## Keys that are not people
 
-## Webflow Team Plan (Workspace-Level)
+A site's API token stays valid until someone revokes it or it goes unused for 365 days. Webflow advises revoking it when the administrator behind it leaves or changes role.[^7] Put it on the same list as the accounts.
 
-Team plan adds workspace-level features:
-
-- **Workspace Admins**: Multiple admins
-- **Shared components**: Component Library across sites
-- **Centralized billing**: One bill for all sites
-- **Team collaboration**: Enhanced team features
-- **User management**: Advanced access controls
-
-## Permission Matrix
-
-| Capability | Workspace Owner | Workspace Admin | Designer | CMS Editor | Billing Manager |
-|-----------|----------------|-----------------|----------|------------|-----------------|
-| Delete workspace | ✓ | ✗ | ✗ | ✗ | ✗ |
-| Manage workspace billing | ✓ | ✓ | ✗ | ✗ | ✓ |
-| Add/remove workspace members | ✓ | ✓ | ✗ | ✗ | ✗ |
-| Access all sites | ✓ | ✓ | Site-specific | Site-specific | ✗ |
-| Full Designer access | ✓ | ✓ | ✓ | ✗ | ✗ |
-| Edit site content | ✓ | ✓ | ✓ | ✓ | ✗ |
-| Publish site | ✓ | ✓ | ✓ | ✓ | ✗ |
-| Manage custom code | ✓ | ✓ | ✓ | ✗ | ✗ |
-| Delete site | ✓ | ✓ | ✗ | ✗ | ✗ |
-| Transfer site | ✓ | ✓ | ✗ | ✗ | ✗ |
-
-## Guest Collaborators
-
-Invite external collaborators without workspace access:
-
-- **How it works**: Invite via email to specific site only
-- **Access**: Site-level only (no workspace access)
-- **Roles**: Designer or CMS Editor
-- **Billing**: May count toward seat limits based on plan
-- **Best for**: Freelancers, clients, temporary contractors
-
-### Adding Guest Collaborators
-
-1. Open site in Webflow Designer
-2. Click **Share** icon (top-right)
-3. Click **Invite people to edit this site**
-4. Enter email address
-5. Select role (Designer or CMS Editor)
-6. Send invitation
-7. Recipient accepts via email
-
-## Webflow Editor Access
-
-The **Webflow Editor** is a content-only interface:
-
-### Who Can Access Editor
-
-- **CMS Editors**: Primary use case
-- **Designers**: Can access but typically use Designer
-- **Workspace Admins**: Can access all sites' Editors
-- **Workspace Owner**: Can access all sites' Editors
-
-### Editor Capabilities
-
-- ✓ Edit CMS collection items
-- ✓ Edit static page text
-- ✓ Upload and replace images
-- ✓ Publish changes
-- ✗ Edit structure or layout
-- ✗ Modify styles or design
-- ✗ Add new pages or collections
-- ✗ Access site settings
-
-### Editor URL
-
-Each site has a unique Editor URL:
-
-`https://preview.webflow.com/preview/[site-name]?locale=en&preview=[preview-id]`
-
-Share this URL with CMS Editors for content access.
-
-## Security and Compliance
-
-### Two-Factor Authentication (2FA)
-
-Enable 2FA for all workspace members:
-
-1. Go to **Account Settings** (personal, not workspace)
-2. Navigate to **Security**
-3. Enable **Two-Factor Authentication**
-4. Use authenticator app (Google Authenticator, Authy)
-
-**Best practice**: Require 2FA for all team members with Designer or Admin access.
-
-### Single Sign-On (SSO)
-
-Available on **Enterprise plans**:
-
-- **SAML 2.0**: Industry-standard SSO
-- **Providers**: Okta, Azure AD, Google, OneLogin, Auth0
-- **Benefits**: Centralized authentication, enhanced security
-- **Use case**: Large teams, enterprise security requirements
-
-### IP Allowlisting
-
-**Enterprise feature**: Restrict access by IP address:
-
-- **Configuration**: Contact Webflow support
-- **Use case**: Restrict Designer access to office IPs
-- **Benefit**: Prevent unauthorized access from unknown locations
-
-## Access Management Best Practices
-
-### 1. Principle of Least Privilege
-
-- Grant minimum necessary access
-- Use CMS Editor for content-only users
-- Reserve Designer access for actual designers/developers
-- Limit Workspace Admin to essential personnel
-
-### 2. Regular Access Reviews
-
-- **Quarterly reviews**: Audit workspace and site members
-- **Remove stale accounts**: Offboard former employees promptly
-- **Update roles**: Adjust permissions as responsibilities change
-- **Document ownership**: Maintain record of who has what access
-
-### 3. Onboarding Process
-
-When adding new team members:
-
-1. Determine necessary access level
-2. Add to workspace (if internal team) or invite as guest
-3. Assign site-specific roles
-4. Provide onboarding documentation
-5. Enable 2FA requirement
-6. Document access grant in records
-
-### 4. Offboarding Process
-
-When removing team members:
-
-1. Remove from workspace (or all sites if guest)
-2. Transfer ownership of any assets they created
-3. Update shared credentials they had access to
-4. Document removal in access records
-5. Review for any orphaned resources
-
-### 5. Workspace Organization
-
-- **Multiple workspaces**: Separate client work from internal projects
-- **Clear naming**: Use consistent workspace and site names
-- **Billing separation**: Different workspaces for different budgets/clients
-- **Team segmentation**: Different teams in different workspaces if needed
-
-## Common Access Scenarios
-
-### Scenario: Agency Managing Client Sites
-
-**Structure**:
-
-- **Agency workspace**: Contains all client sites
-- **Agency team**: Workspace Admins/Designers
-- **Clients**: Guest CMS Editors on their specific site
-- **Benefits**: Centralized management, client content access
-
-### Scenario: In-House Marketing Team
-
-**Structure**:
-
-- **Company workspace**: Single workspace for company
-- **Developers**: Designers role
-- **Marketing team**: CMS Editors
-- **Finance**: Billing Manager
-- **Benefits**: Clear role separation, content independence
-
-### Scenario: Freelance Designer with Clients
-
-**Structure**:
-
-- **Option 1**: Client owns workspace, designer is guest
-- **Option 2**: Designer owns workspace, transfers to client after completion
-- **Recommendation**: Option 2 for ongoing maintenance, Option 1 for one-time projects
-
-## Transferring Sites and Workspaces
-
-### Transferring Sites
-
-Move site to different workspace:
-
-1. Must be Workspace Owner or Admin
-2. Go to **Site Settings > General**
-3. Click **Transfer site**
-4. Enter recipient's email
-5. Recipient accepts transfer
-6. Site moves to their workspace
-
-**Use cases**:
-
-- Delivering completed site to client
-- Moving site between company workspaces
-- Consolidating sites under one workspace
-
-### Transferring Workspace Ownership
-
-Change workspace owner:
-
-1. Must be current Workspace Owner
-2. Go to **Workspace Settings > Team**
-3. Find new owner in member list
-4. Click **Transfer ownership**
-5. Confirm transfer
-6. New owner accepts
-
-**Use cases**:
-
-- Employee change
-- Business ownership change
-- Account consolidation
-
-## Troubleshooting Access Issues
-
-### Issue: User Can't Access Site
-
-**Possible causes**:
-
-1. **Not invited**: User not added to workspace or site
-2. **Wrong role**: Has Billing Manager but needs Designer
-3. **Email mismatch**: Invited to different email than they use
-4. **Pending invitation**: User hasn't accepted invite
-
-- Verify user is in workspace or site member list
-- Check role assignment matches needed access
-- Resend invitation to correct email
-- Check user's email spam folder for invitation
-
-### Issue: User Can't Publish
-
-**Possible causes**:
-
-1. **Site not published**: Site has never been published
-2. **Plan limitation**: Requires paid site plan to publish
-3. **Role restriction**: Some custom roles can't publish
-4. **Technical issue**: Browser or connectivity problem
-
-- Ensure site is on paid plan
-- Verify user has Designer or CMS Editor role
-- Check site settings for publishing restrictions
-- Try different browser or clear cache
-
-### Issue: Too Many Seat Limits
-
-**Problem**: Reached maximum CMS Editors or collaborators.
-
-- Remove inactive CMS Editors
-- Upgrade to plan with higher limits (Business plan)
-- Use workspace members instead of guests (if applicable)
-- Rotate access for temporary team members
-
-## Next Steps
-
-- **[Add Users to Webflow](doc:webflow/admin/add-users)** - Step-by-step user addition
-- **[Manage Roles and Permissions](doc:webflow/admin/roles)** - Detailed role management
-- **[Webflow Overview](doc:webflow)** - Return to Webflow documentation home
-
-## Additional Resources
-
-- [Webflow University - Team Collaboration](https://university.webflow.com/lesson/team-collaboration-overview)
-- [Webflow Pricing Plans](https://webflow.com/pricing)
-- [Webflow Enterprise](https://webflow.com/enterprise)
-- [Webflow Security](https://webflow.com/security)
+Webflow offers two-factor authentication. Single sign-on needs Enterprise.[^6] The site activity log, which records changes to a site,[^3] starts with the Team plan,[^8] so on smaller plans do not expect to find out later who changed what.

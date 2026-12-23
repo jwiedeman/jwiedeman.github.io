@@ -1,466 +1,96 @@
 ---
-title: Common problems
-summary: Common issues and debugging strategies for WooCommerce performance, tracking, and eCommerce problems
-status: imported
+title: "Common problems"
+summary: "Fixes for a hidden store, stuck orders, missing payment methods, a cart that empties and pages that break after an update."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://woocommerce.com/document/configuring-woocommerce-settings/coming-soon-mode/
+    quotes:
+      - 'Go to WooCommerce > Settings > Site visibility to switch between Coming soon and Live.'
+      - 'Stores that install WooCommerce and complete the onboarding process will default to Coming soon mode.'
+      - 'A server cache may still contain the old page.'
+  - url: https://github.com/woocommerce/woocommerce/blob/11.4.1/plugins/woocommerce/src/Internal/ComingSoon/ComingSoonRequestHandler.php
+    quotes:
+      - 'Early exit if the user is logged in as administrator / shop manager.'
+  - url: https://woocommerce.com/document/managing-orders/troubleshooting-orders/
+    quotes:
+      - 'Orders do not automatically change from Processing to Completed.'
+      - 'Verify that your payment gateway is set to both Authorize and Capture the charge'
+      - 'Stripe for WooCommerce requires manual webhook configuration'
+      - 'Missing notes often suggest that the payment gateway failed to communicate with WooCommerce'
+  - url: https://woocommerce.com/document/managing-orders/order-statuses/
+    quotes:
+      - 'WooCommerce automatically cancels eligible Pending payment orders created through checkout after the configured time limit'
+      - 'like direct bank transfer (BACS). Offline payment methods require you to manually verify the payment was processed.'
+      - 'those in which all products are both virtual and downloadable'
+  - url: https://github.com/woocommerce/woocommerce/blob/11.4.1/plugins/woocommerce/includes/admin/settings/class-wc-settings-products.php
+    quotes:
+      - '''id'' => ''woocommerce_hold_stock_minutes'''
+      - '''default'' => ''60'','
+  - url: https://woocommerce.com/document/cart-checkout-blocks-status/
+    quotes:
+      - 'if your payment gateway isn''t compatible with the block version of the checkout, it may not appear as a payment option'
+      - 'Choose “Classic Shortcode”.'
+  - url: https://developer.woocommerce.com/docs/best-practices/performance/configuring-caching-plugins/
+    quotes:
+      - 'make sure you exclude the following pages from the cache'
+      - 'These pages need to stay dynamic since they display information specific to the current customer and their cart.'
+  - url: https://woocommerce.com/document/template-structure/
+    quotes:
+      - 'WooCommerce core templates will update, but your custom overrides will not'
+  - url: https://woocommerce.com/document/fix-outdated-templates-woocommerce/
+    quotes:
+      - 'Most theme authors fix themes in a timely manner, so you only need to update your theme'
+      - 'Go to WooCommerce > Status > System Status.'
+  - url: https://woocommerce.com/document/finding-php-error-logs/
+    quotes:
+      - 'open WooCommerce > Status > Logs and look for the fatal-errors source'
+  - url: https://woocommerce.com/document/how-to-test-for-conflicts/
+    quotes:
+      - 'Temporarily deactivate all plugins except for WooCommerce'
 order: 1
 ---
 
-WooCommerce-specific troubleshooting for performance issues, tracking problems, and eCommerce functionality conflicts. This guide addresses issues unique to the WooCommerce ecosystem.
+## Visitors see "Coming soon"
 
-## Common WooCommerce Issues
+A store that has just finished onboarding is hidden until you make it live. Go to **WooCommerce → Settings → Site visibility** and choose **Live**.[^1]
 
-### Performance Problems
+This is easy to miss, because administrators and shop managers always see the real store.[^2] Check in a private window. If the old page is still there, clear the server cache.[^1]
 
-WooCommerce stores face unique performance challenges:
-- **Largest Contentful Paint (LCP)** - Product images, cart fragments AJAX, slow queries
-- **Cumulative Layout Shift (CLS)** - Product variations, dynamic pricing, review widgets
-- **First Input Delay (FID)** - Cart fragments, quantity selectors, checkout validation
-- **Total Blocking Time (TBT)** - Heavy product scripts, variation swatches, payment gateways
+## Orders stay in one status
 
-See:
-- [LCP Troubleshooting](doc:woocommerce/troubleshoot/slow-loading) - WooCommerce LCP fixes
-- [CLS Troubleshooting](doc:woocommerce/troubleshoot/layout-shift) - Layout shift solutions
+Open the order and read its notes first. If there are no notes about the payment, the gateway probably never reached WooCommerce.[^3]
 
-### Tracking and Analytics Issues
-
-WooCommerce's AJAX-heavy architecture creates tracking challenges:
-- **Events not firing** - AJAX cart conflicts, caching interference, JavaScript errors
-- **Duplicate tracking** - Multiple plugins, page refresh issues
-- **Missing eCommerce data** - Product IDs incorrect, cart fragments not tracked
-- **Purchase events on refresh** - No deduplication logic
+| Status | Usual meaning | What to do |
+|---|---|---|
+| Pending payment | No payment confirmed | Check the gateway's webhook. Stripe needs it set up by hand [^3] |
+| On hold | Waiting for you to confirm the money, as with a bank transfer [^4] | Check your bank, then change the status |
+| On hold, card payment | The gateway may only be authorizing | Set it to authorize and capture [^3] |
+| Processing | Paid and ready to ship. This is normal | Mark it Completed after you ship it [^3] |
+| Cancelled, never paid | The hold stock time ran out [^4] | Normal for abandoned payments. The default is 60 minutes [^5] |
 
-See:
-- [Events Not Firing](doc:woocommerce/troubleshoot/events-not-firing) - Debug WooCommerce tracking
+A paid order skips Processing only when every product is both virtual and downloadable.[^4]
 
-## WooCommerce-Specific Debugging Tools
+## No payment methods at checkout
 
-### WooCommerce System Status
+A gateway that does not support the Checkout block may not appear in it.[^6] Update the gateway first. If it still does not appear, edit the Checkout page, select the block, and use the **Transform** button to choose **Classic Shortcode**. Do the same on the Cart page.[^6]
 
-Access diagnostic information:
+## The cart empties, or shows someone else's details
 
-1. Navigate to **WooCommerce → Status**
-2. Review:
-   - WordPress environment
-   - Server environment
-   - Active plugins
-   - Theme information
-   - Database version
+The usual cause is that Cart, Checkout or My Account is served from a cache. Exclude all three in the caching plugin, at the host and at the CDN, because they show details that belong to one customer.[^7] Treat another customer's details on screen as a data leak: turn the page cache off first, then find the rule.
 
-3. Click **Get System Report** to copy for support tickets
+## The layout breaks after an update
 
-### WooCommerce Logs
+The theme may hold old copies of WooCommerce's templates. WooCommerce updates its own files but not a theme's copies.[^8]
 
-Check WooCommerce logs for errors:
-
-```plaintext
-Location: WooCommerce → Status → Logs
-
-Look for:
-- Payment gateway errors
-- Shipping calculation failures
-- Product sync issues
-- API connection problems
-```
-
-### Browser Developer Tools
-
-Essential for diagnosing WooCommerce issues:
-
-**Console (JavaScript Errors):**
-```javascript
-// Check for common WooCommerce objects
-console.log(window.wc_cart_fragments_params); // Cart fragment settings
-console.log(window.woocommerce_params); // WooCommerce params
-console.log(window.WC); // WooCommerce global (if available)
-console.log(window.dataLayer); // GTM data layer
-console.log(window.gtag); // GA4
-console.log(window.fbq); // Meta Pixel
-```
-
-**Network Tab:**
-- Filter by `?wc-ajax=` to see WooCommerce AJAX calls
-- Check for failed cart fragment updates
-- Monitor add_to_cart AJAX requests
-- Verify checkout validation calls
-
-**Performance Tab:**
-- Record add to cart action
-- Identify slow WooCommerce AJAX calls
-- Check cart fragments impact on performance
-
-### WooCommerce Query Monitor
-
-Use Query Monitor plugin to debug:
-
-```php
-// Install Query Monitor plugin
-// Navigate to WooCommerce pages
-// Check toolbar for:
-// - Database queries (slow WooCommerce queries)
-// - AJAX requests
-// - WooCommerce-specific hooks fired
-// - Cart/session queries
-```
-
-## Common WooCommerce Conflicts
-
-### Plugin Conflicts
-
-**Symptoms:**
-- Cart not updating
-- Checkout broken
-- Product pages not loading
-- Tracking stops working
-
-**Diagnosis:**
-1. **Enable Safe Mode** (Health Check plugin)
-2. **Disable all plugins** except WooCommerce
-3. **Re-enable plugins one by one**
-4. **Test cart, checkout, and tracking** after each
-
-**Common Culprits:**
-- Multiple analytics plugins (MonsterInsights + GA Google Analytics + PixelYourSite)
-- Aggressive caching plugins interfering with cart
-- Security plugins blocking WooCommerce AJAX
-- SEO plugins modifying product schema
-
-### Cart Fragments Conflicts
-
-**What are Cart Fragments?**
-
-WooCommerce uses AJAX to update cart without page reloads:
-
-```javascript
-// Cart fragments refresh every page load
-// Can impact performance significantly
-```
-
-**Symptoms:**
-- Slow page load times
-- High Time to Interactive (TTI)
-- Add to cart events not tracked
-- Cart count not updating
-
-**Option 1: Disable Cart Fragments (if not needed)**
-
-```php
-// Disable cart fragments completely
-add_action('wp_enqueue_scripts', 'disable_cart_fragments', 999);
-function disable_cart_fragments() {
-    if (is_front_page() || is_page()) {
-        wp_dequeue_script('wc-cart-fragments');
-    }
-}
-```
-
-**Option 2: Reduce Cart Fragment Frequency**
-
-```php
-// Reduce cart fragment AJAX calls
-add_filter('woocommerce_cart_fragment_refresh', 'reduce_cart_fragment_refresh');
-function reduce_cart_fragment_refresh($refresh) {
-    // Only refresh on cart/checkout pages
-    if (is_cart() || is_checkout()) {
-        return $refresh;
-    }
-    return false;
-}
-```
-
-**Option 3: Cache Cart Fragments**
-
-```php
-// Increase cart fragment cache duration
-add_filter('wc_session_expiration', 'extend_cart_session');
-function extend_cart_session($expiration) {
-    return DAY_IN_SECONDS * 7; // 7 days instead of 2
-}
-```
-
-### Caching Plugin Issues
-
-**Symptoms:**
-- Cart shows old prices
-- Checkout displays cached content
-- Tracking shows stale product data
-- Payment gateways fail
-
-**For WP Rocket:**
-```php
-// Exclude WooCommerce pages from caching
-add_filter('rocket_cache_reject_uri', 'exclude_woocommerce_pages');
-function exclude_woocommerce_pages($uri) {
-    $uri[] = '/cart/';
-    $uri[] = '/checkout/';
-    $uri[] = '/my-account/';
-    $uri[] = '/shop/';
-    return $uri;
-}
-
-// Exclude WooCommerce cookies
-add_filter('rocket_cache_reject_cookies', 'exclude_woocommerce_cookies');
-function exclude_woocommerce_cookies($cookies) {
-    $cookies[] = 'woocommerce_items_in_cart';
-    $cookies[] = 'woocommerce_cart_hash';
-    return $cookies;
-}
-
-// Exclude tracking scripts from optimization
-add_filter('rocket_exclude_js', 'exclude_tracking_from_optimization');
-function exclude_tracking_from_optimization($excluded) {
-    $excluded[] = 'googletagmanager.com/gtag/js';
-    $excluded[] = 'connect.facebook.net/en_US/fbevents.js';
-    return $excluded;
-}
-```
-
-**For W3 Total Cache:**
-```plaintext
-Performance → Page Cache → Never cache the following pages:
-/cart/
-/checkout/
-/my-account/
-/shop/
-
-Performance → Minify → Never minify the following JS files:
-googletagmanager.com
-google-analytics.com
-connect.facebook.net
-```
-
-**For LiteSpeed Cache:**
-```plaintext
-Cache → Excludes → Do Not Cache URIs:
-cart
-checkout
-my-account
-shop
-
-Cache → Excludes → Do Not Cache Cookies:
-woocommerce_items_in_cart
-woocommerce_cart_hash
-
-Page Optimization → JS Excludes:
-googletagmanager.com
-google-analytics.com
-```
-
-### Variable Product Issues
-
-**Symptoms:**
-- Variations not loading
-- Wrong prices displayed
-- Tracking shows parent product instead of variation
-- Add to cart doesn't work for variations
-
-1. **JavaScript Errors:**
-```javascript
-// Check console for variation errors
-console.log(jQuery('.variations_form').length); // Should be > 0
-```
-
-2. **Missing Variation Data:**
-```php
-// Ensure variation data is properly set
-add_filter('woocommerce_available_variation', 'check_variation_data', 10, 3);
-function check_variation_data($data, $product, $variation) {
-    error_log('Variation Data: ' . print_r($data, true));
-    return $data;
-}
-```
-
-3. **Tracking Variation Selection:**
-```php
-// Track variation changes
-add_action('woocommerce_after_add_to_cart_button', 'debug_variation_tracking');
-function debug_variation_tracking() {
-    global $product;
-    if ($product->is_type('variable')) {
-        ?>
-        <script>
-            jQuery('.variations_form').on('found_variation', function(event, variation) {
-                console.log('Variation found:', variation);
-            });
-        </script>
-        <?php
-    }
-}
-```
-
-### Payment Gateway Issues
-
-**Symptoms:**
-- Checkout fails
-- Purchase events don't fire
-- Orders stuck in "pending payment"
-
-1. **Check Payment Gateway Logs:**
-   - WooCommerce → Status → Logs
-   - Look for gateway-specific errors
-
-2. **Verify Callback URLs:**
-   - Ensure site URL is correct in WooCommerce settings
-   - Check SSL certificate validity
-   - Verify .htaccess not blocking webhooks
-
-3. **Test Mode:**
-   - Enable test/sandbox mode
-   - Complete test purchase
-   - Verify payment flow
-
-## WooCommerce Performance Issues
-
-### Slow Product Pages
-
-**Common Causes:**
-- Unoptimized product images
-- Too many product reviews loading
-- Related products query slow
-- Heavy theme/page builder
-
-```php
-// Reduce related products query
-add_filter('woocommerce_output_related_products_args', 'reduce_related_products');
-function reduce_related_products($args) {
-    $args['posts_per_page'] = 3; // Show only 3 instead of default
-    return $args;
-}
-
-// Lazy load product images
-add_filter('wp_lazy_loading_enabled', '__return_true');
-
-// Disable unused WooCommerce scripts on non-shop pages
-add_action('wp_enqueue_scripts', 'disable_woocommerce_scripts', 99);
-function disable_woocommerce_scripts() {
-    if (!is_woocommerce() && !is_cart() && !is_checkout()) {
-        wp_dequeue_style('woocommerce-general');
-        wp_dequeue_style('woocommerce-layout');
-        wp_dequeue_style('woocommerce-smallscreen');
-        wp_dequeue_script('wc-add-to-cart');
-    }
-}
-```
-
-### Slow Checkout
-
-**Common Causes:**
-- Payment gateway loading slowly
-- Shipping calculations complex
-- Checkout validation scripts heavy
-- Too many checkout fields
-
-```php
-// Remove unused checkout fields
-add_filter('woocommerce_checkout_fields', 'remove_checkout_fields');
-function remove_checkout_fields($fields) {
-    unset($fields['billing']['billing_company']);
-    unset($fields['billing']['billing_address_2']);
-    unset($fields['order']['order_comments']);
-    return $fields;
-}
-
-// Optimize shipping calculations
-add_filter('woocommerce_shipping_packages', 'optimize_shipping_packages');
-function optimize_shipping_packages($packages) {
-    // Cache shipping calculations
-    return $packages;
-}
-```
-
-### High Database Queries
-
-**Diagnosis:**
-```php
-// Enable query logging
-define('SAVEQUERIES', true);
-
-// At end of page, output queries
-add_action('wp_footer', 'show_woocommerce_queries');
-function show_woocommerce_queries() {
-    if (current_user_can('manage_options')) {
-        global $wpdb;
-        echo '<pre>';
-        print_r($wpdb->queries);
-        echo '</pre>';
-    }
-}
-```
-
-**Solutions:**
-- Enable object caching (Redis/Memcached)
-- Index WooCommerce database tables
-- Use transients for expensive queries
-- Limit product queries per page
-
-## Testing WooCommerce Sites
-
-### Local Testing Environment
-
-**Local WooCommerce Setup:**
-- [Local by Flywheel](https://localwp.com/) - Quick WooCommerce setup
-- [XAMPP](https://www.apachefriends.org/) - Full LAMP stack
-- [Docker](https://github.com/docker/awesome-compose) - Containerized environment
-
-**Staging Environment:**
-Host-provided staging:
-- **WP Engine:** Automatic staging with WooCommerce
-- **Kinsta:** One-click staging
-- **SiteGround:** Staging for WooCommerce
-- **Cloudways:** Staging environment
-
-### Testing Checklist
-
-Before deploying changes:
-
-1. **Test Complete Purchase Flow**
-   - Browse products
-   - Add to cart (AJAX and non-AJAX)
-   - View cart
-   - Apply coupon
-   - Begin checkout
-   - Complete purchase
-   - Verify confirmation email
-
-2. **Test Tracking**
-   - Verify all events fire
-   - Check product data accuracy
-   - Confirm purchase deduplication
-   - Test with ad blockers enabled
-
-3. **Test Variations**
-   - Select different variations
-   - Verify prices update
-   - Check tracking includes variation data
-
-4. **Test Performance**
-   - Run Lighthouse audit
-   - Check Core Web Vitals
-   - Test cart fragments impact
-   - Verify caching works correctly
-
-## Getting Help
-
-### WooCommerce Support Resources
-
-- [WooCommerce Documentation](https://woocommerce.com/documentation/)
-- [WooCommerce Support Forums](https://wordpress.org/support/plugin/woocommerce/)
-- [WooCommerce Developer Docs](https://github.com/woocommerce/woocommerce/wiki)
-- [WooCommerce Slack Community](https://woocommerce.com/community-slack/)
-
-### Plugin-Specific Support
-
-- **MonsterInsights:** [Support Portal](https://www.monsterinsights.com/docs/)
-- **Facebook for WooCommerce:** [Documentation](https://facebook.com/business/help/900699293402826)
-- **PixelYourSite:** [Documentation](https://www.pixelyoursite.com/documentation)
-
-## Next Steps
-
-- [LCP Issues](doc:woocommerce/troubleshoot/slow-loading) - WooCommerce LCP optimization
-- [CLS Issues](doc:woocommerce/troubleshoot/layout-shift) - Layout shift fixes
-- [Tracking Issues](doc:woocommerce/troubleshoot/events-not-firing) - Debug events not firing
-
-## Related Resources
-
-- [Global Issues Hub](doc:concepts/tracking) - Universal troubleshooting concepts
-- [WooCommerce Integrations](doc:woocommerce) - Set up tracking correctly
-- [WooCommerce Performance Guide](https://woocommerce.com/document/woocommerce-performance/)
+1. Go to **WooCommerce → Status → System Status**[^9] and find the templates section.
+2. If templates are listed as out of date, update the theme.[^9]
+3. If you made the copies yourself, start again from the new version and redo your change.
+
+## A white page or a critical error
+
+Open **WooCommerce → Status → Logs** and look for the `fatal-errors` source.[^10] The entry usually names a file, and the folder tells you which plugin or theme it belongs to.
+
+If the log does not settle it, test for a conflict: deactivate every plugin except WooCommerce,[^11] then turn them back on one at a time. Do this on a staging copy, because it also turns off payments and shipping.
+
+For missing purchases in analytics, see [events not firing](doc:woocommerce/troubleshoot/events-not-firing).

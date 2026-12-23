@@ -1,536 +1,138 @@
 ---
 title: Slow loading (LCP)
-summary: Improve Joomla LCP with template overrides, Smart Search caching, JCH Optimize for CSS/JS, and responsive image handling.
-status: imported
+summary: "Joomla ships with caching off and lazy-loads the main article image. Fix those two first, and know which visitors the page cache never helps."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/installation/src/Model/ConfigurationModel.php
+    quotes:
+      - '$registry->set(''caching'', 0);'
+      - '$registry->set(''cachetime'', 15);'
+      - '$registry->set(''gzip'', false);'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/installation/sql/mysql/base.sql
+    quotes:
+      - '''plg_system_cache'', ''plugin'', ''cache'', ''system'', 0, 0, 1'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/plugins/system/cache/src/Extension/Cache.php
+    quotes:
+      - '''caching''      => false,'
+      - 'There is no currently logged in user (pages might have user–specific content).'
+      - 'The message queue is empty.'
+      - '$parts[] = Uri::getInstance()->toString();'
+      - 'Returns a cached page if the current URL exists in the cache.'
+      - 'Closes the application.'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/libraries/src/Helper/ModuleHelper.php
+    quotes:
+      - 'Turn cache off for internal callers if parameters are set to off and for all logged in users'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/libraries/src/MVC/Controller/BaseController.php
+    quotes:
+      - 'if ($cachable && $viewType !== ''feed'' && $this->app->get(''caching'') >= 1)'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/libraries/src/Cache/Cache.php
+    quotes:
+      - '''lifetime''     => (int) $app->get(''cachetime'')'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/administrator/components/com_config/forms/application.xml
+    quotes:
+      - 'name="cachetime" type="number" min="1" default="15"'
+      - 'showon="caching:1,2"'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/administrator/language/en-GB/com_config.ini
+    quotes:
+      - 'COM_CONFIG_FIELD_CACHE_LABEL="System Cache"'
+      - 'COM_CONFIG_FIELD_VALUE_CACHE_CONSERVATIVE="ON - Conservative caching"'
+      - 'COM_CONFIG_FIELD_GZIP_COMPRESSION_LABEL="Gzip Page Compression"'
+      - 'Disable it if your server is already doing that for you'
+      - 'COM_CONFIG_FIELD_CACHE_TIME_LABEL="Cache Time (minutes)"'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/administrator/language/en-GB/plg_system_cache.ini
+    quotes:
+      - 'This is only suitable for sites that have static content or content that does not change frequently.'
+      - 'PLG_SYSTEM_CACHE="System - Page Cache"'
+      - 'PLG_CACHE_FIELD_EXCLUDE_LABEL="Exclude URLs"'
+      - 'PLG_CACHE_FIELD_EXCLUDE_MENU_ITEMS_LABEL="Exclude Menu Items"'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/administrator/components/com_content/src/Model/ArticleModel.php
+    quotes:
+      - 'parent::cleanCache(''com_content'');'
+      - 'parent::cleanCache(''mod_articles_news'');'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/administrator/language/en-GB/mod_menu.ini
+    quotes:
+      - 'MOD_MENU_CLEAR_CACHE="Clear Cache"'
+      - 'MOD_MENU_SYSTEM="System"'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/libraries/src/Console/CleanCacheCommand.php
+    quotes:
+      - 'protected static $defaultName = ''cache:clean'';'
+      - 'will clear entries from the system cache'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/layouts/joomla/html/image.php
+    quotes:
+      - 'if (empty($displayData[''loading''])) { $displayData[''loading''] = ''lazy''; }'
+  - url: https://github.com/joomla/joomla-cms/issues/48049
+    quotes:
+      - 'There is no option to set the intro or full image to be lazy loaded'
+      - 'In a standard joomla installation the full image will only be displayed on a page where it is the Largest Content Paint (LCP) you should not be setting it to be lazy loaded.'
+  - url: https://web.dev/articles/optimize-lcp?hl=en
+    quotes:
+      - 'Never lazy-load your LCP image, as that will always lead to unnecessary resource load delay'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/libraries/src/Layout/FileLayout.php
+    quotes:
+      - '$paths[] = JPATH_THEMES . ''/'' . $template->template . ''/html/layouts'';'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/layouts/joomla/content/full_image.php
+    quotes:
+      - '$layoutAttr = [ ''src''      => $images->image_fulltext,'
+      - 'LayoutHelper::render(''joomla.html.image'', $layoutAttr)'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/htaccess.txt
+    quotes:
+      - 'This section will check if a .gz file exists and if so will stream it'
+      - 'Serve gzip compressed CSS files if they exist'
 order: 3
 ---
 
-Largest Contentful Paint (LCP) measures how long it takes for the main content to load. Joomla sites often struggle with LCP due to templates, extensions, hosting, and images. This guide provides Joomla-specific solutions.
+A new Joomla site builds every page from scratch for every visitor: the system cache is off,[^1] and so is the page cache plugin.[^2] It also tells the browser to delay the main image of each article. Start with those two. For what the metric means and how to measure it, see [Largest Contentful Paint](doc:concepts/web-performance/lcp). Everything here was read from Joomla 6.2.2.
 
-## What is LCP?
+## Turn on the right cache
 
-**LCP** is a Core Web Vital that measures when the largest visible content element renders.
+Joomla has two caches that work separately.
 
-**Common LCP Elements on Joomla:**
-- Hero images (template sliders, featured images)
-- Large text blocks (article titles, headings)
-- Video thumbnails
-- VirtueMart/J2Store/HikaShop product images
+| | System Cache | System - Page Cache |
+|---|---|---|
+| Where | **System > Global Configuration > System** [^8] | **System > Plugins** [^9] |
+| Stores | Parts: article views [^5] and modules [^4] | The whole finished page |
+| On a hit | Joomla still builds the page around them | Sends the stored page and stops [^3] |
+| Skipped for | Logged-in users [^4] | Logged-in users, form posts, and anyone with a waiting message [^3] |
 
-## Measuring Joomla LCP
+If most visitors are logged out, the page cache does far more for the first response. Joomla describes it as fit only for content that does not change often.[^9] List carts, search and anything personal under **Exclude Menu Items** or **Exclude URLs** in the plugin.[^9]
 
-### Google PageSpeed Insights
+The page cache works with System Cache off, because it switches caching on for itself,[^3] but it takes its lifetime from the global **Cache Time**.[^6] That is 15 minutes, and the field is hidden while System Cache is off.[^7] To change it, set System Cache to **ON - Conservative caching**[^8] first.
 
-1. Go to [PageSpeed Insights](https://pagespeed.web.dev/)
-2. Enter your Joomla site URL
-3. View **Largest Contentful Paint** metric
-4. Check **Diagnostics** for specific issues
+## Why ad clicks still get slow pages
 
-### Chrome DevTools
+The page cache stores a copy per full address, query string included.[^3] A link with `utm_` tags gets its own copy. A `gclid` or `fbclid` is different on every click, so **paid visits almost never hit the cache**, and each one leaves another stored copy behind.
 
-```javascript
-// View LCP in browser console
-new PerformanceObserver((list) => {
-    const entries = list.getEntries();
-    const lastEntry = entries[entries.length - 1];
-    console.log('LCP:', lastEntry.renderTime || lastEntry.loadTime);
-    console.log('LCP element:', lastEntry.element);
-}).observe({entryTypes: ['largest-contentful-paint']});
-```
+So test speed with a made-up `?gclid=test123` as well as the clean address, because that is what paid visitors get. The remedy is a cache in front of Joomla, at the host or CDN, that ignores those parameters, or a faster uncached page.
 
-### Web Vitals Chrome Extension
+## Clear it after a change
 
-Install [Web Vitals](https://chrome.google.com/webstore/detail/web-vitals/) extension to see LCP on every page.
+Saving an article clears the stored article views and article modules.[^10] It does not clear stored pages, so visitors can see the old version until the time runs out. Use **System > Clear Cache**[^11] or run `php cli/joomla.php cache:clean`[^12] after changing content, templates or tags.
 
-## Common Joomla LCP Issues
+## Stop lazy-loading the main article image
 
-### 1. Slow Server Response Time (TTFB)
+Joomla adds `loading="lazy"` to an article's intro and full images whenever it knows their size.[^13] That is right for a list of articles and wrong for the large image at the top of one. A [known issue](https://github.com/joomla/joomla-cms/issues/48049), still open, says the same,[^14] and there is no setting for it. Google's advice is never to lazy-load the LCP image.[^15]
 
-**Symptoms:**
-- High Time to First Byte (TTFB > 600ms)
-- Slow initial HTML load
-- All pages slow, regardless of content
+Override the layout. Joomla looks in the template's `html/layouts` folder before its own:[^16]
 
-**Causes:**
-- Shared hosting with limited resources
-- No server-side caching
-- Slow database queries
-- Too many extensions loading on each page
-
-#### Upgrade Hosting
-
-Shared hosting → VPS → Managed Joomla:
-
-**Recommended Joomla Hosts:**
-- **Cloudways** - Managed cloud hosting, excellent performance
-- **SiteGround** - Optimized for Joomla
-- **A2 Hosting** - Turbo servers for Joomla
-- **RoseHosting** - Managed Joomla VPS
-
-#### Enable Joomla Caching
-
-```plaintext
-System → Global Configuration → System
-
-Cache Settings:
-- Cache: ON
-- Cache Handler: File (or Redis/Memcached if available)
-- Cache Time: 15 minutes
-- Platform Specific Caching: No
-
-Conservative Caching:
-- Module Caching: Progressive
-```
-
-#### Enable OPcache (PHP)
-
-Contact your host or add to `php.ini`:
-
-```ini
-opcache.enable=1
-opcache.memory_consumption=128
-opcache.max_accelerated_files=10000
-opcache.revalidate_freq=2
-```
-
-#### Use Redis/Memcached
-
-For significantly faster caching:
-
-```plaintext
-System → Global Configuration → System
-Cache Handler: Redis
-
-Configure Redis in configuration.php:
-public $cache_handler = 'redis';
-public $redis_server_host = '127.0.0.1';
-public $redis_server_port = 6379;
-```
-
-#### Optimize Database
-
-**Clean up database:**
-```plaintext
-Components → Akeeba Admin Tools → Database Tools
-- Repair and optimize tables
-- Purge expired cache
-- Clean session table
-```
-
-**Or manually via phpMyAdmin:**
-```sql
--- Clean old sessions
-DELETE FROM `#__session` WHERE `time` < UNIX_TIMESTAMP(DATE_SUB(NOW(), INTERVAL 30 MINUTE));
-
--- Optimize tables
-OPTIMIZE TABLE `#__content`;
-OPTIMIZE TABLE `#__categories`;
-```
-
-### 2. Unoptimized Images
-
-**Symptoms:**
-- Large hero images (> 200 KB)
-- Article/product images not compressed
-- Images not using modern formats (WebP, AVIF)
-
-#### Use JCH Optimize
-
-**JCH Optimize** provides comprehensive image optimization:
-
-```plaintext
-1. Download JCH Optimize Pro
-2. Components → JCH Optimize → Settings
-3. Image Optimization:
-   - Optimize Images: Yes
-   - Convert to WebP: Yes
-   - Lazy Load Images: Yes (but exclude hero images)
-4. Save & Optimize
-```
-
-#### Exclude Hero/LCP Image from Lazy Loading
+1. Copy `layouts/joomla/content/full_image.php` to `templates/<your child template>/html/layouts/joomla/content/full_image.php`.
+2. Add two lines to the `$layoutAttr` array:[^17]
 
 ```php
-// In template index.php or override
-<?php
-// Don't lazy load hero image
-$doc = JFactory::getDocument();
-$doc->addStyleDeclaration('.hero-image img { content-visibility: auto; }');
-?>
-
-<!-- In template HTML -->
-<img src="hero.jpg" width="1920" height="1080" loading="eager" fetchpriority="high" alt="Hero">
+$layoutAttr = [
+    'loading'       => 'eager',
+    'fetchpriority' => 'high',
+    'src'           => $images->image_fulltext,
+    // keep the other lines as they are
+];
 ```
 
-#### Convert to WebP
+We have not run this override on a live site. Check the page source for `loading="eager"` after you clear the cache. Leave `intro_image.php` alone, since it also draws every image in blog lists.
 
-**Manual WebP conversion:**
-- Use [Squoosh](https://squoosh.app/) to convert images
-- Upload WebP versions to media manager
-- Serve via .htaccess:
+Images placed inside the article text are separate. The media dialog has its own lazy-loading checkbox, with [a side effect on layout](doc:joomla/troubleshoot/layout-shift#images-without-a-size).
 
-```apache
-<IfModule mod_rewrite.c>
-  RewriteEngine On
-  RewriteCond %{HTTP_ACCEPT} image/webp
-  RewriteCond %{REQUEST_FILENAME} (.*)\.(jpe?g|png)$
-  RewriteCond %{REQUEST_FILENAME}\.webp -f
-  RewriteRule (.+)\.(jpe?g|png)$ $1.webp [T=image/webp,E=accept:1]
-</IfModule>
+The same layout prints one address per image, with no smaller versions for phones.[^17] Resize the file before uploading, or use an extension or CDN that makes [responsive images](doc:concepts/mobile/responsive-images).
 
-<IfModule mod_headers.c>
-  Header append Vary Accept env=REDIRECT_accept
-</IfModule>
-```
+## Compression
 
-#### Proper Image Sizing
-
-Don't load 3000px images for 800px containers:
-
-```php
-// In template or extension
-// Use Joomla image resizing
-$image = JImage::getInstance($imagePath);
-$image->resize(1200, 630, false);
-$image->toFile($resizedPath);
-```
-
-#### Use CDN for Images
-
-**Cloudflare (Free):**
-- Automatic image optimization
-- WebP conversion
-- Global CDN delivery
-
-**BunnyCDN:**
-- Affordable ($1/month)
-- Automatic optimization
-- Perma-cache
-
-### 3. Render-Blocking Resources
-
-**Symptoms:**
-- Many CSS/JS files blocking initial render
-- Large template CSS files (100+ KB)
-- External fonts loading synchronously
-
-#### Use JCH Optimize
-
-```plaintext
-Components → JCH Optimize → Settings
-
-Combine Files Settings:
-✓ Combine CSS Files
-✓ Combine JavaScript Files
-
-Optimize CSS Delivery:
-✓ Optimize CSS Delivery
-✓ Generate Critical CSS
-
-JavaScript Options:
-✓ Defer JavaScript
-```
-
-#### Defer Non-Critical JavaScript
-
-```php
-// In template or system plugin
-$doc = JFactory::getDocument();
-
-// Add defer attribute to scripts
-$doc->addScript('/path/to/script.js', [], ['defer' => true]);
-```
-
-#### Optimize Web Fonts
-
-**Preload Critical Fonts:**
-```php
-// In template index.php
-$doc = JFactory::getDocument();
-$doc->addHeadLink(JUri::root() . 'templates/your-template/fonts/primary.woff2', 'preload', 'rel', ['as' => 'font', 'type' => 'font/woff2', 'crossorigin' => 'anonymous']);
-```
-
-**Use `font-display: swap`:**
-```css
-@font-face {
-    font-family: 'Your Font';
-    src: url('your-font.woff2') format('woff2');
-    font-display: swap; /* Show fallback text immediately */
-}
-```
-
-**Or use system fonts (fastest):**
-```css
-body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
-}
-```
-
-### 4. Joomla Template Issues
-
-**Symptoms:**
-- Template loads slowly on all pages
-- Large template framework (100+ KB CSS, 200+ KB JS)
-- Lots of unused template features
-
-#### Switch to Lightweight Template
-
-**Fast Joomla Templates:**
-- **Cassiopeia** (Joomla 4/5 default) - Optimized, modern
-- **Protostar** (Joomla 3 default) - Lightweight
-- **Helix Ultimate** - Fast framework with optimization options
-- **Gantry 5** - Modern, performance-focused
-
-#### Remove Unused Template Features
-
-```php
-// In template index.php or custom plugin
-// Disable unused Joomla features
-$doc = JFactory::getDocument();
-
-// Remove jQuery if not needed
-$doc->addScriptOptions('joomla.jtext', [], false);
-
-// Remove Joomla core.js if not needed
-unset($doc->_scripts[JUri::root(true) . '/media/jui/js/jquery.min.js']);
-```
-
-#### Optimize Template CSS
-
-```plaintext
-JCH Optimize → Settings → CSS Options
-✓ Minify CSS
-✓ Combine CSS files
-✓ Optimize CSS delivery
-```
-
-### 5. Too Many Extensions
-
-**Symptoms:**
-- Many HTTP requests for extension CSS/JS
-- Slow admin dashboard
-- Each extension adds 10-50ms to page load
-
-#### Audit Extension Performance
-
-**Using Joomla Debug:**
-```plaintext
-System → Global Configuration → System → Debug System: Yes
-View at page bottom:
-- SQL queries count
-- Memory usage
-- Loaded files
-```
-
-**Identify Slow Extensions:**
-- Sliders (use CSS-only or static images)
-- Social sharing (use lightweight alternatives)
-- Analytics dashboards (view in GA4 directly)
-
-#### Consolidate Extension Functionality
-
-Replace multiple extensions with one:
-- **JCH Optimize** replaces multiple performance extensions
-- **Akeeba Admin Tools** consolidates security features
-- **Regular Labs** extensions often replace 2-3 separate tools
-
-### 6. E-commerce Performance
-
-**VirtueMart/J2Store/HikaShop Performance:**
-
-**Symptoms:**
-- Slow product pages
-- Large product images as LCP
-- Heavy cart/checkout pages
-
-#### Optimize Product Images
-
-```php
-// Set optimal product image sizes
-// For VirtueMart: Configuration → Shopfront → Product Page
-Thumbnail Width: 600px
-Image Width: 1200px
-```
-
-#### Disable Unused E-commerce Features
-
-**VirtueMart:**
-```plaintext
-Components → VirtueMart → Configuration
-- Disable unused payment methods
-- Disable unused shipment methods
-- Optimize product list display
-```
-
-#### Cache Product Pages
-
-```plaintext
-System → Global Configuration → System
-Cache: ON
-Cache Time: 15 minutes
-
-Extensions → Plugins → System - Cache
-Enable for:
-- com_virtuemart (category pages only, not cart/checkout)
-```
-
-### 7. Caching Extensions
-
-**Symptoms:**
-- No caching enabled (slow repeat visits)
-- Incorrectly configured cache (not helping LCP)
-
-#### JCH Optimize (Recommended)
-
-```plaintext
-Components → JCH Optimize
-
-Enable:
-✓ Combine JavaScript Files
-✓ Combine CSS Files
-✓ Optimize CSS Delivery
-✓ Defer JavaScript
-✓ Optimize Images
-✓ Lazy Load Images (exclude LCP)
-```
-
-#### JotCache
-
-```plaintext
-Extensions → Plugins → System - JotCache
-
-Configure:
-- Enable: Yes
-- Cache Time: 15 minutes
-- Exclude: cart, checkout, my-account pages
-```
-
-#### Preconnect to Third-Party Domains
-
-```php
-// In template index.php
-$doc = JFactory::getDocument();
-$doc->addHeadLink('https://fonts.googleapis.com', 'preconnect');
-$doc->addHeadLink('https://www.google-analytics.com', 'preconnect');
-$doc->addHeadLink('https://www.googletagmanager.com', 'preconnect');
-$doc->addHeadLink('https://connect.facebook.net', 'dns-prefetch');
-```
-
-## Advanced Joomla LCP Optimizations
-
-### Critical CSS
-
-Extract and inline CSS needed for above-the-fold content:
-
-**Using JCH Optimize:**
-```plaintext
-Components → JCH Optimize → Settings
-Optimize CSS Delivery → Enable
-Generate Critical CSS → Run
-```
-
-### Resource Hints
-
-```php
-// In template index.php
-$doc = JFactory::getDocument();
-
-// Preconnect to external domains
-$doc->addHeadLink('https://fonts.googleapis.com', 'preconnect');
-
-// DNS prefetch for analytics
-$doc->addHeadLink('//www.google-analytics.com', 'dns-prefetch');
-
-// Preload LCP image
-if (JFactory::getApplication()->input->get('view') === 'article') {
-    $doc->addHeadLink('/images/hero.jpg', 'preload', 'rel', ['as' => 'image']);
-}
-```
-
-### Delay Third-Party Scripts
-
-```php
-// In template or system plugin
-$doc = JFactory::getDocument();
-
-$delayScript = "
-let thirdPartyLoaded = false;
-
-function loadThirdPartyScripts() {
-    if (thirdPartyLoaded) return;
-    thirdPartyLoaded = true;
-
-    // Load chat widget, etc.
-}
-
-// Load on user interaction
-['mousedown', 'touchstart', 'keydown'].forEach(event => {
-    window.addEventListener(event, loadThirdPartyScripts, {once: true, passive: true});
-});
-
-// Fallback: load after 5 seconds
-setTimeout(loadThirdPartyScripts, 5000);
-";
-
-$doc->addScriptDeclaration($delayScript);
-```
-
-## Testing LCP Improvements
-
-### Before/After Comparison
-
-1. **Baseline Measurement:**
-   - Run PageSpeed Insights
-   - Record LCP score
-   - Note specific issues
-
-2. **Make Changes**
-
-3. **Re-test:**
-   - Clear all caches (Joomla, server, CDN, browser)
-   - Run PageSpeed Insights again
-   - Compare LCP improvement
-
-### Test on Real Devices
-
-- Desktop (wired connection)
-- Mobile (4G connection)
-- Tablet
-
-Use [WebPageTest](https://www.webpagetest.org/) for detailed testing:
-```plaintext
-1. Enter Joomla URL
-2. Select location (nearest to target audience)
-3. Choose device (Mobile or Desktop)
-4. Run test
-5. View waterfall chart for LCP element
-```
-
-## Joomla LCP Checklist
-
-- [ ] Server response time < 600ms (upgrade hosting if needed)
-- [ ] Enable Joomla caching (System cache + extensions)
-- [ ] Enable OPcache for PHP
-- [ ] Install JCH Optimize or caching extension
-- [ ] Optimize images (WebP, compression, proper sizing)
-- [ ] Don't lazy load LCP image
-- [ ] Preload LCP image with resource hint
-- [ ] Defer non-critical JavaScript
-- [ ] Inline critical CSS
-- [ ] Use lightweight template
-- [ ] Audit and remove slow extensions
-- [ ] Preconnect to third-party domains
-- [ ] Enable CDN for static assets
-- [ ] Delay analytics/chat widgets
-
-## Next Steps
-
-- [Fix CLS Issues](doc:joomla/troubleshoot/layout-shift) - Cumulative Layout Shift
-- [Debug Tracking Issues](doc:joomla/troubleshoot/events-not-firing) - Ensure tracking doesn't slow LCP
-- [Review Global LCP Guide](doc:concepts/web-performance/lcp) - Universal LCP concepts
-
-## Related Resources
-
-- [Joomla Performance](https://docs.joomla.org/Joomla_Performance)
-- [VirtueMart Performance](https://docs.virtuemart.net/manual/performance)
-- [Core Web Vitals](doc:concepts/web-performance) - Universal performance concepts
+**Gzip Page Compression** is off on a new site.[^1] Turn it on only if the server does not already compress pages.[^8] It covers the HTML. For Joomla's own CSS and JavaScript, the supplied `htaccess.txt` serves ready-made `.gz` files,[^18] but only after you [rename it](doc:joomla/troubleshoot/common-problems#inner-pages-return-404).

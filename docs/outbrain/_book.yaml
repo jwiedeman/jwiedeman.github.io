@@ -4,29 +4,21 @@ status: active
 owner: Teads Holding Co. (formerly Outbrain Inc.)
 launched: 2006
 aliases: [Outbrain Amplify, Amplify, Outbrain Direct Response, Outbrain Pixel]
-summary: Native "recommended content" advertising on publisher sites, bought through the Amplify dashboard. The company merged with Teads in 2025 and now trades as Teads; Outbrain continues as its direct-response brand.
+summary: Native "recommended content" advertising on publisher sites, bought through the Amplify dashboard. The company bought Teads in 2025 and took its name; Outbrain continues as its direct-response brand.
 facts:
-  pixel_script:
-    value: "//amplify.outbrain.com/cp/obtp.js"
-    source: https://www.outbrain.com/help/advertisers/create-conversions-using-the-outbrain-pixel/
-    checked: 2026-12-16
-  postback_url:
-    value: "https://tr.outbrain.com/unifiedPixel"
-    source: https://www.outbrain.com/help/advertisers/server2server-integrations/
-    checked: 2026-12-16
   click_macro:
     value: "OutbrainClickId={{ob_click_id}}"
     source: https://www.outbrain.com/help/advertisers/server2server-integrations/
-    checked: 2026-12-16
+    checked: 2026-12-22
   view_window:
     value: "24 hours"
     source: https://www.outbrain.com/help/advertisers/track-conversions-using-the-outbrain-pixel/
-    checked: 2026-12-16
+    checked: 2026-12-22
   currencies:
     value: "USD, CAD, EUR, GBP, ILS, AUD, MXN, BRL, SEK, SGD, RUB, NZD, INR, JPY, PHP, CHF, MYR"
     source: https://www.outbrain.com/help/advertisers/dynamic-values/
-    checked: 2026-12-16
+    checked: 2026-12-22
   tcf_vendor_id:
-    value: "164 (Outbrain UK Limited)"
+    value: "164"
     source: https://www.outbrain.com/help/advertisers/onboarding-an-iab-compliant-cmp-for-advertisers/
-    checked: 2026-12-16
+    checked: 2026-12-22

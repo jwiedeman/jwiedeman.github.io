@@ -1,460 +1,72 @@
 ---
 title: Events not firing
-summary: Fix GA4, GTM, and pixel events not firing on Zyro — integrations panel setup, custom code element injection, and site publish-state debugging
-status: imported
+summary: On a moved Zyro site, check the cookie banner first; with it off, Hostinger's builder loads no tracking at all.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.hostinger.com/support/6491116-hostinger-ai-builder-manual-mode-how-to-add-a-cookie-banner/
+    quotes:
+      - "If no consent is given, or the banner is not enabled, no tracking is loaded by default."
+      - "Analytics (e.g., Hotjar)"
+      - "Marketing (e.g., Meta Pixel)"
+      - "Integrations are only loaded based on the visitor's choice."
+      - "The new banner will appear to visitors after you republish your site."
+      - "Use a third-party consent tool, such as Cookiebot, when you need consent options the built-in cookie banner doesn't offer."
+  - url: https://www.hostinger.com/changelog/cookie-banner-with-granular-consent-options
+    quotes:
+      - "Apr 17, 2026"
+      - "Hotjar, Meta Pixel, and Amplitude tracking will only load when visitors give explicit consent."
+  - url: https://www.hostinger.com/support/6448915-hostinger-website-builder-how-to-connect-google-analytics/
+    quotes:
+      - "For tracking scripts to work properly, make sure that a cookie banner is enabled on your website."
+      - "It's also important to update your website once any code or ID is added, edited, or removed from the integrations settings"
+      - "the first reports arrive 24 hours after successfully integrating Google Analytics into your website"
+      - "For now, both types of properties are supported"
+      - "stopped processing data on July 1, 2023"
+      - "you should see at least one visitor (yourself) there"
+  - url: https://www.hostinger.com/support/6445594-hostinger-ai-builder-manual-mode-how-to-integrate-custom-code/
+    quotes:
+      - "Changes made by custom code are visible in the website's preview mode and online, not within the editor."
+      - "tags go to the end of <body>"
+      - "Add the data-render-head attribute to a <script> tag if it needs to load from <head> specifically."
+  - url: https://support.hostinger.com/en/articles/6816041-website-builder-how-to-check-the-website-s-traffic
+    quotes:
+      - "The Analytics tool collects data through Cloudflare CDN and doesn't use any cookies or third-party integrations."
+      - "It shows total sessions, including search engine bots and internal traffic"
+      - "Traffic data from August 4–12, 2026, is unavailable"
 order: 2
 ---
 
-Tracking events not firing is a common issue. This guide helps you diagnose and fix tracking problems specific to Zyro websites.
+Zyro sites now run on Hostinger AI Builder, so that is what has to be debugged. These checks are for its manual mode. Start with the banner, because it can silence every built-in integration at once.
 
-## Common Symptoms
+## The cookie banner is off, or nobody accepted
 
-- GA4 not showing real-time data
-- Meta Pixel Helper shows errors or no pixel detected
-- GTM Preview mode shows tags not firing
-- Events appear in debugger but not in reports
-- Duplicate events firing
-- Events work on desktop but not mobile
+Hostinger's builder loads its built-in integrations only after a visitor agrees. If the banner is switched off, it does not track everyone: it loads no tracking.[^1] Hostinger's Google Analytics instructions say the same thing, that a banner must be enabled for tracking scripts to work.[^3]
 
-## Step-by-Step Diagnosis
+Hostinger announced the current banner on 17 April 2026.[^2] Sites with an older banner get the new one the next time they are republished.[^1] If a site's numbers fell after an unrelated edit in 2026, compare the drop with the date of that publish.
 
-### Step 1: Verify Basic Prerequisites
+To fix it, turn on the cookie banner in the website settings and update the site. Then open the live site in a private window, accept, and look for the request. Analytics and marketing are separate choices: Hotjar counts as analytics and Meta Pixel as marketing,[^1] so one can work while the other stays silent.
 
-Before debugging, check these fundamentals:
+If you use Cookiebot or another consent tool, Hostinger has you add it as custom code.[^1] It does not say whether such a tool can release the built-in fields. Test that on the live site. If the fields stay silent, load the tags through the consent tool and empty the fields so nothing loads twice.
 
-- [ ] **Paid Zyro plan**: Free plan doesn't support custom code
-- [ ] **Site is published**: Tracking doesn't work in preview mode
-- [ ] **Code is saved**: Changes saved in Zyro Settings
-- [ ] **Browser cache cleared**: Hard reload (Ctrl+Shift+R)
-- [ ] **Ad blockers disabled**: Test without extensions
+## The change was never published
 
-### Step 2: Check Tracking Code Installation
+An ID or snippet added under Integrations does nothing until you update the website.[^3] The editor cannot be used as a test either, because custom code runs only in preview and on the live site.[^4]
 
-#### For GA4
+## The script runs too late
 
-1. **View page source** (Ctrl+U on your published site)
-2. **Search** (Ctrl+F) for your Measurement ID (`G-XXXXXXXXXX`)
-3. **Verify** code is present
+Pasted scripts go to the end of `<body>` unless they carry `data-render-head`.[^4] An inline snippet elsewhere on the page that calls `gtag()` or `fbq()` can therefore run before the function exists, and the console shows "gtag is not defined". Add the attribute to every `<script>` tag in the base snippet. [Add scripts and tags](doc:zyro/setup/add-scripts) shows the form.
 
-**If code is missing:**
-- Go to Zyro Settings → Website code → Header code
-- Ensure GA4 code is pasted
-- Click **Save**
-- Click **Publish**
+## The ID is from Universal Analytics
 
-#### For Meta Pixel
+An old site may still hold a `UA-` ID. Hostinger's field accepts it, but Universal Analytics stopped processing data on 1 July 2023.[^3] Replace it with a `G-` measurement ID.
 
-1. View page source (Ctrl+U)
-2. Search for your Pixel ID (15-16 digit number)
-3. Verify pixel code is present
+## It works, but the reports are empty
 
-**If code is missing:**
-- Go to Zyro Settings → Website code → Header code
-- Ensure Meta Pixel code is pasted
-- Click **Save**
-- Click **Publish**
+Hostinger tells users to expect the first Google Analytics reports after 24 hours. Use the Realtime report to check sooner: with the site open in another tab, you should see yourself.[^3]
 
-#### For GTM
+## Hostinger's own numbers are higher
 
-1. View page source (Ctrl+U)
-2. Search for `GTM-` and your container ID
-3. Verify GTM code is present
+The builder's Analytics panel counts through Cloudflare, without cookies, so consent does not affect it. Its total sessions include search engine bots and your own visits.[^5] Expect it to read higher than Google Analytics. That gap is not a fault in your tags. The panel also has no traffic data for 4 to 12 August 2026.[^5]
 
-**If code is missing:**
-- Go to Zyro Settings → Website code → Header code
-- Ensure GTM code is pasted
-- Click **Save**
-- Click **Publish**
-
-### Step 3: Check Browser Console for Errors
-
-1. Open your published Zyro site
-2. Press **F12** to open Developer Tools
-3. Go to **Console** tab
-4. Look for errors (red text)
-
-#### "gtag is not defined"
-
-**Cause**: GA4 not loaded
-
-**Fix:**
-- Verify GA4 code in Header code
-- Check Measurement ID is correct
-- Ensure site is published
-- Check for JavaScript errors blocking GA4
-
-#### "fbq is not defined"
-
-**Cause**: Meta Pixel not loaded
-
-**Fix:**
-- Verify pixel code in Header code
-- Check Pixel ID is correct
-- Ensure site is published
-- Test without ad blockers
-
-#### "dataLayer is not defined"
-
-**Cause**: GTM not loaded
-
-**Fix:**
-- Verify GTM code in Header code
-- Check Container ID is correct
-- Ensure site is published
-
-#### "Uncaught SyntaxError"
-
-**Cause**: JavaScript syntax error in custom code
-
-**Fix:**
-- Review custom code for syntax errors
-- Use a code validator
-- Check for missing brackets or quotes
-
-### Step 4: Verify Tracking Loads
-
-#### Check Network Requests
-
-1. Open DevTools (F12)
-2. Go to **Network** tab
-3. Reload page
-4. Filter by:
-   - GA4: `collect` or `google-analytics`
-   - Meta Pixel: `facebook` or `fbevents`
-   - GTM: `googletagmanager`
-
-**If no requests:**
-- Tracking code not installed correctly
-- JavaScript error blocking load
-- Ad blocker preventing requests
-
-**If requests present:**
-- Tracking is loading correctly
-- Issue may be with event triggers
-
-## Zyro-Specific Tracking Issues
-
-### Issue 1: Code Not Saved or Published
-
-**Problem**: Added code to Settings but not saved/published.
-
-**Symptoms:**
-- Code not in page source
-- No tracking requests in Network tab
-
-**Fix:**
-1. Go to Settings → Website code
-2. Verify code is present
-3. Click **Save**
-4. Click **Publish** (top right)
-5. Wait for deployment (1-2 minutes)
-6. Test again
-
-### Issue 2: Code in Wrong Location
-
-**Problem**: Code added to Footer instead of Header.
-
-**Symptoms:**
-- Delayed tracking
-- Inconsistent firing
-- May work sometimes
-
-**Fix:**
-- Move tracking code to **Header code** (not Footer)
-- Save and publish
-- Test again
-
-### Issue 3: Duplicate Tracking Code
-
-**Problem**: Same tracking code added multiple times.
-
-**Symptoms:**
-- Duplicate events
-- Inflated numbers
-- Multiple pixel detections
-
-**Fix:**
-1. Check Header code for duplicates
-2. Check Footer code
-3. If using GTM, remove direct installations
-4. If using built-in integration, remove custom code
-5. Keep only ONE installation method
-
-### Issue 4: Plan Limitations
-
-**Problem**: Using Zyro Free plan.
-
-**Limitation**: Free plan doesn't support custom code.
-
-**Fix:**
-- Upgrade to Unleash, eCommerce, or eCommerce Plus plan
-- Custom code requires paid plan
-
-### Issue 5: Zyro Template Changes
-
-**Problem**: Template update broke tracking.
-
-**Symptoms:**
-- Tracking worked before template change
-- Element selectors no longer work
-- Events stopped firing
-
-**Fix:**
-- Review custom event tracking code
-- Update element selectors for new template
-- Test all event triggers
-- Use more generic selectors when possible
-
-## Platform-Specific Troubleshooting
-
-### GA4 Events Not Firing
-
-#### Basic Pageviews Not Working
-
-**Diagnosis:**
-1. Go to GA4 **Reports** → **Realtime**
-2. Visit your site in new tab
-3. Check if visit appears
-
-**If not appearing:**
-1. Check Measurement ID is correct (`G-XXXXXXXXXX`)
-2. Verify code in Header (not Footer)
-3. Check browser console for errors
-4. Disable ad blockers
-5. Test in incognito mode
-
-#### Custom Events Not Working
-
-**Diagnosis:**
-1. Enable debug mode:
-
-2. Go to GA4 **Admin** → **DebugView**
-3. Trigger event on your site
-4. Check if event appears in DebugView
-
-**If not appearing:**
-- Check event syntax: `gtag('event', 'event_name')`
-- Verify event trigger conditions
-- Check for JavaScript errors
-- Ensure gtag is loaded before event fires
-
-```javascript
-// Bad - gtag called before it's defined
-gtag('event', 'test');
-
-// Good - wait for gtag to load
-document.addEventListener('DOMContentLoaded', function() {
-  if (typeof gtag !== 'undefined') {
-    gtag('event', 'test');
-  }
-});
-```
-
-### Meta Pixel Events Not Firing
-
-#### Base Pixel Not Working
-
-**Diagnosis:**
-1. Install [Meta Pixel Helper](https://chrome.google.com/webstore/detail/meta-pixel-helper/fdgfkebogiimcoedlicjlajpkdmockpc)
-2. Visit your site
-3. Click Pixel Helper icon
-
-**If showing errors:**
-- Check Pixel ID is correct
-- Verify pixel code format
-- Check for JavaScript errors
-- Test without ad blockers
-
-#### Custom Events Not Working
-
-**Diagnosis:**
-1. Go to Meta **Events Manager** → **Test Events**
-2. Visit your site
-3. Trigger event
-4. Check if event appears
-
-```javascript
-// Bad - fbq called before it's defined
-fbq('track', 'Lead');
-
-// Good - wait for fbq to load
-document.addEventListener('DOMContentLoaded', function() {
-  if (typeof fbq !== 'undefined') {
-    fbq('track', 'Lead');
-  }
-});
-```
-
-### GTM Tags Not Firing
-
-#### Container Not Loading
-
-**Diagnosis:**
-1. Open DevTools Console
-2. Type: `google_tag_manager`
-3. Press Enter
-
-**If undefined:**
-- GTM code not installed correctly
-- Check Container ID (`GTM-XXXXXXX`)
-- Verify code in Header code
-- Check for JavaScript errors
-
-#### Tags Not Firing in Preview Mode
-
-**Diagnosis:**
-1. In GTM, click **Preview**
-2. Enter your published Zyro site URL
-3. Click **Connect**
-
-**If connection fails:**
-- Ensure site is published (not preview)
-- Check GTM code is on page
-- Clear browser cache
-- Try different browser
-
-**If connected but tags not firing:**
-- Check trigger conditions
-- Verify trigger type matches event
-- Check tag configuration
-- Review firing order
-
-## Form Tracking Issues
-
-### Zyro Forms Not Tracking
-
-**Problem**: Form submissions not tracked.
-
-**Cause**: Zyro forms may have specific structure.
-
-```javascript
-document.addEventListener('DOMContentLoaded', function() {
-  // Target Zyro forms specifically
-  const forms = document.querySelectorAll('form, .zyro-form, [data-qa="form"]');
-
-  forms.forEach(function(form) {
-    form.addEventListener('submit', function(e) {
-      // GA4
-      if (typeof gtag !== 'undefined') {
-        gtag('event', 'form_submit', {
-          'form_name': form.id || 'contact_form'
-        });
-      }
-
-      // Meta Pixel
-      if (typeof fbq !== 'undefined') {
-        fbq('track', 'Lead');
-      }
-    });
-  });
-});
-```
-
-### Form Redirects Too Quickly
-
-**Problem**: Form submits and redirects before event fires.
-
-```javascript
-form.addEventListener('submit', function(e) {
-  e.preventDefault(); // Prevent immediate redirect
-
-  // Send event
-  gtag('event', 'form_submit', {
-    'event_callback': function() {
-      form.submit(); // Submit after event sent
-    },
-    'event_timeout': 2000
-  });
-});
-```
-
-## Mobile Tracking Issues
-
-### Events Work on Desktop But Not Mobile
-
-**Problem**: Desktop tracking works, mobile doesn't.
-
-**Causes:**
-- Mobile ad blockers more aggressive
-- Touch events vs click events
-- iOS tracking restrictions
-- Mobile browser differences
-
-```javascript
-// Handle both click and touch events
-document.addEventListener('click', handleEvent);
-document.addEventListener('touchend', handleEvent);
-
-function handleEvent(e) {
-  const button = e.target.closest('button');
-  if (button) {
-    gtag('event', 'button_click');
-  }
-}
-```
-
-**iOS-Specific Issues:**
-- Enable Google Consent Mode
-- Use Conversions API for Meta Pixel
-- Test on actual iOS devices
-
-## Testing Tools
-
-### Browser Extensions
-
-- [Google Analytics Debugger](https://chrome.google.com/webstore/detail/google-analytics-debugger/)
-- [Meta Pixel Helper](https://chrome.google.com/webstore/detail/meta-pixel-helper/)
-- [Tag Assistant](https://tagassistant.google.com/)
-
-### Platform Tools
-
-- GA4 DebugView
-- Meta Events Manager Test Events
-- GTM Preview Mode
-
-### Console Testing
-
-```javascript
-// Test if tracking is loaded
-console.log('GA4:', typeof gtag !== 'undefined');
-console.log('Meta Pixel:', typeof fbq !== 'undefined');
-console.log('GTM:', typeof google_tag_manager !== 'undefined');
-
-// Test event manually
-gtag('event', 'test_event');
-fbq('track', 'TestEvent');
-```
-
-## Prevention Checklist
-
-Before going live:
-
-- [ ] Test all tracking on published site (not preview)
-- [ ] Verify in GA4 Realtime / Meta Test Events
-- [ ] Check browser console for errors
-- [ ] Test on mobile devices
-- [ ] Test with ad blockers disabled
-- [ ] Test in incognito mode
-- [ ] Document all tracking codes installed
-- [ ] Set up monitoring alerts
-
-## When to Get Help
-
-Contact Zyro support if:
-- Following all fixes but still not working
-- Platform-specific issues
-- Template issues affecting tracking
-- Need help with Zyro settings
-
-Contact platform support if:
-- GA4/Meta/GTM configuration issues
-- Account access problems
-- Advanced tracking setup
-
-## Next Steps
-
-- [Optimize Performance](doc:zyro/troubleshoot/slow-loading)
-- [Fix CLS Issues](doc:zyro/troubleshoot/layout-shift)
-- [Set Up GTM](doc:google-tag-manager/setup/install)
-
-For general tracking troubleshooting, see [Tracking Issues Hub](doc:concepts/tracking).
+For causes that are not specific to this builder, see [events not firing](doc:concepts/tracking/events-not-firing) in general.

@@ -1,128 +1,95 @@
 ---
 title: SharePoint
-summary: SharePoint is Microsoft's platform for intranets, team sites and document storage, mostly used as part of Microsoft 365.
-status: imported
+summary: SharePoint is Microsoft's platform for intranets, team sites and document storage. It cannot host a public website, and its modern pages do not accept pasted scripts.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://support.microsoft.com/en-us/office/what-is-sharepoint-97b915e6-651b-43b2-827d-fb25777f446f
+    quotes:
+      - "A cloud-based service, hosted by Microsoft, for businesses of all sizes."
+      - "Organizations can deploy and manage SharePoint Server on-premises"
+  - url: https://techcommunity.microsoft.com/blog/microsoft365insiderblog/microsoft-sharepoint-turns-25/4505368
+    quotes:
+      - "Launched in March 2001, SharePoint introduced a new way to store, share, and work together on content in one place."
+  - url: https://support.microsoft.com/help/3027254
+    quotes:
+      - "removing the ability to create a public website after the changeover date of March 9, 2015"
+      - "On March 31, 2018, Microsoft will delete all public sites that have been postponed."
+  - url: https://learn.microsoft.com/en-us/microsoft-365/solutions/collaborate-in-site
+    quotes:
+      - "Note that the site can't be shared with unauthenticated people (Anyone setting), but individual files and folders can."
+  - url: https://learn.microsoft.com/en-us/sharepoint/modern-experience-sharing-permissions
+    quotes:
+      - "Each team site, by default, is part of a Microsoft 365 group"
+      - "Communication sites are for broadcasting news and status across the organization."
+      - "Hub sites are team sites or communication sites that the administrator has configured as the center of a hub."
+  - url: https://learn.microsoft.com/en-us/sharepoint/dev/general-development/overview-of-the-sharepoint-page-model
+    quotes:
+      - "This extensibility option is only available for classic SharePoint experiences. You cannot use this option with modern experiences in SharePoint Online"
+      - "Master pages define the shared framing elements"
+  - url: https://learn.microsoft.com/en-us/microsoft-365/enterprise/modern-custom-extensions
+    quotes:
+      - "Application Customizers adds scripts to the page, and accesses well-known HTML element placeholders and extends them with custom renderings."
+  - url: https://support.microsoft.com/en-us/office/view-usage-data-for-your-sharepoint-site-2fa8ddc2-c4b3-4268-8d26-a772dc55779e
+    quotes:
+      - "To view usage data for your site, select the settings gear"
+      - "Site admins, owners, members, and visitors can view site usage data."
+      - "Guest users with Site Owner permissions will not have access to site analytics or site usage data."
+      - "You can review daily unique viewer trends on your site for the last 7 days, last 30 days, and last 90 days."
+      - "For popular content on the site (news posts, documents and pages), the report is for the last 7 days."
+      - "User activity reflected in the report will not include usage data collected in the last 60 minutes."
+  - url: https://techcommunity.microsoft.com/blog/spblog/whats-new-for-sharepoint-server---march-2024/4082490
+    quotes:
+      - "On July 14, 2026, both of these products will reach end of support."
+      - "no longer be eligible to receive support of any kind, including security updates"
+  - url: https://learn.microsoft.com/en-us/lifecycle/products/sharepoint-server-subscription-edition
+    quotes:
+      - "SharePoint Server Subscription Edition follows the Modern Lifecycle Policy."
+      - "11/2/2021 8:00:00 AM In Support"
+  - url: https://www.theregister.com/2026/02/03/microsoft_retires_sharepoint_onedrive_standalone/
+    quotes:
+      - "is retiring the standalone SharePoint Online (SPO) plan 1 and plan 2"
+      - "service will continue until December 2029. Sales will cease on May 31st, 2026, and Microsoft won’t renew contracts for the services as of January 2027."
+  - url: https://learn.microsoft.com/en-us/lifecycle/products/sharepoint-server-2016
+    quotes:
+      - "SharePoint Server 2016 5/1/2016 8:00:00 AM 7/14/2021 6:59:59 AM 7/15/2026 6:59:59 AM"
+  - url: https://learn.microsoft.com/en-us/lifecycle/products/sharepoint-server-2019
+    quotes:
+      - "SharePoint Server 2019 10/22/2018 8:00:00 AM 1/10/2024 6:59:59 AM 7/15/2026 6:59:59 AM"
+recheck: 2027-01-31
 ---
 
-SharePoint is Microsoft's platform for intranets, team sites and document libraries. Most organizations use **SharePoint Online**, which comes with Microsoft 365. **SharePoint Server** is the version you run yourself.
+SharePoint is Microsoft's platform for intranets, team sites and document libraries. **SharePoint Online** is the cloud service in Microsoft 365, and **SharePoint Server** is the version you run yourself.[^1] The product dates from March 2001.[^2]
 
-It is made for signed-in staff and not for public websites. Use a normal content management system for a marketing site.
+## When not to use it
 
-To add tracking code, see [Add scripts and tags](doc:sharepoint/setup/add-scripts). It needs a developer and an administrator. If you only want basic numbers, SharePoint has its own usage reports for sites and pages, and these need no code.
+Do not choose it for a public website. Microsoft stopped offering public sites to new customers in March 2015 and set 31 March 2018 for deleting the last ones.[^3] Today a file or folder can be opened to anyone with a link, but a site cannot.[^4] Use an ordinary content management system for marketing pages.
 
-## How it works
+## Kinds of site
 
-SharePoint provides two distinct page architectures with different analytics injection methods:
+| Site | Use | Access comes from |
+|---|---|---|
+| Team site | A group working together | Its Microsoft 365 group, by default |
+| Communication site | News and pages for many readers | SharePoint's own Owners, Members and Visitors groups |
+| Hub site | Joins related sites under shared navigation | Whichever of the two kinds it is |
 
-**Modern Pages (SharePoint Online / SharePoint 2019+):**
-- Built on the SharePoint Framework (SPFx)
-- Analytics code deployed via SPFx Application Customizers (global scripts) or SPFx Web Parts (page-level)
-- No direct `<head>` or template editing
-- All customizations packaged as SPFx solutions (.sppkg)
+The kind of site decides [how you add people](doc:sharepoint/admin/add-users).[^5]
 
-**Classic Pages (SharePoint 2013/2016/on-prem):**
-- Master pages and page layouts control HTML output
-- Direct `<head>` injection via master page editing or `ScriptLink` custom actions
-- UserCustomAction API for deploying scripts without master page changes
+## Modern and classic pages
 
-On modern pages, an Application Customizer runs your code on every page. It also has `Top` and `Bottom` placeholders for visible content such as a banner. They are areas of the page body, not the `<head>`.
+Most limits on tracking and customization depend on the kind of page.
 
-## Data Layer Implementation
+- **Classic pages** are built from master pages, which hold the frame shared by every page. A developer can edit them. That method does not exist for modern pages.[^6]
+- **Modern pages** have no template you can edit. Code reaches every page through an application customizer, a type of SharePoint Framework (SPFx) extension.[^7]
 
-The SPFx Application Customizer has access to the SharePoint page context, which provides rich metadata for the data layer:
+[Adding a script](doc:sharepoint/setup/add-scripts) to modern pages therefore takes a developer and an administrator.
 
-```typescript
-private _buildExtendedDataLayer(): void {
-    const ctx = this.context;
-    const pageContext = ctx.pageContext;
+## Built-in statistics
 
-    (window as any).dataLayer = (window as any).dataLayer || [];
-    (window as any).dataLayer.push({
-        // Site context
-        'spSiteId': pageContext.site.id.toString(),
-        'spSiteUrl': pageContext.site.absoluteUrl,
-        'spWebId': pageContext.web.id.toString(),
-        'spWebTitle': pageContext.web.title,
-        'spWebTemplate': pageContext.web.templateName,
+Look here before you add an analytics tool. Open the settings gear and choose **Site usage**. It shows unique viewers and visits over 7, 30 and 90 days. Popular content covers only the last 7 days, and the last hour of activity is missing. Everyone with ordinary access to the site can see it, but guests cannot, even as owners.[^8]
 
-        // Page context
-        'spPageTitle': document.title,
-        'spPageUrl': window.location.pathname,
-        'spListId': pageContext.list?.id?.toString() || '',
-        'spListTitle': pageContext.list?.title || '',
-        'spListItemId': pageContext.listItem?.id || '',
+## Versions and plans that are ending
 
-        // User context
-        'spIsExternalUser': pageContext.user.isExternalGuestUser,
+Support for SharePoint Server 2016 and 2019 ended on 14 July 2026, security updates included.[^9][^12][^13] Subscription Edition is the server version still in support.[^10]
 
-        // Environment
-        'spEnvironment': pageContext.legacyPageContext?.env || 'production',
-        'spIsModern': true,
-        'spCulture': pageContext.cultureInfo.currentCultureName,
-
-        // Hub site
-        'spHubSiteId': pageContext.legacyPageContext?.hubSiteId || '',
-    });
-}
-```
-
-For Classic pages, build the data layer from the `_spPageContextInfo` global:
-
-```html
-<script>
-window.dataLayer = window.dataLayer || [];
-if (typeof _spPageContextInfo !== 'undefined') {
-    window.dataLayer.push({
-        'spSiteUrl': _spPageContextInfo.siteAbsoluteUrl,
-        'spWebUrl': _spPageContextInfo.webAbsoluteUrl,
-        'spWebTitle': _spPageContextInfo.webTitle,
-        'spPageTitle': document.title,
-        'spListId': _spPageContextInfo.listId || '',
-        'spListTitle': _spPageContextInfo.listTitle || '',
-        'spPageItemId': _spPageContextInfo.pageItemId || '',
-        'spIsModern': false,
-        'spCulture': _spPageContextInfo.currentCultureName
-    });
-}
-</script>
-```
-
-Names, login names and email addresses are also available in both objects. They are left out on purpose: Google Analytics forbids sending them.
-
-## Common Issues
-
-**SPFx Application Customizer loads after page render.** The customizer's `onInit` fires after the SharePoint shell loads, meaning the GTM script loads later than a traditional `<head>` injection. This can cause missed pageview events if GTM fires before the data layer is built. Use `dataLayer.push` with the `event` key to trigger GTM tags after the data layer is ready.
-
-**Single-page application navigation.** Modern SharePoint uses client-side navigation between pages. The page does not fully reload, so `page_view` events may not fire on navigation. Implement a navigation listener in your Application Customizer:
-
-```typescript
-this.context.application.navigatedEvent.add(this, () => {
-    (window as any).dataLayer.push({
-        event: 'spa_navigation',
-        spPageUrl: window.location.pathname,
-        spPageTitle: document.title,
-    });
-});
-```
-
-**Duplicate script injection.** If the Application Customizer is deployed tenant-wide and also added at the site level, the GTM script may load twice. Always check for existing GTM script tags before injecting.
-
-**Classic vs Modern page detection.** Some SharePoint sites use a mix of Classic and Modern pages. Your analytics solution must handle both. Check for the presence of `_spPageContextInfo` (Classic) vs. the SPFx context to determine the page type.
-
-## Platform-Specific Considerations
-
-SharePoint analytics implementations must account for the tenant/site/web hierarchy. A single tenant may contain hundreds of site collections, each with multiple subsites. Tenant-wide SPFx deployment (via the tenant App Catalog) is the most efficient way to deploy analytics globally.
-
-User identity is always available in SharePoint (users must be authenticated). This means you can implement user-level analytics tracking without additional login flows, but you must comply with your organization's privacy policies regarding user tracking on intranet sites.
-
-SharePoint Online's `ClientSideComponentProperties` allows configuring the Application Customizer per site. Use this to pass different GTM container IDs to different sites if needed:
-
-```json
-{
-    "gtmId": "GTM-SITE-SPECIFIC"
-}
-```
-
-For SharePoint on-premises environments, SPFx support depends on the server version. SharePoint 2019 supports SPFx 1.4.1. SharePoint 2016 does not support SPFx natively and requires Classic deployment methods (master pages, custom actions, or script editor web parts).
-
-Microsoft Clarity and Application Insights can be deployed through the same SPFx Application Customizer pattern. For organizations using the full Microsoft analytics stack, Application Insights provides server-side telemetry that correlates with SharePoint's built-in usage analytics available in the SharePoint Admin Center.
+The standalone SharePoint Online plans 1 and 2 are also being retired. The Register, quoting Microsoft's notice to partners, reported that sales would stop on 31 May 2026, renewals in January 2027 and the service in December 2029.[^11] That leaves the Microsoft 365 suites for new customers.

@@ -2,214 +2,105 @@
 title: "Event tracking"
 group: "Start here"
 order: 3
-summary: Capture user interactions like clicks, form submissions, and video plays.
-status: imported
+summary: "How to decide what to record, what to call it, and whether to capture it automatically, through a tag manager or in code."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.mixpanel.com/docs/data-structure/events-and-properties
+    quotes:
+      - "use event properties to provide context or details about an event, instead of creating different events to capture similar actions"
+      - "Mixpanel strings are case-sensitive"
+      - "adopting snake_case for your event and property names tend to be more robust"
+      - "Each event can have up to 255 properties. Event property names/values can be at most 255 characters in length"
+      - "We have a soft limit of 5000 distinct event names."
+      - "those event names will not be indexed and will not appear in our autocomplete menus"
+      - "it will factor into your pricing"
+  - url: https://segment.com/academy/collecting-data/naming-conventions-for-clean-data/
+    quotes:
+      - "One other practice to avoid is dynamically creating new events with unique variables."
+      - "We like Proper Case for events and snake_case for properties."
+      - "First, choose your objects"
+      - "You can use any order of actions and objects, and any type of casing."
+  - url: https://developers.google.com/analytics/devguides/collection/ga4/events
+    quotes:
+      - "Collected by default when you set up the Google Analytics tag on your site or app."
+      - "Collected automatically when enhanced measurement is enabled in the Google Analytics UI."
+      - "Standardized events for different business verticals (e.g., retail, travel, games) that unlock prebuilt reporting panels."
+  - url: https://developers.google.com/analytics/devguides/collection/protocol/ga4/sending-events
+    quotes:
+      - "Event names must be 40 characters or fewer, can only contain alphanumeric characters and underscores, and must start with an alphabetic character."
+      - "Events can have a maximum of 25 parameters."
+  - url: https://developers.facebook.com/docs/meta-pixel/implementation/conversion-tracking
+    quotes:
+      - "Custom event names must be strings, and cannot exceed 50 characters in length."
+      - "are predefined visitor actions that correspond to common, conversion-related activities"
+  - url: https://amplitude.com/docs/data/autocapture
+    quotes:
+      - "no event-by-event instrumentation"
+      - "Use precision tracking when you need custom events or properties tied to specific business logic, such as purchases or feature-specific actions."
+      - "The two work together, so most teams run both."
+      - "to ensure you don't pay for low-value user"
+  - url: https://amplitude.com/docs/data/visual-labeling
+    quotes:
+      - "work retroactively against all Autocapture data"
+  - url: https://developers.facebook.com/docs/marketing-api/conversions-api/deduplicate-pixel-and-server-events
+    quotes:
+      - "We determine if events are identical based on their **ID** and **name**."
+      - "Does not deduplicate events when only using one event source, that is browser-only or server-only."
+      - "events are only deduplicated if they are received within 48 hours"
+      - "If you send us two consecutive browser events with the same information, we do not discard either."
+  - url: https://segment.com/docs/protocols/tracking-plan/create/
+    quotes:
+      - "A Tracking Plan is a data spec outlining the events and properties you intend to collect"
+      - "start with the key metrics that drive value for your business"
 ---
 
-Event tracking captures specific user interactions — clicks, form submissions, video plays, scrolls, downloads — beyond the automatic pageview. Every analytics platform has its own event model, but the core concept is the same: detect an action, attach metadata, and send it to your collection endpoint.
+An event records that something happened: a name, a time, an ID for the visitor, and properties that describe it. Start from the questions you need answered, not from what can be clicked. An event nobody looks at still has to be maintained, and in tools such as Mixpanel the number of events affects the price.[^1]
 
-## GA4 Event Model
+## One event, many properties
 
-GA4 uses a flat event model. Every hit is an "event" — including pageviews. Events have a name and up to 25 custom parameters.
+Record the kind of action as the event and the details as properties. `video_play` with a `video_title` property is right; `video_play_homepage_intro` is not. Mixpanel gives the same advice,[^1] and Segment warns against building event names from variables, because funnels become unusable and bills grow.[^2]
 
-### Automatic Events (No Setup Required)
+The exception is an action you would treat as different in every report. `signup` and `purchase` are two events, not one `conversion` event with a type.
 
-GA4 tracks these without any code:
+## Pick a naming rule the strictest tool accepts
 
-| Event | Trigger |
-|-------|---------|
-| `page_view` | Every page load |
-| `session_start` | New session begins |
-| `first_visit` | First-time visitor |
-| `user_engagement` | 10+ seconds of active engagement |
+| Tool | Rule |
+|---|---|
+| Google Analytics 4 (server events) | At most 40 characters; letters, digits and underscores only; starts with a letter; 25 parameters per event[^4] |
+| Meta Pixel | Custom names up to 50 characters.[^5] Common actions have fixed names such as `Purchase` |
+| Mixpanel | Case-sensitive; up to 255 properties, with names and values up to 255 characters; event names beyond 5,000 are not indexed[^1] |
+| Segment | No strict rule. Its guide prefers an object and an action, as in `Account Created`[^2] |
 
-### Enhanced Measurement Events
+Lowercase words joined by underscores (`account_created`) pass all of these, and Mixpanel recommends the style, above all for data you will export to a warehouse.[^1] Which style matters less than having one: `Sign_Up` and `sign_up` are two events in Mixpanel.[^1]
 
-Enable these in GA4 Admin → Data Streams → Enhanced Measurement:
+Where the vendor has a predefined name for the action, use it. Google's recommended events unlock ready-made reports,[^3] and Meta's standard events cover the common conversions.[^5] If several tools receive the event, keep your own name in the [data layer](doc:concepts/tracking/data-layers) and translate it in each tag.
 
-| Event | Trigger | What It Captures |
-|-------|---------|-----------------|
-| `scroll` | 90% vertical scroll depth | Page was read (roughly) |
-| `click` (outbound) | Click to external domain | Outbound link URL |
-| `file_download` | Click on `.pdf`, `.docx`, `.zip`, etc. | File name and extension |
-| `video_start` / `video_progress` / `video_complete` | YouTube embed interaction | Video title, % watched |
-| `view_search_results` | URL contains search parameter | Search term |
-| `form_start` / `form_submit` | Form interaction | Form ID or name |
+## Three ways to capture
 
-### Custom Events
+| Method | Strength | Weakness |
+|---|---|---|
+| Automatic | No work per event.[^6] In Amplitude, events defined later also apply to clicks already collected[^7] | Records a click, not what it meant |
+| A tag manager listening for clicks and forms | No release of the site needed | Breaks when the page's markup changes |
+| Code in the site, on the page or the server | Knows the result, the price and the user | Needs a developer |
 
-For anything Enhanced Measurement doesn't cover, fire custom events:
+Google Analytics collects a few events by default, and enhanced measurement adds others such as scrolls and file downloads.[^3] Amplitude advises using automatic capture for broad coverage and code for purchases and other business logic, and says most teams run both.[^6] Automatic capture adds volume, so check what is billed before turning everything on.
 
-```javascript
-// Track a CTA button click
-document.querySelector('.cta-primary').addEventListener('click', function() {
-  gtag('event', 'cta_click', {
-    button_text: this.textContent.trim(),
-    button_location: 'hero_section',
-    page_path: window.location.pathname
-  });
-});
+Use code for anything you report to management. A click on "Pay" is not a payment. Fire the event when the server confirms the result, or failed cards and invalid forms count as sales and leads.
 
-// Track a pricing toggle
-document.querySelector('.pricing-toggle').addEventListener('change', function() {
-  gtag('event', 'pricing_toggle', {
-    billing_period: this.checked ? 'annual' : 'monthly'
-  });
-});
-```
+## When the browser and the server both send it
 
-### Recommended Events
+Sending an order from both places protects against [ad blockers](doc:concepts/tracking/ad-blocker-impact), but the receiver must be able to see that the two are one. Meta compares the event name and an ID you supply, and only matches copies that arrive within 48 hours.[^8] That pairs a browser event with a server event. Do not count on it when the browser sends both, as a reloaded confirmation page does: Meta describes no such check for IDs, and says its other method, matching on browser or customer ID, keeps both.[^8] See [duplicate events](doc:concepts/tracking/duplicate-events).
 
-GA4 has a predefined list of event names for ecommerce, lead gen, and content. Using these names unlocks built-in reports:
+## Write a tracking plan
 
-```javascript
-// Lead generation
-gtag('event', 'generate_lead', {
-  currency: 'USD',
-  value: 50.00
-});
+A tracking plan is the list of events and properties you intend to collect. Segment suggests starting from the metrics that matter to the business and working back to the actions behind them.[^9] For each event, note:
 
-// Sign up
-gtag('event', 'sign_up', {
-  method: 'Google'  // or 'email', 'GitHub', etc.
-});
+- the exact name, and when it fires, in one sentence
+- each property, with its type, an example, and whether it is required
+- who asked for it and which report uses it
+- the consent category it needs
 
-// Search
-gtag('event', 'search', {
-  search_term: document.querySelector('#search-input').value
-});
-```
+Delete events without a report. Then [test each event](doc:concepts/tracking/tag-validation) before release.
 
-For the full ecommerce event list (`view_item`, `add_to_cart`, `begin_checkout`, `purchase`), see [GA4 Ecommerce Tracking](doc:google-analytics/reference/events).
-
-## Event Tracking via GTM
-
-Google Tag Manager decouples event logic from your codebase. Instead of hardcoding `gtag()` calls, you push to the data layer and let GTM handle tag firing.
-
-### Step 1: Push Events to the Data Layer
-
-```javascript
-// In your website code
-document.querySelector('#newsletter-form').addEventListener('submit', function(e) {
-  window.dataLayer = window.dataLayer || [];
-  dataLayer.push({
-    event: 'newsletter_signup',
-    form_location: 'footer',
-    email_domain: document.querySelector('#email').value.split('@')[1]
-  });
-});
-```
-
-### Step 2: Create a GTM Trigger
-
-In GTM:
-1. Go to **Triggers → New**
-2. Trigger type: **Custom Event**
-3. Event name: `newsletter_signup`
-4. Save
-
-### Step 3: Create a GA4 Event Tag
-
-1. Go to **Tags → New**
-2. Tag type: **Google Analytics: GA4 Event**
-3. Measurement ID: `G-XXXXXXXX`
-4. Event name: `newsletter_signup`
-5. Event parameters: Add `form_location` → `{{dlv - form_location}}`
-6. Trigger: Select the trigger from Step 2
-7. Save and publish
-
-### Built-In GTM Triggers (No Data Layer Needed)
-
-GTM can detect common interactions automatically:
-
-| Trigger Type | What It Detects | Use For |
-|-------------|----------------|---------|
-| **Click - All Elements** | Any click on the page | Button clicks, link clicks |
-| **Click - Just Links** | `<a>` tag clicks only | Outbound links, download links |
-| **Form Submission** | HTML form submit event | Contact forms, search forms |
-| **Scroll Depth** | Vertical scroll % thresholds | Content engagement |
-| **YouTube Video** | Play, pause, progress, complete | Embedded video engagement |
-| **Element Visibility** | Element enters viewport | Lazy-loaded sections, CTAs |
-| **Timer** | Time elapsed on page | Time-based triggers |
-
-## Meta Pixel Events
-
-Meta Pixel uses a different event model with `fbq()`:
-
-```javascript
-// Standard events (predefined by Meta)
-fbq('track', 'Lead', { content_name: 'Contact Form', content_category: 'inquiry' });
-fbq('track', 'Purchase', { value: 59.99, currency: 'USD' });
-fbq('track', 'AddToCart', { content_ids: ['SKU-001'], content_type: 'product', value: 29.99, currency: 'USD' });
-
-// Custom events (your own names)
-fbq('trackCustom', 'PricingPageView', { plan_viewed: 'pro' });
-```
-
-For the full list of Meta standard events and parameters, see [Meta Pixel Event Tracking](doc:meta-ads/reference/events).
-
-## Mixpanel, Amplitude, and Other Platforms
-
-Each platform has its own API, but the pattern is identical:
-
-```javascript
-// Mixpanel
-mixpanel.track('Button Clicked', { button_name: 'Sign Up', page: '/pricing' });
-
-// Amplitude
-amplitude.track('Button Clicked', { button_name: 'Sign Up', page: '/pricing' });
-
-// Segment (forwards to all connected destinations)
-analytics.track('Button Clicked', { button_name: 'Sign Up', page: '/pricing' });
-```
-
-## Debugging Event Tracking
-
-### Browser DevTools
-
-```javascript
-// Check if events are in the data layer
-console.table(window.dataLayer.filter(e => e.event && e.event !== 'gtm.js'));
-
-// Check if GA4 is receiving events
-// Network tab → filter for "collect" → inspect the payload
-// Look for 'en=' parameter (event name) and 'ep.' parameters (event params)
-```
-
-### GA4 DebugView
-
-1. Install [GA4 Debugger Chrome extension](https://chrome.google.com/webstore/detail/ga4-debugger)
-2. Enable it, then visit your site
-3. In GA4 → Admin → DebugView, watch events arrive in real time
-4. Click any event to inspect its parameters
-
-### GTM Preview Mode
-
-1. In GTM, click **Preview**
-2. Enter your site URL
-3. Navigate and interact with your site
-4. The Tag Assistant panel shows which tags fired, which didn't, and why
-
-### Common Failures
-
-| Problem | Cause | Fix |
-|---------|-------|-----|
-| Event doesn't appear in GA4 | Wrong Measurement ID, consent not granted | Check `tid` parameter in Network tab; check consent state |
-| Event fires but parameters are empty | Data layer variable not set before tag fires | Use GTM's tag sequencing or trigger ordering |
-| Duplicate events | Tag fires on both GTM and hardcoded `gtag()` | Remove one implementation; use GTM exclusively |
-| Event name shows as `(not set)` | Missing `event` key in `dataLayer.push()` | Ensure every push includes `event: 'event_name'` |
-| Conversion not counting | Event not marked as conversion in GA4 | GA4 → Admin → Events → toggle "Mark as conversion" |
-
-## Event Naming Conventions
-
-Use consistent naming across your site:
-
-```
-✅ Good: snake_case, descriptive, consistent
-   cta_click, form_submit, video_play, pricing_toggle
-
-❌ Bad: inconsistent casing, vague names, spaces
-   CTAClick, click, Button Click, event1
-```
-
-GA4 event names are case-sensitive. `CTA_Click` and `cta_click` are different events. Pick a convention and enforce it.
+The code differs by product, so it is on each platform's "Track events" page, for example [Google Analytics](doc:google-analytics/setup/track-events), [Google Tag Manager](doc:google-tag-manager/setup/track-events), [Meta](doc:meta-ads/setup/track-events) and [Mixpanel](doc:mixpanel/setup/track-events).

@@ -2,537 +2,86 @@
 title: "Regression testing"
 group: "Testing"
 order: 4
-summary: How to prevent analytics tracking regressions after code deployments.
-status: imported
+summary: "How to catch tracking that breaks in a release: an automated test of the requests your key events send, and a daily check on the live counts."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://playwright.dev/docs/network
+    quotes:
+      - "Any requests that a page does, including XHRs and fetch requests, can be tracked, modified and handled."
+      - "answers it without touching the network"
+      - "it appears network events are missing, disable Service Workers by setting serviceWorkers to 'block'"
+  - url: https://github.com/microsoft/playwright/issues/6479
+    quotes:
+      - "the request.postData() contains null in Chromium and WebKit. In Firefox it's filled."
+      - "closed this as not planned"
+  - url: https://playwright.dev/docs/browsers
+    quotes:
+      - "Playwright can run tests on Chromium, WebKit and Firefox browsers as well as branded browsers such as Google Chrome and Microsoft Edge."
 ---
 
-## What This Means
+Tracking breaks without an error message. Someone renames a button, the click trigger stops matching, and the page works perfectly while the event disappears. Protect the handful of events that money depends on with a test that runs before each release, and watch the live counts for whatever the test cannot see.
 
-Analytics regression testing is the practice of verifying that existing analytics tracking continues to work correctly after website changes, deployments, or updates. A regression occurs when previously working tracking breaks due to:
+## Choose what to protect
 
-- Site redesigns changing element selectors
-- CMS platform updates modifying page structure
-- Third-party script updates breaking compatibility
-- New features interfering with existing tags
-- Developer changes removing tracking code
-- Theme or template updates
+Write a short list, usually five to ten events: purchase, lead, sign-up, add to cart, page view, and the consent choice. For each, note what triggers it, which vendors must receive it, and the fields that must be filled in. That list is the test plan. Testing every event makes a suite that fails for trivial reasons and gets ignored.
 
-**Why it matters:**
-- Tracking gaps lead to missing data and blind spots
-- Attribution models fail without complete data
-- Business decisions rely on accurate analytics
-- Regressions can go unnoticed for weeks or months
-- Historical comparisons become impossible
+Then remove the most common cause. Triggers tied to a CSS class or button text break when design or copy changes. Have the site push a named event to [the data layer](doc:concepts/tracking/data-layers) instead, so that breaking it takes a deliberate change to code.
 
-**Common regression scenarios:**
-- Button click tracking stops after CSS class changes
-- E-commerce tracking breaks after checkout redesign
-- Form submission events disappear after form builder update
-- Cross-domain tracking fails after subdomain launch
-- User ID tracking stops after authentication system change
+## Test the request, not the tag
 
-## How to Diagnose
-
-### Method 1: Before/After Comparison
-
-**When to use:** Before and after major deployments.
-
-**Process:**
-
-1. **Pre-deployment baseline**
-   - Document all tracking currently working
-   - Take screenshots of GTM Preview Mode showing tags firing
-   - Export current GTM container as backup
-   - Record GA4 events in DebugView
-
-2. **Post-deployment validation**
-   - Run same test actions as baseline
-   - Compare GTM Preview Mode results
-   - Check for missing tags in "Tags Fired"
-   - Verify same events appear in GA4 DebugView
-
-3. **Compare data**
-   ```javascript
-   // Create checklist of critical tracking:
-   ✓ Page views firing on all templates
-   ✓ Add to cart button tracking
-   ✓ Form submission events
-   ✓ Purchase conversion tracking
-   ✓ Video play events
-   ✓ File download tracking
-   ✓ Outbound link clicks
-   ✓ Custom dimensions populated
-   ```
-
-**Red flags:**
-- Tags that previously fired now in "Not Fired"
-- Events missing from GA4 DebugView
-- Variables showing "undefined" that had values before
-- Console errors that weren't there before
-
-### Method 2: Automated Testing Frameworks
-
-**When to use:** Regular deployments, continuous integration.
-
-**Tools:**
-
-1. **ObservePoint / Tag Inspector**
-   - Automated tag audits
-   - Compare before/after scans
-   - Alert on missing tags
-   - Schedule regular checks
-
-2. **Playwright / Puppeteer**
-   - Custom automated tests
-   - Check for network requests
-   - Verify data layer values
-
-3. **Custom CI/CD Integration**
-   - Run tests before deployment
-   - Fail build if tracking breaks
-
-**Example automated test:**
+Playwright can record and answer any request a page makes.[^1] This test counts what is sent to GA4 and answers each request itself, so nothing reaches the live property. Other vendors' tags still send. Add a route for each of them before you point the test at a live site.
 
 ```javascript
-// Playwright example test
+// tracking.spec.js
 const { test, expect } = require('@playwright/test');
 
-test('GA4 page view fires on homepage', async ({ page }) => {
-  // Set up request interception
-  let ga4Fired = false;
+test('add to cart sends exactly one event, with a value', async ({ page }) => {
+  const hits = [];
 
-  page.on('request', request => {
-    const url = request.url();
-    if (url.includes('google-analytics.com/g/collect')) {
-      // Verify it's a page_view event
-      if (url.includes('page_view')) {
-        ga4Fired = true;
-      }
-    }
+  // Record each GA4 request, then answer it here so nothing reaches Google.
+  await page.route(/\/g\/collect/, async (route) => {
+    const request = route.request();
+    hits.push(request.url() + '\n' + (request.postData() ?? ''));
+    await route.fulfill({ status: 204 });
   });
 
-  // Navigate to homepage
-  await page.goto('https://www.yoursite.com');
+  await page.goto('https://staging.example.com/products/blue-mug');
+  await page.getByRole('button', { name: 'Add to cart' }).click();
 
-  // Wait a bit for GA4 to fire
-  await page.waitForTimeout(2000);
+  // gtag.js waits a few seconds and may send several events together.
+  await page.waitForTimeout(8000);
 
-  // Assert GA4 fired
-  expect(ga4Fired).toBeTruthy();
-});
-
-test('Add to cart tracking fires', async ({ page }) => {
-  let addToCartFired = false;
-
-  page.on('request', request => {
-    const url = request.url();
-    if (url.includes('google-analytics.com/g/collect')) {
-      if (url.includes('add_to_cart')) {
-        addToCartFired = true;
-      }
-    }
-  });
-
-  await page.goto('https://www.yoursite.com/products/test-product');
-  await page.click('.add-to-cart-button');
-  await page.waitForTimeout(2000);
-
-  expect(addToCartFired).toBeTruthy();
-});
-
-test('Data layer contains transaction data', async ({ page }) => {
-  await page.goto('https://www.yoursite.com/order-confirmation');
-
-  // Check data layer
-  const dataLayer = await page.evaluate(() => window.dataLayer);
-
-  // Find purchase event
-  const purchaseEvent = dataLayer.find(item =>
-    item.event === 'purchase'
-  );
-
-  expect(purchaseEvent).toBeDefined();
-  expect(purchaseEvent.transactionId).toBeDefined();
-  expect(purchaseEvent.value).toBeGreaterThan(0);
+  const sent = hits.join('\n').match(/\ben=add_to_cart\b/g) ?? [];
+  expect(sent).toHaveLength(1);
+  expect(hits.join('\n')).toContain('epn.value=');
 });
 ```
 
-### Method 3: Production Monitoring
+We ran this in December 2026 with Playwright 1.64 in Chromium, against Google's real gtag.js on a stand-in product page. It passed with one event and failed with two. We did not run it in Firefox or WebKit.
 
-**When to use:** Ongoing monitoring for unexpected regressions.
+Three details came from those runs. The event left about five seconds after the click, so a test that checks at once finds nothing. A single event had its name in the address, as `en=`, while several events sent together had theirs in the request body, so the test searches both. And `epn.` marked a numeric parameter. We know this format only from watching it, and Google could change it, so expect to adjust the test one day.
 
-**Setup:**
+Demand *exactly* one. A test for "at least one" misses [duplicate events](doc:concepts/tracking/duplicate-events), which are as common after a redesign as missing ones and harder to notice.
 
-1. **GA4 Custom Alerts**
-   - Create alerts for critical metrics drops
-   - Alert when event counts drop significantly
-   - Monitor conversion rate changes
+## Cases to include
 
-2. **Data anomaly detection**
-   - Set baseline for normal event volume
-   - Alert when events drop below threshold
-   - Track week-over-week consistency
+- **Consent refused.** The same journey should send only what your policy allows. This is the failure with legal consequences.
+- **The second page view** in a single-page app, where the first is often tracked and the rest are not.
+- **The purchase**, on staging with the payment provider's test mode, ending on the real thank-you page. [Separating test data](doc:concepts/tracking/qa-environments) explains how to keep it out of reports.
 
-3. **Manual spot checks**
-   - Weekly verification of critical tracking
-   - Review Realtime report during business hours
-   - Check for console errors in production
+Two faults belong to the test and not the site. If requests seem to be missing, set Playwright's `serviceWorkers` option to `'block'`.[^1] And a request body can come back empty in Chromium and WebKit when it was sent as a file or blob, according to a report in Playwright's issue tracker that was closed without a fix in October 2026.[^2] Check the address or the data layer in that case.
 
-**Example monitoring setup:**
+Playwright runs in Chromium, WebKit and Firefox.[^3] One engine is enough for this job. What each browser blocks is a separate question, covered in [cross-browser testing](doc:concepts/tracking/cross-browser-testing).
 
-```javascript
-// Create GA4 custom insight for monitoring:
-// Admin → Custom Insights (if available)
-// Or use Google Sheets + GA4 API
+## Run it when tags change, not only when code does
 
-// Example: Alert if add_to_cart events drop >20% day-over-day
-// Set up in GA4 or external monitoring tool
-// Metric: event_count (event_name = add_to_cart)
-// Condition: Day-over-day change < -20%
-// Alert: Send email to analytics team
-```
+A tag manager lets people change the live site without a code release, so a test tied to deployments never sees that change. Run the suite in three places: before a code release, after each container is published, and once a day against the live site with every vendor's requests intercepted. The daily run also catches a vendor changing its own script.
 
-### Method 4: User Behavior Analysis
+## Watch the live counts
 
-**When to use:** Catching subtle regressions that automated tests miss.
+A test covers the paths you thought of. For the rest, compare each protected event with something the tag cannot affect, such as purchases in analytics against orders in the shop. A drop in the ratio points to tracking; a drop in both is business.
 
-**What to check:**
+Compare a day with the same weekday in earlier weeks, and alert on zero as well as on a drop. Keep a dated log of releases and container versions. Without one, finding out what changed on the day the count fell takes longer than the fix.
 
-1. **Session patterns**
-   - Are session durations normal?
-   - Is bounce rate unchanged?
-   - Are page depths similar?
-
-2. **Conversion funnels**
-   - Are funnel drop-off rates consistent?
-   - Did any funnel step break?
-   - Are micro-conversions tracking?
-
-3. **Event volume patterns**
-   - Compare event counts to previous weeks
-   - Check for events that suddenly stopped
-   - Look for unusual spikes (could indicate duplicates)
-
-**GA4 Analysis:**
-```
-// Go to Explore → Funnel Exploration
-// Compare last 7 days to previous 7 days
-// Look for steps with dramatic changes
-
-Step 1: View product (100%)
-Step 2: Add to cart (40%) <- Was 45% last week
-Step 3: Begin checkout (30%) <- Was 0% last week! (regression)
-Step 4: Purchase (10%)
-
-// Step 3 sudden drop to 0% indicates broken tracking
-```
-
-## General Fixes
-
-### Fix 1: Automated Pre-Deployment Testing
-
-**Goal:** Catch regressions before they reach production.
-
-**Implementation:**
-
-1. **Create test suite**
-   ```javascript
-   // tests/analytics-regression.spec.js
-   const criticalEvents = [
-     { name: 'page_view', url: '/', trigger: 'load' },
-     { name: 'add_to_cart', url: '/products/test', trigger: 'click', selector: '.add-to-cart' },
-     { name: 'begin_checkout', url: '/cart', trigger: 'click', selector: '.checkout-button' },
-     { name: 'purchase', url: '/test-purchase', trigger: 'load' }
-   ];
-
-   criticalEvents.forEach(event => {
-     test(`${event.name} fires correctly`, async ({ page }) => {
-       // Test implementation
-     });
-   });
-   ```
-
-2. **Add to CI/CD pipeline**
-   ```yaml
-   # .github/workflows/analytics-test.yml
-   name: Analytics Regression Tests
-
-   on:
-     pull_request:
-       branches: [ main ]
-
-   jobs:
-     test-analytics:
-       runs-on: ubuntu-latest
-       steps:
-         - uses: actions/checkout@v2
-         - name: Install dependencies
-           run: npm install
-         - name: Run analytics tests
-           run: npm run test:analytics
-         - name: Fail if regression detected
-           if: failure()
-           run: exit 1
-   ```
-
-3. **Require passing tests before merge**
-   - Set up branch protection rules
-   - Require analytics tests to pass
-   - Block merges if tests fail
-
-### Fix 2: GTM Version Control and Rollback
-
-**Goal:** Quickly rollback to working version if regression detected.
-
-**Process:**
-
-1. **Before deployment: Publish new GTM version**
-   ```javascript
-   // In GTM:
-   // 1. Submit workspace → Name it "Version 23 - Checkout redesign"
-   // 2. Publish to production
-   // 3. Note version number for rollback
-   ```
-
-2. **After deployment: Monitor for issues**
-   - Check GA4 Realtime report
-   - Run manual test of critical paths
-   - Watch for alerts
-
-3. **If regression detected: Rollback immediately**
-   ```javascript
-   // In GTM:
-   // 1. Go to Admin → Versions
-   // 2. Find last known good version (Version 22)
-   // 3. Click Actions → Publish
-   // 4. Confirm publish to production
-   // Takes effect immediately (within minutes)
-   ```
-
-4. **Fix in workspace, then re-publish**
-   - Debug issue in GTM Preview Mode
-   - Fix broken tags/triggers
-   - Re-test
-   - Publish new version
-
-**Best practice:**
-- Name versions descriptively
-- Add version notes documenting changes
-- Keep track of what changed in each version
-- Test in staging environment first
-
-### Fix 3: Element Selector Stability
-
-**Goal:** Make click tracking resistant to CSS class changes.
-
-**Problem:**
-```javascript
-// FRAGILE - Breaks if class name changes
-Trigger Type: Click
-Click Element: .blue-button-checkout-2024
-
-// After redesign, class changes to:
-// .checkout-cta-primary
-// Tracking breaks!
-```
-
-**Solution: Use stable selectors**
-
-```javascript
-// Method 1: Add data attributes for tracking
-<button class="blue-button-checkout-2024" data-track="checkout-button">
-  Checkout
-</button>
-
-// GTM Trigger:
-// Click Element matches CSS selector: [data-track="checkout-button"]
-// More stable - data-track won't change
-
-// Method 2: Use multiple selector conditions
-// GTM Trigger:
-// Click Element contains text "Checkout" OR "Begin Checkout"
-// AND Click Element is button
-
-// Method 3: Use ID instead of class (if unique)
-<button id="checkout-button" class="blue-button-checkout-2024">
-// GTM Trigger: Click Element matches CSS selector #checkout-button
-```
-
-**Implement across site:**
-```html
-<!-- Add tracking data attributes to all tracked elements -->
-<button data-track="add-to-cart">Add to Cart</button>
-<button data-track="begin-checkout">Proceed to Checkout</button>
-<a href="/contact" data-track="contact-link">Contact Us</a>
-<button data-track="newsletter-signup">Subscribe</button>
-
-<!-- Document this pattern for developers -->
-<!-- Include in style guide / component library -->
-```
-
-### Fix 4: Data Layer Standardization
-
-**Goal:** Prevent data layer regressions from code changes.
-
-**Problem:**
-```javascript
-// Developer changes data layer structure:
-// Old format:
-dataLayer.push({
-  event: 'purchase',
-  transactionId: '12345',
-  transactionTotal: 99.99
-});
-
-// New format (after refactor):
-dataLayer.push({
-  event: 'purchase',
-  transaction: {
-    id: '12345',
-    total: 99.99
-  }
-});
-
-// GTM variables expecting transactionId now get undefined!
-```
-
-**Solution: Create data layer specification**
-
-```javascript
-// 1. Document data layer structure:
-// docs/data-layer-spec.md
-
-/**
- * Purchase Event Data Layer
- * DO NOT CHANGE without updating GTM variables
- */
-{
-  event: 'purchase',          // Required, must be 'purchase'
-  transactionId: string,      // Required, unique order ID
-  transactionTotal: number,   // Required, total value
-  items: [                    // Required, array of items
-    {
-      id: string,             // Required, product ID
-      name: string,           // Required, product name
-      price: number,          // Required, item price
-      quantity: number        // Required, item quantity
-    }
-  ]
-}
-
-// 2. Add validation function:
-function pushPurchase(data) {
-  // Validate required fields
-  if (!data.transactionId) {
-    console.error('Missing transactionId in purchase event');
-    return;
-  }
-  if (!data.transactionTotal) {
-    console.error('Missing transactionTotal in purchase event');
-    return;
-  }
-
-  // Push to data layer
-  dataLayer.push({
-    event: 'purchase',
-    transactionId: data.transactionId,
-    transactionTotal: data.transactionTotal,
-    items: data.items || []
-  });
-}
-
-// 3. Use validation function:
-// Instead of direct dataLayer.push, use:
-pushPurchase({
-  transactionId: '12345',
-  transactionTotal: 99.99,
-  items: [...]
-});
-```
-
-### Fix 5: Monitoring Dashboard
-
-**Goal:** Detect regressions quickly through automated monitoring.
-
-**Setup:**
-
-1. **Create monitoring dashboard**
-   ```javascript
-   // Google Sheets + GA4 API (example)
-   // Or use Looker Studio / Data Studio
-
-   // Track daily:
-   // - Total events by type
-   // - Conversion events count
-   // - Critical event counts
-
-   // Alert if:
-   // - Any event type drops >20% day-over-day
-   // - Zero events for critical event types
-   // - Unusual spikes (potential duplicates)
-   ```
-
-2. **Set up Slack/email alerts**
-   ```javascript
-   // Using Google Apps Script in Sheets:
-   function checkForRegressions() {
-     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Daily Events');
-
-     // Get today's and yesterday's add_to_cart counts
-     var today = sheet.getRange('B2').getValue();
-     var yesterday = sheet.getRange('B3').getValue();
-
-     var percentChange = ((today - yesterday) / yesterday) * 100;
-
-     if (percentChange < -20) {
-       // Send Slack alert
-       var payload = {
-         text: 'Analytics Regression Detected: add_to_cart events dropped ' +
-               Math.abs(percentChange).toFixed(0) + '% today!'
-       };
-
-       UrlFetchApp.fetch('YOUR_SLACK_WEBHOOK_URL', {
-         method: 'post',
-         payload: JSON.stringify(payload)
-       });
-     }
-   }
-
-   // Run daily at 10am
-   ```
-
-3. **Daily manual check**
-   - Review dashboard every morning
-   - Spot-check critical paths in production
-   - Verify GTM Preview Mode weekly
-
-## Rollback Procedures
-
-### Emergency Rollback Checklist
-
-When a critical regression is detected in production:
-
-1. **Immediate actions (< 5 minutes)**
-   - [ ] Verify regression is real (not data delay)
-   - [ ] Check if GTM or site deployment caused it
-   - [ ] Alert stakeholders of tracking issue
-
-2. **GTM rollback (5-10 minutes)**
-   - [ ] Log into Google Tag Manager
-   - [ ] Go to Admin → Versions
-   - [ ] Identify last known good version
-   - [ ] Click Actions → Publish on that version
-   - [ ] Verify tags firing in Preview Mode
-
-3. **Site rollback (if GTM rollback doesn't fix)**
-   - [ ] Identify last deployment timestamp
-   - [ ] Coordinate with dev team for rollback
-   - [ ] Roll back to previous version
-   - [ ] Verify tracking restored
-
-4. **Post-incident (24 hours)**
-   - [ ] Document what broke and why
-   - [ ] Identify root cause
-   - [ ] Fix issue in staging environment
-   - [ ] Add automated test to prevent recurrence
-   - [ ] Re-deploy with fix
+If data was lost, note the dates where report readers will see them. Most tools cannot fill the gap afterward, so do not promise that they will.

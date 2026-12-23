@@ -2,212 +2,107 @@
 title: "Schema validation"
 group: "Pipelines and APIs"
 order: 4
-summary: How to diagnose and fix data schema validation failures in analytics integrations.
-status: imported
+summary: "Checking events against a written definition: what analytics tools do with bad events, and the JSON Schema defaults that let mistakes through."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/analytics/devguides/collection/protocol/ga4/troubleshooting
+    quotes:
+      - "accept values with incorrect types, and it silently ignores parameters that"
+      - "Google Analytics silently drops parameters beyond this limit"
+  - url: https://developer.mixpanel.com/reference/import-events
+    quotes:
+      - "/import will validate the supplied events and return a 400 status code if any of the events fail validation"
+  - url: https://docs.snowplow.io/docs/fundamentals/failed-events/
+    quotes:
+      - "Failed events are not written to your atomic events table"
+      - "These errors occur when an event or an entity does not match its schema."
+      - "you can configure continuous loading of any offending events into a separate table"
+      - "This feature is not retroactive"
+  - url: https://json-schema.org/understanding-json-schema/reference/object
+    quotes:
+      - "By default, leaving out properties is valid."
+      - "By default, providing additional properties is valid"
+      - "additionalProperties only recognizes properties declared in"
+      - "except that it can recognize properties declared in subschemas"
+      - "New in draft 2019-09"
+  - url: https://json-schema.org/draft/2020-12/json-schema-validation
+    quotes:
+      - "widely varying levels of validation, including no validation at all, for some or all format attributes"
+      - "by default implementations are not required to support this keyword as an assertion"
+  - url: https://json-schema.org/understanding-json-schema/reference/numeric
+    quotes:
+      - "Numbers as strings are rejected"
+  - url: https://json-schema.org/understanding-json-schema/reference/string
+    quotes:
+      - "string is considered valid if the expression matches anywhere within the string"
+  - url: https://docs.snowplow.io/docs/fundamentals/schemas/versioning/
+    quotes:
+      - "a breaking change is not backward compatible with historical data and increments the major version"
+      - "Add / remove / rename an optional field Non-breaking Non-breaking"
+      - "Change a field from optional to required Breaking Breaking"
+      - "Change the type of an existing field Breaking Breaking"
 ---
 
-## What This Means
-Schema validation ensures that data exchanged between systems conforms to expected structures, types, and constraints. Schema validation failures occur when:
-- API requests/responses don't match expected schemas
-- Data types are incorrect or missing required fields
-- Invalid data causes integration failures
-- Version mismatches between API schema versions
-- Malformed JSON, XML, or other data formats
-- Constraint violations (length, range, format)
+A schema is a written definition of an event: which fields it has, their types, and which are required. Validation compares each event with it. The point is to find out about a renamed field on the day it changes, not when a quarterly report has a hole in it.
 
-These issues are common in API integrations, data pipelines, form submissions, and third-party service connections.
+## What happens to a bad event
 
-## How to Diagnose
-**API Response Validation**
-```javascript
-// Check for validation errors in API responses
-fetch('https://api.example.com/v1/resource', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(data)
-})
-  .then(response => {
-    if (response.status === 400) {
-      return response.json().then(error => {
-        console.error('Schema validation failed:', error.message);
-        console.error('Validation errors:', error.errors);
-      });
-    }
-    return response.json();
-  });
-```
+It depends on the tool, and some say nothing:
 
-**Common Error Responses**
-- `400 Bad Request` - Schema validation failure
-- Error messages like "Missing required field", "Invalid type", "Format error"
+| Tool | A wrong type or field |
+|---|---|
+| GA4 Measurement Protocol | May accept a value of the wrong type, and silently drops parameters over its limits[^1] |
+| Mixpanel import API | Rejected with reasons, if you ask for strict checking[^2] |
+| Snowplow | Kept out of the main events table and set aside as a failed event[^3] |
 
-**Validation Tools**
-```bash
-# Validate JSON against JSON Schema
-npm install ajv
-```
+So `value: "49,99"` can sit in a tool for months as text that no sum includes.
 
-```javascript
-import Ajv from 'ajv';
+## Defaults in JSON Schema that let mistakes through
 
-const ajv = new Ajv();
-const schema = {
-  type: 'object',
-  properties: {
-    name: { type: 'string' },
-    email: { type: 'string', format: 'email' },
-    age: { type: 'number', minimum: 0 }
-  },
-  required: ['name', 'email']
-};
+JSON Schema is the usual way to write these definitions. An empty rule permits everything, so a schema that looks strict often is not.
 
-const validate = ajv.compile(schema);
-const valid = validate(data);
+| Mistake | What the schema does by default | Fix |
+|---|---|---|
+| A field is missing | Valid[^4] | List it under `required` |
+| A field is misspelled | Valid, as an unknown extra[^4] | `"additionalProperties": false` |
+| `"format": "email"` holds nonsense | May be valid. Support for `format` ranges from full to none[^5] | Turn on format checking in your validator, or use `pattern` |
+| `pattern` matches only part of the value | Valid if it matches anywhere in the string[^7] | Start with `^` and end with `$` |
+| A price is sent as `"49.99"` | Rejected under `"type": "number"`[^6] | Convert it where the event is built |
 
-if (!valid) {
-  console.error('Validation errors:', validate.errors);
+`additionalProperties` has a catch: it sees only the properties declared beside it.[^4] A strict base schema that you extend with `allOf` rejects the fields you add. Since draft 2019-09, `unevaluatedProperties` does the same job but also sees the fields declared in the parts.[^4]
+
+A purchase definition with these points applied:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["event", "transaction_id", "value", "currency"],
+  "additionalProperties": false,
+  "properties": {
+    "event": { "const": "purchase" },
+    "transaction_id": { "type": "string", "minLength": 1 },
+    "value": { "type": "number", "minimum": 0 },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+  }
 }
 ```
 
-**Check API Documentation**
-- Review API schema documentation
-- Check required vs optional fields
-- Verify data types and formats
-- Look for version-specific schema changes
+No schema can tell that a value is wrong but well formed, such as a total that includes tax when it should not. Compare totals with the [shop's own records](doc:concepts/ecommerce-tracking/revenue-discrepancies) for that.
 
-## General Fixes
-1. **Implement client-side validation** - Validate before sending to API
-   ```javascript
-   import Ajv from 'ajv';
-   import addFormats from 'ajv-formats';
+## Where to check
 
-   const ajv = new Ajv();
-   addFormats(ajv);
+**In the build.** Run the site's test journeys and validate every event they send. This is the cheapest place to stop a mistake, because nothing has been recorded yet.
 
-   const schema = {
-     type: 'object',
-     properties: {
-       email: { type: 'string', format: 'email' },
-       age: { type: 'integer', minimum: 18, maximum: 120 },
-       website: { type: 'string', format: 'uri' }
-     },
-     required: ['email']
-   };
+**On arrival.** Check real events as they reach your server or pipeline, since test journeys never cover everything. Do not throw failures away. Put them in a separate table with the reason, so they can be repaired. Snowplow offers this as a setting, but only for events that fail after you turn it on.[^3]
 
-   function validateData(data) {
-     const validate = ajv.compile(schema);
-     const valid = validate(data);
+**Never by blocking the page.** A failed check must not stop a checkout. Log it and carry on.
 
-     if (!valid) {
-       throw new Error(JSON.stringify(validate.errors, null, 2));
-     }
+Alert on the share of events that fail, not on each one. Bots and old cached pages always produce a few.
 
-     return true;
-   }
-   ```
+## Change a schema without breaking history
 
-2. **Use TypeScript for type safety** - Catch schema issues at compile time
-   ```typescript
-   interface User {
-     name: string;
-     email: string;
-     age: number;
-     role?: 'admin' | 'user';
-   }
+Adding an optional field is safe. Making an optional field required, or changing a type, is a breaking change and calls for a new major version, according to Snowplow's rules.[^8] In practice, send the old and new fields side by side until nothing reads the old one. Apps need the longest overlap, because people keep old versions for months.
 
-   function createUser(data: User) {
-     // TypeScript ensures data matches User interface
-     return fetch('/api/users', {
-       method: 'POST',
-       body: JSON.stringify(data)
-     });
-   }
-   ```
-
-3. **Generate types from schemas** - Use tools to auto-generate types
-   ```bash
-   # Generate TypeScript types from JSON Schema
-   npm install json-schema-to-typescript
-   json2ts -i schema.json -o types.ts
-   ```
-
-4. **Version your schemas** - Track schema changes and handle multiple versions
-   ```javascript
-   const schemas = {
-     'v1': schemaV1,
-     'v2': schemaV2
-   };
-
-   function validateWithVersion(data, version = 'v2') {
-     const schema = schemas[version];
-     const validate = ajv.compile(schema);
-     return validate(data);
-   }
-   ```
-
-5. **Sanitize and transform data** - Clean data before validation
-   ```javascript
-   function sanitizeUserData(data) {
-     return {
-       name: String(data.name || '').trim(),
-       email: String(data.email || '').toLowerCase().trim(),
-       age: parseInt(data.age, 10) || 0
-     };
-   }
-   ```
-
-6. **Provide detailed error messages** - Help users fix validation errors
-   ```javascript
-   function formatValidationErrors(errors) {
-     return errors.map(error => ({
-       field: error.instancePath.replace('/', ''),
-       message: error.message,
-       value: error.data
-     }));
-   }
-   ```
-
-7. **Use schema registries** - Centralize schema management
-   ```javascript
-   // Schema registry for multiple resources
-   const schemaRegistry = {
-     user: userSchema,
-     product: productSchema,
-     order: orderSchema
-   };
-
-   function validate(resourceType, data) {
-     const schema = schemaRegistry[resourceType];
-     const validate = ajv.compile(schema);
-     return validate(data);
-   }
-   ```
-
-8. **Test with invalid data** - Verify validation catches errors
-   ```javascript
-   // Unit test schema validation
-   describe('User Schema Validation', () => {
-     it('should reject invalid email', () => {
-       const invalidUser = { email: 'not-an-email' };
-       expect(() => validateUser(invalidUser)).toThrow();
-     });
-
-     it('should reject missing required fields', () => {
-       const invalidUser = { age: 25 };
-       expect(() => validateUser(invalidUser)).toThrow();
-     });
-   });
-   ```
-
-9. **Handle backward compatibility** - Support old schema versions gracefully
-   ```javascript
-   function migrateSchema(data, fromVersion, toVersion) {
-     if (fromVersion === 'v1' && toVersion === 'v2') {
-       return {
-         ...data,
-         newField: data.oldField, // Migrate old field to new
-       };
-     }
-     return data;
-   }
-   ```
+Keep the definitions in version control next to the code that sends the events, and give each one an owner. In Segment, [Protocols](doc:segment/use/protocols) does this job.

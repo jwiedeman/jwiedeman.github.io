@@ -1,508 +1,123 @@
 ---
-title: Slow loading (LCP)
-summary: Improve PayloadCMS LCP by using Next.js Image for media uploads, optimizing collection queries, and enabling server-side rendering.
-status: imported
+title: Slow loading
+summary: The website template sends many images at full width and quality 100, and Payload adds a first-visit retry to every page. Fix those, then the queries.
+applies_to: Payload 3
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/payloadcms/payload/blob/3.x/templates/website/src/components/Media/ImageMedia/index.tsx
+    quotes:
+      - ".map(([, value]) => `(max-width: ${value}px) ${value * 2}w`)"
+      - "quality={100}"
+  - url: https://html.spec.whatwg.org/multipage/images.html
+    quotes:
+      - "<source-size-value> = <length>"
+      - "Otherwise, there is a parse error; continue."
+      - "Return 100vw."
+  - url: https://nextjs.org/docs/app/api-reference/components/image
+    quotes:
+      - "Default quality is 75"
+      - "Higher values increase file size and visual fidelity."
+      - "a value outside that list is coerced to the closest allowed entry"
+  - url: https://github.com/payloadcms/payload/blob/3.x/templates/website/next.config.ts
+    quotes:
+      - "qualities: [100],"
+  - url: https://github.com/payloadcms/payload/blob/3.x/packages/next/src/withPayload/withPayload.js
+    quotes:
+      - "key: 'Critical-CH', value: 'Sec-CH-Prefers-Color-Scheme',"
+      - "source: '/:path*',"
+      - "Unless explicitly disabled by the user, by passing `devBundleServerPackages: true` to withPayload"
+  - url: https://developer.chrome.com/docs/privacy-security/user-agent-client-hints
+    quotes:
+      - "instructs the browser to retry the initial request with the critical hint if it was omitted"
+      - "Because retrying adds a round trip on first load, reserve Critical-CH for essential cases."
+  - url: https://github.com/payloadcms/payload/blob/3.x/packages/admin-bar/src/AdminBar.tsx
+    quotes:
+      - "const meRequest = await fetch(`${cmsURL}${apiPath}/${authCollectionSlug}/me`, {"
+      - "authCollectionSlug = 'users',"
+  - url: https://github.com/payloadcms/payload/blob/3.x/templates/website/src/app/(frontend)/layout.tsx
+    quotes:
+      - "<AdminBar adminBarProps={{ preview: isEnabled, }} />"
+  - url: https://github.com/payloadcms/payload/blob/3.x/docs/performance/overview.mdx
+    quotes:
+      - "Ensure that your database is hosted in the same region as your server"
+      - "If a particular field is queried often, build an [Index]"
+      - "do not bundle the entire package as this can significantly increase your bundle size"
+      - "In Next.js 15, add `--turbo` to your dev script"
+  - url: https://github.com/payloadcms/payload/blob/3.x/docs/queries/depth.mdx
+    quotes:
+      - "By default, this is set to `2`."
+  - url: https://github.com/payloadcms/payload/blob/3.x/docs/queries/select.mdx
+    quotes:
+      - "By default, Payload's APIs will return _all fields_ for a given collection or global."
+      - "The `defaultPopulate` property allows you specify which fields to select when populating the collection from another document."
+      - "it is important to specify `filename: true` as well"
+  - url: https://github.com/payloadcms/payload/blob/3.x/docs/production/building-without-a-db-connection.mdx
+    quotes:
+      - "**Note that it will disable static optimization and your site will be slower**."
+  - url: https://github.com/payloadcms/payload/blob/3.x/packages/next/src/utilities/getRequestTheme.ts
+    quotes:
+      - "const themeFromHeader = headers.get('Sec-CH-Prefers-Color-Scheme') as Theme"
+  - url: https://github.com/payloadcms/payload/blob/3.x/templates/website/src/components/Card/index.tsx
+    quotes:
+      - '<Media resource={metaImage} size="33vw" />'
 order: 3
 ---
 
-Largest Contentful Paint (LCP) measures how quickly the main content loads. Since PayloadCMS is headless, LCP optimization focuses on your frontend framework (typically Next.js or React).
+[Largest Contentful Paint](doc:concepts/web-performance/lcp) explains how to find which part of a page is slow. The causes below come from Payload or its website template. Measure a production build, not the development server.
 
-## What is LCP?
+## Images from the website template are too large
 
-**Largest Contentful Paint (LCP)** is the time it takes for the largest visible element to load and render.
+The template's image component has two costly settings.
 
-### LCP Thresholds
+**It asks for full-width images unless told otherwise.** Its default `sizes` attribute is built from entries like `(max-width: 768px) 1536w`.[^1] A size has to be a length such as `50vw` or `400px`. By the HTML standard a browser discards the invalid entries and assumes the image fills the window.[^2] An image in a half-width column is then loaded about twice as wide as it needs to be. The template's own cards avoid this by passing `33vw`.[^14]
 
-- **Good:** 2.5 seconds or less
-- **Needs Improvement:** 2.5 - 4.0 seconds
-- **Poor:** More than 4.0 seconds
+**It uses quality 100.**[^1] The Next.js default is 75, and higher values make larger files.[^3]
 
-### Common LCP Elements
+To fix both:
 
-- Hero images
-- Featured images on blog posts
-- Large text blocks
-- Video thumbnails
+1. Pass a real `size` to the `Media` component wherever the image is not full width, for example `size="(max-width: 768px) 100vw, 33vw"`.
+2. In `ImageMedia/index.tsx`, change the fallback to `100vw` and `quality` to `75`.
+3. In `next.config.ts`, change `qualities: [100]`[^4] to `[75]`. If you skip this, Next.js moves your 75 back to the nearest value on the list,[^3] which is 100.
 
-## Diagnosing LCP Issues
+## Every first visit makes an extra trip
 
-### Step 1: Measure Your LCP
+`withPayload` in your Next.js config adds a `Critical-CH` header to every path, public pages included. It asks for the visitor's light or dark preference.[^5] A browser that supports the header has to repeat the first request with that value added, and Google warns that this costs a round trip.[^6] The page itself may be perfectly cached and still start late.
 
-**Using PageSpeed Insights:**
-1. Go to [PageSpeed Insights](https://pagespeed.web.dev/)
-2. Enter your site URL
-3. Look for LCP in "Core Web Vitals"
-4. Note which element is the LCP element
+We found no option in that function to turn it off. Filter the header out by replacing the `export default` line in `next.config.ts`:
 
-**Using Chrome DevTools:**
-1. Open DevTools (F12)
-2. Go to **Performance** tab
-3. Click **Record** and reload page
-4. Look for "LCP" in timeline
+```ts
+const config = withPayload(nextConfig)
+const payloadHeaders = config.headers!
 
-## Next.js Image Optimization
+config.headers = async () =>
+  (await payloadHeaders()).map((rule) => ({
+    ...rule,
+    headers: rule.headers.filter((h) => h.key !== 'Critical-CH'),
+  }))
 
-### Use Next.js Image Component
-
-PayloadCMS stores images which you should serve through Next.js Image component:
-
-**File:** `components/PayloadImage.js`
-
-```javascript
-import Image from 'next/image';
-
-export default function PayloadImage({ src, alt, width, height, priority = false }) {
-  // Construct Payload image URL
-  const imageUrl = `${process.env.NEXT_PUBLIC_PAYLOAD_URL}${src}`;
-
-  return (
-    <Image
-      src={imageUrl}
-      alt={alt}
-      width={width}
-      height={height}
-      priority={priority} // Set true for LCP images
-      placeholder="blur"
-      blurDataURL={`${imageUrl}?width=20`}
-    />
-  );
-}
+export default config
 ```
 
-### Prioritize LCP Images
+We have not run this in a live project. Look at the admin panel's login page in dark mode afterward, since Payload uses the value to pick the panel's theme.[^13] To see whether you have the problem, look for `critical-ch` in the response headers of your home page.
 
-For hero/featured images (LCP elements):
+## Every page asks whether the visitor is an editor
 
-```javascript
-// pages/index.js
-import PayloadImage from '../components/PayloadImage';
+The template puts an admin bar in the layout of the public site.[^8] In the browser, it calls `/api/users/me` on each full page load, for every visitor.[^7] This does not delay the page much, but it sends a request to your server even when the page came from a CDN. Show the bar only in draft mode, or remove it.
 
-export default function Home({ hero }) {
-  return (
-    <PayloadImage
-      src={hero.image.url}
-      alt={hero.image.alt}
-      width={1920}
-      height={1080}
-      priority={true} // Tells Next.js to preload this image
-    />
-  );
-}
-```
+## Queries load more than the page needs
 
-## Payload Image Field Configuration
+- **Related documents.** Payload follows relationships two levels deep by default.[^10] A list of posts brings each author, and whatever the author links to. Set `depth: 0` or `1` where that is enough.
+- **All fields.** You get every field unless you name them with `select`. For documents that are linked from many places, set `defaultPopulate` on the collection. For uploads include `filename` as well as `url`, or the address comes back empty.[^11]
+- **Fields without an index.** Add `index: true` to a field you often search by.[^9]
+- **Distance.** Keep the database in the same region as the server.[^9] A page that runs ten queries in turn pays for the distance ten times.
 
-### Optimize Image Sizes in Payload Config
+Best of all is to run no query while the visitor waits. Leave pages static and [clear them when content changes](doc:payload/troubleshoot/common-problems#a-published-change-does-not-show-on-the-site). Setting `dynamic = 'force-dynamic'` to get a build through without a database makes the site slower.[^12]
 
-**File:** `collections/Media.ts`
+## The admin interface ends up in the public bundle
 
-```typescript
-import { CollectionConfig } from 'payload/types';
+If your site uses a component from `@payloadcms/ui`, import it by its full path, such as `@payloadcms/ui/elements/Button`. Importing from `@payloadcms/ui` can pull in the whole library.[^9]
 
-const Media: CollectionConfig = {
-  slug: 'media',
-  upload: {
-    staticURL: '/media',
-    staticDir: 'media',
-    imageSizes: [
-      {
-        name: 'thumbnail',
-        width: 400,
-        height: 300,
-        position: 'centre',
-      },
-      {
-        name: 'card',
-        width: 768,
-        height: 1024,
-        position: 'centre',
-      },
-      {
-        name: 'hero',
-        width: 1920,
-        height: 1080,
-        position: 'centre',
-      },
-    ],
-    mimeTypes: ['image/*'],
-  },
-  fields: [],
-};
+## Only development is slow
 
-export default Media;
-```
-
-### Use Appropriate Image Sizes
-
-```javascript
-// Fetch appropriate size from Payload
-export default function BlogPost({ post }) {
-  // Use 'hero' size for featured image
-  const imageUrl = post.featuredImage.sizes?.hero?.url || post.featuredImage.url;
-
-  return (
-    <Image
-      src={`${process.env.NEXT_PUBLIC_PAYLOAD_URL}${imageUrl}`}
-      alt={post.featuredImage.alt}
-      width={1920}
-      height={1080}
-      priority={true}
-    />
-  );
-}
-```
-
-## Server-Side Rendering Optimization
-
-### Static Site Generation (SSG)
-
-Generate pages at build time for best performance:
-
-```javascript
-// pages/blog/[slug].js
-export async function getStaticProps({ params }) {
-  const res = await fetch(
-    `${process.env.PAYLOAD_URL}/api/posts?where[slug][equals]=${params.slug}`
-  );
-  const data = await res.json();
-
-  return {
-    props: {
-      post: data.docs[0],
-    },
-    revalidate: 60, // ISR: Regenerate page every 60 seconds
-  };
-}
-
-export async function getStaticPaths() {
-  const res = await fetch(`${process.env.PAYLOAD_URL}/api/posts`);
-  const data = await res.json();
-
-  const paths = data.docs.map(post => ({
-    params: { slug: post.slug },
-  }));
-
-  return {
-    paths,
-    fallback: 'blocking',
-  };
-}
-```
-
-### Server-Side Rendering (SSR)
-
-For dynamic content:
-
-```javascript
-// pages/blog/index.js
-export async function getServerSideProps() {
-  const res = await fetch(`${process.env.PAYLOAD_URL}/api/posts?sort=-publishedDate&limit=10`);
-  const data = await res.json();
-
-  return {
-    props: {
-      posts: data.docs,
-    },
-  };
-}
-```
-
-## Preload Critical Assets
-
-### Preload Hero Images
-
-```javascript
-// pages/_document.js
-import { Html, Head, Main, NextScript } from 'next/document';
-
-export default function Document() {
-  return (
-    <Html>
-      <Head>
-        {/* Preload hero image */}
-        <link
-          rel="preload"
-          as="image"
-          href="/path-to-hero-image.jpg"
-          imageSrcSet="/hero-small.jpg 400w, /hero-medium.jpg 800w, /hero-large.jpg 1920w"
-          imageSizes="100vw"
-        />
-      </Head>
-      <body>
-        <Main />
-        <NextScript />
-      </body>
-    </Html>
-  );
-}
-```
-
-## API Response Optimization
-
-### Limit Payload API Responses
-
-Only fetch needed fields:
-
-```javascript
-// Instead of fetching all fields
-const res = await fetch(`${process.env.PAYLOAD_URL}/api/posts/${id}`);
-
-// Fetch only needed fields
-const res = await fetch(
-  `${process.env.PAYLOAD_URL}/api/posts/${id}?depth=0&select=title,slug,featuredImage`
-);
-```
-
-### Use Payload Local API (Server-Side)
-
-Faster than HTTP requests:
-
-```javascript
-// Server-side only
-import payload from 'payload';
-
-export async function getStaticProps({ params }) {
-  await payload.init({
-    secret: process.env.PAYLOAD_SECRET,
-    mongoURL: process.env.MONGODB_URI,
-    local: true,
-  });
-
-  const posts = await payload.find({
-    collection: 'posts',
-    where: {
-      slug: {
-        equals: params.slug,
-      },
-    },
-  });
-
-  return {
-    props: {
-      post: posts.docs[0],
-    },
-  };
-}
-```
-
-## Caching Strategies
-
-### Enable Next.js Cache Headers
-
-**File:** `next.config.js`
-
-```javascript
-module.exports = {
-  async headers() {
-    return [
-      {
-        source: '/media/:path*',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
-      },
-    ];
-  },
-};
-```
-
-### Use SWR for Client-Side Data
-
-```javascript
-import useSWR from 'swr';
-
-const fetcher = (url) => fetch(url).then((res) => res.json());
-
-export default function Posts() {
-  const { data, error } = useSWR(
-    `${process.env.NEXT_PUBLIC_PAYLOAD_URL}/api/posts`,
-    fetcher,
-    {
-      revalidateOnFocus: false,
-      dedupingInterval: 60000, // 1 minute
-    }
-  );
-
-  if (error) return <div>Failed to load</div>;
-  if (!data) return <div>Loading...</div>;
-
-  return (
-    <div>
-      {data.docs.map(post => (
-        <article key={post.id}>{post.title}</article>
-      ))}
-    </div>
-  );
-}
-```
-
-## Font Optimization
-
-### Use Next.js Font Optimization
-
-```javascript
-// pages/_app.js
-import { Inter } from 'next/font/google';
-
-const inter = Inter({
-  subsets: ['latin'],
-  display: 'swap', // Prevent FOIT (Flash of Invisible Text)
-});
-
-export default function MyApp({ Component, pageProps }) {
-  return (
-    <main className={inter.className}>
-      <Component {...pageProps} />
-    </main>
-  );
-}
-```
-
-## Code Splitting
-
-### Dynamic Imports for Non-Critical Components
-
-```javascript
-import dynamic from 'next/dynamic';
-
-// Load non-critical components lazily
-const Comments = dynamic(() => import('../components/Comments'), {
-  loading: () => <p>Loading comments...</p>,
-  ssr: false, // Don't render on server
-});
-
-export default function BlogPost({ post }) {
-  return (
-    <article>
-      <h1>{post.title}</h1>
-      <div dangerouslySetInnerHTML={{ __html: post.content }} />
-
-      {/* Comments load only when needed */}
-      <Comments postId={post.id} />
-    </article>
-  );
-}
-```
-
-## Reduce JavaScript Bundle Size
-
-### Analyze Bundle
-
-```bash
-npm install @next/bundle-analyzer
-```
-
-**File:** `next.config.js`
-
-```javascript
-const withBundleAnalyzer = require('@next/bundle-analyzer')({
-  enabled: process.env.ANALYZE === 'true',
-});
-
-module.exports = withBundleAnalyzer({
-  // your config
-});
-```
-
-Run analysis:
-
-```bash
-ANALYZE=true npm run build
-```
-
-### Tree Shaking and Dead Code Elimination
-
-Ensure imports are specific:
-
-```javascript
-// Bad - imports entire library
-import _ from 'lodash';
-
-// Good - imports only needed function
-import debounce from 'lodash/debounce';
-```
-
-## CDN and Hosting
-
-### Use Vercel or Netlify
-
-Both optimize Next.js automatically:
-- Edge caching
-- Image optimization
-- Automatic compression
-
-### Self-Hosting Optimization
-
-If self-hosting, ensure:
-- Gzip/Brotli compression enabled
-- HTTP/2 enabled
-- CDN configured for static assets
-
-## Testing & Monitoring
-
-### Test with Lighthouse
-
-```bash
-npm install -g lighthouse
-lighthouse https://yoursite.com --view
-```
-
-### Use Web Vitals Library
-
-```javascript
-// pages/_app.js
-export function reportWebVitals(metric) {
-  if (metric.label === 'web-vital') {
-    console.log(metric); // or send to analytics
-
-    // Send to GA4
-    if (window.gtag) {
-      window.gtag('event', metric.name, {
-        value: Math.round(metric.value),
-        event_label: metric.id,
-        non_interaction: true,
-      });
-    }
-  }
-}
-```
-
-## Common Issues
-
-### Issue: Payload Images Loading Slowly
-
-**Solution:**
-1. Use Next.js Image component
-2. Configure image sizes in Payload
-3. Enable CDN for Payload media
-4. Consider external image service (Cloudinary, imgix)
-
-### Issue: Large JavaScript Bundle
-
-**Solution:**
-1. Use dynamic imports
-2. Analyze bundle with Bundle Analyzer
-3. Remove unused dependencies
-4. Split code by route
-
-### Issue: Slow API Responses
-
-**Solution:**
-1. Use Payload Local API server-side
-2. Implement caching
-3. Optimize database queries
-4. Use ISR instead of SSR
-
-## Next Steps
-
-- [Troubleshoot Tracking Issues](doc:payload/troubleshoot/events-not-firing)
-- [Optimize Images](doc:payload)
-
-## Additional Resources
-
-- [Next.js Image Optimization](https://nextjs.org/docs/basic-features/image-optimization)
-- [Web.dev LCP Guide](https://web.dev/lcp/)
-- [PayloadCMS Performance](https://payloadcms.com/docs/production/deployment)
+Payload leaves its server packages out of the development bundle unless `withPayload` is called with `devBundleServerPackages: true`.[^5] If your config has that, remove it. On Next.js 15, also add `--turbo` to the `dev` script.[^9]

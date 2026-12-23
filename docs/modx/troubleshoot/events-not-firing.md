@@ -1,784 +1,112 @@
 ---
-title: Events not firing
-summary: Fix GA4, GTM, and pixel events not firing on MODX — template chunk placement, snippet output conflicts, and full-page static cache debugging
-status: imported
+title: 'Events not firing'
+summary: 'Find out whether MODX left the tag out, removed part of the script, served an old value, or lost the event in a form redirect.'
+status: proven
+checked: 2026-12-22
+applies_to: MODX Revolution 3
+sources:
+  - url: https://github.com/modxcms/revolution/blob/v3.2.5-pl/core/src/Revolution/modParser.php
+    quotes:
+      - 'public function collectElementTags($origContent, array &$matches, $prefix= ''[['', $suffix= '']]'') {'
+      - 'Could not find snippet with name {$tagName}.'
+  - url: https://github.com/modxcms/revolution/blob/v3.2.5-pl/core/src/Revolution/modResponse.php
+    quotes:
+      - 'if (strpos($this->contentType->get(''mime_type''), ''text/html'') !== false) {'
+      - '''</head>'') !== false)) {'
+      - 'preg_replace("/(<\/head>)/i", $js . "\n\\1"'
+  - url: https://github.com/modxorg/Docs/blob/3.x/en/building-sites/tag-syntax/index.md
+    quotes:
+      - 'The output depends on GET/POST or other request data'
+      - 'If you call an uncached Snippet that sets placeholders, mark those placeholders uncached too'
+      - 'After a cached pass, any remaining uncached tags are left in the cached page output and run on every request.'
+      - 'The output is user-specific'
+  - url: https://github.com/modxcms/revolution/blob/v3.2.5-pl/core/src/Revolution/modRequest.php
+    quotes:
+      - '$cacheKey = $this->modx->context->get(''key'') . "/resources/{$resourceId}";'
+  - url: https://github.com/modxorg/Docs/blob/3.x/en/extras/formit/formit.hooks/redirect.md
+    quotes:
+      - 'The field values will **not** be forwarded.'
+      - 'Note that this can also be used with the &store property to send the form values off to the redirected-to page'
+  - url: https://github.com/modxorg/Docs/blob/3.x/en/extras/formit/index.md
+    quotes:
+      - 'If not using the redirect hook, display this success message after a successful submission.'
+      - 'fi.successMessage'
+  - url: https://github.com/modxorg/Docs/blob/3.x/en/extras/formit/formit.ajax.md
+    quotes:
+      - '| `formit:success` | No | `{ data }` | Fired on successful submission. |'
+      - 'From FormIt **5.2.0**, forms can submit via AJAX without a full page reload.'
+      - 'AJAX runs only when `data-formit-ajax-token` is present.'
+      - 'All events bubble.'
+  - url: https://github.com/modxorg/Docs/blob/3.x/en/building-sites/tag-syntax/nested-tags.md
+    quotes:
+      - 'Only one branch remains in the output, but **both** branches already ran.'
+  - url: https://github.com/modxorg/Docs/blob/3.x/en/building-sites/contexts.md
+    quotes:
+      - 'Each context can have its own settings that override or extend the [System Settings]'
+  - url: https://github.com/modxorg/Docs/blob/3.x/en/building-sites/tag-syntax/output-filters/index.md
+    quotes:
+      - 'Returns the input value if not empty'
+  - url: https://github.com/modxcms/revolution/blob/v3.2.5-pl/core/src/Revolution/modX.php
+    quotes:
+      - '''disabled'' => ''0''], true);'
+  - url: https://github.com/modxorg/Docs/blob/3.x/en/extending-modx/plugins.md
+    quotes:
+      - 'lowest priority number first'
 order: 2
 ---
 
-Common causes and solutions for tracking events that don't fire correctly on MODX sites.
+View the source of the live page and search for the tag. What you find decides which section to read. For causes that have nothing to do with MODX, such as ad blockers and consent, see [events not firing](doc:concepts/tracking/events-not-firing).
 
-## Quick Diagnosis Checklist
+## The tag is not in the source
 
-- [ ] **Ad blocker disabled** (for testing)
-- [ ] **Incognito/private mode** (clear cache)
-- [ ] **Browser console has no errors** (F12)
-- [ ] **MODX cache cleared** (Manage → Clear Cache)
-- [ ] **Template saved** (if recently edited)
-- [ ] **Plugin enabled** (if using plugin method)
-- [ ] **GTM container published** (if using GTM)
-- [ ] **MODX placeholders parsing** (not showing as literal text)
-- [ ] **No plugin conflicts** (disable plugins one by one)
+- **This template does not call the chunk.** Compare with a page that works. If they use different templates, add the call or move the tag to a [plugin](doc:modx/setup/add-scripts#with-a-plugin).
+- **The plugin is disabled.** MODX loads only plugins that are not.[^11] If another plugin changes the same output, check the order as well. The lowest priority number runs first.[^12]
+- **A snippet registers the script, but the page has no place for it.** `regClientStartupHTMLBlock` needs a page served as `text/html`, with `</head>` in lower case in the template. Otherwise MODX drops the script without an error.[^2]
+- **The snippet name is wrong.** MODX prints nothing and writes `Could not find snippet with name` to the error log.[^1]
 
-## MODX-Specific Tracking Issues
+## Part of the script is missing
 
-### Cache Interfering with Tracking
+Compare the source of the page with what you pasted.
 
-**Problem**: Tracking events showing cached data instead of current resource.
+**An array has vanished.** MODX takes `[[` and `]]` for one of its own tags,[^1] so `[["a", 1], ["b", 2]]` disappears. A data layer printed by a snippet can suffer too, because `json_encode` writes nested lists in that form. Use a list of objects, or [put a space between the brackets](doc:modx/setup/add-scripts#double-brackets-disappear-from-code).
 
-**Diagnosis**:
-```php
-// Check if tracking shows wrong resource ID
-// View page source, search for resourceId or similar
-```
+**`</head>` appears in the middle of the code.** The script contains `$1` and was added with `regClientStartupHTMLBlock`, which passes it through a [text replacement](doc:modx/setup/add-scripts#one-page-or-section).[^2] Load it from a file.
 
-**Common scenarios:**
-- Resource ID always shows "1" (homepage)
-- Page title always the same across pages
-- TVs showing values from different resources
+## The values are old or belong to someone else
 
-#### Option 1: Use Uncached Tags
-```php
-<!-- Before: Cached (shows cached data) -->
-<script>
-  dataLayer.push({
-    'resourceId': '[[*id]]',
-    'pageTitle': '[[*pagetitle]]'
-  });
-</script>
+MODX stores one copy of a page per context and page ID. The query string is not part of the key.[^4] A cached snippet that prints a campaign parameter, a search term or a user ID keeps the first visitor's value for everyone.
 
-<!-- After: Uncached (shows current data) -->
-<script>
-  dataLayer.push({
-    'resourceId': '[[!*id]]',
-    'pageTitle': '[[!*pagetitle]]'
-  });
-</script>
-```
+Call such a snippet with an exclamation mark, as in `[[!visitorData]]`. It then runs on every request, even inside a cached page.[^3] If it sets placeholders, those need the mark too: `[[!+user_type]]`, not `[[+user_type]]`.[^3] Read campaign parameters in the browser instead, where no cache can interfere.
 
-#### Option 2: Use Plugin (Always Dynamic)
-```php
-<?php
-// Plugin automatically uses current resource
-$resource = $modx->resource;
-$dataLayer = [
-    'resourceId' => $resource->get('id'),
-    'pageTitle' => $resource->get('pagetitle')
-];
-```
+## The form event is missing
 
-#### Option 3: Clear Cache After Changes
-1. **Manage** → **Clear Cache**
-2. Test in incognito mode
-3. Verify correct data appears
+This is about forms built with the FormIt Extra.
 
-### MODX Placeholders Not Parsing
+**The form redirects to a thank-you page.** Fire the event there. The submitted values are not sent along. If the event needs one, set `&store` on the form and read it with FormItRetriever.[^5] Reloading the thank-you page fires the event again, so [remove duplicates](doc:concepts/tracking/duplicate-events) if you count leads.
 
-**Problem**: MODX tags appear as literal text in tracking code or browser.
+**The form shows a message on the same page.** Set `&successMessage`, which fills a placeholder only after a successful submission,[^6] and print the event with it.[^10] Put this below the FormIt call:
 
-**Example in page source:**
 ```html
-<script>
-  gtag('event', 'page_view', {
-    'page_title': '[[*pagetitle]]',  // Should be actual title
-    'resource_id': '[[*id]]'         // Should be number
-  });
-</script>
+[[!+fi.successMessage:notempty=`<script>dataLayer.push({event: 'form_sent'});</script>`]]
 ```
 
-#### 1. Incorrect Tag Syntax
+**The form submits without a page load.** FormIt 5.2.0 and later does this when the form has a `data-formit-ajax-token` attribute. It then sends its own browser event:[^7]
 
-```php
-// Wrong syntax
-{*pagetitle}      // Wrong delimiters
-[*pagetitle]      // Missing brackets
-[[pagetitle]]     // Missing asterisk
-[[*pagetitle]     // Missing closing bracket
-
-// Correct syntax
-[[*pagetitle]]    // Resource field
-[[+placeholder]]  // Placeholder
-[[++setting]]     // System setting
-[[!*uncached]]    // Uncached resource field
-```
-
-#### 2. Tags in Cached Chunk
-
-If tracking code is in a cached chunk:
-
-```php
-// In chunk that's cached elsewhere
-<script>
-  gtag('event', 'page_view', {
-    'page_title': '[[!*pagetitle]]'  // Use uncached !
-  });
-</script>
-```
-
-Or move tracking to template instead of chunk.
-
-#### 3. Parser Not Processing
-
-**Check template:**
-- Template is saved
-- Resource is published
-- Cache is cleared
-
-**Verify in browser:**
 ```javascript
-// Console check
-console.log('Resource ID:', '[[*id]]');
-// If shows [[*id]], parser didn't run
-```
-
-### Template Variable (TV) Values Not Available
-
-**Problem**: TV placeholders show empty or undefined in tracking.
-
-**Diagnosis**:
-```php
-// Check TV value in template
-[[*tv_name]] - Empty or placeholder shows?
-```
-
-**Causes & Fixes:**
-
-#### 1. TV Not Assigned to Template
-
-**Fix:**
-1. **Elements** → **Templates** → Your template
-2. **Template Variables** tab
-3. Ensure TV is in "Assigned" list
-4. Save template
-
-#### 2. TV Not Set on Resource
-
-**Fix:**
-1. Edit resource
-2. **Template Variables** tab
-3. Set TV value
-4. Save resource
-
-#### 3. TV Name Misspelled
-
-```php
-// Wrong
-[[*product_pric]]   // Typo
-
-// Correct
-[[*product_price]]
-```
-
-#### 4. TV Output Filter Needed
-
-```php
-// May return empty if TV not set
-[[*product_price]]
-
-// Better: Provide default
-[[*product_price:default=`0`]]
-
-// Or check if exists
-[[*product_price:notempty=`[[*product_price]]`:default=`0`]]
-```
-
-### Plugin Execution Issues
-
-**Problem**: Plugin-based tracking not appearing on pages.
-
-1. **Check plugin is enabled:**
-   - **Elements** → **Plugins**
-   - Find your tracking plugin
-   - Ensure checkbox is checked
-
-2. **Check system events:**
-   - Open plugin
-   - **System Events** tab
-   - Ensure correct event checked (e.g., `OnWebPagePrerender`)
-
-3. **Check for errors:**
-   - **Reports** → **Error Log**
-   - Look for plugin-related errors
-
-#### 1. Wrong System Event
-
-```php
-// Plugin should be on OnWebPagePrerender for output injection
-// Not OnLoadWebDocument (too early) or OnWebPageComplete (too late)
-```
-
-**Fix:** Check **System Events** tab, select `OnWebPagePrerender`.
-
-#### 2. Plugin Disabled
-
-**Fix:** Enable plugin checkbox and save.
-
-#### 3. Plugin Code Error
-
-```php
-// Check error log for PHP errors
-// Common issues:
-- Undefined variables
-- Syntax errors
-- Missing semicolons
-```
-
-**Debug:**
-```php
-<?php
-// Add to plugin to verify it's running
-$modx->log(modX::LOG_LEVEL_ERROR, 'Tracking plugin executed');
-```
-
-Check error log to confirm message appears.
-
-#### 4. Plugin Execution Order
-
-**Problem:** Another plugin interfering.
-
-**Fix:**
-1. **Elements** → **Plugins**
-2. Adjust plugin **Priority** (lower number = higher priority)
-3. Or disable other plugins temporarily to test
-
-## Google Analytics 4 (GA4) Issues
-
-### GA4 Events Not Appearing
-
-#### 1. Check GA4 DebugView
-
-**Check DebugView:**
-- GA4 → **Admin** → **DebugView**
-- Should see events in real-time
-- If events appear here but not in Reports, wait 24-48 hours for processing
-
-#### 2. Verify Measurement ID
-
-```php
-<!-- Wrong: Universal Analytics (old) -->
-gtag('config', 'UA-XXXXXXXXX');
-
-<!-- Correct: GA4 -->
-gtag('config', 'G-XXXXXXXXXX');
-```
-
-**Check MODX implementation:**
-```php
-// In template or plugin
-G-XXXXXXXXXX  // Should start with G-
-```
-
-#### 3. gtag Not Loaded
-
-**Console check:**
-```javascript
-console.log(typeof gtag);
-// Should be "function"
-// If "undefined", gtag.js didn't load
-```
-
-**Causes:**
-- Script blocked by ad blocker
-- Incorrect src URL
-- JavaScript error before gtag loads
-
-**Fix:**
-```html
-<!-- Ensure gtag.js loads -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-<script>
+document.addEventListener('formit:success', function () {
   window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-XXXXXXXXXX');
-</script>
-```
-
-#### 4. MODX Data Not Populating
-
-**Issue:** Events fire but MODX data shows as placeholders.
-
-**Diagnosis:**
-```javascript
-// In GA4 DebugView, check event parameters
-// If see [[*id]] instead of number, placeholders not parsed
-```
-
-**Fix:**
-```php
-// Ensure MODX tags parse before GA4 code
-<script>
-  gtag('event', 'page_view', {
-    'page_title': '[[!*pagetitle]]',      // Use uncached
-    'resource_id': '[[!*id]]',
-    'template': '[[!*template]]'
-  });
-</script>
-```
-
-Or use plugin to avoid parsing issues:
-```php
-<?php
-$resource = $modx->resource;
-
-$gaCode = <<<HTML
-<script>
-  gtag('event', 'page_view', {
-    'page_title': '{$resource->get('pagetitle')}',
-    'resource_id': '{$resource->get('id')}',
-    'template': '{$resource->get('template')}'
-  });
-</script>
-HTML;
-```
-
-### GA4 via GTM Not Working
-
-**Check GTM is loading:**
-```javascript
-console.log(window.google_tag_manager);
-// Should show object with your container
-```
-
-**If undefined:**
-- GTM code not in template
-- GTM container ID wrong
-- JavaScript error blocking GTM
-
-See [GTM Issues](#google-tag-manager-gtm-issues) below.
-
-## Meta Pixel Issues
-
-### Meta Pixel Not Loading
-
-#### 1. Verify Pixel Helper
-
-Install [Meta Pixel Helper](https://chrome.google.com/webstore/detail/meta-pixel-helper/):
-- Green icon = Working
-- Yellow = Warnings
-- Red = Error
-- No icon = Not loaded
-
-#### 2. Check Pixel ID
-
-```php
-// Correct format: 16-digit number
-fbq('init', '1234567890123456');
-
-// Wrong: Letters or wrong format
-fbq('init', 'YOUR_PIXEL_ID');  // Placeholder not replaced
-```
-
-#### 3. fbq Not Defined
-
-**Console check:**
-```javascript
-console.log(typeof fbq);
-// Should be "function"
-```
-
-**If undefined:**
-```html
-<!-- Ensure base pixel code loads -->
-<script>
-!function(f,b,e,v,n,t,s)
-{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}(window, document,'script',
-'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', 'YOUR_PIXEL_ID');
-fbq('track', 'PageView');
-</script>
-```
-
-### Meta Pixel Events Not Firing
-
-#### 1. Check Events Manager
-
-**Real-time testing:**
-1. Meta Events Manager → **Test Events**
-2. Enter MODX site URL
-3. Perform actions
-4. Verify events appear within seconds
-
-#### 2. Event Parameters Missing MODX Data
-
-**Issue:** Events fire but missing resource data.
-
-**Fix:**
-```php
-<!-- Ensure MODX placeholders parse -->
-<script>
-  fbq('track', 'ViewContent', {
-    'content_name': '[[!*pagetitle]]',
-    'content_ids': ['[[!*id]]'],
-    'content_category': '[[!*parent:select=`pagetitle`]]'
-  });
-</script>
-```
-
-Or use plugin for reliability:
-```php
-<?php
-$resource = $modx->resource;
-
-$pixelCode = <<<HTML
-<script>
-  fbq('track', 'ViewContent', {
-    'content_name': '{$resource->get('pagetitle')}',
-    'content_ids': ['{$resource->get('id')}'],
-    'value': 0
-  });
-</script>
-HTML;
-```
-
-#### 3. FormIt Form Events
-
-**Issue:** Lead event not firing on form submission.
-
-**Diagnosis:**
-```php
-// Check if success message shows
-[[!+fi.successMessage:notempty=`Form submitted!`]]
-```
-
-**If form submits but event doesn't fire:**
-
-```php
-<!-- Ensure event code is in success condition -->
-[[!+fi.successMessage:notempty=`
-<script>
-  fbq('track', 'Lead', {
-    'content_name': 'Contact Form',
-    'content_category': '[[*pagetitle]]'
-  });
-</script>
-<p>Thank you! Form submitted.</p>
-`]]
-```
-
-## Google Tag Manager (GTM) Issues
-
-### GTM Container Not Loading
-
-#### 1. Verify Installation
-
-**Check template:**
-```php
-// Should be in <head>
-<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});...})(window,document,'script','dataLayer','GTM-XXXXXXX');</script>
-
-// Should be in <body>
-<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-XXXXXXX"...></iframe></noscript>
-```
-
-**Console check:**
-```javascript
-console.log(window.google_tag_manager);
-// Should show GTM object with container ID
-```
-
-#### 2. Container Not Published
-
-**Fix:**
-1. Go to GTM
-2. Look for "Workspace Changes" banner
-3. Click **Submit**
-4. Click **Publish**
-
-**Verify:** Container version should show as "Published"
-
-#### 3. Container ID Wrong
-
-```php
-// Check template/plugin for correct ID
-GTM-XXXXXXX  // Should match your actual container
-```
-
-### Data Layer Issues
-
-#### 1. Data Layer Empty or Missing
-
-**Console check:**
-```javascript
-console.log(window.dataLayer);
-// Should show array with MODX data
-```
-
-**If undefined or empty:**
-
-**Cause:** Data layer not initialized before GTM.
-
-**Fix - Template:**
-```html
-<!-- Data layer MUST come BEFORE GTM code -->
-<script>
-  window.dataLayer = window.dataLayer || [];
-  dataLayer.push({
-    'resourceId': '[[!*id]]',
-    'pageTitle': '[[!*pagetitle]]'
-  });
-</script>
-
-<!-- THEN GTM code -->
-<script>(function(w,d,s,l,i){...GTM code...})</script>
-```
-
-**Fix - Plugin:**
-```php
-<?php
-// Ensure data layer injects before GTM
-$dataLayerCode = '...';
-$gtmCode = '...';
-
-$output = $modx->resource->_output;
-$output = str_replace('</head>', $dataLayerCode . $gtmCode . '</head>', $output);
-```
-
-#### 2. MODX Data Not in Data Layer
-
-**Issue:** Data layer exists but MODX values missing.
-
-**Check:**
-```javascript
-window.dataLayer.filter(obj => obj.resourceId);
-// Should show objects with resourceId
-```
-
-**If empty or shows placeholders:**
-
-```php
-// Use uncached tags
-dataLayer.push({
-  'resourceId': '[[!*id]]',           // Uncached
-  'pageTitle': '[[!*pagetitle]]'
+  window.dataLayer.push({ event: 'form_sent' });
 });
-
-// Or use plugin
-<?php
-$dataLayer = [
-    'resourceId' => $modx->resource->get('id'),
-    'pageTitle' => $modx->resource->get('pagetitle')
-];
-$json = json_encode($dataLayer);
-// Push $json to page
 ```
 
-### GTM Variables Not Populating
+We have not run either sample against a live form.
 
-**Issue:** GTM variable shows `undefined` in Preview mode.
+## The event fires twice, or in the wrong branch
 
-**Diagnosis:**
-1. GTM Preview mode
-2. **Variables** tab
-3. Check variable value
+Search the source for the tag ID. Two copies usually mean a chunk in the template and a plugin that adds the same tag.
 
-#### 1. Wrong Data Layer Path
+Conditions are a less obvious cause. In a tag with `:then=` and `:else=`, MODX runs the tags in both branches before it tests the condition, and only then discards one result.[^8] A snippet that registers a script or sends a server-side event in the unused branch has already done so. Put the condition inside the snippet.
 
-```javascript
-// Wrong
-ecommerce.products.0.id
+## It works on one domain only
 
-// Correct (check your actual data layer structure)
-resourceId
-```
-
-**Fix:** Match exact data layer structure in GTM variable.
-
-#### 2. Data Doesn't Exist on Page
-
-**Example:** Trying to get product price on non-product page.
-
-**Fix:** Use GTM triggers to ensure variable only accessed when data exists.
-
-### GTM Tags Not Firing
-
-**Check in Preview mode:**
-1. Enable GTM Preview
-2. Navigate to MODX page
-3. Check **Tags** tab
-4. Look for "Tags Not Fired"
-
-#### 1. Trigger Not Met
-
-**Fix:** Review trigger conditions, ensure MODX data populates variables correctly.
-
-#### 2. Tag Paused
-
-**Fix:** In GTM, ensure tag is not paused (unpause in tag settings).
-
-#### 3. Blocking Trigger
-
-**Fix:** Check for trigger exceptions blocking the tag.
-
-## Form Tracking Issues
-
-### FormIt Events Not Tracking
-
-**Problem:** Form submits but tracking event doesn't fire.
-
-1. **Confirm form submits:**
-   - Success message shows
-   - Email received
-   - Form data saved
-
-2. **Check success condition:**
-```php
-// Does this show after submission?
-[[!+fi.successMessage:notempty=`Success!`]]
-```
-
-**If form submits but no event:**
-
-#### Fix 1: Ensure Event in Success Block
-
-```php
-[[!+fi.successMessage:notempty=`
-<!-- Event code here -->
-<script>
-  gtag('event', 'form_submit', {...});
-  fbq('track', 'Lead', {...});
-</script>
-<p>Thank you for your submission!</p>
-`]]
-```
-
-#### Fix 2: Use Custom FormIt Hook
-
-Create plugin:
-```php
-<?php
-/**
- * Custom FormIt Hook for Tracking
- */
-
-$formName = $hook->getValue('form_name') ?: 'contact';
-
-// Store in session to fire on next page load
-$_SESSION['form_submitted'] = [
-    'formName' => $formName,
-    'resourceId' => $modx->resource->get('id')
-];
-
-return true;
-```
-
-In FormIt:
-```php
-[[!FormIt?
-  &hooks=`email,FormItSaveForm,trackFormHook`
-]]
-```
-
-## Debugging Workflow
-
-### Step-by-Step Process
-
-1. **Clear All Caches**
-   - MODX cache: **Manage** → **Clear Cache**
-   - Browser cache: Ctrl+Shift+Delete
-   - Test in incognito mode
-
-2. **Verify Basic Setup**
-   - [ ] Tracking code in template/plugin
-   - [ ] IDs/Container IDs correct
-   - [ ] No JavaScript errors (console)
-   - [ ] Template saved
-   - [ ] Plugin enabled (if using)
-
-3. **Test MODX Placeholders**
-   ```php
-   <!-- Add to template temporarily -->
-   Resource ID: [[*id]]<br/>
-   Page Title: [[*pagetitle]]<br/>
-   <!-- Should show actual values, not placeholders -->
-   ```
-
-4. **Test Tracking Code**
-   ```javascript
-   // Console checks
-   console.log(typeof gtag);     // GA4
-   console.log(typeof fbq);      // Meta Pixel
-   console.log(window.google_tag_manager);  // GTM
-   console.log(window.dataLayer);  // Data layer
-   ```
-
-5. **Use Platform Tools**
-   - GA4 DebugView
-   - Meta Events Manager Test Events
-   - GTM Preview Mode
-
-6. **Check MODX Error Log**
-   - **Reports** → **Error Log**
-   - Look for JavaScript or plugin errors
-
-7. **Test Across Resources**
-   - Test on multiple pages
-   - Different templates
-   - Different resource types
-
-## Common Error Messages
-
-### "gtag is not defined"
-
-**Cause:** GA4 script not loaded.
-
-**Fix:**
-- Check script src is correct
-- Disable ad blocker
-- Check for JavaScript errors before gtag
-
-### "fbq is not defined"
-
-**Fix:**
-- Verify Pixel base code in template
-- Check Pixel ID is correct
-- Disable ad blocker
-
-### "dataLayer is not defined"
-
-**Cause:** Data layer not initialized.
-
-**Fix:**
-```javascript
-window.dataLayer = window.dataLayer || [];
-// Initialize BEFORE pushing data
-```
-
-### MODX placeholder shows as literal text
-
-**Cause:** Parser not running or wrong syntax.
-
-**Fix:**
-- Use correct syntax: `[[*id]]`
-- Clear MODX cache
-- Use uncached: `[[!*id]]`
-- Move to plugin instead of template
-
-## When to Get Help
-
-### Hire a MODX Developer
-
-- Events still not firing after troubleshooting
-- Complex custom tracking requirements
-- Plugin development needed
-- Template architecture issues
-- Multiple integrations conflicting
-
-**Find developers:** [MODX Professional Directory](https://modx.com/professionals)
-
-### MODX Community
-
-**Forums:** [forums.modx.com](https://forums.modx.com)
-**Slack:** MODX Slack community
-**Documentation:** [docs.modx.com](https://docs.modx.com)
-
-## Next Steps
-
-- [GA4 Event Tracking](doc:google-analytics/setup/install)
-- [GTM Data Layer](doc:google-tag-manager/setup/install)
-- [Meta Pixel Setup](doc:meta-ads/setup/install)
+Sites that share an installation through contexts can each have their own settings.[^9] If the template prints the tag ID from a setting of your own, such as `[[++gtm_id]]`, look for that setting on the failing context. Store the ID as a context setting and not in the chunk, so that a staging context cannot send data to the live property.

@@ -9,6 +9,8 @@ sources:
   - https://web.archive.org/web/20020621165948/http://www.urchin.com/download/urchin4/relnotes.html
   - https://web.archive.org/web/20030812002926/http://www.urchin.com/download/urchin5/relnotes.html
   - https://googlepress.blogspot.com/2005/03/google-agrees-to-acquire-urchin_28.html
+  - https://www.seroundtable.com/archives/001889.html
+  - https://www.infoworld.com/article/2333318/google-urchin-analytics-software-lives-2.html
   - https://googleblog.blogspot.com/2005/11/circle-of-analytics.html
   - https://analytics.googleblog.com/2008/04/graduation-day-for-website-optimizer.html
   - https://analytics.googleblog.com/2009/02/urchin-65-is-now-available.html
@@ -32,11 +34,13 @@ order: 2
 | 2004 | Urchin 6 On Demand, the hosted service |
 | 28 March 2005 | Google announces it will buy the company |
 | April 2005 | Purchase completed |
+| 3 May 2005 | Google cuts the hosted service from $495 to $199 a month |
 | 14 November 2005 | The hosted service becomes [Google Analytics](doc:universal-analytics/history/timeline), free |
+| 16 October 2007 | Urchin 6 software enters a closed beta, almost three years late |
 | 16 April 2008 | Urchin 6 software leaves beta |
-| February 2009 | Urchin 6.5 |
+| 6 February 2009 | Urchin 6.5 |
 | 1 June 2009 | Date set for retiring `service.urchin.com` |
-| September 2010 | Urchin 7 |
+| 13 September 2010 | Urchin 7 |
 | 20 January 2012 | Google announces that Urchin will be retired |
 | [[fact:urchin#sales_end]] | Sales end |
 

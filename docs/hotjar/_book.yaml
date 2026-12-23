@@ -4,37 +4,37 @@ status: sunset
 owner: Contentsquare
 launched: 2014
 aliases: [Hotjar Observe, Hotjar Ask]
-summary: Heatmaps, session recordings and on-site surveys from one script. Contentsquare bought it in 2021, closed new sign-ups, and since August 2026 moves existing accounts onto Contentsquare.
+summary: Heatmaps, session recordings and on-site surveys from one script. Contentsquare bought it in 2021, closed new sign-ups, and since August 2026 has been giving existing accounts 30 days' notice of a move to Contentsquare.
 facts:
   sites_page:
-    value: "Profile icon → Organization settings → Organization & sites"
-    source: https://help.hotjar.com/hc/en-us/articles/36820006944657
-    checked: 2026-12-16
+    value: "insights.hotjar.com/site/list (the site list)"
+    source: https://raw.githubusercontent.com/hotjar/hotjar-js/main/README.md
+    checked: 2026-12-22
   team_page:
     value: "insights.hotjar.com/team/list (the Team page)"
     source: https://help.hotjar.com/hc/en-us/articles/36819972987153
     checked: 2026-12-16
   retention:
-    value: "365 days from capture"
-    source: https://help.hotjar.com/hc/en-us/articles/36819991007505
-    checked: 2026-12-16
+    value: "365 days"
+    source: https://documentation.consenter.eu/tools-configuration/hotjar
+    checked: 2026-12-22
   session_timeout:
     value: "30 minutes"
-    source: https://help.hotjar.com/hc/en-us/articles/36819991204881
-    checked: 2026-12-16
+    source: https://script.hotjar.com/modules.3b00393d397cfe9dd0bd.js
+    checked: 2026-12-22
   session_max:
     value: "4 hours"
-    source: https://help.hotjar.com/hc/en-us/articles/36819991204881
-    checked: 2026-12-16
+    source: https://script.hotjar.com/modules.3b00393d397cfe9dd0bd.js
+    checked: 2026-12-22
   digit_mask:
     value: "9 or more digits in a row"
-    source: https://help.hotjar.com/hc/en-us/articles/36819956605329
-    checked: 2026-12-16
+    source: https://script.hotjar.com/modules.3b00393d397cfe9dd0bd.js
+    checked: 2026-12-22
   move_start:
     value: "26 August 2026"
-    source: https://help.hotjar.com/hc/en-us/articles/46691014447761
-    checked: 2026-12-16
+    source: https://www.responsly.com/blog/hotjar-surveys-alternative/
+    checked: 2026-12-22
   read_only_period:
     value: "12 months"
-    source: https://help.hotjar.com/hc/en-us/articles/46691014447761
-    checked: 2026-12-16
+    source: https://contentsquare.com/hotjar/your-new-ai-powered-platform/
+    checked: 2026-12-22

@@ -1,726 +1,129 @@
 ---
-title: Slow loading (LCP)
-summary: Speed up TYPO3 LCP by tuning TypoScript page cache, processing FAL images to WebP, and reducing PHP extension overhead.
-status: imported
+title: 'Slow loading (LCP)'
+summary: 'Why the main content appears late on TYPO3: images in content elements are lazy-loaded by default, parts of the page skip the cache, and version 14 dropped file merging and compression.'
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/fluid_styled_content/Configuration/Sets/FluidStyledContent/settings.definitions.yaml
+    quotes:
+      - 'styles.content.image.lazyLoading: default: lazy type: string enum: - lazy - eager - auto'
+      - 'styles.content.textmedia.maxW: default: 600'
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/core/Documentation/Changelog/10.3/Feature-90426-Browser-nativeLazyLoadingForImages.rst
+    quotes:
+      - 'by default for all images within Content Elements rendered with Fluid Styled Content'
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/theme_camino/Resources/Private/Templates/Partials/Content/Hero.fluid.html
+    quotes:
+      - 'loading: ''eager'''
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/theme_camino/Resources/Private/Templates/Partials/Atoms/Image.fluid.html
+    quotes:
+      - 'default="lazy" description="Loading attribute: lazy, eager, or auto"'
+      - '{mimeType} == \''image/jpeg\'' || {mimeType} == \''image/png\'''', then: ''webp'')'
+  - url: https://docs.typo3.org/other/typo3/view-helper-reference/14.3/en-us/Global/Image.html
+    quotes:
+      - 'This ViewHelper allows you to pass arbitrary arguments not defined below'
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/frontend/Classes/Http/RequestHandler.php
+    quotes:
+      - '''X-TYPO3-Debug-Cache'''
+      - '($typoScriptConfigTree->getChildByName(''debug'')?->getValue() || !empty($GLOBALS[''TYPO3_CONF_VARS''][''FE''][''debug'']))'
+      - '''Cache-Control'' => ''private, no-store'''
+      - '=== ''auto'' && $normalizedParams->isBehindReverseProxy()'
+      - 'no client caching with logged in FE user'
+      - '&& !$pageParts->hasNotCachedContentElements() // having not cached elements must disable client caching'
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/core/Configuration/DefaultConfigurationDescription.yaml
+    quotes:
+      - 'the total parsetime of the page is added as HTTP response header "X-TYPO3-Parsetime"'
+  - url: https://docs.typo3.org/m/typo3/reference-typoscript/14.3/en-us/TopLevelObjects/Config.html
+    quotes:
+      - 'If this is set to 1, it disables the pages cache'
+      - 'Instead of setting config.no_cache you can change dynamic (non-cacheable) content from USER to USER_INT'
+      - 'config.sendCacheHeadersForSharedCaches = auto'
+      - 'config.concatenateCss config.concatenateJs config.compressCss config.compressJs'
+      - 'Changed in version 14.3.1'
+  - url: https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/ExtensionArchitecture/Extbase/Caching/NonCacheable.html
+    quotes:
+      - 'that action is rendered on every request, and the performance the page cache gave you for free becomes your responsibility'
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/core/Documentation/Changelog/13.4.x/Important-107062-AvoidApplyingContent-Security-PolicyNonceSourcesWhenNotRequired.rst
+    quotes:
+      - 'implicitly leads to having a `Cache-Control: private, no-store` HTTP response header'
+  - url: https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/ApiOverview/CachingFramework/QuickStart/Index.html
+    quotes:
+      - 'By default, most Core caches use the database backend.'
+      - 'It is advised to always enable the scheduler and run the "Caching framework garbage collection" task'
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/core/Documentation/Changelog/14.0/Breaking-107943-FrontendAndBackendHTTPResponseCompressionRemoved.rst
+    quotes:
+      - 'TYPO3 will no longer compress its HTTP responses itself.'
+      - 'always disabled by default'
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/core/Configuration/DefaultConfiguration.php
+    quotes:
+      - '''webp'' => ''webp'''
+      - '''default'' => ''png'''
+      - '''reverseProxyIP'' => '''''
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/core/Documentation/Changelog/14.0/Feature-93981-SpecifyDefaultImageConversionProcessingFormat.rst
+    quotes:
+      - 'those images will retain their respective file formats'
+      - 'The array notation allows defining a target (thumbnail) file extension for each original file extension individually'
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/core/Documentation/Changelog/13.0/Feature-88537-WebPImageFormatSupportForImageProcessing.rst
+    quotes:
+      - 'a new report in the :guilabel:`System > Reports` module of TYPO3 backend shows, if TYPO3 is properly configured for generating WebP'
 order: 3
 ---
 
-Learn how to optimize Largest Contentful Paint (LCP) in TYPO3 sites through advanced caching strategies, image optimization, TypoScript configuration, and PHP performance tuning.
+[Largest Contentful Paint](doc:concepts/web-performance/lcp) explains the metric. This page covers what TYPO3 14.3.14 does that affects it. The samples were not run on a live site.
 
-## Understanding LCP in TYPO3
+## First, see whether the page comes from the cache
 
-Largest Contentful Paint measures how long it takes for the largest content element to render. In TYPO3, this is often affected by:
-- **PHP execution time** (server-side rendering)
-- **TYPO3 caching configuration**
-- **Image loading** (FAL processing)
-- **TypoScript complexity**
-- **Extension overhead**
+Set `config.debug = 1` in TypoScript on a test copy and look at the response headers of the page, loaded twice in a private window. `X-TYPO3-Debug-Cache` appears when the page came from the cache.[^6] `X-TYPO3-Parsetime` is the time TYPO3 needed.[^7]
 
-## Identify LCP Elements
+- **Header there, parse time low:** TYPO3 is not the problem. Go to the images.
+- **Header there, parse time high:** part of the page is [never cached](#parts-that-are-never-cached).
+- **Header missing on the second load:** something turns the cache off. Search the TypoScript for `config.no_cache = 1`, which does it for every page it covers.[^8]
 
-### Using Browser DevTools
+## The main image is loaded late on purpose
 
-1. Open Chrome DevTools (F12)
-2. Go to **Performance** tab
-3. Click **Record** and reload page
-4. Stop recording
-5. Look for **LCP** marker in timeline
+With the standard content elements (Fluid Styled Content), every image gets `loading="lazy"`, including the one at the top of the page.[^2] The browser then waits before fetching the image that decides your LCP. The site setting `styles.content.image.lazyLoading` changes this, but for all images at once.[^1]
 
-### Common TYPO3 LCP Elements
-
-- Hero images in Fluid templates
-- News article featured images
-- Product images (e-commerce)
-- Content element images
-- Background images in layouts
-
-## 1. TYPO3 Caching Optimization
-
-### Enable All Cache Types
-
-**Admin Tools → Settings → Configuration Presets**
-
-Select **Production** preset which enables:
-- Page cache
-- TypoScript cache
-- Database query cache
-- PHP opcode cache
-
-### Manual Cache Configuration
-
-**typo3conf/LocalConfiguration.php** or via **Admin Tools → Settings**:
-
-```php
-'SYS' => [
-    'caching' => [
-        'cacheConfigurations' => [
-            'pages' => [
-                'backend' => \TYPO3\CMS\Core\Cache\Backend\Typo3DatabaseBackend::class,
-                'options' => [
-                    'compression' => true,
-                ],
-            ],
-            'pagesection' => [
-                'backend' => \TYPO3\CMS\Core\Cache\Backend\Typo3DatabaseBackend::class,
-            ],
-        ],
-    ],
-],
-```
-
-### Redis Cache Backend (Recommended)
-
-**Install Redis extension:**
-
-```bash
-composer require typo3/cms-redis
-```
-
-**Configure in LocalConfiguration.php:**
-
-```php
-'SYS' => [
-    'caching' => [
-        'cacheConfigurations' => [
-            'pages' => [
-                'backend' => \TYPO3\CMS\Core\Cache\Backend\RedisBackend::class,
-                'options' => [
-                    'hostname' => '127.0.0.1',
-                    'port' => 6379,
-                    'database' => 0,
-                    'compression' => true,
-                ],
-            ],
-            'pagesection' => [
-                'backend' => \TYPO3\CMS\Core\Cache\Backend\RedisBackend::class,
-                'options' => [
-                    'hostname' => '127.0.0.1',
-                    'port' => 6379,
-                    'database' => 1,
-                ],
-            ],
-        ],
-    ],
-],
-```
-
-### TypoScript Cache Configuration
-
-```typoscript
-# Set cache lifetime
-config {
-    cache_period = 86400
-    sendCacheHeaders = 1
-    cache_clearAtMidnight = 1
-}
-
-# Enable static file cache
-[applicationContext == Production]
-    config.sendCacheHeaders_onlyWhenLoginDeniedInBranch = 1
-    config.cache_clearAtMidnight = 1
-[END]
-```
-
-## 2. Image Optimization
-
-### Configure Image Processing
-
-**Install/Settings → Extension Configuration → gfx**:
-
-```php
-'GFX' => [
-    'processor' => 'ImageMagick',
-    'processor_path' => '/usr/bin/',
-    'processor_effects' => true,
-    'processor_enabled' => true,
-    'processor_allowTemporaryMasksAsPng' => false,
-    'jpg_quality' => 80,
-    'webp_enabled' => true,
-],
-```
-
-### WebP Image Generation
-
-**Enable WebP in TypoScript:**
-
-```typoscript
-lib.contentElement {
-    settings {
-        media {
-            additionalConfig {
-                sourceCollection {
-                    # WebP format
-                    10 {
-                        format = webp
-                        if.isTrue = {$webpEnabled}
-                        media = (min-width: 1px)
-                        dataKey = default
-                    }
-                }
-            }
-        }
-    }
-}
-```
-
-### Responsive Images in Fluid
+Better: output the top image from its own template or content element, and leave the setting alone for the rest.
 
 ```html
-<f:image
-    image="{file}"
-    alt="{file.alternative}"
-    width="1200c"
-    height="675c"
-    cropVariant="default"
-    loading="lazy"
-    additionalAttributes="{
-        fetchpriority: 'high'
-    }"
-/>
-
-<!-- Or with picture element for WebP -->
-<picture>
-    <source
-        srcset="{f:uri.image(image: file, width: '1200c', height: '675c', fileExtension: 'webp')}"
-        type="image/webp">
-    <f:image
-        image="{file}"
-        width="1200c"
-        height="675c"
-        alt="{file.alternative}"
-        loading="lazy"
-        fetchpriority="high"
-    />
-</picture>
+<f:image image="{hero}" width="1600" loading="eager" fetchpriority="high" />
 ```
 
-### Priority Hints for LCP Images
+`f:image` passes attributes it does not know to the tag.[^5] Camino, the theme that comes with version 14, already loads the image in its hero element eagerly.[^3] Its other images are lazy,[^4] so a normal text and image element at the top of the page has the same fault.
 
-**TypoScript for Hero Images:**
+## Images stay in the old format
 
-```typoscript
-# Add fetchpriority to first image
-lib.heroImage = IMAGE
-lib.heroImage {
-    file {
-        import.data = levelmedia: -1, slide
-        treatIdAsReference = 1
-        width = 1920
-        height = 1080c
-    }
-    altText.data = levelmedia: -1, slide
-    titleText.data = levelmedia: -1, slide
-    loading = eager
-    params = fetchpriority="high"
-}
-```
+TYPO3 resizes images but keeps the format: a JPEG stays a JPEG.[^14] An uploaded WebP stays WebP. Formats that are not on the list, AVIF among them, become PNG when resized,[^13] which can make the file much larger.
 
-**In Fluid Template:**
-
-```html
-<!-- Hero/LCP image should NOT be lazy loaded -->
-<f:if condition="{iterator.isFirst}">
-    <f:then>
-        <f:image
-            image="{image}"
-            width="1920c"
-            height="1080c"
-            loading="eager"
-            additionalAttributes="{fetchpriority: 'high'}"
-        />
-    </f:then>
-    <f:else>
-        <f:image
-            image="{image}"
-            width="1920c"
-            height="1080c"
-            loading="lazy"
-        />
-    </f:else>
-</f:if>
-```
-
-### Image Processing Queue
-
-For large sites, use deferred image processing:
+Version 14 can convert everything to WebP. Add to `config/system/additional.php`:
 
 ```php
-// ext_localconf.php
-$GLOBALS['TYPO3_CONF_VARS']['GFX']['processor_enabled'] = true;
-$GLOBALS['TYPO3_CONF_VARS']['GFX']['processor_path'] = '/usr/bin/';
-
-// Enable image processing queue
-$GLOBALS['TYPO3_CONF_VARS']['SYS']['fileCreateMask'] = '0664';
-$GLOBALS['TYPO3_CONF_VARS']['SYS']['folderCreateMask'] = '0775';
-```
-
-## 3. Critical CSS Implementation
-
-### Inline Critical CSS
-
-**TypoScript:**
-
-```typoscript
-page {
-    includeCSS {
-        main = EXT:your_sitepackage/Resources/Public/Css/main.css
-        main.media = print
-        main.onload = this.media='all';this.onload=null;
-    }
-
-    headerData {
-        500 = TEXT
-        500.value (
-            <style>
-                /* Critical CSS - Inline above-the-fold styles */
-                body {
-                    font-family: Arial, sans-serif;
-                    margin: 0;
-                    padding: 0;
-                }
-                .header {
-                    background: #333;
-                    color: #fff;
-                    padding: 1rem;
-                }
-                .hero {
-                    min-height: 400px;
-                    background-size: cover;
-                }
-                /* Add other critical styles */
-            </style>
-        )
-    }
+foreach (['jpg', 'jpeg', 'png'] as $type) {
+    $GLOBALS['TYPO3_CONF_VARS']['GFX']['imageFileConversionFormats'][$type] = 'webp';
 }
 ```
 
-### Extract Critical CSS (Build Process)
+First check in the Reports module that the server can produce WebP.[^15] Then flush the caches. In version 13, set `fileExtension="webp"` on the image in the template instead. Camino does that by itself for JPEG and PNG.[^4]
 
-**Using Grunt/Gulp:**
+## Parts that are never cached
 
-```javascript
-// gulpfile.js
-const critical = require('critical');
+A plugin can declare actions that must not be cached. TYPO3 takes the stored page, then runs those parts on every request.[^9] One slow list or a login box in the header is enough to slow down every page that shows it. Ask the developer which actions are marked this way and whether they need to be. Something small, such as a visitor's name, can be fetched by the browser after the page has loaded.
 
-gulp.task('critical', () => {
-    return critical.generate({
-        inline: true,
-        base: 'typo3conf/ext/your_sitepackage/',
-        src: 'Resources/Public/Html/template.html',
-        target: {
-            html: 'Resources/Private/Layouts/Page.html',
-            css: 'Resources/Public/Css/critical.css'
-        },
-        width: 1300,
-        height: 900,
-        minify: true
-    });
-});
-```
+This is still far better than `config.no_cache = 1`, which rebuilds the whole page. TYPO3's own manual recommends the uncached part instead.[^8]
 
-## 4. PHP Performance Optimization
+## A CDN that never keeps a page
 
-### Enable OPcache
+By default TYPO3 sends `Cache-Control: private, no-store`,[^6] so a proxy or CDN passes every request on. To change that:
 
-**php.ini:**
+1. Set `config.sendCacheHeadersForSharedCaches = auto`. The proxy may then store the page, and browsers still ask each time.[^8]
+2. Enter the proxy's address in `$GLOBALS['TYPO3_CONF_VARS']['SYS']['reverseProxyIP']`. It is empty by default,[^13] and `auto` works only when TYPO3 knows it is behind a proxy.[^6]
+3. Clear the CDN when content changes. Since 14.3.1, a page can be marked as valid for up to 365 days.[^8]
 
-```ini
-opcache.enable=1
-opcache.enable_cli=1
-opcache.memory_consumption=256
-opcache.interned_strings_buffer=16
-opcache.max_accelerated_files=10000
-opcache.revalidate_freq=2
-opcache.fast_shutdown=1
-```
+Pages with uncached parts remain excluded, and so does every page for a logged-in website user.[^6] The same goes for pages with an [inline script that needs a nonce](doc:typo3/setup/add-scripts#content-security-policy).[^10]
 
-### PHP 8+ (Recommended for TYPO3 12+)
+## Settings that version 14 removed
 
-Upgrade to PHP 8.1+ for JIT compilation:
+`config.concatenateCss`, `concatenateJs`, `compressCss` and `compressJs` do nothing in version 14.[^8] A site that relied on them now loads many separate, uncompressed files after the upgrade. Bundle them in a build step. The option `compressionLevel` is gone as well, so the web server has to compress pages. It was off by default.[^12] Check for `Content-Encoding` in the response headers.
 
-```ini
-; Enable JIT
-opcache.jit=1255
-opcache.jit_buffer_size=100M
-```
+## The cache itself gets slow
 
-### Composer Autoloader Optimization
-
-```bash
-composer dump-autoload --optimize --classmap-authoritative
-```
-
-### Preload Critical Files (PHP 7.4+)
-
-**opcache-preload.php:**
-
-```php
-<?php
-// Preload TYPO3 core classes
-opcache_compile_file(__DIR__ . '/vendor/typo3/cms-core/Classes/Core/Bootstrap.php');
-opcache_compile_file(__DIR__ . '/vendor/typo3/cms-frontend/Classes/Controller/TypoScriptFrontendController.php');
-// Add more critical files
-```
-
-**php.ini:**
-
-```ini
-opcache.preload=/var/www/html/opcache-preload.php
-opcache.preload_user=www-data
-```
-
-## 5. TypoScript Optimization
-
-### Reduce TypoScript Complexity
-
-**Before (Slow):**
-
-```typoscript
-# Heavy database queries on every page load
-lib.newsLatest = CONTENT
-lib.newsLatest {
-    table = tx_news_domain_model_news
-    select {
-        pidInList = 123
-        orderBy = datetime DESC
-        max = 5
-    }
-    renderObj = TEXT
-    renderObj {
-        field = title
-        wrap = <li>|</li>
-    }
-}
-```
-
-**After (Optimized with Cache):**
-
-```typoscript
-lib.newsLatest = COA_INT
-lib.newsLatest {
-    cache.lifetime = 3600
-    10 = CONTENT
-    10 {
-        table = tx_news_domain_model_news
-        select {
-            pidInList = 123
-            orderBy = datetime DESC
-            max = 5
-        }
-        renderObj = TEXT
-        renderObj {
-            field = title
-            wrap = <li>|</li>
-        }
-    }
-}
-```
-
-### Use stdWrap Cache
-
-```typoscript
-lib.expensiveOperation = TEXT
-lib.expensiveOperation {
-    value = Expensive calculation result
-    cache {
-        key = expensive_op_key
-        lifetime = 86400
-    }
-}
-```
-
-### Minimize Database Queries
-
-```typoscript
-# Bad: Multiple queries
-lib.menu1 = HMENU
-lib.menu2 = HMENU
-lib.menu3 = HMENU
-
-# Good: Single menu with multiple levels
-lib.mainMenu = HMENU
-lib.mainMenu {
-    1 = TMENU
-    2 = TMENU
-    3 = TMENU
-}
-```
-
-## 6. Resource Loading Optimization
-
-### Preconnect to External Domains
-
-```typoscript
-page.headerData {
-    10 = TEXT
-    10.value (
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="dns-prefetch" href="https://www.googletagmanager.com">
-    )
-}
-```
-
-### Defer Non-Critical JavaScript
-
-```typoscript
-page.includeJSFooter {
-    analytics = EXT:your_sitepackage/Resources/Public/JavaScript/analytics.js
-    analytics.defer = 1
-
-    tracking = EXT:your_sitepackage/Resources/Public/JavaScript/tracking.js
-    tracking.async = 1
-}
-```
-
-### Defer Tracking Scripts
-
-```typoscript
-# Move tracking to footer and defer
-page.jsFooterInline.900 = TEXT
-page.jsFooterInline.900.value (
-    // Delay analytics loading
-    window.addEventListener('load', function() {
-        setTimeout(function() {
-            var script = document.createElement('script');
-            script.src = 'https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXX';
-            script.async = true;
-            document.head.appendChild(script);
-        }, 2000);
-    });
-)
-```
-
-## 7. Server Configuration
-
-### Enable HTTP/2
-
-**Apache (.htaccess):**
-
-```apache
-# Enable HTTP/2 (requires mod_http2)
-Protocols h2 h2c http/1.1
-```
-
-**Nginx:**
-
-```nginx
-server {
-    listen 443 ssl http2;
-    listen [::]:443 ssl http2;
-    # ... rest of config
-}
-```
-
-### Enable Gzip/Brotli Compression
-
-**Apache:**
-
-```apache
-<IfModule mod_deflate.c>
-    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/json
-</IfModule>
-```
-
-**Nginx:**
-
-```nginx
-gzip on;
-gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
-gzip_vary on;
-gzip_comp_level 6;
-
-# Brotli (if available)
-brotli on;
-brotli_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
-```
-
-### Browser Caching Headers
-
-**TypoScript:**
-
-```typoscript
-config {
-    sendCacheHeaders = 1
-    sendCacheHeaders_onlyWhenLoginDeniedInBranch = 1
-
-    additionalHeaders {
-        10.header = Cache-Control: max-age=31536000, public
-        10.if.isTrue.data = TSFE:type
-        10.if.value = 1234
-        10.if.equals = 1234
-    }
-}
-```
-
-**Apache (.htaccess):**
-
-```apache
-<IfModule mod_expires.c>
-    ExpiresActive On
-    ExpiresByType image/jpeg "access plus 1 year"
-    ExpiresByType image/png "access plus 1 year"
-    ExpiresByType image/webp "access plus 1 year"
-    ExpiresByType text/css "access plus 1 year"
-    ExpiresByType application/javascript "access plus 1 year"
-    ExpiresByType font/woff2 "access plus 1 year"
-</IfModule>
-```
-
-## 8. Extension Optimization
-
-### Disable Unused Extensions
-
-**Admin Tools → Extensions → Installed Extensions**
-
-Deactivate extensions not in use:
-- Development extensions in production
-- Unused analytics extensions
-- Deprecated functionality
-
-### Optimize Extension Loading
-
-**ext_localconf.php:**
-
-```php
-<?php
-defined('TYPO3') or die();
-
-// Only load in frontend context
-if (TYPO3_MODE === 'FE') {
-    // Your frontend-only code
-}
-
-// Conditional extension loading
-if (\TYPO3\CMS\Core\Utility\GeneralUtility::getApplicationContext()->isProduction()) {
-    // Production-only extensions
-}
-```
-
-## 9. Database Optimization
-
-### Add Indexes
-
-```sql
--- Add indexes to frequently queried tables
-ALTER TABLE tx_news_domain_model_news ADD INDEX idx_datetime (datetime);
-ALTER TABLE pages ADD INDEX idx_doktype (doktype);
-ALTER TABLE tt_content ADD INDEX idx_colPos_pid (colPos, pid);
-```
-
-### Enable Query Caching
-
-**LocalConfiguration.php:**
-
-```php
-'SYS' => [
-    'caching' => [
-        'cacheConfigurations' => [
-            'database_query_cache' => [
-                'backend' => \TYPO3\CMS\Core\Cache\Backend\RedisBackend::class,
-                'options' => [
-                    'hostname' => '127.0.0.1',
-                    'database' => 2,
-                ],
-            ],
-        ],
-    ],
-],
-```
-
-## 10. Content Delivery Network (CDN)
-
-### Configure CDN for Static Assets
-
-**TypoScript:**
-
-```typoscript
-config {
-    absRefPrefix = https://cdn.example.com/
-    baseURL = https://cdn.example.com/
-}
-
-# Or just for specific file types
-[globalString = IENV:REQUEST_URI = *.css]
-    config.absRefPrefix = https://cdn.example.com/
-[END]
-```
-
-### CloudFlare Integration
-
-**Install CloudFlare extension:**
-
-```bash
-composer require cloudflare/sdk
-```
-
-Configure automatic cache purging on content changes.
-
-## Measurement and Monitoring
-
-### Install TYPO3 Performance Monitoring
-
-```bash
-composer require typo3/cms-lowlevel
-```
-
-**Backend → System → DB Check → Database Performance**
-
-### Real User Monitoring (RUM)
-
-```typoscript
-page.jsFooterInline.800 = TEXT
-page.jsFooterInline.800.value (
-    // Track LCP
-    new PerformanceObserver((list) => {
-        const entries = list.getEntries();
-        const lastEntry = entries[entries.length - 1];
-        const lcpValue = Math.round(lastEntry.renderTime || lastEntry.loadTime);
-
-        // Send to analytics
-        gtag('event', 'web_vitals', {
-            'metric_name': 'LCP',
-            'metric_value': lcpValue,
-            'metric_rating': lcpValue < 2500 ? 'good' : 'poor'
-        });
-    }).observe({type: 'largest-contentful-paint', buffered: true});
-)
-```
-
-## Testing LCP Improvements
-
-### Tools
-
-1. **PageSpeed Insights**: https://pagespeed.web.dev/
-2. **WebPageTest**: https://www.webpagetest.org/
-3. **Chrome DevTools**: Performance tab
-4. **Lighthouse**: Built into Chrome DevTools
-
-### TYPO3-Specific Testing
-
-1. Clear all caches: `./vendor/bin/typo3 cache:flush`
-2. Test as anonymous user (logged out of backend)
-3. Test with production context: `TYPO3_CONTEXT=Production`
-4. Monitor with TYPO3 Admin Panel (if enabled)
-
-## Common TYPO3 LCP Issues
-
-| Issue | Cause | Solution |
-|-------|-------|----------|
-| Slow TTFB | PHP/Database | Enable caching, optimize queries |
-| Large images | Unoptimized FAL | Enable WebP, set proper sizes |
-| Render-blocking CSS | CSS in head | Extract critical CSS |
-| Heavy TypoScript | Complex parsing | Simplify, cache results |
-| Extension overhead | Too many extensions | Disable unused extensions |
-
-## Next Steps
-
-- [Optimize CLS](doc:typo3/troubleshoot/layout-shift)
-- [Debug Tracking Issues](doc:typo3/troubleshoot/events-not-firing)
-- [TYPO3 User Management](doc:typo3/admin/access-overview)
-
-## Related Resources
-
-- [TYPO3 Performance Guide](https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/CachingFramework/)
-- [Web.dev LCP Guide](https://web.dev/lcp/)
-- [TYPO3 Caching Framework](https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/CachingFramework/)
+Most TYPO3 caches, including the one for pages, live in the database. Old entries are not removed by themselves. Turn on the scheduler and run the task "Caching framework garbage collection" once a day. A large site can move the page cache to Redis.[^11]

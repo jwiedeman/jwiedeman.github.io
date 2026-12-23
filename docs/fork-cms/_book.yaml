@@ -2,4 +2,24 @@ name: Fork CMS
 category: cms
 status: active
 summary: A small open-source PHP content management system built on Symfony.
-facts: {}
+facts:
+  latest_version:
+    value: "5.12.3"
+    source: https://github.com/forkcms/forkcms/blob/master/VERSION.md
+    checked: 2026-12-22
+  general_path:
+    value: "Settings → General"
+    source: https://github.com/forkcms/forkcms/blob/5.12.3/src/Backend/Modules/Settings/Installer/Installer.php
+    checked: 2026-12-22
+  cache_path:
+    value: "Settings → Advanced → Tools"
+    source: https://github.com/forkcms/forkcms/blob/5.12.3/src/Backend/Modules/Settings/Installer/Installer.php
+    checked: 2026-12-22
+  users_path:
+    value: "Settings → Users"
+    source: https://github.com/forkcms/forkcms/blob/5.12.3/src/Backend/Modules/Users/Installer/Installer.php
+    checked: 2026-12-22
+  groups_path:
+    value: "Settings → Groups"
+    source: https://github.com/forkcms/forkcms/blob/5.12.3/src/Backend/Modules/Groups/Installer/Installer.php
+    checked: 2026-12-22

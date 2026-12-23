@@ -1,673 +1,118 @@
 ---
-title: Events not firing
-summary: Fix GA4, GTM, and pixel events not firing on WordPress — plugin conflicts, caching layer issues, and wp_head hook debugging for tracking scripts
-status: imported
+title: 'Events not firing'
+summary: 'Tracking faults that come from WordPress itself: excluded users, delayed scripts, cached pages, filtered script tags, staging copies, and blocks and forms that never load a new page.'
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/google/site-kit-wp/blob/1.194.0/includes/Core/Tags/Guards/Tag_Environment_Type_Guard.php
+    quotes:
+      - 'in_array( wp_get_environment_type(), $allowed_environments, true )'
+  - url: https://wordpress.org/plugins/insert-headers-and-footers/
+    quotes:
+      - 'you will lose all custom code functions that you added in your functions.php file'
+  - url: https://github.com/WordPress/wordpress-develop/blob/7.2.0/src/wp-includes/kses.php
+    quotes:
+      - 'if ( ! current_user_can( ''unfiltered_html'' ) ) { kses_init_filters();'
+  - url: https://sitekit.withgoogle.com/documentation/supported-services/analytics/
+    quotes:
+      - 'By default, logged-in users are excluded from Analytics tracking.'
+  - url: https://github.com/facebookincubator/Facebook-Pixel-for-Wordpress/blob/v5.2.2/core/class-facebookpluginutils.php
+    quotes:
+      - 'return current_user_can( ''edit_posts'' ) || current_user_can( ''upload_files'' );'
+  - url: https://github.com/duracelltomi/gtm4wp/blob/2.1.2/readme.txt
+    quotes:
+      - 'You can set which user roles need to be excluded from tracking'
+      - 'This will completely disable the container code for that user.'
+  - url: https://wp-rocket.me/docs/delay-javascript-execution/
+    quotes:
+      - 'delaying the loading of all JavaScript files and inline scripts until there is a user interaction'
+      - 'a type="text/rocketlazyloadscript" attribute will be added'
+  - url: https://github.com/WordPress/wordpress-develop/blob/7.2.0/src/wp-includes/pluggable.php
+    quotes:
+      - '$nonce_life = apply_filters( ''nonce_life'', DAY_IN_SECONDS, $action );'
+      - 'return ceil( time() / ( $nonce_life / 2 ) );'
+      - 'if ( wp_doing_ajax() ) { wp_die( -1, 403 );'
+  - url: https://github.com/rocklobster-in/contact-form-7/blob/v6.2.6/includes/js/src/submit.js
+    quotes:
+      - 'triggerEvent(form, `mail${status}`, detail);'
+      - 'triggerEvent(form, "submit", detail);'
+  - url: https://github.com/rocklobster-in/contact-form-7/blob/v6.2.6/includes/js/src/event.js
+    quotes:
+      - 'new CustomEvent(`wpcf7${name}`, { bubbles: true,'
+  - url: https://wordpress.org/documentation/article/query-loop-block/
+    quotes:
+      - 'The Reload Full Page setting is enabled by default.'
+  - url: https://github.com/WordPress/gutenberg/blob/wp/7.2/packages/interactivity-router/src/index.ts
+    quotes:
+      - 'window.history[ options.replace ? ''replaceState'' : ''pushState'' ]( { wpInteractivityId: sessionId }, '''', href );'
+  - url: https://github.com/WordPress/wordpress-develop/blob/7.2.0/src/wp-includes/speculative-loading.php
+    quotes:
+      - 'WordPress Core defaults to a mode of ''prefetch'' and an eagerness of ''conservative''.'
+      - 'By default, speculative loading is only enabled for sites with pretty permalinks when no user is logged in.'
+      - 'Hosting providers can override'
+  - url: https://wordpress.org/plugins/speculation-rules/
+    quotes:
+      - 'Prerendering can affect analytics and personalization.'
+      - 'Some solutions (like Google Analytics) already do this automatically'
+      - 'was merged into WordPress 6.8, but it only prefetches with conservative eagerness by default'
+      - 'this plugin defaults to prerendering with moderate eagerness'
+  - url: https://github.com/google/site-kit-wp/blob/1.194.0/includes/Modules/Analytics_4.php
+    quotes:
+      - 'window["ga-disable-%s"] = true;'
+      - '$tag->use_guard( new Tag_Environment_Type_Guard() );'
+  - url: https://github.com/WordPress/wordpress-develop/blob/7.2.0/src/wp-includes/rest-api.php
+    quotes:
+      - '''rest_cookie_invalid_nonce'', __( ''Cookie check failed'' ), array( ''status'' => 403 )'
 order: 2
 ---
 
-Comprehensive troubleshooting guide for when analytics tracking doesn't work on WordPress sites. Covers GA4, GTM, Meta Pixel, and WordPress-specific issues.
+Work through [Events not firing](doc:concepts/tracking/events-not-firing) for causes that any site can have. The ones below are particular to WordPress. Shop events have [their own page](doc:woocommerce/troubleshoot/events-not-firing).
 
-## Quick Diagnosis Checklist
+## Find out whether the tag is on the page
 
-Before deep debugging, check these common issues:
+Open the page in a private window, logged out, and view the source.
 
-- [ ] Is tracking code installed correctly?
-- [ ] Are you logged in as admin? (tracking may be disabled for admins)
-- [ ] Is an ad blocker enabled?
-- [ ] Is caching preventing script updates?
-- [ ] Are there JavaScript errors in console?
-- [ ] Is the site in staging/development mode blocking tracking?
+| You see | Likely cause |
+|---|---|
+| Tag missing only while you are logged in | GTM4WP is set to skip your role [^6] |
+| Tag present while you are logged in, next to a line with `ga-disable-` | Site Kit is leaving you out. It keeps the tag and switches Analytics off [^15] |
+| Tag missing when logged out, present when logged in | An old page in the cache. Clear it |
+| Tag missing for everyone on a staging copy | Site Kit prints tags only where the environment type is production [^1] |
+| Tag gone after a theme change | It was in the old theme's `functions.php` or templates [^2] |
+| Tag pasted in a post, but not in the source | WordPress [filtered it out](doc:wordpress/admin/roles#who-can-add-a-script) for that author's role [^3] |
+| Tag present, with a strange `type` | A plugin is delaying it, see below |
 
-## Verifying Tracking Installation
+## Your own visits are left out
 
-### Check if Scripts Load
+Site Kit excludes everyone who is logged in unless you change it.[^4] Meta's plugin sends no form or shop events for anyone who can edit posts or upload files.[^5] GTM4WP can skip chosen roles.[^6] Test logged out before you change anything else.
 
-**Browser DevTools → Network Tab:**
+## Scripts that wait for a click or scroll
 
-1. Open DevTools (F12)
-2. Click **Network** tab
-3. Filter by:
-   - `gtag` or `analytics.js` (GA4)
-   - `gtm.js` (Google Tag Manager)
-   - `fbevents.js` (Meta Pixel)
-4. Reload page
-5. Verify scripts load with **200 OK** status
+Optimization plugins can hold back JavaScript until the visitor does something. In WP Rocket the setting is *Delay JavaScript execution*, and a held script has `type="text/rocketlazyloadscript"` in the page source.[^7] Visits without any interaction are then never counted, which looks like a drop in traffic and in bounces on the day the plugin was tuned.
 
-**Expected script URLs:**
-```plaintext
-https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX
-https://www.googletagmanager.com/gtm.js?id=GTM-XXXXXX
-https://connect.facebook.net/en_US/fbevents.js
-```
+Exclude your tag manager or analytics script from the delay. Exclude the inline code that sets it up as well, or one half runs without the other.
 
-### Check if Scripts Initialize
+## Cached pages
 
-```javascript
-// Check if GA4 loaded
-console.log(window.gtag); // Should show function
-console.log(window.dataLayer); // Should show array
+A page cache stores the finished HTML and gives it to everyone. Anything PHP wrote into the data layer, such as a user ID or a login state, is whatever the first visitor's page contained. Keep those values to facts about the page. [GTM4WP's cache-safe mode](doc:wordpress/with/google-tag-manager#cached-pages-can-leak-visitor-data) covers the rest.
 
-// Check if GTM loaded
-console.log(window.google_tag_manager); // Should show object
+A second fault appears only on old copies. Plugins that report events through the server often put a security token, a nonce, in the page. A nonce lasts 24 hours at most, and can expire after little more than 12.[^8] If the cache keeps pages longer than that, the requests are refused and the events are lost, while a freshly cached page works. Look for 403 responses from `admin-ajax.php` [^8] or `/wp-json/`,[^16] and set the cache lifetime to 10 hours or less.
 
-// Check if Meta Pixel loaded
-console.log(window.fbq); // Should show function
+## Forms that never load a thank-you page
 
-// Check if jQuery loaded (many WordPress plugins need it)
-console.log(window.jQuery); // Should show function
-```
+Contact Form 7 sends the form in the background and stays on the page, so there is no address to match. It fires its own browser events instead. Use `wpcf7mailsent`, which fires when the form reports its mail as sent. `wpcf7submit` fires after every attempt, including failed ones.[^9] The events bubble,[^10] so one listener covers every form:
 
-If any return `undefined`, the script didn't load.
-
-## WordPress-Specific Issues
-
-### 1. Admin Tracking Exclusion
-
-**Symptom:** Tracking works for visitors but not when you're logged in.
-
-**Cause:** Most WordPress analytics plugins exclude administrators by default.
-
-**Diagnosis:**
-```php
-// Check if current user is admin
-if (current_user_can('manage_options')) {
-    echo 'You are an admin - tracking may be disabled';
-}
-```
-
-**Temporarily Enable Admin Tracking (for testing):**
-
-```php
-// Add to functions.php temporarily
-remove_filter('wp_head', 'admin_tracking_exclusion'); // If using custom exclusion
-
-// Or modify plugin settings:
-// MonsterInsights → Settings → Engagement → Track Admins: Enable
-// Site Kit → Settings → Admin Bar: Show stats even when logged in
-```
-
-**Or test while logged out:**
-- Use incognito/private browsing
-- Log out of WordPress
-- Test from different browser
-
-### 2. Caching Plugin Interference
-
-**Symptom:** Tracking works after clearing cache, then stops working.
-
-**Cause:** Caching plugins serve stale HTML without updated tracking code.
-
-**Diagnosis:**
-```php
-// Check if page is cached
-// Look for cache plugin comments in HTML source:
-<!-- Cached by WP Rocket -->
-<!-- Served from cache by W3 Total Cache -->
-```
-
-#### Clear All Caches
-
-```php
-// Clear WordPress object cache
-wp_cache_flush();
-
-// Clear transients
-delete_expired_transients();
-```
-
-**Plugin-specific:**
-- **WP Rocket:** Clear cache in Settings → WP Rocket → Clear Cache
-- **W3 Total Cache:** Performance → Purge All Caches
-- **LiteSpeed Cache:** LiteSpeed Cache → Toolbox → Purge All
-
-#### Exclude Tracking Scripts from Optimization
-
-**WP Rocket:**
-```php
-add_filter('rocket_exclude_js', 'exclude_tracking_from_optimization');
-function exclude_tracking_from_optimization($excluded) {
-    $excluded[] = 'googletagmanager.com/gtag/js';
-    $excluded[] = 'google-analytics.com/analytics.js';
-    $excluded[] = 'googletagmanager.com/gtm.js';
-    $excluded[] = 'connect.facebook.net/en_US/fbevents.js';
-    return $excluded;
-}
-```
-
-**W3 Total Cache:**
-```plaintext
-Performance → Minify → JS Minify Settings
-Never minify the following JS files:
-googletagmanager.com/gtag/js
-google-analytics.com/analytics.js
-googletagmanager.com/gtm.js
-connect.facebook.net/en_US/fbevents.js
-```
-
-**LiteSpeed Cache:**
-```plaintext
-LiteSpeed Cache → Page Optimization → JS Excludes:
-googletagmanager.com
-google-analytics.com
-connect.facebook.net
-```
-
-#### Exclude Dynamic Pages from Cache
-
-**WP Rocket:**
-```php
-add_filter('rocket_cache_reject_uri', 'exclude_woocommerce_from_cache');
-function exclude_woocommerce_from_cache($uri) {
-    $uri[] = '/checkout/';
-    $uri[] = '/cart/';
-    $uri[] = '/my-account/(.*)';
-    return $uri;
-}
-```
-
-### 3. Plugin Conflicts
-
-**Symptom:** Tracking worked, then stopped after installing/updating a plugin.
-
-**Diagnosis Steps:**
-
-1. **Enable Troubleshooting Mode** (Health Check plugin)
-   - Install [Health Check & Troubleshooting](https://wordpress.org/plugins/health-check/)
-   - Enable **Troubleshooting Mode** (disables all plugins for you only)
-   - Test if tracking works
-   - Re-enable plugins one by one
-
-2. **Check for JavaScript Errors**
-   - Open Browser Console (F12 → Console)
-   - Look for red errors
-   - Note which plugin script is causing error
-
-**Common Conflicting Plugins:**
-
-#### Multiple Analytics Plugins
-- **Problem:** Installing MonsterInsights + GA Google Analytics + GTM4WP fires duplicate events
-- **Solution:** Use ONE analytics implementation method
-
-```php
-// Check for multiple analytics installations
-add_action('wp_footer', 'detect_multiple_analytics');
-function detect_multiple_analytics() {
-    if (!is_admin()) {
-        ?>
-        <script>
-            // Count how many times gtag/fbq are defined
-            let gaCount = 0;
-            let fbCount = 0;
-
-            if (typeof gtag !== 'undefined') gaCount++;
-            if (typeof ga !== 'undefined') gaCount++;
-            if (typeof fbq !== 'undefined') fbCount++;
-
-            if (gaCount > 1) console.warn('Multiple GA implementations detected!');
-            if (fbCount > 1) console.warn('Multiple Meta Pixel implementations detected!');
-        </script>
-        <?php
-    }
-}
-```
-
-#### JavaScript Optimization Plugins
-- **Autoptimize, WP Rocket, Asset CleanUp** may defer/delay tracking scripts incorrectly
-- **Solution:** Exclude tracking scripts (see caching section above)
-
-#### Security Plugins
-- **Wordfence, Sucuri, iThemes Security** may block external scripts
-- **Solution:** Whitelist tracking domains in security plugin settings
-
-### 4. Theme Issues
-
-**Symptom:** Tracking doesn't appear in page source.
-
-**Cause:** Theme missing `wp_head()` or `wp_footer()` hooks.
-
-Check theme's `header.php`:
-```php
-// Must be present before </head>
-<?php wp_head(); ?>
-</head>
-```
-
-Check theme's `footer.php`:
-```php
-// Must be present before </body>
-<?php wp_footer(); ?>
-</body>
-```
-
-If hooks are missing:
-1. **Add them to theme files** (if you have access)
-2. **Switch to a properly coded theme**
-3. **Create child theme** with correct hooks
-
-### 5. Tracking Not in Theme Hooks
-
-**Symptom:** You added tracking code but it doesn't appear.
-
-**Cause:** Code added outside `wp_head()` or `wp_footer()` hooks.
-
-**Incorrect:**
-```php
-// functions.php - This won't work
-echo '<script>gtag(...)</script>';
-```
-
-**Correct:**
-```php
-// functions.php - Use hooks
-add_action('wp_head', 'add_tracking_code', 10);
-function add_tracking_code() {
-    ?>
-    <script>
-        gtag('config', 'G-XXXXXXXXXX');
-    </script>
-    <?php
-}
-```
-
-## Google Analytics 4 Troubleshooting
-
-### GA4 Events Not Showing in Reports
-
-**Diagnosis Steps:**
-
-1. **Check Real-Time Reports First**
-   - GA4 → Reports → Realtime
-   - Events should appear within 30 seconds
-   - If not in Realtime, check installation
-
-2. **Enable Debug Mode**
-```javascript
-gtag('config', 'G-XXXXXXXXXX', {
-    'debug_mode': true
-});
-```
-   - Then check **Admin → DebugView** in GA4
-
-3. **Check Browser Console**
-```javascript
-// View dataLayer
-console.log(window.dataLayer);
-
-// Manually fire test event
-gtag('event', 'test_event', {
-    'test_parameter': 'test_value'
+```js
+document.addEventListener('wpcf7mailsent', function (e) {
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push({ event: 'form_sent', form_id: e.detail.contactFormId });
 });
 ```
 
-**Common GA4 WordPress Issues:**
+## Lists that change page without a page load
 
-#### Wrong Measurement ID
-```php
-// Verify your Measurement ID
-// Should be format: G-XXXXXXXXXX (starts with G-)
-// NOT UA-XXXXXXXXX-X (that's Universal Analytics, deprecated)
-```
+The Query Loop block, which prints lists of posts, has a setting called **Reload Full Page**. It is on by default.[^11] If someone turned it off, moving to the next page of the list swaps the content and updates the address through the browser's history,[^12] and a tag that counts page loads sees nothing. Turn the setting back on, or track history changes as you would for a [single-page app](doc:concepts/tracking/spa-tracking).
 
-#### Events Fire But Don't Match Filters
-- Check event name spelling (case-sensitive)
-- Verify parameter names match exactly
-- Check GA4 data filters aren't excluding events
+## Page views for pages nobody opened
 
-#### Duplicate Events
-```php
-// Check for multiple GA4 installations
-add_action('wp_footer', 'check_duplicate_ga4');
-function check_duplicate_ga4() {
-    ?>
-    <script>
-        let gtagCalls = 0;
-        const originalGtag = gtag;
-        gtag = function() {
-            gtagCalls++;
-            console.log('gtag call #' + gtagCalls, arguments);
-            return originalGtag.apply(this, arguments);
-        };
-    </script>
-    <?php
-}
-```
-
-### WooCommerce Events Not Tracking
-
-```php
-// Check if WooCommerce is active
-if (!function_exists('WC')) {
-    echo 'WooCommerce not active';
-}
-
-// Check if on WooCommerce page
-if (is_woocommerce()) {
-    echo 'On WooCommerce page';
-}
-
-// Check if purchase tracking fires
-add_action('woocommerce_thankyou', 'debug_purchase_tracking');
-function debug_purchase_tracking($order_id) {
-    error_log('Purchase tracking should fire for order: ' . $order_id);
-}
-```
-
-#### AJAX Cart Events Don't Fire
-```php
-// Ensure AJAX events are hooked correctly
-add_action('wp_footer', 'debug_ajax_cart');
-function debug_ajax_cart() {
-    ?>
-    <script>
-        jQuery(document.body).on('added_to_cart', function(event, fragments, cart_hash, button) {
-            console.log('WooCommerce AJAX add to cart triggered');
-            console.log('Button:', button);
-            // Your tracking code should fire here
-        });
-    </script>
-    <?php
-}
-```
-
-#### Variable Products Don't Track Correct Price
-```javascript
-// Get variation data when add-to-cart clicked
-jQuery('.variations_form').on('found_variation', function(event, variation) {
-    console.log('Variation selected:', variation);
-    console.log('Price:', variation.display_price);
-});
-```
-
-## Google Tag Manager Troubleshooting
-
-### GTM Container Not Loading
-
-```javascript
-// Check if GTM loaded
-console.log(window.google_tag_manager);
-
-// Check dataLayer exists
-console.log(window.dataLayer);
-```
-
-#### Wrong Container ID
-```php
-// Verify Container ID format: GTM-XXXXXX
-// Check in page source: View Source → Search for "GTM-"
-```
-
-#### Body Tag Missing
-```html
-<!-- This must be immediately after <body> tag -->
-<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-XXXXXX"></iframe></noscript>
-```
-
-Check if theme supports `wp_body_open()` hook:
-```php
-// In theme's functions.php
-if (!function_exists('wp_body_open')) {
-    function wp_body_open() {
-        do_action('wp_body_open');
-    }
-}
-```
-
-### GTM Tags Not Firing
-
-**Diagnosis with Preview Mode:**
-
-1. In GTM, click **Preview**
-2. Enter WordPress site URL
-3. Browse site
-4. Check **Tag Assistant** panel:
-   - **Tags Fired** - Working correctly
-   - **Tags Not Fired** - Check triggers
-
-#### Trigger Configuration Wrong
-- **Page View triggers:** Should use "All Pages" or specific page path
-- **Click triggers:** Verify CSS selector matches
-- **Form Submit triggers:** Check form ID/class
-
-#### Data Layer Variables Empty
-```php
-// Debug data layer in WordPress
-add_action('wp_footer', 'debug_data_layer');
-function debug_data_layer() {
-    ?>
-    <script>
-        console.log('DataLayer contents:', window.dataLayer);
-
-        // Watch for new pushes
-        const originalPush = window.dataLayer.push;
-        window.dataLayer.push = function() {
-            console.log('dataLayer.push:', arguments[0]);
-            return originalPush.apply(this, arguments);
-        };
-    </script>
-    <?php
-}
-```
-
-#### DOM Elements Not Ready
-For page builders (Elementor, Divi), elements load dynamically:
-
-**Solution:** Use "Window Loaded" trigger instead of "DOM Ready"
-
-## Meta Pixel Troubleshooting
-
-### Pixel Not Loading
-
-```javascript
-// Check if pixel loaded
-console.log(window.fbq);
-
-// Check if initialized
-console.log(window._fbq);
-```
-
-**Use Meta Pixel Helper Chrome Extension:**
-- Green: Working
-- Yellow: Warnings
-- Red: Errors
-
-#### Wrong Pixel ID
-```php
-// Verify Pixel ID is 15-16 digits
-// Check in page source: View Source → Search for "fbq('init'"
-```
-
-#### Ad Blocker Blocking Pixel
-- Test in incognito mode with ad blocker disabled
-- Check Network tab for blocked requests
-
-### Events Not Sending to Meta
-
-```javascript
-// Manually fire test event in console
-fbq('track', 'TestEvent', {test_param: 'test_value'});
-
-// Check Events Manager → Test Events
-```
-
-#### Event Fired Before Pixel Initialized
-```php
-// Ensure pixel loads BEFORE events fire
-add_action('wp_head', 'load_pixel', 1); // Priority 1 (early)
-add_action('wp_footer', 'fire_events', 99); // Priority 99 (late)
-```
-
-#### Purchase Event Fires Multiple Times
-```php
-// Prevent duplicate purchase tracking
-add_action('woocommerce_thankyou', 'track_fb_purchase');
-function track_fb_purchase($order_id) {
-    // Check if already tracked
-    $tracked = get_post_meta($order_id, '_fb_pixel_tracked', true);
-    if ($tracked) {
-        return; // Skip
-    }
-
-    // Fire event
-    // ...
-
-    // Mark as tracked
-    update_post_meta($order_id, '_fb_pixel_tracked', 'yes');
-}
-```
-
-## Server-Side Tracking Issues
-
-### Conversions API (CAPI) Not Working
-
-```php
-// Test CAPI connection
-add_action('init', 'test_capi_connection');
-function test_capi_connection() {
-    if (!isset($_GET['test_capi'])) {
-        return;
-    }
-
-    $pixel_id = 'YOUR_PIXEL_ID';
-    $access_token = 'YOUR_ACCESS_TOKEN';
-
-    $test_event = array(
-        'data' => array(
-            array(
-                'event_name' => 'Test',
-                'event_time' => time(),
-                'action_source' => 'website',
-                'user_data' => array(
-                    'client_ip_address' => $_SERVER['REMOTE_ADDR'],
-                    'client_user_agent' => $_SERVER['HTTP_USER_AGENT']
-                )
-            )
-        ),
-        'access_token' => $access_token
-    );
-
-    $response = wp_remote_post(
-        "https://graph.facebook.com/v18.0/{$pixel_id}/events",
-        array(
-            'body' => json_encode($test_event),
-            'headers' => array('Content-Type' => 'application/json')
-        )
-    );
-
-    echo '<pre>';
-    print_r($response);
-    echo '</pre>';
-    die();
-}
-
-// Visit: yoursite.com/?test_capi=1
-```
-
-#### Access Token Invalid
-- Regenerate token in Meta Events Manager
-- Check token hasn't expired
-
-#### WordPress Blocking Outbound Requests
-```php
-// Check if wp_remote_post works
-$test = wp_remote_post('https://httpbin.org/post', array('body' => 'test'));
-if (is_wp_error($test)) {
-    echo 'Error: ' . $test->get_error_message();
-}
-```
-
-Some hosts block outbound requests - contact hosting support.
-
-### GA4 Measurement Protocol Not Working
-
-```php
-add_action('init', 'test_ga4_mp');
-function test_ga4_mp() {
-    if (!isset($_GET['test_mp'])) {
-        return;
-    }
-
-    $measurement_id = 'G-XXXXXXXXXX';
-    $api_secret = 'YOUR_API_SECRET';
-
-    $payload = array(
-        'client_id' => 'test.12345',
-        'events' => array(
-            array(
-                'name' => 'test_event',
-                'params' => array('test' => 'value')
-            )
-        )
-    );
-
-    $response = wp_remote_post(
-        "https://www.google-analytics.com/mp/collect?measurement_id={$measurement_id}&api_secret={$api_secret}",
-        array(
-            'body' => json_encode($payload),
-            'headers' => array('Content-Type' => 'application/json')
-        )
-    );
-
-    echo '<pre>';
-    print_r($response);
-    echo '</pre>';
-    die();
-}
-```
-
-## Debugging Tools
-
-### Enable WordPress Debug Mode
-
-```php
-// Add to wp-config.php
-define('WP_DEBUG', true);
-define('WP_DEBUG_LOG', true);
-define('WP_DEBUG_DISPLAY', false);
-@ini_set('display_errors', 0);
-```
-
-Check log file:
-```bash
-tail -f /path/to/wp-content/debug.log
-```
-
-### Browser Extensions
-
-- **Google Analytics Debugger** - Console logging for GA
-- **Meta Pixel Helper** - Validates Facebook Pixel
-- **Tag Assistant** - Debug Google tags
-- **Web Developer** - Disable cache, cookies, JavaScript
-
-### WordPress Plugins
-
-- **Query Monitor** - PHP errors, hooks, HTTP requests
-- **Health Check** - Plugin conflict diagnosis
-- **Code Snippets** - Test tracking code without editing theme
-
-## Testing Checklist
-
-Before concluding tracking is broken:
-
-- [ ] Test while logged out (or disable admin tracking exclusion)
-- [ ] Clear all caches (browser, WordPress, CDN)
-- [ ] Disable ad blocker
-- [ ] Check browser console for JavaScript errors
-- [ ] Verify tracking code in page source (View Source)
-- [ ] Test in incognito/private browsing
-- [ ] Test on different browser
-- [ ] Check Real-Time reports (GA4, Meta Events Manager)
-- [ ] Verify correct IDs (Measurement ID, Pixel ID, Container ID)
-- [ ] Test with plugin conflicts disabled (Troubleshooting Mode)
-
-## Next Steps
-
-- [GA4 Setup Guide](doc:google-analytics/setup/install) - Reinstall if needed
-- [GTM Setup Guide](doc:google-tag-manager/setup/install) - Verify installation
-- [Meta Pixel Setup](doc:meta-ads/setup/install) - Check configuration
-- [Performance Troubleshooting](doc:wordpress/troubleshoot/slow-loading) - Ensure tracking isn't slowing site
-
-## Related Resources
-
-- [Global Tracking Troubleshooting](doc:concepts/tracking) - Universal debugging concepts
-- [WordPress Debugging](https://wordpress.org/support/article/debugging-in-wordpress/) - Official WP docs
-- [WooCommerce Debugging](https://woocommerce.com/document/how-to-debug-woocommerce/) - E-commerce specific
+Since version 6.8 WordPress asks the browser to fetch some links early.[^14] By default it only fetches the HTML, for logged-out visitors, and runs no scripts, so tracking is unaffected. A host can change that default,[^13] and the Speculative Loading plugin switches to prerendering, which loads the page fully in the background. Google Analytics waits until the visitor arrives. Other scripts may not.[^14] If a tool counts more page views than Google Analytics on such a site, check this first.

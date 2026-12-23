@@ -2,59 +2,80 @@
 title: "Backlinks"
 group: "Links"
 order: 6
-summary: Audit referring domains, assess link quality with DR and relevance metrics, identify gaps against competitors, and build a targeted link acquisition plan.
-status: imported
+summary: "What backlinks still do in Google, where to see yours, what third-party scores mean, and which findings deserve action."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/appearance/ranking-systems-guide
+    quotes:
+      - "it continues to be part of our core ranking systems"
+      - "which might be most helpful in response to a query"
+  - url: https://developers.google.com/search/docs/fundamentals/how-search-works
+    quotes:
+      - "Other pages are discovered when Google extracts a link from a known page to a new page"
+  - url: https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes
+    quotes:
+      - "A list of sites linking to your old URLs. You can find the links to your site in Search Console."
+      - "Consider prioritizing your efforts by the number of inbound visits for each link."
+  - url: https://blogs.bing.com/webmaster/september-2023/Bing-Webmaster-Tools-to-Remove-Disavow-Links-Feature-in-October-2023
+    quotes:
+      - "displays inbound links data not only for your site, but also for any website"
+  - url: https://moz.com/learn/seo/domain-authority
+    quotes:
+      - "Domain Authority is not a Google ranking factor and has no effect on the SERPs."
+      - "The score ranges from 1 to 100"
+  - url: https://help.ahrefs.com/en/articles/1409408-what-is-domain-rating-dr
+    quotes:
+      - "shows the strength of a website's backlink profile compared to the others in our database on a 100-point scale"
+      - "Most likely, other websites gained a lot of backlinks."
+  - url: https://developers.google.com/search/docs/essentials/spam-policies
+    quotes:
+      - "human review that can result in a manual action"
+      - "Buying or selling links for ranking purposes"
+      - "Excessive link exchanges"
+      - "Keyword-rich, hidden, or low-quality links embedded in widgets"
+      - "Requiring a link as part of a Terms of Service, contract, or similar arrangement without allowing a third-party content owner the choice of qualifying the outbound link"
+  - url: https://developers.google.com/search/blog/2022/12/december-22-link-spam-update
+    quotes:
+      - "it can now detect both sites buying links, and sites used for the purpose of passing outgoing links"
+      - "any credit passed by these unnatural links are lost"
+  - url: https://www.seo-kreativ.de/en/blog/google-disavow-tool/
+    quotes:
+      - "This report isn’t a comprehensive list of every link on your site. It shows a sample of internal and external links"
 ---
 
-## Why Backlink Analysis Matters
+Backlinks are links from other sites to yours. Google uses them to discover pages,[^2] and to judge what pages are about and which might be most helpful. PageRank, in a much changed form, is still among its core ranking systems.[^1]
 
-Backlinks remain one of Google's top 3 ranking factors. But raw backlink count is meaningless -- 10 links from relevant, authoritative domains outperform 1,000 links from low-quality directories. A thorough backlink analysis reveals the true strength of your link profile, identifies vulnerabilities, and surfaces the most efficient link building opportunities.
+Google's guide to its ranking systems gives no weight or rank for links,[^1] so treat claims such as "a top three factor" as opinion.
 
-## Core Metrics to Evaluate
+## See who links to you
 
-### Domain Rating / Domain Authority
+| Source | Shows | Good for |
+|---|---|---|
+| Google Search Console | A sample of the links to your own verified site,[^3] not all of them[^9] | Links that Google itself has seen |
+| Bing Webmaster Tools | Links to your site, and to any other website[^4] | A free look at a competitor |
+| Ahrefs, Moz, Semrush and others | Links found by that company's own crawler | History, filters and larger comparisons |
 
-Ahrefs Domain Rating (DR) and Moz Domain Authority (DA) estimate a domain's overall backlink strength on a 0-100 logarithmic scale. For your own profile, track DR/DA monthly as a trend indicator. For evaluating individual backlinks, a link from a DR 50+ domain carries significantly more weight than DR 10-20.
+Expect the lists to differ, because each comes from a different crawl. A link that is missing from one tool was not necessarily removed. Compare a tool only with itself over time.
 
-### Referring Domains vs Total Backlinks
+## What the scores mean
 
-Referring domains (unique domains linking to you) matter more than total backlink count. A site with 500 referring domains and 2,000 backlinks has a healthier profile than a site with 50 referring domains and 10,000 backlinks (which suggests spammy link patterns). Track referring domain growth month over month -- healthy sites add 5-15% new referring domains quarterly.
+Domain Authority is Moz's score from 1 to 100. Moz itself says that it is not a Google ranking factor and has no effect on search results.[^5] Domain Rating is Ahrefs' version, which places a site's backlinks on a 100-point scale relative to the others in its database.[^6]
 
-### Topical Relevance
+Both are relative. Your score can drop although you lost no links, because other sites gained some.[^6] Use them to sort a long list, not as a goal or as something to report to a client as progress.
 
-A backlink from a site in your industry carries 3-5x more ranking impact than a link from an unrelated domain with the same DR. In Ahrefs, review the categories and topics of your top referring domains. If you sell accounting software, links from finance, business, and technology sites are high value. Links from recipe blogs or gaming forums provide minimal SEO benefit.
+## Questions worth an hour
 
-### Anchor Text Distribution
+**Which linked pages are dead?** Take the pages with the most backlinks and check their status. Redirect the ones that moved or have a close replacement. This is usually the best return in the whole exercise, since the links exist already. [Broken links](doc:concepts/seo/broken-links) explains when a redirect is right.
 
-Healthy anchor text profiles are diverse. A natural distribution looks roughly like: 30-40% branded anchors ("CompanyName"), 20-30% naked URLs, 15-25% generic ("click here," "read more"), and 10-20% keyword-rich anchors. If more than 30% of your anchors contain exact-match keywords, this signals manipulation and risks a penalty.
+**Which of your pages earn links?** They show what others find worth citing. Make more of that, and link from it to the pages that sell.
 
-## Running a Full Backlink Audit
+**Who links to several competitors but not to you?** Trade directories, suppliers, local press and round-up articles are realistic to contact. A link that sends visitors is worth having whatever it does for ranking.
 
-### Step 1: Export Your Link Data
+**Which links use an old address or name?** Ask the owner to update them. Google suggests ordering that work by the visits each link brings.[^3]
 
-Pull your complete backlink profile from Ahrefs (Site Explorer > Backlinks) and GSC (Links report). Export both and merge them -- Ahrefs discovers links GSC misses and vice versa. For the most complete picture, also pull data from Majestic and cross-reference.
+## Links that can cost you
 
-### Step 2: Segment by Quality
+Google's spam policies name buying or selling links for ranking, excessive exchanges, keyword-rich links in widgets, and contracts that require a link without letting the other site qualify it.[^7] Its SpamBrain system looks for sites that buy links and for sites that exist to pass them, and removes the credit.[^8] Paying for links therefore often buys nothing, and at worst brings a manual action.[^7]
 
-Categorize every referring domain into tiers:
-
-- **Tier 1 (High value)**: DR 50+, topically relevant, editorial links within real content
-- **Tier 2 (Medium value)**: DR 20-50, somewhat relevant, guest posts or resource pages
-- **Tier 3 (Low value)**: DR under 20, irrelevant niche, directories, or blog comments
-- **Toxic**: Spam sites, PBN networks, link farms, foreign-language gambling/pharma sites
-
-### Step 3: Competitive Gap Analysis
-
-In Ahrefs, use the Link Intersect tool: enter your domain and 3 competitors. Find domains that link to 2+ competitors but not to you. These are high-probability link targets because the referring site already links to similar content in your space.
-
-## Key Ratios to Monitor
-
-- **Dofollow vs nofollow ratio**: Natural profiles typically show 60-80% dofollow links. Over 90% dofollow can look unnatural.
-- **Link velocity**: Sudden spikes in new links (especially low-quality ones) trigger spam detection. Aim for steady, consistent growth.
-- **Deep links vs homepage links**: A healthy profile sends 60-70% of links to inner pages. If 80%+ of links point to your homepage, you need more content-level link building.
-
-## Building an Acquisition Strategy from Audit Data
-
-Identify the link types working best for competitors in your niche. If competitor backlink profiles show heavy editorial mentions, invest in digital PR. If resource page links dominate, build linkable assets (tools, calculators, original research). If industry directories appear frequently, pursue relevant directory listings. The audit data tells you what works in your specific competitive landscape.
-
-Review your backlink profile quarterly. Export new and lost links each quarter to spot trends, catch negative SEO attacks early, and measure the effectiveness of your link building efforts.
+Strange links that you did not create are a different matter, and rarely need any work. See [disavowing links](doc:concepts/seo/toxic-links-disavow).

@@ -1,7 +1,7 @@
 name: Kissmetrics
 category: analytics
 status: active
-owner: Kissmetrics Holding Inc.
+owner: Kissmetrics Holdings Inc.
 launched: 2008
 aliases:
   - KISSmetrics
@@ -10,28 +10,28 @@ facts:
   free_events:
     value: "100,000 events a month"
     source: https://kissmetrics.io/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   growth_price:
     value: "$99 a month for 500,000 events"
     source: https://kissmetrics.io/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   free_seats:
     value: "3"
     source: https://kissmetrics.io/pricing
-    checked: 2026-12-16
+    checked: 2026-12-22
   processing_delay:
     value: "about 30 minutes"
     source: https://support.kissmetrics.io/docs/how-recent-is-my-data-1
-    checked: 2026-12-16
+    checked: 2026-12-22
   sharing_path:
     value: "app.kissmetrics.io/sharing"
     source: https://support.kissmetrics.io/docs/team-permissions
-    checked: 2026-12-16
+    checked: 2026-12-22
   js_settings_path:
-    value: "Settings → Product Settings → JS settings (app.kissmetrics.io/product.js_settings)"
-    source: https://support.kissmetrics.io/docs/javascript-settings
-    checked: 2026-12-16
+    value: "Settings → Product Settings, on the JS settings tab (app.kissmetrics.io/product.js_settings)"
+    source: https://support.kissmetrics.io/reference/track-main
+    checked: 2026-12-22
   tracking_host:
     value: "trk.kissmetrics.io"
     source: https://support.kissmetrics.io/reference/api-specifications-1
-    checked: 2026-12-16
+    checked: 2026-12-22

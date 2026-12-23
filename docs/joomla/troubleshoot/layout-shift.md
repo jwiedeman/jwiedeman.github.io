@@ -1,546 +1,92 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize Joomla layouts by sizing template images, preloading web fonts, and reserving space for module position injection.
-status: imported
+summary: "Three things in a standard Joomla site move the page after it appears: images without a size, system messages drawn by JavaScript, and Cassiopeia's font schemes."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/layouts/joomla/html/image.php
+    quotes:
+      - '$img->attributes[''width''] > 0 && $img->attributes[''height''] > 0'
+      - '$displayData[''height''] = $img->attributes[''height''];'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/libraries/src/HTML/HTMLHelper.php
+    quotes:
+      - '$width       = (int) $fragmentUri->getVar(''width'', 0);'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/media_source/system/js/fields/joomla-field-media.w-c.es6.js
+    quotes:
+      - '?width=${img.width}&height=${img.height}'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/media_source/system/js/fields/joomla-media-select.w-c.es6.js
+    quotes:
+      - 'if (attribs.getAttribute(''is-lazy'') === ''true'') { isLazy = ` loading="lazy" width='
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/media_source/plg_editors_tinymce/js/plugins/dragdrop/plugin.es6.js
+    quotes:
+      - 'const width = dialogData.isLazy ?'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/administrator/language/en-GB/joomla.ini
+    quotes:
+      - 'JFIELD_MEDIA_LAZY_LABEL="Image will be lazyloaded"'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/layouts/joomla/system/message.php
+    quotes:
+      - '$document->addScriptOptions(''joomla.messages'', $messages);'
+      - '<div id="system-message-container" aria-live="polite">'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/media_source/system/js/messages.es6.js
+    quotes:
+      - 'document.addEventListener(''DOMContentLoaded'', () => { const messages = Joomla.getOptions(''joomla.messages'');'
+      - 'document.createElement(''joomla-alert'')'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/templates/cassiopeia/index.php
+    quotes:
+      - '<jdoc:include type="message" /> <main>'
+      - '<jdoc:include type="modules" name="sidebar-left" style="card" />'
+      - '<jdoc:include type="modules" name="banner" style="none" />'
+      - '[''rel'' => ''lazy-stylesheet'', ''crossorigin'' => ''anonymous'']'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/media_source/templates/site/cassiopeia/js/template.es6.js
+    quotes:
+      - 'document.head.querySelectorAll(''link[rel="lazy-stylesheet"]'').forEach(($link) => { $link.rel = ''stylesheet'';'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/templates/cassiopeia/templateDetails.xml
+    quotes:
+      - 'name="useFontScheme" type="groupedlist" label="TPL_CASSIOPEIA_FONT_LABEL" default="0"'
+      - '&amp;display=swap">Fira Sans (web)'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/language/en-GB/tpl_cassiopeia.ini
+    quotes:
+      - 'System fonts are the most performant although there may be small differences between operating systems.'
+      - 'TPL_CASSIOPEIA_FONT_LABEL="Fonts Scheme"'
+      - 'Loading fonts from external sources might be against privacy regulations in some countries.'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/templates/cassiopeia/html/layouts/chromes/card.php
+    quotes:
+      - '$module->position . '' card '' . htmlspecialchars($params->get(''moduleclass_sfx'', '''')'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/administrator/language/en-GB/com_modules.ini
+    quotes:
+      - 'COM_MODULES_FIELD_MODULECLASS_SFX_LABEL="Module Class"'
+      - 'COM_MODULES_FIELD_MODULE_STYLE_LABEL="Module Style"'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/templates/cassiopeia/joomla.asset.json
+    quotes:
+      - 'A file where a user can add their own css.'
+      - '"uri": "user.css"'
 order: 4
 ---
 
-Cumulative Layout Shift (CLS) measures visual stability. Joomla sites often suffer from CLS due to dynamic module insertion, web fonts, template layouts, and extension-injected content. This guide provides Joomla-specific solutions.
+[Cumulative Layout Shift](doc:concepts/web-performance/cls) explains the metric. This page covers what Joomla 6.2.2 and its default template, Cassiopeia, do that causes it. Commercial templates and page builders have causes of their own. Switch to Cassiopeia on a test copy to tell which side a shift comes from.
 
-## What is CLS?
+## Images without a size
 
-**CLS** is a Core Web Vital that measures unexpected layout shifts during page load.
+Joomla writes `width` and `height` on an article's intro and full images only when it knows both.[^1] It does not measure the file when it builds the page. It reads the size from a note that the media picker stores after the file name:[^2][^3]
 
-**Common CLS Causes on Joomla:**
-- Images without width/height attributes
-- Web fonts loading (FOUT/FOIT)
-- Dynamic module/ad insertion
-- Cookie consent banners
-- Lazy-loaded images
-- Embeds (YouTube, Twitter, Instagram)
+`images/hero.jpg#joomlaImage://local-images/hero.jpg?width=1200&height=600`
 
-## Measuring Joomla CLS
+An image whose address was imported, filled in by an extension or carried over from an old site may lack that note. It then loads with no reserved space. Open the article, select the image again with the picker and save.
 
-### Google PageSpeed Insights
+**In the article text, turning off lazy loading also removes the size.** The editor's image dialog has a box marked "Image will be lazyloaded".[^6] It adds `loading`, `width` and `height` together or not at all,[^4] and dropping a file into TinyMCE works the same way.[^5] If you clear the box to make a top image load sooner, add `width` and `height` back by hand in code view.
 
-1. Go to [PageSpeed Insights](https://pagespeed.web.dev/)
-2. Enter your Joomla URL
-3. View **Cumulative Layout Shift** metric
-4. Check **Diagnostics → Avoid large layout shifts** for specific elements
+## System messages push the content down
 
-### Chrome DevTools
+Notices such as "Thank you for your email" are not in the page as it arrives. Joomla sends an empty container and the text as data,[^7] and a script draws the message once the page has been parsed.[^8] In Cassiopeia the container sits directly above the main content,[^9] so everything below it jumps.
 
-**Layout Shift Regions (Visual):**
-1. Open DevTools → Performance tab
-2. Check **Experience** checkbox
-3. Click **Record** and reload page
-4. Look for red "Layout Shift" markers
-5. Click marker to see which element shifted
+Only pages with a message are affected, chiefly the one after a contact form, a login or a registration. A synthetic test of the home page will not show it. To fix it, send people to a [thank-you page](doc:joomla/troubleshoot/events-not-firing#contact-form-conversions), or copy Cassiopeia's `index.php` into a [child template](doc:joomla/setup/add-scripts#child-template) and move the `message` line to a place where it pushes nothing important.
 
-**Console Logging:**
-```javascript
-// Log all layout shifts
-let cls = 0;
-new PerformanceObserver((list) => {
-    for (const entry of list.getEntries()) {
-        if (!entry.hadRecentInput) {
-            cls += entry.value;
-            console.log('Layout Shift:', entry.value, 'Total CLS:', cls);
-            console.log('Shifted elements:', entry.sources);
-        }
-    }
-}).observe({type: 'layout-shift', buffered: true});
-```
+## Cassiopeia's font schemes
 
-### Web Vitals Chrome Extension
+**Fonts Scheme**, in the template style, is None by default.[^11] If you choose a font from the web or from the local folder, Cassiopeia loads its stylesheet late on purpose,[^9] by switching it on with a script when the page has been parsed.[^10] Text appears in a fallback font and then changes, which can alter line breaks and heights.
 
-Install [Web Vitals](https://chrome.google.com/webstore/detail/web-vitals/) to see CLS on every Joomla page.
+Choose **System Fonts** if you can live with small differences between devices. Joomla itself calls them the fastest option, and warns that web fonts may break privacy rules in some countries.[^12] If the brand font has to stay, set a fallback of similar width. [Font loading](doc:concepts/web-performance/font-loading) covers how.
 
-## Common Joomla CLS Issues
+## Modules that load late
 
-### 1. Images Without Dimensions
-
-**Symptoms:**
-- Content jumps down as images load
-- Article images cause shifts
-- VirtueMart/J2Store product images shift layout
-
-**Solution: Always Set Width & Height**
-
-**In Joomla articles:**
-```html
-<!-- Always include width and height -->
-<img src="images/article-image.jpg" width="800" height="600" alt="Article Image">
-```
-
-**In template:**
-```php
-<?php
-// Ensure images have dimensions
-$image = JImage::getInstance($imagePath);
-$properties = $image->getImageFileProperties($imagePath);
-?>
-<img src="<?php echo $imagePath; ?>"
-     width="<?php echo $properties->width; ?>"
-     height="<?php echo $properties->height; ?>"
-     alt="Image">
-```
-
-**CSS `aspect-ratio`:**
-```css
-/* In template CSS */
-img {
-    max-width: 100%;
-    height: auto;
-}
-
-.article-image {
-    aspect-ratio: 16 / 9;
-    width: 100%;
-}
-```
-
-### 2. Lazy Loading Images
-
-**Symptoms:**
-- Images above the fold cause layout shifts
-- Lazy load placeholder → full image causes jump
-
-#### Don't Lazy Load Above-the-Fold Images
-
-```html
-<!-- Hero/featured images: eager loading -->
-<img src="hero.jpg" width="1920" height="1080" loading="eager" fetchpriority="high" alt="Hero">
-
-<!-- Below the fold: lazy loading -->
-<img src="content.jpg" width="800" height="400" loading="lazy" alt="Content">
-```
-
-**Disable lazy loading for specific images in JCH Optimize:**
-```plaintext
-Components → JCH Optimize → Settings
-Image Optimization:
-- Lazy Load Images: Yes
-- Exclude Images: Add hero image classes/IDs
-```
-
-#### Use Placeholder with Same Dimensions
-
-```html
-<!-- SVG placeholder with aspect ratio -->
-<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E"
-     data-src="actual-image.jpg"
-     width="1600"
-     height="900"
-     class="lazy"
-     alt="Image">
-```
-
-### 3. Web Fonts Loading (FOUT/FOIT)
-
-**Symptoms:**
-- Text appears, then changes font (Flash of Unstyled Text)
-- Text invisible, then appears (Flash of Invisible Text)
-- Headers/body text jumps when font loads
-
-#### Use `font-display: swap`
-
-```css
-@font-face {
-    font-family: 'Your Custom Font';
-    src: url('/templates/your-template/fonts/font.woff2') format('woff2');
-    font-display: swap; /* Show fallback immediately */
-}
-```
-
-**For Google Fonts:**
-```html
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
-```
-
-#### Preload Critical Fonts
-
-```php
-// In template index.php
-<?php
-$doc = JFactory::getDocument();
-$templatePath = $this->baseurl . '/templates/' . $this->template;
-$doc->addHeadLink($templatePath . '/fonts/primary-font.woff2', 'preload', 'rel', [
-    'as' => 'font',
-    'type' => 'font/woff2',
-    'crossorigin' => 'anonymous'
-]);
-?>
-```
-
-#### Use System Fonts (No CLS)
-
-```css
-body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-}
-```
-
-### 4. Dynamic Module/Ad Insertion
-
-**Symptoms:**
-- Content jumps as modules load
-- Sidebar modules push content down
-- In-content ads shift paragraphs
-
-#### Reserve Module Space with Min-Height
-
-```css
-/* In template CSS */
-.moduletable {
-    min-height: 250px; /* Match typical module height */
-}
-
-/* For specific module positions */
-#sidebar .moduletable {
-    min-height: 300px;
-}
-```
-
-**For ads:**
-```css
-.ad-module {
-    min-height: 250px;
-    min-width: 300px;
-    background: #f5f5f5; /* Placeholder */
-}
-
-/* Responsive ads */
-.ad-module {
-    aspect-ratio: 300 / 250;
-    width: 100%;
-    max-width: 300px;
-}
-```
-
-#### Load Modules Inline (Not Via AJAX)
-
-If modules load via AJAX, they cause CLS. Load them inline instead:
-
-```php
-<!-- In template position -->
-<jdoc:include type="modules" name="sidebar" style="xhtml" />
-```
-
-### 5. Cookie Consent Banners
-
-**Symptoms:**
-- Banner pushes content down on first visit
-- Banner appears after page loads
-
-#### Position Banner as Overlay
-
-```css
-/* Don't push content - overlay instead */
-.cookie-banner {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    z-index: 9999;
-    /* This doesn't push content, no CLS */
-}
-```
-
-**Popular Joomla Cookie Extensions:**
-- **CookieNotice** - Configure to overlay
-- **iubenda** - Set position: fixed
-- **Complianz GDPR/CCPA** - Use overlay mode
-
-### 6. Template Layout Changes
-
-**Symptoms:**
-- Template elements jump/resize on load
-- Menu changes size
-- Headers/footers shift
-
-#### Define Heights for Template Elements
-
-```css
-/* Template CSS */
-.site-header {
-    min-height: 80px; /* Prevents collapse */
-}
-
-.main-navigation {
-    height: 60px;
-}
-
-.site-footer {
-    min-height: 200px;
-}
-```
-
-#### Use CSS Grid/Flexbox with Fixed Dimensions
-
-```css
-.site-wrapper {
-    display: grid;
-    grid-template-rows: 80px 1fr 200px; /* header, content, footer */
-    grid-template-columns: 250px 1fr; /* sidebar, main */
-    min-height: 100vh;
-}
-```
-
-### 7. Joomla Module Chrome
-
-**Symptoms:**
-- Modules change style/layout after load
-- Module titles/styling shift
-
-#### Optimize Module Chrome
-
-```php
-// In templates/your-template/html/modules.php
-<?php
-defined('_JEXEC') or die;
-
-function modChrome_optimized($module, &$params, &$attribs)
-{
-    // Consistent module structure with fixed dimensions
-    $moduleClass = htmlspecialchars($params->get('moduleclass_sfx'));
-    ?>
-    <div class="moduletable <?php echo $moduleClass; ?>" style="min-height: 100px;">
-        <?php if ($module->showtitle) : ?>
-            <h3 class="module-title"><?php echo $module->title; ?></h3>
-        <?php endif; ?>
-        <div class="module-content">
-            <?php echo $module->content; ?>
-        </div>
-    </div>
-    <?php
-}
-```
-
-### 8. Embeds (YouTube, Social Media)
-
-**Symptoms:**
-- Embedded videos cause layout shift
-- Social media embeds (Twitter, Facebook) jump
-
-#### Reserve Space with Aspect Ratio
-
-```html
-<!-- YouTube embed with 16:9 aspect ratio -->
-<div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden;">
-    <iframe src="https://www.youtube.com/embed/VIDEO_ID"
-            style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;"
-            frameborder="0"
-            allowfullscreen>
-    </iframe>
-</div>
-```
-
-**CSS solution:**
-```css
-.video-embed {
-    position: relative;
-    aspect-ratio: 16 / 9;
-    width: 100%;
-}
-
-.video-embed iframe {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-}
-```
-
-#### Use Lazy Load for Embeds
-
-```html
-<!-- Load iframe on click -->
-<div class="video-placeholder" data-video-id="VIDEO_ID" style="aspect-ratio: 16/9; background: url('thumbnail.jpg');">
-    <button onclick="loadVideo(this)">Play Video</button>
-</div>
-
-<script>
-function loadVideo(button) {
-    const container = button.parentElement;
-    const videoId = container.getAttribute('data-video-id');
-    container.innerHTML = `<iframe src="https://www.youtube.com/embed/${videoId}?autoplay=1" style="width:100%;height:100%;" allowfullscreen></iframe>`;
-}
-</script>
-```
-
-### 9. VirtueMart/J2Store/HikaShop Product Pages
-
-**Symptoms:**
-- Product images shift layout
-- Price/availability info jumps
-- Add to cart button moves
-
-#### Reserve Product Image Space
-
-```css
-/* VirtueMart */
-.product-container .vm-product-media-container {
-    aspect-ratio: 1 / 1; /* Square product images */
-    width: 100%;
-}
-
-/* J2Store */
-.j2store-product-images {
-    min-height: 400px;
-    aspect-ratio: 1 / 1;
-}
-
-/* HikaShop */
-.hikashop_product_image {
-    aspect-ratio: 1 / 1;
-    width: 100%;
-}
-```
-
-#### Set Fixed Heights for Product Info
-
-```css
-.product-price {
-    min-height: 30px;
-}
-
-.product-availability {
-    min-height: 20px;
-}
-
-.addtocart-bar {
-    min-height: 50px;
-}
-```
-
-## Advanced Joomla CLS Fixes
-
-### CSS Containment
-
-```css
-/* Limit layout impact of dynamic content */
-.module-container {
-    contain: layout style;
-}
-
-.article-content {
-    contain: layout;
-}
-```
-
-### Transform Instead of Layout Properties
-
-```css
-/* Use transform for animations (no CLS) */
-.dropdown-menu {
-    transform: translateY(-100%);
-    transition: transform 0.3s;
-}
-
-.dropdown-menu.open {
-    transform: translateY(0);
-}
-
-/* Don't use top/height (causes CLS) */
-.dropdown-menu-bad {
-    top: -100px; /* Causes layout shift */
-    transition: top 0.3s;
-}
-```
-
-### Preload Key Resources
-
-```php
-// In template index.php
-<?php
-$doc = JFactory::getDocument();
-
-// Preload critical CSS
-$doc->addHeadLink($this->baseurl . '/templates/' . $this->template . '/css/template.css', 'preload', 'rel', ['as' => 'style']);
-
-// Preload fonts
-$doc->addHeadLink($this->baseurl . '/templates/' . $this->template . '/fonts/main.woff2', 'preload', 'rel', [
-    'as' => 'font',
-    'type' => 'font/woff2',
-    'crossorigin' => 'anonymous'
-]);
-?>
-```
-
-## Testing CLS Improvements
-
-### Before/After Comparison
-
-1. **Baseline Measurement:**
-   - Run PageSpeed Insights
-   - Record CLS score
-   - Note specific shifting elements
-
-2. **Make Changes**
-
-3. **Re-test:**
-   - Clear all caches
-   - Run PageSpeed Insights
-   - Compare CLS improvement
-
-### Layout Shift GIF
-
-Use [Web Vitals extension](https://chrome.google.com/webstore/detail/web-vitals/) to create visual layout shift GIF:
-```plaintext
-1. Install extension
-2. Open your Joomla site
-3. Click extension icon
-4. View Layout Shifts
-5. Generate GIF of shifts
-```
-
-### Real User Monitoring
-
-```javascript
-// Track CLS in production
-let clsValue = 0;
-new PerformanceObserver((list) => {
-    for (const entry of list.getEntries()) {
-        if (!entry.hadRecentInput) {
-            clsValue += entry.value;
-        }
-    }
-
-    // Send to analytics
-    if (typeof gtag !== 'undefined') {
-        gtag('event', 'cls_measured', {
-            'value': clsValue,
-            'page': window.location.pathname
-        });
-    }
-}).observe({type: 'layout-shift', buffered: true});
-```
-
-## Joomla CLS Checklist
-
-- [ ] All images have width and height attributes
-- [ ] Don't lazy load above-the-fold images
-- [ ] Use font-display: swap for web fonts
-- [ ] Preload critical fonts
-- [ ] Reserve space for ads/modules with min-height
-- [ ] Position cookie banners as fixed overlay
-- [ ] Set aspect ratio for embeds (YouTube, etc.)
-- [ ] Define template element heights (header, footer)
-- [ ] Optimize module chrome
-- [ ] Use CSS containment for dynamic content
-- [ ] Test with JCH Optimize image optimization
-- [ ] Check product pages (VirtueMart/J2Store/HikaShop)
-
-## Next Steps
-
-- [Fix LCP Issues](doc:joomla/troubleshoot/slow-loading) - Largest Contentful Paint
-- [Debug Tracking Issues](doc:joomla/troubleshoot/events-not-firing)
-- [Review Global CLS Guide](doc:concepts/web-performance/cls) - Universal CLS concepts
-
-## Related Resources
-
-- [Joomla Template Development](https://docs.joomla.org/J3.x:Developing_an_MVC_Component)
-- [Core Web Vitals](doc:concepts/web-performance) - Universal performance concepts
-- [Web.dev CLS Guide](https://web.dev/cls/) - Detailed CLS documentation
+Joomla prints modules on the server as part of the page, so an ordinary module does not cause a shift. Ads, review widgets and consent banners do, because their own scripts fill them in later. Give the module a class in its **Module Class** field[^14] and set a `min-height` for that class in `media/templates/site/cassiopeia/css/user.css`, a file Cassiopeia loads if you create it.[^15] By default Cassiopeia prints the class only in its card-style positions, such as the sidebars.[^9][^13] In the others, such as the banner position, choose a card style under the module's **Module Style**[^14] or put the class in the HTML of a Custom module.

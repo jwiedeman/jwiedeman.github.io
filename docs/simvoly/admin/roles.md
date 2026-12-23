@@ -1,53 +1,58 @@
 ---
 title: Roles and permissions
-summary: Simvoly website builder team access -- account owner, team members, and client access for analytics configuration.
-status: imported
+summary: An admin can be given a whole project, one website or one funnel, with chosen permissions. We found no published list of what each permission covers.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://intercom.help/swift-websites-ai/en/articles/11788330-admins-adding-a-team-member-or-contributor-to-a-project-site-funnel
+    quotes:
+      - "Entire project (all websites and funnels)"
+      - "Specific website only"
+      - "Specific funnel inside a project"
+      - "Decide what permissions they should have (e.g., builder access, admin settings, ability to add more sites)."
+  - url: https://docs.google.com/document/d/1gRtNFySABEDMNlDA-5KRDY6UPRRcvLKhqwnzfo_q1yo/mobilebasic
+    quotes:
+      - "To add an admin to a project or a single site or funnel in a project"
+      - "If websiteId is empty, the customer will receive access to all websites/funnels in the project"
+  - url: https://simvoly.com/terms-and-conditions
+    quotes:
+      - "The email used for the registration of the account is considered as the owner of the account and has the right to request assistance from us regarding the account."
+  - url: https://intercom.help/swift-websites-ai/en/articles/11788446-move-website-or-funnel-to-another-project
+    quotes:
+      - "Make sure you are the owner of both projects by checking the \"Admins\" tab in the Dashboard."
+      - "If not, the transfer may not be possible."
+  - url: https://simvoly.com/white-label
+    quotes:
+      - "Easily organize your customers in projects with access levels between your team members."
+  - url: https://intercom.help/swift-websites-ai/en/articles/11788653-page-restrictions
+    quotes:
+      - "only members of a specific group (of your choosing) would have access to that page"
+  - url: https://simvoly.com/pricing
+    quotes:
+      - "Each customer gets their own project, with their own websites and funnels."
 order: 3
 ---
 
-Simvoly is a website builder with a single-owner model enhanced by team member access on agency/white-label plans.
+Simvoly calls people who can work on a project admins. For each one you choose how much they can reach and what they can do there. We found no table of roles from Simvoly, so the permissions below come from [a reseller's help center](doc:simvoly#where-these-pages-get-their-facts).
 
-## Permission Model
+| Choice | Options |
+|---|---|
+| Scope | The entire project, one website, or one funnel[^1] |
+| Permissions | Switches such as builder access, admin settings and adding more sites[^1] |
 
-| Role | Edit Website | Manage Domain | Billing | Team Management | Custom Code | Analytics |
-|------|:----------:|:-------------:|:-------:|:---------------:|:-----------:|:---------:|
-| **Account Owner** | Yes | Yes | Yes | Yes | Yes | Yes |
-| **Team Member** | Yes | No | No | No | Varies | Varies |
-| **Client** (white-label) | Limited | No | No | No | No | View only |
+Simvoly's own API guide for resellers confirms the three scopes, but has no setting for permissions.[^2] A single funnel is the safest choice for a freelancer who builds one campaign.
 
-### Account Owner
+We found no statement of which permission covers custom code, billing or customer data. Before you give access to someone outside the company, invite a second address of your own with the same settings and look at what it can open.
 
-Full control over all websites, billing, domains, team management, and integrations including analytics.
+## The owner
 
-### Team Members (Agency Plans)
+Simvoly treats the email address that registered the account as its owner, and that person can ask support for help with it.[^3] Register with a company address, not a contractor's. Otherwise the contractor is the one support will listen to.
 
-Can edit website content and design. Access to custom code and analytics depends on the permissions granted by the owner.
+Ownership also limits moves. To move a website or funnel to another project, you should be marked **Owner** in the **Admins** tab of both.[^4]
 
-## Analytics Integration
+## Members and resellers' customers are something else
 
-The account owner configures analytics via **Settings > Integrations > Custom Code**:
+- **Members** are visitors who sign in to see restricted pages. Their groups decide [which pages open](doc:simvoly/admin/add-users#members-of-your-website), not who can edit.[^6]
+- **Customers of a reseller** each have their own project.[^7] The reseller sets access levels for its own team across those projects.[^5]
 
-```html
-<!-- Simvoly: Settings > Integrations > Custom Code > Header -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-XXXXXXXXXX');
-</script>
-```
-
-Simvoly also has a built-in Google Analytics field under **Settings > SEO & Analytics**.
-
-## Custom Roles
-
-Simvoly does not support custom roles. Access is binary: owner (full) or team member (content editing).
-
-## Best Practices
-
-1. Use the built-in Google Analytics field for GA4 rather than custom code when possible
-2. Enable two-factor authentication on the owner account
-3. On agency plans, use separate client accounts for each client website
-4. Review team member access when project collaborators change
-5. Simvoly's built-in analytics provide basic traffic data -- evaluate before adding external tools
+Then [invite or remove the person](doc:simvoly/admin/add-users).

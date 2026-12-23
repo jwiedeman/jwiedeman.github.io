@@ -1,7 +1,11 @@
 name: Simvoly
 category: site-builder
 status: active
-owner: Simvoly
+owner: Simvoly Applications Ltd.
 launched: 2016
 summary: "Simvoly is a hosted builder for websites, sales funnels and online shops, also sold under other companies' brands."
-facts: {}
+facts:
+  custom_code_path:
+    value: Website Settings → Custom Code → Custom Head Markup
+    source: https://wisernotify.com/help/install-pixel-code-on-simvoly-site/
+    checked: 2026-12-22

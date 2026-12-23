@@ -1,65 +1,119 @@
 ---
 title: Conversion categories and parameters
 summary: The complete list of conversion action categories in Google Ads and the parameters a conversion event accepts from the Google tag.
-status: reviewed
-checked: 2026-12-16
+status: proven
+checked: 2026-12-23
 sources:
-  - https://developers.google.com/google-ads/api/reference/rpc/v25/ConversionActionCategoryEnum.ConversionActionCategory
-  - https://support.google.com/google-ads/answer/10995103
-  - https://support.google.com/google-ads/answer/7548399
-  - https://support.google.com/google-ads/answer/6386790
-  - https://support.google.com/google-ads/answer/13258081
+  - url: https://developers.google.com/google-ads/api/reference/rpc/v26/ConversionActionCategoryEnum.ConversionActionCategory
+    quotes:
+      - "The category of conversions that are associated with a ConversionAction."
+      - "ADD_TO_CART The addition of items to a shopping cart or bag on an advertiser site."
+      - "BEGIN_CHECKOUT When someone enters the checkout flow on an advertiser site."
+      - "BOOK_APPOINTMENT A booking of an appointment with an advertiser's business."
+      - "CONTACT A call, SMS, email, chat or other type of contact to an advertiser."
+      - "that has further completed a chosen stage as defined by the lead gen advertiser"
+      - "DOWNLOAD Software download action (as for an app)."
+      - "Intended to be used for GA, Firebase, GA Gold goal imports."
+      - "GET_DIRECTIONS A search for an advertiser's business location with intention to visit."
+      - "IMPORTED_LEAD A lead conversion imported from an external source into Google Ads."
+      - "MESSAGE_LEAD A message or chat interaction to indicate interest in an advertiser's offering."
+      - "OUTBOUND_CLICK A click to an advertiser's partner's site."
+      - "PHONE_CALL_LEAD A call to indicate interest in an advertiser's offering."
+      - "that has been further qualified by the advertiser (marketing/sales team)"
+      - "SUBMIT_LEAD_FORM A submission of a form on an advertiser site indicating business interest."
+      - "SUBSCRIBE_PAID The start of a paid subscription for a product or service."
+      - "later watches either the same video or a video from the same channel as the ad"
+      - "REQUEST_QUOTE A quote or price estimate request."
+      - "SIGNUP Signup user action."
+      - "PAGE_VIEW User visiting a page."
+      - 'PURCHASE Purchase, sales, or "order placed" event.'
+      - "STORE_SALE A sale occurring in a physical store. STORE_VISIT A visit to a physical store location."
+      - "IN_APP_AD_REVENUE An in-app ad revenue conversion."
+      - "DEFAULT Default category."
+      - "UNKNOWN Used for return value only."
+  - url: https://support.google.com/google-ads/answer/10995103
+    quotes:
+      - "Conversion actions that you add are automatically grouped into conversion goals based on their conversion category type"
+      - "Only the primary conversion actions your campaign optimizes toward will appear in the “Conversions” and “Conversion value” columns"
+  - url: https://support.google.com/google-ads/answer/7548399
+    quotes:
+      - "gtag('event', 'conversion', { 'send_to': 'AW-CONVERSION_ID/CONVERSION_LABEL', 'value': 0.0, 'currency': 'USD'"
+      - "The new_customer parameter is optional and helps improve the accuracy of new customer acquisition reporting"
+      - "calculate dynamically, populate with true/false"
+      - "Ensure the correct conversion ID and label are used in the event snippet"
+  - url: https://support.google.com/google-ads/answer/6386790
+    quotes:
+      - "The transaction IDs can include numbers, letters, and special characters like dashes or spaces, with a character limit of 64 characters."
+      - "Adding a transaction ID is the recommended option for purchases."
+  - url: https://support.google.com/google-ads/answer/13258081
+    quotes:
+      - "gtag('set', 'user_data', {"
+  - url: https://developers.google.com/tag-platform/gtagjs/reference/parameters
+    quotes:
+      - "JavaScript callback function called when processing of an event command has completed."
+      - "Timeout used for event_callback in milliseconds."
+  - url: https://support.google.com/google-ads/answer/9028254
+    quotes:
+      - "you can provide the details of products sold for each transaction"
+      - "Only sales of items from a Google Merchant Center ID that is linked to the Google Ads account are processed"
+      - "Item IDs passed in the items array of your conversion tag must exactly match the id attribute in your Merchant Center feed."
+      - "The conversions are biddable purchase conversions."
 order: 1
 ---
 
-Google Ads does not have a fixed list of event names like an analytics tool. Every website conversion is sent as the same `conversion` event, and the **conversion action** it is sent to carries the meaning. Each action has a **category**, and actions with the same category form a **goal**, such as "Purchases", that campaigns can bid toward.
+Google Ads has no list of event names like an analytics tool. Google's event snippet has the same event name, `conversion`, whatever is being counted.[^3] The **conversion action** it is sent to carries the meaning. Each action has a **category**, and actions in the same category form a **goal**, such as "Purchases", that campaigns can bid toward.[^2]
 
 ## Categories
 
-The list below is the Google Ads API's, version 25. The interface shows the same categories with plain names ("Submit lead form" for `SUBMIT_LEAD_FORM`).
+These are the names in version 26 of the Google Ads API.[^1] The interface uses plain names, such as "Submit lead forms".[^2]
 
-| Category | Meaning | Usual source |
-|---|---|---|
-| `PURCHASE` | A completed sale or order | Website, app, import |
-| `ADD_TO_CART` | Product added to the cart | Website |
-| `BEGIN_CHECKOUT` | Checkout started | Website |
-| `SUBSCRIBE_PAID` | Paid subscription started | Website, app |
-| `SIGNUP` | Account or service registration | Website, app |
-| `SUBMIT_LEAD_FORM` | A form expressing interest in the business | Website |
-| `BOOK_APPOINTMENT` | Appointment scheduled | Website |
-| `REQUEST_QUOTE` | Request for a price or estimate | Website |
-| `CONTACT` | Call, text, email or chat to the business | Website, calls |
-| `PHONE_CALL_LEAD` | A call that shows interest | Calls |
-| `GET_DIRECTIONS` | Looked up the location to visit | Website, Maps |
-| `OUTBOUND_CLICK` | Clicked through to a partner site | Website |
-| `PAGE_VIEW` | Viewed a page | Website |
-| `DOWNLOAD` | Downloaded software or an app | Website, app |
-| `ENGAGEMENT` | Engagement such as a long visit; used for imports from Analytics and Firebase | Import |
-| `IMPORTED_LEAD` | A lead imported from another system | Import |
-| `QUALIFIED_LEAD` | An imported lead your sales team judged likely to buy | Import |
-| `CONVERTED_LEAD` | An imported lead that reached the stage you define as won | Import |
-| `STORE_VISIT` | Visit to a physical store | Google's modeling |
-| `STORE_SALE` | Sale in a physical store | Import |
-| `IN_APP_AD_REVENUE` | Revenue from ads shown in your app | App |
-| `YOUTUBE_FOLLOW_ON_VIEWS` | Watched more of a channel after seeing its ad | YouTube |
-| `DEFAULT` | Anything else ("Other") | Any |
+| Category | Meaning |
+|---|---|
+| `PURCHASE` | A sale or placed order |
+| `ADD_TO_CART` | Items added to the cart |
+| `BEGIN_CHECKOUT` | Checkout started |
+| `SUBSCRIBE_PAID` | Paid subscription started |
+| `SIGNUP` | A sign-up |
+| `SUBMIT_LEAD_FORM` | A form that shows interest in the business |
+| `BOOK_APPOINTMENT` | Appointment booked |
+| `REQUEST_QUOTE` | Request for a price or estimate |
+| `CONTACT` | Call, text, email, chat or other contact |
+| `PHONE_CALL_LEAD` | A call that shows interest |
+| `MESSAGE_LEAD` | A message or chat that shows interest |
+| `GET_DIRECTIONS` | Searched for your location, intending to visit |
+| `OUTBOUND_CLICK` | Click to a partner's site |
+| `PAGE_VIEW` | Viewed a page |
+| `DOWNLOAD` | Downloaded software, such as an app |
+| `ENGAGEMENT` | Engagement such as a long visit. Meant for imports from Analytics and Firebase |
+| `IMPORTED_LEAD` | A lead imported from another system |
+| `QUALIFIED_LEAD` | An imported lead that your marketing or sales team has qualified |
+| `CONVERTED_LEAD` | An imported lead that reached a further stage you define |
+| `STORE_VISIT` | Visit to a physical store |
+| `STORE_SALE` | Sale in a physical store |
+| `IN_APP_AD_REVENUE` | Revenue from ads in your app |
+| `YOUTUBE_FOLLOW_ON_VIEWS` | Watched the video, or another from the same channel, after seeing its ad |
+| `DEFAULT` | The default category |
 
-The API also returns `UNSPECIFIED` and `UNKNOWN`, which are not categories you choose. The "Usual source" column is our summary, not Google's.
+The API can also return `UNSPECIFIED` and `UNKNOWN`, which are not categories you choose.[^1]
 
-Choose categories honestly. Bidding toward the Purchases goal uses every primary action in that category; a page view filed under Purchase will be bid on as a sale.
+Choose categories honestly. A campaign that uses the Purchases goal counts every primary action in it,[^2] so a page view filed under Purchase will be bid on as a sale.
 
 ## Parameters of the conversion event
 
-Sent with `gtag('event', 'conversion', {...})` or the matching fields of Tag Manager's Google Ads Conversion Tracking tag. See [track conversions](doc:google-ads/setup/track-events).
+Sent with `gtag('event', 'conversion', {...})`, or in the matching fields of Tag Manager's Google Ads Conversion Tracking tag. For a working example see [track conversions](doc:google-ads/setup/track-events).
 
-| Parameter | Required | Value |
+| Parameter | Send it | Value |
 |---|---|---|
-| `send_to` | Yes | `AW-XXXXXXXXX/LABEL`: the conversion ID and the action's label |
-| `value` | No | Number, such as `49.90`. Overrides the action's default value |
-| `currency` | Send it with `value` | Three-letter code such as `USD`. Google's snippet always includes it |
-| `transaction_id` | No, but advised for sales | Unique order ID, up to [[fact:google-ads#transaction_id_length]]. [Deduplicates](doc:google-ads/setup/track-events#stop-duplicate-conversions) repeats |
-| `new_customer` | No | `true` or `false`, for new customer reporting and bidding |
+| `send_to` | Always | `AW-XXXXXXXXX/LABEL`: the conversion ID and the action's label[^3] |
+| `value` | For sales, and leads you put a price on | A number, such as `49.90`[^3] |
+| `currency` | With `value` | Three-letter code, such as `USD`[^3] |
+| `transaction_id` | For sales | Unique order ID, up to [[fact:google-ads#transaction_id_length]].[^4] [Removes repeats](doc:google-ads/setup/track-events#stop-duplicate-conversions) |
+| `new_customer` | Optional | `true` or `false`, for new customer reporting[^3] |
+| `event_callback` | Optional | A function to run once the event has been processed[^6] |
+| `event_timeout` | Optional | How long to wait for that function, in milliseconds[^6] |
 
-Customer data for [enhanced conversions](doc:google-ads/setup/enhanced-conversions) is not a parameter of this event. It is set separately with `gtag('set', 'user_data', {...})` before the event.
+Customer details for [enhanced conversions](doc:google-ads/setup/enhanced-conversions) are not part of this event in Google's example. They are set separately with `gtag('set', 'user_data', {...})`.[^5]
 
-Shopping and retail campaigns can also take cart data (the items in the order) for reporting by product. Google documents that separately, and we have not covered it here.
+## Cart data
+
+A purchase can also carry the products sold, in an `items` array, which adds reports on items, basket size and, with your costs, profit. It works only for purchase actions used for bidding, and only for products in a Merchant Center account linked to Google Ads. Each item ID must match the `id` in the Merchant Center feed exactly.[^7]

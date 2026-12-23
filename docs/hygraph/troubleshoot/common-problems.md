@@ -1,161 +1,167 @@
 ---
 title: Common problems
-summary: Debug analytics issues on Hygraph (formerly GraphCMS) — GraphQL query gaps, frontend framework integration, preview mode conflicts, and webhook rebuild...
-status: imported
+summary: Drafts on the live site, lists that stop at 10, permission errors, blocked requests, changes that do not appear, and dead image addresses.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://hygraph.com/docs/api-reference/basics/authorization
+    quotes:
+      - "If no stage parameter is set on the GraphQL query, or via an HTTP header, the content from the default set content stage will be served."
+      - "The default public stage is set to PUBLISHED for all new projects."
+  - url: https://hygraph.com/docs/api-reference/content-api/content-stages
+    quotes:
+      - "By default all content is served from the DRAFT stage, unless configured otherwise"
+      - "will only update the DRAFT version"
+  - url: https://hygraph.com/docs/api-reference/content-api/headers
+    quotes:
+      - "You can pass the gcms-stage header to specify the stage of your content."
+  - url: https://hygraph.com/docs/api-reference/content-api/pagination
+    quotes:
+      - "The default result size of results returned by queries fetching multiple entries is 10. You can provide a maximum of 100"
+      - "Projects created before that date have a limit of 100/1000."
+      - "with any nested relations"
+      - "The limit of 10/100 applies to projects created after 14-06-2022."
+      - "pageInfo to check whether there are more pages using hasNextPage"
+  - url: https://hygraph.com/docs/api-reference/basics/errors
+    quotes:
+      - "Missing permissions on a public or authenticated request return 403, not 401."
+      - "Returned when a Permanent Auth Token (or other JWT) is present but verification fails"
+      - "Project or environment not found, or invalid endpoint"
+      - "Retrying with backoff clears a 429. It does not clear a plan-limit 402 or entry-limit 403."
+      - "A self-serve project (Hobby or Growth) that has reached its content entry limit also returns 403, and only on creates"
+      - "Retrying the same request returns 413 again."
+      - "An expired trial also returns 402"
+      - "exceeding the API operations included in the billing period blocks the Content API"
+  - url: https://hygraph.com/docs/developer-guides/api-access/content-permissions
+    quotes:
+      - "If you are working with multiple environments, you must configure permissions separately for each one."
+      - "It can't read related models such as Author, Asset, or SEO."
+  - url: https://hygraph.com/docs/api-reference/limits/technical-limits
+    quotes:
+      - "Hobby 5 req/sec Growth 25 req/sec"
+      - "Cached responses from the CDN aren't checked."
+      - "The number of uncached Content API requests one environment can start in one second."
+      - "a request with five queries counts as five concurrent queries"
+      - "Hobby Queries: 10 KB Mutations: 30 KB Growth Queries: 15 KB"
+      - "Hobby Queries: 10 Mutations: 5 Growth Queries: 30 Mutations: 10"
+      - "When the request is rejected, hyg-tech-safeguards-violation is set to rps-limit-exceeded."
+  - url: https://hygraph.com/docs/api-reference/limits/handle-rate-limiting
+    quotes:
+      - "In Next.js, limit build threads, throttle getStaticProps, and retry with backoff."
+  - url: https://hygraph.com/docs/developer-guides/webhooks/trigger-builds-with-webhooks
+    quotes:
+      - "Without one, publishing content in Hygraph does not update your deployed site"
+      - "Navigate to Project Settings > Automation > Webhooks in your Hygraph project."
+      - "select Published so that a build only starts when content is published"
+  - url: https://hygraph.com/docs/api-reference/basics/webhooks
+    quotes:
+      - "It could be several minutes before a webhook is triggered"
+      - "Webhook requests time out after 3000 ms (3 seconds)."
+      - "The current retry policy is 4 retries on top of the initial request"
+      - "Webhooks are environment specific."
+  - url: https://hygraph.com/docs/developer-guides/remote-data/troubleshooting
+    quotes:
+      - "the query to Hygraph will return successfully but with a null value for the Remote Field"
+      - "the whole query to Hygraph will return an error if the Remote Field does not provide a successful response"
+  - url: https://hygraph.com/docs/api-reference/content-api/localization
+    quotes:
+      - "queried content will always return the default locale, unless told otherwise"
+      - "you can fetch all localizations of that entry"
+      - "Locales will be returned in the order they are requested, from left to right."
+      - "Pass includeCurrent: true inside the localizations query arguments to include the default en locale."
+  - url: https://hygraph.com/docs/api-reference/assets/asset-migration
+    quotes:
+      - "We will sunset the old asset domain after the end of June, 2025."
+      - "Instead of the media.graphassets.com URL that the Legacy Asset System uses, the new URL uses a regional subdomain"
+      - "we go through every single Markdown and Rich Text field, and replace the old asset URL with the new one"
+      - "Single Line, Multiple Line, and JSON field, but we don't automatically migrate them"
+      - "hostname: '**.graphassets.com'"
+  - url: https://hygraph.com/docs/developer-guides/api-access/permanent-auth-tokens
+    quotes:
+      - "The default stage is the stage a token reads when a query doesn't set one."
+  - url: https://hygraph.com/docs/api-reference/content-api/query-complexity
+    quotes:
+      - "Nested objects multiply the estimated complexity by the pagination size default 10 (max 100)."
 order: 1
 ---
 
-Hygraph (formerly GraphCMS) is a headless CMS with a GraphQL-native API. Like other headless CMS platforms, Hygraph never renders HTML — your frontend framework does. Analytics issues always trace back to how your frontend (Next.js, Gatsby, Nuxt, Remix, Astro, etc.) fetches data from the Hygraph GraphQL API and renders tracking code.
+Run the failing query in Hygraph's API Playground first. If it works there, the fault is in your site's token, address or cache. The queries on this page follow Hygraph's reference and were not run against a live project.
 
-## Hygraph-Specific Debugging Approach
+## Drafts on the live site, or missing changes
 
-Since Hygraph is API-only, debugging analytics requires checking two layers: the GraphQL API responses and your frontend's rendering pipeline.
+A query that does not name a stage gets a default one. The default is set on the token[^14] or, for requests without a token, on the project.[^1] Hygraph's own pages disagree about what it is: one says new projects serve `PUBLISHED`,[^1] another says everything is served from `DRAFT` unless you change it.[^2] So name the stage in the query:
 
-### Verify GraphQL API Delivers Analytics Config
-
-```bash
-# Test your Hygraph API endpoint for analytics-related fields
-curl -s -X POST "https://api-[region].hygraph.com/v2/[project-id]/master" \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer YOUR_TOKEN" \
-  -d '{"query":"{ siteSettings(where: {slug: \"global\"}) { trackingId gtmContainerId customHeadScripts } }"}' \
-  | python3 -m json.tool
-```
-
-```javascript
-// In browser console, check what data reached the frontend
-console.log('Hygraph data:', window.__NEXT_DATA__?.props?.pageProps || 'not found');
-
-// Check if analytics scripts loaded
-document.querySelectorAll('script[src*="gtag"], script[src*="gtm"]').forEach(s => {
-  console.log('Analytics:', s.src);
-});
-```
-
-### Check Content API Stages
-
-Hygraph has content stages (DRAFT, PUBLISHED). Your production site should fetch from PUBLISHED, but this is a common source of missing data:
-
-```bash
-# Explicitly request PUBLISHED stage
-curl -s -X POST "https://api-[region].hygraph.com/v2/[project-id]/master" \
-  -H "Content-Type: application/json" \
-  -d '{"query":"{ siteSettings(where: {slug: \"global\"}, stage: PUBLISHED) { trackingId } }"}'
-```
-
-## Most Common Hygraph Analytics Issues
-
-### 1. GraphQL Query Missing Analytics Fields
-
-**Symptoms:** Page content renders fine but no analytics code appears. Other Hygraph data loads correctly.
-
-**Root cause:** Your GraphQL query does not include the fields containing analytics configuration. GraphQL only returns explicitly requested fields.
-
-**Fix:** Add analytics fields to your query:
 ```graphql
-query GetPageWithAnalytics($slug: String!) {
-  page(where: { slug: $slug }) {
+{
+  posts(stage: PUBLISHED) {
     title
-    content {
-      html
-    }
-  }
-  siteSettings(where: { slug: "global" }) {
-    trackingId
-    gtmContainerId
-    customHeadScripts
   }
 }
 ```
 
-### 2. Content Stage Mismatch (DRAFT vs PUBLISHED)
+The `gcms-stage` header does the same for a whole request.[^3]
 
-**Symptoms:** Analytics config visible in the Hygraph dashboard but missing on the production site. Works in preview mode.
+If a change is missing, check that the entry was published. Saving updates only the draft.[^2]
 
-**Root cause:** Your production frontend fetches from the DRAFT stage (or no stage specified, defaulting to DRAFT in some SDKs), but the analytics configuration was only published.
+## A list stops at 10 entries
 
-**Fix:** Ensure your production API calls explicitly request the PUBLISHED stage:
-```javascript
-// When using @hygraph/management-sdk or fetch
-const endpoint = 'https://api-[region].hygraph.com/v2/[project-id]/master';
+A list returns 10 entries unless you ask for more, and 100 at most.[^4] The rest are left out, so sitemaps and archive pages end early. Related entries inside a query, such as the comments on a post, also come 10 at a time by default.[^15]
 
-// For production: use the published content API endpoint
-// NOT the draft endpoint
-const response = await fetch(endpoint, {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    query: `{ siteSettings(where: {slug: "global"}, stage: PUBLISHED) { trackingId } }`
-  })
-});
-```
-
-### 3. Preview Mode Firing Production Analytics
-
-**Symptoms:** Pageview spikes during content editing. Preview URLs appear in GA reports.
-
-**Root cause:** Hygraph's preview integration loads your frontend with draft content, but analytics still fires against the production property.
-
-**Fix:**
-```javascript
-// Detect Hygraph preview mode
-const isPreview = new URLSearchParams(window.location.search).has('preview') ||
-  document.cookie.includes('__prerender_bypass') ||
-  document.cookie.includes('__next_preview_data');
-
-if (isPreview) {
-  window['ga-disable-G-XXXXXXX'] = true;
-}
-```
-
-### 4. Rich Text Renderer Stripping Script Tags
-
-**Symptoms:** You embedded analytics code in a Hygraph Rich Text field but it does not render on the frontend.
-
-**Root cause:** Hygraph's Rich Text field stores structured JSON. Most Rich Text renderers (`@graphcms/rich-text-react-renderer` and similar) deliberately strip `<script>` tags for security.
-
-**Fix:** Do not store analytics code in Rich Text fields. Use a dedicated singleton model with a plain text or code field:
-```javascript
-// In your Hygraph schema, create a "SiteSettings" model with:
-// - trackingId (Single Line Text)
-// - customHeadScript (Multi Line Text / Code field)
-
-// Then render it in your layout, NOT through the Rich Text renderer:
-<script dangerouslySetInnerHTML={{ __html: siteSettings.customHeadScript }} />
-```
-
-### 5. Webhook-Triggered Rebuild Delays
-
-**Symptoms:** Analytics configuration updated in Hygraph but the live site shows old values for minutes.
-
-**Root cause:** Static site generators rebuild on Hygraph webhooks, but the build + deploy pipeline takes time.
-
-**Fix:** Use ISR or on-demand revalidation:
-```javascript
-// Next.js API route for Hygraph webhook
-export default async function handler(req, res) {
-  const { operation, data } = req.body;
-  if (data?.__typename === 'SiteSettings') {
-    await res.revalidate('/');
-    return res.json({ revalidated: true });
+```graphql
+{
+  postsConnection(first: 100, after: "LAST_ID") {
+    edges { node { id title } }
+    pageInfo { hasNextPage endCursor }
   }
-  return res.json({ revalidated: false });
 }
 ```
 
-## Environment Considerations
+Leave out `after` on the first request, then repeat with `endCursor` until `hasNextPage` is false. Projects created before June 14, 2022 return 100 by default and 1,000 at most,[^4] so code that worked in an old project can lose entries in a new one.
 
-- **Hygraph is SaaS:** No server to manage. All caching and CDN issues are on your frontend hosting side
-- **API regions:** Hygraph projects are hosted in specific regions (EU, US). Ensure your build server has fast access to the correct region
-- **Asset CDN:** Hygraph serves assets through its own CDN. Large images can affect LCP and overall page performance
-- **Content localization:** Hygraph supports localized fields. Ensure analytics configuration is in non-localized fields to avoid per-locale tracking gaps
-- **Rate limits:** Hygraph API has rate limits per plan. Build-time fetches for large sites may hit limits, causing missing data
+## Errors 401, 403 and 404
 
-## Performance Issues
+| Code | Meaning |
+|---|---|
+| 401 | A token was sent, but it is wrong or expired |
+| 403 | No permission for that content. On Hobby and Growth, also a full project, but only when creating entries |
+| 404 | The project or environment in the address does not exist |
 
-- **[LCP Issues](doc:hygraph/troubleshoot/slow-loading)** - GraphQL query latency and frontend framework hydration timing
-- **[CLS Issues](doc:hygraph/troubleshoot/layout-shift)** - Layout shifts from async content loading and Rich Text rendering
+These meanings are from Hygraph's error list.[^5] If a 403 appears after you add an environment or a model, check the permissions. Content permissions are set separately in each environment, and permission for one model does not cover the models it links to, images included.[^6]
 
-## Tracking Issues
+## Errors 429, 402 and 413
 
-- **[Events Not Firing](doc:hygraph)** - Debug GraphQL query gaps, content stage mismatches, and preview mode leakage
+A **429** means too many requests at once. Waiting and trying again works. A **402** means the plan's allowance or trial has run out, and a **413** means the query is too large. Trying those again does not help.[^5]
+
+| Limit | Hobby | Growth |
+|---|---|---|
+| New requests a second | 5 | 25 |
+| Queries running at once | 10 | 30 |
+| Query size | 10 KB | 15 KB |
+
+The first two are counted for each environment. Only requests that miss Hygraph's cache count. Five queries in one request count as five running queries.[^7] The `hyg-tech-safeguards-violation` response header names the limit you hit.[^7]
+
+A static site can cause this during a build, when it asks for hundreds of pages together. Limit the number of build workers and space out the requests. Hygraph has examples for Next.js, Gatsby and Nuxt.[^8]
+
+## A published change does not appear
+
+A static site shows the content from its last build. It needs a webhook that starts a new one.[^9] Look under **Project Settings → Automation → Webhooks**.
+
+- Set the stage to **Published**, or every saved draft starts a build.[^9]
+- A webhook can take several minutes to fire. Your address must answer within 3 seconds, and Hygraph tries five times in all.[^10] Answer first and do slow work afterward.
+- Webhooks belong to one environment.[^10] Check them after you switch to a new one.
+
+If the site fetches content live, look at [caching](doc:hygraph/troubleshoot/slow-loading#keep-answers-in-the-cache).
+
+## A price or other outside value is empty
+
+When a remote source fails, the query still succeeds. The field is `null`, and the reason is in the `errors` part of the answer.[^11] Log `errors` even when there is data. Marking the field as required makes the whole query fail instead,[^11] so one slow shop system could take down the page.
+
+## Only one language comes back
+
+A query returns the default language unless you ask for another. `locales: [de, en]` returns German and falls back to English. To get every version of an entry, query `localizations(includeCurrent: true)`. Without that argument, the language you are already reading is left out of the list.[^12]
+
+## Old images stopped loading
+
+Addresses on `media.graphassets.com` come from the old asset system. Hygraph announced that it would shut that domain down after June 2025. New addresses start with a region, such as `eu-central-1-shared-euc1-02.graphassets.com`.[^13]
+
+The move updated addresses in Rich Text and Markdown fields, but not in single-line, multi-line or JSON fields.[^13] Search those, your code and your email templates for the old domain. In Next.js, allow `**.graphassets.com` as an image host.

@@ -2,327 +2,114 @@
 title: "Connecticut CTDPA"
 group: "Privacy: United States"
 order: 5
-summary: Connecticut Data Privacy Act consent mechanisms, loyalty program exemptions, 100K-consumer threshold, and AG enforcement.
-status: imported
+terms: ["CTDPA","Connecticut Data Privacy Act"]
+summary: "Connecticut's privacy law now covers any business that handles sensitive data or offers data for sale, and it bans selling precise location."
+status: proven
+checked: 2026-12-22
+recheck: 2027-01-01
+sources:
+  - url: https://portal.ct.gov/ag/sections/privacy/the-connecticut-data-privacy-act
+    quotes:
+      - "Controlled or processed the personal data of at least 35,000 consumers, excluding data processed solely to complete payment transactions"
+      - "Controlled or processed consumers' sensitive data"
+      - "Offered consumers' personal data for sale in trade or commerce"
+      - "all controllers subject to the CTDPA must honor opt out preference signals that are sent by consumers"
+      - "the controller must still comply with the opt out preference signal"
+      - "a controller must provide an easily accessible link on its website and mobile device applications"
+      - "certain financial account credentials, and government-issued identification numbers"
+      - "Controllers and third parties are prohibited from selling a Consumer's precise geolocation data."
+      - "within a radius of one thousand seven hundred fifty (1,750) feet"
+      - "a list of all third parties to which the controller sold personal data"
+      - "A controller has 60 days after receipt of an appeal"
+      - "A controller must respond to a consumer's requests no later than 45 days"
+      - "the CTDPA does not include a private cause of action"
+      - "civil penalties up to $5,000 per violation"
+      - "A controller shall not process a minor's data for purposes of (i) targeted advertising, or (ii) any sale."
+      - "Nonprofit organizations (although nonprofit organizations are not exempt from the CTDPA provisions relating to Consumer Health Data)"
+      - "Under the CTDPA, a controller needs a consumer's consent to process sensitive data."
+      - "Financial institutions subject to the Gramm-Leach-Bliley Act"
+      - "requires controllers to obtain opt-in consent before selling a consumer's personal data"
+      - "The CTDPA took effect on July 1, 2023."
+      - "The signage must include a conspicuous hyperlink or QR code"
+      - "Inferences about the consumer derived from the personal data"
+  - url: https://fpf.org/blog/the-connecticut-data-privacy-act-gets-an-overhaul-again/
+    quotes:
+      - "at least 100K consumers (excluding personal data controlled or processed solely for completing a payment transaction)"
+      - "given the broad definition of \"sale\" which includes the exchange of personal data for monetary or other valuable consideration"
+  - url: https://prdext3.cga.ct.gov/2025/act/Pa/pdf/2025PA-00113-R00SB-01295-PA.PDF
+    quotes:
+      - "Section 42-516 of the general statutes is repealed and the following is substituted in lieu thereof (Effective July 1, 2026)"
+      - "[(6) financial institution or data subject to Title V of the Gramm-Leach-Bliley Act, 15 USC 6801 et seq.;]"
+      - "(17) data subject to Title V of the Gramm-Leach-Bliley Act"
+      - "is regulated and examined by the Department of Banking or an applicable federal bank regulatory agency"
+      - "a statement disclosing whether the controller collects, uses or sells personal data for the purpose of training large language models"
+      - "not sell the sensitive data of a consumer without the consumer's consent"
+  - url: https://prdext3.cga.ct.gov/2026/act/Pa/pdf/2026PA-00064-R00SB-00004-PA.PDF
+    quotes:
+      - "as amended by section 9 of public act 25-113, is repealed and the following is substituted in lieu thereof (Effective October 1, 2026)"
+      - "No controller shall sell any consumer's precise geolocation data."
+      - "is at least thirteen years of age but younger than eighteen years of age"
+      - "no data broker shall sell or license brokered personal data in this state on or after January 1, 2027, unless the data broker is actively registered"
+      - "an initial registration fee in the amount of two thousand five hundred dollars"
+  - url: https://portal.ct.gov/ag/press-releases/2025-press-releases/attorney-general-tong-announces-settlement-with-ticketnetwork
+    quotes:
+      - "and pay $85,000"
+      - "the company's privacy notice was largely unreadable, missing key data rights, and contained rights mechanisms that were misconfigured or inoperable"
+      - "The CTDPA's cure period expired on January 1, 2025"
+  - url: https://www.insideprivacy.com/state-privacy/connecticut-attorney-general-releases-2025-ctdpa-enforcement-report/
+    quotes:
+      - "should not be more difficult or time-consuming to \"opt out\" of targeted advertising or sale than to \"opt in.\""
+      - "universal opt-out provisions are an enforcement priority"
+  - url: https://prdext3.cga.ct.gov/2026/ACT/PA/PDF/2026PA-00130-R00HB-05563-PA.PDF
+    quotes:
+      - "Sec. 11. (NEW) (Effective July 1, 2027)"
+      - "no retail seller or third-party delivery service doing business in the state shall engage in surveillance pricing"
+      - "THIS PRICE WAS INCREASED USING YOUR PERSONAL DATA"
+      - "through a loyalty, membership or rewards program in which consumers must affirmatively enroll"
+      - "for any reason other than to establish a discounted price"
+  - url: https://www.hunton.com/privacy-and-cybersecurity-law-blog/connecticut-attorney-general-announces-first-settlement-under-connecticut-data-privacy-act
+    quotes:
+      - "Connecticut Attorney General Announces First Settlement under Connecticut Data Privacy Act"
 ---
 
-## Overview
+Connecticut's Data Privacy Act has become one of the widest state privacy laws. It took effect on July 1, 2023,[^1] but amendments in force since July[^3] and October 2026[^4] changed who it covers and what may be sold. Summaries that still give a limit of 100,000 consumers are out of date.
 
-The Connecticut Data Privacy Act (CTDPA) closely follows the Virginia model but adds important consumer protections, including requirements for consent mechanisms and special provisions for loyalty programs.
+## Who is covered now
 
-### Full Name and Description
+A business that operates in Connecticut or targets its residents is covered if it does any one of these:[^1]
 
-**Connecticut Data Privacy Act (CTDPA)**: Also known as "An Act Concerning Personal Data Privacy and Online Monitoring," the CTDPA was signed into law on May 10, 2022, and became effective July 1, 2023. It provides Connecticut residents with data protection rights and establishes business obligations for personal data processing.
+- handles the personal data of 35,000 or more residents, not counting data used only to complete a payment
+- handles any sensitive data, not counting data used only to complete a payment
+- offers personal data for sale
 
-### Enforcement Date
+The last two have no minimum. Before July 2026 the main limit was 100,000 people. The Future of Privacy Forum warns that the third test may reach small businesses that do targeted advertising, because a "sale" includes exchanges for anything of value, not only money.[^2]
 
-- **Effective Date**: July 1, 2023
-- **Cure Period Ends**: December 31, 2024 (cure period phases out)
+Sensitive data now includes some financial account credentials and government ID numbers, as well as health conditions, precise location and data about children under 13.[^1]
 
-### Governing Body
+Nonprofits are exempt, except from the rules on consumer health data. Being a financial company under the Gramm-Leach-Bliley Act is no longer enough. Since July 2026 the statute (§ 42-517) exempts only the data that act regulates, plus regulated banks, credit unions, insurers and securities firms.[^3] The Attorney General's FAQ still lists the old exemption,[^1] so a payday lender or car dealer should not rely on it.
 
-- **Connecticut Attorney General**: Exclusive enforcement authority
-- **No Private Right of Action**: Consumers cannot sue directly for violations
+## What the site must do
 
-### Primary Purpose
+1. **Honor browser opt-out signals** such as Global Privacy Control. This has been required since January 1, 2025. The signal wins even when it conflicts with a visitor's earlier choice or loyalty program membership. You may then tell them about the conflict and ask them to confirm.[^1]
+2. **Provide an opt-out link** on the site and in the app.[^1]
+3. **Get consent before using sensitive data,**[^1] and again before selling it.[^3]
+4. **Stop selling precise location,** meaning location within 1,750 feet. The ban covers you and any third party.[^1]
+5. **Keep advertising away from minors.** Services offered to people under 18 may not use their data for targeted advertising or sell it.[^1] Any other business is under the same ban for users it knows are 13 to 17, or whose age it deliberately ignores (§ 42-520). Consent does not lift it.[^4] The Attorney General's FAQ still describes the older rule, opt-in consent under 16.[^1]
+6. **Say in the privacy notice** whether you collect, use or sell personal data to train large language models.[^3]
 
-The CTDPA aims to:
-- Grant Connecticut consumers rights over their personal data
-- Require transparency in data collection and processing
-- Establish consent requirements for sensitive data
-- Create uniform standards for data protection across industries
+Be ready to tell people which third parties you sold their data to. If you keep no list per person, you must give the full list. They can also see inferences you have drawn about them. Requests are due in 45 days and appeals in 60.[^1]
 
----
+Stores that use facial recognition for security must post signs that link to a policy.[^1]
 
-## Applicability
+## What starts in 2027
 
-### Who Needs to Comply?
+- **January 1:** data brokers must be registered with the state, at $2,500 a year.[^4]
+- **July 1:** retailers and delivery services may not set individual prices from personal data, with exceptions such as openly posted discounts and loyalty programs. Anyone else who advertises such a price online, other than a discount, must show the words "THIS PRICE WAS INCREASED USING YOUR PERSONAL DATA" or something close to them.[^7]
 
-The CTDPA applies to persons that conduct business in Connecticut or produce products/services targeted to Connecticut residents AND during the preceding calendar year either:
+## Enforcement
 
-1. **Controlled or processed personal data of 100,000+ Connecticut consumers** (excluding data processed solely for payment transactions), OR
-2. **Controlled or processed personal data of 25,000+ Connecticut consumers** AND derived more than 25% of gross revenue from the sale of personal data
+Only the Attorney General enforces the law, with penalties of up to $5,000 per violation.[^1] The guaranteed period to fix problems ended on January 1, 2025.[^5]
 
-### Notable Threshold Difference
+The first settlement[^8] was with TicketNetwork, which agreed to pay $85,000 in 2025. Its privacy notice was "largely unreadable", left out rights, and pointed to request tools that did not work. It said it had fixed them when it had not.[^5]
 
-Connecticut's revenue threshold is **25%** (compared to 50% in Virginia and Colorado), making it potentially applicable to more businesses that derive even modest revenue from data sales.
-
-### Key Exemptions
-
-**Entity-Level Exemptions:**
-- State and political subdivisions
-- Nonprofit organizations
-- Higher education institutions
-- National securities associations registered under 15 U.S.C. § 78o-3
-- Financial institutions subject to GLBA
-- HIPAA-covered entities and business associates
-
-**Data-Level Exemptions:**
-- Employment-related data
-- B2B contact information
-- Data governed by HIPAA, GLBA, FCRA, FERPA, COPPA, DPPA
-- Publicly available information
-
----
-
-## What the CTDPA Governs
-
-### Types of Data Covered
-
-**Personal Data** - Any information linked or reasonably linkable to an identified or identifiable individual. Excludes de-identified data and publicly available information.
-
-**Sensitive Data** (requires opt-in consent):
-- Racial or ethnic origin
-- Religious beliefs
-- Mental or physical health condition or diagnosis
-- Sex life or sexual orientation
-- Citizenship or immigration status
-- Genetic data
-- Biometric data processed for identification purposes
-- Personal data of a known child
-- Precise geolocation data
-
-### Consumer Rights Under CTDPA
-
-Connecticut residents have five core rights:
-
-1. **Right to Access**: Confirm processing and access personal data
-2. **Right to Correct**: Request correction of inaccurate data
-3. **Right to Delete**: Request deletion of personal data
-4. **Right to Portability**: Obtain data in a portable, readily usable format
-5. **Right to Opt-Out**: Decline:
-   - Sale of personal data
-   - Targeted advertising
-   - Profiling for decisions with legal or similarly significant effects
-
-### Consent Requirements
-
-The CTDPA requires specific, informed consent that is:
-- Freely given
-- Specific to the processing purpose
-- Informed (consumer knows what they're agreeing to)
-- Unambiguous (clear affirmative action)
-
-**Consent Cannot Be Obtained Through:**
-- Acceptance of general terms of use
-- Hovering over, muting, pausing, or closing content
-- Agreement obtained through dark patterns
-
----
-
-## Compliance Requirements
-
-### Key Obligations for Controllers
-
-**1. Privacy Notice Requirements**
-
-Provide reasonably accessible privacy notices that include:
-- Categories of personal data processed
-- Purpose of processing
-- How to exercise consumer rights (including appeals)
-- Categories of data shared with third parties
-- Categories of third parties receiving data
-- Active email address or other mechanism for contacting the controller
-
-**2. Purpose Limitation and Data Minimization**
-
-- Collect only data adequate, relevant, and reasonably necessary for disclosed purposes
-- Process data only for disclosed purposes unless consumer provides consent
-
-**3. Security Obligations**
-
-- Establish, implement, and maintain reasonable security practices
-- Security measures must be appropriate to volume and sensitivity of data
-
-**4. Consumer Request Handling**
-
-| Requirement | Timeframe |
-|-------------|-----------|
-| Initial Response | 45 days |
-| Extension (with notice) | Additional 45 days |
-| Appeal Response | 60 days |
-| Inform of AG Contact | With appeal denial |
-
-**5. Appeals Process**
-
-Controllers must:
-- Establish an internal process for appeals
-- Inform consumers how to submit an appeal
-- Respond to appeals within 60 days
-- Provide written explanation for appeal denials
-- Inform consumers of right to contact Attorney General
-
-### Data Protection Assessments
-
-Required for processing activities that present heightened risk of harm:
-
-- Targeted advertising
-- Sale of personal data
-- Profiling with risk of unfair treatment, injury, or intrusion
-- Sensitive data processing
-- Any processing with heightened harm risk
-
-Assessments must:
-- Identify and weigh benefits vs. risks
-- Consider use of de-identification
-- Factor in consumer expectations
-- Be made available to AG upon request
-
-### Loyalty Program Provisions
-
-The CTDPA includes specific provisions for loyalty and rewards programs:
-
-- Consumers who opt-out of sale or targeted advertising **cannot be denied** loyalty program participation
-- Bona fide loyalty programs may offer different terms/prices if reasonably related to consumer data value
-- Must disclose material terms of loyalty programs in privacy notices
-
----
-
-## Consequences of Non-Compliance
-
-### Enforcement Process
-
-1. **Notice of Violation**: AG provides written notice of alleged violation
-2. **Cure Period**: 60 days to cure (until December 31, 2024)
-3. **Post-Cure Period**: No cure opportunity after December 31, 2024
-4. **Enforcement**: Civil action if violation persists
-
-### Penalties and Fines
-
-- **Up to $5,000 per violation** (under Connecticut Unfair Trade Practices Act)
-- **Actual damages** to consumers
-- **Injunctive relief**
-- **Attorney fees and costs**
-
-### Business Impact
-
-- Reputational damage from public enforcement
-- Operational costs for remediation
-- Potential loss of consumer trust
-- Scrutiny in other jurisdictions
-
----
-
-## Why the CTDPA Exists
-
-### Historical Background
-
-- **April 2022**: Connecticut legislature passes SB 6
-- **May 10, 2022**: Governor Lamont signs CTDPA into law
-- **July 1, 2023**: CTDPA takes effect
-- **December 31, 2024**: Cure period expires
-
-### Distinctive Features
-
-Connecticut's CTDPA is notable for:
-
-1. **Lower revenue threshold (25%)**: More businesses may qualify than under 50% threshold laws
-2. **Loyalty program protections**: Explicit rules for rewards programs
-3. **Extended appeal response time**: 60 days vs. 45 days in other states
-4. **Dark patterns prohibition**: Explicit prohibition on using dark patterns for consent
-5. **Phase-out cure period**: Cure period ends after first year
-
-### Comparison with Other State Laws
-
-| Feature | CTDPA | VCDPA | CPA |
-|---------|-------|-------|-----|
-| Revenue Threshold | 25% | 50% | Any |
-| Appeal Response Time | 60 days | 45 days | 45 days |
-| Universal Opt-Out | Not required | Not required | Required |
-| Cure Period | Until 12/31/24 | Until 1/1/25 | Until 1/1/25 |
-| Loyalty Program Rules | Yes | No | No |
-
----
-
-## Implementation & Best Practices
-
-### How to Become Compliant
-
-**Step 1: Threshold Analysis**
-- Count Connecticut consumers in your databases
-- Calculate percentage of revenue from personal data sales
-- Document exemption status if applicable
-
-**Step 2: Data Inventory**
-- Map all personal data from Connecticut residents
-- Identify sensitive data categories
-- Document processing purposes for each data type
-- Track third-party data sharing
-
-**Step 3: Privacy Notice Updates**
-- Ensure all required disclosures are included
-- Provide clear instructions for exercising rights
-- Include appeals process information
-- Disclose loyalty program terms if applicable
-
-**Step 4: Consent Mechanism Implementation**
-- Build opt-in consent for sensitive data
-- Ensure consent is freely given, specific, and unambiguous
-- Avoid dark patterns in consent interfaces
-- Maintain consent records
-
-**Step 5: Consumer Rights Infrastructure**
-- Create request intake channels
-- Implement 45-day response workflows
-- Build 60-day appeal response process
-- Train staff on handling procedures
-
-**Step 6: Loyalty Program Review**
-- Assess if opt-out consumers are treated fairly
-- Document value exchange for differential treatment
-- Update program terms and disclosures
-
-### Avoiding Dark Patterns
-
-The CTDPA explicitly prohibits dark patterns for obtaining consent. Avoid:
-
-- Making opt-out harder to find or complete than opt-in
-- Using confusing language to manipulate choices
-- Requiring excessive steps for privacy-protective choices
-- Pre-selecting consent options
-- Using visual manipulation (color, size) to push preferred choices
-
-**Example of Compliant vs. Non-Compliant Design:**
-
-```
-NON-COMPLIANT:
-[ ] I agree to receive targeted ads (pre-checked)
-[tiny gray link: manage preferences]
-
-COMPLIANT:
-Would you like to receive personalized advertising?
-[ ] Yes, show me targeted ads
-[ ] No, show me general ads
-[Equally prominent manage preferences button]
-```
-
-### Ongoing Compliance Maintenance
-
-- **Quarterly Consent Audits**: Verify consent mechanisms work correctly
-- **Annual DPA Reviews**: Update data protection assessments
-- **Consumer Request Tracking**: Monitor response times and outcomes
-- **Privacy Notice Updates**: Reflect any processing changes
-- **Staff Training Refreshers**: Keep team current on requirements
-
----
-
-## Additional Resources
-
-### Official Documentation
-
-- [CTDPA Full Text (SB 6)](https://www.cga.ct.gov/2022/act/pa/pdf/2022PA-00015-R00SB-00006-PA.pdf)
-- [Connecticut Attorney General's Office](https://portal.ct.gov/AG)
-
-### Industry Guidance
-
-- IAPP Connecticut Privacy Law Analysis
-- State Privacy Law Comparison Charts
-- Dark Patterns Avoidance Guidelines
-
----
-
-## Conclusion
-
-The Connecticut Data Privacy Act follows the Virginia model while adding consumer-friendly provisions around loyalty programs and dark patterns. The lower 25% revenue threshold from data sales means more businesses may need to comply compared to states with 50% thresholds.
-
-Organizations should pay particular attention to the explicit prohibition on dark patterns for consent, the 60-day appeal response requirement, and the phase-out of the cure period at the end of 2024.
+The office's report on 2025 names browser signals as a priority. It also criticizes cookie banners that make opting out harder than opting in, according to the law firm Covington.[^6] The [cookie consent](doc:concepts/consent-and-privacy/cookie-consent) page covers how to build a fair one.

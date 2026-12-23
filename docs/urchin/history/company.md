@@ -20,7 +20,7 @@ Most of this comes from a 2016 account by co-founder Scott Crosby. Where no othe
 
 Paul Muret and Scott Crosby, roommates in San Diego, started a business building and hosting websites in late 1995 with $10,000 from Crosby's uncle. It traded as Quantified Systems. Brett Crosby joined in 1997 and Jack Ancone followed as finance chief. The four are counted as the founders.
 
-Bandwidth was expensive, so Muret wrote a program that added up bytes in the server logs to bill each customer. He gave it a web page, then added referrers and page views. Customers liked it. Around the end of 1997 American Honda adopted it, because its existing tool could not process a day's log in a day.
+Bandwidth was expensive, so Muret wrote a program that added up bytes in the server logs to bill each customer. He gave it a web page, then added referrers and page views. Customers liked it. Around the end of 1997 American Honda adopted it, because its existing tool could not process a day's log in a day. Urchin took about half an hour.
 
 In 1998 the company gave its hosting and design customers to another firm and became a software company. Sources date Urchin's start to 1995, 1997 or 1998 because some mean the company, some the program and some the product.
 

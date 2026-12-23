@@ -1,123 +1,116 @@
 ---
 title: How access works
-summary: Manage users, roles, and module permissions in Kentico Xperience.
-status: imported
+summary: "In Xperience by Kentico, roles give access per application, and page permissions limit what a role can do in the content tree. Xperience 13 also has privilege levels and Deny."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.kentico.com/documentation/developers-and-admins/configuration/users/role-management
+    quotes:
+      - 'permissions of a given account are determined by the union of permissions granted by individual roles'
+      - 'The system by default provides the Administrator role that grants full permissions to all features and applications in the product.'
+      - 'Without the View permission, users cannot see the corresponding application in the administration, access it via direct URLs, or use it in any other way.'
+      - 'meaning that the permissions are granted per workspace'
+      - "You assign permissions via a role's Permissions tab."
+      - 'Selecting Add permission set creates a new item for the role.'
+      - 'Allows users to see and access the website channel application in the administration.'
+      - 'Roles with this permission always have full privileges for all pages in the website channel.'
+  - url: https://docs.kentico.com/documentation/developers-and-admins/configuration/users/role-management/page-permission-management
+    quotes:
+      - "On the website's root, select the Properties -> Channel permissions tab."
+      - 'Granting Update, Create, Delete, or Synchronize without also granting Read has no effect.'
+      - "the page and its children won't be affected by any changes to the permissions of any pages higher up"
+      - 'This page describes permissions that are applied only within the Xperience administration.'
+      - 'Select the Properties -> Permissions tab.'
+  - url: https://docs.kentico.com/documentation/developers-and-admins/configuration/users/user-management
+    quotes:
+      - 'Select New user to add a new user'
+      - 'The system creates the user, but does not send the invitation'
+      - 'Enabled – indicates if the user account is active, allowing the user to sign in.'
+      - 'By default, the system locks accounts after 5 consecutive failed attempts to sign in.'
+      - 'Authentication for the locked account is then blocked for 5 minutes.'
+      - "Multi-factor authentication can be enabled and configured by developers in the application's code."
+      - 'regular visitors that register on a live site managed by Xperience'
+  - url: https://docs.kentico.com/documentation/developers-and-admins/configuration/users/administration-registration-and-authentication/administration-external-authentication
+    quotes:
+      - 'Only one external authentication provider can be enabled at a time'
+  - url: https://docs.kentico.com/documentation/developers-and-admins/saas/xperience-portal
+    quotes:
+      - 'Xperience Portal and Xperience by Kentico projects operate on an entirely separate user base with different roles.'
+      - 'Sign in as a user with the Tenant Administrator role to access the Users application'
+  - url: https://raw.githubusercontent.com/Kentico/xperience-by-kentico-tag-manager/v6.2.0/src/Kentico.Xperience.TagManager/Admin/Providers/ChannelSelectorWhereConditionProvider.cs
+    quotes:
+      - '.GetChannelIDsWithGrantedPermission(currentUser, SystemPermissions.VIEW)'
+  - url: https://docs.kentico.com/13/managing-users/user-management
+    quotes:
+      - 'The Editor privilege level does not grant any permissions'
+      - 'administrators skip permission and UI personalization checks'
+      - 'The user has full access to all parts of the system for all sites'
+      - "The user cannot access the system's administration interface."
+  - url: https://docs.kentico.com/13/managing-users/permission-model-overview
+    quotes:
+      - 'Permissions for particular pages can be granted to users directly.'
+      - 'you need to make the user a member of a role, and grant the permissions to the role'
+      - 'If you deny a page permission for a user or one of their roles, then the result is always "denied"'
+  - url: https://docs.kentico.com/13/managing-users/configuring-permissions/configuring-page-permissions/page-level-permissions-acls
+    quotes:
+      - 'in the Pages application on the Properties -> Security tab'
+      - 'Configure the Check page-level permissions setting for your site.'
+      - 'developers need to use the appropriate API when loading and displaying pages'
 order: 1
 ---
 
-Kentico Xperience (the combined CMS and digital experience platform, successor to Kentico CMS) uses a layered permission system with global roles, module-level permissions, and per-page content ACLs. The platform distinguishes between CMS users (administrators, editors) and site members (registered visitors).
+## Xperience by Kentico
 
-## Permission model overview
+A role lists applications and what its members may do in each: View, Create, Update, Delete, and some permissions that belong to one application. A user can have several roles and gets everything that any of them allows.[^1] Kentico's documentation describes no way to deny something, so to take a right away you must find every role that grants it.
 
-- **Users** -- Accounts that can log into the administration interface and/or the live site
-- **Roles** -- Named permission sets assigned to users. Roles are site-scoped (assigned per-site in multi-site installations).
-- **Module permissions** -- Each Kentico module (Pages, Media, Forms, Email Marketing, etc.) defines its own set of permissions that can be granted per-role
-- **Content tree ACLs** -- Per-page permissions that control who can read, modify, create, and destroy content at specific tree locations
-- **UI personalization** -- Roles can be configured to show/hide specific admin UI elements independent of functional permissions
+An application is invisible to a user when none of their roles lists it.[^1] When someone says a menu item is missing, this is the reason.
 
-## Key built-in roles
+Only one role exists at the start, **Administrator**, and it can do everything.[^1] Create roles for editors and marketers before you invite them, or everyone ends up as an administrator.
 
-- **CMS Global Administrator** -- A special flag on user accounts (not a role) that grants unrestricted access to all functionality across all sites. Bypasses all permission checks. The default `administrator` user has this flag.
-- **CMS Basic User** -- Default role for standard CMS users. Provides basic administration interface access but no specific module permissions.
-- **CMS Editor** -- Preconfigured role with permissions for content editing, page management, and media library access. Cannot access system configuration.
-- **CMS Designer** -- Access to design-related features: page templates, web parts, CSS stylesheets, and layout configuration.
-- **CMS Developer** -- Access to development tools: custom tables, form controls, scheduled tasks, event log, and system administration.
+### Create a role
 
-Additional roles are created as needed for specific team functions.
+1. Open **Role management** and select **New role**.
+2. On the role's **Permissions** tab, select **Add permission set** and choose an application.[^1]
+3. Tick the permissions. For **Content hub** and **Forms**, you do this once per workspace.[^1]
+4. Repeat for each application.
 
-## Module permissions
+### Page access takes two steps
 
-Each Kentico module defines granular permissions. Navigate to **Users > Roles > [Role Name] > Permissions** to configure. Key modules and their permissions include:
+**Access channel** lets a role open a website channel,[^1] but not work with its pages. For that, open the channel, select the website's root, and add the role under **Properties → Channel permissions**.[^2]
 
-**Content (Pages module):**
-- Read, Modify, Create, Delete, Destroy (permanently delete), Explore tree, Manage workflow
+- **Read** comes first. Update, Create or Delete without Read does nothing.[^2]
+- To restrict one section, select its top page, open **Properties → Permissions** and break the inheritance. Later changes at the root then no longer reach that section,[^2] so do it rarely.
+- **Manage permissions** is more than its name says: a role with it has full rights on every page of the channel.[^1]
 
-**Media Library:**
-- Read, Create folders, Modify files, Delete files, Manage library
+These permissions apply only inside the administration.[^2] They do not hide a page from visitors.
 
-**Forms:**
-- Read data, Create forms, Edit forms, Delete forms
+### Add and remove people
 
-**Email Marketing:**
-- Read, Create campaigns, Manage subscribers, Send emails, Configure settings
+Open **Users** and select **New user**. You enter an email address and a role, and the person receives an invitation. Without a service domain for system emails, the account is created but the invitation is not sent.[^3]
 
-**Contact Management:**
-- Read contacts, Modify contacts, Create activities, Manage automation
+When someone leaves, clear **Enabled** on their account to stop them signing in.[^3] Accounts of website visitors are separate. They are called members.[^3]
 
-**Staging:**
-- Manage content staging, Manage object staging, Synchronize content, Synchronize objects
+Sign-in is blocked for 5 minutes after 5 failed attempts. Two-step sign-in exists, but a developer has to turn it on in code.[^3] Single sign-on works with one identity provider at a time.[^4]
 
-**Administration:**
-- Configure UI personalization, Manage scheduled tasks, Access system settings
+### Hosted projects have a second set of users
 
-## Content tree ACLs
+On Kentico's own hosting, the project itself is managed in Xperience Portal, which has its own accounts and roles. A Tenant Administrator manages them there.[^5] Removing a person from one does not remove them from the other.
 
-Beyond module permissions, individual pages in the content tree have their own access control lists:
+### Who can add tracking scripts
 
-1. Navigate to **Pages** and select a page
-2. Open the **Properties > Security** tab
-3. Add roles or users and set their permissions: Read, Modify, Create, Delete, Destroy, Manage permissions
-4. Choose whether to inherit from the parent page or break inheritance
+With [Kentico's tag package](doc:kentico/setup/add-scripts) installed, a role needs permissions for **Tag Management** and access to the website channel. The channel list shows only channels the user may view.[^6] Give this to few people, because a script can read everything a visitor types on the page.
 
-ACL settings on a page apply to that page and all children (unless inheritance is broken). This allows different team roles to manage different content sections.
+## Xperience 13
 
-## Admin UI paths
+Each user has a privilege level as well as roles:[^7]
 
-- **Users** -- **Users application** (`/CMSModules/AdminControls/Pages/Users/User_List.aspx` or via the application list)
-- **Roles** -- **Users > Roles** for role management and permission assignment
-- **Module permissions** -- **Users > Roles > [Role] > Permissions tab** for per-module permission configuration
-- **Content ACLs** -- **Pages > [Page] > Properties > Security** for per-page access control
-- **UI Personalization** -- **Users > Roles > [Role] > UI personalization** to show/hide admin interface elements
-- **Authentication settings** -- **Settings > Security & Membership > Authentication**
+| Privilege level | Effect |
+|---|---|
+| None | Cannot open the administration |
+| Editor | Can open it, but gets no permissions until you assign roles |
+| Administrator | Skips permission checks in all applications that are not global |
+| Global administrator | Can do everything on all sites |
 
-## Managing users
+Permissions for applications can be given only to roles. Permissions for pages can also be given to a user directly.[^8] You set them in **Pages**, under **Properties → Security**.[^9]
 
-**Adding a user:**
-1. Open the **Users** application
-2. Click **New user**
-3. Enter username, email, first/last name, and set a password
-4. Under the **Roles** tab, assign the user to one or more roles
-5. Under the **Sites** tab, assign the user to one or more sites (in multi-site setups)
-6. Set the **Privilege level** (None, Editor, Admin, Global Admin)
-7. Save
-
-**Privilege levels** are separate from roles:
-- **None** -- Cannot access the administration interface
-- **Editor** -- Can access the administration interface but only features granted by their roles
-- **Admin** -- Can access administration with broader defaults
-- **Global Administrator** -- Full unrestricted access (equivalent to superuser)
-
-**Removing/disabling a user:**
-1. Open the user's record
-2. Set **Enabled** to No to disable the account (preserves data and content ownership)
-3. Or delete the user -- content and activities attributed to them will reference a deleted user ID
-
-## API and integration access
-
-- **REST API** -- Kentico Xperience provides a REST API for content and object operations. Enable under **Settings > Integration > REST**. Authentication uses HTTP Basic Auth with a CMS user account. The API respects the user's permissions.
-- **API Keys** -- Not natively built in. REST API uses user credentials directly.
-- **Integration Bus** -- For synchronizing data with external systems. Configured under **Integration > Integration bus**.
-- **Staging** -- Content and object staging between environments uses the Staging module with its own authentication settings.
-
-For API integrations, create a dedicated CMS user with a descriptive name, minimal role permissions, and the Editor privilege level.
-
-## Analytics and tracking permissions
-
-Kentico Xperience has built-in analytics and marketing features:
-
-- **Web Analytics** -- Built-in page view, conversion, and campaign tracking. View data under the **Web analytics** application. Requires Read permission on the Web Analytics module.
-- **Google Analytics / GTM** -- Add tracking code via **Settings > URLs and SEO > Google services** (for GA tracking ID) or by editing the site's master page template. Template editing requires CMS Designer role or developer access.
-- **Custom tracking scripts** -- Add via the Header HTML or Footer HTML fields in **Settings > HTML Head** or by editing page templates. Requires access to Settings or template editing permissions.
-- **Marketing Automation** -- Contact tracking, lead scoring, and email campaign analytics are managed under the Marketing applications. Requires Contact Management and Email Marketing module permissions.
-- **A/B Testing** -- Configure content A/B tests from the Pages application. Requires Modify permission on the page and access to the A/B testing module.
-- **Conversion tracking** -- Define conversions under **Web analytics > Conversions**. Requires Create permission on the Web Analytics module.
-
-A Content Editor can view page analytics if granted Read access on the Web Analytics module but cannot install tracking scripts. Script installation requires Settings access or CMS Designer/Developer roles.
-
-## Security and SSO
-
-- **Windows Authentication / AD** -- Kentico supports Active Directory authentication via Windows Integrated Authentication or Forms-based AD authentication
-- **External authentication** -- OpenID Connect, SAML, and OAuth providers can be configured under **Settings > Security & Membership > External authentication**
-- **MFA** -- Not built into core Kentico; implemented via external identity provider or custom module
-- **Audit log** -- The Event Log (`/CMSModules/EventLog/`) tracks administrative actions, errors, and security events
-- **Password policy** -- Configured under **Settings > Security & Membership > Passwords** (minimum length, complexity, expiration, lockout after failed attempts)
+Unlike the current product, version 13 has **Deny** for page permissions, and it wins over anything allowed elsewhere.[^8] Check for it when an editor with the right role still cannot change a page. Page permissions can also apply to visitors, if the **Check page-level permissions** setting is on. On sites with custom routing, the setting does nothing until a developer adds the check in code.[^9]

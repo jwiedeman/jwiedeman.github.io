@@ -1,5 +1,6 @@
 name: SITE123
 category: site-builder
 status: active
+owner: SITE123 LTD
 summary: A hosted website builder that fills fixed layouts with your content.
 facts: {}

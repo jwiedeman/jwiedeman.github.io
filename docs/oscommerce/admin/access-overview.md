@@ -1,95 +1,105 @@
 ---
-title: How access works
-summary: osCommerce admin access model covering single-admin limitations, file-level access controls, and analytics integration permissions.
-status: imported
+title: "How access works"
+summary: "osCommerce 4 gives each admin member an access level, with exceptions per person. Version 2 and Phoenix have no roles. In version 4, a disabled member can become active again, so delete leavers."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/admin/includes/default_menu.xml
+    quotes:
+      - "BOX_HEADING_ADMINISTRATOR"
+      - "BOX_ADMINISTRATOR_MEMBERS"
+      - "BOX_ADMINISTRATOR_BOXES"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/sql/trueloaded.sql
+    quotes:
+      - "BOX_HEADING_ADMINISTRATOR','admin/main','Managers'"
+      - "BOX_ADMINISTRATOR_MEMBERS','admin/main','Members'"
+      - "BOX_ADMINISTRATOR_BOXES','admin/main','Access levels'"
+      - "INSERT INTO `access_levels` VALUES (1,'TOP Administrator'"
+      - "TEXT_OVERRIDE_PERMISSIONS','admin/adminmembers','Override Permissions'"
+      - "TEXT_ASSIGN_PLATFORMS','admin/adminmembers','Assign sales channels'"
+      - "Admin members with restricted access should be assigned to frontends."
+      - "BOX_HEADING_GOOGLE_ANALYTICS','admin/main','Analytics Tools'"
+      - "INSERT INTO `access_control_list` VALUES (1,0,'BOX_HEADING_CUSTOMERS',0),(2,0,'BOX_HEADING_CATALOG',1)"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/backend/controllers/AdminfilesController.php
+    quotes:
+      - "IMAGE_DUBLICATE"
+      - "public function actionAclDublicate()"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/common/helpers/Acl.php
+    quotes:
+      - "$selectedIds[] = $permissionIs;//add to list"
+      - "unset($selectedIds[$key]);//remove from list"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/backend/controllers/AdminmembersController.php
+    quotes:
+      - "$makePassword = \\common\\helpers\\Password::randomize();"
+      - "$email_params['NEW_PASSWORD'] = $makePassword;"
+      - "if (false === \\common\\helpers\\Acl::rule(['SUPERUSER'], 0, '', $admin_id)) {"
+      - "set login_failture = 3 where admin_id ="
+      - "\"delete from \" . TABLE_ADMIN . \" where admin_id = '\""
+      - "\\common\\models\\AdminLogin::deleteAll(['al_admin_id' => (int)$admin_id]);"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/backend/controllers/LoginController.php
+    quotes:
+      - "$stamp = date('Y-m-d H:i:s', strtotime(\"-1 hour\"));"
+      - "where login_failture > 2 and login_failture_date IS NOT NULL and login_failture_date <"
+      - "if ($check_admin['login_failture'] >= 3) {"
+      - "set login_failture = 0, login_failture_ip = '', token = '', admin_logdate = now()"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/backend/controllers/Google_analyticsController.php
+    quotes:
+      - "public $acl = ['BOX_HEADING_SEO', 'BOX_HEADING_GOOGLE_ANALYTICS'];"
+  - url: https://github.com/osCommerce/osCommerce-V4/blob/main/lib/backend/controllers/DesignController.php
+    quotes:
+      - "public $acl = ['BOX_HEADING_DESIGN_CONTROLS', 'BOX_HEADING_THEMES'];"
+  - url: https://github.com/osCommerce/oscommerce2/blob/v2.3.4.1/catalog/admin/administrators.php
+    quotes:
+      - "(user_name, user_password) values ('"
+      - "'AuthUserFile ' . DIR_FS_ADMIN . '.htpasswd_oscommerce'"
+  - url: https://github.com/CE-PhoenixCart/PhoenixCart/blob/master/admin/includes/actions/administrators/insert.php
+    quotes:
+      - "INSERT INTO administrators (user_name, user_password) VALUES ('"
+      - "'AuthUserFile ' . DIR_FS_ADMIN . '.htpasswd_phoenix'"
+  - url: https://github.com/osCommerce/oscommerce2/blob/v2.3.4.1/catalog/admin/includes/languages/english.php
+    quotes:
+      - "define('BOX_HEADING_CONFIGURATION', 'Configuration');"
+      - "define('BOX_CONFIGURATION_ADMINISTRATORS', 'Administrators');"
+  - url: https://github.com/CE-PhoenixCart/PhoenixCart/blob/master/admin/includes/languages/english/modules/boxes/configuration_administrators.php
+    quotes:
+      - "MODULES_ADMIN_MENU_CONFIGURATION_ADMINISTRATORS = 'Administrators';"
 order: 1
 ---
 
-osCommerce is one of the oldest open-source e-commerce platforms (dating to 2000), and its user management reflects that era. The core platform has a **minimal admin permission system** -- in the classic osCommerce 2.x line, there is essentially a single admin account with full access. osCommerce Online Merchant 4.x (Phoenix/CE community editions) introduced basic admin group support, but it remains far simpler than modern platforms.
+## osCommerce 4
 
-## Permission model
+People who work in the admin are **Members**, and what they may do is set by an **Access level**. Both are under **Managers**.[^1][^2] A new shop has one level, **TOP Administrator**.[^2] Create your own before you invite anyone, or everybody gets full control.
 
-osCommerce's permission model depends on which version you run:
+An access level is a tree of check boxes that follows the admin menu.[^2] The quickest start is to duplicate a level[^3] and remove what does not belong.
 
-**osCommerce 2.3.x (classic):**
-- Single-tier admin access. All admin accounts created in `administrators` table have full back-office access.
-- No role-based permissions, no route restrictions, no ACL.
-- Access control is binary: you either have admin access or you do not.
-- File-level security (`.htaccess`, `.htpasswd`) is the primary mechanism for restricting access to `/admin/` directories.
+Use **Override Permissions** on a member for a single exception.[^2] It adds or removes rights for that person on top of the level,[^4] so a later change to the level can still leave them with more than you think. Prefer a separate level when two people need the same exception.
 
-**osCommerce CE / Phoenix (community editions):**
-- Added basic admin groups with module-level access control.
-- Admin groups can be restricted to specific admin modules (Catalog, Orders, Customers, Reports, Tools, Configuration).
-- Permissions checked per admin page load -- if the admin's group lacks access to a module, the menu item is hidden and direct URL access is denied.
+### Add a member
 
-**Storefront customers:**
-- Standard registration with email/password.
-- No customer groups or tiered access in core. All registered customers have identical storefront capabilities.
-- Add-ons like "Customer Groups" contrib modules can add pricing tiers but not permission differentiation.
+1. Go to **Managers → Members** and click **Insert**.
+2. Enter the name and email address and choose the access level.
+3. Save. The shop makes up a password and emails it in plain text.[^5] Ask the person to change it after the first sign-in.
+4. If the shop then warns you to assign the member to frontends, use **Assign sales channels**. This applies to everyone without superuser rights.[^2][^5]
 
-## Available roles
+### Remove a member
 
-| Role | osC version | Access level |
-|---|---|---|
-| **Administrator** (default) | All | Full admin panel access, all modules |
-| **Custom Admin Group** | CE/Phoenix only | Selected modules (Catalog, Orders, Reports, etc.) |
-| **Storefront Customer** | All | Account management, order history, checkout |
-| **Guest** | All (if enabled) | Browse and checkout without registration |
+**Delete people who leave. Do not only disable them.** In version 4.14, disabling a member is not lasting for everyone.
 
-There is no built-in Super Admin vs. Admin distinction in 2.3.x. Every entry in the `administrators` table is equivalent.
+The shop has no separate field for a disabled account. **Disable User** sets the counter of failed sign-ins to 3,[^5] the same state as someone who typed a wrong password three times. That lock is lifted an hour after the last wrong password, for all accounts at once, whenever anybody opens the sign-in page. The date of the last wrong password survives a successful sign-in.[^6] So a disabled member who once mistyped a password, even long ago, can be active again the next time anybody opens the sign-in page, with the old password.
 
-## Admin UI paths
+We found this by reading the code and have not tried it on a live shop. Deleting removes the account and its saved sign-ins.[^5] If you have to keep the account, change its password and move it to an access level without rights.
 
-| Task | Path |
+### Rights for analytics work
+
+| Task | Right needed |
 |---|---|
-| Manage admin accounts | Administrator > Member (or Tools > Administrators in 2.3.x) |
-| Create admin groups (CE) | Administrator > Groups |
-| Customer management | Customers > Customers |
-| Order management | Customers > Orders |
-| Configuration | Configuration > [Module] |
-| Admin action log | Tools > Action Recorder (if installed) |
+| Set up [Google modules](doc:oscommerce/with/google-tag-manager) | SEO, with Analytics Tools inside it[^7] |
+| Edit the [theme's JavaScript box](doc:oscommerce/setup/add-scripts) | Design and CMS, with Themes inside it[^8] |
 
-## API access management
+The second is a powerful right. Anyone who can edit that box can run code on every page of the shop, including the checkout. For an agency, the Tag Manager module plus access to the container is usually enough, though a container can also run any script.
 
-osCommerce does not ship with a REST API. Integration options:
+## osCommerce 2.3 and Phoenix
 
-- **Direct database access** -- most integrations read/write to MySQL tables (`orders`, `products`, `customers`) directly. Secure via MySQL user grants scoped to specific tables.
-- **Contrib modules** -- community-contributed API modules (e.g., `osC_API`, REST API add-ons) add endpoint access. These typically use API keys stored in the configuration table.
-- **XML export/import** -- some integrations use file-based data exchange in `/export/` directories. Protect with `.htaccess` and filesystem permissions.
-- **Action Recorder** -- osCommerce 2.3.4+ includes an Action Recorder module that logs admin actions and can enforce rate limits. Configure at **Configuration > Action Recorder**.
+There are no roles. An administrator is a name and a password,[^9][^10] and everyone listed under **Configuration → Administrators**[^11][^12] can do everything. Give each person an account of their own anyway, so that you can remove one without changing the password for all.
 
-Since there is no native API authentication framework, any service-to-service integration relies on database credentials or custom module tokens. Document all integration accounts and rotate MySQL passwords on a schedule.
-
-## Analytics-specific permissions
-
-osCommerce's analytics capabilities are limited and extension-dependent:
-
-- **Built-in reports** -- basic sales reports at **Reports > [Products/Orders/Customers]**. In classic 2.3.x, any admin can view all reports. In CE, restrict by denying the Reports module to a group.
-- **Google Analytics** -- typically added by editing `/includes/header.php` or `/includes/footer.php` to insert the tracking snippet. Any admin with file access (FTP/SFTP or file manager add-on) can modify tracking code.
-- **Header Tags module** -- community modules like "Header Tags SEO" allow inserting scripts via admin configuration instead of file edits. Access follows the Configuration module permission in CE.
-- **Order tracking pixels** -- conversion tracking on the checkout success page (`checkout_success.php`) requires direct file editing. No admin UI for this in core.
-
-To protect analytics configurations:
-1. Place tracking code in a dedicated include file (e.g., `/includes/analytics.php`) and restrict SFTP access to that directory:
-
-```php
-<?php
-// /includes/analytics.php -- centralized tracking code
-// Only edit this file via SFTP; restrict access to analytics team
-?>
-<!-- Google Analytics 4 -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXX"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-XXXXXXXX');
-</script>
-<?php
-// Include in header.php with: require_once(DIR_WS_INCLUDES . 'analytics.php');
-?>
-```
-
-2. In CE/Phoenix, create an admin group for marketing with access only to Reports and Configuration modules.
-3. Use the Action Recorder to audit who accesses admin pages that could affect tracking.
-4. Since osCommerce lacks granular permissions, consider `.htaccess` rules to restrict specific admin pages to certain IP addresses.
+Both can also protect the admin folder with a second password through the web server.[^9][^10] Use it, or limit the folder to known addresses. It does not separate one administrator from another.

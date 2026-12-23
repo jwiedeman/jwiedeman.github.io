@@ -1,362 +1,101 @@
 ---
 title: Events not firing
-summary: Fix GA4, GTM, and pixel events not firing on Storyblok — Visual Editor iframe isolation, bridge.js conflicts, and frontend framework SSR debugging
-status: imported
+summary: Causes that come from Storyblok when tags stay silent, fire twice or send empty values, and which story field to track.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.storyblok.com/docs/concepts/technical-requirements
+    quotes:
+      - "It doesn’t render or host your website."
+  - url: https://www.storyblok.com/docs/concepts/visual-editor
+    quotes:
+      - "It also appends several parameters to the URL"
+      - "Once activated, the bridge reloads the page each time the editor records a save or publish event."
+  - url: https://www.storyblok.com/docs/libraries/js/preview-bridge
+    quotes:
+      - "The user updated a field value or selected a version from visual history"
+      - "The visual history payload is minimal, and only contains the id and content fields"
+  - url: https://www.storyblok.com/docs/quickstarts/nextjs/visual-preview
+    quotes:
+      - "To view the home story in the Visual Editor, replace its slug from /home to /."
+      - "It subscribes to Visual Editor events and calls renderContent again with the updated story on every change."
+  - url: https://www.storyblok.com/docs/api/content-delivery/v2/stories/the-story-object
+    quotes:
+      - "The content version to retrieve: draft or published. Default is published."
+      - "Also includes a component property with the content type’s technical name."
+      - "The story’s full slug, including parent folder and language paths."
+      - "The UUID of the story."
+      - "first_published_at string | null"
+      - "lang string The story’s language code."
+      - "Real path defined in the story’s entry configuration."
+      - "tag_list array<string>"
+      - "To exclude specific fields of a content type, provide the field names as a comma-separated string."
+      - "To return only specific fields of a content type, provide the field names as a comma-separated string."
+  - url: https://www.storyblok.com/docs/concepts/blocks
+    quotes:
+      - "The API returns the Technical name as the value of the component (block) key."
+      - "Changes to the Technical name may take a few minutes to propagate."
+  - url: https://www.storyblok.com/docs/concepts/caching
+    quotes:
+      - "previous responses remain cached under the old cv"
+  - url: https://www.storyblok.com/docs/manuals/visual-editor
+    quotes:
+      - "To open a standalone preview in a new tab, select Open preview in the top toolbar."
+      - "Until you republish, the changes appear only in the preview versions of the website."
 order: 2
 ---
 
-Events not tracking correctly on Storyblok sites can result from framework-specific issues, Visual Editor isolation, or configuration errors. This guide helps diagnose and fix common tracking issues.
+Storyblok does not render your site,[^1] so it cannot stop a tag on a live page. If the tag is missing from the production page, the fault is in your front end. Work through the general causes in [Events not firing](doc:concepts/tracking/events-not-firing), and in [Single-page apps](doc:concepts/tracking/spa-tracking) if only the first page of a visit is counted. The causes below are the ones Storyblok adds.
 
-## Common Symptoms
+## You are testing in the preview
 
-- GA4 events don't appear in DebugView
-- Meta Pixel Helper shows no pixel detected
-- GTM Preview Mode shows no tags firing
-- Events fire in development but not production
-- Events don't fire in Visual Editor
-- Events fire on initial load but not on navigation
+A site that [keeps tags out of the Visual Editor](doc:storyblok/setup/add-scripts#keep-scripts-out-of-the-visual-editor) sends nothing there by design. The editor marks its addresses with parameters that start with `_storyblok`.[^2] Copying one of those addresses into a normal tab silences the tags as well. **Open preview**[^8] shows the preview environment too, not the live site. Test on the production address, without parameters.
 
-## Diagnostic Steps
+## Events fire twice or more while someone edits
 
-### Step 1: Verify Tracking Scripts Load
+The bridge reloads the page on every save and publish,[^2] and it also sends an event on every field change.[^3] Storyblok's Next.js setup renders the story again each time.[^4] A component that tracks itself when it appears can therefore report a view for each change. Leave tags out of the preview instead of trying to remove the duplicates later.
 
-```javascript
-// Check if GA4 loaded
-console.log(typeof window.gtag); // Should output 'function'
+If you replay old versions with visual history, note that the story arrives with only its `id` and `content`.[^3] Code that reads `story.full_slug` gets nothing.
 
-// Check if Meta Pixel loaded
-console.log(typeof window.fbq); // Should output 'function'
+## The tag ID comes from a story
 
-// Check if GTM loaded
-console.log(window.dataLayer); // Should output an array
-```
+If the front end reads its tag ID from a settings story, two things can leave it empty or out of date:
 
-### Step 2: Check Network Requests
+- The change was saved but not published. It then shows only in preview versions of the site,[^8] because the API returns published content by default.[^5]
+- The site still uses an old [cache version](doc:storyblok/troubleshoot/common-problems#published-changes-do-not-appear) and gets the old answer.[^7]
 
-1. Open DevTools → **Network** tab
-2. Filter by: `analytics`, `gtag`, `fbevents`, or `gtm`
-3. Reload page
-4. Verify tracking requests are sent
+## Values arrive empty or wrong
 
-## Common Issues & Solutions
+Pass story fields to the data layer from the page component, once per story. This sample is React and was not run against a live space:
 
-### Issue 1: Events Not Firing on Client-Side Navigation
+```jsx
+'use client';
+import { useEffect } from 'react';
 
-**Symptoms:**
-- Events fire on initial page load
-- Events don't fire when navigating between pages
-
-**Cause:** SPA navigation not tracked
-
-**Solution for Nuxt 3:**
-
-```typescript
-// plugins/page-view-tracking.client.ts
-export default defineNuxtPlugin((nuxtApp) => {
-  nuxtApp.hook('page:finish', () => {
-    // Track GA4 page view
-    if (typeof window.gtag !== 'undefined') {
-      window.gtag('config', 'G-XXXXXXXXXX', {
-        page_path: window.location.pathname,
-      });
-    }
-
-    // Track Meta Pixel page view
-    if (typeof window.fbq !== 'undefined') {
-      window.fbq('track', 'PageView');
-    }
-
-    // Track GTM page view
-    if (typeof window.dataLayer !== 'undefined') {
-      window.dataLayer.push({
-        event: 'pageview',
-        page: window.location.pathname,
-      });
-    }
-  });
-});
-```
-
-### Issue 2: Scripts Not Loading in Visual Editor
-
-**Symptoms:**
-- Tracking works on published site
-- No tracking in Visual Editor
-- Visual Editor iframe isolation
-
-**Cause:** Visual Editor runs in iframe, isolating tracking scripts
-
-```typescript
-// plugins/storyblok-editor-tracking.client.ts
-export default defineNuxtPlugin(() => {
-  const route = useRoute();
-
-  // Check if in Visual Editor
-  const isEditor = computed(() => route.query._storyblok !== undefined);
-
-  // Only track if NOT in iframe or if parent window tracking is available
-  const canTrack = window === window.parent || window.parent.gtag;
-
-  if (canTrack || !isEditor.value) {
-    // Safe to track
-    if (typeof window.gtag !== 'undefined') {
-      window.gtag('event', 'page_view');
-    }
-  }
-});
-```
-
-### Issue 3: Environment Variables Not Set
-
-**Symptoms:**
-- Tracking works in development
-- No tracking in production build
-
-**Cause:** Environment variables not configured
-
-**Check `.env`:**
-
-```bash
-# Development
-NUXT_PUBLIC_GA_MEASUREMENT_ID=G-XXXXXXXXXX
-NUXT_PUBLIC_META_PIXEL_ID=1234567890123456
-NUXT_PUBLIC_GTM_ID=GTM-XXXXXXX
-STORYBLOK_TOKEN=your-token
-
-# Production (use same or separate)
-```
-
-**Verify in code:**
-
-```typescript
-// plugins/gtag.client.ts
-export default defineNuxtPlugin(() => {
-  const config = useRuntimeConfig();
-  const measurementId = config.public.gaMeasurementId;
-
-  console.log('GA Measurement ID:', measurementId); // Debug
-
-  if (!measurementId) {
-    console.error('GA4 Measurement ID not found!');
-    return;
-  }
-
-  // Load GA4
-});
-```
-
-### Issue 4: Data Layer Not Populating
-
-**Symptoms:**
-- GTM Preview shows empty data layer
-- Variables show `undefined`
-
-**Cause:** Data layer pushed before GTM loads
-
-```typescript
-// Ensure dataLayer initializes before GTM
-export default defineNuxtConfig({
-  app: {
-    head: {
-      script: [
-        {
-          innerHTML: 'window.dataLayer = window.dataLayer || [];',
-          type: 'text/javascript',
-        },
-      ],
-    },
-  },
-});
-```
-
-**Verify data layer pushes:**
-
-```typescript
-// Debug data layer
-export default defineNuxtPlugin(() => {
-  const pushStoryData = (story: any) => {
-    console.log('Pushing to dataLayer:', {
-      event: 'storyblok_data_ready',
-      storyblok: { id: story.id },
-    });
-
+export function StoryDataLayer({ uuid, type, lang }) {
+  useEffect(() => {
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push({
-      event: 'storyblok_data_ready',
-      storyblok: { id: story.id, component: story.content.component },
+      event: 'story_view',
+      story_uuid: uuid,
+      content_type: type,
+      content_language: lang,
     });
-
-    console.log('dataLayer after push:', window.dataLayer);
-  };
-
-  return { provide: { pushStoryData } };
-});
+  }, [uuid, type, lang]);
+  return null;
+}
 ```
 
-### Issue 5: Duplicate Events
+Give it `story.uuid`, `story.content.component` and `story.lang`. Depending on those values, not on the whole `story` object, stops a re-render from sending the event again.
 
-**Symptoms:**
-- Event count higher than expected
-- Multiple pixel fires
+Choose fields by how they behave:[^5]
 
-**Cause:** Multiple tracking scripts or re-renders
+| Field | Watch out for |
+|---|---|
+| `uuid` | The steady choice for joining reports to content |
+| `full_slug` | Includes folders and language, and changes when a story moves. It is not always the address: `home` may be served at `/`, with the real one in `path`[^4] |
+| `content.component` | The block's technical name. Changing that name in the block's settings[^6] changes the value and breaks triggers that match it |
+| `first_published_at` | Can be null, so guard any date formatting |
+| `tag_list` | A list, not text. Join it before sending it to a tool that expects a string |
 
-```typescript
-// Use ref to prevent duplicates
-export const useComponentTracking = (blok: any) => {
-  const hasTracked = ref(false);
-
-  const track = () => {
-    if (hasTracked.value) return; // Prevent duplicates
-    hasTracked.value = true;
-
-    if (typeof window.gtag !== 'undefined') {
-      window.gtag('event', 'component_view', {
-        component_type: blok.component,
-      });
-    }
-  };
-
-  onMounted(track);
-
-  return { track };
-};
-```
-
-### Issue 6: Component Events Not Tracking
-
-**Symptoms:**
-- Page views work
-- Component interactions don't track
-- Intersection Observer not firing
-
-**Cause:** Components not wrapped with tracking
-
-```vue
-<!-- components/TrackedComponent.vue -->
-<template>
-  <div ref="elementRef" v-editable="blok">
-    <slot />
-  </div>
-</template>
-
-<script setup>
-const { blok } = defineProps(['blok']);
-const elementRef = ref<HTMLElement | null>(null);
-const hasTracked = ref(false);
-
-onMounted(() => {
-  if (!elementRef.value || hasTracked.value) return;
-
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting && !hasTracked.value) {
-          hasTracked.value = true;
-
-          console.log('Component viewed:', blok.component); // Debug
-
-          if (typeof window.gtag !== 'undefined') {
-            window.gtag('event', 'view_item', {
-              event_category: 'component',
-              event_label: blok.component,
-            });
-          }
-        }
-      });
-    },
-    { threshold: 0.5 }
-  );
-
-  observer.observe(elementRef.value);
-
-  onUnmounted(() => observer.disconnect());
-});
-</script>
-```
-
-### Issue 7: Ad Blockers Blocking Tracking
-
-**Symptoms:**
-- Tracking works in incognito mode
-- Works without browser extensions
-
-**Cause:** Ad blocker extensions blocking analytics
-
-Test without ad blockers:
-1. Open incognito/private mode
-2. Disable extensions
-3. Test tracking
-
-Consider server-side tracking for Nuxt:
-
-```typescript
-// server/api/track.post.ts
-export default defineEventHandler(async (event) => {
-  const { eventType, eventData } = await readBody(event);
-
-  // Send to GA4 Measurement Protocol
-  const measurementId = process.env.GA_MEASUREMENT_ID;
-  const apiSecret = process.env.GA_API_SECRET;
-
-  await $fetch(
-    `https://www.google-analytics.com/mp/collect?measurement_id=${measurementId}&api_secret=${apiSecret}`,
-    {
-      method: 'POST',
-      body: {
-        client_id: eventData.clientId,
-        events: [{ name: eventType, params: eventData }],
-      },
-    }
-  );
-
-  return { success: true };
-});
-```
-
-## Debugging Checklist
-
-- [ ] Verify tracking scripts load (check console)
-- [ ] Check Network tab for analytics requests
-- [ ] Enable debug mode (GA4 DebugView, Meta Pixel Helper, GTM Preview)
-- [ ] Test in incognito mode without extensions
-- [ ] Verify environment variables are set
-- [ ] Check for client-side navigation tracking
-- [ ] Ensure data layer initializes before GTM
-- [ ] Look for duplicate script loads
-- [ ] Test on production build
-- [ ] Check if Visual Editor isolation is the issue
-- [ ] Verify component tracking is implemented
-- [ ] Test with different browsers
-
-## Testing Tools
-
-### Browser Console Testing
-
-```javascript
-// Test GA4
-gtag('event', 'test_event', { test: true });
-
-// Test Meta Pixel
-fbq('track', 'Lead', { test: true });
-
-// Test GTM
-window.dataLayer.push({ event: 'test_event' });
-```
-
-### Chrome Extensions
-
-- [Google Tag Assistant](https://chrome.google.com/webstore/detail/tag-assistant-companion/ehbhihnohoknfgjcgdokhgpmpgbhcjld)
-- [Meta Pixel Helper](https://chrome.google.com/webstore/detail/meta-pixel-helper/fdgfkebogiimcoedlicjlajpkdmockpc)
-
-## Next Steps
-
-- [Optimize Storyblok Images for LCP](doc:storyblok/troubleshoot/slow-loading)
-- [Configure Storyblok GTM Data Layer](doc:google-tag-manager/setup/install)
-- [Set up GA4 Event Tracking](doc:google-analytics/setup/install)
-
-## Related Resources
-
-- [GA4 DebugView](https://support.google.com/analytics/answer/7201382)
-- [Storyblok Visual Editor](https://www.storyblok.com/docs/guide/essentials/visual-editor)
-- [Nuxt.js Debugging](https://nuxt.com/docs/api/configuration/nuxt-config#debug)
+If a field from `content` is missing, look at the API request. `including_fields` and `excluding_fields` trim the response,[^5] and a request tuned for speed may have dropped it.

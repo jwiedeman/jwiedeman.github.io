@@ -1,363 +1,90 @@
 ---
 title: Common problems
-summary: Common issues and solutions for Webflow websites, including performance, tracking, and technical problems.
-status: imported
+summary: Changes that do not go live, scripts that break, a plan that upgraded itself, and other faults particular to Webflow, with the cause and the fix.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.webflow.com/data/docs/working-with-the-cms/publishing.md
+    quotes:
+      - "Live content with unpublished changes held in draft."
+      - "Content is in a draft state and has never been published."
+      - "publishToWebflowSubdomain: true"
+  - url: https://webflow.com/integrations/google-tag-manager
+    quotes:
+      - "custom code goes live only after you publish"
+  - url: https://community.webflow.com/discover-share/post/webflow-custom-code-map-where-each-of-the-5-code-boxes-lands-and-6-wwuO1Pt3JzJf5GS
+    quotes:
+      - "the snippet brought its own <html>, <head> or <body> tags, or a tag isn't closed"
+      - "Prettify in the code editor flags syntax errors."
+      - "the site already loads jQuery 3.5.1, and importing another version can conflict"
+  - url: https://webflow.com/pricing
+    quotes:
+      - "Two consecutive months over the limit triggers an automatic plan upgrade."
+      - "forms will stop working"
+      - "50 form submissions"
+      - "2 static pages"
+      - "Accept file uploads from site visitors through forms. Max file size: 10 MB."
+  - url: https://webflow.com/updates/client-seats
+    quotes:
+      - "the legacy Editor will no longer be available starting August 4, 2026"
+      - "your legacy Editor users will be assigned the Content Editor role by default"
+      - "All client seat users must have a Webflow account."
+  - url: https://webflow.com/integrations/google-site-tools-for-webflow
+    quotes:
+      - "Elements an app added stay on your site, and custom code it added is removed the next time you publish"
+      - "One field holds one token, so on a shared site any user can overwrite another user's verification."
+  - url: https://webflow.com/webflow-way/seo/site-level-seo
+    quotes:
+      - "Otherwise the canonical URLs for all of your site’s subpages will include double slashes"
+      - "you should remove the global canonical tag URL in your Site settings to prevent duplicate tags"
+  - url: https://webflow.com/updates/single-page-publishing
+    quotes:
+      - "Global changes are flagged so you know if style or component modifications were made on other pages in the Designer and will take effect on the next full-site publish."
+  - url: https://webflow.com/updates/per-page-css
+    quotes:
+      - "Custom code or embedded HTML that relies on user-defined CSS classes may not render properly when per page CSS is enabled."
+  - url: https://university.webflow.com/resources/checklists/build-and-launch-checklist
+    quotes:
+      - "Prevent search engines from indexing the Webflow staging subdomain so visitors are directed toward your intended production URLs."
 order: 1
 ---
 
-This guide provides solutions to common issues encountered when building, optimizing, and tracking Webflow websites. Whether you're experiencing performance problems, tracking failures, or technical glitches, you'll find diagnostic steps and solutions here.
+Tracking and speed have their own pages: [events not firing](doc:webflow/troubleshoot/events-not-firing), [slow loading](doc:webflow/troubleshoot/slow-loading) and [layout shift](doc:webflow/troubleshoot/layout-shift).
 
-## Common Problem Categories
+## A change is not on the live site
 
-### Performance Issues
+- **You published to the wrong place.** The `webflow.io` address and each of your own domains are separate targets.[^1]
+- **The CMS item is a draft.** A live item can hold unpublished changes while visitors still see the old version. An item that was never published can also sit in draft.[^1] Publish the item itself, not only the site.
+- **You published one page.** On plans with single-page publishing, changes to shared styles and components wait for the next full publish.[^8]
+- **It is custom code.** Saving is not enough. It goes live when you publish.[^2]
 
-Webflow sites can experience performance problems that affect user experience and search rankings:
+## Pasted code broke the page
 
-- **[Largest Contentful Paint (LCP)](doc:webflow/troubleshoot/slow-loading)**: Slow loading of largest visible content
-- **[Cumulative Layout Shift (CLS)](doc:webflow/troubleshoot/layout-shift)**: Unexpected layout shifts during page load
-- **Slow page load times**: Overall page speed optimization
-- **Large asset files**: Images, videos, and fonts causing slowdowns
+The snippet probably brought its own `<html>`, `<head>` or `<body>` tag, or left a tag open. The **Prettify** button in the code editor points out syntax errors.[^3]
 
-### Tracking and Analytics Issues
+If a jQuery plugin fails, look for a second copy of jQuery. Webflow already loads one, and another version can conflict.[^3] If pasted HTML lost its styles, check whether someone turned on **Per page CSS**.[^9]
 
-Problems with analytics and marketing pixels:
+## The plan changed or a limit stopped you
 
-- **[Events Not Firing](doc:webflow/troubleshoot/events-not-firing)**: GA4, Meta Pixel, or GTM events not tracking
-- **Duplicate events**: Same event firing multiple times
-- **Missing data**: Incomplete tracking data
-- **Tag conflicts**: Multiple tags interfering with each other
+- **The site moved to a higher plan by itself.** On paid plans this happens after two months in a row over the bandwidth limit.[^4] Large videos and uncompressed images are the first things to check.
+- **A free site hits a wall.** The Starter plan has 2 static pages and 50 form submissions.[^4]
+- **A file upload is refused.** The limit is 10 MB for each file, on plans that have the feature.[^4]
 
-### Webflow-Specific Issues
+## A client can no longer edit
 
-Issues unique to the Webflow platform:
+The old Editor was switched off on August 4, 2026. Its users were moved to free seats, as Content editors by default. They need a Webflow account of their own.[^5] If one was missed, [invite them again](doc:webflow/admin/add-users).
 
-- **Designer vs. published site differences**: Features working in Designer but not live
-- **CMS data not displaying**: Collection items not appearing correctly
-- **Form submission failures**: Webflow forms not submitting
-- **Ecommerce checkout problems**: Cart and checkout issues
-- **Interaction and animation glitches**: Webflow interactions not working
+## Something remains after removing an app
 
-### Hosting and Deployment
+Page elements that the app added stay until you delete them. Its scripts go at the next publish, not when you uninstall.[^6]
 
-Problems related to publishing and hosting:
+## Forms do nothing on an exported site
 
-- **Custom domain not working**: DNS and domain connection issues
-- **SSL certificate errors**: HTTPS and security certificate problems
-- **CDN caching issues**: Content not updating after publishing
-- **Staging vs. production differences**: Environment-specific problems
+Exported code has no form handling behind it.[^4] Point the form at another form service, or keep that page on Webflow.
 
-## General Troubleshooting Approach
+## Search engines show the wrong address
 
-### Step 1: Identify the Environment
-
-Determine where the problem occurs:
-
-- **Webflow Designer**: Does not execute custom code, JavaScript, or tracking tags
-- **Webflow Editor**: Limited functionality, may not show all features
-- **Staging site** (`yoursite.webflow.io`): Full functionality, useful for testing
-- **Production site** (custom domain): Live environment
-
-**Key rule**: Most tracking, custom code, and JavaScript only work on **published sites** (staging or production), NOT in the Designer or Editor.
-
-### Step 2: Reproduce the Issue
-
-Create a systematic reproduction process:
-
-1. Clear browser cache and cookies
-2. Use an incognito/private browser window
-3. Disable browser extensions (especially ad blockers)
-4. Try a different browser
-5. Test on a different device
-6. Document exact steps to reproduce
-
-### Step 3: Check Browser Console
-
-The browser console reveals JavaScript errors:
-
-1. Open your published site
-2. Press **F12** (Windows/Linux) or **Cmd+Option+I** (Mac)
-3. Go to **Console** tab
-4. Look for red error messages
-5. Check **Network** tab for failed requests
-
-### Step 4: Review Recent Changes
-
-Identify what changed before the problem started:
-
-- Recent Webflow publishes
-- New custom code additions
-- Tag updates in GTM
-- Webflow plan changes
-- Domain or DNS changes
-- Third-party integration updates
-
-### Step 5: Isolate the Problem
-
-Narrow down the source:
-
-- **Disable custom code**: Temporarily remove custom code sections
-- **Remove interactions**: Turn off Webflow interactions
-- **Disable tags**: Pause GTM tags one by one
-- **Test on different pages**: Determine if issue is site-wide or page-specific
-- **Create a test page**: Build a minimal page to reproduce the issue
-
-## Quick Diagnostic Checklist
-
-Use this checklist for any Webflow issue:
-
-- [ ] **Site published?** Verify latest changes are published
-- [ ] **Correct environment?** Testing on published site, not Designer
-- [ ] **Browser console clean?** No JavaScript errors
-- [ ] **Ad blockers disabled?** Privacy extensions can block tracking
-- [ ] **Custom code correct?** Syntax errors in custom code
-- [ ] **GTM published?** If using GTM, ensure container is published
-- [ ] **CMS data exists?** For CMS issues, verify content is published
-- [ ] **Form connected?** For forms, ensure proper form settings
-- [ ] **Cache cleared?** Hard refresh (Ctrl+Shift+R) to bypass cache
-- [ ] **Plan limits?** Check if issue is related to Webflow plan limits
-
-## Performance Issues
-
-### Symptoms
-
-- Slow page load times
-- Poor Core Web Vitals scores
-- Long time to interactive
-- Laggy animations
-- Slow mobile performance
-
-### Common Causes
-
-1. **Large images**: Unoptimized images slowing page load
-2. **Heavy custom code**: Too much JavaScript in custom code
-3. **Multiple tracking tags**: Many marketing pixels causing slowdown
-4. **Webflow interactions**: Complex interactions affecting performance
-5. **External embeds**: Third-party widgets and embeds
-6. **Fonts**: Multiple custom fonts with many weights
-
-### Quick Fixes
-
-- **Optimize images**: Use Webflow's responsive images and lazy loading
-- **Minimize custom code**: Remove unnecessary JavaScript
-- **Use GTM**: Consolidate tags in Google Tag Manager
-- **Defer non-critical scripts**: Use async/defer attributes
-- **Limit interactions**: Simplify complex Webflow interactions
-- **Reduce fonts**: Use fewer font families and weights
-
-**Detailed guides**:
-- [LCP Optimization](doc:webflow/troubleshoot/slow-loading)
-- [CLS Fixes](doc:webflow/troubleshoot/layout-shift)
-
-## Tracking Issues
-
-### Symptoms
-
-- GA4 not tracking page views
-- Meta Pixel not firing
-- GTM tags not executing
-- Events missing in analytics
-- Duplicate events appearing
-
-### Common Causes
-
-1. **Not published**: Tracking only works on published sites
-2. **Ad blockers**: Browser extensions blocking tracking
-3. **JavaScript errors**: Code errors preventing tag execution
-4. **Incorrect IDs**: Wrong measurement/pixel/container IDs
-5. **Missing GTM publish**: Changes in GTM not published
-6. **Tag conflicts**: Multiple installations of the same tag
-
-### Quick Fixes
-
-- **Publish site**: Ensure site is published, not just saved
-- **Disable ad blockers**: Test with extensions disabled
-- **Check console**: Look for JavaScript errors
-- **Verify IDs**: Confirm tracking IDs are correct
-- **Publish GTM**: If using GTM, publish container changes
-- **Remove duplicates**: Check for multiple tag installations
-
-**Detailed guide**: [Events Not Firing](doc:webflow/troubleshoot/events-not-firing)
-
-## Webflow Designer vs. Published Site
-
-### What Doesn't Work in Designer
-
-The Webflow Designer is a visual editing tool. These features do NOT work in Designer preview:
-
-- ✗ Custom code (head/footer code)
-- ✗ JavaScript execution
-- ✗ Analytics tags (GA4, Meta Pixel, GTM)
-- ✗ Form submissions
-- ✗ Ecommerce checkout
-- ✗ External API calls
-- ✗ Third-party embeds (some)
-- ✗ Dynamic CMS data (limited)
-
-### What DOES Work on Published Sites
-
-These features work on published staging and production sites:
-
-- ✓ All custom code
-- ✓ JavaScript and tracking tags
-- ✓ Form submissions
-- ✓ Ecommerce functionality
-- ✓ All integrations
-- ✓ CMS dynamic data
-- ✓ Interactions and animations
-
-**Solution**: Always test functionality on your published staging site (`yoursite.webflow.io`), not in the Designer.
-
-## Webflow Plan Limitations
-
-Common issues related to Webflow plan limits:
-
-| Issue | Cause | Solution |
-|-------|-------|----------|
-| Form submissions not arriving | Over submission limit | Upgrade plan or wait for reset |
-| CMS items not publishing | CMS item limit reached | Upgrade plan or remove old items |
-| Site not connecting to domain | Staging plan limitation | Upgrade to Site plan |
-| Ecommerce features unavailable | Not on Ecommerce plan | Upgrade to Ecommerce plan |
-| Team members can't access | Collaborator limit reached | Upgrade plan or remove collaborators |
-
-**Check your limits**: Webflow Dashboard > Project Settings > Billing & Plans
-
-## CDN and Caching Issues
-
-### Problem: Changes Not Appearing After Publishing
-
-Webflow uses a global CDN that caches your site for performance.
-
-1. **Wait 5-10 minutes**: CDN propagation takes time globally
-2. **Hard refresh**: Press Ctrl+Shift+R (Windows/Linux) or Cmd+Shift+R (Mac)
-3. **Clear browser cache**: Clear cache and cookies
-4. **Incognito mode**: Test in incognito/private window
-5. **Different device**: Check on phone or different computer
-6. **Check staging first**: Verify changes on webflow.io subdomain
-
-### Problem: Old Content Still Showing
-
-- **Republish site**: Publish again from Webflow
-- **Clear CDN cache**: Contact Webflow support for manual CDN purge
-- **Check DNS**: Ensure DNS points to correct Webflow servers
-- **Verify publish time**: Check when site was last published
-
-## Form Submission Issues
-
-### Problem: Forms Not Submitting
-
-- Form not connected to email notifications
-- Exceeded form submission limits
-- Required fields not filled
-- Spam filter blocking submissions
-- JavaScript errors on page
-
-1. **Check form settings**: Ensure form has email notifications configured
-2. **Verify plan limits**: Check if you've exceeded monthly submission limit
-3. **Test required fields**: Ensure all required fields are completing
-4. **Check spam folder**: Submissions may be in spam
-5. **Review browser console**: Check for JavaScript errors
-
-### Problem: Form Success Message Not Showing
-
-- Ensure success state is designed in Webflow
-- Check for CSS hiding success message
-- Verify form has success redirect configured
-- Check browser console for errors
-
-## CMS Issues
-
-### Problem: CMS Items Not Displaying
-
-- Items not published
-- Collection List settings incorrect
-- Filters excluding items
-- Reached CMS item limits
-
-1. **Publish CMS items**: Ensure items are set to "Published" status
-2. **Check Collection List settings**: Verify filter and sort settings
-3. **Remove filters**: Temporarily remove filters to see all items
-4. **Check plan limits**: Verify you haven't exceeded CMS item limits
-
-### Problem: CMS Field Data Not Appearing
-
-- Ensure field is connected to correct CMS collection
-- Check field is not empty in CMS
-- Verify field type matches element (e.g., image field to image element)
-- Republish after CMS changes
-
-## Ecommerce Issues
-
-### Problem: Add to Cart Not Working
-
-- Ensure product is published and in stock
-- Check inventory settings
-- Verify variant is selected (if product has variants)
-- Review browser console for errors
-- Test on published site, not Designer
-
-### Problem: Checkout Failing
-
-- Verify Stripe connection
-- Ensure shipping zones configured
-- Check tax settings
-- Test with different payment method
-- Review Webflow Ecommerce status page
-
-### Problem: Order Not Tracking
-
-- Verify ecommerce tracking code is correct
-- Ensure code is on order confirmation page
-- Check for JavaScript errors
-- Implement deduplication (prevent duplicate tracking on refresh)
-
-## Getting Help
-
-### Webflow Support
-
-- **Webflow Forum**: [forum.webflow.com](https://forum.webflow.com/)
-- **Webflow University**: [university.webflow.com](https://university.webflow.com/)
-- **Webflow Support**: Available on paid plans via chat
-
-### Community Resources
-
-- **Webflow Discord**: Active community support
-- **YouTube**: Webflow University channel
-- **Twitter**: @webflow for updates and tips
-
-### Professional Help
-
-- **Webflow Experts**: [experts.webflow.com](https://experts.webflow.com/)
-- **Agencies**: Certified Webflow partners
-- **Freelancers**: Hire on platforms like Upwork
-
-## Diagnostic Tools
-
-### Essential Browser Tools
-
-- **Chrome DevTools**: Press F12, check Console and Network tabs
-- **Google Tag Assistant**: [Chrome extension](https://tagassistant.google.com/)
-- **Meta Pixel Helper**: [Chrome extension](https://chrome.google.com/webstore/detail/meta-pixel-helper/fdgfkebogiimcoedlicjlajpkdmockpc)
-
-### Performance Tools
-
-- **Google PageSpeed Insights**: [pagespeed.web.dev](https://pagespeed.web.dev/)
-- **GTmetrix**: [gtmetrix.com](https://gtmetrix.com/)
-- **WebPageTest**: [webpagetest.org](https://www.webpagetest.org/)
-- **Chrome Lighthouse**: Built into Chrome DevTools
-
-### Webflow Tools
-
-- **Webflow Designer**: Built-in accessibility and SEO checks
-- **Webflow Editor**: Preview mode for content editors
-- **Webflow Analytics**: Basic site analytics
-
-## Next Steps
-
-- **[LCP Performance Issues](doc:webflow/troubleshoot/slow-loading)**
-- **[CLS Layout Shifts](doc:webflow/troubleshoot/layout-shift)**
-- **[Tracking Events Not Firing](doc:webflow/troubleshoot/events-not-firing)**
-
-Or return to:
-
-- **[Webflow Integrations](doc:webflow)**
-- **[Webflow Overview](doc:webflow)**
+- **The `webflow.io` copy is indexed.** Webflow's launch checklist says to keep search engines off the staging address.[^10] Do it before the first publish.
+- **Canonical addresses contain `//`.** The global canonical URL in **Site settings** ends in a slash. Remove the slash.[^7]
+- **Two canonical tags on a page.** Someone added one by hand while the global setting is on. Use one of the two.[^7]
+- **Search Console lost its verification.** The field holds a single code, so a colleague's code replaces yours.[^6] Agree on one owner, or verify through DNS.

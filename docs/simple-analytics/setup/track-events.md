@@ -1,52 +1,106 @@
 ---
 title: Track events and goals
-summary: Call sa_event("event_name") or add data-simple-event to a link; names keep only letters, digits and underscores and are case-sensitive; goals then filter page views and events, with metadata, into conversion cards.
-status: reviewed
-checked: 2026-12-16
+summary: Call sa_event("event_name") or add data-simple-event to an element. Names keep only letters, digits and underscores. A goal's steps are counted separately, so it is not a per-visitor funnel.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://docs.simpleanalytics.com/events
-  - https://docs.simpleanalytics.com/metadata
-  - https://docs.simpleanalytics.com/automated-events
-  - https://docs.simpleanalytics.com/goals
+  - url: https://docs.simpleanalytics.com/events
+    quotes:
+      - "Events that can happen within seconds from page load should be queued when the embed script hasn’t loaded yet."
+      - "window.sa_event=window.sa_event||function(){var a=[].slice.call(arguments)"
+      - "Our script replaces every other character (or group of characters) with an underscore and removes leading and trailing underscores."
+      - "Event names are case-sensitive."
+      - "Keep event names shorter than 1,000 characters. Longer names don’t show up in your dashboard."
+      - "Do not track does not play nice with callbacks, please skip callbacks for Do Not Track visitors."
+      - "if (window.sa_loaded && !dntActive) sa_event(\"outbound_link_to_affiliate\", callback);"
+  - url: https://docs.simpleanalytics.com/events/inline
+    quotes:
+      - "From script version 12, our main script sends an event when a visitor interacts with an element that has a data-simple-event attribute."
+      - "Put data-simple-event=\"form_name\" on your form tag."
+      - "We never collect what visitors type into your form."
+      - "Attributes starting with data-simple-event- are added as metadata, with dashes converted to underscores"
+      - "Add data-detect-404=\"true\" to the script to send a page_404 event when a page contains “404” and a request to the same URL confirms the 404 status."
+  - url: https://docs.simpleanalytics.com/automated-events
+    quotes:
+      - "This script is additional to the normal embed script."
+      - "it will track outbound links, email addresses clicks, phone number clicks, and amount of downloads for common files (pdf, csv, docx, xlsx, zip, doc, xls)"
+      - "The event is named after the number (for example phone_31612345678), or after the link’s title if it has one, and includes the number as phone metadata."
+      - "To keep the old behavior, leave phones out of data-collect."
+  - url: https://docs.simpleanalytics.com/metadata
+    quotes:
+      - "sa_event(\"click_buy\", { product_id: 10828, usd: 50.99 });"
+      - "If values have the same keys, they will be overwritten by the latest collect method."
+      - "Text is limited to 1000 characters. If it exceeds that limit, we truncate it."
+      - "We don’t allow nesting, functions, plain objects, arrays, empty strings, null, and undefined."
+      - "Do not include personal data in your metadata"
+  - url: https://docs.simpleanalytics.com/goals
+    quotes:
+      - "You need a plan that includes goals."
+      - "you can set up filters for your data and view the results in these cool goal cards"
+  - url: https://docs.simpleanalytics.com/install.md
+    quotes:
+      - "Each step of a [goal](https://docs.simpleanalytics.com/goals) counts the matching data on its own."
+      - "Visitors don't have to go through the earlier steps, so a later step can be higher than an earlier one."
+  - url: https://www.simpleanalytics.com/pricing.md
+    quotes:
+      - "Not included: events, goals and the APIs"
 order: 2
 ---
 
-## Send an event
+Events and goals are not part of the free plan.[^7] The samples below follow the vendor's documentation; we did not run them.
 
-```js
-sa_event("click_signup");
-```
+## Without code
 
-From script version 12, links and buttons can use an attribute instead:
+Load the automated events script next to the normal one. It records outbound links, clicks on email and phone links, and downloads of common file types.[^3]
 
 ```html
-<a href="/pricing" data-simple-event="click_pricing_page">See pricing</a>
+<script async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
+<script async src="https://scripts.simpleanalyticscdn.com/auto-events.js"></script>
 ```
 
-If events may fire within seconds of page load, add this queue function in the `<head>`, before other scripts, so early calls are not lost:
+A phone click is named after the number, such as `phone_31612345678`, or after the link's title. The number is stored as metadata either way. If your pages list private numbers, limit the script with `data-collect="outbound,emails,downloads"`.[^3]
+
+## In the HTML
+
+Since script version 12 the main script reads attributes. Put `data-simple-event` on a link, button or form; further `data-simple-event-` attributes become metadata. What people type into a form is not collected.[^2]
+
+```html
+<button data-simple-event="select_plan" data-simple-event-plan="team">Choose Team</button>
+```
+
+Adding `data-detect-404="true"` to the script tag sends a `page_404` event, but only if the text "404" is on the page and a second request to the same address returns status 404.[^2] An error page that says "Not found" without the number is missed.
+
+## In JavaScript
+
+```js
+sa_event("click_buy", { product_id: 10828, usd: 50.99 });
+```
+
+If an event can happen within seconds of the page loading, put this queue in the `<head>` before your other scripts, or early calls are lost:[^1]
 
 ```html
 <script>window.sa_event=window.sa_event||function(){var a=[].slice.call(arguments);window.sa_event.q?window.sa_event.q.push(a):window.sa_event.q=[a]};</script>
 ```
 
-These samples follow Simple Analytics' documentation; we did not run them.
+`sa_event` also accepts a callback, which many people use to send the visitor on to the next page. For a visitor with Do Not Track the callback cannot be relied on, and a link that waits for it may go nowhere. Check first:[^1]
 
-## Event names
+```js
+function go() { window.location.href = "https://example.com/"; }
+var dnt = parseInt(navigator.msDoNotTrack || window.doNotTrack || navigator.doNotTrack, 10) === 1;
+if (window.sa_loaded && !dnt) sa_event("outbound_link", go);
+else go();
+```
 
-Only letters, digits and underscores are kept. The script turns every other character, or run of characters, into an underscore and trims underscores at both ends, so `Sign up!` becomes `Sign_up`. Names are case-sensitive: `Click_Signup` and `click_signup` are two events. Names of 1,000 characters or more do not show in the dashboard.
+## Names and metadata
 
-## Automated events
+The script turns anything other than letters, digits and underscores into an underscore and trims the ends, so `Sign up!` arrives as `Sign_up`. Names are case-sensitive, and names of 1,000 characters or more do not show in the dashboard.[^1]
 
-A separate automated-events script, installed once, records outbound links, downloads, and clicks on email and phone links without further code. Use it before writing your own.
+Metadata values can be text, numbers, booleans or dates. Arrays and nested objects are not allowed, and text is cut at 1,000 characters. If the same key is set in more than one place, the last one wins: event call, then the `sa_metadata` object, then the callback function. Personal data is forbidden.[^4]
 
-## Metadata
+## Goals are not funnels
 
-Page views and events can carry metadata, for example a plan name or article type. It can be passed with `sa_event`, set on a window object, or returned from a callback; the three are merged. Metadata shows up in goals, the Events Explorer, exports, the Stats API and the Looker Studio connector.
+A goal is a card built from filters on page views and events, with extra steps if you want them.[^5] Each step counts its matches separately. Nobody has to pass the first step to be counted in the second, so a later step can be larger than an earlier one.[^6] Read the ratio between steps as a comparison of totals, not as the share of people who continued.
 
-Simple Analytics forbids personal data in metadata, such as email addresses or user identifiers, and says accounts that send it may be suspended.
+## Sales
 
-## Goals
-
-Goals (on plans that include them) are cards built from filters on page views and events, including metadata. Add steps to a goal to make a simple funnel, for example home page, then pricing page, then a signup event.
-
-There is no revenue field or order ID. If you want sales figures, send the value as metadata and read it in exports; Simple Analytics' docs do not describe summing it in the dashboard.
+The docs describe no order type or duplicate check. Their example sends the amount as metadata, `usd: 50.99`.[^4] A thank-you page that is reloaded can send the event again, so record the order on your server if the total matters, and treat the figure here as an indication.

@@ -1,289 +1,95 @@
 ---
 title: Add and remove users
-summary: Adding & Removing Users on Google Sites — setup, configuration, and best practices for Googlesites.
-status: imported
+summary: "Share the site with an email address or a Google Group. When someone leaves, check the draft link and move ownership before the account is deleted."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://td.usd.edu/TDClient/33/Portal/KB/PrintArticle?ID=7801
+    quotes:
+      - "Once you click the share button in the toolbar a box will pop up where you can add peoples emails."
+      - "If you choose Published Viewer they can only view the site that you have published."
+      - "There is also a box under the emails that says Notify people"
+  - url: https://newsitesguide.pjrprojects.co.uk/access-control
+    quotes:
+      - "If a user has zero logged-in accounts and visits either a non-existent site or a site that is not public they will be redirected to a login page."
+      - "The sharing settings for files in Drive are separate from the Site sharing settings and need to be set separately"
+      - "as the membership of the Google Group updates, the access to the Site updates with those changes"
+      - "In New Sites, you can invite a Google Group's email address to your Site as an editor or viewer."
+      - "the Site will not appear in your Sites list but you will still have access to it"
+  - url: https://newsitesguide.pjrprojects.co.uk/published-vs-unpublished
+    quotes:
+      - "A menu will be displayed showing who you have specifically given access to and allowing you to change who has access."
+      - "users will see the 404 error unless they are signed in with an account that the Site has been shared with"
+      - "https://accounts.google.com/AccountChooser?continue=https://SITEADDRESS"
+  - url: https://support.lanecc.edu/google-for-faculty/google-sites
+    quotes:
+      - "Under General Access ensure the \"Draft\" drop-down is set to restricted."
+  - url: https://www.steegle.com/google-sites/how-to/transfer-ownership
+    quotes:
+      - "In the sharing permissions change the newly added user from an editor to Is the owner and then Save changes"
+      - "Google Workspace does not allow to choose an owner to someone outside of your Google Workspace domain."
+      - "Published sites need republished and the published URL will change to incorporate the new Google Workspace domain."
+      - "The user will be the owner of the copy of the site"
+  - url: https://knowledge.workspace.google.com/admin/drive/transfer-drive-files-to-a-new-owner-as-an-admin
+    quotes:
+      - "The previous owner can still edit any transferred files, unless you delete their account or change their permissions."
+      - "Transferring files does not affect who has access to the files."
+      - "If you plan to delete the current owner's account, you can transfer ownership of their files when you delete the user."
+      - "Google doesn't support direct transfer of ownership to or from an external account"
+  - url: https://workspaceupdates.googleblog.com/2024/04/release-notes-04-12-2024.html
+    quotes:
+      - "site editors will now be prompted to address potential access permissions"
+  - url: https://support.stedwards.edu/TDClient/96/Portal/KB/ArticleDet?ID=1149
+    quotes:
+      - "All members with access to the Shared Drive will be able to edit the Site."
+  - url: https://knowledge.workspace.google.com/admin/drive/set-up-shared-drives-for-your-organization
+    quotes:
+      - "Files in shared drives are owned by your organization, rather than an individual."
+      - "These users can be added as members of shared drives, but only with Viewer privileges."
 order: 2
 ---
 
-Google Sites uses Google Account permissions for all access control. There are no standalone user accounts -- collaborators are added by sharing the site through Google Drive or the Sites editor. Permissions are managed via Google Drive sharing, Google Workspace Admin Console (for organizations), and the Google Drive API.
+A site has no accounts of its own. You share it with Google accounts, as you would a document.
 
-## Adding Editors via the Google Sites Editor
+## Add someone
 
-### Sharing a Site for Editing
+1. Open the site in the editor and click the share button in the toolbar.
+2. Enter the email address.[^1]
+3. Choose **Editor**, or **Published viewer** for someone who should only see the finished site.[^1] [Roles](doc:google-sites/admin/roles) explains what each can do.
+4. Leave **Notify people** checked to send an email, then confirm.[^1]
 
-1. Open the site in the Google Sites editor at [sites.google.com](https://sites.google.com)
-2. Click the **Share with others** icon (person with plus) in the top toolbar
-3. Under **Add people and groups**, enter one or more email addresses
-4. Select a permission level:
-   - **Editor** -- Can edit all pages, add content, change layouts, and publish
-   - **Viewer** -- Can only view the draft site (not the published version)
-5. Optionally check **Notify people** to send an email notification
-6. Click **Send**
+For a team, share with a Google Group instead of a list of names. Access then follows the group's membership.[^2] One side effect: people who have access only through a group do not see the site in their own list of sites,[^2] so send them the link.
 
-Editors can access the site immediately at `sites.google.com` and make changes. They cannot delete the site or change sharing settings unless they are also the owner.
+## Give access to the embedded files too
 
-### Permission Levels
+Sharing a site does not share the Drive files in it. Each document or folder has its own sharing settings.[^2] If you forget, a viewer opens the page and finds that the document will not load. The editor has prompted people about this since 2024.[^7] The easy fix is one folder for all embedded files, shared with the same group as the site.
 
-| Level | Can Edit | Can Publish | Can Share | Can Delete Site |
-|-------|----------|------------|-----------|----------------|
-| Owner | Yes | Yes | Yes | Yes |
-| Editor | Yes | Yes | No (unless granted) | No |
-| Viewer | No | No | No | No |
+## When someone sees a 404
 
-Google Sites has a simpler permission model than most CMS platforms -- there are no custom roles, no page-level permissions, and no content-type restrictions.
+Someone signed in to the wrong Google account does not get a request to switch. They get a "not found" page.[^3] Only someone who is not signed in at all is sent to the sign-in page.[^2] For private sites, send a link that makes them pick an account first:[^3]
 
-## Adding Users via Google Drive Sharing
-
-Since every Google Site is backed by a file in Google Drive, you can manage access through Drive:
-
-1. Open [drive.google.com](https://drive.google.com)
-2. Find the Google Site file (it appears as a Google Sites icon)
-3. Right-click and select **Share**
-4. Add people with Editor or Viewer access
-5. Click **Done**
-
-### Sharing via the Google Drive API
-
-```bash
-# Share a Google Site with a new editor using the Drive API
-# First, find the Site's Drive file ID from the Sites URL
-
-# Grant editor access
-curl -X POST "https://www.googleapis.com/drive/v3/files/FILE_ID/permissions" \
-  -H "Authorization: Bearer $(gcloud auth print-access-token)" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "role": "writer",
-    "type": "user",
-    "emailAddress": "jsmith@example.com"
-  }'
-
-# Grant viewer access
-curl -X POST "https://www.googleapis.com/drive/v3/files/FILE_ID/permissions" \
-  -H "Authorization: Bearer $(gcloud auth print-access-token)" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "role": "reader",
-    "type": "user",
-    "emailAddress": "viewer@example.com"
-  }'
-
-# List all current permissions on a Site
-curl -s "https://www.googleapis.com/drive/v3/files/FILE_ID/permissions?fields=permissions(id,emailAddress,role,type)" \
-  -H "Authorization: Bearer $(gcloud auth print-access-token)" | python3 -m json.tool
+```text
+https://accounts.google.com/AccountChooser?continue=https://sites.google.com/example.com/handbook
 ```
 
-### Sharing with a Google Group
+## Remove someone
 
-For team-wide access, share the site with a Google Group:
+Open the same dialog. It lists everyone who has been given access, and you can change each entry.[^3] Then check the other ways in:
 
-```bash
-# Share with an entire Google Group
-curl -X POST "https://www.googleapis.com/drive/v3/files/FILE_ID/permissions" \
-  -H "Authorization: Bearer $(gcloud auth print-access-token)" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "role": "writer",
-    "type": "group",
-    "emailAddress": "site-editors@yourdomain.com"
-  }'
-```
+- The **Draft** setting under general access. Set it to **Restricted**.[^4] Otherwise a removed editor may still get in with the link.
+- Groups the person belongs to.
+- The shared drive, if the site is in one. Its members can edit the site[^8] unless their access to the drive is view-only.[^9]
+- The embedded files, which have their own lists.
 
-This is the recommended approach for organizations -- manage group membership instead of individual site permissions.
+## When the owner leaves
 
-## Bulk User Management
+Do this before the account is deleted. A site in a shared drive needs no transfer, because the organization owns it, not a person.[^9]
 
-### Bulk Add Editors via Script
+**Within one organization**, the owner finds the site in Drive, shares it with the new owner, and then changes that person from editor to owner.[^5] If the owner cannot be reached, a Workspace administrator can transfer all of their Drive files, also as a step in deleting the user. Everyone who had access keeps it, the previous owner included, until you remove them or delete the account.[^6]
 
-```python
-#!/usr/bin/env python3
-"""bulk_share_site.py -- Add multiple editors to a Google Site via Drive API."""
+**To another organization or a personal account**, ownership cannot be transferred directly.[^6] There are two ways around it:[^5]
 
-from google.oauth2 import service_account
-from googleapiclient.discovery import build
+- Add the new owner as an editor and have them copy the site. They own the copy. The original stays where it is.
+- Move the site into a shared drive that belongs to the other organization. The site then has to be published again, and its `sites.google.com` address changes.
 
-SCOPES = ['https://www.googleapis.com/auth/drive']
-SERVICE_ACCOUNT_FILE = 'service-account-key.json'
-SITE_FILE_ID = 'your-site-drive-file-id'
-
-credentials = service_account.Credentials.from_service_account_file(
-    SERVICE_ACCOUNT_FILE, scopes=SCOPES
-)
-# If using domain-wide delegation:
-credentials = credentials.with_subject('admin@yourdomain.com')
-
-drive = build('drive', 'v3', credentials=credentials)
-
-editors = [
-    'alice@example.com',
-    'bob@example.com',
-    'carol@example.com',
-]
-
-for email in editors:
-    try:
-        permission = drive.permissions().create(
-            fileId=SITE_FILE_ID,
-            body={'role': 'writer', 'type': 'user', 'emailAddress': email},
-            sendNotificationEmail=True,
-        ).execute()
-        print(f'OK: {email} -> {permission["id"]}')
-    except Exception as e:
-        print(f'FAIL: {email} -> {e}')
-```
-
-### Audit All Shared Users
-
-```python
-#!/usr/bin/env python3
-"""audit_site_access.py -- List all users with access to a Google Site."""
-
-from google.oauth2 import service_account
-from googleapiclient.discovery import build
-
-SCOPES = ['https://www.googleapis.com/auth/drive.metadata.readonly']
-SERVICE_ACCOUNT_FILE = 'service-account-key.json'
-SITE_FILE_ID = 'your-site-drive-file-id'
-
-credentials = service_account.Credentials.from_service_account_file(
-    SERVICE_ACCOUNT_FILE, scopes=SCOPES
-)
-drive = build('drive', 'v3', credentials=credentials)
-
-permissions = drive.permissions().list(
-    fileId=SITE_FILE_ID,
-    fields='permissions(id,emailAddress,role,type,displayName)',
-).execute()
-
-print(f"{'Email':40s} {'Role':10s} {'Type':8s} Name")
-print('-' * 80)
-for p in permissions.get('permissions', []):
-    print(f"{p.get('emailAddress', 'N/A'):40s} {p['role']:10s} {p['type']:8s} {p.get('displayName', '')}")
-```
-
-## Removing Users
-
-### Removing via the Sites Editor
-
-1. Open the site in the Google Sites editor
-2. Click the **Share** icon
-3. Find the user in the sharing list
-4. Click the dropdown next to their name
-5. Select **Remove**
-6. Click **Save**
-
-### Removing via the Drive API
-
-```bash
-# Remove a specific user's access
-# First, get the permission ID
-PERM_ID=$(curl -s "https://www.googleapis.com/drive/v3/files/FILE_ID/permissions?fields=permissions(id,emailAddress)" \
-  -H "Authorization: Bearer $(gcloud auth print-access-token)" \
-  | python3 -c "import sys,json; perms=json.load(sys.stdin)['permissions']; print(next(p['id'] for p in perms if p.get('emailAddress')=='jsmith@example.com'))")
-
-# Delete the permission
-curl -X DELETE "https://www.googleapis.com/drive/v3/files/FILE_ID/permissions/$PERM_ID" \
-  -H "Authorization: Bearer $(gcloud auth print-access-token)"
-```
-
-### What Happens to Their Content
-
-When you remove a user from a Google Site:
-
-- **All content they added remains on the site** -- nothing is deleted
-- There is no per-page or per-section attribution in Google Sites, so there is no concept of "their content"
-- The removed user immediately loses access to edit the site
-- If the site is published publicly, the removed user can still view the published version (like any internet user)
-- **Revision history** retains the removed user's name on their edits
-- The removed user's Google Account is unaffected
-
-### Transferring Ownership
-
-```bash
-# Transfer site ownership to another user
-curl -X PATCH "https://www.googleapis.com/drive/v3/files/FILE_ID/permissions/PERM_ID" \
-  -H "Authorization: Bearer $(gcloud auth print-access-token)" \
-  -H "Content-Type: application/json" \
-  -d '{"role": "owner"}'
-```
-
-The original owner becomes an editor after transferring ownership.
-
-## Google Workspace Admin Controls
-
-For Google Workspace organizations, administrators can control Google Sites access at the organizational level:
-
-```
-Google Workspace Admin Console:
-Admin Console > Apps > Google Workspace > Sites
-
-Settings:
-├── Service status: ON/OFF for organization/OUs
-├── New Sites creation: Allow/Disallow per OU
-├── Sharing settings: Internal only / Anyone with the link
-├── Classic Sites: Enable/Disable (legacy)
-└── Drive and Docs sharing settings apply to Sites
-```
-
-### Restricting Site Creation by OU
-
-```bash
-# Using the Admin SDK Directory API to manage OU-level settings
-# This controls who can create new Google Sites
-
-gcloud admin-sdk settings update \
-  --org-unit="/Marketing" \
-  --service="sites" \
-  --setting="createSites=false"
-```
-
-### When a Google Workspace Account is Suspended
-
-If a Workspace admin suspends a user's account:
-
-- The user immediately loses access to all Google Sites they can edit
-- Sites they own continue to exist and remain published
-- Other editors can still access and edit the site
-- The suspended user's edits in revision history remain visible
-- To transfer ownership of their Sites, use the Admin Console's data transfer tool
-
-### Data Transfer on Account Deletion
-
-```
-Admin Console > Users > [User] > More options > Transfer data
-
-Transfer includes:
-- Google Drive files (including Google Sites)
-- Ownership is transferred to the selected user
-- Sharing permissions on transferred Sites are preserved
-```
-
-## Published Site Access vs. Editor Access
-
-Google Sites separates editing access from published site visibility:
-
-- **Editing access**: Controlled by Drive sharing (Editor/Viewer roles)
-- **Published site access**: Controlled by the publishing settings:
-  - **Public** -- Anyone on the internet can view
-  - **Restricted** -- Only specified people can view (uses Drive sharing)
-  - **Organization** -- Anyone in the Google Workspace domain can view
-
-```
-Sites editor > Publish > Publishing settings:
-├── Who can visit my published site
-│   ├── Everyone (public)
-│   ├── Everyone at [your domain]
-│   └── Only me / specific people
-└── Search settings
-    └── Request public search engines to not display this site
-```
-
-## Offboarding Checklist
-
-1. **Remove from all shared Sites** -- Check Google Drive for Sites shared with the departing user
-2. **Transfer ownership** of any Sites they own using the Admin Console data transfer tool
-3. **Review published Sites** -- Ensure no Sites the user owned are now inaccessible
-4. **Check Google Groups** -- If access was granted via a Group, remove the user from the Group
-5. **Suspend the Workspace account** -- This immediately revokes all Google Sites access
-6. **Audit sharing settings** -- Verify no Sites were inadvertently shared publicly by the departing user
-7. **Update publishing restrictions** -- If a Site was only shared with specific people, update the list
+Either way, plan for the old links.

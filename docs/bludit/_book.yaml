@@ -5,5 +5,5 @@ summary: Small open-source PHP content management system that stores pages in JS
 facts:
   plugins_path:
     value: Plugins → HTML Code → Activate
-    source: https://github.com/bludit/bludit/tree/3.22.0/bl-plugins/html-code
-    checked: 2026-12-16
+    source: https://github.com/bludit/bludit/blob/3.22.0/bl-kernel/admin/views/plugins.php
+    checked: 2026-12-22

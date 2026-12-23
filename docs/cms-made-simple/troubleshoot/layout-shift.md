@@ -1,164 +1,91 @@
 ---
-title: Layout shift (CLS)
-summary: Stabilize CMS Made Simple layouts by sizing Smarty template images, preloading theme fonts, and constraining module output containers.
-status: imported
+title: "Layout shift (CLS)"
+summary: "Image fields print no width or height unless the template adds them, and fonts linked with relative addresses fail in generated stylesheets."
+status: proven
+checked: 2026-12-22
+applies_to: CMS Made Simple 2.2
+sources:
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/lib/classes/internal/class.CMS_Content_Block.php
+    quotes:
+      - "$out = \"<img src=\\\"$img\\\"\";"
+      - "foreach( $tagparms as $key => $val ) {\n                        $out .= \" $key=\\\"$val\\\"\";"
+      - "$val = trim($val);\n                        if( !$val ) continue;"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/lib/plugins/function.page_image.php
+    quotes:
+      - "$out = \"<img src=\\\"$val\\\"\";"
+      - "if( !isset($params['alt']) ) $params['alt'] = $orig_val;"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/lib/lang/tags/en_US.php
+    quotes:
+      - "This plugin is deprecated and will be removed from the core at a later date."
+      - "Width of the image within the page. Defaults to true size."
+      - "Therefore any images, or other tags that require a url should use the [[root_url]] tag to force it to be an absolute url."
+      - "The smarty delimiters have been changed from the CMSMS standard { and } to [[ and ]]"
+      - "Because the cached files are generated in the tmp/cache directory of the CMSMS installation, the CSS relative working directory is not the root of the website."
+      - "Optionally output a full image tag, if the property value is not empty."
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/modules/News/templates/orig_summary_template.tpl
+    quotes:
+      - "<img src=\"{$entry->file_location}/{$field->value}\"/>"
+  - url: https://web.dev/articles/optimize-cls?hl=en
+    quotes:
+      - "Always include width and height size attributes on your images and video elements. Alternatively, reserve the required space with CSS aspect-ratio or similar."
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/lib/plugins/function.image.php
+    quotes:
+      - "$size = @getimagesize($gCms->config['image_uploads_path'].'/'.$params['src']);"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/lib/plugins/function.cms_stylesheet.php
+    quotes:
+      - "$stylesheet = '<!-- cms_stylesheet error: '.$e->GetMessage().' -->';"
 order: 4
 ---
 
-## What is CLS?
+[Cumulative Layout Shift](doc:concepts/web-performance/cls) explains the metric and how to find which element moves. In CMS Made Simple, start with the image tags, because none of the current ones adds a size.
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. CMS Made Simple (CMSMS) generates CLS from unsized images in Smarty templates, dynamically-loaded module content, and theme font loading.
+## Image tags print no size
 
-## CMSMS-Specific CLS Causes
+A browser needs `width` and `height` on an image, or a CSS `aspect-ratio`, to keep its place free while it loads.[^5]
 
-- **Images in content blocks without dimensions** -- the WYSIWYG editor (TinyMCE/MicroTiny) does not always save `width`/`height` on images
-- **News/Gallery module output** -- these modules inject content with varying heights depending on entry count and image sizes
-- **Theme font loading** -- CMSMS themes typically load Google Fonts via `@import` in CSS files, causing FOUT
-- **FormBuilder dynamic rendering** -- forms inserted via `{FormBuilder}` tags render after page load if using AJAX
-- **Ad/embed content in content blocks** -- editors paste iframe embeds without dimensions
+| Tag | Prints a size? |
+|---|---|
+| `{content_image block='...'}` | Only what you add to the tag[^1] |
+| `{page_image tag=true}` | Only what you add to the tag[^2] |
+| `{image src='...'}` | Yes, it measures the file,[^6] but the tag is deprecated[^3] |
+| An image field in the News sample template | No[^4] |
 
-## Fixes
-
-### 1. Add Image Dimensions in Smarty Templates
-
-Override the default content output to include dimensions:
+If every image in a field has the same shape, put that shape in the template. Both tags pass extra attributes to the `<img>`:[^1][^2]
 
 ```smarty
-{* In your page template -- wrap content images with aspect ratio *}
-<div class="page-content">
-  {$content}
-</div>
-
-{* For explicit image fields *}
-{if $content_obj->GetPropertyValue('hero_image')}
-  <div style="aspect-ratio: 16/9; overflow: hidden;">
-    <img
-      src="{uploads_url}/images/{$content_obj->GetPropertyValue('hero_image')}"
-      width="1200" height="675"
-      alt="{$content_obj->Name()|cms_escape}"
-      style="width: 100%; height: 100%; object-fit: cover;"
-    >
-  </div>
-{/if}
-```
-
-Add CSS to handle images in WYSIWYG content that lack dimensions:
-
-```css
-/* Fix unsized images in content blocks */
-.page-content img {
-  max-width: 100%;
-  height: auto;
-}
-
-.page-content img:not([width]) {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  object-fit: cover;
-}
-```
-
-### 2. Constrain Module Output Containers
-
-Wrap module output in fixed-height containers:
-
-```smarty
-{* News module summary list *}
-<div class="news-container" style="min-height: 400px; contain: layout;">
-  {News action='default' number=5 detailtemplate='news_detail' summarytemplate='news_summary'}
-</div>
-
-{* Gallery module *}
-<div class="gallery-container" style="min-height: 500px; contain: layout;">
-  {Gallery action='default' gallery='portfolio'}
-</div>
+{content_image block='hero' width='1600' height='900' class='hero' alt='Our workshop'}
 ```
 
 ```css
-/* Consistent card heights in News listings */
-.news-summary-item {
-  min-height: 200px;
-  contain: layout;
-}
-
-/* Gallery grid items */
-.gallery-item {
-  aspect-ratio: 1 / 1;
-  overflow: hidden;
-}
-
-.gallery-item img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
+.hero { width: 100%; height: auto; }
 ```
 
-### 3. Fix Font Loading
+Give the image a real description. `{content_image}` drops attributes with an empty value, so `alt=''` never reaches the page.[^1]
 
-Move font loading from CSS `@import` to HTML `<link>` with preconnect:
-
-```smarty
-{* In your layout template <head> *}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
-```
+If editors choose images of different shapes, reserve a box of one shape and let the image fill it. The braces in a stylesheet need no `{literal}`, because Smarty uses `[[` and `]]` there:[^3]
 
 ```css
-/* Size-adjust fallback to minimize text shift */
+.news-image { aspect-ratio: 16 / 9; width: 100%; object-fit: cover; }
+```
+
+For News, copy the summary template in Design Manager and add a class like this one to the `<img>`.
+
+Images inside the page text are up to the editor. Search the page source for `<img` tags without a width, and ask editors to leave the size fields filled in.
+
+## Fonts that never arrive
+
+Stylesheets from Design Manager are written to `tmp/cache`, so a relative address in them starts from that folder and not from the site root. The same rule that breaks a background image breaks a font: the file returns 404 and the text stays in the fallback font. Use `[[root_url]]`:[^3]
+
+```css
 @font-face {
-  font-family: 'Open Sans Fallback';
-  src: local('Arial');
-  size-adjust: 105%;
-  ascent-override: 110%;
-}
-
-body { font-family: 'Open Sans', 'Open Sans Fallback', Arial, sans-serif; }
-```
-
-### 4. Handle Embed Content
-
-Add CSS rules for common embeds pasted into CMSMS content blocks:
-
-```css
-/* Responsive iframe embeds */
-.page-content iframe {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  height: auto;
-  border: 0;
-}
-
-/* Social embeds */
-.page-content .twitter-tweet,
-.page-content .instagram-media {
-  min-height: 400px;
-  contain: layout;
+  font-family: "Example";
+  src: url("[[root_url]]/uploads/fonts/example.woff2") format("woff2");
+  font-display: swap;
 }
 ```
 
-### 5. Fix FormBuilder CLS
+With the address fixed, the font does load, and the swap itself can move text. [Font loading](doc:concepts/web-performance/font-loading) explains how to match the fallback.
 
-Forms injected via `{FormBuilder}` can cause shifts:
+## The whole page appears unstyled
 
-```css
-/* Reserve space for form containers */
-.formbuilder-form {
-  min-height: 300px;
-  contain: layout;
-}
-```
-
-## Measuring CLS on CMSMS
-
-1. **Chrome DevTools Performance tab** -- record and filter for layout shifts
-2. **PageSpeed Insights** -- test pages with News listings, Gallery output, and FormBuilder forms
-3. **Test with modules disabled** -- temporarily remove module calls from templates to isolate which module causes CLS
-4. **Mobile testing** -- CMSMS themes often have responsive layouts that reflow differently on mobile
-
-## Analytics Script Impact
-
-- CMSMS analytics are typically added via UDTs or template code -- ensure they do not inject visible elements
-- Cookie consent modules should use `position: fixed` overlays
-- Avoid analytics that inject survey popups or feedback widgets without fixed positioning
+If a page has no working stylesheet, look for `cms_stylesheet error` in its source. The tag prints the reason there as a comment, such as a design with no stylesheets attached, and shows nothing to the visitor.[^7]

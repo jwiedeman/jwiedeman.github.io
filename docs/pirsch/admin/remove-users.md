@@ -1,25 +1,49 @@
 ---
 title: Remove a user
-summary: In the dashboard's access settings click the trash icon next to the member; remove them from any team too, and delete access links they might hold, because links work without a login.
-status: reviewed
-checked: 2026-12-16
+summary: "Click the trash icon next to the member in the dashboard's access settings. Then check teams, auto-join domains, access links and API clients, which can each keep a way in."
+status: proven
+checked: 2026-12-22
 sources:
-  - https://docs.pirsch.io/advanced/access
-  - https://docs.pirsch.io/advanced/teams
-  - https://docs.pirsch.io/get-started/backend-integration
+  - url: https://docs.pirsch.io/advanced/access
+    quotes:
+      - "To remove a member, just click on the trash icon."
+      - "They always refer to the currently active domain."
+      - "allows anyone who has it to read your dashboard"
+      - "you can delete links to deny access without disrupting anyone who has another link"
+  - url: https://docs.pirsch.io/advanced/embedding
+    quotes:
+      - "create an access link on the Access settings page"
+  - url: https://docs.pirsch.io/advanced/teams
+    quotes:
+      - "Viewers have read access to all sites belonging to the team"
+      - "are automatically added to your team when they sign up"
+      - "Only sites that belong to an account with an active subscription will be tracked"
+  - url: https://docs.pirsch.io/api-sdks/api-guide-v1
+    quotes:
+      - "A client created on the Account Settings page can access everything and has essentially the same permissions as your account."
+      - "navigate to the Integration Settings or Account Settings page and click Add Client"
+  - url: https://docs.pirsch.io/api-sdks/api-v1
+    quotes:
+      - "the Owner role requires a domain transfer"
+      - "This endpoint removes a member from a domain or an organization."
+      - "This endpoint will remove a hostname from the auto-join list."
+      - "This endpoint deletes the entire user account after a one week grace time, including all dashboards belonging to it."
 order: 4
 ---
 
-1. Open the dashboard's settings and go to the access section.
-2. Click the trash icon next to the member.
+1. Open the dashboard's **Access** settings page.[^2]
+2. Click the trash icon next to the member.[^1]
 
-Access is per dashboard and team, so check each place the person could reach your data:
+That removes the person from one dashboard.[^1] Check the other ways in:
 
 | Where | What to do |
 |---|---|
-| Every dashboard they were invited to | Remove them in each one's access settings |
-| A team (Plus) | Remove them from the team's members. If the team uses an auto-join domain, a departing colleague with a company address could rejoin until their email account is closed |
-| Access links | Delete any link they were given; a link works for anyone who has it |
-| API clients | If they created an access key or client for your server integration, create a new one and delete the old one in **Settings → Integration → Clients** |
+| Other dashboards | Remove the member on each one |
+| Teams | Remove the member from the team too: it gives access to all its dashboards at once[^3] |
+| Auto-join domain | New accounts with a matching email address join the team.[^3] Close the person's mailbox first, or take the domain off the list[^5] |
+| Access links | A link works for anyone who has it. Delete the ones the person knew; other links keep working[^1] |
+| API clients | Replace any client whose secret the person knew. Clients are listed on the **Integration** settings page and, for the whole account, under **Account Settings**. One made in Account Settings can do nearly everything the account can[^4] |
 
-Removing a member does not delete their Pirsch account, and dashboards they own stay theirs. Only the team Owner's subscription pays for team dashboards, so if an Owner leaves, move the dashboards to a team or account that will keep paying, or they stop being tracked.
+## If the person owns the dashboard
+
+You cannot hand over ownership by changing a role; the dashboard has to be transferred.[^5] Do it before the owner leaves. Sites are tracked only while they belong to an account with an active subscription,[^3] and deleting an account also deletes its dashboards after one week.[^5]

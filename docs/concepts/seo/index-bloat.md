@@ -2,125 +2,84 @@
 title: "Index bloat"
 group: "Crawling and indexing"
 order: 12
-summary: Identify and remove low-value indexed pages that dilute your site authority.
-status: imported
+summary: "When surplus pages in a search index are worth removing, how to find them, and which removal method fits each kind."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/crawling/docs/crawl-budget
+    quotes:
+      - "If many of these URLs are duplicates, or you don't want them crawled for some other reason"
+      - "This is the factor that you can positively control the most."
+      - "Don't use noindex, as Google will still request, but then drop the page"
+      - "Blocked URLs, however, will stay part of your crawl queue much longer"
+      - "won't shift this newly available crawl budget to other pages unless Google is already hitting your site's crawl capacity limit"
+  - url: https://developers.google.com/search/docs/monitor-debug/search-operators/all-search-site
+    quotes:
+      - "The site: operator doesn't necessarily return all the URLs that are indexed"
+  - url: https://developers.google.com/search/docs/crawling-indexing/troubleshoot-crawling-errors
+    quotes:
+      - "Exposing many URLs on your site that you don't want crawled by Search can negatively affect a site's crawling and indexing."
+      - "Infinite spaces and proxies"
+      - "Hacked pages: Be sure to check"
+  - url: https://developers.google.com/search/docs/crawling-indexing/block-indexing
+    quotes:
+      - "it may take months for Googlebot to revisit a page"
+      - "the page or resource must not be blocked by a robots.txt file"
+  - url: https://developers.google.com/search/docs/crawling-indexing/remove-information
+    quotes:
+      - "remove a page hosted on your site from Google's search results within a day"
+      - "Requests made in the Removals tool last for about 6 months"
+  - url: https://developers.google.com/crawling/docs/faceted-navigation
+    quotes:
+      - "Return an HTTP 404 status code when a filter combination doesn't return results."
+      - "crawlers will typically access a very large number of faceted navigation URLs"
+      - "Use robots.txt to disallow crawling of faceted navigation URLs."
+  - url: https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag
+    quotes:
+      - "Header set X-Robots-Tag \"noindex, nofollow\""
 ---
 
-Index bloat occurs when search engines index thousands of low-value or duplicate pages that add no search value. These pages consume crawl budget, dilute topical authority, and drag down the average quality score of your indexed page set. A site with 50,000 indexed pages but only 5,000 worth ranking has a 90% bloat rate.
+Index bloat is an SEO trade term, not one Google uses in the documentation cited here. It means a search engine holds many pages from your site that nobody should land on: filter combinations, internal search results, empty tag pages, test pages. Google does say that exposing many unwanted addresses can harm a site's crawling and indexing.[^3] It gives no ratio or score, so treat any "bloat rate" as a tool's own invention.
 
-## Detecting Index Bloat
+## Decide whether it is worth fixing
 
-### Quick Size Check
+It matters when Google spends its visits on junk while new or updated pages wait. The number of addresses Google believes you have is the part of crawl budget you control most.[^1] On a small site whose new pages are indexed promptly, a few hundred stray tag pages are untidy and little more. [Crawl budget](doc:concepts/seo/crawlability-indexability#crawl-budget-is-a-problem-for-large-sites) has the sizes at which Google thinks it matters.
 
-Compare your actual indexable page count to what Google has indexed:
+## Find the surplus
 
-1. **site: operator**: Search `site:yourdomain.com` in Google. The result count is an estimate of indexed pages.
-2. **Search Console**: Navigate to Pages > Indexed pages for the exact count.
-3. **Screaming Frog**: Crawl the site and count pages returning 200 status with `index, follow` directives.
+1. Count the pages you want in search. A clean [sitemap](doc:concepts/seo/sitemap-issues) is that list.
+2. Compare it with the indexed pages in Search Console's Page indexing report. Do not count with a `site:` search, which does not return every indexed address.[^2]
+3. Group the addresses that are not in the sitemap by folder and parameter. The cause is usually a few templates, not thousands of separate decisions.
+4. Check the server log for the same patterns, to see what crawlers actually request.
 
-If Google's indexed count is more than 2x your intended indexable page count, you have index bloat.
+If the surplus is pages you never made, in another language or selling something, suspect a hack and check the Security Issues report.[^3]
 
-### Common Sources of Bloat
+## Pick the removal method
 
-| Source | Example | Typical Scale |
-|--------|---------|---------------|
-| Faceted navigation | `/shoes?color=red&size=10` | 10x-1000x product count |
-| Tag/category archives | `/blog/tag/seo/page/47` | 5x-50x content count |
-| Session/tracking parameters | `?utm_source=google&utm_medium=cpc` | 2x-5x page count |
-| Internal search results | `/search?q=blue+shoes` | Unlimited |
-| Calendar/date archives | `/2024/03/15/` | Thousands of empty pages |
-| Print/PDF versions | `/article?print=true` | 2x page count |
-| Pagination beyond useful depth | `/blog/page/200` | 10x-100x actual pages |
+| Kind of page | Method |
+|---|---|
+| Gone, or never had content | Return 404 or 410. Do the same for filter combinations with no results[^6] |
+| Useful to visitors, not to searchers (internal search, thank-you pages) | `noindex`, still crawlable[^4] |
+| A copy of another page | [Canonical tag or redirect](doc:concepts/seo/duplicate-content) |
+| Endless combinations that are not indexed yet | `Disallow` in [robots.txt](doc:concepts/seo/robots-txt)[^6] |
+| Must disappear today | The Removals tool, usually within a day. It lasts about six months, so add a permanent method too[^5] |
 
-### Audit with Search Console
+`noindex` can be sent as a header, which suits non-HTML files. In Apache, with `mod_headers` enabled:[^7]
 
-```
-# In Search Console, check for bloat indicators:
-1. Pages > Indexed pages - Note the total
-2. Pages > Not indexed > "Crawled - currently not indexed"
-   (Google crawled but decided not to index = quality signal)
-3. Pages > Not indexed > "Discovered - currently not indexed"
-   (Google found URLs but didn't bother crawling = budget signal)
+```apache
+<Files ~ "\.pdf$">
+  Header set X-Robots-Tag "noindex, nofollow"
+</Files>
 ```
 
-A high count in "Crawled - currently not indexed" means Google is spending budget on pages it ultimately rejects.
+## Order matters
 
-## Fixing Index Bloat
+Blocking pages in robots.txt that are already indexed freezes the problem. Google can no longer see a `noindex` or a 404 on them, and blocked addresses stay in its queue much longer than ones that return 404.[^1] Remove first, block later.
 
-### Noindex Low-Value Pages
+`noindex` does not save crawling either, since Google must fetch the page to see it.[^1] It cleans the index; 404s and robots.txt cut the requests. And cutting requests does not move Google's attention to your better pages unless it was already crawling as fast as your server allows.[^1]
 
-Apply `noindex` to pages that should exist for users but not in search results:
+Expect a slow decline. Google may take months to revisit an unimportant page,[^4] and these are unimportant pages by definition. Judge the result by whether new pages are picked up sooner, not by the falling count.
 
-```html
-<!-- Meta robots tag -->
-<meta name="robots" content="noindex, follow">
-```
+## Stop it coming back
 
-```
-# Or via X-Robots-Tag HTTP header (better for non-HTML resources)
-X-Robots-Tag: noindex, follow
-```
-
-Target these page types for noindex:
-- Internal search result pages
-- Paginated archives beyond page 3
-- Tag pages with fewer than 3 posts
-- User profile pages with no unique content
-- Thank-you and confirmation pages
-
-### Block Crawling with robots.txt
-
-For pages that should not be crawled at all (saving budget), use robots.txt:
-
-```
-# robots.txt
-User-agent: *
-Disallow: /search
-Disallow: /*?sort=
-Disallow: /*?filter=
-Disallow: /tag/*/page/
-Disallow: /*?print=
-```
-
-**Important**: robots.txt prevents crawling but not indexing. If other sites link to a blocked URL, Google may still index it based on anchor text. Use `noindex` for pages that must stay out of the index.
-
-### Consolidate with Canonicals
-
-When multiple URLs show similar content, use canonical tags to consolidate:
-
-```html
-<!-- On the duplicate page -->
-<link rel="canonical" href="https://example.com/shoes/blue-running-shoes">
-```
-
-### URL Parameter Handling
-
-For faceted navigation, implement parameter handling at the server level:
-
-```nginx
-# Nginx: Redirect parameterized URLs to canonical versions
-location / {
-  if ($args ~* "^(sort|filter|page_size)=") {
-    set $args "";
-    return 301 $uri;
-  }
-}
-```
-
-## Measuring Recovery
-
-After implementing fixes, track these metrics weekly:
-
-- **Indexed page count** in Search Console (should decrease toward target)
-- **Crawl stats** in Search Console > Settings > Crawl stats (crawl requests should shift toward important pages)
-- **Average position** for target keywords (should improve as bloat is removed)
-- **Crawl budget efficiency**: Calculate `valuable_pages_crawled / total_pages_crawled` from server logs
-
-Typical timeline: 4-8 weeks for Google to fully process noindex directives across a large site. Expect a temporary dip in indexed pages followed by improvements in ranking for your core content.
-
-## Prevention
-
-- Set up a monthly check comparing intended indexable pages vs. actual indexed count
-- Add noindex directives to CMS templates for search, tag, and archive pages at build time
-- Require SEO review for any feature that generates new URL patterns
-- Monitor the "Crawled - currently not indexed" count in Search Console; a rising number indicates new bloat sources
+Fix the template. Link filters and sort orders in a way crawlers do not follow into [endless combinations](doc:concepts/seo/faceted-navigation-seo), give empty listings a 404, and create a tag page only when there is something to put on it.

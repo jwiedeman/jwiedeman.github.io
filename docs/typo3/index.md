@@ -1,115 +1,106 @@
 ---
-title: TYPO3
-summary: An open-source PHP content management system, most used in German-speaking Europe, configured through TypoScript and Fluid templates.
-status: imported
+title: 'TYPO3'
+summary: 'An open-source PHP content management system for organizations that run several sites, languages and editor teams from one installation.'
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://typo3.com/typo3-cms/what-is-typo3
+    quotes:
+      - 'TYPO3 is suitable for both small-scale projects and multinational enterprises.'
+      - 'supported by a large global community and more than 1,000 members of the TYPO3 Association'
+  - url: https://typo3.org/project/licenses
+    quotes:
+      - 'TYPO3 CMS 3.x and higher is licensed under the GNU General Public License, version 2 or later.'
+  - url: https://typo3.org/project/history
+    quotes:
+      - 'Kasper launched the first public beta in August 2000'
+  - url: https://w3techs.com/technologies/segmentation/cl-de-/content_management
+    quotes:
+      - 'Shopify 6.5% TYPO3 6.4%'
+      - 'Percentages of websites using various content management systems among the sites that use German'
+  - url: https://w3techs.com/technologies/details/cm-typo3
+    quotes:
+      - 'TYPO3 is used by 0.5% of all the websites whose content management system we know.'
+  - url: https://get.typo3.org/api/v1/major/
+    quotes:
+      - '"release_date":"2026-04-21T00:00:00+02:00","maintained_until":"2029-06-30T00:00:00+02:00","elts_until":"2032-06-30T00:00:00+02:00"'
+      - '"release_date":"2024-10-15T00:00:00+02:00","maintained_until":"2027-12-31T00:00:00+01:00","elts_until":"2030-12-31T00:00:00+01:00"'
+      - '"release_date":"2023-04-25T00:00:00+02:00","maintained_until":"2026-04-30T00:00:00+02:00","elts_until":"2030-04-30T00:00:00+02:00"'
+      - '"category":"php","name":"php","min":"8.2.0","max":"8.5.99"'
+      - '"category":"php","name":"php","min":"8.1.0","max":"8.4.99"'
+  - url: https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/Security/Versions/Index.html
+    quotes:
+      - 'LTS versions get full support (bug fixes and security fixes) for at least three years.'
+      - 'TYPO3 GmbH is offering an Extended Long Term Support (ELTS) service'
+      - 'The content rendering may change, so that updates in TypoScript, templates or CSS code may be necessary.'
+  - url: https://docs.typo3.org/m/typo3/reference-typoscript/14.3/en-us/Introduction/Index.html
+    quotes:
+      - 'TypoScript is not a programming language but a means of configuring the website.'
+      - 'Frontend TypoScript is mainly used to configure which data should be send to the Fluid templates.'
+  - url: https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/ApiOverview/Fluid/Index.html
+    quotes:
+      - 'Fluid is a templating engine commonly used within TYPO3.'
+  - url: https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/ExtensionArchitecture/Index.html
+    quotes:
+      - 'A site package is a custom TYPO3 extension containing files that together provide a site'
+  - url: https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/ApiOverview/SiteHandling/Basics.html
+    quotes:
+      - 'Language configuration: the languages of my site.'
+      - 'located at <project-root>/config/sites/<identifier>/'
+      - 'config/sites/<some_site>/config.yaml | typo3conf/sites/<some_site>/config.yaml'
+  - url: https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/ExtensionArchitecture/Extbase/Caching/NonCacheable.html
+    quotes:
+      - 'it runs once, and its rendered output is stored in the page cache and reused for every following visitor'
+      - 'it is rendered fresh on every single request, after the page cache has been read'
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/core/Documentation/Changelog/14.1/Feature-108539-Default-Theme-Camino.rst
+    quotes:
+      - 'On fresh classic-mode installations, the theme will be enabled by default.'
+      - 'On Composer-mode installations, the package `typo3/theme-camino` needs to be required'
+      - 'it will be moved to TER/Packagist/GitHub in a separate repository in v15.0'
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/core/Documentation/Changelog/14.0/Feature-107628-ImprovedBackendModuleNamingAndStructure.rst
+    quotes:
+      - 'TYPO3 Core''s backend module structure has been modernized with clearer, more intuitive naming conventions'
+  - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/frontend/Classes/Middleware/PrepareTypoScriptFrontendRendering.php
+    quotes:
+      - '''groupIds'' => implode('','', $this->context->getAspect(''frontend.user'')->getGroupIds())'
+      - '''setupConditionList'' => $frontendTypoScript->getSetupConditionList()'
+  - url: https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/ApiOverview/Backend/AccessControl/PasswordReset/Index.html
+    quotes:
+      - 'config/system/additional.php | typo3conf/system/additional.php'
+  - url: https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/Administration/UserManagement/Groups/Index.html
+    quotes:
+      - 'typo3/sysext/core/bin/typo3 setup:begroups:default'
 ---
 
-TYPO3 is an open-source PHP CMS aimed at larger sites: many editors, many languages, several sites in one installation, and fine-grained permissions. It is most widely used in Germany, Austria, Switzerland, the Netherlands and France.
+TYPO3 is a free CMS that you run on your own server, licensed under the GPL.[^2] The project presents it for anything from small sites to multinational companies.[^1] Its first public beta came out in August 2000.[^3] In December 2026 the W3Techs survey found it on 6.4% of the sites in German whose CMS is known,[^4] against 0.5% worldwide.[^5]
 
-Three parts matter when you change what a page outputs:
+Its case is structure. One installation can hold several sites, each with its own domains and languages,[^11] and access can be set by page, language, record type and field. See [how access works](doc:typo3/admin/access-overview).
 
-- **TypoScript** is configuration, not a programming language. It describes how the page object is assembled, including what goes in the head.
-- **Fluid** is the template engine.
-- **A site package** is the extension that holds a site's TypoScript, templates and assets, so they can be version-controlled.
+Choose something else for a small site without a developer. Changing what a page outputs means editing TypoScript and templates, and a new major version can require changes to both.[^7]
 
-TYPO3 caches each rendered page. Content that depends on the visitor must be rendered by an uncached object such as `USER_INT`, or fetched in the browser.
+## Which version to run
 
-Major versions get about three years of free maintenance, then paid extended support (ELTS). Version 14 LTS is maintained until June 2029 and version 13 until December 2027. Free support for version 12 ended in April 2026.
+The dates and PHP ranges are the project's own.[^6]
 
-It is a poor fit for a small site without a developer: the concepts take time to learn and upgrades between major versions need work.
+| Version | LTS release | Free support ends | Paid support (ELTS) ends | PHP |
+|---|---|---|---|---|
+| 14 | April 21, 2026 | June 30, 2029 | June 30, 2032 | 8.2 to 8.5 |
+| 13 | October 15, 2024 | December 31, 2027 | December 31, 2030 | 8.2 to 8.5 |
+| 12 | April 25, 2023 | Ended April 30, 2026 | April 30, 2030 | 8.1 to 8.4 |
 
-To add scripts, see [add scripts and tags](doc:typo3/setup/add-scripts).
+LTS versions get at least three years of free fixes. After that, TYPO3 GmbH sells extended support.[^7]
 
-## Data Layer Implementation
+Version 14 renamed and moved many back-end modules,[^14] so instructions written for 13 and earlier often name menus that no longer exist. This book uses the version 14 names.
 
-### Dynamic Data with USER_INT (Uncached)
+The paths and commands are those of a Composer installation. In a classic one, `config/sites` and `config/system` are in `typo3conf/`,[^11][^16] and the command `vendor/bin/typo3` is `typo3/sysext/core/bin/typo3`.[^17]
 
-For user-specific data that must not be cached, use `USER_INT`:
+## How a page is built
 
-```typoscript
-page.headerData.6 = USER_INT
-page.headerData.6 {
-    userFunc = TYPO3\CMS\Extbase\Core\Bootstrap->run
-    extensionName = SitePackage
-    pluginName = DataLayer
-}
-```
+- **TypoScript** is configuration, not a programming language. Today it mostly decides which data goes to the templates.[^8]
+- **Fluid** is the template engine.[^9]
+- A **site package** is an extension that holds one site's templates, styles and settings.[^10]
+- The **site configuration** is a folder of files under `config/sites/`, not a set of database records.[^11]
 
-Register the plugin in your extension's `ext_localconf.php`:
+Version 14 includes a ready theme named Camino. A new classic installation turns it on, a Composer project has to require the package `typo3/theme-camino`. It will leave the core in version 15,[^13] so treat it as a starting point, not as a long-term base.
 
-```php
-<?php
-\TYPO3\CMS\Extbase\Utility\ExtensionUtility::configurePlugin(
-    'SitePackage',
-    'DataLayer',
-    [\Vendor\SitePackage\Controller\DataLayerController::class => 'render'],
-    [\Vendor\SitePackage\Controller\DataLayerController::class => 'render']
-);
-```
-
-The controller:
-
-```php
-<?php
-namespace Vendor\SitePackage\Controller;
-
-use Psr\Http\Message\ResponseInterface;
-use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
-use TYPO3\CMS\Core\Context\Context;
-
-class DataLayerController extends ActionController
-{
-    public function __construct(
-        private readonly Context $context
-    ) {}
-
-    public function renderAction(): ResponseInterface
-    {
-        $userAspect = $this->context->getAspect('frontend.user');
-
-        $data = [
-            'userLoggedIn' => $userAspect->isLoggedIn(),
-            'userGroups' => implode(',', $userAspect->getGroupIds()),
-        ];
-
-        $this->view->assign('dataLayerJson', json_encode($data));
-        return $this->htmlResponse();
-    }
-}
-```
-
-The Fluid template for the plugin (`Resources/Private/Templates/DataLayer/Render.html`):
-
-```html
-<script>
-window.dataLayer = window.dataLayer || [];
-window.dataLayer.push({f:format.raw(value:"{dataLayerJson}")});
-</script>
-```
-
-### Data Layer in Fluid Templates with ViewHelpers
-
-For values available in the Fluid rendering context, use inline script blocks in your template:
-
-```html
-<f:section name="HeaderAssets">
-<script>
-window.dataLayer = window.dataLayer || [];
-window.dataLayer.push({
-    'contentType': '{data.CType}',
-    'contentUid': '{data.uid}',
-    'sysLanguageUid': '{data.sys_language_uid}'
-});
-</script>
-</f:section>
-```
-
-## Common Issues
-
-| Issue | Cause | Fix |
-|-------|-------|-----|
-| Tracking scripts disappear after clearing cache | TypoScript include was not saved or extension was not activated | Verify the TypoScript include is added to your root template record at `Web > Template > Info/Modify > Edit whole template record > Includes` |
-| Extension settings do not take effect | TYPO3's caching of TypoScript and configuration objects | Clear all caches via `Admin Tools > Maintenance > Flush TYPO3 and PHP Cache`, or run `vendor/bin/typo3 cache:flush` |
-| Scripts render on pages where they should not | No page or tree condition applied to the TypoScript | Use conditions to restrict: `[tree.rootLineIds hasValue 42]` or `[page["doktype"] == 1]` |
-| Multi-site setup sends all hits to one GA4 property | Same TypoScript constants apply to all site roots | Use TypoScript conditions per site root: `[site("identifier") == "site-a"]` to set different container IDs |
-| Fluid template variables are HTML-encoded in script blocks | Fluid auto-escapes output by default | Use `{value -> f:format.raw()}` or `<f:format.raw>{value}</f:format.raw>` to prevent escaping inside `<script>` blocks |
+TYPO3 stores the finished page and reuses it. It keeps separate copies for each combination of website user groups and matching TypoScript conditions,[^15] but not for each person. Output that depends on the individual visitor has to come from a part marked as not cacheable, which runs on every request,[^12] or be fetched by the browser. See what that does to [tracking](doc:typo3/troubleshoot/events-not-firing) and to [speed](doc:typo3/troubleshoot/slow-loading).

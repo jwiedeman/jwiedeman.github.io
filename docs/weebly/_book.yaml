@@ -3,5 +3,17 @@ category: site-builder
 status: active
 owner: Block (Square)
 launched: 2006
-summary: Website builder owned by Square; still running in the United States and most large markets, withdrawn from 67 countries in 2026.
-facts: {}
+summary: Website builder owned by Square; withdrawn from 67 countries in 2026 and still running elsewhere, though Square steers new sites to Square Online.
+facts:
+  header_code_path:
+    value: Settings → SEO → Header Code
+    source: https://squareup.com/help/us/en/article/7338-site-settings-settings-tab
+    checked: 2026-12-22
+  editors_path:
+    value: Settings → Editors
+    source: https://squareup.com/help/us/en/article/7256
+    checked: 2026-12-22
+  sign_in_end:
+    value: 11 January 2027
+    source: https://www.weebly.com/app/help/api/public/help-center/topics/changes-to-weebly-global-operations
+    checked: 2026-12-22

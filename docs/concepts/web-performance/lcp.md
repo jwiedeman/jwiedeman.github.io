@@ -3,321 +3,86 @@ title: "Largest Contentful Paint (LCP)"
 group: "Core Web Vitals"
 order: 2
 terms: ["Largest Contentful Paint", "LCP"]
-summary: Diagnose and fix slow Largest Contentful Paint to improve loading performance and Core Web Vitals scores
-status: imported
+summary: "What counts as the largest element, how to split a slow LCP into four parts, and which fix goes with each part."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://web.dev/articles/lcp?hl=en
+    quotes:
+      - "LCP reports the render time of the largest image, text block, or video visible in the viewport, relative to when the user first navigated to the page."
+      - "To provide a good user experience, sites should strive to have Largest Contentful Paint of 2.5 seconds or less."
+      - "An element with a background image loaded using the url() function"
+      - "Elements with an opacity of 0, that are invisible to the user"
+      - "Elements that cover the full viewport, that are likely considered as background rather than content"
+      - "Placeholder images or other images with a low entropy"
+      - "The browser will stop reporting new entries as soon as the user interacts with the page (via a tap, scroll, or keypress)"
+      - "LCP includes any unload time from the previous page, connection set up time, redirect time, and other Time To First Byte (TTFB) delays"
+  - url: https://developers.google.com/speed/docs/insights/v5/about
+    quotes:
+      - "LCP [0, 2500ms] (2500ms, 4000ms] over 4000ms"
+  - url: https://web.dev/articles/optimize-lcp?hl=en
+    quotes:
+      - "The time between TTFB and when the browser starts loading the LCP resource."
+      - "The time between when the LCP resource finishes loading and the LCP element rendering fully."
+      - "If the LCP element doesn't require a resource load to render, this time is 0."
+      - "it wouldn't actually improve LCP because the time would just shift to the element render delay subpart"
+      - "Never lazy-load your LCP image"
+      - "The LCP element is an <img> that is dynamically added to the page using JavaScript."
+      - "The LCP element requires a CSS background image."
+      - "setting a high priority on more than one or two images makes priority setting unhelpful in reducing LCP"
+      - "such as an A/B testing library that's still determining what experiment the user should be in"
+      - "Rendering of the entire page is blocked due to stylesheets or synchronous scripts in the <head> that are still loading."
+      - "the best option is to serve images from the same origin as your HTML document"
+      - "Time to first byte ~40% Resource load delay <10% Resource load duration ~40% Element render delay <10%"
+      - "in the Insights of a performance trace including a breakdown of the LCP subpart timings"
+  - url: https://web.dev/articles/top-cwv?hl=en
+    quotes:
+      - "the majority of origins with poor LCP spend less than 10% of their p75 LCP time downloading the LCP image"
+  - url: https://web.dev/articles/lab-and-field-data-differences?hl=en
+    quotes:
+      - "The LCP element identified in a lab test may not be the same LCP element users see when visiting your page."
+      - "Different device screen sizes result in different elements being visible within the viewport."
+  - url: https://almanac.httparchive.org/en/2025/performance
+    quotes:
+      - "with 85.3% of desktop pages and 76% of mobile pages having an image as their LCP element"
 ---
 
-## What This Means
+LCP is the time from the start of the visit until the largest image, text block or video in the visible part of the page is drawn. Aim for 2.5 seconds or less.[^1] Over 4 seconds is poor.[^2] The [75th percentile rule](doc:concepts/web-performance/core-web-vitals#what-passing-means) applies.
 
-Largest Contentful Paint (LCP) measures the time it takes for the largest content element in the viewport to become fully visible and rendered. This is a Core Web Vital metric that directly correlates with user-perceived loading speed.
+## Find the LCP element first
 
-### LCP Thresholds
+It is an image on 76% of mobile pages and 85% of desktop pages, according to HTTP Archive's 2025 Web Almanac.[^6] It can also be a headline, a paragraph, a video or a CSS background image. Chrome skips elements with an opacity of 0, elements that fill the whole viewport, and blurry placeholders with little detail. It stops looking once the visitor taps, scrolls or presses a key.[^1]
 
-- **Good:** < 2.5 seconds (green)
-- **Needs Improvement:** 2.5 - 4.0 seconds (yellow)
-- **Poor:** > 4.0 seconds (red)
+Record a load in the Performance panel of Chrome DevTools, which shows LCP and its parts.[^3] The element can differ between phone and desktop, so check both.[^5]
 
-### Impact on Your Business
+## Split the time into four parts
 
-**User Experience:**
-- Users perceive pages with fast LCP as loading quickly
-- Slow LCP creates impression of poor website quality
-- Directly correlates with bounce rate and engagement
+| Part | What happens | Share on a fast page |
+|---|---|---|
+| Time to first byte | The HTML starts to arrive | about 40% |
+| Load delay | The browser has not yet asked for the image | under 10% |
+| Load duration | The image downloads | about 40% |
+| Render delay | The image is there but not shown | under 10% |
 
-**Search Rankings:**
-- LCP is a confirmed Google ranking factor
-- Poor LCP can reduce search visibility
-- Required for top search result positions
+The shares are Google's guideline. For text in a system font, load delay and load duration are zero.[^3]
 
-**Conversion Rates:**
-- Every 100ms improvement in LCP can increase conversion rates by up to 1%
-- Sites with LCP < 2.5s see significantly higher engagement
-- Mobile users are especially sensitive to LCP performance
+Compressing the image is often the wrong place to start: Google found that most sites with poor LCP spend under 10% of it downloading the image.[^4] If something else holds back the drawing, a smaller file only moves the wait to render delay.[^3]
 
-### Common LCP Elements
+## Fix the part that is slow
 
-The LCP element is typically:
-- Hero images or banner images
-- Video thumbnails or poster images
-- Large background images loaded via CSS
-- Large text blocks (headlines, paragraphs)
-- Product images on e-commerce sites
+**Load delay.** The browser should find the image in the HTML itself. It cannot if a script inserts the image, or if the address is in a stylesheet.[^3] Use a plain `<img>`, or preload the background image:
 
-## How to Diagnose
+```html
+<img src="/hero.webp" width="1200" height="600" fetchpriority="high" alt="Red canoe on a lake">
 
-### Method 1: PageSpeed Insights (Recommended)
+<!-- only if the image must stay a CSS background -->
+<link rel="preload" as="image" href="/hero.webp" fetchpriority="high">
+```
 
-1. Navigate to [PageSpeed Insights](https://pagespeed.web.dev/)
-2. Enter your website URL
-3. Click "Analyze"
-4. Review the LCP score in the Core Web Vitals section
-5. Scroll to "Diagnostics" section to see:
-   - Which element is the LCP element
-   - What's causing the delay
-   - Specific optimization opportunities
+Never put `loading="lazy"` on the LCP image, and give `fetchpriority="high"` to no more than one or two images.[^3] Check whether your theme or an image plugin lazy-loads every image. See [lazy loading](doc:concepts/web-performance/lazy-loading).
 
-**What to Look For:**
-- LCP element identification (shown with screenshot)
-- LCP breakdown timing (TTFB, resource load time, render time)
-- Recommended optimizations
+**Render delay.** Stylesheets and synchronous scripts in the `<head>` hold back the whole page: see [render-blocking resources](doc:concepts/web-performance/render-blocking-resources). An A/B testing script that hides the page while it picks a variant does the same.[^3]
 
-### Method 2: Chrome DevTools
+**Load duration.** Serve the right size and format: see [image optimization](doc:concepts/web-performance/image-optimization). Serve the image from the same domain as the page if you can, which saves a connection.[^3]
 
-1. Open your website in Chrome
-2. Press `F12` to open DevTools
-3. Navigate to the "Performance" tab
-4. Click the record button (circle)
-5. Refresh the page
-6. Stop recording after page load completes
-7. Look for the "LCP" marker in the timeline
-8. Click the LCP marker to see which element it represents
-
-**What to Look For:**
-- Total LCP time
-- Which element triggered LCP
-- When resources loaded relative to page load
-- Blocking resources before LCP
-
-### Method 3: Web Vitals Extension
-
-1. Install the [Web Vitals Chrome Extension](https://chrome.google.com/webstore/detail/web-vitals/ahfhijdlegdabablpippeagghigmibma)
-2. Visit your website
-3. Click the extension icon
-4. View real-time LCP measurement
-5. LCP element is highlighted with a red overlay
-
-**What to Look For:**
-- Real-time LCP score
-- Visual identification of LCP element
-- Score changes during page interaction
-
-### Method 4: Real User Monitoring
-
-1. Check Google Search Console > Core Web Vitals report
-2. Review 28-day aggregated real user data
-3. Identify pages with poor LCP
-4. Review URL-specific performance
-
-**What to Look For:**
-- Real user experience data (field data)
-- Mobile vs desktop LCP differences
-- Specific problem URLs
-- Trends over time
-
-## General Fixes
-
-### Fix 1: Optimize LCP Image
-
-**If your LCP element is an image:**
-
-1. **Reduce image file size:**
-   - Use modern formats (WebP with JPEG fallback)
-   - Compress images without quality loss (TinyPNG, Squoosh, ImageOptim)
-   - Target: < 200KB for hero images, < 100KB for other images
-
-2. **Set appropriate dimensions:**
-   ```html
-   <img
-     src="hero.jpg"
-     width="1200"
-     height="600"
-     alt="Hero image description"
-   >
-   ```
-
-3. **Add priority hints:**
-   ```html
-   <img
-     src="hero.jpg"
-     fetchpriority="high"
-     loading="eager"
-   >
-   ```
-
-4. **Preload critical images:**
-   ```html
-   <link
-     rel="preload"
-     as="image"
-     href="hero.jpg"
-     fetchpriority="high"
-   >
-   ```
-
-### Fix 2: Eliminate Render-Blocking Resources
-
-**Remove or defer resources that block initial render:**
-
-1. **Defer non-critical JavaScript:**
-   ```html
-   <script src="script.js" defer></script>
-   ```
-
-2. **Inline critical CSS:**
-   - Extract CSS needed for above-fold content
-   - Place in `<style>` tag in `<head>`
-   - Defer non-critical CSS
-
-3. **Use async for third-party scripts:**
-   ```html
-   <script src="analytics.js" async></script>
-   ```
-
-4. **Remove unused CSS and JavaScript:**
-   - Audit loaded resources
-   - Remove or defer unused code
-   - Split code into critical and non-critical bundles
-
-### Fix 3: Improve Server Response Time (TTFB)
-
-**LCP cannot start until server responds:**
-
-1. **Use a CDN (Content Delivery Network):**
-   - Serve content from geographically distributed servers
-   - Reduces latency for global users
-   - Examples: Cloudflare, Fastly, AWS CloudFront
-
-2. **Enable caching:**
-   - Server-side caching (Redis, Memcached)
-   - Browser caching with proper cache headers
-   - Static asset caching
-
-3. **Upgrade hosting:**
-   - Ensure adequate server resources (CPU, RAM)
-   - Consider dedicated or VPS hosting over shared
-   - Use hosting optimized for your platform
-
-4. **Optimize database queries:**
-   - Add database indexes
-   - Cache query results
-   - Optimize slow queries
-
-### Fix 4: Optimize CSS Background Images
-
-**If LCP element is a CSS background image:**
-
-1. **Avoid CSS backgrounds for critical images:**
-   ```html
-   <!-- Instead of CSS background-image -->
-   <img src="hero.jpg" alt="Hero">
-   ```
-
-2. **Preload background images:**
-   ```html
-   <link rel="preload" as="image" href="hero.jpg">
-   ```
-
-3. **Use responsive images:**
-   ```css
-   .hero {
-     background-image: image-set(
-       url("hero.webp") type("image/webp"),
-       url("hero.jpg") type("image/jpeg")
-     );
-   }
-   ```
-
-### Fix 5: Optimize Web Fonts
-
-**If LCP element is text with custom fonts:**
-
-1. **Preload critical fonts:**
-   ```html
-   <link
-     rel="preload"
-     href="font.woff2"
-     as="font"
-     type="font/woff2"
-     crossorigin
-   >
-   ```
-
-2. **Use font-display:**
-   ```css
-   @font-face {
-     font-family: 'CustomFont';
-     src: url('font.woff2') format('woff2');
-     font-display: swap;
-   }
-   ```
-
-3. **Subset fonts:**
-   - Only include characters you need
-   - Reduces font file size
-   - Tools: Google Fonts parameter, Font Squirrel
-
-4. **Prefer system fonts for body text:**
-   ```css
-   body {
-     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-   }
-   ```
-
-### Fix 6: Use a CDN for Resources
-
-1. **Serve images from CDN:**
-   - Reduces image load time
-   - Provides automatic optimization
-   - Examples: Cloudinary, Imgix, ImageKit
-
-2. **Configure CDN properly:**
-   - Enable HTTP/2 or HTTP/3
-   - Enable compression
-   - Set appropriate cache headers
-
-3. **Use CDN for all static assets:**
-   - CSS files
-   - JavaScript files
-   - Font files
-   - Images
-
-### Fix 7: Implement Lazy Loading Correctly
-
-**Important: Never lazy load LCP images**
-
-1. **Identify LCP element**
-2. **Set loading="eager" or omit loading attribute:**
-   ```html
-   <img src="hero.jpg" loading="eager">
-   ```
-
-3. **Lazy load below-fold images:**
-   ```html
-   <img src="product.jpg" loading="lazy">
-   ```
-
-4. **Ensure LCP image loads immediately**
-
-## Verification
-
-After implementing fixes:
-
-1. **Clear cache:**
-   - Browser cache
-   - CDN cache
-   - Server cache
-
-2. **Test with PageSpeed Insights:**
-   - Run 3-5 tests
-   - Average the results
-   - Verify LCP is in "Good" range (< 2.5s)
-
-3. **Test on real devices:**
-   - Mobile device on 4G connection
-   - Desktop with throttled connection
-   - Different browsers
-
-4. **Monitor field data:**
-   - Check Google Search Console after 28 days
-   - Verify real user metrics improve
-   - Continue monitoring for regressions
-
-## Common Mistakes
-
-1. **Lazy loading the LCP image** - This delays LCP significantly
-2. **Not prioritizing above-fold images** - Browser doesn't know which images are critical
-3. **Using CSS background images for hero images** - Delays resource discovery
-4. **Oversized images** - Unnecessary bytes increase load time
-5. **Ignoring TTFB** - Poor server response makes good LCP impossible
-6. **Not using a CDN** - Increases latency for geographically distant users
-7. **Render-blocking CSS/JS** - Prevents LCP element from rendering
+**Time to first byte.** LCP includes redirects, connection setup and server time.[^1] No image work makes up for a slow server: see [TTFB](doc:concepts/web-performance/ttfb).

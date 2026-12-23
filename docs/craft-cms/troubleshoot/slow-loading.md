@@ -1,559 +1,119 @@
 ---
 title: Slow loading (LCP)
-summary: Speed up Craft CMS LCP with native image transforms, Twig template optimization, Redis caching, and asset preloading strategies.
-status: imported
+summary: "Separate a slow Twig template from a slow image, then fix the usual Craft causes: queries in loops, transforms made on the first visit, and bare srcset."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://craftcms.com/docs/5.x/reference/twig/tags.html
+    quotes:
+      - "To enable the debug toolbar, visit your user profile in the control panel and check Show the debug toolbar on the front end within the Preferences tab."
+      - "detects un-generated image transform URLs within it and holds off caching the template until the next request"
+      - "By default, cached output will be kept by URL without regard for the query string."
+      - "retrieving text from the cache is slower than just outputting it"
+      - "Caches the output globally (for the current site), rather than on a per-URL basis."
+      - "Your template caches will automatically clear when any elements (entries, assets, etc.) within the tags are saved or deleted."
+  - url: https://craftcms.com/docs/5.x/development/eager-loading.html
+    quotes:
+      - "If there are 50 entries, this innocent-looking template will cost the page 51 queries!"
+      - "Element queries in Craft have an .eagerly() query method that simplifies eager-loading of relational fields."
+      - "For each transform, Craft needs to execute a query to see if the transform already exists."
+      - "This problem can be solved with the withTransforms asset criteria parameter"
+      - "['featureImage', { withTransforms: ['large'] }],"
+  - url: https://github.com/craftcms/cms/blob/5.12.7/src/imagetransforms/ImageTransformer.php
+    quotes:
+      - "Add a Generate Image Transform job to the queue, in case the temp URL never gets requested"
+      - "Return the temporary transform URL"
+      - "Prevent the page from being cached"
+      - "return UrlHelper::actionUrl('assets/generate-transform', ["
+  - url: https://craftcms.com/docs/5.x/reference/config/general.html
+    quotes:
+      - "false Defined by GeneralConfig::$generateTransformsBeforePageLoad"
+      - "Whether image transforms should be generated before page load."
+      - "82 Defined by GeneralConfig::$defaultImageQuality"
+      - "86400 (1 day) Defined by GeneralConfig::$cacheDuration"
+  - url: https://github.com/craftcms/cms/blob/5.12.7/src/elements/Asset.php
+    quotes:
+      - "'srcset' => $sizes ? $this->getSrcset($sizes) : false, 'alt' => $this->thumbAlt(), ]);"
+  - url: https://craftcms.com/docs/5.x/development/image-transforms.html
+    quotes:
+      - "Don’t forget to configure the corresponding sizes attribute"
+      - "Auto (same as source image, if web-safe"
+      - "Formats other than jpg, gif, and png must be supported by your server."
+  - url: https://craftcms.com/docs/5.x/reference/twig/filters.html
+    quotes:
+      - "Modifies an HTML tag’s attributes"
+  - url: https://craftcms.com/knowledge-base/cloud-assets
+    quotes:
+      - "generating and caching images at the edge, using special pre-signed URLs"
+      - "our gateway may create and return a more modern WEBP or AVIF file, if the client supports it"
+  - url: https://craftcms.com/knowledge-base/cloud-static-caching
+    quotes:
+      - "we provide a static caching system that automatically detects (and purges!) cacheable HTML responses"
+      - "displaying dynamic cart data on every page (say, in the site’s header) means that Cloud will be unable to cache your site"
+  - url: https://craftcms.com/docs/5.x/system/queue.html
+    quotes:
+      - "Generating image transforms;"
+      - "php craft queue/run"
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img
+    quotes:
+      - "If the sizes attribute is not provided, it has a default value of 100vw (the viewport width)."
+  - url: https://github.com/craftcms/cms/blob/5.12.7/src/web/Application.php
+    quotes:
+      - "!($user && $user->admin && $user->getPreference($pref))"
 order: 3
 ---
 
-Learn how to identify and fix Largest Contentful Paint (LCP) issues in Craft CMS using image transforms, asset optimization, caching strategies, and performance best practices.
+First find out which half is slow. In the browser's network panel, look at how long the HTML itself takes to start arriving. If that is most of the wait, the template is slow. If the HTML is quick and the main image is late, go to the image sections. [Largest Contentful Paint](doc:concepts/web-performance/lcp) explains how the measurement splits.
 
-## Understanding LCP in Craft CMS
+## The template is slow
 
-LCP measures the render time of the largest visible content element. In Craft CMS sites, this is commonly:
-- **Hero images** from asset fields
-- **Featured images** in blog posts
-- **Product images** in e-commerce
-- **Matrix block images** in content builders
+An admin can turn on Craft's debug toolbar under their profile, in **Preferences**: **Show the debug toolbar on the front end**.[^1] It does not appear for other users.[^12] Open the slow page and look at the number of database queries. Hundreds usually means a loop that asks for one related item at a time.
 
-**Target:** LCP should occur within **2.5 seconds** for good performance.
-
-## Diagnosing LCP Issues
-
-### **Step 1: Identify the LCP Element**
-
-Use Chrome DevTools or Lighthouse:
-
-```javascript
-// Run in browser console
-new PerformanceObserver((list) => {
-  const entries = list.getEntries();
-  const lastEntry = entries[entries.length - 1];
-  console.log('LCP element:', lastEntry.element);
-  console.log('LCP time:', lastEntry.renderTime || lastEntry.loadTime);
-}).observe({type: 'largest-contentful-paint', buffered: true});
-```
-
-### **Step 2: Check Current LCP Score**
-
-```bash
-# Using Lighthouse CLI
-npm install -g lighthouse
-lighthouse https://yoursite.com --only-categories=performance --view
-```
-
-## Image Optimization
-
-### **Use Craft's Native Image Transforms**
-
-The most common LCP issue is serving oversized images:
+A list of 50 entries that each fetch an image costs 51 queries. Add `.eagerly()` to the query inside the loop, and Craft fetches them together:[^2]
 
 ```twig
-{# BAD - Serving full-size image #}
-{% set heroImage = entry.heroImage.one() %}
-<img src="{{ heroImage.url }}" alt="{{ heroImage.title }}">
-
-{# GOOD - Using optimized transform #}
-{% set heroImage = entry.heroImage.one() %}
-{% set transform = {
-  width: 1920,
-  height: 1080,
-  mode: 'crop',
-  quality: 80,
-  format: 'webp',
-  position: 'center-center'
-} %}
-<img src="{{ heroImage.getUrl(transform) }}"
-     alt="{{ heroImage.title }}"
-     width="1920"
-     height="1080">
-```
-
-### **Implement Responsive Images**
-
-Serve appropriate sizes for different devices:
-
-```twig
-{% set heroImage = entry.heroImage.one() %}
-
-{# Define transforms for different screen sizes #}
-{% set transforms = {
-  mobile: { width: 640, height: 480, quality: 80, format: 'webp' },
-  tablet: { width: 1024, height: 768, quality: 80, format: 'webp' },
-  desktop: { width: 1920, height: 1080, quality: 80, format: 'webp' },
-  desktopLarge: { width: 2560, height: 1440, quality: 75, format: 'webp' }
-} %}
-
-<picture>
-  {# WebP sources #}
-  <source media="(min-width: 1920px)"
-          srcset="{{ heroImage.getUrl(transforms.desktopLarge) }}">
-  <source media="(min-width: 1024px)"
-          srcset="{{ heroImage.getUrl(transforms.desktop) }}">
-  <source media="(min-width: 768px)"
-          srcset="{{ heroImage.getUrl(transforms.tablet) }}">
-
-  {# Fallback #}
-  <img src="{{ heroImage.getUrl(transforms.mobile) }}"
-       alt="{{ heroImage.title }}"
-       width="1920"
-       height="1080"
-       loading="eager">
-</picture>
-```
-
-### **WebP with Fallback**
-
-Serve modern formats with fallbacks:
-
-```twig
-{% set heroImage = entry.heroImage.one() %}
-
-<picture>
-  {# WebP version #}
-  <source srcset="{{ heroImage.getUrl({ width: 1920, format: 'webp', quality: 80 }) }}"
-          type="image/webp">
-
-  {# JPEG fallback #}
-  <img src="{{ heroImage.getUrl({ width: 1920, quality: 85 }) }}"
-       alt="{{ heroImage.title }}"
-       width="1920"
-       height="1080">
-</picture>
-```
-
-## Preloading Critical Assets
-
-### **Preload LCP Image**
-
-Add preload hints for hero images:
-
-```twig
-{# templates/_layouts/base.twig #}
-{% set heroImage = entry.heroImage.one() ?? null %}
-
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-
-    {# Preload the LCP image #}
-    {% if heroImage %}
-      {% set heroTransform = { width: 1920, format: 'webp', quality: 80 } %}
-      <link rel="preload"
-            as="image"
-            href="{{ heroImage.getUrl(heroTransform) }}"
-            imagesrcset="{{ heroImage.getUrl({ width: 640, format: 'webp' }) }} 640w,
-                        {{ heroImage.getUrl({ width: 1024, format: 'webp' }) }} 1024w,
-                        {{ heroImage.getUrl({ width: 1920, format: 'webp' }) }} 1920w"
-            imagesizes="100vw">
-    {% endif %}
-
-    {# Other head content #}
-</head>
-<body>
-    {# Content #}
-</body>
-</html>
-```
-
-### **Conditional Preloading**
-
-Only preload on pages where it matters:
-
-```twig
-{# Only preload hero image on homepage and landing pages #}
-{% if entry.section.handle in ['homepage', 'landingPages'] %}
-  {% set heroImage = entry.heroImage.one() %}
-  {% if heroImage %}
-    <link rel="preload"
-          as="image"
-          href="{{ heroImage.getUrl({ width: 1920, format: 'webp' }) }}">
-  {% endif %}
-{% endif %}
-```
-
-## Asset Transform Configuration
-
-### **Optimize Transform Settings**
-
-Configure transforms in `config/general.php`:
-
-```php
-// config/general.php
-return [
-    '*' => [
-        'transformGifs' => false, // Don't transform GIFs
-        'optimizeImageFilesize' => true,
-        'imageDriver' => 'imagick', // Use ImageMagick if available
-        'defaultImageQuality' => 80,
-    ],
-];
-```
-
-### **Use Imager-X Plugin**
-
-For advanced transforms and optimization:
-
-```bash
-composer require spacecatninja/imager-x
-```
-
-```twig
-{# Using Imager-X for optimized transforms #}
-{% set heroImage = entry.heroImage.one() %}
-{% set transformedImages = craft.imagerx.transformImage(heroImage, [
-  { width: 640 },
-  { width: 1024 },
-  { width: 1920 }
-], {
-  format: 'webp',
-  quality: 80,
-  optimizeType: 'webp'
-}) %}
-
-<img src="{{ transformedImages[2] }}"
-     srcset="{{ transformedImages[0] }} 640w,
-             {{ transformedImages[1] }} 1024w,
-             {{ transformedImages[2] }} 1920w"
-     sizes="100vw"
-     alt="{{ heroImage.title }}">
-```
-
-## Caching Strategies
-
-### **Enable Template Caching**
-
-Cache expensive template operations:
-
-```twig
-{# Cache hero section globally #}
-{% cache globally using key "hero-section-#{entry.id}" for 1 day %}
-  {% set heroImage = entry.heroImage.one() %}
-  {% if heroImage %}
-    <section class="hero">
-      <img src="{{ heroImage.getUrl({ width: 1920, format: 'webp' }) }}"
-           alt="{{ heroImage.title }}">
-    </section>
-  {% endif %}
-{% endcache %}
-```
-
-### **Cache Image Transforms**
-
-Ensure transforms are cached:
-
-```php
-// config/general.php
-return [
-    'production' => [
-        'generateTransformsBeforePageLoad' => true,
-        'transformsCacheDuration' => 'P1Y', // 1 year
-    ],
-];
-```
-
-### **Eager Generate Transforms**
-
-Pre-generate transforms on asset upload:
-
-```php
-// config/imager-x.php (if using Imager-X)
-return [
-    'generateTransformsBeforePageLoad' => true,
-    'preGenerateTransforms' => [
-        ['width' => 640, 'format' => 'webp'],
-        ['width' => 1024, 'format' => 'webp'],
-        ['width' => 1920, 'format' => 'webp'],
-    ],
-];
-```
-
-## CDN Integration
-
-### **Using Craft's Asset Platform**
-
-Configure CDN for assets:
-
-```php
-// config/general.php
-return [
-    'production' => [
-        'transformsCdnUrl' => 'https://cdn.yoursite.com/',
-    ],
-];
-```
-
-### **Amazon S3 / CloudFront**
-
-```bash
-composer require craftcms/aws-s3
-```
-
-```php
-// Configure in Control Panel:
-// Settings → Assets → Volumes → Create S3 Volume
-
-// Or in config/volumes.php
-return [
-    's3Volume' => [
-        'hasUrls' => true,
-        'url' => 'https://d1234567890.cloudfront.net/',
-        'bucket' => 'your-bucket-name',
-        'region' => 'us-east-1',
-        'subfolder' => 'assets',
-    ],
-];
-```
-
-## Critical CSS
-
-### **Inline Critical CSS**
-
-Extract and inline above-the-fold CSS:
-
-```twig
-{# templates/_layouts/base.twig #}
-<head>
-    {# Inline critical CSS #}
-    <style>
-        {# Hero section critical styles #}
-        .hero {
-            position: relative;
-            width: 100%;
-            min-height: 80vh;
-        }
-        .hero img {
-            width: 100%;
-            height: auto;
-            display: block;
-        }
-    </style>
-
-    {# Load full CSS asynchronously #}
-    <link rel="preload" href="/dist/css/main.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link rel="stylesheet" href="/dist/css/main.css"></noscript>
-</head>
-```
-
-### **Using Critical CSS Plugin**
-
-```bash
-npm install critical --save-dev
-```
-
-Generate critical CSS during build:
-
-```javascript
-// build script
-const critical = require('critical');
-
-critical.generate({
-  base: 'web/',
-  src: 'index.html',
-  target: {
-    css: 'critical.css',
-    html: 'index-critical.html'
-  },
-  width: 1920,
-  height: 1080
-});
-```
-
-## Font Optimization
-
-### **Preload Critical Fonts**
-
-Fonts can delay LCP if not optimized:
-
-```twig
-<head>
-    {# Preload critical fonts #}
-    <link rel="preload"
-          href="/fonts/inter-var.woff2"
-          as="font"
-          type="font/woff2"
-          crossorigin>
-
-    {# Use font-display swap #}
-    <style>
-        @font-face {
-            font-family: 'Inter';
-            src: url('/fonts/inter-var.woff2') format('woff2');
-            font-weight: 100 900;
-            font-display: swap; /* Prevents invisible text */
-        }
-    </style>
-</head>
-```
-
-## Lazy Loading (Below the Fold)
-
-### **Lazy Load Non-Critical Images**
-
-```twig
-{# Hero image - eager loading #}
-{% set heroImage = entry.heroImage.one() %}
-<img src="{{ heroImage.getUrl({ width: 1920 }) }}"
-     alt="{{ heroImage.title }}"
-     loading="eager"
-     fetchpriority="high">
-
-{# Gallery images - lazy loading #}
-{% for image in entry.gallery.all() %}
-  <img src="{{ image.getUrl({ width: 800 }) }}"
-       alt="{{ image.title }}"
-       loading="lazy"
-       width="800"
-       height="600">
+{% for post in craft.entries().section('news').limit(50).all() %}
+  {% set image = post.featureImage.eagerly().one() %}
+  {% if image %}{{ image.getImg('card') }}{% endif %}
 {% endfor %}
 ```
 
-### **Native Lazy Loading with Fallback**
+Image transforms have a second cost, because Craft looks each one up separately. On long lists, load them with the entries through `withTransforms`:[^2]
 
 ```twig
-{# Progressive enhancement approach #}
-<img src="{{ image.getUrl({ width: 800 }) }}"
-     alt="{{ image.title }}"
-     loading="lazy"
-     class="lazyload"
-     data-src="{{ image.getUrl({ width: 800 }) }}"
-     width="800"
-     height="600">
-
-<noscript>
-  <img src="{{ image.getUrl({ width: 800 }) }}" alt="{{ image.title }}">
-</noscript>
+{% set posts = craft.entries().section('news')
+  .with([['featureImage', { withTransforms: ['card'] }]])
+  .all() %}
 ```
 
-## Matrix Field Optimization
+### Cache what is left
 
-### **Optimize Matrix Block Images**
+Wrap the expensive part of a template in `{% cache %}` after fixing the loops. It keeps a copy for each URL,[^1] for one day by default,[^4] and clears it when an entry inside is saved.[^1] For a block that is the same everywhere, such as the footer, use `{% cache globally %}` so that Craft does not store it once per page. Do not wrap plain text: reading it from the cache is slower than printing it.[^1]
+
+This still runs PHP for every visit. A full-page cache avoids that. Craft Cloud has one built in, and other hosts need a plugin or a CDN. One common mistake defeats Cloud's version: a cart count in the header of every page, which makes all of them uncacheable. Load the count by JavaScript.[^9]
+
+## The first visitor waits for images
+
+Craft makes resized images when they are first needed. Until a file exists, the page contains a temporary address that creates the image on request, and a job goes into the queue as a backup.[^3] So the page can be slow right after a deploy or a new article, and fast when you test it again. The `{% cache %}` tag also declines to store a block while it contains such an address,[^1] and Craft tells full-page caches not to keep the page.[^3] Craft Cloud is different, because it makes the images on its own network.[^8]
+
+- Open important new pages once after publishing, or run `php craft queue/run` on a schedule so the backup job does the work.[^10]
+- The `generateTransformsBeforePageLoad` setting, off by default, makes Craft finish the images before it sends the page.[^4] It moves the wait into the HTML of that first visit, so it suits a site behind a full-page cache, which can then keep the page at once.
+
+## The main image is heavy or late
+
+`getImg()` prints the source, size and alternative text, plus a `srcset` if you list the widths, and nothing else.[^5] Two things are left to you.
+
+**`sizes`.** Without it, a browser assumes that the image fills the width of the screen[^11] and may download a larger file than it needs. Craft's documentation warns that it cannot work this out for you.[^6]
+
+**Priority.** Nothing marks the main image as important. Add both with the `attr` filter, which changes the attributes of a finished tag:[^7]
 
 ```twig
-{% for block in entry.contentBlocks.all() %}
-  {% switch block.type.handle %}
-
-    {% case 'heroBlock' %}
-      {# Hero block - eager load #}
-      {% set image = block.heroImage.one() %}
-      <img src="{{ image.getUrl({ width: 1920, format: 'webp' }) }}"
-           alt="{{ image.title }}"
-           loading="eager"
-           fetchpriority="high">
-
-    {% case 'imageBlock' %}
-      {# Regular images - lazy load #}
-      {% set image = block.image.one() %}
-      <img src="{{ image.getUrl({ width: 800, format: 'webp' }) }}"
-           alt="{{ image.title }}"
-           loading="lazy">
-
-  {% endswitch %}
-{% endfor %}
+{{ image.getImg({ width: 1200, height: 675, format: 'webp' }, ['600w', '900w', '1200w'])|attr({
+  sizes: '(min-width: 1200px) 1200px, 100vw',
+  fetchpriority: 'high',
+}) }}
 ```
 
-## Server-Side Optimizations
+Use `loading: 'lazy'` in the same way for images further down, and never on the main one.
 
-### **Enable Compression**
-
-```apache
-# .htaccess
-<IfModule mod_deflate.c>
-    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/json
-</IfModule>
-```
-
-### **HTTP/2 Push**
-
-```apache
-# .htaccess
-<IfModule mod_http2.c>
-    H2PushResource add css/critical.css
-    H2PushResource add fonts/main-font.woff2
-</IfModule>
-```
-
-### **Browser Caching**
-
-```apache
-# .htaccess
-<IfModule mod_expires.c>
-    ExpiresActive On
-    ExpiresByType image/webp "access plus 1 year"
-    ExpiresByType image/jpeg "access plus 1 year"
-    ExpiresByType image/png "access plus 1 year"
-</IfModule>
-```
-
-## Monitoring LCP
-
-### **Real User Monitoring (RUM)**
-
-```twig
-{# Track LCP for analytics #}
-<script>
-  new PerformanceObserver((list) => {
-    const entries = list.getEntries();
-    const lastEntry = entries[entries.length - 1];
-
-    // Send to analytics
-    gtag('event', 'web_vitals', {
-      event_category: 'Web Vitals',
-      event_label: 'LCP',
-      value: Math.round(lastEntry.renderTime || lastEntry.loadTime),
-      metric_id: 'lcp',
-      metric_value: lastEntry.renderTime || lastEntry.loadTime,
-      metric_delta: lastEntry.renderTime || lastEntry.loadTime
-    });
-  }).observe({type: 'largest-contentful-paint', buffered: true});
-</script>
-```
-
-### **Field Instrumentation**
-
-```twig
-{% if craft.app.config.general.devMode %}
-<script>
-  // Monitor LCP in development
-  new PerformanceObserver((list) => {
-    const entries = list.getEntries();
-    const lastEntry = entries[entries.length - 1];
-
-    console.group('LCP Metrics');
-    console.log('LCP Element:', lastEntry.element);
-    console.log('LCP Time:', lastEntry.renderTime || lastEntry.loadTime, 'ms');
-    console.log('LCP Size:', lastEntry.size);
-    console.log('LCP URL:', lastEntry.url);
-    console.groupEnd();
-  }).observe({type: 'largest-contentful-paint', buffered: true});
-</script>
-{% endif %}
-```
-
-## Quick Wins Checklist
-
-- [ ] Use image transforms instead of full-size images
-- [ ] Implement WebP format with fallbacks
-- [ ] Add width/height attributes to images
-- [ ] Preload LCP image on critical pages
-- [ ] Use `loading="eager"` on above-fold images
-- [ ] Enable template caching for hero sections
-- [ ] Configure CDN for asset delivery
-- [ ] Inline critical CSS
-- [ ] Preload critical fonts with font-display: swap
-- [ ] Enable browser caching for assets
-- [ ] Use HTTP/2 if available
-- [ ] Lazy load below-fold images
-
-## Next Steps
-
-- **[CLS Optimization](doc:craft-cms/troubleshoot/layout-shift)** - Fix Cumulative Layout Shift issues
-- **[Troubleshooting Overview](doc:craft-cms/troubleshoot/common-problems)** - General Craft CMS troubleshooting
-- **[Events Not Firing](doc:nopcommerce/troubleshoot/events-not-firing)** - Fix tracking issues
-
-## Resources
-
-- [Web Vitals Documentation](https://web.dev/vitals/)
-- [Craft Image Transforms](https://craftcms.com/docs/4.x/image-transforms.html)
-- [Imager-X Plugin](https://imager-x.spacecat.ninja/)
-- [Google Lighthouse](https://developers.google.com/web/tools/lighthouse)
+**Format.** A transform left on **Auto** keeps the format of the upload, so JPEG stays JPEG. Set `webp` or `avif`, if the server supports them.[^6] On Craft Cloud, leave it on Auto: the service may send a modern format by itself.[^8] The default quality is 82,[^4] which you can often lower for large photographs.

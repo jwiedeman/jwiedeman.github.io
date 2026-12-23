@@ -1,165 +1,69 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize SharePoint layouts by reserving web part containers, sizing image column assets, and preloading SPFx-bundled custom fonts.
-status: imported
+summary: Reserve server-side space for a banner or footer extension, and give your own web parts a height before their data arrives.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://learn.microsoft.com/en-us/sharepoint/dev/spfx/extensions/basics/preallocated-space-placeholders
+    quotes:
+      - "As the extensions will be loaded quite late on the page loading life cycle, there might be additional page movement when the extensions are added."
+      - "This feature is only supported in SharePoint Online."
+      - "preAllocatedApplicationCustomizerTopHeight: Pre-allocated height for the top placeholder"
+      - "Height is being defined in pixels."
+      - "Pre-allocation can be defined either in the elements.xml or in the ClientSideInstance.xml files"
+      - "by using the Host Properties column in the Tenant Wide Extensions list at the app catalog site"
+      - "it can be also applied to extensions which have been built using older SharePoint Framework versions"
+      - "server side allocated space will remain on the page"
+      - "If the height is less than the application customizers then the application customizers will get compressed into the placeholder."
+  - url: https://github.com/SharePoint/sp-dev-docs/issues/10642
+    quotes:
+      - "the container that's returned is NOT the one with a fixed height"
+      - "By putting lots of logging in I can see that the onInit function is firing multiple times as long as I code around that so all the code that gets the placeholder only runs once then things are fine"
+      - "closed this as completed"
+  - url: https://learn.microsoft.com/en-us/microsoft-365/enterprise/modern-web-part-optimization
+    quotes:
+      - "Reserve corresponding space for asynchronously rendering media or visual elements"
+  - url: https://learn.microsoft.com/en-us/sharepoint/dev/spfx/extensions/get-started/build-a-hello-world-extension
+    quotes:
+      - "The SharePoint page HTML DOM is not an API. You should avoid taking any dependencies on the page DOM structure or CSS styles, which are subject to change and potentially break your solutions."
 order: 4
 ---
 
-## What is CLS?
+The shift you are most likely to cause yourself comes from an application customizer that adds a banner or footer. Extensions load late, so the banner appears after the page and pushes everything down.[^1] SharePoint Online has a setting for this. For what counts as a shift, see [CLS](doc:concepts/web-performance/cls).
 
-Cumulative Layout Shift measures visual stability. Google recommends CLS under 0.1. SharePoint Online generates CLS from web parts loading and initializing at different times, images in document libraries without dimensions, SPFx dynamic import chunks rendering after the page frame, and the SharePoint app bar/header loading sequence.
+## Reserve space for a banner
 
-## SharePoint-Specific CLS Causes
+The server can leave a gap of a fixed height, which the extension then fills. The two properties are `preAllocatedApplicationCustomizerTopHeight` and `preAllocatedApplicationCustomizerBottomHeight`, in pixels.[^1]
 
-- **Web part lazy initialization** -- SPFx web parts render placeholder spinners first, then swap in content at varying heights
-- **Image web part sizing** -- images inserted via the Image web part or Hero web part may not have explicit dimensions in the HTML output
-- **Dynamic data web parts** -- List, Document Library, and Highlighted Content web parts fetch data asynchronously and render after page load
-- **SharePoint app bar** -- the left navigation app bar loads after the main content, pushing the page content right
-- **News/Events web parts** -- these fetch content from multiple sources and render cards at variable heights
+For an extension that is already deployed to the whole tenant, no new build is needed:
 
-## Fixes
+1. Open the **Tenant Wide Extensions** list in the app catalog site.
+2. Edit the extension's row and put this in **Host Properties**:
 
-### 1. Reserve Space in Custom SPFx Web Parts
+```json
+{"preAllocatedApplicationCustomizerTopHeight":"50"}
+```
+
+This works for extensions built with older SPFx versions too. To make it part of the package, set the `HostProperties` attribute in `ClientSideInstance.xml` for a tenant-wide extension, or in `elements.xml` for one installed site by site.[^1]
+
+Two things go wrong:
+
+- **The gap stays when there is no banner.** The server reserves the space whether or not your code fills it. A banner that shows only on some days leaves an empty strip on the others. A height that is too small squeezes the banner.[^1]
+- **The banner appears below an empty strip.** In 2026 a developer reported that SharePoint returned a second container in place of the reserved one. The report was closed in October 2026 without a stated fix.[^2] The reporter got around it by letting the start-up code run only once per page.
+
+SharePoint Server does not have this setting.[^1]
+
+## Your own web parts
+
+Reserve room for content that arrives later, as Microsoft advises.[^3] Set a minimum height close to the finished one before you request the data. We have not run this sample in a live tenant:
 
 ```typescript
-// In your web part render method
 public render(): void {
-  // Set a minimum height on the web part container immediately
-  this.domElement.style.minHeight = '300px';
-  this.domElement.style.contain = 'layout';
-
-  // Render loading skeleton first
-  this.domElement.innerHTML = `
-    <div class="skeleton" style="min-height: 300px;">
-      <div class="skeleton-line" style="height: 24px; width: 60%; background: #eee; margin-bottom: 12px;"></div>
-      <div class="skeleton-line" style="height: 16px; width: 90%; background: #eee; margin-bottom: 8px;"></div>
-      <div class="skeleton-line" style="height: 16px; width: 75%; background: #eee;"></div>
-    </div>
-  `;
-
-  // Then load real content
-  this._loadContent().then(content => {
-    this.domElement.innerHTML = content;
-  });
+  this.domElement.style.minHeight = '320px';
+  // Request the data, then fill this.domElement.
 }
 ```
 
-### 2. Fix Image Sizing
+## Microsoft's web parts
 
-In SPFx web parts that render images:
-
-```typescript
-// Always include width/height from the image metadata
-const renderImage = (imageUrl: string, metadata: IImageMetadata) => {
-  return `
-    <div style="aspect-ratio: ${metadata.width}/${metadata.height}; overflow: hidden; background: #f3f3f3;">
-      <img
-        src="${imageUrl}"
-        width="${metadata.width}" height="${metadata.height}"
-        alt="${metadata.altText}"
-        style="width: 100%; height: 100%; object-fit: cover;"
-        loading="lazy"
-      />
-    </div>
-  `;
-};
-```
-
-For the built-in Image web part, use CSS in your site's theme:
-
-```css
-/* Target SharePoint's image web part output */
-.CanvasComponent img[data-sp-image] {
-  max-width: 100%;
-  height: auto;
-}
-
-/* Hero web part containment */
-div[data-sp-feature-tag="Hero"] {
-  min-height: 400px;
-  contain: layout;
-}
-```
-
-### 3. Constrain Built-In Web Part Containers
-
-Add CSS via an SPFx Application Customizer or site theme:
-
-```css
-/* Highlighted Content web part */
-div[data-sp-feature-tag="ContentRollup"] {
-  min-height: 350px;
-  contain: layout;
-}
-
-/* News web part */
-div[data-sp-feature-tag="NewsReel"] {
-  min-height: 400px;
-  contain: layout;
-}
-
-/* Events web part */
-div[data-sp-feature-tag="Events"] {
-  min-height: 300px;
-  contain: layout;
-}
-
-/* Document Library web part */
-div[data-sp-feature-tag="DocumentLibrary"] {
-  min-height: 250px;
-  contain: layout;
-}
-
-/* Quick Links */
-div[data-sp-feature-tag="QuickLinks"] {
-  min-height: 120px;
-  contain: layout;
-}
-```
-
-### 4. Handle App Bar CLS
-
-```css
-/* Prevent app bar from shifting content */
-.sp-appBar {
-  position: fixed;
-  left: 0;
-  top: 0;
-  height: 100vh;
-  z-index: 1000;
-}
-
-/* Reserve space for app bar when visible */
-.mainContent {
-  margin-left: 48px; /* App bar collapsed width */
-}
-```
-
-### 5. Preload Custom Fonts
-
-In your SPFx Application Customizer:
-
-```typescript
-// In onInit()
-const preload = document.createElement('link');
-preload.rel = 'preload';
-preload.href = '/sites/yoursite/SiteAssets/fonts/brand.woff2';
-preload.as = 'font';
-preload.type = 'font/woff2';
-preload.crossOrigin = 'anonymous';
-document.head.appendChild(preload);
-```
-
-## Measuring CLS on SharePoint
-
-1. **SharePoint Page Diagnostics extension** -- identifies slow-loading web parts that contribute to CLS
-2. **Chrome DevTools Performance tab** -- record and filter for layout-shift entries
-3. **Test pages with many web parts** -- pages with 5+ web parts in a single section have the highest CLS risk
-4. **Mobile testing** -- SharePoint responsive layout reflows differently on mobile and tablet viewports
-
-## Analytics Script Impact
-
-- SharePoint's built-in usage analytics are server-side and cause no CLS
-- Custom analytics via SPFx Application Customizers should not inject visible DOM elements
-- Cookie consent implementations should use `position: fixed` overlays
-- Avoid Script Editor web parts for analytics -- they execute synchronously and can inject content that shifts layout
+You cannot fix these with CSS in a way that lasts. Microsoft says that the page's HTML structure and styles are not an API, may change, and can break solutions that depend on them.[^4] Rules that target its class names or attributes may stop working at any update. Move a web part that shifts further down the page, or replace it with a static one.

@@ -3,6 +3,7 @@ autolink: false
 category: headless-cms
 status: active
 owner: Cosmic
+launched: 2016
 aliases:
   - Cosmic JS
 summary: Headless CMS that stores content as objects in buckets and serves it through a REST API and a JavaScript SDK.
@@ -10,4 +11,12 @@ facts:
   preview_token_life:
     value: one hour
     source: https://www.cosmicjs.com/docs/api/preview
-    checked: 2026-12-16
+    checked: 2026-12-22
+  keys_path:
+    value: Bucket Settings → API Access
+    source: https://www.cosmicjs.com/docs/api/authentication
+    checked: 2026-12-22
+  extra_member_price:
+    value: $29 a month
+    source: https://www.cosmicjs.com/pricing.md
+    checked: 2026-12-22

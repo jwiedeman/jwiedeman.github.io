@@ -1,98 +1,86 @@
 ---
 title: How access works
-summary: Manage store users, roles, and API accounts in BigCommerce.
-status: imported
+summary: Who can reach a BigCommerce store, through user accounts, API accounts, installed apps and file access, and where each one is controlled.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://support.bigcommerce.com/articles/en_US/Knowledge/Users
+    quotes:
+      - 'A single user can have access to multiple BigCommerce stores'
+      - 'To give an individual user WebDAV access, check the box marked Enable WebDAV.'
+      - 'The Store Owner or Admin will need to create a user account on each store, using the same email address.'
+  - url: https://support.bigcommerce.com/articles/en_US/Knowledge/User-Permissions
+    quotes:
+      - 'The Store Owner or a System Admin can create or delete users and grant permissions from Settings › Users.'
+      - 'Generate store-level API accounts in the control panel. Only the store owner can create and manage account-level API accounts.'
+      - 'Access all marketplace apps installed on the store.'
+      - 'This setting grants users individual access to third-party Single Click Apps'
+      - 'Access Store Logs. Note that associated permissions, such as Manage Payments or Manage Orders, must be enabled to display more than basic log entries.'
+  - url: https://support.bigcommerce.com/articles/en_US/Knowledge/Store-API-Accounts
+    quotes:
+      - 'Go to Settings › Store-level API accounts and click Create API Account.'
+      - 'Go to Settings › Account-level API accounts.'
+      - 'As long as an API account is active on your store, any app using its credentials can successfully make requests corresponding to the scopes enabled for the account.'
+      - 'A maximum of 50 store-level accounts can be created per store.'
+      - 'There is no way to return to this pop-up after you dismiss it.'
+      - 'existing accounts cannot have their OAuth scopes updated'
+      - 'Webhooks associated with an API account will be deleted when the account is deleted.'
+      - 'a Stencil-CLI token used for theme customization'
+      - 'account-level API accounts that function in all stores within your BigCommerce account'
+  - url: https://docs.bigcommerce.com/developer/docs/overview/api-fundamentals/api-accounts
+    quotes:
+      - 'access tokens do not expire based on time and cannot be manually invalidated'
+  - url: https://support.bigcommerce.com/articles/en_US/Knowledge/User-Profile
+    quotes:
+      - 'By default, all users have the Email verification method enabled for two-factor authentication.'
+      - 'you will need to re-verify a device once every 30 days'
+  - url: https://support.bigcommerce.com/articles/en_US/Knowledge/Setting-Up-2FA
+    quotes:
+      - 'No, it must be set up by the individual user.'
+  - url: https://support.bigcommerce.com/articles/en_US/Knowledge/Security-and-Privacy-Settings
+    quotes:
+      - 'The Control Panel Inactivity Timeout setting can be configured from 20 minutes to a maximum of two hours.'
+  - url: https://support.bigcommerce.com/articles/Learning/Preparing-for-a-Theme-Change
+    quotes:
+      - 'In your Staff Action Log, you can view a report of when the designer logged in to their user account and what general actions they took in the control panel.'
+      - 'What edits were made to your theme, scripts, or pages'
+      - 'Which store settings were updated'
+      - 'When the designer uses developer tools like the Stencil CLI'
+  - url: https://support.bigcommerce.com/articles/en_US/Knowledge/Data-Solutions
+    quotes:
+      - 'The logs provide information on what change was made to the data solution (connection, disconnection, or script update), when the change was made, and which control panel user made it.'
 order: 1
 ---
 
-BigCommerce uses a role-based permission system for its control panel with predefined roles and the ability to create custom roles on higher-tier plans. Each store user logs in separately and is assigned a role that controls which sections of the admin panel they can access.
+People and software reach a store in different ways, and each has its own switch. Closing a user account does not close the last two.
 
-## Permission model overview
+| Access | Controlled in |
+|---|---|
+| Control panel login | **[[fact:bigcommerce#users_path]]**, with a [role and permissions](doc:bigcommerce/admin/roles) [^2] |
+| Store files over WebDAV | A checkbox on the user account [^1] |
+| Installed apps | One app at a time under Single Click Apps, or all of them with the Launch applications permission [^2] |
+| API access to one store, or to its themes with the Stencil CLI | **Settings > Store-level API accounts** [^3] |
+| API access to every store in the account | **Settings > Account-level API accounts**,[^3] store owner only [^2] |
 
-BigCommerce permissions are **section-and-action based**. Each role defines which admin areas a user can access and what actions (view, edit, create, delete) they can perform within those areas. The system follows a flat model -- there is no hierarchy or inheritance between roles.
+One login can serve several stores, but each store needs its own user account with the same email address.[^1] An agency person removed from one store can still be on another.
 
-The store owner account has permanent, irrevocable access to all functionality and is the only account that can manage the BigCommerce subscription and billing.
+## API accounts outlive people
 
-## Built-in roles
+An API account is not tied to the person who made it. It works for anyone who holds the credentials, for as long as the account exists,[^3] and its token does not expire with time.[^4] When a developer leaves, ask which API accounts they had the keys to and replace those.
 
-BigCommerce provides several predefined roles:
+- The credentials are shown once. If they are lost, create a new account.[^3]
+- Scopes cannot be changed later. A different scope also means a new account.[^3]
+- Deleting an account also deletes its webhooks.[^3] Set them up under a new account first, or the integrations that rely on them stop hearing about orders.
+- A store can have 50 store-level accounts.[^3] Give each integration its own, so you can cut one off without breaking the rest.
 
-- **Store Owner** -- Full access to everything including billing, API accounts, and user management. Only one per store. Cannot be reassigned without contacting BigCommerce support.
-- **Admin** -- Full access to all store management features except billing and subscription settings. Can manage other users.
-- **Order Manager** -- View and manage orders, refunds, and shipments. No access to products, design, or settings.
-- **Order Viewer** -- Read-only access to orders. Cannot process refunds or modify order data.
-- **Catalog Manager** -- Full access to products, categories, brands, and inventory. No access to orders or settings.
-- **Marketing Manager** -- Manage promotions, coupons, abandoned cart emails, banners, and email marketing integrations.
-- **Content Manager** -- Edit pages, blog posts, and web content. No access to products or orders.
-- **App Manager** -- Install, configure, and remove apps from the BigCommerce App Marketplace.
+## Sign-in checks
 
-On **Enterprise** plans, you can create **custom roles** with granular permission toggles for each admin section.
+Every user has two-factor authentication by email from the start. The code is asked for on a new device and again every 30 days.[^5] An authenticator app is safer, but each person has to set it up. The store owner cannot turn it on for them.[^6]
 
-## Managing users in the admin panel
+Idle users are logged out after a time you can set between 20 minutes and two hours.[^7]
 
-Navigate to **Settings > Users** in the BigCommerce control panel.
+## See who did what
 
-To add a user:
-1. Go to **Settings > Users > Create a User Account**
-2. Enter the user's first name, last name, and email address
-3. Select a role from the dropdown (or a custom role on Enterprise)
-4. Click **Save** -- the user receives an email invitation to set their password
+The Staff Action Log shows when a user logged in and what they did in general terms, such as publishing a theme or editing a Script Manager script. It does not show what was changed inside the theme, script or page, which store settings were updated, or any use of the Stencil CLI.[^8] Analytics connections are logged in more detail: who connected, disconnected or updated GA4 or the Meta Pixel, and when.[^9] Keep your own copy of the theme if you need to compare versions.
 
-To modify a user:
-1. Go to **Settings > Users**
-2. Click the user's name
-3. Change their role or update details
-4. Save -- changes take effect on next login
-
-To remove a user:
-1. Go to **Settings > Users**
-2. Click the user's name, then **Delete this User**
-3. Confirm deletion -- this is irreversible
-
-## API accounts and token scopes
-
-BigCommerce has a robust API with fine-grained OAuth scopes. API accounts are managed separately from admin users.
-
-API credentials are created under **Settings > API > Store-level API accounts** (or via the Dev Portal for app-level tokens). Each API account specifies:
-
-- **OAuth Scopes** -- Per-resource permissions (none, read-only, read-write) for: Products, Orders, Customers, Content, Marketing, Store Information, Checkout, Sites & Routes, Channel Listings, and more
-- **Token type** -- Store-level (single store) or app-level (multi-store via the Apps Marketplace)
-
-Only the store owner and admin-role users can create API accounts. Each token has a `client_id`, `client_secret`, and `access_token`. The `access_token` is shown only once at creation and cannot be retrieved later.
-
-When offboarding a user who created API tokens, review and regenerate affected credentials under **Settings > API > Store-level API accounts**.
-
-## Analytics and tracking permissions
-
-Different roles control different aspects of analytics setup:
-
-- **Script Manager** (Settings > Advanced > Script Manager) -- requires Admin role or a custom role with Settings access. This is where you add GTM, Facebook Pixel, and other tracking scripts.
-- **Google Analytics** -- configured under **Settings > Analytics > Google Analytics**. Requires Settings access.
-- **Built-in Analytics dashboard** -- accessible under **Analytics** in the left nav. Requires at minimum the ability to view Reports (available to Admin, Marketing Manager, and custom roles with analytics permissions).
-- **Checkout tracking** -- modifying checkout scripts requires Admin access or higher, as checkout customization is restricted.
-- **Data Layer / Storefront APIs** -- BigCommerce exposes order and product data via the Storefront GraphQL API and Stencil template context. Customizing data layer output requires developer access to the theme files.
-
-A Marketing Manager can view analytics dashboards and configure promotions but cannot add custom tracking scripts. For full analytics implementation control, the user needs Admin-level access or a custom role with Settings permissions.
-
-## Plan-based user limits
-
-- **Standard** -- Up to 3 user accounts (including the owner)
-- **Plus** -- Up to 5 user accounts
-- **Pro** -- Up to 8 user accounts with custom roles
-- **Enterprise** -- Unlimited user accounts with full custom role support
-
-Check current plan and seats under **Settings > Account > Account Details**.
-
-## Security features
-
-- BigCommerce supports enforced two-factor authentication for all admin users via **Settings > Security > 2-Step Verification**
-- SSO is available on Enterprise plans via SAML for the control panel
-- Storefront customer SSO is available via JWT-based authentication
-- Admin session timeouts are configurable on Enterprise plans
-- There is no built-in SCIM provisioning -- user management is manual or via the Users API
-- Admin activity is not logged in a user-accessible audit trail by default
-
-## Sub-pages in this section
-
-- [Roles and Permissions](doc:bigcommerce/admin/roles) -- Detailed permission matrix for each built-in role and custom role configuration
-- [Adding and Removing Users](doc:bigcommerce/admin/add-users) -- Step-by-step onboarding, role assignment, and offboarding procedures
+Viewing the logs takes the Store Logs permission. Details stay blank for areas the viewer has no permission for.[^2]

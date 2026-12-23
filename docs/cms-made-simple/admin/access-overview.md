@@ -1,297 +1,89 @@
 ---
-title: How access works
-summary: Manage user roles, permissions, and team access in CMS Made Simple — step-by-step admin guide.
-status: imported
+title: "How access works"
+summary: "Permissions belong to groups and add up across them. Page owners and additional editors get single pages. None of it is meant to contain people you do not trust."
+status: proven
+checked: 2026-12-22
+applies_to: CMS Made Simple 2.2
+sources:
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/lib/classes/class.useroperations.inc.php
+    quotes:
+      - "if( in_array(1,$groups) ) return TRUE; // member of admin group"
+      - "foreach( $groups as $gid ) {"
+      - "'SELECT group_id FROM '.CMS_DB_PREFIX.'user_groups WHERE user_id = ?'"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/admin/lang/en_US.php
+    quotes:
+      - "group is a special group and is automatically granted all permissions."
+      - "A user who is not a member of any groups will still be able to login to the Admin console"
+      - "This group is inactive.  Members of this group will not realize the permissions associated with the group"
+      - "This field allows you to specify other Admin users who will be able to edit this content page."
+      - "$lang['zz_4perms_tab__'] = \"Permissions\";"
+      - "$lang['basic_attributes'] = \"Basic Properties\";"
+      - "$lang['usersgroups'] = \"User Management\";"
+      - "$lang['editcontent_settings'] = \"Content Editing Settings\";"
+      - "$lang['adminlog'] = \"Admin Log\";"
+      - "$lang['additionaleditors'] = \"Additional Editors\";"
+  - url: https://www.cmsmadesimple.org/community/get-involved/report-a-vulnerability
+    quotes:
+      - "Access to the backend of CMS Made Simple should only be given to trusted users."
+      - "this is intended primarily as a division of tasks rather than a security measure"
+      - "use a third-party module for frontend users"
+      - "we don't consider the ability to include scripts in any field in the backend"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/lib/classes/class.contentoperations.inc.php
+    quotes:
+      - "'SELECT content_id FROM '.CMS_DB_PREFIX.'content WHERE owner_id = ? ORDER BY hierarchy'"
+      - "$list[] = $group * -1;"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/lib/classes/class.ContentBase.php
+    quotes:
+      - "$basic_attributes = array('title','parent');"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/lib/lang/help/en_US.php
+    quotes:
+      - "permission are allowed to edit.<br />This feature is useful when you have content editors with restricted permission"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/modules/News/action.addarticle.php
+    quotes:
+      - "$status       = 'draft';\nif ($this->CheckPermission('Approve News'))  $status = 'published';"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/lib/classes/class.user.inc.php
+    quotes:
+      - "$this->password = md5(get_site_preference('sitemask','').$password);"
+  - url: https://www.php.net/manual/en/function.md5.php
+    quotes:
+      - "It is not recommended to use this function to secure passwords"
+  - url: https://github.com/cmsmadesimple/module-two-factor/blob/HEAD/README.md
+    quotes:
+      - "Two-factor authentication module for CMS Made Simple. Adds 2FA to the admin login flow"
+      - "CMS Made Simple 2.2.23+"
+      - "PHP 8.1+\n- HTTPS (required for Passkey"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/admin/login.php
+    quotes:
+      - "audit('', '(IP: ' . $ip_login_failed . ') ' . \"Admin Username: \" . $username, 'Login Failed');"
+  - url: https://github.com/cmsmadesimple/cmsmadesimple/blob/da5671906ce5cfa008dbc0bb61a5b4aa1b923b45/lib/classes/contenttypes/Content.inc.php
+    quotes:
+      - "$props = parent::GetEditableProperties();\n\n\t\t// add in content blocks"
 order: 1
 ---
 
-## Overview
+Users belong to groups, and groups hold permissions. A user in several groups has every permission that any of them grants,[^1] and there is no way to deny one. Members of the built-in **Admin** group have all permissions automatically.[^2] A user in no group can still log in,[^2] but finds almost nothing to do.
 
-CMS Made Simple provides a flexible user management system that allows administrators to control access to the content management system and its various features. The platform uses a group-based permissions model where users are assigned to groups, and groups are granted specific permissions. This approach enables efficient management of user access across multiple users with similar roles.
+Users, groups and permissions are under **User Management** in the admin menu.[^2] See [what each permission opens](doc:cms-made-simple/admin/roles) and [how to add or remove a person](doc:cms-made-simple/admin/add-users).
 
-Understanding user management in CMS Made Simple is essential for maintaining security, ensuring proper content workflow, and protecting your website from unauthorized access or modifications.
+## Permissions divide work, they do not contain people
 
-## User Roles and Permissions
+The project says so itself. Backend access is only for people you trust, and group permissions are "intended primarily as a division of tasks rather than a security measure". It does not treat an editor's ability to put a script in a page as a vulnerability.[^3]
 
-CMS Made Simple uses a group-based permission system rather than predefined roles. However, typical implementations include:
+So use groups to keep each person's menu short and to prevent accidents. Do not rely on them to hold back a stranger. For members or customers who need a login, the project recommends a separate module for frontend users.[^3]
 
-### Administrator Group
-- Full access to all CMS features and settings
-- Can create, modify, and delete users and groups
-- Can install and configure modules and extensions
-- Access to system settings and database operations
-- Can manage templates and stylesheets
-- Full file manager access
+## Pages have owners and editors
 
-### Editor Group
-- Can create, edit, and publish content pages
-- Access to content management features
-- Can upload and manage media files
-- Cannot modify system settings or user accounts
-- Limited or no access to templates and design elements
+A person without site-wide content rights can still work on single pages. Each page has an owner and a list of **Additional Editors**, on the **Permissions** tab of the page.[^2] You can add a whole group there as well as a person.[^4]
 
-### Author/Contributor Group
-- Can create and edit their own content
-- Content may require approval before publishing
-- Limited file upload capabilities
-- No access to other users' content
-- Cannot modify site structure or settings
+Such an editor can change the text blocks, the title and the parent page.[^5][^12] To open more fields, choose them under **Basic Properties** in **[[fact:cms-made-simple#global_settings_path]]**, on the **Content Editing Settings** tab.[^2][^6] The choice applies to every restricted editor on the site.
 
-### Custom Groups
-CMS Made Simple allows creation of custom groups with specific permission combinations to match organizational needs.
+## News has an approval step, pages do not
 
-## Accessing User Management
+An article by someone without the **Approve News** permission is saved as a draft.[^7] The page permissions have no equivalent, so an editor's saved change to an active page is public. If you need a review, make an inactive copy of the page for the editor and publish it yourself.
 
-To access user management features in CMS Made Simple:
+## Weak points to know about
 
-1. Log in to the CMS Made Simple admin panel
-2. Navigate to **Extensions > User Management** in the admin menu
-3. Alternatively, go to **Site Admin > Global Settings > User & Groups**
-4. From here you can manage users, groups, and permissions
-
-The User Management interface provides sections for:
-- **Users**: View, add, edit, and remove user accounts
-- **Groups**: Create and manage user groups
-- **Permissions**: Configure group permissions across different modules
-- **User Settings**: Configure password policies and login requirements
-
-## Adding and Inviting Users
-
-### Creating New Users
-
-1. Navigate to **Extensions > User Management > Users**
-2. Click **Add New User**
-3. Enter required information:
-   - Username (must be unique)
-   - Email address
-   - First and last name
-   - Password (must meet complexity requirements)
-4. Assign user to appropriate group(s)
-5. Set additional properties:
-   - Active status
-   - Admin access (if applicable)
-   - Home page after login
-6. Click **Submit** to create the user
-
-### User Invitation Process
-
-CMS Made Simple does not have a built-in email invitation system. New users must be created manually by administrators, and credentials should be communicated securely:
-
-1. Create the user account as described above
-2. Generate a strong initial password
-3. Communicate credentials to the user through secure channels (not email)
-4. Instruct the user to change their password upon first login
-5. Enable the "Force password change on next login" option if available through custom modules
-
-## Role Assignment and Management
-
-### Assigning Groups to Users
-
-1. Navigate to the user's profile in User Management
-2. Select the **Groups** tab or section
-3. Check the boxes for groups the user should belong to
-4. Users can belong to multiple groups
-5. Permissions are cumulative across all assigned groups
-6. Save changes
-
-### Modifying Group Permissions
-
-1. Navigate to **User Management > Groups**
-2. Select the group to modify
-3. Click on **Permissions** tab
-4. Review and adjust permissions for:
-   - Core CMS functions (pages, content, news)
-   - File management
-   - Module-specific permissions
-   - Administrative functions
-5. Use permission templates for common configurations
-6. Save changes
-
-### Permission Inheritance
-
-Permissions in CMS Made Simple are additive. If a user belongs to multiple groups, they receive the combined permissions of all groups. There is no permission denial or subtraction.
-
-## Security Recommendations
-
-### Authentication Security
-
-1. **Strong Password Policy**
-   - Require minimum 12-character passwords
-   - Enforce complexity requirements (uppercase, lowercase, numbers, symbols)
-   - Implement password expiration (90 days recommended)
-   - Prevent password reuse (store last 5 passwords)
-
-2. **Account Security**
-   - Enable automatic account lockout after failed login attempts
-   - Set lockout duration (15-30 minutes recommended)
-   - Implement session timeout for inactive users
-   - Use HTTPS for all admin panel access
-
-3. **Access Control**
-   - Limit the number of administrator accounts
-   - Regularly audit group memberships
-   - Remove inactive user accounts promptly
-   - Use dedicated accounts (avoid sharing credentials)
-
-### Administrative Safeguards
-
-1. **Backup Admin Account**
-   - Maintain a separate "emergency" admin account
-   - Store credentials in secure password manager
-   - Only use for account recovery situations
-   - Disable when not needed
-
-2. **Two-Factor Authentication**
-   - Consider implementing 2FA through third-party modules
-   - Require 2FA for all administrator accounts
-   - Provide backup authentication methods
-
-3. **IP Restrictions**
-   - Limit admin panel access to specific IP addresses when possible
-   - Use .htaccess rules for additional protection
-   - Implement VPN requirements for remote access
-
-4. **Activity Monitoring**
-   - Enable admin action logging
-   - Review logs regularly for suspicious activity
-   - Monitor failed login attempts
-   - Track content changes and user actions
-
-## Common Issues and Solutions
-
-### Users Cannot Login
-
-**Symptoms**: Valid credentials rejected, account appears active
-
-**Solutions**:
-- Verify account status is set to "Active"
-- Check if account is locked due to failed login attempts
-- Confirm password hasn't expired
-- Clear browser cache and cookies
-- Verify database connection is functioning
-- Check for conflicting authentication modules
-
-### Missing Permissions
-
-**Symptoms**: Users cannot access features they should have
-
-**Solutions**:
-- Verify user is assigned to correct group(s)
-- Check group permissions configuration
-- Confirm module permissions are properly set
-- Clear CMS cache after permission changes
-- Review permission inheritance across multiple groups
-- Check for module-specific permission requirements
-
-### Password Reset Issues
-
-**Symptoms**: Password reset emails not received
-
-**Solutions**:
-- Verify mail server configuration in CMS settings
-- Check spam/junk folders
-- Test email functionality with test message
-- Manually reset password from admin panel
-- Verify email address is correct in user profile
-- Check server mail logs for errors
-
-### Group Permission Conflicts
-
-**Symptoms**: Unexpected access or denial of features
-
-**Solutions**:
-- Review all groups the user belongs to
-- Remember permissions are cumulative
-- Remove user from unnecessary groups
-- Create specific groups for unique permission needs
-- Document group purposes and permissions
-
-## Analytics Tool Access
-
-### Google Analytics 4
-
-Best practices for GA4 access:
-- Assign Viewer role by default
-- Grant Editor access only to marketing team members
-- Limit Administrator access to 2-3 trusted individuals
-- Use Google Groups for team-based access management
-- Regularly review and audit user access
-
-### Google Tag Manager
-
-GTM access workflow:
-- Use Read access for stakeholders and analysts
-- Grant Edit access to developers and marketers
-- Limit Approve access to team leads
-- Restrict Publish to 2-3 senior team members
-- Implement container versioning and testing procedures
-
-### Meta Business Manager
-
-Additional Meta pixel and conversion API considerations:
-- Assign asset-specific roles rather than full admin access
-- Use partner access for agency relationships
-- Regularly audit connected accounts and integrations
-- Remove access for former employees immediately
-
-## Best Practices
-
-### User Management Strategy
-
-1. **Principle of Least Privilege**: Grant minimum required access
-   - Start with minimal permissions
-   - Add permissions only when needed and justified
-   - Review and reduce excessive permissions regularly
-
-2. **Regular Access Audits**: Review access quarterly or bi-annually
-   - Identify and remove inactive accounts
-   - Verify group memberships are still appropriate
-   - Confirm permission levels match current job roles
-   - Document audit findings and actions taken
-
-3. **Separate Accounts**: Don't share login credentials
-   - Create individual accounts for each user
-   - Avoid generic "admin" or "webmaster" accounts
-   - Use service accounts for automated processes
-   - Maintain clear accountability for all actions
-
-4. **Document Access**: Maintain a record of who has access to what
-   - Keep spreadsheet of all user accounts and roles
-   - Document purpose for elevated permissions
-   - Track when access was granted and by whom
-   - Include contact information for each user
-
-### Onboarding New Team Members
-
-1. Create account with appropriate group membership
-2. Provide CMS training materials and documentation
-3. Set up temporary elevated access for initial training
-4. Reduce to standard permissions after training period
-5. Schedule follow-up review after 30 days
-
-### Offboarding Departing Team Members
-
-1. Disable account immediately upon departure
-2. Review and transfer ownership of content/pages
-3. Change shared passwords or access codes
-4. Remove from all external tool access (GA4, GTM, etc.)
-5. Document the access removal in audit logs
-6. Delete account after retention period (30-90 days)
-
-### Group Management Strategy
-
-1. Create groups based on job functions, not individuals
-2. Limit the number of groups to reduce complexity
-3. Document the purpose and permissions of each group
-4. Review group permissions when adding new modules
-5. Maintain a permission matrix for reference
-
-### Content Workflow Management
-
-1. Implement approval workflows for content changes
-2. Use staging environments for testing major changes
-3. Require peer review for high-visibility content
-4. Maintain version control and backups
-5. Document content governance policies
-
-By implementing these user management practices, you can maintain a secure, efficient, and well-organized CMS Made Simple installation while ensuring appropriate access control for your team and analytics tools.
+- **Do not switch a group off to remove its rights.** The admin says members of an inactive group lose its permissions.[^2] In the 2.2.24 code, the permission check reads a user's groups without looking at that setting.[^1] We read this in the source and did not test it. Take the people out of the group instead.
+- **Passwords are stored as MD5** with one salt for the whole site,[^8] a method PHP's own manual advises against.[^9] A stolen database would give up short passwords quickly, so use long ones that are used nowhere else.
+- **Two-factor login is a separate module.** The project publishes one called TwoFactor. It needs version 2.2.23 and PHP 8.1 or later.[^10]
+- **Failed logins are recorded** with the IP address[^11] in **Site Admin > Admin Log**.[^2]

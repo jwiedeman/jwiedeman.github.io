@@ -7,4 +7,8 @@ aliases:
   - brXM
   - Bloomreach Content
 summary: Java content management system, formerly Hippo CMS, that prints sites itself or serves content by API.
-facts: {}
+facts:
+  user_admin_path:
+    value: Setup → Bloomreach Content User management
+    source: https://docs.content.bloomreach.com/content/user-management/user-management
+    checked: 2026-12-22

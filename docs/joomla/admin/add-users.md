@@ -1,311 +1,101 @@
 ---
 title: Add and remove users
-summary: How to add and remove team members in Joomla.
-status: imported
+summary: "Create an account in Joomla, choose how people register, and block or delete someone who leaves."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/administrator/language/en-GB/com_users.sys.ini
+    quotes:
+      - 'COM_USERS_MENUS_ADD_USER="Add User"'
+      - 'COM_USERS_MENUS_USER_MANAGER="Manage"'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/administrator/language/en-GB/com_users.ini
+    quotes:
+      - 'COM_USERS_ASSIGNED_GROUPS="Assigned User Groups"'
+      - 'COM_USERS_USER_FIELD_REQUIRERESET_LABEL="Require Password Reset"'
+      - 'COM_USERS_USERS_ERROR_CANNOT_SAVE_ACCOUNT_WITHOUT_GROUPS="You can''t save a user account without selecting at least one user group."'
+      - 'COM_USERS_TOOLBAR_BLOCK="Block"'
+      - 'COM_USERS_USERS_ERROR_CANNOT_DELETE_SELF="You can''t delete yourself."'
+      - 'COM_USERS_CONFIG_FORCEMFAUSERGROUPS_LABEL="Enforce Multi-factor Authentication"'
+      - 'Any user who belongs in <em>any</em> of the selected user groups will be required to enable Multi-factor Authentication before being able to use the site.'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/administrator/language/en-GB/plg_user_joomla.ini
+    quotes:
+      - 'This email has your username and password to log in to {URL}'
+      - 'PLG_USER_JOOMLA_FIELD_MAILTOUSER_LABEL="Notification Mail to User"'
+      - 'PLG_USER_JOOMLA="User - Joomla!"'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/plugins/user/joomla/joomla.xml
+    quotes:
+      - 'name="mail_to_user" type="radio" layout="joomla.form.field.radio.switcher" label="PLG_USER_JOOMLA_FIELD_MAILTOUSER_LABEL" default="1"'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/libraries/src/User/User.php
+    quotes:
+      - '$array[''password'']  = UserHelper::genRandomPassword(32);'
+      - 'I am not a Super Admin and I''m trying to make one.'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/plugins/user/joomla/src/Extension/Joomla.php
+    quotes:
+      - 'Passwords fields are required when mail to user is set to No'
+      - 'If the user is blocked, redirect with an error'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/installation/sql/mysql/base.sql
+    quotes:
+      - '"allowUserRegistration":"0","new_usertype":"2","guest_usergroup":"9","sendpassword":"0","useractivation":"2"'
+      - '"minimum_length":"12"'
+      - '"core.admin":{"8":1},"core.manage":{"7":1}'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/administrator/components/com_users/config.xml
+    quotes:
+      - '<option value="1">COM_USERS_CONFIG_FIELD_USERACTIVATION_OPTION_SELFACTIVATION</option>'
+      - '<option value="2">COM_USERS_CONFIG_FIELD_USERACTIVATION_OPTION_ADMINACTIVATION</option>'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/administrator/components/com_users/src/Model/UserModel.php
+    quotes:
+      - 'Destroy all active sessions for the user after changing the password or blocking him'
+      - 'Cannot block yourself.'
+      - 'Don''t allow non-super-admin to delete a super admin'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/libraries/src/Table/User.php
+    quotes:
+      - 'Delete the user group maps.'
+      - '->delete($db->quoteName(''#__messages''))'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/components/com_content/src/Model/ArticleModel.php
+    quotes:
+      - '$db->quoteName(''u.name'', ''author'')'
+      - '->join(''LEFT'', $db->quoteName(''#__users'', ''u''), $db->quoteName(''u.id'') . '' = '' . $db->quoteName(''a.created_by''))'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/layouts/joomla/content/info_block/author.php
+    quotes:
+      - '$displayData[''item'']->created_by_alias ?: $displayData[''item'']->author'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/language/en-GB/com_users.ini
+    quotes:
+      - 'The user has verified their email address and requests that you approve their account'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/layouts/joomla/content/info_block.php
+    quotes:
+      - '$displayData[''params'']->get(''show_author'') && !empty($displayData[''item'']->author)'
+  - url: https://github.com/joomla/joomla-cms/blob/6.2.2/administrator/language/en-GB/com_content.ini
+    quotes:
+      - 'COM_CONTENT_FIELD_CREATED_BY_ALIAS_LABEL="Created by Alias"'
+      - 'COM_CONTENT_FIELD_CREATED_BY_LABEL="Created By"'
 order: 2
 ---
 
-Complete guide to managing user accounts in Joomla, from creation to deletion.
+Go to **Users > Manage** and click **New**.[^1] On a new site you need to be an Administrator or a Super User,[^7] and only a Super User can create another one.[^5] Labels and defaults here are from Joomla 6.2.2.
 
-## Adding Users
+## Add someone
 
-### Method 1: Admin Panel (Manual)
+1. Fill in the name, login name and email. If you leave the password empty, Joomla makes a random one.[^5]
+2. On **Assigned User Groups**, tick the lowest group that covers the job. [Roles and permissions](doc:joomla/admin/roles) lists what each can do. An account cannot be saved without a group.[^2]
+3. Set **Require Password Reset** to Yes.[^2]
+4. Save.
 
-**Step-by-Step:**
+Joomla then emails the new user, and **the message contains the password in plain text**.[^3] This is on by default,[^4] which is why step 3 matters. To stop it, open the plugin **User - Joomla!** under **System > Plugins** and turn off **Notification Mail to User**.[^3] You then have to type a password yourself[^6] and pass it on another way.
 
-1. **Navigate to Users**
-   ```plaintext
-   Users → Manage → New
-   ```
+For anyone who can log in to the administrator, require a second factor. In **Users > Manage > Options > Multi-factor Authentication**, add the group to **Enforce Multi-factor Authentication**. Its members cannot use the site until they set one up.[^2]
 
-2. **Fill Account Details**
-   ```plaintext
-   Name: John Doe
-   Login Name: johndoe
-   Password: [Generate strong password]
-   Confirm Password: [Same password]
-   Email: john@example.com
-   ```
+## Let people register themselves
 
-3. **Assign User Groups**
-   ```plaintext
-   Assigned User Groups:
-   ☑ Registered
-   ☐ Author
-   ☐ Editor
-   etc.
-   ```
+Registration is off on a new site. When you turn it on in **Users > Manage > Options**, new accounts join Registered, passwords need 12 characters, and each account waits for two steps: the person confirms the email address, then an administrator approves.[^7][^13] **New User Account Activation** can instead be None, or Self, where the person confirms by email.[^8] None invites spam accounts.
 
-4. **Configure Settings**
-   ```plaintext
-   Block this User: No
-   Receive System Emails: Yes (for admin notifications)
-   Require Password Reset: Yes (for first login)
-   ```
+## Remove someone
 
-5. **Save**
-   ```plaintext
-   Click "Save & Close"
-   User receives registration email
-   ```
+**Block the account rather than delete it.** Select the person in **Users > Manage** and choose **Actions > Block**.[^2] Joomla ends their sessions[^9] and refuses further logins,[^6] and everything they wrote keeps its author.
 
-### Method 2: Frontend Registration
+Deleting removes the account, its group memberships and its private messages.[^10] Articles stay, but Joomla looks up the author's name from the user table each time,[^11] so the byline disappears from the article. **Created by Alias** alone does not save it. The alias is printed in place of the name,[^12] but the article page leaves out the whole line when the author's account no longer exists.[^14]
 
-**Enable Self-Registration:**
+If you must delete, for example after a privacy request, first open each article that shows an author, change **Created By** to an account that will stay, and put the name to show in **Created by Alias**.[^15]
 
-```plaintext
-Users → Options → Component
+You cannot block[^9] or delete yourself,[^2] and only a Super User can remove a Super User.[^9]
 
-Allow User Registration: Yes
-New User Registration Group: Registered
-New User Account Activation:
-- None (immediate access)
-- Self (email confirmation)
-- Administrator (admin approval)
-
-Save & Close
-```
-
-**Users can register at:**
-```
-https://yoursite.com/component/users/?view=registration
-```
-
-### Method 3: Programmatic
-
-```php
-<?php
-$data = array(
-    'name' => 'John Doe',
-    'username' => 'johndoe',
-    'password' => 'SecurePass123!',
-    'password2' => 'SecurePass123!',
-    'email' => 'john@example.com',
-    'groups' => array(2), // Registered
-    'block' => 0
-);
-
-$user = new JUser;
-$user->bind($data);
-$user->save();
-?>
-```
-
-## Editing Users
-
-### Change User Details
-
-```plaintext
-Users → Manage → Click username
-
-Edit:
-- Name
-- Email
-- Password (click "Change Password")
-- User Groups
-- Block status
-
-Save & Close
-```
-
-### Change User Group
-
-```plaintext
-Users → Manage → Click username
-Assigned User Groups: Check/uncheck groups
-Save & Close
-```
-
-### Reset Password
-
-**Admin Reset:**
-```plaintext
-Users → Manage → Click username
-Change Password → Yes
-New Password: [Enter password]
-Confirm New Password: [Confirm]
-Require Password Reset: Yes (optional)
-Save & Close
-```
-
-**User Self-Reset:**
-```
-https://yoursite.com/component/users/?view=reset
-```
-
-## Blocking Users
-
-### Block User (Recommended)
-
-**Why Block Instead of Delete:**
-- Preserves content authorship
-- Can be unblocked later
-- Prevents login without deletion
-
-**How to Block:**
-```plaintext
-Users → Manage → Click username
-Block this User: Yes
-Save & Close
-```
-
-**Or bulk block:**
-```plaintext
-Users → Manage
-☑ Select user(s)
-Actions dropdown → Block
-```
-
-### Unblock User
-
-```plaintext
-Users → Manage → Click username
-Block this User: No
-Save & Close
-```
-
-## Removing Users
-
-### Delete Single User
-
-```plaintext
-Users → Manage
-☑ Select user checkbox
-Click "Delete" in toolbar
-Confirm: Yes
-```
-
-**Important:**
-- User account deleted permanently
-- Content remains but shows "Author not found"
-- Cannot be undone
-
-### Delete Multiple Users
-
-```plaintext
-Users → Manage
-☑ Select multiple users
-Click "Delete" in toolbar
-Confirm: Yes
-```
-
-### Programmatic Deletion
-
-```php
-<?php
-$userId = 123;
-$user = JUser::getInstance($userId);
-$user->delete();
-?>
-```
-
-## User Notes
-
-### Add Note to User
-
-```plaintext
-Users → User Notes → New
-User: Select user
-Subject: Note title
-Body: Note content
-Save & Close
-```
-
-**Use cases:**
-- Document permissions reasoning
-- Track password resets
-- Customer service notes
-
-### View User Notes
-
-```plaintext
-Users → Manage → Click username
-User Notes tab → View all notes
-```
-
-## Bulk Operations
-
-### Export Users
-
-**Using Extension:**
-- **Akeeba Admin Tools** - User export
-- **CSV Import/Export** - User data management
-
-### Import Users
-
-**Using Extension:**
-- **User Import** - CSV import
-- **Community Builder** - Advanced import
-
-## Security Best Practices
-
-### Password Requirements
-
-**Enforce Strong Passwords:**
-- Minimum 12 characters
-- Mix of upper/lowercase, numbers, symbols
-- Not dictionary words
-
-**Use Extension:**
-- **Akeeba Admin Tools** - Password policies
-- **Two Factor Authentication** - Extra security
-
-### Two-Factor Authentication
-
-```plaintext
-Extensions → Plugins → System - Two Factor Authentication
-Status: Enabled
-
-User Profile → Two Factor Authentication
-Method: Google Authenticator
-Scan QR code → Save
-```
-
-### Regular Audits
-
-**Monthly Tasks:**
-- Review Super User list
-- Check for inactive accounts
-- Remove test accounts
-- Verify user group assignments
-
-## Troubleshooting
-
-### Can't Delete User
-
-**Reasons:**
-- User has content (articles, etc.)
-- User is last Super User
-- User is referenced in extensions
-
-**Solutions:**
-- Reassign content to another user
-- Ensure multiple Super Users exist
-- Block instead of delete
-
-### Registration Not Working
-
-**Check:**
-```plaintext
-Users → Options
-Allow User Registration: Yes
-
-System → Global Configuration → Server
-Mail Settings: Configured correctly
-```
-
-**Test:**
-- Send test email
-- Check spam folder
-- Verify SMTP settings
-
-## Next Steps
-
-- [User Management Overview](doc:joomla/admin/access-overview)
-- [User Groups & Permissions](doc:joomla/admin/roles)
-- [Joomla Security](https://docs.joomla.org/Security_Checklist)
-
-## Related Resources
-
-- [Joomla User Management](https://docs.joomla.org/Portal:User_Management)
-- [Managing Users](https://docs.joomla.org/J3.x:Managing_Users)
+Then change what the account does not control: hosting, FTP and database passwords, API tokens, and logins to third-party extensions.

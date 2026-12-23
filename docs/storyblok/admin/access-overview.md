@@ -1,95 +1,83 @@
 ---
 title: How access works
-summary: Storyblok space-level roles, custom roles with component and folder permissions, and API token management for analytics teams.
-status: imported
+summary: People get in through an organization and separately through each space; websites and scripts get in with tokens.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.storyblok.com/docs/manuals/organizations
+    quotes:
+      - "Being part of an organization, whether as a member or an admin, does not automatically grant access to its spaces."
+      - "Member: to create and edit content in spaces they've been invited to"
+      - "Admin: to manage organization-level settings, users, and billing"
+      - "organization admins can view every space in the organization but cannot enter or interact with a space they have not been added to"
+      - "Allow MCP access is on by default and applies to all spaces the organization owns."
+      - "Only organization owners and admins can change this setting."
+      - "By default, user authentication expires after seven days."
+  - url: https://www.storyblok.com/docs/concepts/access-tokens
+    quotes:
+      - "select the space and open Settings → Access Tokens"
+      - "Public: access published content using the Content Delivery API. Use this token in production frontends."
+      - "Preview: access draft and published content using the Content Delivery API."
+      - "Asset: access private assets using the Content Delivery API."
+      - "Release: access content associated with a specific release. Requires the Releases app."
+      - "My account → Account settings → Personal access tokens"
+      - "Theme: access a theme for use by the Storyblok rendering service (deprecated)."
+      - "The personal access token is account-specific."
+      - "All spaces is the default, and grants access to all the spaces you own."
+      - "After you generate the token, you can only rename it; other settings are read-only."
+      - "This is the only occasion you can view it"
+  - url: https://www.storyblok.com/mp/sunset-unscoped-personal-access-tokens
+    quotes:
+      - "On December 7, 2026, Storyblok revokes all remaining legacy unscoped tokens. This hard cutoff applies regardless of each token’s expiration date."
+      - "the new PATs are prefixed with sb_pat_"
+  - url: https://www.storyblok.com/docs/manuals/account
+    quotes:
+      - "If you log in to Storyblok using GitHub, two-factor authentication will not be enforced."
+  - url: https://www.storyblok.com/pricing
+    quotes:
+      - "Forced 2FA --- Not available --- Not available --- Not available Yes Yes"
+      - "2 Factor Authentication (2FA) Yes Yes Yes Yes Yes"
+  - url: https://www.storyblok.com/docs/concepts/roles
+    quotes:
+      - "Each space includes default roles with predefined permissions that you can’t change"
+      - "Space owners and admins can also create custom roles"
 order: 1
 ---
 
-Storyblok uses a **space-based collaboration model** where users are invited to individual spaces with assigned roles. The platform offers both built-in roles and a custom role system that can restrict access down to specific folders, components, and content stages. API tokens are managed separately with their own access levels, giving precise control over programmatic content delivery.
+Storyblok has two separate memberships. Belonging to an organization does not let you into its spaces, not even as an organization admin.[^1] Someone has to add you to each space, with a [space role](doc:storyblok/admin/roles).
 
-## Permission model
+## Organization or space
 
-Storyblok's access control operates at three levels:
-
-- **Organization** -- the top-level account that owns one or more spaces. Organization admins manage billing, SSO, and member access across all spaces.
-- **Space roles** -- each collaborator in a space gets a role that controls what they can do. Built-in roles have fixed permissions; custom roles allow granular configuration.
-- **Custom role permissions** -- on Team and Enterprise plans, custom roles can restrict access by: specific folders (and their children), allowed components, content stages (draft/published), and specific features (publishing, asset management, activity log).
-
-Permissions are additive within a role definition but there is no multi-role assignment -- each user gets exactly one role per space.
-
-## Built-in roles
-
-| Role | Permissions | Plan |
+| Level | Roles | Controls |
 |---|---|---|
-| **Owner** | Full space control: billing, settings, members, all content operations, API tokens | All |
-| **Admin** | All content operations, manage members, manage components and datasources, configure space settings. No billing. | All |
-| **Editor** | Create, edit, publish, delete stories. Manage assets. No settings or member management. | All |
-| **Custom roles** | Configurable: restrict to folders, components, stages, features | Team+ |
+| Organization | Member, Admin | Organization settings, users and billing (Admin); working in spaces they were invited to (Member)[^1] |
+| Space | Owner, Admin, Editor, custom roles | Content, users and settings of [one space](doc:storyblok/admin/roles)[^6] |
 
-Custom roles are created at **Settings > Roles** and can specify:
-- **Allowed paths** -- restrict to specific folders (e.g., `/blog/`, `/en/products/`)
-- **Component whitelist** -- only allow editing of specific component types
-- **Content stage access** -- allow editing drafts only (no publishing), or full publish rights
-- **Feature toggles** -- enable/disable access to: Assets, Datasources, Activity Log, Releases, Pipelines
+An organization admin sees every space in the list but cannot enter one they were not added to.[^1] This surprises people when the only space admin leaves, so give each space a second admin. [Add and remove users](doc:storyblok/admin/add-users) has the steps.
 
-## Admin UI paths
+## Tokens for websites
 
-| Task | Location |
+A website reads content with a token that belongs to the space, not to a person. Create them under [[fact:storyblok#tokens_path]].[^2]
+
+| Token | Reads |
 |---|---|
-| Manage space members | Settings > Members |
-| Invite collaborators | Settings > Members > Invite |
-| Change member role | Settings > Members > [User] > Edit role |
-| Create custom roles | Settings > Roles > New Role |
-| Manage API tokens | Settings > Access Tokens |
-| Organization management | Organization Dashboard (app.storyblok.com > Organization) |
-| SSO configuration | Organization > SSO (Enterprise) |
-| Activity Log | Sidebar > Activity Log |
-| Component management | Block Library (sidebar) |
+| Public | Published content. The one for production |
+| Preview | Drafts and published content |
+| Asset | Private assets |
+| Release | Content in one release |
 
-## API access management
+These types come from Storyblok's token reference, which also lists a deprecated fifth, Theme.[^2] A preview token shows every reader your drafts, so keep it out of code that reaches the browser.
 
-**Content Delivery API (CDN):**
-- Read-only REST API at `https://api.storyblok.com/v2/cdn/`
-- Access tokens created at Settings > Access Tokens
-- Token types: **Public** (published content only) or **Preview** (draft + published)
-- Pass as `token` query parameter or `Authorization` header
-- Tokens are space-scoped; one token accesses all stories in the space
+## Tokens for scripts and integrations
 
-**Management API:**
-- Full CRUD API at `https://mapi.storyblok.com/v1/spaces/{space_id}/`
-- Requires a **Personal Access Token** (PAT) created in user account settings, or an OAuth token
-- PATs inherit the user's role permissions across all spaces they belong to
-- Used for CI/CD pipelines, content migration, and automation
+The Management API uses a personal access token, tied to one account and created under **My account → Account settings → Personal access tokens**.[^2] Choose the spaces and scopes with care. The default is all spaces you own, a token's settings cannot be changed later except its name, and it is shown only once.[^2]
 
-**Webhooks:**
-- Configured at Settings > Webhooks
-- Trigger on story publish/unpublish/move/delete events
-- Include a webhook secret for signature verification
-- Each webhook can be filtered by story-level events
+Storyblok announced that it would revoke every older unscoped token on December 7, 2026, whatever its expiry date.[^3] If a deploy script or sync job stopped working around then, look at its token first. Current ones start with `sb_pat_`.[^3]
 
-**OAuth2 Apps:**
-- Storyblok supports OAuth2 app authentication for custom extensions
-- Apps request specific scopes during installation
-- Tokens are space-scoped with permissions matching the installing user's role
+A personal token depends on its owner's account. For anything that must keep running, use a shared service account instead of an employee's.
 
-## Analytics-specific permissions
+## Sign-in rules
 
-Storyblok is a headless CMS, so analytics implementation happens in the consuming frontend. Storyblok's role in analytics governance:
+Every plan has two-factor authentication, but only Premium and Elite can force it.[^5] Signing in through GitHub skips Storyblok's own two-factor check,[^4] so ask people who use it to protect their GitHub account. A login lasts seven days unless the organization changes the session timeout.[^1]
 
-- **Field-level analytics configuration** -- if you use Storyblok fields to store tracking IDs (GA Measurement ID, GTM container ID), any Editor can modify them. Use custom roles to restrict the component containing analytics fields to specific users.
-- **Custom field type plugins** -- Storyblok field plugins can embed analytics dashboards or configuration UIs. Access follows the component-level permissions of the containing block.
-- **Activity Log** -- tracks all content changes including who published what and when. Accessible to Admins and users with Activity Log feature enabled in their custom role. Use this to audit who changed analytics-related content.
-- **Releases** -- scheduled content releases can include analytics configuration changes. Release Manager capability requires Admin role or a custom role with Releases feature enabled.
-- **API tokens for analytics pipelines** -- create a dedicated Public or Preview token for your analytics service to query content metadata. Label it clearly (e.g., "Analytics Pipeline - Read Only").
-- **Storyblok Analytics (Insights)** -- on Business+ plans, Storyblok provides content performance insights directly in the editor. Access is available to all space members; it cannot be restricted per role.
-
-For analytics-only access, create a custom role with:
-- Allowed paths: only folders containing analytics configuration content
-- Component whitelist: only analytics-related components
-- No publishing permission (draft-only access to suggest changes)
-- Activity Log enabled for audit trail access
-
-## Sub-pages
-
-- [Roles and Permissions](doc:storyblok/admin/roles) -- custom role configuration, folder and component restrictions, and content stage permissions
-- [Adding and Removing Users](doc:storyblok/admin/add-users) -- inviting collaborators, managing access tokens, and offboarding from spaces
+The Storyblok MCP server, which lets AI tools work in your spaces, is allowed by default. Organization owners and admins can switch it off in the organization's security settings.[^1]

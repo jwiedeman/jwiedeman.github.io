@@ -2,65 +2,70 @@
 title: "Topical authority"
 group: "Content"
 order: 5
-summary: Measure your site's topical authority using content clustering, internal linking analysis, and competitor comparison to earn higher rankings at scale.
-status: imported
+summary: "Google documents a topic authority system for news. The general score that SEO tools sell under the same name is their own invention."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/blog/2023/05/understanding-news-topic-authority
+    quotes:
+      - "Tuesday, May 23, 2023"
+      - "developed a system called topic authority that helps determine which expert sources are helpful to someone's newsy query in certain specialized topic areas, such as health, politics, or finance"
+      - "How notable a source is for a topic or location"
+      - "is cited by other publishers to understand how a publication is influential and authoritative on a topic"
+      - "Our system also looks at a source's history of high-quality reporting, or recommendations from expert sources"
+      - "provide great coverage about the areas and topics they know well"
+  - url: https://www.searchenginejournal.com/google-on-topical-authority-dont-worry-about-it/501209/
+    quotes:
+      - "He later followed up by saying they shouldn't worry about topical authority."
+      - "This concept has been around as long as I can remember and is actually called \"relevancy.\""
+  - url: https://developers.google.com/search/docs/appearance/ranking-systems-guide
+    quotes:
+      - "Our ranking systems are designed to work on the page level"
+      - "Site-wide signals and classifiers are also used and contribute to our understanding of pages."
+      - "This page is a guide to understanding some of our more notable ranking systems."
+  - url: https://developers.google.com/search/docs/fundamentals/creating-helpful-content
+    quotes:
+      - "Does your site have a primary purpose or focus?"
+      - "Are you producing lots of content on many different topics in hopes that some of it might"
+      - "Did you decide to enter some niche topic area without any real expertise"
+  - url: https://developers.google.com/search/docs/fundamentals/ai-optimization-guide
+    quotes:
+      - "a high quantity of pages doesn't make a website higher quality or more relevant to users"
+  - url: https://developers.google.com/search/docs/specialty/ecommerce/help-google-understand-your-ecommerce-site-structure
+    quotes:
+      - "Google tries to find the best content on your site by analyzing the relationship between pages based on their linkages."
 ---
 
-## What Topical Authority Means for Rankings
+In SEO, topical authority is the theory that Google ranks a site higher on a subject once it has covered that subject thoroughly. Google has documented something with nearly the same name, but only for news. We found nothing from Google that describes a general version.
 
-Topical authority is Google's assessment of how comprehensively and credibly your site covers a subject area. A site with deep coverage of "email marketing" -- spanning strategy, deliverability, automation, analytics, compliance, and platform comparisons -- will outrank a general marketing blog on every email marketing query, even with fewer backlinks per page.
+## The system Google describes
 
-This is the mechanism behind why niche sites frequently outrank larger domains. Google rewards focused expertise over broad but shallow coverage.
+In May 2023 Google described "topic authority", which helps it choose expert sources for news searches in specialized areas such as health, politics or finance. It named three prominent signals:[^1]
 
-## How Google Evaluates Topical Authority
+- how notable the source is for a topic or place, as a local paper is for its town's school sports;
+- how often other publishers cite its original reporting;
+- its reputation, such as a record of high-quality reporting or recommendations from professional bodies.
 
-Google uses several signals to assess topical authority:
+None of these is a count of articles. Google's advice to publishers was to cover well what they already know.[^1] For the rest of what news sites need, see [Google News](doc:concepts/seo/google-news-eligibility).
 
-- **Content depth and breadth**: How many pages cover the topic and its subtopics? Are all angles addressed?
-- **Internal linking structure**: Do related pages link to each other in a logical hierarchy, demonstrating organized knowledge?
-- **Entity associations**: Does the site mention relevant entities (tools, people, concepts) that experts in the field would naturally reference?
-- **Backlink profile by topic**: Do authoritative sites in the same niche link to your content?
-- **User engagement patterns**: Do users spend time reading your content and exploring related pages?
+## The version nobody has shown
 
-## Measuring Your Current Topical Authority
+Google's guide to its more notable ranking systems does not mention topical authority. It says ranking works mostly at page level, with some site-wide signals.[^3] Google's John Mueller endorsed a Reddit comment that called the term a new name for relevance, and added that people should not worry about it, according to Search Engine Journal.[^2]
 
-### Content Coverage Audit
+So treat these as unproven:
 
-Map your existing content to topic clusters. For each core topic your site should own, list every subtopic and check whether you have a page covering it. Use Ahrefs Content Explorer or Semrush Topic Research to generate a comprehensive subtopic list for your niche. Calculate your coverage percentage: if your core topic has 30 identifiable subtopics and you cover 12, your coverage is 40%.
+- a "topical authority score", which is the tool's own formula;
+- a percentage of subtopics to cover before you rank;
+- a fixed pattern of hub and spoke links that unlocks rankings.
 
-Sites ranking in the top 3 for competitive head terms typically cover 70%+ of identifiable subtopics.
+A study showing that high-ranking sites cover their subject well does not settle it. Sites that know a subject may also write better and attract more links, and the study cannot say which of these did the work.
 
-### Internal Link Graph Analysis
+## What does hold up
 
-Export your internal link data from Screaming Frog. For each topic cluster, check whether the pillar page receives internal links from all supporting pages and whether supporting pages link to each other. A well-structured topic cluster has the pillar page as the hub with bidirectional links to every spoke page. Orphaned content (pages with fewer than 3 internal links) indicates weak topical clustering.
+**Focus.** Google asks site owners whether the site has a primary purpose. It lists as warning signs publishing on many topics in the hope that something performs, and entering a niche without real expertise.[^4]
 
-### Competitor Authority Comparison
+**Links between related pages.** Google studies how pages link to each other to find a site's best content.[^6] Link related pages because a reader would follow the link. [Internal links](doc:concepts/seo/internal-linking) covers how.
 
-In Ahrefs, compare your domain's keyword count for a specific topic against your top 3 competitors. Filter Site Explorer organic keywords by topic-relevant terms. If a competitor ranks for 500 keywords related to "project management" and you rank for 120, they have roughly 4x your topical authority in that space.
+**Depth, not volume.** Google says a large number of pages does not make a site higher quality or more relevant.[^5] Thirty articles written to fill in a topic map are more likely to become [thin content](doc:concepts/seo/thin-content) than authority. Write the ones your customers ask about and you can answer from experience.
 
-## Building Topical Authority Systematically
-
-### Step 1: Define Topic Clusters
-
-Choose 3-5 core topics your site should be the authority on. For each, identify 15-30 subtopics using keyword research, competitor analysis, and People Also Ask data. Organize into a hub-and-spoke model: one pillar page per core topic supported by individual pages for each subtopic.
-
-### Step 2: Prioritize Content Production
-
-Start with the highest-volume subtopics you are missing. Publish 2-4 supporting articles per week until each cluster reaches 70%+ coverage. Quality matters more than speed -- one thorough 2,000-word article beats five thin 500-word posts.
-
-### Step 3: Build the Internal Link Architecture
-
-Every new supporting page should link to the pillar page and at least 2 other supporting pages within the same cluster. Update existing pages to add contextual links to new content. Use descriptive anchor text that signals topic relevance to Google.
-
-### Step 4: Earn Topically Relevant Backlinks
-
-Backlinks from sites in your niche carry more topical authority signal than links from unrelated domains. Prioritize link building from industry publications, niche communities, and complementary businesses over general-purpose directories.
-
-## Tracking Authority Growth
-
-Monitor these metrics monthly:
-
-- **Total keywords ranked per cluster** (Ahrefs/Semrush): Target 15-20% growth per quarter
-- **Average position per cluster** (GSC): Improved authority pushes average position upward across all cluster pages
-- **Share of voice** (Semrush Position Tracking): Measures your visibility relative to competitors for tracked keywords
-- **Internal link distribution** (Screaming Frog): Ensure pillar pages maintain the highest internal link counts within each cluster
+To judge progress, group your pages by subject and follow each group's search clicks over time. That measures results, which a tool's authority score does not.

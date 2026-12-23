@@ -1,127 +1,122 @@
 ---
 title: Common problems
-summary: Debug analytics issues on Google Sites — limited custom code options, built-in GA integration, embed widget restrictions, and Google Workspace domain...
-status: imported
+summary: "Visitors get a 404, changes do not show, a custom domain fails, embeds stay blank, or an old link is dead: the cause and fix for each."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://newsitesguide.pjrprojects.co.uk/published-vs-unpublished
+    quotes:
+      - "the most likely explanation is that your Site is not 'published' or that who may view your Site has been restricted"
+      - "If your Site is published but you are still getting a 404 error, try unpublishing and re-publishing it."
+      - "Custom domain URLs are ONLY available for PUBLIC SItes"
+      - "in a G Suite domain where the domain administrator has disabled this option"
+  - url: https://newsitesguide.pjrprojects.co.uk/access-control
+    quotes:
+      - "If a user has zero logged-in accounts and visits either a non-existent site or a site that is not public they will be redirected to a login page."
+      - "If users are signed in to an account from a Google Workspace domain for which the Sites service has been turned off they will not be able to access ANY Google Site."
+      - "The sharing settings for files in Drive are separate from the Site sharing settings"
+  - url: https://www.steegle.com/google-sites/how-to/publish-sites
+    quotes:
+      - "Work on site does not affect published version"
+  - url: https://knowledge.workspace.google.com/admin/getting-started/map-a-new-url-to-a-site-in-google-sites
+    quotes:
+      - "After setup, delete the custom URL from the Custom domains section in your personal Gmail account."
+      - "If the site is shared with specific people or only with your organization, everyone sees the original URL"
+      - "Ensure your domain's DNS is configured so the custom URL points to ghs.googlehosted.com."
+      - "Delete and re-create the address mapping to supply the domain-validated SSL certificates."
+      - "it might be in use or left over from another account, such as a personal Gmail account"
+      - "Reconfigure a CAA record if it was explicitly configured to prevent issuance by Let's Encrypt."
+      - "Changes can take up to 24 hours but typically happen more quickly."
+  - url: https://www.steegle.com/google-sites/how-to/assign-custom-url-domain-personal
+    quotes:
+      - "You must verify DOMAIN ownership (e.g. example.com) NOT your sites.google.com URL"
+      - "Choose the Custom Domain option and use the Start setup button"
+      - "You cannot use the top-level (naked) domain (e.g. example.com)"
+      - "NOTE for Cloudflare users: use the 'DNS only' option, not 'proxied'"
+      - "your published site's sharing settings are not set to public"
+  - url: https://newsitesguide.pjrprojects.co.uk/issues/missing-certificate
+    quotes:
+      - "Remove the A records linked to www.mydomainname.com (if any) and only retain the CNAME record"
+      - "If the Google Site is actually working at the custom URL, this message can be ignored."
+  - url: https://alicekeeler.com/2022/11/02/google-sites-do-not-move-pages/
+    quotes:
+      - "Moving pages breaks the page link."
+      - "Do not move or rename pages on your site to avoid broken links."
+  - url: https://www.steegle.com/google-sites/how-to/version-history
+    quotes:
+      - "Use the three-dot More menu and choose Version history."
+      - "Version history retains all the revisions of the site after the version you restored to"
+  - url: https://newsitesguide.pjrprojects.co.uk/i-cant-see-my-site
+    quotes:
+      - "Deleted Sites will ONLY appear in the Google Drive Trash/Bin of the owner account of the Site."
+      - "which happens automatically 30 days after it is deleted"
+  - url: https://workspaceupdates.googleblog.com/2017/05/improving-publication-experience-in-new.html
+    quotes:
+      - "you’ll see an option to “Request public search engines not to index my site.”"
+      - "This option will not be selected by default"
+  - url: https://newsitesguide.pjrprojects.co.uk/issues/fonts-issues
+    quotes:
+      - "These fonts are licensed to Google for use on Google’s domains, but do not work with custom URLs."
+  - url: https://newsitesguide.pjrprojects.co.uk/home
+    quotes:
+      - "The content of this site is owned and maintained by Google Product Expert 'Perjury' and is not owned, created, maintained or endorsed by Google."
+  - url: https://www.steegle.com/google-sites/how-to/set-page-url
+    quotes:
+      - "Choose the Properties option then ADVANCED"
+      - "Enter the page URL you want in the Custom path"
 order: 1
 ---
 
-Google Sites is Google's no-code website builder integrated into Google Workspace. It is one of the most restrictive platforms for analytics because you cannot inject custom JavaScript, edit HTML directly, or access any server configuration. Analytics integration is limited to Google's own built-in GA connection and embed widgets.
+Much of the detail here comes from two long-running guides by Google Sites specialists, Steegle and a Google Product Expert who writes independently.[^12] We say where Google itself documents it.
 
-## Google Sites-Specific Debugging Approach
+## Visitors get a 404
 
-Since Google Sites provides no code-level access, debugging is entirely through the Google Sites editor and browser-based inspection.
+Either the site is not published, or the visitor is not allowed to see it.[^1] Sites shows a signed-in visitor the same "not found" page for both, and sends anyone who is not signed in to the sign-in page.[^2]
 
-### Verify Built-in Analytics Integration
+1. In the editor, look for a small arrow beside **Publish**. No arrow means the site is not live.[^1]
+2. Click the share button and check **Published site**. Set it to **Public** for an open site.
+3. If **Public** is missing, a Workspace administrator has turned it off.[^1]
+4. If all of that is right, unpublish the site and publish it again.[^1]
 
-Google Sites has a native Google Analytics integration. This is the only supported method:
+If only some people get the error, ask which account they are signed in to. An account from an organization that has turned Sites off cannot open any Google Site, public ones included.[^2] A private window settles it.
 
-1. Open your Google Site in edit mode
-2. Click the **Settings** gear icon (top right)
-3. Select **Analytics**
-4. Check if a Google Analytics Measurement ID (G-XXXXXXX) is entered
-5. Click **Publish** after any changes — unpublished changes will not include the tracking code
+## Changes do not show
 
-```javascript
-// In browser console on the published site, verify GA loaded
-console.log('GA loaded:', typeof gtag === 'function');
-console.log('dataLayer:', window.dataLayer?.length || 0, 'events');
+Edits stay in the draft until you click **Publish**.[^3] That goes for the [Analytics setting](doc:google-sites/with/google-analytics) too.
 
-// Check for the GA script tag
-const gaScript = document.querySelector('script[src*="gtag"]');
-console.log('GA script:', gaScript ? gaScript.src : 'NOT FOUND');
-```
+## The custom domain does not work
 
-### Check Published vs. Draft State
+Personal accounts connect a domain in the site under **Settings → Custom domains**, after verifying in Google Search Console that they own the domain.[^5] In Workspace, an administrator does it in the Admin console under **Sites**.[^4] In both cases, the name you choose needs a CNAME record that points to `ghs.googlehosted.com`.
 
-Google Sites only includes analytics on the **published** version. The editing preview does not load analytics:
+| Symptom | Cause and fix |
+|---|---|
+| The address turns into `sites.google.com/…` or asks for a sign-in | The published site is not public. The custom address is shown only for public sites[^4] |
+| `example.com` fails and `www.example.com` works | A bare domain cannot be connected. Redirect it to `www` at your domain provider[^5] |
+| It fails only behind Cloudflare | Set the record to **DNS only**, not **Proxied**[^5] |
+| "Missing certificate" | Delete the mapping and create it again.[^4] Remove any A record for the same name, because it conflicts with the CNAME.[^6] If the site already works at that address, ignore the message[^6] |
+| "Invalid DNS" although the CNAME is right | A CAA record on the domain may forbid Let's Encrypt. Allow it[^4] |
+| "Custom URL already taken" | Another site has it, or it is left over from another account, such as a personal Gmail account. Google's fix: connect it to a blank site in a personal account, delete it there, then try again in the Admin console[^4] |
 
-```javascript
-// Detect if you're viewing the published or draft version
-const isPublished = !window.location.hostname.includes('sites.google.com/u/');
-console.log('Published version:', isPublished);
-```
+Allow up to 24 hours after a change.[^4]
 
-## Most Common Google Sites Analytics Issues
+## A font looks wrong on the custom domain
 
-### 1. Analytics Not Appearing After Adding Measurement ID
+Some fonts in the editor are licensed only for Google's own addresses and do not load on yours.[^11] Choose one that is in Google Fonts.
 
-**Symptoms:** You entered the GA4 Measurement ID in Settings > Analytics but no data appears in Google Analytics.
+## An embedded document is blank or asks for access
 
-**Root cause:** The site was not republished after adding the analytics ID. Google Sites requires an explicit publish action for analytics changes to take effect.
+The file has its own sharing settings.[^2] Share it with the same people as the site. For other embeds, see [if the embed stays empty](doc:google-sites/setup/add-scripts#if-the-embed-stays-empty).
 
-**Fix:** Click the **Publish** button (top right of the editor). Wait 5-10 minutes for Google's CDN to propagate the change, then verify on the published URL.
+## An old link stopped working
 
-### 2. Google Workspace Domain Policy Blocking Analytics
+The page was moved or renamed. Both change its address.[^7] If it was moved, put it back. If it was renamed, enter the old name in the **Pages** panel under the page's three-dot menu → **Properties → Advanced → Custom path**.[^13] Or leave a page with the old name in the old place that links to the new one. You can hide it from the menu.
 
-**Symptoms:** The Analytics section in Settings is grayed out or missing entirely.
+## The site is not in Google Search
 
-**Root cause:** Google Workspace administrators can restrict Google Sites features at the organization level. Your Workspace admin may have disabled the analytics integration.
+When publishing to the web, check that **Request public search engines not to index my site** is off. Google said when it added the option that it is off by default.[^10] A site that is not public cannot be indexed at all.
 
-**Diagnosis:** Check with your Google Workspace administrator. The setting is in:
-**Admin Console > Apps > Google Workspace > Sites > Analytics > Allow users to add Google Analytics tracking**
+## Someone broke or deleted the site
 
-**Fix:** Request that your Workspace admin enable the analytics setting for your organizational unit.
+For a bad edit, open the three-dot menu and choose **Version history**. Restoring an old version does not throw away the later ones, so you can change your mind.[^8] Publish afterward.
 
-### 3. Custom Domain Tracking Issues
-
-**Symptoms:** Analytics works on the default `sites.google.com/view/your-site` URL but not on your custom domain.
-
-**Root cause:** Google Sites custom domain setup involves DNS CNAME records. During propagation, some visitors may reach the `sites.google.com` URL while others reach the custom domain. The GA property may only be configured for one.
-
-**Fix:** GA4 automatically handles both hostnames. Verify in GA4 by checking:
-- **Admin > Data Streams > Web > your stream > check "Website URL"**
-- Ensure the stream's domain matches your custom domain
-- GA4's enhanced measurement should track both hostnames automatically
-
-### 4. Embed Widget Not Supporting Custom Analytics
-
-**Symptoms:** You embedded a third-party analytics tool via an embed widget but it does not load or loads with errors.
-
-**Root cause:** Google Sites embed widgets use sandboxed iframes. Third-party scripts loaded inside embeds are isolated from the main page and cannot access the parent document or set cookies.
-
-**Diagnosis:**
-```javascript
-// Check if embeds are sandboxed
-document.querySelectorAll('iframe').forEach((f, i) => {
-  console.log(`Embed #${i}:`, f.src?.substring(0, 60), '| sandbox:', f.sandbox?.value || 'none');
-});
-```
-
-**Fix:** You cannot use embed widgets for analytics on Google Sites. The built-in GA integration is the only reliable tracking method. For other analytics platforms (Meta Pixel, LinkedIn Insight, etc.), Google Sites does not provide a supported injection method.
-
-### 5. Single-Page Navigation Not Generating Pageviews
-
-**Symptoms:** Only one pageview per session even when visitors navigate between pages.
-
-**Root cause:** Google Sites uses client-side navigation between pages without full page reloads. The built-in GA integration should handle this, but misconfigurations can cause it to miss navigations.
-
-**Diagnosis:**
-```javascript
-// Monitor navigation events
-let pageCount = 0;
-const origPush = history.pushState;
-history.pushState = function() {
-  origPush.apply(this, arguments);
-  pageCount++;
-  console.log('Navigation #' + pageCount + ':', arguments[2]);
-};
-```
-
-**Fix:** Ensure you are using a GA4 Measurement ID (G-XXXXXXX), not a legacy Universal Analytics ID (UA-XXXXXXX). GA4's enhanced measurement automatically tracks history-based navigation. Universal Analytics does not.
-
-## Environment Considerations
-
-- **No custom JavaScript:** Google Sites does not allow any custom script injection. The embed widget sandboxes all third-party content
-- **No server access:** Google Sites is fully hosted by Google. There are no configuration files, CDN settings, or caching controls
-- **Google CDN:** Published sites are served through Google's CDN. Cache invalidation after publishing can take 5-15 minutes
-- **GA4 only:** The built-in integration only supports Google Analytics 4. It does not support GTM, Meta Pixel, or any other third-party analytics platform
-- **Mobile responsive:** Google Sites auto-generates mobile layouts. The same analytics code applies to both views
-
-## Performance Issues
-
-- **[LCP Issues](doc:google-sites/troubleshoot/slow-loading)** - Google CDN delivery and embedded content loading times
-- **[CLS Issues](doc:google-sites/troubleshoot/layout-shift)** - Layout shifts from embed widgets and auto-generated responsive layouts
-
-## Tracking Issues
-
-- **[Events Not Firing](doc:google-sites)** - Debug unpublished changes, Workspace restrictions, and SPA navigation gaps
+For a deleted site, look in the Drive trash of the account that owned it. It appears in nobody else's, and after 30 days it is deleted automatically, usually for good.[^9]

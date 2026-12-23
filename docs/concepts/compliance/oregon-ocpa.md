@@ -2,345 +2,97 @@
 title: "Oregon OCPA"
 group: "Privacy: United States"
 order: 8
-summary: Oregon Consumer Privacy Act uniquely covers nonprofits and includes employee data provisions.
-status: imported
+terms: ["OCPA"]
+summary: "Who Oregon's privacy law covers, including nonprofits and carmakers, the flat bans on selling location and children's data, and the end of the 30-day cure period."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.oregonlegislature.gov/bills_laws/ors/ors646A.html
+    quotes:
+      - "data of 100,000 or more consumers, other than personal data controlled or processed solely for the purpose of completing a payment transaction"
+      - "data of 25,000 or more consumers, while deriving 25 percent or more of the"
+      - "apply to a motor vehicle manufacturer and any affiliate of a motor vehicle manufacturer that controls or processes any personal data"
+      - "organization that is established to detect and prevent fraudulent acts in connection with insurance"
+      - "that is only and directly engaged in financial activities"
+      - "An insurer, as defined in ORS 731.106"
+      - "health information that a covered entity or business associate processes in accordance with"
+      - "option, a list of specific third parties, other than natural persons, to which the controller has disclosed"
+      - "means the exchange of personal data for monetary or other valuable consideration by the controller with a third party"
+      - "if the controller has actual knowledge that, or willfully disregards whether, the consumer is under 16 years of age"
+      - "identifies within a radius of 1,750 feet a consumer"
+      - "send a signal to the controller that indicates"
+      - "clear and conspicuous link to a webpage where the consumer or an authorized agent may opt out"
+      - "including any business name under which the controller registered with the Secretary of State and any assumed business name"
+      - "status as a victim of crime"
+      - "sensitive data about a consumer without first obtaining the consumer"
+      - "later than 15 days after receiving the revocation"
+      - "request from a consumer without undue delay and not later than 45 days after receiving the request"
+      - "shall retain for at least five years all data protection assessments"
+      - "personal data for the purpose of targeted advertising"
+      - "General may bring an action to seek a civil penalty of not more than $7,500 for each violation"
+      - "create a private right of action to enforce a violation"
+      - "January 1, 2026, subsection (1) of this section applies only to a controller that is a noncommercial educational broadcast station"
+      - "Section 5 of this 2025 Act is repealed on July 1, 2026."
+  - url: https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2023orLaw0369.pdf
+    quotes:
+      - "Sections 1 to 9 of this 2023 Act do not apply before July 1, 2025, to the activities of an organization described in section 501(c)(3)"
+      - "become operative on July 1, 2024"
+      - "The amendments to section 5 of this 2023 Act by section 12 of this 2023 Act become operative on January 1, 2026."
+  - url: https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2025orLaw0251.pdf
+    quotes:
+      - "Approved by the Governor June 3, 2025"
+      - "Effective date January 1, 2026"
+  - url: https://olis.oregonlegislature.gov/liz/2025I1/Downloads/CommitteeMeetingDocument/311172
+    quotes:
+      - "Opened and closed more than 70 matters"
+      - "Focused on facial violations"
+      - "Shift to more robust enforcement"
+      - "Universal Opt-Out provision in effect"
+      - "25 about a list of specific third parties"
+      - "Sale of precise geolocation data for all Oregonians"
+  - url: https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2025orLaw0163.pdf
+    quotes:
+      - "Relating to personal data obtained from a consumer’s use of a motor vehicle"
+      - "Effective date September 26, 2025"
 ---
 
-## Overview
+The Oregon Consumer Privacy Act (ORS 646A.570 to 646A.589) took effect on July 1, 2024 and reached charities a year later.[^2] Two rules catch people out: some data cannot be sold even with consent, and people can ask which companies, by name, received data.[^1] The guaranteed 30 days to fix a violation is gone.[^1]
 
-The Oregon Consumer Privacy Act (OCPA) stands out as one of the most consumer-protective state privacy laws, notably extending coverage to nonprofit organizations and including unique provisions for employee data.
+## Who is covered
 
-### Full Name and Description
+The law covers anyone who does business in Oregon, or offers products or services to its residents, and in a calendar year handles personal data of either (ORS 646A.572):[^1]
 
-**Oregon Consumer Privacy Act (OCPA)**: Signed into law on July 18, 2023, the OCPA becomes effective July 1, 2024. It grants Oregon consumers comprehensive data rights and imposes obligations on controllers and processors, including nonprofit organizations.
+- 100,000 or more consumers, not counting data used only to complete a payment, or
+- 25,000 or more, while earning 25% or more of gross revenue from selling personal data
 
-### Enforcement Date
+Carmakers and their affiliates are covered at any size if they handle data from a person's use of a vehicle,[^1] since September 26, 2025.[^5]
 
-- **Effective Date**: July 1, 2024
-- **Nonprofit Compliance Date**: July 1, 2025 (one year delayed for nonprofits)
-- **Cure Period Expires**: January 1, 2026
+Nonprofits are covered unless they were set up to detect and prevent insurance fraud. Health data handled under HIPAA is exempt, but a hospital's marketing site is not exempt just because HIPAA covers the hospital. Banks and insurers are exempt as organizations. A bank's affiliate or subsidiary is exempt only if it is "only and directly" engaged in financial activities.[^1]
 
-### Governing Body
+## What you may never sell
 
-- **Oregon Attorney General**: Exclusive enforcement authority
-- **Oregon Department of Justice**: Primary enforcement unit
-- **No Private Right of Action**: Consumers cannot sue directly
+Since January 1, 2026,[^3] a covered company may not sell:[^1]
 
-### Primary Purpose
+- location data accurate to within 1,750 feet, for a person of any age
+- any personal data of someone you know is under 16, or whose age you willfully disregard
 
-The OCPA aims to:
-- Provide Oregon consumers comprehensive data protection rights
-- Extend privacy obligations to nonprofit organizations
-- Establish enhanced protections beyond other state laws
-- Create accountability for high-risk data processing
+Using that under-16 group's data for targeted advertising, or for profiling behind significant decisions, is banned too. The statute gives no consent exception for any of these. A sale is an exchange with a third party for money or other valuable consideration,[^1] so check ad and analytics SDKs that collect GPS location in return for a free service.
 
----
+## What the site must do
 
-## Applicability
+1. **Link to an opt-out page** for targeted advertising, sales, and profiling behind significant decisions.[^1]
+2. **Accept browser opt-out signals.** This has been required since January 1, 2026.[^2]
+3. **Get consent for sensitive data.** Oregon's list includes status as a victim of crime. When someone withdraws consent, stop within 15 days.[^1]
+4. **Name yourself in the privacy notice**, including the business name registered with the Secretary of State and any assumed name used in Oregon.[^1]
+5. **Keep a list of recipients.** On request you must give a list of specific third parties. You may choose which kind: those that got this person's data, or those that got any personal data.[^1] The second is far easier to maintain, and a [third-party script inventory](doc:concepts/consent-and-privacy/third-party-scripts) gives you most of it.
+6. **Write a data protection assessment** for targeted advertising, sales, sensitive data and risky profiling, and keep it five years.[^1]
 
-### Who Needs to Comply?
+Answer requests within 45 days.[^1]
 
-The OCPA applies to persons that:
+## Enforcement
 
-1. **Conduct business in Oregon** or provide products/services to Oregon consumers, AND
-2. **Control or process personal data of:**
-   - **100,000+ Oregon consumers** per year (excluding payment-only data), OR
-   - **25,000+ Oregon consumers** while deriving 25%+ gross revenue from selling personal data
+Only the attorney general can enforce the law, for up to $7,500 per violation. Individuals cannot sue.[^1]
 
-### Unique: Nonprofit Inclusion
+The duty to offer a 30-day cure ended for nearly everyone on January 1, 2026. A leftover version for certain public broadcasters was repealed on July 1, 2026.[^1] While the cure period lasted, the state opened and closed more than 70 matters, mostly over faults visible from outside. In January 2026 its privacy unit told legislators to expect "more robust enforcement".[^4]
 
-Oregon is one of the **few states** to include nonprofit organizations in its privacy law. While enforcement against nonprofits is delayed until July 1, 2025, they must ultimately comply with the same requirements as for-profit entities.
-
-### Key Exemptions
-
-**Entity-Level Exemptions:**
-- Government bodies (state, local, federal)
-- HIPAA-covered entities and business associates
-- Financial institutions subject to GLBA
-- Certain insurance-related entities
-- Entities subject to FCC regulations
-
-**Data-Level Exemptions:**
-- Employment data (but with important limitations)
-- B2B contact information
-- Data subject to HIPAA, GLBA, FCRA, FERPA, COPPA
-- Publicly available information
-
-### Employee Data - Partial Coverage
-
-Unlike most state laws, Oregon provides **limited** exemptions for employee data:
-- Employment records are exempt
-- Job applicant data has limited exemption
-- But employee data used for **non-employment purposes** (like marketing or profiling) may be covered
-
----
-
-## What the OCPA Governs
-
-### Types of Data Covered
-
-**Personal Data** - Information linked or reasonably linkable to a consumer or consumer's device.
-
-**Sensitive Data** (requires opt-in consent):
-- Racial or ethnic origin
-- Religious beliefs
-- Mental or physical health condition
-- Sexual orientation
-- Citizenship or immigration status
-- Genetic data
-- Biometric data for identification
-- Personal data of a known child
-- Precise geolocation data
-- **National origin** (unique to Oregon)
-- **Status as transgender or nonbinary** (unique to Oregon)
-
-Oregon includes the most comprehensive list of sensitive data categories among U.S. state privacy laws.
-
-### Consumer Rights Under OCPA
-
-Oregon consumers have six core rights:
-
-1. **Right to Access**: Confirm processing and access personal data
-2. **Right to Correct**: Request correction of inaccurate data
-3. **Right to Delete**: Request deletion of personal data
-4. **Right to Portability**: Obtain data in a portable format
-5. **Right to Opt-Out**: Decline sale, targeted advertising, and profiling
-6. **Right to Know Third Parties**: Request list of specific third parties receiving data
-
-### Unique: Right to Third-Party Information
-
-Oregon grants consumers the right to obtain a **list of specific third parties** (not just categories) to which the controller has disclosed personal data. This goes beyond other state laws that only require disclosure of categories.
-
----
-
-## Compliance Requirements
-
-### Key Obligations for Controllers
-
-**1. Privacy Notice Requirements**
-
-Controllers must provide reasonably accessible privacy notices including:
-- Categories of personal data processed
-- Purposes for processing
-- Consumer rights and how to exercise them
-- Categories of third parties with whom data is shared
-- Categories of data disclosed to third parties
-- Information about third-party list requests
-
-**2. Purpose Limitation and Data Minimization**
-
-- Process only data adequate, relevant, and reasonably necessary
-- Do not process for incompatible purposes without consent
-- Obtain consent before processing for materially different purposes
-
-**3. Security Requirements**
-
-- Implement reasonable administrative, technical, and physical safeguards
-- Safeguards must be appropriate to volume and sensitivity of data
-
-**4. Consumer Request Handling**
-
-| Requirement | Timeframe |
-|-------------|-----------|
-| Initial Response | 45 days |
-| Extension (reasonably necessary) | Additional 45 days |
-| Appeals Response | 45 days |
-| Third-Party List Response | 45 days |
-
-**5. Opt-In Consent for Sensitive Data**
-
-Consent must be:
-- Freely given
-- Specific
-- Informed
-- Unambiguous
-- Obtained through clear affirmative action
-
-**Prohibited practices for obtaining consent:**
-- Using dark patterns
-- Presenting opt-out as more burdensome than opt-in
-- Manipulating design elements to influence choice
-
-### Data Protection Assessments
-
-**Required for:**
-- Processing for targeted advertising
-- Sale of personal data
-- Processing for profiling with significant effects
-- Processing sensitive data
-- Any processing presenting heightened risk
-
-**Assessment requirements:**
-- Identify and weigh benefits to controller, consumer, and public
-- Identify potential risks to consumers
-- Evaluate whether risks are mitigated by safeguards
-- Document and maintain for AG inspection
-
-### Third-Party Disclosure Lists
-
-Controllers must be prepared to provide:
-- Specific names of third parties (not just categories)
-- This requires detailed records of all data sharing
-- Response within 45 days of verified request
-
----
-
-## Nonprofit Compliance
-
-### Delayed Enforcement
-
-Nonprofits have until **July 1, 2025** to comply, giving them one year beyond the general effective date.
-
-### What Nonprofits Must Do
-
-Despite the delay, nonprofits should:
-1. Conduct data inventory to determine applicability
-2. Assess whether thresholds are met
-3. Develop compliance roadmap
-4. Implement required disclosures and mechanisms
-
-### Types of Nonprofits Potentially Affected
-
-- Large membership organizations
-- Healthcare nonprofits not covered by HIPAA
-- Educational organizations not covered by FERPA
-- Advocacy organizations with extensive donor databases
-- Religious organizations processing significant consumer data
-
----
-
-## Consequences of Non-Compliance
-
-### Enforcement Process
-
-1. **Investigation**: AG may investigate potential violations
-2. **Notice of Violation**: Written notice of alleged violation
-3. **Cure Period**: 30 days to cure (until January 1, 2026)
-4. **Enforcement**: Civil action if not cured
-
-### Penalties and Fines
-
-- **Up to $7,500 per violation**
-- **Civil penalties** as provided by Oregon law
-- **Investigative costs and attorney fees**
-- **Injunctive relief** available
-
-### Cure Period Sunset
-
-The 30-day cure period expires on January 1, 2026, after which the AG may proceed directly to enforcement without offering opportunity to cure.
-
----
-
-## Why the OCPA Exists
-
-### Historical Background
-
-- **2023 Legislative Session**: Oregon legislature passes SB 619
-- **July 18, 2023**: Governor Kotek signs OCPA into law
-- **July 1, 2024**: OCPA takes effect for businesses
-- **July 1, 2025**: Nonprofits must comply
-
-### Distinctive Features
-
-Oregon's OCPA is notable for:
-
-1. **Nonprofit coverage**: One of few states to include nonprofits
-2. **Third-party disclosure right**: Specific names, not just categories
-3. **Expanded sensitive data**: Includes national origin, transgender/nonbinary status
-4. **Limited employee data exemption**: Some employee data may be covered
-5. **Dark patterns prohibition**: Explicit ban in consent contexts
-
-### Comparison with Other Laws
-
-| Feature | OCPA | VCDPA | CPA | CTDPA |
-|---------|------|-------|-----|-------|
-| Nonprofit Coverage | Yes | No | No | No |
-| Third-Party List Right | Yes | No | No | No |
-| National Origin as Sensitive | Yes | No | No | No |
-| Dark Patterns Ban | Yes | No | Yes | Yes |
-| Cure Period Sunset | 1/1/26 | 1/1/25 | 1/1/25 | 12/31/24 |
-
----
-
-## Implementation & Best Practices
-
-### How to Become Compliant
-
-**Step 1: Applicability Assessment**
-- Count Oregon consumers in your systems
-- Calculate percentage of revenue from data sales
-- Determine if nonprofit status affects timeline
-- Document threshold analysis
-
-**Step 2: Comprehensive Data Mapping**
-- Inventory all Oregon consumer data
-- Identify sensitive data categories (including expanded Oregon categories)
-- Map all third-party sharing with **specific party names**
-- Document processing purposes
-
-**Step 3: Third-Party Tracking System**
-- Implement system to track specific third parties receiving data
-- Maintain records sufficient to respond to consumer requests
-- Update records when sharing arrangements change
-
-**Step 4: Privacy Notice Updates**
-- Include all required disclosures
-- Explain right to third-party lists
-- Describe consumer rights clearly
-- Address sensitive data handling
-
-**Step 5: Consumer Rights Infrastructure**
-- Build request intake mechanisms
-- Implement 45-day response workflows
-- Create appeals process
-- Establish third-party list generation capability
-
-**Step 6: Sensitive Data Consent**
-- Implement opt-in consent for all sensitive data categories
-- Include Oregon's unique categories (national origin, transgender/nonbinary status)
-- Avoid dark patterns in consent interfaces
-
-### For Nonprofits
-
-Timeline for nonprofit compliance (by July 1, 2025):
-- **Now**: Assess applicability and start planning
-- **Q1 2025**: Complete data mapping
-- **Q2 2025**: Implement required mechanisms
-- **July 1, 2025**: Full compliance required
-
-### Ongoing Compliance Maintenance
-
-- **Quarterly Third-Party Audits**: Keep sharing records current
-- **Annual DPA Reviews**: Update risk assessments
-- **Consumer Request Tracking**: Monitor response times
-- **Privacy Notice Reviews**: Reflect any processing changes
-- **Staff Training**: Ensure understanding of Oregon-specific requirements
-
----
-
-## Additional Resources
-
-### Official Documentation
-
-- [Oregon Consumer Privacy Act (SB 619)](https://olis.oregonlegislature.gov/liz/2023R1/Measures/Overview/SB619)
-- [Oregon Department of Justice Consumer Protection](https://www.doj.state.or.us/consumer-protection/)
-
-### Industry Guidance
-
-- IAPP Oregon Privacy Law Analysis
-- Nonprofit Privacy Compliance Framework
-- Third-Party Data Sharing Management Guide
-
----
-
-## Conclusion
-
-The Oregon Consumer Privacy Act represents one of the most consumer-protective state privacy laws enacted to date. Its inclusion of nonprofits, expanded sensitive data categories, and unique right to specific third-party information set it apart from other state laws.
-
-Organizations should pay particular attention to:
-- The requirement to provide **specific third-party names** (not just categories)
-- Oregon's unique sensitive data categories including national origin and transgender/nonbinary status
-- The limited employee data exemption that may capture some employee information
-- The nonprofit compliance deadline of July 1, 2025
-
-Proper third-party tracking systems are essential for Oregon compliance given the specific disclosure requirements.
+Other states differ; see the [state law comparison](doc:concepts/compliance/state-privacy-law-comparison).

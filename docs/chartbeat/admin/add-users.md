@@ -8,7 +8,7 @@ sources:
   - https://help.chartbeat.com/hc/en-us/articles/360018670993-Manage-permissions-for-a-user
   - https://help.chartbeat.com/hc/en-us/articles/360036741894-FAQ-The-Join-Now-link-in-my-invite-email-expired
   - https://help.chartbeat.com/hc/en-us/articles/360018670973-Change-a-user-s-role
-  - https://help.chartbeat.com/hc/en-us/articles/360017557854-Plans-products-features-legacy
+  - https://chartbeat.com/product/chartbeat-pricing/
 order: 3
 ---
 
@@ -19,7 +19,7 @@ order: 3
 5. For a Member, tick the sites they should see under **Site permissions**.
 6. Click **Invite**.
 
-The person receives an activation email; Chartbeat suggests they check spam. Its link expires after 7 days. Chartbeat's legacy plans list unlimited user logins.
+The person receives an activation email; Chartbeat suggests they check spam. Its link expires after 7 days. Every current [plan](doc:chartbeat/admin/plans) includes unlimited seats.
 
 ## Change access
 

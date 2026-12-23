@@ -1,12 +1,26 @@
 ---
 title: "Ecommerce"
 summary: "Send product views, cart actions and purchases to GA4 with one tag, and avoid stale items and duplicate orders."
-status: reviewed
-checked: 2026-12-16
+status: proven
+checked: 2026-12-23
 sources:
-  - https://support.google.com/analytics/answer/12313109
-  - https://developers.google.com/analytics/devguides/collection/ga4/ecommerce?client_type=gtm
-  - https://developers.google.com/tag-platform/tag-manager/datalayer
+  - url: https://developers.google.com/analytics/devguides/collection/ga4/ecommerce?client_type=gtm&hl=en
+    quotes:
+      - "dataLayer.push({ ecommerce: null }); // Clear the previous ecommerce object."
+      - "For Event Name use the built-in variable {{Event}}."
+      - "Under More Settings > Ecommerce, select Send Ecommerce data."
+      - "For Data Source select Data Layer."
+      - "Each item in the items array only requires item_id or item_name, though providing both is recommended."
+      - "Set currency at the event level when sending value (revenue) data."
+      - "To ensure data populates properly in reports, follow the format in this document."
+      - "The Send Ecommerce data option can be used as an alternative"
+  - url: https://developers.google.com/analytics/devguides/collection/ga4/validate-ecommerce
+    quotes:
+      - "If the same ecommerce event is triggered twice with the same transaction ID, Google Analytics will only collect the first event and ignore the second event"
+  - url: https://ppc.land/google-forces-sites-mixing-gtm-snippets-and-gtag-config-onto-gtag-js/
+    quotes:
+      - "Custom event triggers accept regular expressions when the \"use regex matching\" option is selected."
+      - "including events that Google Tag Manager and Google tag emit automatically"
 order: 6
 ---
 
@@ -34,29 +48,31 @@ dataLayer.push({
 });
 ```
 
-The `null` push clears the previous object. Without it GTM [merges](doc:google-tag-manager/setup/data-layer) the new items into the old ones, and a purchase can carry products that were only viewed.
+The `null` push clears the previous object.[^1] Without it GTM [merges](doc:google-tag-manager/setup/data-layer#values-persist-merge-and-go-stale) the new items into the old ones, and a purchase can carry products that were only viewed.
 
-The same shape works for the other ecommerce events, such as `view_item`, `add_to_cart` and `begin_checkout`. Parameters for each are in the [GA4 event reference](doc:google-analytics/reference/events).
+The same shape works for the other ecommerce events, such as `view_item`, `add_to_cart` and `begin_checkout`. Which event belongs to which step, and what `value` and `price` should contain, is in [GA4 ecommerce](doc:google-analytics/setup/ecommerce); all parameters are in the [event reference](doc:google-analytics/reference/events).
 
-Every item needs `item_id` or `item_name`; send both. Always send `currency` with `value`. Prices are numbers, for one unit.
+Every item needs `item_id` or `item_name`; send both. Always send `currency` with `value`, next to it and not only inside the items.[^1]
 
 ## Build the tag
 
-1. Create a **Custom Event** trigger with **Use regex matching** on and this event name:
+1. Create a **Custom Event** trigger with **Use regex matching** on[^3] and this event name:
 
    ```text
-   ^(view_item_list|select_item|view_item|add_to_cart|remove_from_cart|view_cart|begin_checkout|add_shipping_info|add_payment_info|purchase|refund|view_promotion|select_promotion)$
+   ^(view_item_list|select_item|view_item|add_to_wishlist|add_to_cart|remove_from_cart|view_cart|begin_checkout|add_shipping_info|add_payment_info|purchase|refund|view_promotion|select_promotion)$
    ```
 
-2. Create a **Google Analytics: GA4 Event** tag. Event Name: `{{Event}}`.
-3. Under **More Settings → Ecommerce**, tick **Send Ecommerce data** and choose **Data Layer**.
+2. Create a **Google Analytics: GA4 Event** tag. Event Name: `{{Event}}`.[^1]
+3. Under **More Settings → Ecommerce**, tick **Send Ecommerce data** and choose **Data Layer**.[^1]
 4. Attach the trigger, preview a full test order, and publish.
 
-With the Data Layer option, GTM reads the object named `ecommerce` in GA4's format. If your site uses another shape, such as the old Universal Analytics `products` format, change the site, or convert it in a variable and map `items`, `value`, `currency` and `transaction_id` as parameters by hand.
+Do not shorten the pattern to `.*`. The tag would then send every data layer event to GA4, including GTM's own.[^3]
+
+With the Data Layer option, the `ecommerce` object must follow GA4's format.[^1] If your site uses another shape, such as the old Universal Analytics `products` format, change the site, or leave the option off, convert the object in a variable, and add `items`, `value`, `currency` and `transaction_id` as event parameters by hand. Google offers both ways.[^1]
 
 ## Purchases need extra care
 
-- **Reloads.** A confirmation page that pushes `purchase` each time it loads sends the order again on every refresh. GA4 removes repeats from the same user with the same transaction ID, but any other tag on that trigger has its own rules. Have the server render the push once per order, or remember the order ID in the browser.
-- **`transaction_id`** must be present and unique per order. Never send an empty string: GA4 treats all purchases with an empty ID as duplicates of each other.
+- **Reloads.** A confirmation page that pushes `purchase` each time it loads sends the order again on every refresh. GA4 keeps only the first event with a given transaction ID,[^2] but any other tag on that trigger has its own rules. Have the server render the push once per order, or remember the order ID in the browser.
+- **`transaction_id`** must be present, not empty, and unique per order. What GA4 does with [empty and repeated IDs](doc:google-analytics/setup/ecommerce#stop-duplicate-orders) can cost you revenue data.
 - **Lost returns.** Orders paid on another domain are missed when the buyer never comes back to your confirmation page. An event sent from your server does not depend on their return.
 - **Reconcile.** Compare GA4 with the shop's own orders regularly. Expect a difference, because visitors who block tags or refuse consent are missing. Investigate when it changes suddenly.

@@ -1,506 +1,109 @@
 ---
 title: Add and remove users
-summary: How to add and remove team members in Jimdo.
-status: imported
+summary: You cannot add a user to Jimdo. How to share a site through an account of its own, lock out someone who had the login, and transfer a site to a new owner.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://support.jimdo.com/hc/en-us/articles/45335114875025-How-do-I-create-a-Jimdo-user-account
+    quotes:
+      - "it's not possible to share a website with multiple user accounts and/or to give different/special access rights"
+      - "you can create a new user Jimdo account to share with the people you wish to"
+      - "you are solely responsible for the risks involved in sharing your personal information and access to your website"
+  - url: https://support.jimdo.com/hc/en-us/articles/50475292035473-How-do-I-set-up-two-factor-authentication
+    quotes:
+      - "confirm your login with a 6-digit code sent to your email address"
+      - "Each code is valid for 5 minutes."
+      - "Each backup code can only be used once."
+      - "You can use one of your backup codes to access your account."
+      - "Click your profile in the bottom left corner and open Account settings"
+      - "by clicking Regenerate backup codes"
+      - "2FA is optional and can be turned off at any time."
+  - url: https://support.jimdo.com/hc/en-us/articles/45335122112017-How-do-I-change-my-password
+    quotes:
+      - "Scroll down to the section Password and click on Change password"
+  - url: https://support.jimdo.com/hc/en-us/articles/51450602537745-What-should-I-do-if-my-account-has-been-hacked
+    quotes:
+      - "make sure that only email addresses you recognize are listed. Anyone with access to these email addresses can request a password reset."
+  - url: https://support.jimdo.com/hc/en-us/articles/45335429732625-How-can-I-change-my-login-email-address
+    quotes:
+      - "Select the Emails tab"
+      - "You can now remove the old email address by clicking the trash can icon next to it"
+      - "this only changes the email address that is used to log in to your Jimdo account"
+  - url: https://support.jimdo.com/hc/en-us/articles/45335460514193-How-do-I-connect-Apple-Facebook-Google-to-my-Jimdo-account
+    quotes:
+      - "Select the Profile tab"
+      - "Next to Login options you will see the options mentioned there"
+      - "You can connect multiple of these services to your Jimdo account"
+  - url: https://support.jimdo.com/hc/en-us/articles/45335403453969-How-do-I-make-changes-to-my-contract-data
+    quotes:
+      - "Changes to the name , business name or contract owner cannot be made in the dashboard"
+      - "Download the form at the end of this article."
+      - "both parties must sign and date the form"
+      - "Send us the signed and dated form as an attachment via the contact form or by email."
+      - "your request will be manually reviewed by our support team"
+      - "including store and purchase information, contact lists, contact forms and booking information (where applicable)"
+      - "Please ensure that all legal requirements are met in advance, especially regarding the transfer of personal data."
+  - url: https://support.jimdo-creator.com/hc/en-us/articles/45493508029457-How-do-I-move-a-Jimdo-Creator-website-to-another-user-account
+    quotes:
+      - "Click on Actions and choose Transfer for the website you'd like to transfer"
+      - "Enter the email address of the receiving user account"
+      - "The website is transferred as soon as the owner of the receiving account clicks on the link in the email and logs in to their user account."
+      - "you can only enter the website via the new account"
+      - "you should complete a change of contract form before moving the website"
+  - url: https://support.jimdo-creator.com/hc/en-us/articles/45493534270481-How-do-I-change-the-contract-owner
+    quotes:
+      - "At the very bottom of the menu, click Subscription ."
+      - "A PDF will be generated automatically."
+      - "send us the document signed by both parties through our contact form"
+      - "It can take up to 5 business days until the new contract owner is visible in the new account."
+  - url: https://support.jimdo-creator.com/hc/en-us/articles/45493520875665-How-do-I-manage-a-Jimdo-website-with-others
+    quotes:
+      - "Create a separate Jimdo account to share with the other managers"
 order: 2
 ---
 
-Comprehensive guide for adding, managing, and removing user access on Jimdo websites, covering all plan types and user roles.
+You cannot invite a user to a Jimdo website or give anyone limited rights.[^1] What Jimdo suggests instead, for both of its products, is a separate account that contains only the shared site and whose login you pass on.[^1][^10] You carry the risk of sharing it.[^1]
 
-## Prerequisites
+## Share a site
 
-**To manage users, you must**:
-- Have Admin access to the Jimdo website
-- Active Jimdo subscription (user management varies by plan)
-- Understand Jimdo plan limitations
+1. Create a new Jimdo account with an address that belongs to the site, not to a person.
+2. Get the site into it. A Creator site can be [moved between accounts](#move-a-creator-site-to-another-account). For the Website Builder we found no such function in Jimdo's help, so create the site in the right account from the start or ask support.
+3. If two-factor login is on, plan for it. Each login asks for a 6-digit code that goes to the account's email address and is valid for 5 minutes.[^2] Whoever cannot read that mailbox needs the code from you, or a backup code, which works once.[^2]
+4. Send the password through a password manager, not by email or chat, and agree on an end date.
 
-**Plan Considerations**:
-- **Start**: No multi-user support (single user only)
-- **Grow**: Up to 5 users
-- **Business**: Up to 10 users
-- **VIP**: Up to 10 users
-- **Jimdo Creator**: Limited user management
+If the site shares an account with others, the login [opens all of them](doc:jimdo/admin/roles#what-the-login-reaches). For a small job it is safer to have texts and pictures sent to you and place them yourself.
 
-## Understanding Jimdo User Access
+## Take access back
 
-### Account vs. Website Access
+Changing the password is not enough, because the same settings hold other ways in. In the Website Builder dashboard, click your profile at the bottom left, open **Account settings**, and work through all of these:
 
-**Jimdo Account**:
-- Personal Jimdo login credentials
-- Can access multiple websites
-- Manages billing and settings
-- Individual email address
+1. Change the password.[^3]
+2. On the **Emails** tab, delete every address you do not recognize.[^5] Anyone who can read one of them can request a password reset.[^4]
+3. On the **Profile** tab, look at **Login options** and disconnect any Apple, Facebook or Google login that is not yours.[^6]
+4. If you use two-factor login, click **Regenerate backup codes**.[^2] If you do not, consider turning it on now.
 
-**Website Access**:
-- Permission to edit specific website
-- Granted by website admin
-- Different access levels per site
-- No billing access
+None of the articles we read says whether a new password ends sessions that are already open. After a dispute, ask support to confirm it.
 
-```plaintext
-User Account (user@example.com)
-├── Website A (Admin access)
-├── Website B (Editor access)
-└── Website C (No access)
-```
+Then remove the person from the tools connected to the site. Google Analytics, Google Ads and Meta each have their own user lists, which Jimdo does not touch.
 
-### User Types
+## Hand over a site for good
 
-**Owner/Admin**:
-- Full website control
-- Billing and subscription management
-- Can add/remove users
-- One per website (transferable)
+A new login address moves the login only.[^5] The contract stays with its old owner until you change it separately.
 
-**Editor/Collaborator**:
-- Content editing access
-- Cannot manage users
-- Cannot access billing
-- Limited settings access
+**Website Builder.** You cannot change the contract owner in the dashboard:[^7]
 
-## Adding Users to Jimdo
+1. Download the form at the end of [Jimdo's article on contract data](https://support.jimdo.com/hc/en-us/articles/45335403453969-How-do-I-make-changes-to-my-contract-data).
+2. Have the old and the new owner sign and date it.
+3. Send it to Jimdo through the contact form or by email. Support reviews it by hand.
 
-### Method 1: Via Dashboard (Jimdo Dolphin)
+The new owner receives everything in the dashboard, including shop orders, contact lists, form entries and bookings.[^7] That is personal data about your customers, and Jimdo leaves the legal side of passing it on to you.[^7] Settle that before you send the form.
 
-**Best for**: Jimdo Dolphin websites
+**Creator.** In edit mode, open **Subscription** at the very bottom of the menu, enter the new owner, and print the PDF that Jimdo generates. Both parties sign it, and you send it through the contact form. The new owner can take up to 5 business days to appear.[^9]
 
-#### Step 1: Access User Management
+### Move a Creator site to another account
 
-```plaintext
-Dashboard → Settings → Users & Access
-```
+If the new owner has a different Jimdo account, change the contract first and move the site afterwards.[^8]
 
-**Screenshot reference**: Dashboard icon (bottom left) → Settings → Users
-
-#### Step 2: Invite User
-
-1. **Click "Invite User"** or "+ Add User"
-2. **Enter email address**: User's Jimdo account email
-3. **Select access level**:
-   - Admin (full access)
-   - Editor (content only)
-4. **Click "Send Invitation"**
-
-#### Step 3: User Accepts Invitation
-
-**User receives email**:
-```plaintext
-Subject: [Your Name] invited you to collaborate on [Website Name]
-
-You've been invited to help manage [Website Name].
-Click below to accept the invitation.
-
-[Accept Invitation]
-
-If you don't have a Jimdo account, you'll create one first.
-```
-
-**Acceptance process**:
-1. Click "Accept Invitation"
-2. Log in to Jimdo account (or create one)
-3. Website appears in user's dashboard
-4. User can now access website
-
-### Method 2: Via Dashboard (Jimdo Creator)
-
-**Best for**: Classic Jimdo Creator websites
-
-#### Step 1: Access Administration
-
-```plaintext
-Log in → Admin area → Settings → User Administration
-```
-
-#### Step 2: Add New User
-
-1. **Click "Add User"**
-2. **Enter details**:
-   - **Email address**: User's email
-   - **Name**: Display name
-   - **Access level**: Select role
-3. **Send invitation**: Check box to email user
-4. **Click "Save"**
-
-**Note**: Jimdo Creator has more limited user management than Jimdo Dolphin.
-
-### Method 3: Transfer Ownership
-
-**When to transfer**:
-- Selling website to client
-- Changing company ownership
-- Passing to new administrator
-
-#### Transfer Process (Jimdo Dolphin)
-
-**Step 1: Prepare for Transfer**
-
-**Pre-transfer checklist**:
-- [ ] Ensure new owner has Jimdo account
-- [ ] Export important data
-- [ ] Document current settings
-- [ ] Note connected services (domain, email)
-- [ ] Verify billing transfer plan
-
-**Step 2: Initiate Transfer**
-
-```plaintext
-Dashboard → Settings → General → Transfer Website
-```
-
-**Required information**:
-- New owner's email address
-- Confirmation of billing responsibility
-
-**Step 3: New Owner Accepts**
-
-1. New owner receives email
-2. Clicks "Accept Transfer"
-3. Confirms billing responsibility
-4. Website transfers to their account
-5. Original owner loses access
-
-**Important**:
-- Previous owner is automatically removed
-- Billing transfers to new owner
-- Cannot be undone
-- Domain transfers separately (if Jimdo domain)
-
-## Managing Existing Users
-
-### View Current Users
-
-**Jimdo Dolphin**:
-```plaintext
-Dashboard → Settings → Users & Access
-```
-
-**Displays**:
-- User name and email
-- Access level (Admin/Editor)
-- Invitation status (Accepted/Pending)
-- Last activity (some plans)
-
-**Jimdo Creator**:
-```plaintext
-Admin → Settings → User Administration
-```
-
-### Change User Access Level
-
-**Jimdo Dolphin**:
-1. Navigate to **Settings → Users & Access**
-2. Find user in list
-3. Click access level dropdown
-4. Select new level:
-   - Admin
-   - Editor
-5. Changes save automatically
-
-**Jimdo Creator**:
-1. Navigate to **Settings → User Administration**
-2. Click user name
-3. Change **Access Level**
-4. Click "Save"
-
-### Resend Invitation
-
-**If user hasn't accepted**:
-
-1. **Settings → Users & Access**
-2. Find pending invitation
-3. Click **Resend Invitation**
-4. User receives new email
-
-**Troubleshooting**:
-- Check spam folder
-- Verify email address correct
-- Invitation expires after 30 days
-- Cancel and re-invite if expired
-
-## Removing Users from Jimdo
-
-### Pre-Removal Checklist
-
-Before removing user access:
-
-- [ ] **Review recent changes**: Check what they edited
-- [ ] **Transfer ownership**: Reassign important content
-- [ ] **Export content**: Save their work if needed
-- [ ] **Notify stakeholders**: Inform team of access removal
-- [ ] **Document reason**: Keep audit trail
-- [ ] **Revoke connected accounts**: Google Analytics, etc.
-
-### Method 1: Remove User (Jimdo Dolphin)
-
-#### Step 1: Access User Management
-
-```plaintext
-Dashboard → Settings → Users & Access
-```
-
-#### Step 2: Remove User
-
-1. **Find user** in list
-2. **Click "Remove"** or trash icon
-3. **Confirmation dialog**:
-   ```plaintext
-   Remove [User Name]?
-   They will immediately lose access to this website.
-   Their changes will remain.
-   ```
-4. **Click "Remove"** to confirm
-
-**What happens**:
-- User loses access immediately
-- Website removed from their dashboard
-- All content they created remains
-- No notification sent to user
-- Change history preserved
-
-### Method 2: Cancel Pending Invitation
-
-**For users who haven't accepted yet**:
-
-1. **Settings → Users & Access**
-2. Find **Pending invitation**
-3. Click **Cancel invitation**
-4. Invitation link becomes invalid
-
-### Method 3: Remove User (Jimdo Creator)
-
-```plaintext
-Admin → Settings → User Administration
-```
-
-1. Click user name
-2. Click **Delete User**
-3. Confirm deletion
-4. User removed immediately
-
-## Special Scenarios
-
-### Removing the Owner
-
-**Cannot directly remove owner**:
-- Owner must transfer website first
-- Or cancel subscription (deletes website)
-
-**Process**:
-1. Transfer ownership to another user
-2. New owner can then remove old owner (as regular user)
-
-### Emergency Access Revocation
-
-**Security incident or immediate removal needed**:
-
-**Immediate steps**:
-1. **Remove user** from Settings → Users & Access
-2. **Change admin password** (if account compromised)
-3. **Audit recent changes**:
-   - Check website content
-   - Review design changes
-   - Verify settings
-4. **Restore from backup** if needed
-5. **Review connected services**:
-   - Google Analytics access
-   - Social media connections
-   - Third-party integrations
-
-**Post-incident**:
-- Review all user access
-- Document incident
-- Update security practices
-- Consider enabling 2FA
-
-### Contractor/Freelancer Offboarding
-
-**During project**:
-- Grant Editor access (not Admin)
-- Monitor changes regularly
-- Document their access scope
-
-**Upon completion**:
-1. **Export final website** for backup
-2. **Review all changes** they made
-3. **Document completed work**
-4. **Remove access** immediately after sign-off
-5. **Send final invoice/payment**
-6. **Keep project documentation**
-
-**Best practices**:
-- Set expected end date upfront
-- Create timeline for access removal
-- Have written agreement about access
-- Don't share admin credentials
-
-## Plan-Specific Limitations
-
-### Jimdo Start Plan
-
-**User management**:
-- ✗ No multi-user support
-- ✗ Cannot add collaborators
-- Single user only (owner)
-
-**Workaround**:
-- Upgrade to Grow plan for user management
-- Share login credentials (not recommended)
-
-### Jimdo Grow Plan
-
-**User limits**:
-- ✓ Up to 5 users
-- ✓ Admin and Editor roles
-- ✓ User invitation system
-
-**Reaching limit**:
-- Remove inactive users
-- Upgrade to Business plan
-- Prioritize active collaborators
-
-### Jimdo Business/VIP Plans
-
-**User limits**:
-- ✓ Up to 10 users
-- ✓ Full role management
-- ✓ Advanced access controls
-
-## Best Practices
-
-### Adding Users
-
-**Security-first approach**:
-- ✓ Grant minimum access needed (Editor vs. Admin)
-- ✓ Use work email addresses
-- ✓ Document why access is granted
-- ✓ Set review date for temporary access
-- ✓ Require strong passwords
-- ✗ Don't share admin credentials
-- ✗ Don't add users "just in case"
-
-**Onboarding checklist**:
-- Send invitation with welcome message
-- Provide style guide or content guidelines
-- Set expectations for their role
-- Schedule training session if needed
-- Document their responsibilities
-
-### Removing Users
-
-**Clean offboarding**:
-- ✓ Remove access same day as departure
-- ✓ Export their work before removal
-- ✓ Document removal date and reason
-- ✓ Notify team of access change
-- ✓ Audit their recent activity
-- ✗ Don't delay removal "to be nice"
-- ✗ Don't leave inactive accounts
-
-**Maintain audit trail**:
-- Log when user added
-- Note who added them
-- Document access level changes
-- Record removal date and reason
-- Keep for compliance period
-
-### Regular Maintenance
-
-**Monthly review**:
-- [ ] List all current users
-- [ ] Verify each user still needs access
-- [ ] Check for pending invitations (cancel old ones)
-- [ ] Review access levels appropriate
-- [ ] Remove inactive users (90+ days)
-
-**Quarterly audit**:
-- [ ] Full user access review
-- [ ] Update documentation
-- [ ] Verify compliance with security policies
-- [ ] Test invitation process
-
-## Troubleshooting
-
-### User Can't Accept Invitation
-
-**1. Email not received**:
-- Check spam/junk folder
-- Verify email address correct
-- Resend invitation
-- Try different email address
-
-**2. Invitation expired**:
-- Jimdo invitations expire after 30 days
-- Cancel old invitation
-- Send new invitation
-
-**3. User has no Jimdo account**:
-- They must create Jimdo account first
-- Use same email as invitation
-- Then accept invitation
-
-**4. "Already has access" error**:
-- User already added to website
-- Check user list
-- Remove and re-add if needed
-
-### User Can't Access Website
-
-**Diagnosis**:
-1. Verify user accepted invitation
-2. Check user is logged into correct Jimdo account
-3. Confirm website appears in their dashboard
-4. Verify access level is correct
-
-**Solutions**:
-- User must log out and back in
-- Clear browser cache
-- Try different browser
-- Contact Jimdo support if persistent
-
-### Can't Add More Users
-
-**Solutions**:
-- Remove inactive users
-- Upgrade to higher plan
-- Share access with fewer people
-- Use editor access instead of admin (frees admin slots)
-
-### Removed User Still Has Access
-
-**Rare but possible**:
-- Cache issue: User must log out
-- Multiple Jimdo accounts: Check correct one
-- Website transfer in progress
-- Contact Jimdo support
-
-**Immediate fix**:
-1. Verify user removed from list
-2. Ask user to log out completely
-3. Clear browser data
-4. Wait 5-10 minutes for sync
-5. Contact Jimdo support if continues
-
-## Jimdo Creator vs Jimdo Dolphin Differences
-
-### User Management Differences
-
-**Jimdo Dolphin** (newer):
-- ✓ Modern user interface
-- ✓ Real-time invitation status
-- ✓ Email notifications
-- ✓ Cleaner access control
-- ✓ Better mobile access
-
-**Jimdo Creator** (classic):
-- Basic user administration
-- Limited role options
-- Less intuitive interface
-- Legacy system
-
-**Recommendation**: Migrate to Jimdo Dolphin for better user management.
-
-## Related Resources
-
-- [Jimdo User Management Guide](https://help.jimdo.com/hc/en-us/articles/360000455266)
-- [Website Transfer Guide](https://help.jimdo.com/hc/en-us/articles/360000434546)
-- [Jimdo Plan Comparison](https://www.jimdo.com/pricing/)
+1. In the dashboard, click your profile at the bottom left, then **Projects**.
+2. Under **Actions**, choose **Transfer** and enter the email address of the receiving account.
+3. The other person clicks the link in the invitation and logs in. From then on the site opens only from the new account.[^8]

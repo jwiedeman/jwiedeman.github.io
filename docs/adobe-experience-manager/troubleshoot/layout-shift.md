@@ -1,274 +1,92 @@
 ---
 title: Layout shift (CLS)
-summary: Stabilize AEM layouts by reserving space for Experience Fragments, preloading ClientLib fonts, and sizing DAM asset images.
-status: imported
+summary: "AEM reserves space for most images, but not for older Image components, pictures uploaded onto the page or some Edge Delivery blocks."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/adobe/aem-core-wcm-components/blob/main/content/src/content/jcr_root/apps/core/wcm/components/image/v3/image/image.html
+    quotes:
+      - 'width="${image.width}" height="${image.height}"'
+  - url: https://github.com/adobe/aem-core-wcm-components/blob/main/bundles/core/src/main/java/com/adobe/cq/wcm/core/components/internal/models/v3/ImageImpl.java
+    quotes:
+      - 'if (StringUtils.isNotEmpty(inheritedFileReference)) {'
+      - 'original = new EnhancedRendition(asset.getOriginal());'
+      - 'return new Dimension(0, 0);'
+      - 'int width = getOriginalDimension().width; if (width > 0) { return String.valueOf(width); } return null;'
+  - url: https://github.com/adobe/aem-core-wcm-components/blob/main/content/src/content/jcr_root/apps/core/wcm/components/image/v2/image/image.html
+    quotes:
+      - '<img src="${image.src}" class="cmp-image__image" itemprop="contentUrl" data-cmp-hook-image="image" data-sly-attribute.usemap='
+      - 'data-cmp-lazy="${image.lazyEnabled}"'
+  - url: https://experienceleague.adobe.com/en/docs/experience-manager-core-components/using/wcm-components/image
+    quotes:
+      - 'The edit dialog allows the content author to crop and zoom the image.'
+      - 'The current version of the Image Component is v3'
+  - url: https://github.com/adobe/aem-core-wcm-components/blob/main/content/src/content/jcr_root/apps/core/wcm/components/embed/v2/embed/README.md
+    quotes:
+      - 'allows third-party widgets (e.g. chatbots, lead generation forms, social media posts, social pixels, videos etc.) to be added to a page'
+      - 'BLOCK cmp-embed'
+  - url: https://github.com/adobe/aem-boilerplate/blob/main/blocks/cards/cards.js
+    quotes:
+      - 'img.closest(''picture'').replaceWith(createOptimizedPicture(img.src, img.alt, false, [{ width: ''750'' }]))'
+  - url: https://github.com/adobe/aem-boilerplate/blob/main/scripts/aem.js
+    quotes:
+      - 'const img = document.createElement(''img''); img.setAttribute(''loading'', eager ? ''eager'' : ''lazy''); img.setAttribute(''alt'', alt); picture.appendChild(img);'
+  - url: https://github.com/adobe/aem-boilerplate/blob/main/blocks/cards/cards.css
+    quotes:
+      - '.cards > ul > li img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }'
+  - url: https://github.com/adobe/aem-boilerplate/blob/main/styles/styles.css
+    quotes:
+      - 'header { height: var(--nav-height); }'
+      - 'font-family: roboto-fallback; size-adjust: 99.529%; src: local(''Arial'');'
+  - url: https://www.aem.live/developer/keeping-it-100
+    quotes:
+      - 'By default, the AEM Boilerplate implements the font fallback technique to avoid CLS when the font is loaded.'
+      - 'which is why they are loaded asynchronously in their respective blocks'
 order: 4
 ---
 
-## AEM-Specific CLS Causes
+[Cumulative Layout Shift](doc:concepts/web-performance/cls) explains the metric. This page covers what AEM's own components do. The image findings come from reading Adobe's source code in December 2026, not from its documentation.
 
-### 1. Experience Fragments Loading
+## AEM Sites: images without a size
 
-Async Experience Fragment injection:
+Version 3 of the Image component writes `width` and `height` on the image,[^1] so the browser can reserve the space. In these cases it does not, or the numbers are wrong:
 
-```html
-<!-- Problem: Fragment loads after page render -->
-<div data-sly-resource="${'xf' @ resourceType='cq/experience-fragments/editor/components/experiencefragment'}">
-</div>
-```
+- **An image uploaded straight onto the page.** The size is read from the file in the asset library. If the component does not point to one, both attributes are left out.[^2] Upload the image to Assets and select it from there.
+- **A cropped image.** Authors can crop in the page editor,[^4] but the code reads the size of the original file.[^2] The space reserved then has the original's shape. Crop the file in Assets, or set an `aspect-ratio` in the component's CSS.
+- **Version 2 of the component.** Its markup has no `width` or `height` at all,[^3] and version 3 has replaced it.[^4] In the page source, `data-cmp-lazy` on the image's wrapper is a sign of an older version.[^3] Moving to version 3 is a developer task, because site CSS and scripts may depend on the old markup.
 
-### 2. Personalization Content
+For a component your team wrote, check that its HTML prints both attributes.
 
-Target/Adobe Target content swapping:
+## AEM Sites: embedded widgets
 
-```html
-<!-- Content changes after personalization loads -->
-<div class="personalization-container">
-    ${personalizedContent}
-</div>
-```
-
-### 3. DAM Images Without Dimensions
-
-Images without explicit size:
-
-```html
-<!-- Problem: No dimensions specified -->
-<img src="${asset.path}"/>
-```
-
-### 4. Web Fonts (Adobe Fonts)
-
-Font loading causing text reflow:
+The Embed component is meant for third-party content such as forms, social posts and videos.[^5] Much of it arrives after the page and pushes everything below it down. Give each kind a minimum height in the site's CSS, for instance through a style that authors can pick:
 
 ```css
-/* FOUT from Adobe Fonts */
-@import url("https://use.typekit.net/abc123.css");
+.my-embed-form .cmp-embed { min-height: 480px; }
 ```
 
-## AEM-Specific Fixes
+`cmp-embed` is the component's own class.[^5] The other name and the height are yours to choose. Measure the height on a phone as well as on a desktop.
 
-### Fix 1: Reserve Space for Experience Fragments
+## Edge Delivery: rebuilt images lose their size
 
-Set minimum dimensions:
+Edge Delivery sends images with `width` and `height`, as we saw on Adobe's boilerplate site on December 22, 2026. The boilerplate's cards block then replaces each picture with a new one,[^6] and the function that makes the new one does not set a size.[^7] Out of the box nothing moves, because the block's CSS crops every card image to a fixed 4:3 shape.[^8]
 
-```html
-<div class="xf-container" style="min-height: 300px;">
-    <sly data-sly-resource="${'xf' @ resourceType='cq/experience-fragments/editor/components/experiencefragment'}"/>
-</div>
-```
+The shift appears when a redesign removes that `aspect-ratio` line, or when a block of your own calls `createOptimizedPicture` without setting a shape. The images load lazily by default,[^7] so it happens as the visitor scrolls. Either keep a fixed `aspect-ratio` in the block's CSS or copy the size across. This is the second option for `blocks/cards/cards.js`. We have not run it on a live site:
 
-Or use skeleton screens:
-
-```html
-<div class="xf-container">
-    <sly data-sly-resource="${'xf' @ resourceType='...'}"
-         data-sly-unwrap="${xf.content}">
-        <!-- Skeleton fallback -->
-        <div class="skeleton-xf" data-sly-test="${!xf.content}">
-            <div class="skeleton-block"></div>
-            <div class="skeleton-block"></div>
-        </div>
-    </sly>
-</div>
-```
-
-```css
-.xf-container {
-    min-height: 300px;
-}
-
-.skeleton-xf {
-    animation: pulse 1.5s infinite;
-}
-
-.skeleton-block {
-    height: 100px;
-    background: #f0f0f0;
-    margin-bottom: 16px;
-    border-radius: 4px;
-}
-```
-
-### Fix 2: Pre-hide Personalization Containers
-
-Use CSS to prevent layout shift:
-
-```css
-/* Pre-hide until personalization loads */
-.personalization-container {
-    opacity: 0;
-    transition: opacity 0.2s ease;
-    min-height: 200px;
-}
-
-.personalization-container.loaded {
-    opacity: 1;
-}
-```
-
-```javascript
-// Client-side
-window.targetPageParams = function() {
-    return {
-        "at_property": "your-property-token"
-    };
-};
-
-// After Target delivers
-adobe.target.getOffers({}).then(function() {
-    document.querySelectorAll('.personalization-container').forEach(function(el) {
-        el.classList.add('loaded');
-    });
+```js
+ul.querySelectorAll('picture > img').forEach((img) => {
+  const picture = createOptimizedPicture(img.src, img.alt, false, [{ width: '750' }]);
+  const copy = picture.querySelector('img');
+  ['width', 'height'].forEach((name) => {
+    if (img.hasAttribute(name)) copy.setAttribute(name, img.getAttribute(name));
+  });
+  img.closest('picture').replaceWith(picture);
 });
 ```
 
-### Fix 3: Use Core Image with Dimensions
+## Edge Delivery: header and fonts
 
-Core Image component handles dimensions:
+The boilerplate already handles both, and a redesign often breaks them.
 
-```html
-<div data-sly-resource="${'image' @ resourceType='core/wcm/components/image/v3/image'}">
-</div>
-```
-
-Or specify in custom components:
-
-```html
-<sly data-sly-use.asset="${'com.mysite.core.models.AssetModel'}">
-    <img src="${asset.src}"
-         width="${asset.width}"
-         height="${asset.height}"
-         alt="${asset.alt}"
-         loading="lazy"
-         style="aspect-ratio: ${asset.width}/${asset.height};">
-</sly>
-```
-
-```java
-@Model(adaptables = Resource.class)
-public class AssetModel {
-
-    @Inject
-    private Resource resource;
-
-    public int getWidth() {
-        Asset asset = resource.adaptTo(Asset.class);
-        return (int) asset.getMetadataValue("tiff:ImageWidth");
-    }
-
-    public int getHeight() {
-        Asset asset = resource.adaptTo(Asset.class);
-        return (int) asset.getMetadataValue("tiff:ImageLength");
-    }
-}
-```
-
-### Fix 4: Optimize Font Loading
-
-Use font-display for Adobe Fonts:
-
-```html
-<!-- Preload critical font -->
-<link rel="preload"
-      href="https://use.typekit.net/af/font-file.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin>
-
-<style>
-    @font-face {
-        font-family: 'MySiteFont';
-        src: url('https://use.typekit.net/af/font-file.woff2') format('woff2');
-        font-display: optional;
-    }
-</style>
-```
-
-Or use system font fallback:
-
-```css
-body {
-    font-family: 'Adobe Clean', -apple-system, BlinkMacSystemFont, sans-serif;
-}
-```
-
-### Fix 5: Stabilize Header/Navigation
-
-Fixed dimensions for navigation:
-
-```css
-.site-header {
-    height: 80px; /* Fixed height */
-    position: fixed;
-    top: 0;
-    width: 100%;
-}
-
-.main-content {
-    padding-top: 80px; /* Match header height */
-}
-
-/* User account area */
-.user-account {
-    min-width: 120px; /* Prevent shift when logged in */
-}
-```
-
-### Fix 6: Handle Lazy-Loaded Components
-
-Use IntersectionObserver with placeholders:
-
-```javascript
-// Core Components lazy loading
-var lazyComponents = document.querySelectorAll('[data-cmp-lazy]');
-
-var observer = new IntersectionObserver(function(entries) {
-    entries.forEach(function(entry) {
-        if (entry.isIntersecting) {
-            var component = entry.target;
-            // Maintain dimensions during load
-            component.style.minHeight = component.offsetHeight + 'px';
-
-            loadComponent(component).then(function() {
-                component.style.minHeight = '';
-            });
-
-            observer.unobserve(component);
-        }
-    });
-}, { rootMargin: '100px' });
-
-lazyComponents.forEach(function(el) {
-    observer.observe(el);
-});
-```
-
-## Monitoring CLS
-
-```javascript
-import {onCLS} from 'web-vitals';
-
-onCLS(function(metric) {
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({
-        'event': 'web_vitals',
-        'vital_name': 'CLS',
-        'vital_value': metric.value,
-        'vital_rating': metric.rating
-    });
-});
-```
-
-## CLS Targets
-
-| Rating | CLS Value |
-|--------|-----------|
-| Good | ≤ 0.1 |
-| Needs Improvement | 0.1 - 0.25 |
-| Poor | > 0.25 |
-
-## Next Steps
-
-- [LCP Issues](doc:adobe-experience-manager/troubleshoot/slow-loading)
-- [Global CLS Guide](doc:concepts/web-performance/cls)
+- **Header.** It loads separately from the main content,[^10] into a space whose height is fixed by `--nav-height` in `styles.css`.[^9] If your header is taller, or has an extra banner on top, change that value.
+- **Fonts.** The page first shows Arial, scaled to match the width of the boilerplate's Roboto.[^9][^10] When you switch to your brand's font, work out a new `size-adjust` for it. The old number fits only Roboto.

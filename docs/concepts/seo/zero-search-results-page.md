@@ -2,183 +2,78 @@
 title: "Empty search results"
 group: "Site health"
 order: 4
-summary: Turn zero-result internal search pages from dead ends into conversion opportunities.
-status: imported
+summary: "What to show when a site search finds nothing, how to record those searches, and which status code to send."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.nngroup.com/articles/search-no-results-serp/
+    quotes:
+      - "No Results pages must clearly state that no results have been found to match the user's search terms."
+      - "we often see people running into No Results pages when the content exists, but for some reason doesn't show up as a match for their query"
+      - "users can easily overlook or misunderstand the message"
+      - "mistaking these for search results"
+      - "Providing a search box (with the original query still in it for easy editing)"
+  - url: https://baymard.com/blog/no-results-page
+    quotes:
+      - "nearly 50% of sites fail to provide users with effective ways to recover from a search that yields no results"
+      - "users rarely read or apply them effectively"
+      - "First suggest one or more categories related to the user's search query"
+      - "query permutations and suggesting simplified versions that are likely to produce results"
+      - "Display Sales Phone Numbers, a Chat Feature, and Other Help Links"
+      - "Promote Popular Products and Categories"
+  - url: https://developer.matomo.org/guides/tracking-javascript-guide
+    quotes:
+      - "Zero indicates a 'No Result Search Keyword'"
+  - url: https://developers.google.com/crawling/docs/faceted-navigation
+    quotes:
+      - "Return an HTTP 404 status code when a filter combination doesn't return results."
+      - "don't redirect to a common \"not found\" error page"
+  - url: https://developers.google.com/crawling/docs/crawl-budget
+    quotes:
+      - "soft 404 pages will continue to be crawled, and waste your budget"
+  - url: https://developers.google.com/crawling/docs/troubleshooting/http-status-codes
+    quotes:
+      - "an empty page or an error message, Search Console will show a soft 404 error"
+  - url: https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema
+    quotes:
+      - "Populated by the event parameter search_term."
 ---
 
-When a user searches your site and gets zero results, you have a dual problem: a bad user experience and a potential SEO liability. If those zero-result pages are indexable, Google may crawl thousands of thin pages that dilute your site quality signals. Handled correctly, zero-result queries become your best source of content gap intelligence.
+An empty result is often a failure of the search, not of the catalog. Nielsen Norman Group reports that people often get no results for content that exists.[^1] So the page has two jobs: get the visitor to something useful now, and tell you what to fix.
 
-## The SEO Risk of Zero-Result Pages
+## What to put on the page
 
-Internal search result pages with no results contain almost no useful content -- typically just a header saying "No results found for [query]." If these pages:
+Say plainly that nothing was found, where the results would have been and in type nobody can overlook, and keep the search box with the original words in it so they can be edited.[^1] Then offer a way on. Baymard, which tests online shops, found that nearly half of the sites it reviews fail at this. Its suggestions include:[^2]
 
-- Are crawlable (not blocked by robots.txt or noindex)
-- Are linked from other indexed pages
-- Generate unique URLs per query
+- categories related to the words typed, such as "jackets" for "red winter jackets"
+- a shorter version of the search that does return something
+- popular products or categories
+- a phone number or chat
 
-Then Google may index them. A site with 10,000 unique search queries creates 10,000 thin content pages. Google's helpful content system penalizes sites with a high ratio of thin pages.
+Do not rely on tips such as "check your spelling". Baymard saw that people rarely read or use them.[^2] If you show popular products, label them as such. Nielsen Norman Group saw people mistake ads and related links for results.[^1]
 
-### Immediate Fix: Noindex All Search Pages
+## Record the searches that failed
 
-```html
-<!-- Add to ALL internal search result pages, including zero-result pages -->
-<meta name="robots" content="noindex, follow" />
+**Matomo** has a report for this. Send the number of results with the search, and `0` marks it as a [keyword with no result](doc:matomo/setup/track-events#site-search).[^3]
+
+**GA4** records the [search term](doc:google-analytics/reference/events#enhanced-measurement) but we know of no built-in field for the number of results. Send an event of your own from the empty page:
+
+```js
+gtag('event', 'search_no_results', { search_term: searchTerm });
 ```
 
-Additionally, block search URLs in robots.txt as a secondary safeguard:
+The event name is our choice, and `searchTerm` stands for your own variable. GA4 fills its built-in **Search term** dimension from `search_term`,[^7] so there is no need to register a custom one. Take out email addresses, phone numbers and names before you send it; they are [personal data](doc:concepts/consent-and-privacy/pii-exposure).
 
-```
-User-agent: *
-Disallow: /search
-Disallow: /search?
-Disallow: /*?q=
-Disallow: /*?search=
-```
+Read the list once a month and sort it into three piles:
 
-## Turning Zero Results into Better UX
+| Why nothing was found | Fix |
+|---|---|
+| You have it under another name, or it was misspelled | Add a synonym or typo tolerance in the search tool |
+| You have it, but it is not in the search index | Fix the index |
+| You do not have it | Decide if it deserves a page or a product |
 
-### Fallback Content Patterns
+## Status code and indexing
 
-Never show a blank page. Implement these fallback strategies in priority order:
+If [search pages are blocked or marked noindex](doc:concepts/seo/sitewide-search-functionality), as they should be, the status code of an empty one should not matter to Google. A normal 200 is fine.
 
-**1. Fuzzy matching and spell correction:**
-```javascript
-// Example: Suggest corrected queries
-function suggestCorrections(query) {
-  // Use Levenshtein distance or a library like fuse.js
-  const fuse = new Fuse(productCatalog, {
-    keys: ['name', 'category', 'brand'],
-    threshold: 0.4,  // Allow 40% character difference
-    includeScore: true
-  });
-
-  const results = fuse.search(query);
-  if (results.length > 0) {
-    return {
-      suggestion: results[0].item.name,
-      results: results.slice(0, 10)
-    };
-  }
-  return null;
-}
-```
-
-**2. Related category suggestions:**
-When no products match, suggest the closest relevant categories based on keyword overlap with the search query.
-
-**3. Popular products or trending items:**
-Show your best-selling or most-viewed products as a fallback. This keeps users engaged instead of bouncing.
-
-**4. Content search fallback:**
-If product search returns zero results, automatically search blog posts, FAQ pages, and guides for the same query.
-
-### Zero-Result Page Template
-
-```html
-<div class="zero-results">
-  <h1>No exact matches for "{{ query }}"</h1>
-
-  <!-- Spell check suggestion -->
-  {% if suggestion %}
-    <p>Did you mean: <a href="/search?q={{ suggestion }}">{{ suggestion }}</a>?</p>
-  {% endif %}
-
-  <!-- Related categories -->
-  <section>
-    <h2>Browse Related Categories</h2>
-    <ul>
-      {% for category in related_categories %}
-        <li><a href="{{ category.url }}">{{ category.name }}</a></li>
-      {% endfor %}
-    </ul>
-  </section>
-
-  <!-- Popular products fallback -->
-  <section>
-    <h2>Popular Products</h2>
-    <div class="product-grid">
-      {% for product in popular_products[:8] %}
-        <!-- Product card component -->
-      {% endfor %}
-    </div>
-  </section>
-</div>
-```
-
-## Mining Zero-Result Data for Content Gaps
-
-Zero-result queries tell you exactly what your users want that you do not have. This is high-value product and content intelligence.
-
-### Tracking Zero-Result Queries
-
-```javascript
-// Send zero-result events to Google Analytics 4
-function trackZeroResults(query) {
-  gtag('event', 'search', {
-    search_term: query,
-    search_results: 0
-  });
-
-  // Also send to your internal analytics
-  fetch('/api/analytics/zero-results', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      query: query,
-      timestamp: new Date().toISOString(),
-      page: window.location.pathname
-    })
-  });
-}
-```
-
-### Analysis Workflow
-
-Run this analysis monthly:
-
-1. **Export all zero-result queries** sorted by frequency
-2. **Classify by intent:**
-   - Product queries (user wants something you could sell)
-   - Content queries (user wants information you could write)
-   - Navigation queries (user is looking for a page that exists but search did not find it)
-   - Irrelevant queries (spam, typos, off-topic)
-3. **Action each category:**
-   - Product gaps: Share with merchandising team for inventory decisions
-   - Content gaps: Create new blog posts, FAQ entries, or guide pages
-   - Navigation gaps: Improve search synonyms and keyword mappings
-   - Irrelevant: No action needed
-
-### Search Synonym Configuration
-
-Many zero results come from vocabulary mismatches. Users search for "sneakers" but your catalog calls them "athletic shoes."
-
-```json
-{
-  "synonyms": {
-    "sneakers": ["athletic shoes", "trainers", "running shoes"],
-    "couch": ["sofa", "loveseat", "settee"],
-    "laptop": ["notebook", "portable computer"],
-    "cell phone": ["mobile phone", "smartphone"]
-  }
-}
-```
-
-Configure synonyms in your search engine (Algolia, Elasticsearch, Typesense) to prevent zero results from vocabulary mismatches.
-
-## Measuring Improvement
-
-Track these metrics before and after implementing zero-result optimizations:
-
-| Metric | Before | Target |
-|--------|--------|--------|
-| Zero-result rate | Typically 10-15% of searches | Below 5% |
-| Bounce rate on search pages | 60-80% | Below 40% |
-| Search-to-purchase conversion | Baseline | 15-20% improvement |
-| Pages per session after zero result | 1.0 (immediate exit) | 2.5+ |
-
-## Technical Considerations
-
-- **Never dynamically generate title tags from search queries** -- This creates infinite unique title tags that waste crawl budget
-- **Rate-limit search URL generation** -- If your search creates URLs like `/search?q=anything`, automated tools can generate millions of pages
-- **Cache popular zero-result pages** -- If many users search for the same non-existent product, cache the fallback response to reduce server load
-- **Log and alert on zero-result spikes** -- A sudden increase in zero-result queries may indicate a broken product feed, search index corruption, or a trending demand opportunity
+Filter pages in a catalog are another matter, because Google may crawl them. When a combination of filters matches nothing, Google asks for a 404 at that same address, not a redirect to a general error page.[^4] An empty page sent with a 200 can be treated as a soft 404,[^6] which goes on being crawled for nothing.[^5] You can still show the visitor helpful content along with the 404. [Faceted navigation](doc:concepts/seo/faceted-navigation-seo) covers the rest.

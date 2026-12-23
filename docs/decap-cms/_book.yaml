@@ -6,4 +6,12 @@ launched: 2016
 aliases:
   - Netlify CMS
 summary: Free, open-source editor for static sites that runs at /admin and saves every change as a Git commit; called Netlify CMS until February 2023.
-facts: {}
+facts:
+  identity_users_path:
+    value: "Identity → Users"
+    source: https://docs.netlify.com/manage/security/secure-access-to-sites/identity/registration-login/
+    checked: 2026-12-22
+  git_gateway_path:
+    value: "Identity → Services → Git Gateway"
+    source: https://docs.netlify.com/manage/security/secure-access-to-sites/git-gateway/
+    checked: 2026-12-22

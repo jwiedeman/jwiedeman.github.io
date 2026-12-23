@@ -4,25 +4,25 @@ status: active
 owner: Simple Analytics B.V. (Amsterdam)
 launched: 2018
 autolink: false
-summary: Dutch, cookieless web analytics that stores no IP addresses or visitor identifiers at all, counting "visitors" as unique page views judged by the referrer.
+summary: Dutch, cookieless web analytics that stores no IP addresses or visitor identifiers and counts "visitors" as unique page views judged by the referrer.
 facts:
   paid_from:
-    value: "$20 a month, 1 user included, $20 a month per extra user; price scales with data points"
-    source: https://www.simpleanalytics.com/pricing
-    checked: 2026-12-16
+    value: "$15 a month for up to 20,000 page views and events, $20 for up to 100,000"
+    source: https://www.simpleanalytics.com/pricing.md
+    checked: 2026-12-22
   free_plan:
-    value: "1 user, 5 websites, 1 month of history, badge required"
-    source: https://www.simpleanalytics.com/pricing
-    checked: 2026-12-16
+    value: "1 user, 5 websites, 30 days of history, badge required"
+    source: https://www.simpleanalytics.com/pricing.md
+    checked: 2026-12-22
   trial:
     value: "14 days, no card"
-    source: https://www.simpleanalytics.com/pricing
-    checked: 2026-12-16
+    source: https://www.simpleanalytics.com/pricing.md
+    checked: 2026-12-22
   script_src:
     value: "https://scripts.simpleanalyticscdn.com/latest.js"
     source: https://docs.simpleanalytics.com/script
-    checked: 2026-12-16
+    checked: 2026-12-22
   events_endpoint:
     value: "POST https://queue.simpleanalyticscdn.com/events"
     source: https://docs.simpleanalytics.com/events/server-side
-    checked: 2026-12-16
+    checked: 2026-12-22

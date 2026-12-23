@@ -8,24 +8,20 @@ facts:
   events_path:
     value: "Assets → Events Tracking"
     source: https://help.criteo.com/kb/guide/en/introduction-to-the-criteo-onetag-8fjCDwCENw.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   team_path:
     value: "Settings → Team"
     source: https://help.criteo.com/kb/guide/en/managing-user-roles-KBEB6VmZp2.md
-    checked: 2026-12-16
-  loader_url:
-    value: "//dynamic.criteo.com/js/ld/ld.js?a=YOUR_PARTNER_ID"
-    source: https://help.criteo.com/kb/guide/en/all-criteo-onetag-events-and-parameters-vZbzbEeY86.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   default_attribution:
     value: "post-click 30 days"
     source: https://help.criteo.com/kb/guide/en/about-attribution-models-for-custom-reports-Vt7gYo86wi.md
-    checked: 2026-12-16
+    checked: 2026-12-22
   data_retention:
     value: "13 months from collection"
     source: https://www.criteo.com/privacy/
-    checked: 2026-12-16
+    checked: 2026-12-22
   invite_expiry:
     value: "30 days"
     source: https://help.criteo.com/kb/guide/en/managing-user-roles-KBEB6VmZp2.md
-    checked: 2026-12-16
+    checked: 2026-12-22

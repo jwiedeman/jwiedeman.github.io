@@ -1,199 +1,100 @@
 ---
 title: Payload
 summary: Payload is an open-source headless CMS and app framework in TypeScript that runs inside a Next.js app.
-status: imported
+status: proven
+checked: 2026-12-22
+recheck: 2027-03-01
+sources:
+  - url: https://payloadcms.com/docs/getting-started/what-is-payload
+    quotes:
+      - "Write a Payload Config and instantly get a full Admin Panel, a database with migrations, REST and GraphQL APIs"
+  - url: https://github.com/payloadcms/payload/blob/3.x/LICENSE.md
+    quotes:
+      - "Permission is hereby granted, free of charge"
+      - "MIT License Copyright (c)"
+  - url: https://github.com/payloadcms/payload/blob/3.x/docs/getting-started/installation.mdx
+    quotes:
+      - "Payload installs directly in your Next.js `/app` folder"
+      - "Any [compatible database](/docs/database/overview) (MongoDB, Postgres or SQLite)"
+      - "Not all Next.js 15/16 releases are compatible"
+      - "`16.4.5`+ (below `17.0.0`)"
+  - url: https://github.com/payloadcms/payload/blob/3.x/docs/production/deployment.mdx
+    quotes:
+      - "Payload can be deployed _anywhere that Next.js can run_"
+      - "most Payload projects will also need a database, file storage, an email provider, and a CDN"
+  - url: https://payloadcms.com/cloud-pricing
+    quotes:
+      - "Although deployment of new projects is currently paused, existing Cloud projects will continue running as normal."
+  - url: https://payloadcms.com/posts/blog/payload-is-joining-figma
+    quotes:
+      - "June 17, 2025"
+      - "Payload has joined Figma"
+      - "Payload remains open source"
+  - url: https://www.figma.com/blog/websites-with-payload-in-figma/
+    quotes:
+      - "October 15, 2026"
+      - "the open source content framework now integrated into Figma Make"
+  - url: https://registry.npmjs.org/-/package/payload/dist-tags
+    quotes:
+      - '"latest":"3.'
+      - '"beta":"4.0.0-beta'
+  - url: https://github.com/payloadcms/payload/blob/main/docs/migration-guide/v4.mdx
+    quotes:
+      - "`overrideAccess` now defaults to `false` on Local API operations"
+      - "Queries that omit `depth` now populate one relationship level instead of two."
+      - "Payload 4 adds new tables and columns"
+      - "applying an ordinary diff generated in the wrong order can fail or lose data"
+      - "existing SQL databases can also require data conversions that a normal schema migration cannot perform"
+  - url: https://github.com/payloadcms/payload/blob/main/docs/getting-started/concepts.mdx
+    quotes:
+      - "Built on Next.js or TanStack Start."
+  - url: https://github.com/payloadcms/payload/blob/3.x/docs/getting-started/use-cases.mdx
+    quotes:
+      - "If you are building a website that fits within the limits of a tool like Webflow or Framer"
+  - url: https://github.com/payloadcms/payload/blob/3.x/templates/website/src/blocks/Form/Component.tsx
+    quotes:
+      - "const req = await fetch(`${getClientSideURL()}/api/form-submissions`, {"
+  - url: https://github.com/payloadcms/payload/blob/3.x/docs/hooks/overview.mdx
+    quotes:
+      - "Hooks are only triggered on the server"
 ---
 
-Payload is an open-source headless content management system and application framework, written in TypeScript. You describe content in code, and Payload creates the database tables, the API and the admin panel from it. Figma bought the company in June 2025 and says the project stays open source. New projects on its own hosting, Payload Cloud, are paused; existing ones keep running.
+You describe your content in a TypeScript config file. From that, Payload makes the database tables, an admin panel, and REST and GraphQL APIs.[^1] It is free under the MIT license.[^2]
 
-It suits teams that build with Next.js and want to own the code and data. Choose something else if you do not have developers.
+Payload 3 is installed in the `/app` folder of a Next.js project, so the admin panel and the public site are usually one application. It stores content in MongoDB, Postgres or SQLite.[^3]
 
-To add tracking code, see [Add scripts and tags](doc:payload/setup/add-scripts).
+## When to use it
 
-## How it works
+It suits a team that already builds with Next.js and wants to keep its content and code on its own servers.
 
-Since version 3, Payload is installed in a Next.js app. The admin panel and the public site usually run in the same application.
+It is a poor fit if nobody on the team writes code. New fields, [roles](doc:payload/admin/roles) and tags are all code changes followed by a deployment. Payload itself points people whose site would fit in Webflow or Framer elsewhere.[^11]
 
-Analytics tracking lives in the frontend layer (Next.js pages and components), not in the Payload admin panel. Collection hooks (`afterChange`, `afterRead`, `beforeChange`) run server-side and enable tracking events that happen outside the browser, such as form submissions, content publishes, or API-driven actions. The admin panel runs on routes like `/admin`, so you need to filter admin traffic out of your analytics to avoid inflating pageview counts.
+Payload is also tied to particular Next.js releases. It lists the supported ranges, and some 15 and 16 releases are left out.[^3] Check that list before you upgrade Next.js.
 
-The typical setup: GTM or GA4 scripts load in a Next.js layout that wraps only frontend routes. Data layer values come from Payload's REST or Local API, fetched server-side in React Server Components and passed to client components for pushing to `window.dataLayer`.
+## Where to host it
 
-## Data Layer from Payload Collections
+Anywhere that runs Next.js. Plan for four more things: a database, file storage, an email provider and a CDN.[^4] Two of these are easy to forget, and then [uploads disappear](doc:payload/troubleshoot/common-problems#uploaded-files-disappear) or [password emails never arrive](doc:payload/troubleshoot/common-problems#password-emails-do-not-arrive).
 
-Fetch collection data in server components, then pass it to a client component that pushes to the data layer.
+Payload Cloud, the company's own hosting, takes no new projects. Existing ones keep running.[^5]
 
-**Server component fetching page data:**
+## What it means for tracking
 
-```tsx
-// app/(frontend)/[slug]/page.tsx
-import { getPayload } from 'payload';
-import config from '@payload-config';
-import { ContentAnalytics } from '../../components/ContentAnalytics';
+- Tags go in [the front end's layout](doc:payload/setup/add-scripts), not in the admin panel.
+- Forms are sent by JavaScript in the official website template,[^12] which [form triggers handle badly](doc:payload/troubleshoot/events-not-firing#form-submissions).
+- Hooks run on the server,[^13] so they can [report things the browser never sees](doc:payload/troubleshoot/events-not-firing#events-sent-from-hooks).
 
-export default async function Page({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const payload = await getPayload({ config });
-  const result = await payload.find({
-    collection: 'pages',
-    where: { slug: { equals: slug } },
-    limit: 1,
-  });
+## Version 4 is in beta
 
-  const page = result.docs[0];
-  if (!page) return null;
+The stable release is still version 3, and 4.0 is in beta.[^8] These pages describe version 3. When you read Payload's documentation or copy code, check which version it is for, because some defaults change:
 
-  return (
-    <>
-      <ContentAnalytics
-        contentType="page"
-        contentId={page.id}
-        contentTitle={page.title}
-        category={page.category?.title}
-      />
-      <main>{/* render page content */}</main>
-    </>
-  );
-}
-```
+| | Version 3 | Version 4 |
+|---|---|---|
+| Server-side queries (Local API) | Skip access control | Obey access control |
+| Related documents loaded by default | 2 levels | 1 level |
+| Runs on | Next.js | Next.js or TanStack Start |
 
-**Client component pushing to data layer:**
+The first two are breaking changes.[^9] TanStack Start support is new.[^10] SQL databases also need migrations, some of which must run in a set order, or data can be lost.[^9]
 
-```tsx
-// components/ContentAnalytics.tsx
-'use client';
+## Who owns it
 
-import { useEffect } from 'react';
-
-interface ContentAnalyticsProps {
-  contentType: string;
-  contentId: string;
-  contentTitle: string;
-  category?: string;
-}
-
-export function ContentAnalytics({
-  contentType,
-  contentId,
-  contentTitle,
-  category,
-}: ContentAnalyticsProps) {
-  useEffect(() => {
-    window.dataLayer?.push({
-      event: 'content_view',
-      content_type: contentType,
-      content_id: contentId,
-      content_title: contentTitle,
-      content_category: category || 'uncategorized',
-    });
-  }, [contentType, contentId, contentTitle, category]);
-
-  return null;
-}
-```
-
-This pattern keeps Payload API calls on the server (no client-side fetch, no exposed API keys) while pushing structured data to GTM on the client.
-
-Add the `dataLayer` type declaration to avoid TypeScript errors:
-
-```typescript
-// types/global.d.ts
-declare global {
-  interface Window {
-    dataLayer?: Record<string, unknown>[];
-  }
-}
-export {};
-```
-
-## Server-Side Tracking with Collection Hooks
-
-Collection hooks run on the Payload server. Use them to send events to GA4's Measurement Protocol for actions that happen without a browser, such as form submissions via API or content status changes.
-
-**Form submission hook with Measurement Protocol:**
-
-```typescript
-// collections/FormSubmissions.ts
-import type { CollectionConfig } from 'payload';
-
-const FormSubmissions: CollectionConfig = {
-  slug: 'form-submissions',
-  hooks: {
-    afterChange: [
-      async ({ doc, operation }) => {
-        if (operation === 'create') {
-          const measurementId = process.env.GA_MEASUREMENT_ID;
-          const apiSecret = process.env.GA_API_SECRET;
-
-          if (!measurementId || !apiSecret) return;
-
-          await fetch(
-            `https://www.google-analytics.com/mp/collect?measurement_id=${measurementId}&api_secret=${apiSecret}`,
-            {
-              method: 'POST',
-              body: JSON.stringify({
-                client_id: doc.clientId || 'server',
-                events: [
-                  {
-                    name: 'form_submit',
-                    params: {
-                      form_name: doc.formName,
-                      submission_id: doc.id,
-                    },
-                  },
-                ],
-              }),
-            }
-          );
-        }
-      },
-    ],
-  },
-  fields: [
-    { name: 'formName', type: 'text', required: true },
-    { name: 'clientId', type: 'text' },
-    { name: 'data', type: 'json' },
-  ],
-};
-
-export default FormSubmissions;
-```
-
-The `clientId` field bridges server-side events to browser sessions. Pass the GA client ID from the frontend when submitting forms so the Measurement Protocol event joins the user's existing session.
-
-**Content publish tracking hook:**
-
-```typescript
-// collections/Posts.ts (partial, hooks only)
-hooks: {
-  afterChange: [
-    async ({ doc, previousDoc, operation }) => {
-      if (
-        operation === 'update' &&
-        doc._status === 'published' &&
-        previousDoc._status === 'draft'
-      ) {
-        // Track publish event server-side
-        console.log(`[analytics] Post published: ${doc.id} - ${doc.title}`);
-        // Send to Measurement Protocol, webhook, or logging service
-      }
-    },
-  ],
-},
-```
-
-## Common Errors
-
-| Symptom | Cause | Fix |
-|---------|-------|-----|
-| GTM loads on admin panel | Script placed in root `layout.tsx` instead of `(frontend)/layout.tsx` | Move the GTM Script component into the frontend route group layout |
-| Data layer push has no effect | `window.dataLayer` is undefined at push time | Initialize with `window.dataLayer = window.dataLayer || []` before any push call |
-| `NEXT_PUBLIC_GTM_ID` is undefined | Environment variable missing from `.env` or not prefixed | Add `NEXT_PUBLIC_GTM_ID=GTM-XXXXXXX` to `.env`; restart the dev server after changes |
-| Server-side hook events not appearing in GA4 | Invalid or missing `client_id` in Measurement Protocol request | The `client_id` parameter is required; use a server-generated UUID if no browser client ID is available |
-| TypeScript error on `window.dataLayer` | Missing type declaration for `dataLayer` on `Window` | Add a `global.d.ts` file declaring `dataLayer` on the `Window` interface |
-| Duplicate `content_view` events on navigation | `useEffect` dependency array triggers on every render | Include the `contentId` in the dependency array so the effect only fires when the content changes |
-| Collection hook fires but fetch fails silently | No error handling on the Measurement Protocol fetch call | Wrap the fetch in a try/catch; log errors; do not let hook failures block the CMS operation |
-| Analytics data missing after Payload upgrade | Collection field names changed between Payload versions | Check collection schema after upgrades; update hook references to match new field names |
+Figma. Payload announced on June 17, 2025 that it had joined the company and would stay open source.[^6] In October 2026 Figma built it into Figma Make, its tool for generating sites from prompts.[^7]

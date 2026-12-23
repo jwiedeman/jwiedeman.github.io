@@ -1,254 +1,107 @@
 ---
 title: Add and remove users
-summary: Adding & Removing Users on Oracle WebCenter Sites — setup, configuration, and best practices for Oraclewebcentersites.
-status: imported
+summary: Create the account in the WEM Admin interface, then assign it to a site with a role. An account without a site can log in but do nothing.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/admin/creating-and-authorizing-users.html
+    quotes:
+      - 'Only general administrators can create users.'
+      - 'In the Users form, click Add User.'
+      - 'All users require Browser, ElementReader, PageReader, UserReader, and xceleditor.'
+      - 'General and site administrators also require xceladmin. General administrators further require TableEditor and UserEditor'
+      - 'no application icons are displayed below the menu'
+      - 'Enter a password that is at least 6 characters long.'
+      - 'At this point the user can log in, but a message indicates that the user does not have access to any sites.'
+      - 'select Manage User, and click Assign to Sites'
+      - 'If the application is the Contributor interface, you must assign the user the SitesUser role.'
+      - 'assign the user to the RestAdmin group'
+      - 'assign the user to the SiteAdmin_AdminSite group'
+      - 'If you are creating a general administrator, assign the user to AdminSite.'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/admin/configuring-users_-profiles_-and-attributes.html
+    quotes:
+      - 'For maximum security, Oracle highly recommends using this authentication method on production environments.'
+      - 'you create user accounts with LDAP rather than with the WebCenter Sites administrator'
+      - "you must still use the administrator's interface to create ACLs and roles in the WebCenter Sites database"
+      - 'if there are any assets checked-out by the user, they should be released'
+      - 'if the user is part of any workflow step, he should be removed from workflow'
+      - 'Do not delete any of the WebCenter Sites system users (fwadmin - or the users used as admin, ContentServer, or DefaultReader).'
+      - 'Delete the user profile, as shown in Deleting a User Profile in the Admin Interface.'
+      - 'Select Delete User and click OK.'
+      - 'Workflow processes in which email messages are sent to notify workflow participants of their assignments.'
+      - 'Typically you would not assign a user the SitesUser role and the AdvancedUser role for the same website.'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/admin/using-web-experience-management-framework.html
+    quotes:
+      - 'In the Users list, hold the cursor over the user you want to remove from the system, and then click Delete.'
+      - 'hold the cursor over the site you want to remove the user from, and then click Remove'
+      - 'You cannot modify the user name (shown in the Name field) after the user is saved.'
+      - 'Assign and remove users to and from sites'
+      - 'A site administrator cannot create, modify, or delete sites, users, or roles.'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/admin/users_-sites_-and-roles-ldap-integrated-sites-systems.html
+    quotes:
+      - 'it cannot delete the user. The LDAP administrator must manually delete the user from LDAP server.'
+      - 'If a user profile exists, an error message is triggered.'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/admin/setting-external-security.html
+    quotes:
+      - 'Change the default password for the fwadmin user account'
+      - 'Do not assign the xceleditor ACL to any user on the delivery system other than the system administrator of that system.'
+      - 'Do not change the default password for the DefaultReader user.'
+      - 'Ensure that you modify the passwords for the user accounts DefaultReader, ContentServer, editor, and fwadmin.'
+      - 'The DefaultReader account is assigned to all unauthorized site visitors'
+  - url: https://docs.oracle.com/en/middleware/webcenter/sites/14.1.2/admin/system-defaults1.html
+    quotes:
+      - 'Browser, ElementReader, PageReader, RemoteClient, UserReader, Visitor (for Engage), xceleditor'
 order: 2
 ---
 
-Oracle WebCenter Sites (WCS) manages users through a combination of its internal user database, Oracle Platform Security Services (OPSS), and integration with external identity providers via Oracle Access Manager (OAM) or LDAP directories. User management is tightly coupled with the Oracle Fusion Middleware security stack.
+First find out where accounts are kept. Oracle recommends Oracle Access Management or an LDAP directory for production.[^2] With LDAP, the account is created in the directory, not here, but the [ACLs and roles](doc:oracle-webcenter-sites/admin/roles) still have to be created in WebCenter Sites.[^2] The steps below are for the built-in user store.
 
-## How Oracle WCS User Management Works
+Only a general administrator can create an account.[^1] A site administrator can add an existing user to their own site.[^3]
 
-WebCenter Sites distinguishes between:
+## Add an editor
 
-- **CMS Users** -- Content authors, editors, and administrators who use the Contributor and Admin interfaces
-- **Application Administrators** -- Users who manage site configurations, asset types, and system settings
-- **Visitors/Subscribers** -- Front-end users managed through the Engage module or external customer databases
+Do this on the management system, where editors work.
 
-Users are assigned **Roles** (General Admin, Site Admin, etc.) and belong to **Sites** and **ACLs** (Access Control Lists) that govern what assets they can read, write, or approve.
+1. Log in to the **WEM Admin** interface and click **Users**, then **Add User**.[^1]
+2. Enter a name. It cannot be changed later.[^3]
+3. Add an email address. It is optional on the form, but workflow notifications are sent to it.[^2]
+4. Under **ACLs**, select `Browser`, `ElementReader`, `PageReader`, `UserReader` and `xceleditor`. Every user needs these five.[^1] Editors who work in Web Mode, where they edit on the page itself, also need `RemoteClient`.[^6]
+5. Set a password. The form accepts six characters,[^1] so set your own, stricter rule.
+6. Click **Save and Close**.
+7. In the user list, point to the user and choose **Manage User > Assign to Sites**.[^1]
+8. Pick the site, click **Continue**, and assign the **SitesUser** role, which opens the Contributor interface.[^1] Add any roles your organization uses for its content.
+9. Click **Save and Close**.
 
-## Adding Users via the Admin Interface
+If you stop after step 6, the person can log in but gets a message that they have no access to any site.[^1] If they reach the site but see no application icon, no role of theirs opens an application there.[^1] Either SitesUser is missing, or the application has not been assigned to that site.
 
-1. Log in to WebCenter Sites Admin at `https://your-server:port/cs/AdminSite`
-2. Navigate to **Admin > User** in the menu bar
-3. Click **Add New User**
-4. Fill in the required fields:
-   - **Username** (unique login identifier)
-   - **Password** and **Confirm Password**
-   - **First Name**, **Last Name**, **Email**
-5. Under **General Information**, assign:
-   - **ACLs** -- Select access control lists (e.g., `Browser`, `ElementEditor`, `PageEditor`, `SiteGod`)
-   - **Sites** -- Select which sites this user can access
-   - **Roles** -- Assign roles per site (GeneralAdmin, SiteAdmin, AdvancedUser, BasicUser)
-6. Click **Save**
+## Add an administrator
 
-### Understanding ACLs and Roles
+The steps are the same, with these differences:[^1]
 
-WebCenter Sites uses a dual-layer permission model:
+| | Site administrator | General administrator |
+|---|---|---|
+| Extra ACLs | `xceladmin` | `xceladmin`, `TableEditor`, `UserEditor` |
+| Group | `SiteAdmin_AdminSite` | `RestAdmin` |
+| Site | The site they manage | `AdminSite` |
+| Role | `SiteAdmin` | `GeneralAdmin` |
 
-| ACL | Grants Access To |
-|-----|-----------------|
-| `Browser` | Asset browsing and search |
-| `ElementEditor` | Template and element editing |
-| `PageEditor` | Page creation and modification |
-| `SitePlanner` | Site planning and navigation |
-| `SiteGod` | Full administrative access |
-| `TableEditor` | Database table management |
+Someone who works in the older Admin interface also needs the **AdvancedUser** role. Oracle says you would not typically give one user both AdvancedUser and SitesUser on the same site.[^2]
 
-Roles are site-scoped and determine the user's capabilities within a specific site.
+## Remove someone
 
-## Adding Users via WLST (WebLogic Scripting Tool)
+To take away one site, go to **Users**, point to the user, choose **Manage User**, point to the site and click **Remove**.[^3] The account and its other sites remain.
 
-For automated provisioning, use WLST to create users in the embedded LDAP:
+To delete the account:
 
-```python
-# connect to WebLogic admin server
-connect('weblogic', 'password', 't3://admin-server:7001')
+1. Release any assets the person has checked out, and take them out of workflow steps.[^2] Otherwise colleagues can find content locked to a user who no longer exists.
+2. In **WEM Admin**, click **Users**, point to the user and click **Delete**.[^3]
 
-# Navigate to the security realm
-cd('/SecurityConfiguration/mydomain/Realms/myrealm/AuthenticationProviders/DefaultAuthenticator')
+In the older Admin interface there are two steps under **Admin > User Access Management**. Delete the entry under **User Profiles**, then open **User**, choose **Delete User** and pick the name.[^2] For systems connected to LDAP, Oracle warns that deleting the user while the profile still exists gives an error.[^4]
 
-# Create a new user
-cmo.createUser('jdeveloper', 'TempPass123!', 'Jane Developer - Content Editor')
+If the directory is read-only for WebCenter Sites, the deletion fails and the directory administrator has to do it.[^4] For someone who has left the company, disable the directory account first in any case.
 
-# Add user to a group
-cmo.addMemberToGroup('cs-designers', 'jdeveloper')
-cmo.addMemberToGroup('cs-admin', 'jdeveloper')
+## Accounts to leave alone, and to check
 
-# Save configuration
-save()
-activate()
-```
-
-### REST API User Provisioning
-
-If Oracle Identity Manager (OIM) is deployed, use its REST API:
-
-```bash
-# Create user via Oracle Identity Manager REST API
-curl -X POST "https://oim-server:14000/iam/governance/selfservice/api/v1/users" \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $OIM_TOKEN" \
-  -d '{
-    "usr_login": "jdeveloper",
-    "usr_first_name": "Jane",
-    "usr_last_name": "Developer",
-    "usr_email": "jane@company.com",
-    "usr_password": "TempPass123!",
-    "Organizations": ["WebCenter Sites Authors"],
-    "Roles": ["cs-contributor"]
-  }'
-```
-
-## Bulk User Management
-
-### Bulk Import via CatalogManager
-
-WebCenter Sites provides the CatalogManager utility for batch operations:
-
-```bash
-# CatalogManager bulk user import from CSV
-java -cp $WCS_HOME/lib/*:$WCS_HOME/futuretense_cs/WEB-INF/lib/* \
-  COM.FutureTense.Apps.CatalogManager \
-  -b https://your-server:port/cs \
-  -u ContentServer \
-  -p password \
-  -x import_users.xml
-```
-
-The `import_users.xml` descriptor:
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<CATALOGMANAGER>
-  <IMPORT>
-    <TABLE NAME="SystemUsers">
-      <ROW>
-        <COL NAME="username">editor1</COL>
-        <COL NAME="password">encrypted_hash</COL>
-        <COL NAME="firstname">Editor</COL>
-        <COL NAME="lastname">One</COL>
-        <COL NAME="email">editor1@company.com</COL>
-      </ROW>
-      <ROW>
-        <COL NAME="username">editor2</COL>
-        <COL NAME="password">encrypted_hash</COL>
-        <COL NAME="firstname">Editor</COL>
-        <COL NAME="lastname">Two</COL>
-        <COL NAME="email">editor2@company.com</COL>
-      </ROW>
-    </TABLE>
-  </IMPORT>
-</CATALOGMANAGER>
-```
-
-### Bulk ACL Assignment
-
-```python
-# WLST script for bulk group assignment
-connect('weblogic', 'password', 't3://admin-server:7001')
-
-users_to_add = ['editor1', 'editor2', 'editor3', 'editor4']
-target_group = 'cs-designers'
-
-cd('/SecurityConfiguration/mydomain/Realms/myrealm/AuthenticationProviders/DefaultAuthenticator')
-
-for user in users_to_add:
-    try:
-        cmo.addMemberToGroup(target_group, user)
-        print('Added %s to %s' % (user, target_group))
-    except Exception, e:
-        print('Failed for %s: %s' % (user, str(e)))
-
-save()
-activate()
-```
-
-## Removing and Deactivating Users
-
-### Disabling Users
-
-WebCenter Sites does not have a native "disable" flag on users. To effectively disable:
-
-1. Remove all ACL assignments from the user
-2. Remove all site assignments
-3. Change their password to a random value
-
-**Via Admin Interface:**
-1. Navigate to **Admin > User**
-2. Find the user and click **Edit**
-3. Uncheck all ACLs and Sites
-4. Save
-
-### Permanent Deletion
-
-1. Navigate to **Admin > User**
-2. Select the user
-3. Click **Delete**
-4. Confirm the deletion
-
-**What happens to their content:**
-- Content assets retain `createdby` and `updatedby` fields as string values referencing the deleted username
-- Workflow instances assigned to the deleted user become stuck (reassign before deletion)
-- Revision tracking entries preserve the username in the audit trail
-- Approval routing rules referencing the deleted user must be manually updated
-- Published pages are unaffected as they reference asset IDs not user objects
-
-### Deletion via WLST
-
-```python
-connect('weblogic', 'password', 't3://admin-server:7001')
-cd('/SecurityConfiguration/mydomain/Realms/myrealm/AuthenticationProviders/DefaultAuthenticator')
-
-# Remove user from all groups first
-cmo.removeMemberFromGroup('cs-designers', 'jdeveloper')
-cmo.removeMemberFromGroup('cs-admin', 'jdeveloper')
-
-# Delete the user
-cmo.removeUser('jdeveloper')
-
-save()
-activate()
-```
-
-## LDAP and SSO Integration
-
-### Oracle Access Manager (OAM) SSO
-
-For enterprise environments, Oracle WebCenter Sites integrates with OAM for single sign-on:
-
-1. Deploy the OAM WebGate agent on the WebLogic server hosting WCS
-2. Configure WebGate to protect the WCS URLs (`/cs/*`)
-3. In the OAM admin console, create an **Application Domain** for WCS:
-   - Protected Resource: `/cs/**`
-   - Authentication Scheme: LDAPScheme (or FederationScheme for SAML)
-   - Authorization Policy: map LDAP groups to WCS roles
-4. Configure WCS to trust the OAM header (`OAM_REMOTE_USER`):
-   - Edit `wcs_properties.json`:
-   ```json
-   {
-     "cs.sso.enabled": "true",
-     "cs.sso.header.username": "OAM_REMOTE_USER",
-     "cs.sso.auto.provision": "true"
-   }
-   ```
-5. Restart the WCS managed servers
-
-### LDAP Directory Integration
-
-WebLogic's embedded LDAP can be replaced with an external directory:
-
-1. Open the **WebLogic Admin Console**
-2. Navigate to **Security Realms > myrealm > Providers > Authentication**
-3. Click **New** and select `OracleInternetDirectoryAuthenticator` (or `ActiveDirectoryAuthenticator`)
-4. Configure:
-   - **Host**: `ldap.company.com`
-   - **Port**: `636` (LDAPS)
-   - **Principal**: `cn=admin,dc=company,dc=com`
-   - **User Base DN**: `ou=People,dc=company,dc=com`
-   - **Group Base DN**: `ou=Groups,dc=company,dc=com`
-5. Set the **Control Flag** to `SUFFICIENT`
-6. Reorder providers so LDAP is checked before the DefaultAuthenticator
-7. Restart the security realm
-
-Users from the LDAP directory can now log in to WebCenter Sites. Map LDAP groups to WCS ACLs using the **Role Mapping** providers in WebLogic.
-
-## Access Audit Checklist
-
-- Review all users in **Admin > User** quarterly, noting ACL and site assignments
-- Check WebLogic Admin Console for users in the embedded LDAP who no longer need access
-- Audit the `SystemUserAttr` table in the WCS database for stale user records
-- Verify OAM session policies and timeout configurations
-- Review workflow participation rules for references to deleted or inactive users
-- Check CAS/SAML federation metadata certificates are not expired
-- Document all user provisioning and deprovisioning in Oracle Identity Manager or your ITSM tool
+- Do not delete `fwadmin`, `ContentServer` or `DefaultReader`.[^2] `DefaultReader` is the account that every visitor who is not logged in uses,[^5] so deleting it affects the public site.
+- Change the default password of `fwadmin` on all systems. For `DefaultReader`, Oracle's guide contradicts itself: one section says not to change the password, and the test list in the same chapter says to make sure it was changed.[^5] Ask Oracle Support before you touch it.
+- On the delivery system, only its administrator should have the `xceleditor` ACL, because it opens the editing applications if they are installed there.[^5]

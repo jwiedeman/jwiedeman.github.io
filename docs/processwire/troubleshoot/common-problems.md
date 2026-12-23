@@ -1,171 +1,160 @@
 ---
 title: Common problems
-summary: Debug analytics issues on ProcessWire — PHP template injection, ProCache interference, module hook conflicts, and multi-language URL routing affecting...
-status: imported
+summary: Stale cached pages, unexplained 404 errors, blank screens, lost admin passwords and changes after an upgrade, with the setting behind each.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/Process/ProcessTemplate/ProcessTemplate.module
+    quotes:
+      - 'Clear cache for the saved page only (default)'
+      - 'Clear cache for the saved page and other pages matching selector...'
+      - 'When your template output is cached, variables of this type are ignored by default.'
+      - 'To disable cache when any variable is present, enter just an asterisk: * (recommended)'
+      - "$labelGET = $this->_('Cache disabling GET variables');"
+      - "$labelPOST = $this->_('Cache disabling POST variables');"
+      - 'Clear cache for entire site*'
+      - 'Clear cache for the saved page and parents (including homepage)'
+      - 'Save this template and then come back here to configure your selector.'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/PagePermissions.module
+    quotes:
+      - '// unpublished pages are not viewable'
+      - '// template file does not exist'
+      - '// user lacks basic view permission to page'
+      - 'if the page is editable by the current user, force it to be viewable (if not viewable due to being unpublished)'
+  - url: https://processwire.com/blog/posts/pw-3.0.255/
+    quotes:
+      - 'This logs all requests that result in a 404 to your Setup > Logs > http404 log.'
+      - "So we've updated the default value (for new installations only) to allow for dynamic IP addresses, while still requiring a user-agent match."
+      - '$config->sessionFingerprint = 8;'
+      - "'http404', // add"
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/PagePathHistory.module
+    quotes:
+      - 'Keeps track of past URLs where pages have lived and automatically redirects (301 permanent) to the new location whenever the past URL is accessed.'
+  - url: https://processwire.com/docs/start/install/troubleshooting/
+    quotes:
+      - 'This indicates that Apache is not properly reading your .htaccess file.'
+      - 'look into the Apache *AllowOverride* directive'
+      - 'you will want to look at the RewriteBase directive, which is commented out (disabled) by default'
+      - 'the ProcessWire error log is located in the file: /site/assets/logs/errors.txt'
+      - 'Debug mode is not intended for live or production sites'
+      - 'Note those that indicate the term "500 NOTE"'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/config.php
+    quotes:
+      - "$config->debugIf = '123.123.123.123'; // true if user matches this IP address"
+      - "* $config->debug = false; // setting this to false required when using debugIf"
+  - url: https://weekly.pw/issue/131/
+    quotes:
+      - 'Paste the following into a file (e.g. "reset.php") in the root folder of your site of the site and run it (php reset.php):'
+      - "$admin->setAndSave('pass', 'yo123456');"
+      - 'remove this script from the disk'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/core/admin.php
+    quotes:
+      - 'Please populate your $config->httpHosts setting in /site/config.php'
+      - '(password reset is not available until it is populated)'
+  - url: https://github.com/processwire/processwire/commit/95f47665dfb09635880336195b302948f471b576
+    quotes:
+      - 'Password reset (ProcessForgotPassword) now requires $config->httpHosts to be populated in /site/config.php.'
+      - 'After upgrading, logged-in users will need to login again once.'
+      - 'Field administration (Setup > Fields) and field imports are now available to superusers only.'
+      - 'htaccess.txt has updated rules for /site/assets/ and /vendor/ directories.'
+  - url: https://github.com/processwire/processwire/commit/fbd5f44a8782a54193f5f278638a1675b093fa2a
+    quotes:
+      - 'A find() without an include mode no longer matches through unpublished or otherwise non-viewable referenced pages, so it may return fewer pages than before.'
+      - '"include=all" to the selector if you need the previous behavior.'
+  - url: https://processwire.com/docs/security/admin/
+    quotes:
+      - 'Every failed login attempt increases that waiting period exponentially'
+  - url: https://github.com/processwire/processwire/blob/d55d6db6dc11be2e65babcc0eabe2818878799c3/wire/modules/PageRender.module
+    quotes:
+      - 'if(((int) $template->cache_time) == 0) return;'
 order: 1
 ---
 
-ProcessWire is a PHP CMS/CMF with a powerful API and direct PHP template files. Unlike CMS platforms that use a template engine (Twig, Smarty, FreeMarker), ProcessWire templates are pure PHP files. This gives you full control but also means analytics issues trace directly to PHP code, the ProCache module, or ProcessWire's hook system.
+If the site is new to you, start with the logs under **Setup → Logs**, then check whether the page's template has caching on.
 
-## ProcessWire-Specific Debugging Approach
+## A new page is missing from a list
 
-ProcessWire templates are plain PHP files in `/site/templates/`. Since there is no template engine abstraction, you can debug by reading the PHP files directly and checking the output.
+The home page or a category page does not show something you just published. If that page's template has caching on, this is why: saving a page clears only its own stored copy by default.[^1]
 
-### Check Template File Output
+Open **Setup → Templates**, choose the template of the page you *saved* (the blog post, not the list), and on the **Cache** tab change **Page Save / Cache Expiration**. "Saved page and parents" is enough when the list is a parent page or the home page. For a list elsewhere, take the option with a selector, save the template, and come back to write the selector. "Clear cache for entire site" is simpler, but a busy site then rebuilds every page after each edit.[^1]
 
-```bash
-# SSH into your ProcessWire server
+The option works only if that template has caching on. Saving a page whose own template is not cached clears nothing at all.[^12] Then either turn its cache on, or turn the cache off for the list.
 
-# Find the active template for the homepage
-grep -r "home" site/templates/ --include="*.php" -l
+If a change to a template file or script does not show, [clear the whole cache](doc:processwire/setup/add-scripts#caching).
 
-# Check if analytics code is in the main layout
-grep -rn "gtag\|gtm\|analytics" site/templates/ --include="*.php"
+## A search or filter always shows the same result
 
-# Verify the rendered output
-curl -s http://your-pw-site.com/ | grep -iE "gtag|gtm|analytics" | head -5
+The template cache ignores the query string. Visitors to `/search/?q=red` and `/search/?q=blue` get the same stored page.[^1] A server-side form that reads `utm_source` from the address has the same fault.
+
+On the template's **Cache** tab, enter `*` in **Cache disabling GET variables**, and the same for POST if the page has a form. The vendor recommends the asterisk.[^1] Be aware that every ad click with parameters then skips the cache. On a page with no search or filter, list only the names your PHP code reads.
+
+## A page gives a 404 but exists
+
+Visitors get this in three cases:[^2]
+
+- The page is unpublished. People who can edit it still see it, which is why it works for you.
+- Its template has no file in `/site/templates/`. Nobody can view it then, not even a superuser.
+- The guest role has no view access to the template, or to the parent page it takes its access from.
+
+To see which addresses fail, add `http404` to the logs in `/site/config.php` (version 3.0.255 or newer). They appear under **Setup → Logs → http404**. It logs every 404, so turn it off when you are done:[^3]
+
+```php
+$config->logs = ['modules', 'exceptions', 'http404'];
 ```
 
-### Check ProcessWire Module Status
+If the page was renamed or moved, install the core module **Page Path History**. It records earlier addresses and redirects them.[^4] It cannot know about changes made before it was installed.
 
-```bash
-# Via ProcessWire admin: Modules > Site > check installed modules
-# Or check the database directly:
-# SELECT * FROM modules WHERE class LIKE '%analytics%' OR class LIKE '%track%';
+## The home page works but nothing else does
 
-# Check module files
-ls site/modules/ | grep -i "analytics\|track\|google\|gtm"
+Apache is not reading `.htaccess`. Type some random letters at the top of the file. If the site does not break with an error 500, the server ignores the file, and `AllowOverride` has to be enabled. If it does break, remove the letters and try the `RewriteBase` line, which is off by default.[^5]
+
+## Error 500 or a blank page
+
+Read `/site/assets/logs/errors.txt` first.[^5] If the error comes from Apache itself, look for the lines marked "500 NOTE" in `.htaccess` and disable them one at a time.[^5]
+
+To see the full message on screen, use debug mode. Do not set `$config->debug = true` on a live site, because everyone would see the details.[^5] Limit it to your own address instead:[^6]
+
+```php
+$config->debug = false;
+$config->debugIf = '203.0.113.10';
 ```
 
-## Most Common ProcessWire Analytics Issues
+## Locked out of the admin
 
-### 1. ProCache Serving Pages Without Tracking Code
+After failed logins, ProcessWire makes you wait, and longer each time.[^11] Wait a few minutes before you conclude that the password is wrong.
 
-**Symptoms:** Analytics code visible in admin preview but missing on the live site. Tracking appears after ProCache is disabled.
+If it is lost, reset it on the server. This is the community's usual recipe, published by ProcessWire Weekly.[^7] Save it as `reset.php` in the site's root folder:
 
-**Root cause:** ProCache (ProcessWire's full-page cache module) serves static HTML files directly via `.htaccess`, completely bypassing PHP. If analytics code was added after ProCache cached the pages, the cached files contain the old HTML.
-
-**Fix:**
-```bash
-# Clear ProCache cache
-# Via ProcessWire admin: Modules > ProCache > Clear All Cache
-
-# Or delete cached files directly
-rm -rf site/assets/ProCache/*
-
-# Or via ProcessWire API (in a template or module):
-# $procache->clearAll();
-```
-
-**Prevention:** After any template change that affects analytics, always clear ProCache.
-
-### 2. Template File Not Using _main.php or _init.php
-
-**Symptoms:** Analytics works on most pages but specific templates (e.g., search results, 404, sitemap) do not include tracking.
-
-**Root cause:** ProcessWire supports a `_main.php` prepend/append system for shared layout. If some templates do not use the shared layout (by setting `$config->appendTemplateFile = ''`), they miss the analytics code.
-
-**Diagnosis:**
 ```php
 <?php
-// Check your site/config.php for the prepend/append system
-// Look for these lines:
-$config->prependTemplateFile = '_init.php';
-$config->appendTemplateFile = '_main.php';
-// If missing, templates render independently
-?>
+require 'index.php';
+$admin = $users->get('admin'); // your login name
+$admin->setAndSave('pass', 'a-long-unique-password-1');
 ```
 
-**Fix:** Ensure all templates use the shared layout, or add analytics to each individual template:
+Run `php reset.php` on the command line and delete the file at once.[^7] If you do not know the login name, find the superusers with `$users->find('roles=superuser')`.
+
+## Password reset stopped working
+
+Since version 3.0.261, "forgot password" refuses every request until the site lists its host names. Superusers see a notice about it in the admin.[^8][^9] In `/site/config.php`:
+
 ```php
-<?php
-// In site/templates/_main.php (shared layout)
-?>
-<head>
-  <title><?= $page->title ?></title>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX"></script>
-  <script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-XXXXXXX');
-  </script>
-</head>
+$config->httpHosts = ['www.example.com', 'example.com'];
 ```
 
-### 3. ProcessWire Hook Modifying Page Output
+## People are signed out at random
 
-**Symptoms:** Analytics code is in the template but the rendered HTML has it removed or modified.
+Sites installed before version 3.0.255 tie a login to the visitor's IP address, which changes often on mobile networks. New installations check only the browser. To get that on an older site, add this to `/site/config.php`:[^3]
 
-**Root cause:** ProcessWire's hook system allows modules to modify page output via `Page::render` hooks. A module may be stripping or modifying scripts.
-
-**Diagnosis:**
 ```php
-<?php
-// In site/ready.php or a template, temporarily log all hooks on Page::render
-wire()->addHookAfter('Page::render', function($event) {
-  $hooks = $event->object->getHooks('render');
-  file_put_contents('/tmp/pw-hooks.log', print_r($hooks, true));
-});
-?>
+$config->sessionFingerprint = 8;
 ```
 
-**Fix:** Check installed modules for output-modifying hooks. Common culprits include HTML minification modules, security modules that strip inline scripts, and SEO modules.
+## After an upgrade
 
-### 4. Multi-Language URLs Splitting Analytics Data
+Things that changed in late 2026 and look like faults:
 
-**Symptoms:** Analytics shows separate page entries for `/en/about/`, `/de/about/`, `/fr/about/` instead of grouping them. Traffic appears fragmented.
-
-**Root cause:** ProcessWire's multi-language support creates separate URL paths per language. Each path appears as a distinct page in GA.
-
-**Fix:**
-```javascript
-// Normalize URLs by stripping the language prefix
-var langPrefixes = ['en', 'de', 'fr', 'es'];
-var path = window.location.pathname;
-langPrefixes.forEach(function(lang) {
-  path = path.replace(new RegExp('^/' + lang + '/'), '/');
-});
-
-gtag('config', 'G-XXXXXXX', {
-  page_path: path,
-  custom_map: { dimension1: 'content_language' }
-});
-gtag('event', 'page_view', {
-  content_language: document.documentElement.lang
-});
-```
-
-### 5. AJAX-Loaded Content Not Tracked
-
-**Symptoms:** Pages that use ProcessWire's AJAX page loading (via the `$config->ajax` flag) do not fire pageview events for AJAX-loaded content.
-
-**Root cause:** ProcessWire supports AJAX content loading where only the body content is fetched. The `<head>` section (containing analytics) is not re-executed.
-
-**Fix:** Trigger a virtual pageview after AJAX content loads:
-```javascript
-// After ProcessWire AJAX content loads
-document.addEventListener('pw-content-loaded', function(e) {
-  gtag('event', 'page_view', {
-    page_path: e.detail?.url || window.location.pathname,
-    page_title: document.title
-  });
-});
-```
-
-## Environment Considerations
-
-- **Pure PHP templates:** No template engine abstraction. You have full PHP access in templates, which means more power but also more potential for PHP errors breaking analytics
-- **File-based configuration:** `site/config.php` controls global settings. Template prepend/append settings affect which templates share layout code
-- **ProCache vs. Template Cache:** ProCache serves static files bypassing PHP entirely. ProcessWire also has a template-level cache (`$page->render()` caching) that is separate from ProCache
-- **Shared hosting friendly:** ProcessWire runs well on shared hosting. Check PHP error logs (`error_log` in `.htaccess` or `php.ini`) for template rendering issues
-- **ProcessWire API:** The `$pages`, `$page`, and `$config` API objects are available in all templates. Use them for conditional analytics (e.g., skip tracking for admin users)
-
-## Performance Issues
-
-- **[LCP Issues](doc:processwire/troubleshoot/slow-loading)** - PHP template rendering and ProCache miss latency
-- **[CLS Issues](doc:processwire/troubleshoot/layout-shift)** - Layout shifts from AJAX content loading and dynamic module output
-
-## Tracking Issues
-
-- **[Events Not Firing](doc:processwire)** - Debug ProCache serving stale pages, template layout gaps, and hook-based output modification
+| Version | What you notice |
+|---|---|
+| 3.0.261 | Everyone has to sign in again once. **Setup → Fields** is gone for anyone but superusers. `.htaccess` has new protective rules, which you must copy from `htaccess.txt` yourself[^9] |
+| 3.0.262 | A `find()` that matches on a field of a referenced page, such as `categories.title=Sale`, may return fewer pages, because unpublished categories no longer count. Add `include=all` to the selector to get the old result, and check that nothing unpublished shows[^10] |

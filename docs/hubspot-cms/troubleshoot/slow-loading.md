@@ -1,463 +1,100 @@
 ---
-title: Slow loading (LCP)
-summary: Reduce HubSpot LCP by optimizing HubL module rendering, compressing File Manager images, and deferring tracking scripts.
-status: imported
+title: Slow loading
+summary: Check first whether HubSpot can prerender the page. Personalization in HubL often prevents it. Then look at the hero image, jQuery and added scripts.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.hubspot.com/docs/cms/best-practices/testing-staging-performance/prerendering
+    quotes:
+      - "Copies of these pre-built pages are stored in HubSpot's CDN around the world"
+      - "load the page with a ?hsDebugOnly=true query parameter"
+      - "along with specific files and template line numbers"
+      - "This header will only be present if the page is prerendered"
+      - "contain partial before the time the page was partially prerendered"
+      - "The following HubL variables, HubL functions, and content features will prevent a page from being prerendered."
+      - "request.query_dict"
+      - "request.cookies"
+      - "personalization_token()"
+      - "request_contact"
+      - "Pages that use adaptive tests"
+      - "Pages that include smart content are supported via partial prerendering."
+      - "Pages that use partial prerendering can't be cached at the CDN or the browser."
+      - "partially prerendered pages are faster to deliver than pages that can't be partially prerendered"
+      - "removing the HubL features that make pages non-prerenderable will have a much greater positive effect on your overall page performance"
+      - "When possible, handle dynamic content rendering client-side using JavaScript."
+  - url: https://developers.hubspot.com/docs/cms/start-building/introduction/developer-environment/troubleshooting
+    quotes:
+      - "A breakdown of rendering request timing, which can be helpful for knowing which page components take longer to render."
+  - url: https://developers.hubspot.com/docs/cms/best-practices/testing-staging-performance/overview
+    quotes:
+      - "HubSpot automatically serves images in a WebP format for browsers that support it when the WebP format is a smaller file size than the original image."
+      - "will still show as a .jpg in the URL but will be served as a WebP"
+      - "automatically resized by appending height and/or width query parameters to the src URL for any images that have a height or width attribute"
+      - "If a page is requested before an image is resized, the non-resized image will be served for that request."
+      - "HubSpot does not minify JavaScript or CSS files that are uploaded to the file manager or referenced via external links."
+      - "HubSpot automatically minifies JavaScript and CSS included in the design manager"
+      - "All images except for GIF files are recompressed to be visually lossless."
+      - "compressed using brotli before they are served to browsers"
+      - "The function can also be useful when an image's size is not dictated by height and width attributes within the HTML, such as a background image."
+  - url: https://developers.hubspot.com/docs/cms/best-practices/testing-staging-performance/speed
+    quotes:
+      - "For large hero images - you can preload them by using"
+      - "within a require_head tag. Use this technique sparingly"
+      - "When HubSpot's CMS first came out jQuery was loaded in the <head> by default."
+      - "they may have been built reliant on jQuery or based on jQuery loading in the header"
+      - "Limit the number of tracking scripts you use."
+      - "HubSpot intelligently loads module.css only when a module is used on a page"
+      - "This can result in several smaller CSS files, which could get flagged by Google Page Speed Insights."
+      - "When using require_js, use async or defer attributes to improve page performance."
+  - url: https://developers.hubspot.com/docs/cms/start-building/introduction/developer-environment/website-settings
+    quotes:
+      - "You can also opt to load jQuery from your footer via this setting. Appending ?hsMoveJQueryToFooter=True to your page URL will allow you to test this change"
+      - "The option to disable jQuery is also located within Pages Settings."
+  - url: https://developers.hubspot.com/docs/cms/best-practices/testing-staging-performance/lazy-loading
+    quotes:
+      - "Lazy loading options are available for the image and logo fields in custom modules"
+      - "also available in the default image module"
 order: 3
 ---
 
-Largest Contentful Paint (LCP) measures how quickly the largest content element becomes visible. Good LCP is critical for user experience and SEO. This guide covers HubSpot-specific LCP optimization.
+HubSpot runs the servers, the CDN, compression and minification for you, so none of those are things to buy or set up.[^3] What you control is whether a page can be served from storage, and what you put on it.
 
-## What is LCP?
+## Check that the page is prerendered
 
-**LCP measures:** Time until the largest visible element is fully rendered
+HubSpot builds pages ahead of time and keeps copies in its CDN around the world. A page that cannot be prerendered has to be put together for each visit.[^1] That shows up as a slow first response ([TTFB](doc:concepts/web-performance/ttfb)), and no image work will repair it.
 
-**Target scores:**
-- **Good:** < 2.5 seconds
-- **Needs Improvement:** 2.5 - 4.0 seconds
-- **Poor:** > 4.0 seconds
+1. Add `?hsDebugOnly=true` to the page address. HubSpot says whether the page can be prerendered. If not, it names the files and template lines that prevent it.[^1]
+2. Load the page normally and look for the `X-HS-Prerendered` response header in the Network panel. It is there only on prerendered pages, and contains the word `partial` if only part of the page was.[^1]
+3. To see which parts take the time, use `?hsDebug=true`, which adds a rendering breakdown at the bottom of the source.[^2]
 
-**Common LCP elements on HubSpot:**
-- Hero images
-- Banner images
-- Large text blocks
-- HubSpot modules (sliders, galleries)
-- Background images
+| On the page | Effect |
+|---|---|
+| `personalization_token()` | Prevents prerendering |
+| `contact`, `request_contact`, `request.cookies`, `request.query_dict` and other per-visitor variables | Prevent full prerendering. Some can be handled in part |
+| Adaptive tests | Prevent prerendering |
+| Smart content | Partial prerendering |
 
-## Measuring LCP on HubSpot
+These are examples from a longer list in HubSpot's documentation.[^1] Partial prerendering means that HubSpot stores the page and fills in the changing parts on each request. It helps, but such a page cannot be cached by the CDN or the browser. HubSpot says that removing the cause does much more for speed.[^1]
 
-### Use PageSpeed Insights
+One such variable in a header or footer that every page shares slows the whole site, so check those first. If you need a URL parameter or a cookie, read it with JavaScript in the browser.[^1]
 
-1. Visit [PageSpeed Insights](https://pagespeed.web.dev/)
-2. Enter your HubSpot page URL
-3. Click **Analyze**
-4. View **Largest Contentful Paint** metric
-5. Check **Diagnostics** for specific issues
+## Images
 
-### Use Chrome DevTools
+HubSpot recompresses uploads and serves WebP when that is smaller. The address still ends in `.jpg`, so check the type in the Network panel before you conclude that it is not working. It also resizes images, but only those with a `width` or `height` attribute.[^3] The usual gaps are:
 
-1. Open page in Chrome
-2. Press F12 → **Performance** tab
-3. Click **Record** → reload page → **Stop**
-4. Find LCP in timeline (marked with LCP flag)
+- **Background images** have no such attributes. A developer has to pass them through `resize_image_url()`.[^3]
+- **GIFs** are not recompressed.[^3]
+- **The first visit** after a change may get the full-size file, because resizing has not finished.[^3] Load the page twice before you measure.
+- **A lazy hero.** The default image module has a lazy loading option.[^6] Leave it off for the main image at the top, which is often the [LCP](doc:concepts/web-performance/lcp) element. If that image is found late, a developer can preload it with `require_head`, but only that one.[^4]
 
-### Check Multiple Pages
+## jQuery and other scripts
 
-Test different page types:
-- Homepage
-- Blog posts
-- Landing pages
-- Product/service pages
+Sites from HubSpot's early years loaded jQuery in the head by default.[^4] In **Settings > Content > Pages** you can move it to the footer or turn it off. Test first by adding `?hsMoveJQueryToFooter=True` to a page address,[^5] because older themes may depend on jQuery being in the header.[^4]
 
-Each may have different LCP elements.
+HubSpot minifies files in the design manager, but not files uploaded to the file manager or loaded from elsewhere.[^3] Minify those before you upload them. In modules, load scripts with `require_js` and `defer` or `async`.[^4]
 
-## Common LCP Issues on HubSpot
+Then count the tracking scripts, which HubSpot also advises limiting.[^4] Look in every place that can hold them: Site Header HTML, the blog header, the page's own settings, the Integrations tab and the tag manager.
 
-### 1. Large Unoptimized Images
+## A warning you can weigh lightly
 
-**Problem:** Hero images are too large (file size and dimensions)
-
-**Impact:** Largest LCP issue on HubSpot sites
-
-**Symptoms:**
-- LCP > 4 seconds
-- PageSpeed shows "Properly size images"
-- Network tab shows multi-MB image downloads
-
-**Optimize Images Before Upload:**
-```
-Recommended dimensions:
-- Hero images: 1920px wide (max)
-- Banner images: 1200px wide (max)
-- Thumbnail images: 400px wide (max)
-
-Recommended formats:
-- WebP (best compression)
-- JPEG (for photos)
-- PNG (for graphics with transparency)
-
-Recommended file sizes:
-- Hero: < 200KB
-- Banner: < 100KB
-- Thumbnail: < 50KB
-```
-
-**Use HubSpot's Image Optimization:**
-
-HubSpot automatically optimizes images, but you can help:
-
-```hubl
-{# Use HubSpot image module with optimization #}
-{% module "hero_image"
-  path="@hubspot/image",
-  img={
-    "src": "your-image.jpg",
-    "alt": "Hero image",
-    "loading": "eager",
-    "width": 1920,
-    "height": 1080
-  }
-%}
-```
-
-**Serve Responsive Images:**
-
-```html
-<img src="hero-image.jpg"
-     srcset="hero-small.jpg 640w,
-             hero-medium.jpg 1024w,
-             hero-large.jpg 1920w"
-     sizes="100vw"
-     alt="Hero image"
-     width="1920"
-     height="1080">
-```
-
-### 2. Render-Blocking Scripts
-
-**Problem:** JavaScript/CSS blocks page rendering
-
-**Impact:** Delays LCP element appearance
-
-**HubSpot-specific causes:**
-- Multiple tracking scripts in Site Header
-- GTM container loading synchronously
-- Custom module scripts
-- Third-party integrations
-
-**Async Load External Scripts:**
-
-In Site Header HTML:
-```html
-<!-- Use async for GTM -->
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-XXXXXX"></script>
-
-<!-- Use async for GA4 -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-
-<!-- Defer non-critical scripts -->
-<script defer src="your-custom-script.js"></script>
-```
-
-**Load Scripts in Footer:**
-
-Move non-critical scripts to Site Footer HTML instead of header.
-
-For above-the-fold content:
-```html
-<style>
-  /* Critical CSS for hero section */
-  .hero {
-    background-image: url('hero.jpg');
-    height: 600px;
-  }
-</style>
-```
-
-### 3. HubSpot Module Loading Delays
-
-**Problem:** Heavy HubSpot modules slow page load
-
-**Modules that impact LCP:**
-- Image sliders/carousels
-- Video modules
-- Rich text modules with images
-- Custom modules with heavy JavaScript
-
-**Use Simple Modules:**
-
-Replace heavy sliders with static images:
-```hubl
-{# Instead of slider module, use simple image #}
-{% module "hero_image"
-  path="@hubspot/image",
-  img={
-    "src": "hero.jpg",
-    "alt": "Hero",
-    "loading": "eager"
-  }
-%}
-```
-
-**Lazy Load Non-Critical Modules:**
-
-For modules below the fold:
-```hubl
-{% module "gallery"
-  path="@hubspot/gallery",
-  lazy_load=True
-%}
-```
-
-**Optimize Custom Modules:**
-
-- Minimize JavaScript in module code
-- Async load module dependencies
-- Cache module data when possible
-
-### 4. Server Response Time (TTFB)
-
-**Problem:** Slow server response from HubSpot
-
-**Symptoms:**
-- TTFB > 600ms
-- "Reduce server response time" in PageSpeed
-
-**Causes on HubSpot:**
-- Complex HubL logic in templates
-- Multiple database queries
-- Smart Content with many rules
-- CRM data lookups
-
-**Simplify HubL Logic:**
-
-```hubl
-{# Bad: Multiple conditional checks #}
-{% if contact.lifecycle_stage == "customer" %}
-  {% if contact.total_revenue > 1000 %}
-    {% if contact.country == "US" %}
-      {# Complex logic #}
-    {% endif %}
-  {% endif %}
-{% endif %}
-
-{# Better: Simplified logic #}
-{% set is_premium = contact.lifecycle_stage == "customer" and contact.total_revenue > 1000 %}
-{% if is_premium %}
-  {# Simplified content #}
-{% endif %}
-```
-
-**Cache Heavy Computations:**
-
-Use HubSpot's module caching:
-```json
-{
-  "meta": {
-    "cache": {
-      "enabled": true,
-      "ttl": 3600
-    }
-  }
-}
-```
-
-**Optimize Smart Content:**
-
-- Reduce number of Smart Content variations
-- Use simple targeting rules
-- Consider client-side personalization instead
-
-### 5. Font Loading Delays
-
-**Problem:** Custom fonts delay text rendering
-
-In template head:
-```html
-<link rel="preload" href="your-font.woff2" as="font" type="font/woff2" crossorigin>
-```
-
-**Use font-display:**
-
-```css
-@font-face {
-  font-family: 'YourFont';
-  src: url('your-font.woff2') format('woff2');
-  font-display: swap; /* Show fallback font immediately */
-}
-```
-
-For fastest loading:
-```css
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-}
-```
-
-### 6. CDN Not Utilized
-
-**Problem:** Assets not served from HubSpot's CDN
-
-HubSpot automatically uses CDN for:
-- Images uploaded to File Manager
-- CSS/JS in Design Tools
-- HubSpot modules
-
-**Ensure CDN usage:**
-- Upload images through HubSpot File Manager
-- Don't hotlink to external images
-- Use HubSpot's asset URLs
-
-## HubSpot-Specific Optimizations
-
-### 1. Optimize Hero Modules
-
-For best LCP on hero sections:
-
-```hubl
-{# Hero module with optimized image #}
-<div class="hero">
-  {% module "hero_image"
-    path="@hubspot/image",
-    img={
-      "src": "hero-optimized.jpg",
-      "alt": "Hero",
-      "loading": "eager",  {# Don't lazy load LCP image #}
-      "width": 1920,
-      "height": 1080
-    }
-  %}
-  <div class="hero-content">
-    <h1>{{ module.heading }}</h1>
-  </div>
-</div>
-
-<style>
-  .hero {
-    position: relative;
-    height: 600px;
-  }
-  .hero-content {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-  }
-</style>
-```
-
-### 2. Preconnect to Required Origins
-
-In Site Header HTML:
-```html
-<!-- Preconnect to HubSpot CDN -->
-<link rel="preconnect" href="https://cdn2.hubspot.net">
-
-<!-- Preconnect to Google Fonts (if used) -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-<!-- Preconnect to analytics domains -->
-<link rel="preconnect" href="https://www.googletagmanager.com">
-```
-
-### 3. Critical CSS for Above-the-Fold
-
-Inline critical CSS in template:
-
-```html
-<style>
-  /* Critical CSS for immediate render */
-  body { margin: 0; font-family: Arial, sans-serif; }
-  .hero { background: #f0f0f0; height: 600px; }
-  .hero h1 { font-size: 3rem; color: #333; }
-</style>
-
-<!-- Load full CSS async -->
-<link rel="preload" href="styles.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="styles.css"></noscript>
-```
-
-### 4. Optimize Background Images
-
-For CSS background images (common in HubSpot):
-
-```css
-.hero {
-  /* Use optimized image */
-  background-image: url('hero-optimized.jpg');
-
-  /* Or use responsive images */
-  background-image: image-set(
-    url('hero-small.jpg') 1x,
-    url('hero-large.jpg') 2x
-  );
-
-  background-size: cover;
-  background-position: center;
-}
-```
-
-### 5. Remove Unused HubSpot Features
-
-Disable features you're not using:
-
-- **Settings → Website → Pages → Header HTML:** Remove unused tracking scripts
-- **Design Tools:** Remove unused CSS/JS from templates
-- **Modules:** Delete unused custom modules
-
-## Advanced Techniques
-
-### Resource Hints
-
-```html
-<!-- Preload LCP image -->
-<link rel="preload" as="image" href="hero-image.jpg">
-
-<!-- DNS prefetch for third-party domains -->
-<link rel="dns-prefetch" href="//www.google-analytics.com">
-```
-
-### Service Worker for Caching
-
-For advanced users, implement service worker:
-
-```javascript
-// Cache HubSpot assets
-self.addEventListener('fetch', function(event) {
-  event.respondWith(
-    caches.match(event.request).then(function(response) {
-      return response || fetch(event.request);
-    })
-  );
-});
-```
-
-Note: Requires careful implementation to avoid caching issues.
-
-## Testing Improvements
-
-### Before and After Comparison
-
-1. **Baseline:** Test current LCP
-2. **Implement fixes** from this guide
-3. **Retest:** Measure new LCP
-4. **Compare:** Calculate improvement
-
-### Test on Real Devices
-
-- Mobile phones (especially)
-- Tablets
-- Desktop computers
-- Different network speeds (3G, 4G, WiFi)
-
-### Monitor Over Time
-
-Use tools to track LCP:
-- Google Search Console (Core Web Vitals report)
-- HubSpot page analytics
-- Third-party monitoring (e.g., SpeedCurve, Calibre)
-
-## Common Mistakes to Avoid
-
-1. **Lazy loading LCP image** - Never lazy load the hero/main image
-2. **Too many tracking scripts** - Consolidate through GTM
-3. **Unoptimized images** - Always compress before upload
-4. **Blocking CSS** - Inline critical CSS, defer the rest
-5. **Heavy JavaScript** - Minimize and async load
-
-## Quick Wins for HubSpot
-
-Priority fixes for immediate LCP improvement:
-
-1. **Optimize hero image** (compress to < 200KB)
-2. **Async load GTM/GA4** (add async attribute)
-3. **Add width/height to images** (prevent layout shift)
-4. **Preconnect to CDN** (add preconnect links)
-5. **Move non-critical scripts to footer** (from header to footer HTML)
-
-## Next Steps
-
-- **[Fix CLS Issues](doc:hubspot-cms/troubleshoot/layout-shift)** - Reduce layout shifts
-- **[Optimize Images](https://developers.hubspot.com/docs/cms/building-blocks/images)** - HubSpot image best practices
-- **[Monitor Performance](doc:hubspot-cms/troubleshoot/common-problems)** - Ongoing monitoring
-
-For general performance concepts, see Web Performance Guide.
+PageSpeed Insights may complain about many small CSS files. HubSpot loads each module's CSS separately, and only on pages that use the module. Later pages reuse the files already downloaded.[^4] Merging them can improve the score for one page and make the rest of the visit slower.

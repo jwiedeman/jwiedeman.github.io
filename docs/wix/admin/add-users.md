@@ -1,556 +1,90 @@
 ---
 title: Add and remove users
-summary: Step-by-step guide to inviting, managing, and removing contributor access on Wix sites.
-status: imported
+summary: "Invite people by email from Settings → Roles & Permissions; the invitation expires if they ignore it, and removing someone takes away every role they had on the site."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://dev.wix.com/docs/go-headless/project-management/invite-collaborators
+    quotes:
+      - "Go to Settings > Roles & Permissions."
+      - "Click Invite People."
+      - "Enter the email addresses of the people you want to invite."
+      - "Select a role to assign them."
+      - "Click Send Invite."
+      - "Once they accept, they appear in your Roles & Permissions list."
+  - url: https://dev.wix.com/docs/api-reference/account-level/studio-workspace/skills/hand-over-a-site-to-a-client
+    quotes:
+      - "go to Roles & Permissions, click Invite People, enter the client's email, choose the role, and send"
+      - "The client accepts the invite by email and needs a Wix account with that email; they can create one when they accept."
+      - "Only the site owner can transfer a site. A Co-Owner can't."
+      - "The client gets an email invite and must accept it within 3 days, or the transfer expires."
+      - "Some Premium subscriptions can't be transferred with the site. The transfer form says so"
+      - "The partner's payment method doesn't transfer; the client pays future renewals."
+      - "choose whether the site's plan and domain move with the site"
+      - "Keep my role as Co-Owner of this site after the transfer"
+      - "With it checked the partner remains a collaborator the client can remove at any time; unchecked, they lose all access."
+      - "https://manage.wix.com/dashboard/{siteId}/home?alwaysfs=TRUE&action=transfer"
+      - "There is no public API to transfer a site"
+  - url: https://github.com/wix/skills/blob/main/skills/wix-manage/references/collaborators/manage-site-collaborators.md
+    quotes:
+      - "Removal clears all of the collaborator's role assignments on the site, so they lose access."
+      - "an owner can leave only after transferring ownership to another user"
+      - "removal cannot be undone"
+      - "Removal works only on existing collaborators; revoke and resend work only on pending invites."
+      - "Collaborators are identified by account ID, not email."
+      - "There is no endpoint to list a site's pending invites."
+  - url: https://dev.wix.com/docs/api-reference/account-level/user-management/sites/site-invites/introduction
+    quotes:
+      - "provided the invite is still valid (i.e., it is not expired or previously been used)"
+      - "Ignore the invite until it expires."
+  - url: https://dev.wix.com/docs/overview/site-features-tools/secrets-manager
+    quotes:
+      - "Only collaborators with the Admin (Co-Owner) or Website Manager roles can view or manage secrets in the dashboard."
+      - "its secrets transfer with it and the new owner can read and manage them"
+  - url: https://dev.wix.com/docs/overview/auth-permissions/authentication-methods
+    quotes:
+      - "Account owners and co-owners can create keys."
 order: 2
 ---
 
-This guide covers the complete process for managing contributor access to your Wix site, from invitation through removal.
+## Invite someone
 
-## Adding Contributors
+1. Open the site's dashboard and go to **[[fact:wix#roles_path]]**.[^1]
+2. Click **Invite People**.[^1]
+3. Enter their email address. You can enter several at once if they get the same role.[^1]
+4. Choose a [role](doc:wix/admin/roles).[^1]
+5. Click **Send Invite**.[^1]
 
-### Prerequisites
+The person accepts from the email. They need a Wix account with that same address, and can create one as they accept.[^2] Ask which address they use for Wix before you send it, or they end up with a second account.
 
-Before inviting someone:
-- **You must be Owner or Admin** to invite contributors
-- **Know the invitee's email address** (they'll need a Wix account)
-- **Determine appropriate role** (see [roles guide](doc:wix/admin/roles))
-- **Plan their access scope** (all pages or specific pages)
+Each invitation can be used once and expires if ignored.[^4] The person joins the Roles & Permissions list after accepting.[^1]
 
-### Step 1: Access Roles & Permissions
+## Remove someone
 
-1. Log into **Wix Dashboard**
-2. Go to **Settings** (left sidebar)
-3. Click **Roles & Permissions**
-4. Select **Contributors** tab
+Find the person in the same list and remove them. That clears every role they had on this site,[^3] and only on this site. It cannot be undone,[^3] so to bring them back you send a new invitation.
 
-### Step 2: Invite New Contributor
+An invitation nobody has accepted is a separate thing: cancel it, or it can still be used until it expires. Removing works only on people who have accepted.[^3]
 
-1. Click **+ Invite People** button
-2. Enter contributor's **email address**
-3. Select a **role** from dropdown:
-   - Owner (transfer ownership)
-   - Admin
-   - Blog Writer
-   - Blog Editor
-   - Site Member Manager
-   - Contributor (custom permissions)
-   - Viewer
+The owner cannot leave without transferring the site first.[^3]
 
-4. **For Contributor role only:** Select specific permissions
-5. Click **Send Invite**
+After removing someone with a high role, deal with what they could copy:
 
-### Step 3: Configure Custom Permissions (Contributor Role)
+- A co-owner could create API keys.[^6] Delete those you do not recognize.
+- A co-owner or Website Manager could read the values in the site's Secrets Manager.[^5] Replace them at the service each belongs to.
 
-If you selected "Contributor," configure permissions:
+## Transfer the site to someone else
 
-**Content & Design:**
-- [ ] Edit all pages
-- [ ] Edit specific pages (choose which)
-- [ ] Manage media library
-- [ ] Publish changes
+Only the owner can do this.[^2]
 
-**Apps & Features:**
-- [ ] Manage specific apps
-- [ ] Manage Wix Stores
-- [ ] Manage Wix Bookings
-- [ ] Manage Wix Events
+1. Open `https://manage.wix.com/dashboard/{siteId}/home?alwaysfs=TRUE&action=transfer` with the site's ID in place of `{siteId}`. The ID is in the address of the site's dashboard.[^2]
+2. Enter the new owner's email.[^2]
+3. Choose whether the plan and the domain move with the site.[^2]
+4. To go on working on the site, check **Keep my role as Co-Owner of this site after the transfer**. Unchecked, you lose all access.[^2]
 
-**Analytics & SEO:**
-- [ ] View site analytics
-- [ ] Manage SEO
+The new owner has three days to accept before the transfer expires.[^2]
 
-**Other:**
-- [ ] Manage site members
-- [ ] Manage Wix Blog
+Two costs to settle beforehand: some Premium subscriptions cannot move with a site (the transfer form says so), and your payment method never does, so the new owner pays the next renewal.[^2] The Secrets Manager does move, and the new owner can read what is in it.[^5] Remove any key that belongs to you first.
 
-**Click Send when configured.**
+## Do it by API
 
-### Step 4: Invitation Sent
-
-The invitee receives an email:
-- Subject: "You've been invited to collaborate on [Site Name]"
-- Contains **Accept Invitation** button
-- Valid for 30 days
-
-**If they don't have a Wix account:**
-- Clicking "Accept" prompts them to create one (free)
-- They sign up and automatically get access
-
-**If they already have a Wix account:**
-- Clicking "Accept" adds site to their account
-- Access granted immediately
-
-### Step 5: Verify Access
-
-After they accept:
-1. **Roles & Permissions** → **Contributors** tab
-2. Check they appear in **Active Contributors** (not Pending)
-3. Verify correct role is assigned
-
-### Step 6: Notify and Onboard
-
-**Send the new contributor:**
-- Link to Wix site dashboard
-- Login instructions
-- Overview of their permissions
-- Any specific tasks or guidelines
-- Contact for questions
-
-**Example onboarding email:**
-```
-Hi [Name],
-
-You now have [Role] access to [Site Name].
-
-Access the site:
-1. Go to wix.com and log in
-2. Click "Sites" in top menu
-3. Select "[Site Name]"
-
-Your access allows you to:
-- [List key permissions]
-
-Please reach out if you have questions!
-
-[Your Name]
-```
-
-## Managing Existing Contributors
-
-### View All Contributors
-
-1. Dashboard → **Settings** → **Roles & Permissions**
-2. **Contributors** tab
-
-**You'll see:**
-- **Active Contributors** - Have access
-- **Pending Invitations** - Invited but not accepted
-
-### Edit Contributor Permissions
-
-1. Find contributor in list
-2. Click **Options (...)** next to their name
-3. Select **Edit Permissions**
-4. Change role or specific permissions
-5. Click **Save**
-
-**Changes take effect immediately** - no re-invitation needed.
-
-### Resend Invitation
-
-If invitation wasn't received:
-
-1. **Pending Invitations** section
-2. Find pending invite
-3. Click **Options (...)**
-4. Select **Resend Invitation**
-
-**Or cancel and send new invitation:**
-1. Cancel pending invitation
-2. Invite again with correct email
-
-### Cancel Pending Invitation
-
-If invitation was sent in error:
-
-1. **Pending Invitations** section
-2. Find invitation
-3. Click **Options (...)**
-4. Select **Cancel Invitation**
-
-## Removing Contributors
-
-### When to Remove Access
-
-- Employee leaves team
-- Project completed (freelancer)
-- Client handoff complete
-- Role no longer needed
-- Security concern
-
-### Step 1: Plan the Removal
-
-**Before removing, consider:**
-
-**Asset ownership:**
-- Do they own any content/pages?
-- Need to transfer ownership first?
-
-**Ongoing projects:**
-- Are they working on active tasks?
-- Transition work to someone else
-
-**Data & credentials:**
-- Do they have API keys or tokens?
-- Need to rotate after removal
-
-### Step 2: Remove Contributor
-
-1. Dashboard → **Settings** → **Roles & Permissions**
-2. **Contributors** tab
-3. Find contributor
-4. Click **Options (...)** next to their name
-5. Select **Remove Access**
-6. Confirm removal
-
-**They lose access immediately.**
-
-### Step 3: Post-Removal Security
-
-After removing contributor:
-
-**If they had Admin access:**
-- [ ] Rotate API keys/tokens
-- [ ] Review recent changes (audit log if available)
-- [ ] Check for unauthorized apps installed
-- [ ] Review domain settings
-
-**If they had billing access:**
-- [ ] Review recent charges
-- [ ] Verify payment methods unchanged
-
-**If they had custom code access:**
-- [ ] Review custom code sections
-- [ ] Check for backdoors or unauthorized tracking
-- [ ] Remove any personal scripts they added
-
-**For all removals:**
-- [ ] Update team documentation
-- [ ] Notify relevant stakeholders
-- [ ] Remove from any external tools (analytics, GTM, etc.)
-
-### Step 4: Verify Removal
-
-1. Check **Active Contributors** list - should be gone
-2. Ask them to try accessing site - should fail
-3. Review permissions list - no trace should remain
-
-### Step 5: Document Removal
-
-**Update your access log:**
-
-| User | Email | Role | Added | Removed | Reason | Removed By |
-|------|-------|------|-------|---------|--------|-----------|
-| John Doe | john@example.com | Admin | 2024-01-15 | 2024-06-30 | Left company | Jane Smith |
-
-## Transferring Site Ownership
-
-Special process for changing the primary Owner.
-
-### When to Transfer Ownership
-
-- Selling site to client
-- Agency handoff
-- Business acquisition
-- Owner leaving organization
-
-### Prerequisites
-
-**New owner must:**
-- Have a Wix account (or create one)
-- Accept the transfer
-- Have email access
-
-**Current owner must:**
-- Be logged in as Owner
-- Know new owner's email
-
-### Transfer Process
-
-1. Dashboard → **Settings** → **Roles & Permissions**
-2. Click **Transfer Ownership** (top right)
-3. Enter new owner's **email address**
-4. **Important:** Select what to transfer:
-   - [ ] Site ownership
-   - [ ] Domain ownership
-   - [ ] Premium plan (billing)
-   - [ ] Third-party connections (GA, etc.)
-
-5. Click **Transfer**
-6. Confirm you understand the change is immediate
-
-### What Happens
-
-**New owner:**
-- Receives email notification
-- Must accept transfer
-- Becomes Owner with full control
-- Takes over billing (if selected)
-
-**Previous owner:**
-- Automatically becomes Admin (or can be removed)
-- Loses ownership privileges
-- No longer billed (if billing transferred)
-
-### Post-Transfer Checklist
-
-**After transferring ownership:**
-
-**For new owner:**
-- [ ] Verify you can access dashboard
-- [ ] Check billing is correct
-- [ ] Update payment method if needed
-- [ ] Review all contributors
-- [ ] Change passwords/enable 2FA
-
-**For previous owner:**
-- [ ] Verify your role (Admin or removed)
-- [ ] Confirm billing stopped (if transferred)
-- [ ] Update internal documentation
-- [ ] Archive site credentials
-
-## Bulk Operations
-
-Wix doesn't support bulk invites, but you can streamline:
-
-### Inviting Multiple Users
-
-**Process:**
-1. Create spreadsheet of users:
-   ```
-   Email, Role, Notes
-   user1@company.com, Contributor, Content team
-   user2@company.com, Admin, Site manager
-   ```
-
-2. Invite one by one (copy email from spreadsheet)
-3. Check off as invited
-4. Track acceptances
-
-**Alternative for organizations:**
-- Use organization-level access
-- Add users to organization
-- Assign site access in bulk (Enterprise plans)
-
-### Removing Multiple Users
-
-**Process:**
-1. List users to remove
-2. Remove one by one
-3. Document each removal
-4. Verify all removed
-
-**After mass removal:**
-- Rotate all shared credentials
-- Review audit logs
-- Update team access documentation
-
-## Troubleshooting
-
-### Invitation Not Received
-
-**Problem:** Invitee doesn't get email.
-
-**Solutions:**
-1. Check spam/junk folder
-2. Verify email spelling
-3. Resend invitation
-4. Try different email address
-5. Check email provider isn't blocking Wix emails
-
-### Can't Remove Contributor
-
-**Problem:** "Remove" option is grayed out.
-
-**Causes & solutions:**
-- **They're the Owner** → Transfer ownership first
-- **They're the only Admin** → Add another Admin first
-- **You lack permissions** → Ask Owner to remove
-
-### User Can't Accept Invitation
-
-**Problem:** Clicking "Accept" doesn't work.
-
-**Solutions:**
-1. Clear browser cache
-2. Try different browser
-3. Disable browser extensions
-4. Contact Wix support
-
-### Removed User Still Has Access
-
-**Problem:** User was removed but can still access.
-
-**Causes:**
-- Browser cache (have them log out and back in)
-- Multiple accounts (check if they have other access)
-- Organization-level access (remove from org too)
-
-**Solution:**
-1. Verify they're removed from **both** site and organization (if applicable)
-2. Ask them to clear cache and try again
-3. Contact Wix support if persists
-
-## Best Practices
-
-### 1. Onboarding Process
-
-**Create standard onboarding:**
-1. Invite with appropriate role
-2. Send welcome email with guidelines
-3. Provide training resources
-4. Schedule check-in after first week
-5. Document their access in team log
-
-### 2. Regular Access Reviews
-
-**Schedule reviews:**
-- **Monthly:** Check pending invitations
-- **Quarterly:** Full contributor audit
-- **Annually:** Document all access
-
-**Review questions:**
-- Is everyone still active?
-- Are roles still appropriate?
-- Any pending invites to cancel?
-- Anyone needing access upgrades/downgrades?
-
-### 3. Offboarding Process
-
-**Create standard offboarding:**
-1. Remove access immediately
-2. Rotate shared credentials
-3. Transfer owned content
-4. Document removal
-5. Notify team of change
-
-### 4. Documentation
-
-**Maintain access log:**
-
-**Minimum fields:**
-- Name
-- Email
-- Role
-- Access granted date
-- Access removed date (if applicable)
-- Reason for access
-- Approved by
-
-**Store securely** (not on the Wix site itself).
-
-### 5. Security Protocols
-
-**For Admin+ roles:**
-- Require 2FA
-- Annual access re-certification
-- Immediate removal on departure
-- Credential rotation on removal
-
-**For all roles:**
-- Monitor login activity (if available)
-- Review permissions quarterly
-- Document all changes
-
-## Access Request Workflow
-
-### For Teams
-
-**Establish formal process:**
-
-1. **Request submitted** (form or ticket)
-   - Requester name
-   - User email
-   - Role requested
-   - Justification
-   - Duration (if temporary)
-
-2. **Approval** (manager or owner)
-   - Verify business need
-   - Confirm appropriate role
-   - Approve or deny
-
-3. **Provisioning** (admin)
-   - Invite with approved role
-   - Document in access log
-   - Notify requester
-
-4. **Review** (quarterly)
-   - Verify still needed
-   - Re-certify or remove
-
-**Example request form:**
-```
-Wix Site Access Request
-
-User Information:
-- Name: [Name]
-- Email: [Email]
-- Department: [Department]
-
-Access Details:
-- Site: [Site Name]
-- Role Requested: [Role]
-- Reason: [Business justification]
-- Duration: [Permanent / Until [Date]]
-
-Approvals:
-- Manager: [Signature]
-- Site Owner: [Signature]
-```
-
-## Integration with Other Systems
-
-### SSO (Enterprise)
-
-If on Enterprise plan with SSO:
-- Users authenticate via corporate identity provider
-- Access automatically provisioned/deprovisioned
-- Centralized user management
-
-**Setup:**
-- Configure in Wix Organization settings
-- Map Wix roles to SSO groups
-- Test before full deployment
-
-### SCIM (Enterprise)
-
-Automate user provisioning:
-- Users added/removed via SCIM protocol
-- Syncs with HR systems
-- Automatic onboarding/offboarding
-
-**Requires:** Enterprise plan + SCIM-capable identity provider
-
-## Quick Reference
-
-### Add Contributor
-```
-Dashboard → Settings → Roles & Permissions
-→ Contributors → + Invite People
-→ Enter email → Select role → Send
-```
-
-### Change Role
-```
-Roles & Permissions → Find user
-→ Options (...) → Edit Permissions
-→ Select new role → Save
-```
-
-### Remove Contributor
-```
-Roles & Permissions → Find user
-→ Options (...) → Remove Access
-→ Confirm
-```
-
-### Transfer Ownership
-```
-Roles & Permissions → Transfer Ownership
-→ Enter new owner email
-→ Select what to transfer → Transfer
-```
-
-## Next Steps
-
-- [Understand Wix roles in detail](doc:wix/admin/roles)
-- [Learn about Wix user management](doc:wix/admin/access-overview)
-
-## Additional Resources
-
-- [Wix Inviting Contributors Guide](https://support.wix.com/en/article/inviting-contributors-to-your-site)
-- [Transferring Site Ownership](https://support.wix.com/en/article/transferring-ownership-of-your-site)
-- [Managing Wix Organizations](https://support.wix.com/en/article/about-wix-organizations)
-- [Wix Security Best Practices](https://support.wix.com/en/article/security-best-practices)
+Wix has endpoints to invite, resend, revoke and remove. They identify collaborators by account ID and not by email, and none of them lists pending invitations, so save each invitation's ID when you create it.[^3] Transfers have no public API.[^2]

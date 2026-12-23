@@ -1,788 +1,121 @@
 ---
 title: Add and remove users
-summary: Complete guide to creating, inviting, managing, suspending, and deleting user accounts in Craft CMS via Control Panel and programmatically.
-status: imported
+summary: "Create an account and send its activation email, then suspend, deactivate or delete it when someone leaves."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://craftcms.com/docs/5.x/system/user-management.html
+    quotes:
+      - "visit the Users control panel screen, then click New user"
+      - "Users must be identified with at least an Email and a Username"
+      - "Select Create and set permissions"
+      - "The permissions screen will include a Save and send activation email button"
+      - "Activate account without setting a password"
+      - "They will be unable to log in or reset their password."
+      - "User administration includes changing emails, sending password reset emails, setting passwords, and deactivating users."
+      - "Moderation includes editing other users’ names, usernames, custom fields, and addresses, and sending activation emails."
+      - "Public user registration is disabled by default"
+      - "Select this group’s permissions carefully"
+      - "Deactivate users by default: Place users in the Inactive state after registering, rather than sending an activation email."
+      - "the user may be garbage-collected after remaining trashed for the configured softDeleteDuration"
+      - "Craft Pro has no limitations on the number of registered users or groups, and supports public registration."
+  - url: https://craftcms.com/docs/5.x/reference/config/general.html
+    quotes:
+      - "86400 (1 day) Defined by GeneralConfig::$verificationCodeDuration"
+      - "The amount of time a user verification code can be used before expiring."
+      - "2592000 (30 days) Defined by GeneralConfig::$softDeleteDuration"
+      - "Any content assigned to a pending user will be deleted as well when the given time interval passes."
+      - "0 Defined by GeneralConfig::$purgePendingUsersDuration"
+  - url: https://github.com/craftcms/cms/blob/5.12.7/src/elements/User.php
+    quotes:
+      - "'label' => Craft::t('app', 'Send activation email')"
+      - "Craft::t('app', 'Copy activation URL…')"
+      - "'label' => Craft::t('app', 'Suspend')"
+      - "'label' => Craft::t('app', 'Deactivate')"
+      - "Deactivating a user revokes their ability to sign in."
+      - "($user->can('deleteUsers') && (!$this->admin || $user->admin))"
+  - url: https://github.com/craftcms/cms/blob/5.12.7/src/elements/deletionblockers/EntryAuthorsBlocker.php
+    quotes:
+      - "@since 5.10.0"
+      - "assigned as an author."
+      - "'Reassign {numEntries, plural, =1{entry} other{entries}}'"
+      - "'Remove {numUsers, plural, =1{author} other {authors}} from {numEntries, plural, =1{entry} other{entries}}'"
+      - "'label' => Craft::t('app', 'Delete {type}'"
+  - url: https://github.com/craftcms/cms/blob/5.12.7/src/services/Users.php
+    quotes:
+      - "only and admin should be able to suspend another admin"
+      - "if (!$suspender->can('moderateUsers')) {"
+  - url: https://craftcms.com/docs/5.x/reference/cli.html
+    quotes:
+      - "Whether to send the user an activation email."
+      - "The group handles to assign the created user to."
+      - "Whether the user should be an admin."
+      - "The email or username of the user to inherit content when deleting a user."
+      - "Whether the user should be hard-deleted immediately, instead of soft-deleted."
+  - url: https://craftcms.com/knowledge-base/why-doesnt-craft-send-emails
+    quotes:
+      - "Sendmail is the default option"
+      - "you can send password reset and account activation links yourself if you have permissions to manage users"
+  - url: https://github.com/craftcms/cms/blob/5.12.7/src/console/controllers/UsersController.php
+    quotes:
+      - "$this->confirm('Make this user an admin?')"
+      - "$this->confirm('Set a password for this user?')"
+      - "You must specify either --delete-content or --inheritor to proceed."
+      - "and transfer their content to user"
 order: 2
 ---
 
-Comprehensive guide to adding, inviting, managing, suspending, and deleting user accounts in Craft CMS through the Control Panel and programmatically.
+## Add someone
 
-## Adding Users via Control Panel
+1. Open **Users** in the control panel and click **New user**. If the button is missing, your account lacks the permission or [the edition's user limit](doc:craft-cms/admin/access-overview#what-the-edition-allows) may be reached.
+2. Enter an email address and a username, then choose **Create and set permissions**.
+3. Assign groups or permissions. [Roles and permissions](doc:craft-cms/admin/roles) says which.
+4. Click **Save and send activation email**.[^1]
 
-### **Method 1: Create User Directly**
+The person sets their own password from the email. The code in the link works for one day by default.[^2] If it expires, open the account's action menu and choose **Send activation email** again.
 
-1. Navigate to **Users** in the Control Panel
-2. Click **+ New user** button
-3. Fill in user details:
-   - **Email** - Required, must be unique
-   - **Username** - Optional, auto-generated from email if blank
-   - **First Name** / **Last Name** - Optional
-   - **Password** - Set initial password or send activation email
-   - **Photo** - Optional profile picture
-   - **User Groups** - Assign to one or more groups
-   - **Custom Fields** - Fill in any custom user fields
-4. Click **Create user**
+If the email never comes, someone who may administrate users can choose **Copy activation URL** in the same menu and send the link another way.[^3] Then fix the mail setup. Craft uses the server's own `sendmail` until you change it, and that often fails quietly.[^7] [Common problems](doc:craft-cms/troubleshoot/common-problems#emails-do-not-arrive) has the steps.
 
-### **Method 2: Send Activation Email**
-
-For users who should set their own password:
-
-1. Create new user as above
-2. Enable **Send an activation email**
-3. User receives email with link to set password
-4. User activates account and sets password
-
-### **User Status Options**
-
-When creating users:
-- **Active** - User can log in immediately
-- **Pending** - Awaiting activation
-- **Suspended** - Cannot log in
-- **Locked** - Locked due to failed login attempts
-
-## Adding Users Programmatically
-
-### **Create User via PHP**
-
-```php
-<?php
-
-use craft\elements\User;
-
-// Create new user
-$user = new User();
-
-// Set user properties
-$user->username = 'johndoe';
-$user->email = 'john@example.com';
-$user->firstName = 'John';
-$user->lastName = 'Doe';
-
-// Set password
-$user->newPassword = 'SecurePassword123!';
-
-// Assign to groups
-$user->setGroupIds([1, 3]); // Group IDs
-
-// Set custom field values
-$user->setFieldValues([
-    'bio' => 'Software developer and writer',
-    'company' => 'Acme Inc',
-    'newsletterOptIn' => true,
-]);
-
-// Save user
-if (Craft::$app->elements->saveElement($user)) {
-    echo 'User created successfully';
-} else {
-    print_r($user->getErrors());
-}
-```
-
-### **Create User via Twig (Front-End Registration)**
-
-```twig
-{# templates/account/register.twig #}
-
-<form method="post" accept-charset="UTF-8">
-  {{ csrfInput() }}
-  {{ actionInput('users/save-user') }}
-  {{ redirectInput('account/welcome') }}
-
-  <h2>Create Account</h2>
-
-  {# Username #}
-  <label for="username">Username</label>
-  <input type="text"
-         name="username"
-         id="username"
-         required
-         value="{{ user.username ?? '' }}">
-
-  {# Email #}
-  <label for="email">Email</label>
-  <input type="email"
-         name="email"
-         id="email"
-         required
-         value="{{ user.email ?? '' }}">
-
-  {# Password #}
-  <label for="password">Password</label>
-  <input type="password"
-         name="password"
-         id="password"
-         required
-         minlength="12">
-
-  {# First/Last Name #}
-  <label for="firstName">First Name</label>
-  <input type="text"
-         name="firstName"
-         id="firstName"
-         value="{{ user.firstName ?? '' }}">
-
-  <label for="lastName">Last Name</label>
-  <input type="text"
-         name="lastName"
-         id="lastName"
-         value="{{ user.lastName ?? '' }}">
-
-  {# Custom Fields #}
-  <label for="fields-bio">Bio</label>
-  <textarea name="fields[bio]" id="fields-bio">{{ user.bio ?? '' }}</textarea>
-
-  <label>
-    <input type="checkbox" name="fields[newsletterOptIn]" value="1">
-    Subscribe to newsletter
-  </label>
-
-  {# Submit #}
-  <button type="submit">Create Account</button>
-</form>
-
-{# Display validation errors #}
-{% if user is defined and user.hasErrors() %}
-  <div class="errors">
-    <h3>Please fix the following errors:</h3>
-    <ul>
-      {% for attribute, errors in user.getErrors() %}
-        {% for error in errors %}
-          <li>{{ error }}</li>
-        {% endfor %}
-      {% endfor %}
-    </ul>
-  </div>
-{% endif %}
-```
-
-## Inviting Users
-
-### **Send Invitation Email**
-
-```php
-<?php
-
-use craft\elements\User;
-
-// Create user
-$user = new User();
-$user->username = 'janedoe';
-$user->email = 'jane@example.com';
-$user->firstName = 'Jane';
-$user->lastName = 'Doe';
-$user->pending = true; // Mark as pending
-
-// Save user
-if (Craft::$app->elements->saveElement($user)) {
-    // Send activation email
-    Craft::$app->users->sendActivationEmail($user);
-
-    echo 'Invitation sent to ' . $user->email;
-}
-```
-
-### **Custom Invitation Template**
-
-Create custom activation email template:
-
-```twig
-{# templates/_emails/user-activation.twig #}
-
-Hi {{ user.friendlyName }},
-
-Welcome to {{ siteName }}! Please click the link below to activate your account and set your password:
-
-{{ activationUrl }}
-
-This link will expire in 24 hours.
-
-If you did not request this account, please ignore this email.
-
-Best regards,
-The {{ siteName }} Team
-```
-
-Configure in `config/app.php`:
-
-```php
-return [
-    'components' => [
-        'mailer' => [
-            'messageConfig' => [
-                'from' => ['noreply@example.com' => 'Site Name'],
-            ],
-            'templates' => [
-                'activate-account' => [
-                    'subject' => 'Activate your {{ siteName }} account',
-                    'htmlBody' => '_emails/user-activation.twig',
-                ],
-            ],
-        ],
-    ],
-];
-```
-
-## Bulk User Import
-
-### **Import Users from CSV**
-
-```php
-<?php
-
-use craft\elements\User;
-use craft\helpers\StringHelper;
-
-// Read CSV file
-$csvFile = '/path/to/users.csv';
-$rows = array_map('str_getcsv', file($csvFile));
-$header = array_shift($rows);
-
-$successCount = 0;
-$errorCount = 0;
-
-foreach ($rows as $row) {
-    $data = array_combine($header, $row);
-
-    // Create user
-    $user = new User();
-    $user->email = $data['email'];
-    $user->username = $data['username'] ?? StringHelper::toLowerCase($data['email']);
-    $user->firstName = $data['first_name'] ?? '';
-    $user->lastName = $data['last_name'] ?? '';
-    $user->pending = true;
-
-    // Assign to default group
-    $user->setGroupIds([1]); // "Members" group
-
-    // Save user
-    if (Craft::$app->elements->saveElement($user)) {
-        // Send activation email
-        Craft::$app->users->sendActivationEmail($user);
-        $successCount++;
-    } else {
-        echo "Error importing {$data['email']}: " . implode(', ', $user->getFirstErrors()) . "\n";
-        $errorCount++;
-    }
-}
-
-echo "Import complete: {$successCount} successful, {$errorCount} failed\n";
-```
-
-CSV format:
-```csv
-email,username,first_name,last_name
-john@example.com,johndoe,John,Doe
-jane@example.com,janedoe,Jane,Doe
-```
-
-## Editing Users
-
-### **Update User via Control Panel**
-
-1. Navigate to **Users**
-2. Click on user to edit
-3. Modify user details
-4. Update user groups
-5. Change custom field values
-6. Click **Save**
-
-### **Update User Programmatically**
-
-```php
-<?php
-
-use craft\elements\User;
-
-// Get user by ID
-$user = User::find()->id(123)->one();
-
-if ($user) {
-    // Update properties
-    $user->firstName = 'Updated';
-    $user->lastName = 'Name';
-
-    // Update custom fields
-    $user->setFieldValue('bio', 'Updated bio text');
-    $user->setFieldValue('company', 'New Company');
-
-    // Add to additional group
-    $currentGroups = $user->getGroups()->ids();
-    $currentGroups[] = 5; // Add group ID 5
-    $user->setGroupIds($currentGroups);
-
-    // Save changes
-    if (Craft::$app->elements->saveElement($user)) {
-        echo 'User updated successfully';
-    } else {
-        print_r($user->getErrors());
-    }
-}
-```
-
-### **User Self-Update (Front-End)**
-
-```twig
-{# templates/account/profile.twig #}
-
-{% requireLogin %}
-
-<form method="post" accept-charset="UTF-8" enctype="multipart/form-data">
-  {{ csrfInput() }}
-  {{ actionInput('users/save-user') }}
-  {{ redirectInput('account/profile') }}
-
-  <input type="hidden" name="userId" value="{{ currentUser.id }}">
-
-  <h2>Edit Profile</h2>
-
-  {# Email #}
-  <label for="email">Email</label>
-  <input type="email"
-         name="email"
-         id="email"
-         value="{{ currentUser.email }}"
-         required>
-
-  {# Name #}
-  <label for="firstName">First Name</label>
-  <input type="text"
-         name="firstName"
-         id="firstName"
-         value="{{ currentUser.firstName }}">
-
-  <label for="lastName">Last Name</label>
-  <input type="text"
-         name="lastName"
-         id="lastName"
-         value="{{ currentUser.lastName }}">
-
-  {# Photo Upload #}
-  <label for="photo">Profile Photo</label>
-  {% if currentUser.photo %}
-    <img src="{{ currentUser.photo.getUrl({ width: 100 }) }}" width="100">
-    <label>
-      <input type="checkbox" name="deletePhoto" value="1">
-      Delete current photo
-    </label>
-  {% endif %}
-  <input type="file" name="photo" id="photo" accept="image/*">
-
-  {# Custom Fields #}
-  <label for="fields-bio">Bio</label>
-  <textarea name="fields[bio]" id="fields-bio">{{ currentUser.bio }}</textarea>
-
-  <label for="fields-company">Company</label>
-  <input type="text"
-         name="fields[company]"
-         id="fields-company"
-         value="{{ currentUser.company }}">
-
-  <label>
-    <input type="checkbox"
-           name="fields[newsletterOptIn]"
-           value="1"
-           {{ currentUser.newsletterOptIn ? 'checked' }}>
-    Receive newsletter
-  </label>
-
-  <button type="submit">Save Changes</button>
-</form>
-
-{# Success message #}
-{% if craft.app.session.hasFlash('notice') %}
-  <div class="success">
-    {{ craft.app.session.getFlash('notice') }}
-  </div>
-{% endif %}
-
-{# Error messages #}
-{% if currentUser.hasErrors() %}
-  <div class="errors">
-    <ul>
-      {% for error in currentUser.getErrors() %}
-        <li>{{ error }}</li>
-      {% endfor %}
-    </ul>
-  </div>
-{% endif %}
-```
-
-## Suspending Users
-
-### **Suspend User via Control Panel**
-
-1. Navigate to **Users**
-2. Click on user
-3. Change **Status** to **Suspended**
-4. Click **Save**
-
-### **Suspend User Programmatically**
-
-```php
-<?php
-
-use craft\elements\User;
-
-// Get user
-$user = User::find()->id(123)->one();
-
-if ($user) {
-    // Suspend user
-    $user->suspended = true;
-
-    // Save
-    if (Craft::$app->elements->saveElement($user)) {
-        echo 'User suspended';
-
-        // Optionally log out user immediately
-        Craft::$app->users->destroyUserSession($user);
-    }
-}
-```
-
-### **Unsuspend User**
-
-```php
-<?php
-
-// Unsuspend user
-$user->suspended = false;
-
-if (Craft::$app->elements->saveElement($user)) {
-    echo 'User unsuspended';
-
-    // Optionally send notification
-    $message = Craft::$app->mailer->compose()
-        ->setTo($user->email)
-        ->setSubject('Your account has been reactivated')
-        ->setHtmlBody('Your account access has been restored.')
-        ->send();
-}
-```
-
-## Deleting Users
-
-### **Delete User via Control Panel**
-
-1. Navigate to **Users**
-2. Select user(s) to delete
-3. Click **Delete** button
-4. Confirm deletion
-5. Choose what to do with their content:
-   - **Delete their content** - Permanently remove
-   - **Transfer to another user** - Reassign content
-   - **Leave content as-is** - Keep content, remove authorship
-
-### **Soft Delete (Recommended)**
-
-Soft delete keeps user data but prevents login:
-
-```php
-<?php
-
-use craft\elements\User;
-
-// Get user
-$user = User::find()->id(123)->one();
-
-if ($user) {
-    // Method 1: Suspend user
-    $user->suspended = true;
-    Craft::$app->elements->saveElement($user);
-
-    // Method 2: Set to inactive
-    $user->enabled = false;
-    Craft::$app->elements->saveElement($user);
-
-    // Method 3: Mark as archived (Craft 4+)
-    $user->archived = true;
-    Craft::$app->elements->saveElement($user);
-}
-```
-
-### **Hard Delete**
-
-Permanently delete user and optionally transfer content:
-
-```php
-<?php
-
-use craft\elements\User;
-
-// Get user
-$user = User::find()->id(123)->one();
-
-if ($user) {
-    // Option 1: Delete user and their content
-    $deleted = Craft::$app->elements->deleteElement($user);
-
-    // Option 2: Transfer content to another user first
-    $transferToUser = User::find()->id(456)->one();
-
-    if ($transferToUser) {
-        // Transfer authored entries
-        $entries = craft\elements\Entry::find()
-            ->authorId($user->id)
-            ->all();
-
-        foreach ($entries as $entry) {
-            $entry->authorId = $transferToUser->id;
-            Craft::$app->elements->saveElement($entry);
-        }
-
-        // Transfer uploaded assets
-        $assets = craft\elements\Asset::find()
-            ->uploaderId($user->id)
-            ->all();
-
-        foreach ($assets as $asset) {
-            $asset->uploaderId = $transferToUser->id;
-            Craft::$app->elements->saveElement($asset);
-        }
-
-        // Then delete user
-        Craft::$app->elements->deleteElement($user);
-    }
-}
-```
-
-## Bulk User Management
-
-### **Bulk Suspend Users**
-
-```php
-<?php
-
-use craft\elements\User;
-
-// Get users to suspend
-$users = User::find()
-    ->lastLoginDate('< ' . date('Y-m-d', strtotime('-1 year')))
-    ->all();
-
-foreach ($users as $user) {
-    $user->suspended = true;
-
-    if (Craft::$app->elements->saveElement($user)) {
-        echo "Suspended: {$user->email}\n";
-    }
-}
-```
-
-### **Bulk Delete Inactive Users**
-
-```php
-<?php
-
-use craft\elements\User;
-
-// Get users who never logged in and are older than 30 days
-$users = User::find()
-    ->lastLoginDate(':empty:')
-    ->dateCreated('< ' . date('Y-m-d', strtotime('-30 days')))
-    ->all();
-
-foreach ($users as $user) {
-    // Don't delete admins
-    if (!$user->admin) {
-        if (Craft::$app->elements->deleteElement($user)) {
-            echo "Deleted: {$user->email}\n";
-        }
-    }
-}
-```
-
-### **Bulk Group Assignment**
-
-```php
-<?php
-
-use craft\elements\User;
-
-// Add all users with specific custom field to a group
-$users = User::find()
-    ->newsletterOptIn(true)
-    ->all();
-
-$newsletterGroupId = 5;
-
-foreach ($users as $user) {
-    $currentGroups = $user->getGroups()->ids();
-
-    if (!in_array($newsletterGroupId, $currentGroups)) {
-        $currentGroups[] = $newsletterGroupId;
-        $user->setGroupIds($currentGroups);
-
-        if (Craft::$app->elements->saveElement($user)) {
-            echo "Added {$user->email} to newsletter group\n";
-        }
-    }
-}
-```
-
-## User Cleanup Tasks
-
-### **Clean Up Pending Users**
-
-Remove users who never activated their account:
-
-```php
-<?php
-
-use craft\elements\User;
-
-// Delete pending users older than 7 days
-$pendingUsers = User::find()
-    ->status(User::STATUS_PENDING)
-    ->dateCreated('< ' . date('Y-m-d', strtotime('-7 days')))
-    ->all();
-
-foreach ($pendingUsers as $user) {
-    if (Craft::$app->elements->deleteElement($user)) {
-        echo "Deleted pending user: {$user->email}\n";
-    }
-}
-```
-
-### **Lock Inactive Users**
-
-Lock users who haven't logged in for a long time:
-
-```php
-<?php
-
-use craft\elements\User;
-
-// Lock users inactive for 6 months
-$inactiveUsers = User::find()
-    ->lastLoginDate('< ' . date('Y-m-d', strtotime('-6 months')))
-    ->status(User::STATUS_ACTIVE)
-    ->all();
-
-foreach ($inactiveUsers as $user) {
-    if (!$user->admin) {
-        $user->locked = true;
-
-        if (Craft::$app->elements->saveElement($user)) {
-            // Send notification
-            $message = Craft::$app->mailer->compose()
-                ->setTo($user->email)
-                ->setSubject('Account locked due to inactivity')
-                ->setHtmlBody('Your account has been locked. Contact us to reactivate.')
-                ->send();
-
-            echo "Locked: {$user->email}\n";
-        }
-    }
-}
-```
-
-## Best Practices
-
-### **1. Always Validate User Input**
-
-```php
-// Validate before saving
-if (!$user->validate()) {
-    foreach ($user->getErrors() as $attribute => $errors) {
-        echo "{$attribute}: " . implode(', ', $errors) . "\n";
-    }
-}
-```
-
-### **2. Send Notifications**
-
-Notify users of account changes:
-
-```php
-// User suspended
-Craft::$app->mailer->compose()
-    ->setTo($user->email)
-    ->setSubject('Account suspended')
-    ->setHtmlBody('Your account has been suspended...')
-    ->send();
-```
-
-### **3. Log User Changes**
-
-```php
-use craft\helpers\App;
-
-// Log user creation
-Craft::info(
-    "User created: {$user->email} by " . Craft::$app->user->identity->email,
-    'users'
-);
-
-// Log user deletion
-Craft::info(
-    "User deleted: {$user->email} by " . Craft::$app->user->identity->email,
-    'users'
-);
-```
-
-### **4. Handle Content Ownership**
-
-Always consider what to do with user content:
-- Transfer entries to another author
-- Transfer assets to another uploader
-- Archive content
-- Delete content
-
-### **5. Maintain Audit Trail**
-
-Keep records of user management actions:
-
-```php
-// Store in custom table or log file
-$auditLog = [
-    'action' => 'user_deleted',
-    'user_id' => $user->id,
-    'user_email' => $user->email,
-    'performed_by' => Craft::$app->user->identity->id,
-    'timestamp' => date('Y-m-d H:i:s'),
-    'reason' => 'Inactive for 1 year',
-];
-```
-
-## Console Commands
-
-### **Create User via CLI**
+You can also do it from a terminal:
 
 ```bash
-# Create user interactively
-php craft users/create
-
-# Create user with parameters
-php craft users/create \
-  --email="user@example.com" \
-  --username="username" \
-  --password="SecurePassword123!" \
-  --admin
-
-# Send activation email
-php craft users/send-activation-email user@example.com
+php craft users/create --email=ana@example.com --username=ana --groups=editors --send-activation-email=1
 ```
 
-### **Delete User via CLI**
+The options are in Craft's command reference.[^6] The command stops to ask whether to make the person an admin and whether to set a password.[^8] Answer no to both, and the person chooses a password from the email. We have not run this example against a live project.
+
+## Let people register themselves
+
+Public registration needs Pro. It is off by default, and is switched on at **Settings → Users → Settings** with **Allow public registration**. You also have to build the registration form in your own templates.[^1]
+
+Two settings on that screen matter most. The **Default User Group** decides what a stranger can do straight after signing up, so give it no control panel access. **Deactivate users by default** holds each new account until someone approves it.[^1]
+
+## Remove someone
+
+| Action | Effect | Use it when |
+|---|---|---|
+| Suspend | No sign-in and no password reset | You need them out now and may reverse it |
+| Deactivate | Removes the ability to sign in and keeps the account | They have left but wrote content |
+| Delete | Moves the account to the trash | The account should no longer exist |
+
+**Suspend** and **Deactivate** are in the account's action menu.[^3] Suspending takes the **Moderate users** permission, and only an admin can suspend another admin.[^5] Deactivating takes **Administrate users**.[^1]
+
+Deactivating is the safer default for a former author, because it leaves their name on their work.
+
+### Before you delete
+
+If the person is an author of any entries, Craft 5.10 and later lists them and makes you choose: **Reassign entries** to someone else, **Remove author from entries**, or **Delete entries**.[^4] The last one takes the entries off the site, so read the box carefully.
+
+From a terminal, name the heir with `--inheritor`.[^6] Craft asks you to confirm before it deletes the account and transfers the content:[^8]
 
 ```bash
-# Delete user by email
-php craft users/delete user@example.com
-
-# Delete user by ID
-php craft users/delete --user-id=123
+php craft users/delete ana@example.com --inheritor=editor@example.com
 ```
 
-## Next Steps
+A deleted account stays in the trash for 30 days by default, and after that Craft may remove it for good.[^2] For a legal erasure request that wait may be too long, and the command's `--hard` option skips it.[^6]
 
-- **[Roles & Permissions](doc:craft-cms/admin/roles)** - Configure user permissions
-- **[User Management Overview](doc:craft-cms/admin/access-overview)** - User management fundamentals
+Then remove the access that Craft does not control: the server, the code repository, the hosting account and any API tokens the person made.
 
-## Resources
+## Accounts nobody activated
 
-- [Craft Users Documentation](https://craftcms.com/docs/4.x/users.html)
-- [User Element](https://craftcms.com/docs/4.x/element-types/users.html)
-- [Console Commands](https://craftcms.com/docs/4.x/console-commands.html)
-- [User Services](https://craftcms.com/docs/4.x/extend/user-services.html)
+Pending accounts stay forever by default. The `purgePendingUsersDuration` setting clears them after a set time, but it also deletes any content assigned to them.[^2] Check for that first if you create accounts for authors ahead of time.

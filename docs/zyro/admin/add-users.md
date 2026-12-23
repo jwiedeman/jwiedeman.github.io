@@ -1,306 +1,56 @@
 ---
 title: Add and remove users
-summary: How to add and remove team members in Zyro.
-status: imported
+summary: Share a moved Zyro site from Hostinger's Account Sharing page, and remove access from the same list.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.hostinger.com/support/1583777-how-to-share-access-to-your-account-at-hostinger/
+    quotes:
+      - "To grant access, click on your profile icon on the top right of Hostinger dashboard and click the Account Sharing button"
+      - "on the Account Sharing page, click on the Give Access button"
+      - "enter the user's email address"
+      - "choose Admin or Collaborator"
+      - "Choose Specific services to share only the services you select"
+      - "Services you add later won't be shared with Specific services."
+      - "Choose All services to share every service on your account, including services you add later."
+      - "A confirmation email will be sent to the user; they must click on the link to be granted access to your account."
+      - "If the new user does not have a Hostinger account yet, they will be prompted to create one"
+      - "If the owner shared only a domain or email plan with you, you cannot access website files or hosting settings"
+      - "To revoke any access to your account, click on ⋮ → Remove access next to the email address."
+      - "Check your spam or junk folder first, since delivery can take up to 15 minutes."
+      - "Ask the account owner to grant access again to resend the invitation email."
+      - "The account appears under Accounts I have access to."
+  - url: https://www.hostinger.com/support/10656950-hostinger-agency-hosting-plans-how-to-add-a-collaborator-to-my-website/
+    quotes:
+      - "go to Websites in the side menu, hover over the website you want to share access to, and click the team member icon"
+      - "click on Send invite"
+      - "Sites built with Hostinger AI Builder agentic mode support access sharing at the order level only, not per website."
 order: 2
 ---
 
-Guide to managing website access in Zyro, including adding collaborators and controlling who can edit your sites.
+Users are added in the Hostinger dashboard, because that is where Zyro sites now live. Sharing covers a whole hosting plan, so read [how access works](doc:zyro/admin/access-overview) first if the plan holds more than one site.
 
-## Prerequisites
+## Add someone
 
-**To manage collaborators, you must have**:
-- Zyro paid plan (Unleash, eCommerce, or eCommerce Plus)
-- Website ownership
-- Admin access to the Zyro account
+1. Click your profile icon at the top right, then **Account Sharing**.[^1]
+2. Click **Give Access** and enter the person's email address.[^1]
+3. Choose **Collaborator** or **Admin**.[^1] [Roles and permissions](doc:zyro/admin/roles) explains the difference.
+4. Choose **Specific services** and select the hosting plan. **All services** would also share everything you add later.[^1]
+5. Click **Give Access**.[^1]
 
-**Plan Limits**:
-- **Free**: No collaborators (owner only)
-- **Unleash**: Limited collaboration features
-- **eCommerce**: Team collaboration available
-- **eCommerce Plus**: Full team management
+The person has to click the link in the confirmation email before anything is shared. Someone without a Hostinger account is asked to create one.[^1]
 
-## Understanding Zyro User Management
+Share the hosting plan and not only the domain. A person given just a domain or an email plan cannot reach the website.[^1]
 
-Zyro handles user management at the **account level**, not per website. Users you invite have access based on their role and the permissions you grant them.
+On an Agency plan you can share one site: open **Websites**, hover over the site, click the team member icon, enter the email address and choose **Send invite**. This does not work for a site built in the builder's AI chat ("agentic") mode.[^2]
 
-### Access Types
+## Remove someone
 
-**Owner**:
-- Full access to all websites
-- Billing and subscription management
-- User management
-- Cannot be transferred
+On the Account Sharing page, find the email address in the list of people with access and choose **⋮ → Remove access**.[^1]
 
-**Admin** (if available on your plan):
-- Full access to websites
-- Cannot manage billing
-- Can manage other users (limited)
+This ends their Hostinger access only. If the person ever had your password, change it. Remove them from Google Analytics, Tag Manager and any other connected tool separately, and look through [the site's custom code](doc:zyro/setup/add-scripts) for tags you do not recognize.
 
-**Editor** (if available on your plan):
-- Edit website content
-- Cannot publish changes (depending on settings)
-- Cannot manage users
-- Cannot access billing
+## The invitation does not work
 
-## Adding Collaborators to Zyro
-
-### Method 1: Invite Team Members (Recommended)
-
-**Best for**: Giving specific access to team members
-
-#### Step 1: Access Team Settings
-
-```plaintext
-Zyro Dashboard → Account Settings → Team / Users
-```
-
-**Note**: Zyro rebranded as Hostinger Website Builder in 2024. If your interface looks different, check under the Hostinger dashboard's website management section.
-
-#### Step 2: Invite User
-
-1. Click **Invite Team Member** or **Add User**
-2. Enter collaborator's **email address**
-3. Select **role/permissions**:
-   - Admin (full access except billing)
-   - Editor (content editing only)
-   - Custom (if available)
-4. Click **Send Invitation**
-
-**Note**: Collaborator must have or create a Zyro account.
-
-#### Step 3: Collaborator Accepts
-
-1. Collaborator receives email invitation
-2. Clicks **Accept Invitation**
-3. Signs in or creates Zyro account
-4. Gains access to shared websites
-
-### Method 2: Share Account Access (Not Recommended)
-
-**Last resort**: Share login credentials
-
-**Drawbacks**:
-- Security risk
-- No activity tracking
-- No granular permissions
-- Violates Terms of Service
-
-**Only use** if your plan doesn't support team features.
-
-## Managing Existing Collaborators
-
-### View Team Members
-
-```plaintext
-Account Settings → Team / Users
-```
-
-**Information shown**:
-- Email address
-- Role/permission level
-- Status (Active/Pending)
-- Last activity
-- Date added
-
-### Change User Permissions
-
-1. Go to **Account Settings** → **Team**
-2. Find the user
-3. Click **Edit** or **Change Role**
-4. Select new permission level
-5. Click **Save**
-
-**Effect**: Changes apply immediately
-
-### Remove Collaborator
-
-1. **Account Settings** → **Team**
-2. Find collaborator
-3. Click **Remove** or **Delete**
-4. Confirm removal
-
-**Effect**: Immediate access revocation
-
-## Removing Collaborators
-
-### Pre-Removal Checklist
-
-- [ ] **Save pending work**: Ensure no unsaved changes
-- [ ] **Notify collaborator**: Professional courtesy
-- [ ] **Document removal**: Note reason and date
-- [ ] **Review access**: Check what they had access to
-
-### Remove Access
-
-```plaintext
-Account Settings → Team → Remove User
-```
-
-**What happens**:
-- Cannot access websites
-- Removed from team dashboard
-- May or may not receive notification (check settings)
-
-## Special Scenarios
-
-### Transfer Website Ownership
-
-**Zyro's transfer process** (if available):
-1. Contact Zyro support
-2. Provide transfer details
-3. Both parties may need to confirm
-4. Website transferred to new account
-
-**Alternative** (if direct transfer not available):
-1. Export website
-2. New owner imports to their account
-3. Reconnect domain and services
-4. Original owner can delete
-
-### Emergency Removal
-
-1. Remove collaborator immediately
-2. Change account password
-3. Review recent changes
-4. Check for unauthorized modifications
-5. Contact Zyro support if needed
-
-### Temporary Access
-
-If you need to grant temporary access:
-
-1. Invite user with limited permissions
-2. Set calendar reminder to remove access
-3. Document access period
-4. Remove when project complete
-
-**Best Practice**: Use lowest necessary permission level.
-
-## Zyro-Specific Considerations
-
-### Account vs Website Access
-
-**Important**: Zyro manages access at the account level.
-
-- Users invited to account may see all websites
-- Check if you can restrict per-website access
-- May need separate accounts for different clients
-
-### Plan Limitations
-
-**Free Plan**:
-- No team collaboration
-- Owner access only
-- Must upgrade for multi-user
-
-**Paid Plans**:
-- Check your specific plan limits
-- Number of team members may be limited
-- Feature availability varies by plan
-
-### AI Website Builder Access
-
-Team members with editor access can:
-- Use AI website builder tools
-- Regenerate content with AI
-- Modify AI-generated designs
-
-**Note**: AI changes are immediate - ensure proper training.
-
-## Best Practices
-
-**Adding**:
-- ✓ Use proper team features (not shared logins)
-- ✓ Grant minimum necessary permissions
-- ✓ Verify email before inviting
-- ✓ Communicate expectations
-- ✓ Review access regularly
-
-**Removing**:
-- ✓ Remove when project ends
-- ✓ Notify collaborator beforehand
-- ✓ Check for pending changes
-- ✓ Update documentation
-- ✓ Change passwords if necessary
-
-## Troubleshooting
-
-### Can't Add Collaborator
-
-**Check**:
-- Plan includes team features?
-- Reached team member limit?
-- Valid email address?
-- User already in team?
-
-**Fix**:
-- Upgrade plan if needed
-- Remove inactive users
-- Verify email address
-- Check team roster
-
-### Collaborator Can't Access
-
-**Verify**:
-- Invitation accepted?
-- Using correct email?
-- Zyro account created?
-- Proper permissions granted?
-
-**Fix**:
-- Resend invitation
-- Check spam folder
-- Verify account exists
-- Review permission settings
-
-### Permissions Not Working
-
-**Issue**: User has access but can't perform expected actions.
-
-**Fix**:
-- Review role/permissions granted
-- Check plan limitations
-- Verify user is logged in
-- Contact Zyro support
-
-## Platform Notes
-
-**Zyro limitations**:
-- Team features vary by plan
-- May not have per-website access control
-- Email-based invitations
-- Role permissions may be limited
-
-**Check**:
-- Your specific plan documentation
-- [Zyro Help Center](https://support.zyro.com/)
-- Contact support for clarification
-
-## Security Recommendations
-
-**Protect Your Account**:
-- ✓ Use strong passwords
-- ✓ Enable two-factor authentication (if available)
-- ✓ Review team access regularly
-- ✓ Remove former team members promptly
-- ✓ Monitor account activity
-- ✓ Don't share login credentials
-
-**Monitor Access**:
-- Check team roster monthly
-- Review activity logs (if available)
-- Audit permissions quarterly
-- Remove inactive users
-
-## Next Steps
-
-- [Zyro Roles & Permissions](doc:zyro/admin/roles) - Permission details
-- [Zyro Help Center](https://support.zyro.com/) - Official documentation
-- Contact Zyro support for account-specific questions
-
-## Related Resources
-
-- [Zyro Plans](https://zyro.com/pricing)
-- [Zyro Help Center](https://support.zyro.com/)
-- [Account Settings Guide](https://support.zyro.com/)
+- **No email:** delivery can take up to 15 minutes, and it may land in spam. The owner can grant access again to resend it.[^1]
+- **Accepted, but nothing to see:** sign in with the address that was invited, then open Account Sharing and look under **Accounts I have access to**.[^1]

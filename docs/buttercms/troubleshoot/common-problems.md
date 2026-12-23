@@ -1,182 +1,128 @@
 ---
 title: Common problems
-summary: Debug analytics issues on ButterCMS — headless API delivery timing, framework integration gaps, preview mode interference, and webhook-driven rebuild...
-status: imported
+summary: Drafts that are public, changes that do not appear, webhooks that are lost, and API errors, with the cause of each in ButterCMS.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://buttercms.com/docs/api/concepts/blog-posts-key-concepts
+    quotes:
+      - "still returned when fetched directly by slug"
+      - "cannot maintain simultaneous draft and published versions"
+  - url: https://buttercms.com/docs/api-reference/blog-posts/retrieve-single-post
+    quotes:
+      - "This endpoint retrieves posts regardless of their publication status (published, draft, or scheduled)"
+  - url: https://buttercms.com/docs/create-content/publishing-lifecycle/previewing-changes
+    quotes:
+      - "Changes saved will immediately become effective on your live site"
+  - url: https://buttercms.com/docs/build-your-app/performance/cdn-global-delivery
+    quotes:
+      - "whenever content changes, ButterCMS purges the affected Fastly surrogate keys"
+  - url: https://buttercms.com/docs/api/concepts/webhooks-overview
+    quotes:
+      - "there is no automatic retry mechanism for failed deliveries"
+      - "Your webhook endpoint must respond within"
+      - "Webhooks require account-level enablement, and availability varies by plan."
+      - "Post is deleted or unpublished"
+      - "collection key shared by every item in that collection"
+  - url: https://buttercms.com/docs/build-your-app/webhooks-events/webhook-event-types
+    quotes:
+      - "ButterCMS does not guarantee the order of webhook deliveries."
+      - "Triggered when the file behind an existing media asset changes."
+      - "does not change when this happens"
+  - url: https://buttercms.com/docs/create-content/media-management/replacing-media-files
+    quotes:
+      - "This feature requires the Image Editor, which is available on paid plans."
+      - "it may take up to 30 seconds to appear on your computer due to browser caching"
+  - url: https://buttercms.com/docs/support/troubleshooting/api-error-codes
+    quotes:
+      - "Your API token does not allow writes."
+      - "API Calls limit reached."
+      - "Either pass in page_type or ensure only one page has this slug."
+      - "An unhandled 500 on the API returns an HTML error page, not a JSON body"
+      - "Posts and Collections return the generic"
+  - url: https://buttercms.com/docs/build-your-app/performance/usage-limits
+    quotes:
+      - "send emails or show in-app warnings as you approach your API call or bandwidth limits"
+      - "The first signal a Free or Trial account gets is the"
+      - "Paid plans use usage-based billing for API overages and are not blocked"
+      - "Bandwidth usage isn"
+  - url: https://buttercms.com/docs/api/concepts/rate-limits-throttling
+    quotes:
+      - "so your client sends a second request and the call counts twice"
+  - url: https://buttercms.com/docs/build-your-app/performance/monitoring-api-usage
+    quotes:
+      - "Every request that reaches the API counts toward your API limits"
+      - "(CORS preflight) and HEAD requests"
+  - url: https://buttercms.com/docs/api/concepts/collections-key-concepts
+    quotes:
+      - "Versioning (draft over published)"
+      - "Available via preview mode only"
+      - "for the /v2/content/?keys endpoint and legacy clients"
+  - url: https://buttercms.com/docs/create-content/publishing-lifecycle/scheduling-publication
+    quotes:
+      - "to schedule drafts for Collection items that are already Published"
+  - url: https://buttercms.com/pricing/
+    quotes:
+      - "get a friendly alert as you approach any limit"
 order: 1
 ---
 
-ButterCMS is a headless CMS that delivers content via API. Since ButterCMS has no built-in frontend, analytics issues are always about the integration between ButterCMS's content API and whatever framework renders your site (Next.js, Gatsby, Nuxt, etc.). The CMS itself never serves HTML to visitors — your frontend does.
+## A draft post is public
 
-## ButterCMS-Specific Debugging Approach
+A blog post fetched by its slug is returned whatever its status: draft, scheduled or published.[^2] Drafts are hidden only from lists.[^1] So a post page that prints whatever it receives will show a draft to anyone who has the address. Check the status yourself:
 
-The key distinction with ButterCMS is that tracking problems live in your frontend codebase, not in ButterCMS itself. ButterCMS only supplies content data; your framework handles rendering and script injection.
-
-### Verify API Response vs. Rendered Output
-
-First, confirm ButterCMS is delivering content correctly, then check if your frontend renders the tracking code:
-
-```javascript
-// Check if ButterCMS content fields containing analytics config are loaded
-// In browser console on your site:
-console.log('Page meta:', document.querySelector('meta[name="butter-page-type"]')?.content || 'No Butter meta');
-
-// If you store tracking IDs or custom scripts in ButterCMS fields:
-fetch('https://api.buttercms.com/v2/pages/*/your-page-slug/?auth_token=YOUR_TOKEN')
-  .then(r => r.json())
-  .then(data => {
-    console.log('ButterCMS fields:', Object.keys(data.data.fields));
-    const fields = data.data.fields;
-    console.log('Has tracking code:', !!fields.tracking_code || !!fields.head_scripts);
-  });
-```
-
-### Check Framework-Level Script Injection
-
-Since ButterCMS is headless, your analytics implementation depends on your frontend framework:
-
-```javascript
-// For Next.js + ButterCMS: check if Script component loaded
-document.querySelectorAll('script[data-nscript]').forEach(s => {
-  console.log('Next.js script:', s.src || s.textContent.substring(0, 50), '| strategy:', s.dataset.nscript);
-});
-
-// For Gatsby + ButterCMS: check gatsby-plugin-google-gtag
-console.log('Gatsby gtag:', typeof window.gtag === 'function' ? 'loaded' : 'missing');
-
-// For Nuxt + ButterCMS: check module injection
-console.log('Nuxt GA:', window.$nuxt?.$ga ? 'loaded' : 'missing');
-```
-
-## Most Common ButterCMS Analytics Issues
-
-### 1. Static Site Build Missing Dynamic Tracking Code
-
-**Symptoms:** Analytics works in development but not on the deployed site. Tracking code present locally but absent from the built output.
-
-**Root cause:** If you store analytics snippets in ButterCMS content fields and your site is statically generated (Gatsby, Next.js static export), the tracking code is fetched at build time. If the ButterCMS API was unreachable during the build, the field comes back empty.
-
-**Diagnosis:**
-```bash
-# Check your build logs for ButterCMS API failures
-grep -i "buttercms\|butter\|ECONNREFUSED\|timeout\|429" build.log
-
-# Verify the API returns the expected data
-curl -s "https://api.buttercms.com/v2/pages/site-settings/global/?auth_token=YOUR_TOKEN" \
-  | python3 -m json.tool | grep tracking
-```
-
-**Fix:** Add fallback tracking code in your frontend template that activates when the ButterCMS field is empty:
-```jsx
-// Next.js example with ButterCMS fallback
-import Script from 'next/script';
-
-export default function Layout({ butterSettings, children }) {
-  const trackingId = butterSettings?.tracking_id || process.env.NEXT_PUBLIC_GA_ID;
-
-  return (
-    <>
-      {trackingId && (
-        <Script
-          src={`https://www.googletagmanager.com/gtag/js?id=${trackingId}`}
-          strategy="afterInteractive"
-        />
-      )}
-      {children}
-    </>
-  );
+```js
+const response = await butter.post.retrieve(slug);
+const post = response.data.data;
+if (post.status !== 'published' && !isPreview) {
+  return res.status(404).send('Not found');
 }
 ```
 
-### 2. Preview Mode Firing Production Analytics
+`isPreview` is your own test that the visitor may see drafts. We have not run this against a live account.
 
-**Symptoms:** Pageview spikes during content editing. Preview URLs show up in analytics data.
+If draft pages or collection items are public, look for a hard-coded `preview=1`, or `test=1` for collections,[^12] in the production settings.
 
-**Root cause:** ButterCMS preview mode loads your frontend with draft content, but your analytics code still fires against the production GA property.
+## An unfinished edit went live
 
-**Fix:** Detect ButterCMS preview mode and suppress analytics:
-```javascript
-// ButterCMS preview is indicated by a preview parameter
-const isButterPreview = new URLSearchParams(window.location.search).has('preview') ||
-  document.cookie.includes('butter_preview');
+Saving a change to a published blog post makes it live at once.[^3] The blog engine cannot hold a draft beside the published version.[^1] Pages can. For collection items Butter contradicts itself: one page says they have no draft over published content,[^12] and another describes scheduling such drafts,[^13] so test it on an unimportant item. Rewrite a long post elsewhere first, or build articles as a page type if people need to review changes.
 
-if (isButterPreview) {
-  window['ga-disable-G-XXXXXXX'] = true;
-  console.log('ButterCMS preview mode — analytics disabled');
-}
-```
+## A published change does not appear
 
-### 3. Webhook-Triggered Rebuilds Delayed
+Butter clears its own CDN when content changes,[^4] so the old copy is normally in your application, your build or your own CDN. Request the content from the API directly. If the answer is new, the fault is on your side.
 
-**Symptoms:** Content editors update a ButterCMS page, but the live site still shows old analytics configuration for minutes or hours.
+Sites that rely on a webhook to clear the cache have more to check:
 
-**Root cause:** When using static site generation, ButterCMS sends a webhook to trigger a rebuild. The rebuild and deployment pipeline takes time, and until it completes, the old build is served.
+- **It may not be included.** Webhooks have to be enabled on the account.[^5] They are a [paid add-on](doc:buttercms#what-the-plan-decides) on some plans.
+- **A failed delivery is lost.** Your endpoint has five seconds to answer, and Butter's webhook overview says there is no retry.[^5] Answer first and do the work afterwards. Run a full rebuild every night to catch what was missed.
+- **The event is not selected.** Unpublishing a page sends `page.unpublished`, but unpublishing a post sends `post.delete`.[^5] Leave that one out and withdrawn posts stay on your site.
+- **The order is not guaranteed.** Do not copy the state out of the payload.[^6] Fetch the item again.
+- **Every item has the same ID.** For collections, `data.id` is the key of the whole collection. The item is in `data.itemid`.[^5]
 
-**Fix:** For time-sensitive analytics changes, use ISR (Incremental Static Regeneration) in Next.js or on-demand revalidation instead of full static builds:
-```javascript
-// Next.js API route for ButterCMS webhook
-export default async function handler(req, res) {
-  if (req.body.data?.page_type === 'site-settings') {
-    await res.revalidate('/');
-    await res.revalidate('/about');
-    return res.json({ revalidated: true });
-  }
-  return res.json({ revalidated: false });
-}
-```
+Set webhooks up at **[[fact:buttercms#webhook_path]]**.
 
-### 4. Multi-Language Content Splitting Analytics
+## A replaced image still shows the old one
 
-**Symptoms:** Analytics data is fragmented across locales. Same page shows different tracking IDs or configurations per language.
+Replacing (on paid plans[^7]) or editing a file in the Media Library keeps its URL.[^6] Butter says the old picture may stay for up to 30 seconds.[^7] For returning visitors it can be much longer. When we requested an image from `cdn.buttercms.com` on 22 December 2026, the response told browsers to keep it for 31 days (`max-age=2678400`).
 
-**Root cause:** ButterCMS supports localized content fields. If your tracking configuration is stored in a localized field, each locale may have different (or empty) analytics settings.
+When the change has to be seen, upload a new file and select it in the content. If you build a static site and resize images during the build, subscribe to `media.updated`, which is sent when the file behind a URL changes.[^6]
 
-**Fix:** Store analytics configuration in a non-localized ButterCMS field, or ensure all locales have identical tracking IDs:
-```javascript
-// Fetch global (non-localized) settings separately
-const globalSettings = await butter.page.retrieve('site-settings', 'global');
-const trackingId = globalSettings.data.fields.tracking_id;
-// Use this for all locales regardless of current language
-```
+## API errors
 
-### 5. Client-Side Routing Not Tracked After Initial Load
+| Response | Cause |
+|---|---|
+| 403, "Your API token does not allow writes." | You used the read token to write. [Writing needs its own token](doc:buttercms/admin/access-overview#the-two-api-tokens) |
+| 403, "Multiple pages found with slug" | You asked for page type `*` and two types share the slug. Name the page type |
+| 404 on a post or collection | The message is the same for both, so check the path and the slug |
+| 429, "API Calls limit reached." | A free or trial account has used up the month |
+| 500 | The body is an HTML page. Do not parse it as JSON |
 
-**Symptoms:** First pageview registers but SPA-style navigation between ButterCMS-powered pages does not.
+All of these are documented by Butter.[^8]
 
-**Root cause:** Frameworks like Next.js and Nuxt use client-side routing. After the initial load, navigation between ButterCMS pages happens without a full page reload.
+## The API allowance runs out early
 
-**Fix:** Hook into your framework's router:
-```javascript
-// Next.js App Router
-'use client';
-import { usePathname } from 'next/navigation';
-import { useEffect } from 'react';
+Do not wait for a warning. The pricing page promises an alert as you approach a limit,[^14] but the documentation says that none is sent.[^9] A free account finds out when requests start to fail with 429.[^9] A paid account is not blocked but pays for the extra calls.[^9] Three things use calls that you may not expect:
 
-export function ButterAnalytics() {
-  const pathname = usePathname();
-
-  useEffect(() => {
-    gtag('event', 'page_view', {
-      page_path: pathname,
-      page_title: document.title
-    });
-  }, [pathname]);
-
-  return null;
-}
-```
-
-## Environment Considerations
-
-- **No server to manage:** ButterCMS is SaaS API-only. All infrastructure issues are on your frontend hosting side
-- **API rate limits:** ButterCMS has rate limits (varies by plan). During static builds with many pages, API failures can cause missing content including analytics config
-- **CDN caching:** Your hosting platform's CDN (Vercel Edge, Netlify CDN, Cloudflare) caches the built output. Analytics changes propagate only after a rebuild and CDN invalidation
-- **Staging vs production:** ButterCMS draft/published content model means preview environments may have different field values than production
-
-## Performance Issues
-
-- **[LCP Issues](doc:buttercms/troubleshoot/slow-loading)** - API fetch latency during SSR and hydration delays
-- **[CLS Issues](doc:buttercms/troubleshoot/layout-shift)** - Layout shifts from async ButterCMS content loading
-
-## Tracking Issues
-
-- **[Events Not Firing](doc:buttercms/troubleshoot/events-not-firing)** - Debug build-time API failures, preview mode leakage, and client-side routing gaps
+- **Cached answers count.** Every request that reaches Butter is counted, even one that its CDN answers. So are `HEAD` and `OPTIONS` requests.[^11] Only a cache on your side saves calls.
+- **A missing slash counts twice.** `/v2/posts` redirects to `/v2/posts/`, and both are counted.[^10]
+- **Browsers count.** If visitors' browsers call the API, traffic and bots spend your allowance. Fetch on the server.

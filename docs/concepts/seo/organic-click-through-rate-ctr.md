@@ -2,77 +2,92 @@
 title: "Click-through rate"
 group: "Measuring"
 order: 3
-summary: Benchmark your CTR by position, optimize title tags and meta descriptions for higher click rates, and identify pages losing clicks to SERP features.
-status: imported
+summary: "Clicks divided by impressions in Search Console: why the average misleads, which past dates are distorted, and how to find results that people see and skip."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developers.google.com/search/docs/monitor-debug/google-analytics-search-console
+    quotes:
+      - "The click count divided by the impression count."
+  - url: https://developers.google.com/search/blog/2026/06/gen-ai-performance-reports
+    quotes:
+      - "This data is included in the overall performance report"
+      - "As of August 31, 2026, we've rolled out these insights to all websites worldwide."
+      - "Impressions: How often URLs from your site appeared in generative AI features in Search and Discover."
+  - url: https://developers.google.com/webmaster-tools/v1/searchanalytics/query
+    quotes:
+      - "\"generativeAi\": Performance in generative AI features only."
+      - "Not returned when type is \"discover\" or \"googleNews\", or when scope is \"generativeAi\"."
+      - "Data is available starting May 18, 2026."
+  - url: https://www.seroundtable.com/google-search-console-fix-data-logging-issue-41260.html
+    quotes:
+      - "Only impressions and related metrics - CTR and average position - were affected"
+      - "from May 13, 2025 until April 27, 2026"
+  - url: https://developers.google.com/search/docs/monitor-debug/bubble-chart-analysis
+    quotes:
+      - "Looking at the average, median, or a certain percentile can call attention to deviations from the pattern."
+      - "Your competitors may have structured data markup and are showing up with rich results"
+      - "People may have already found the information they needed, for example your company's opening hours, address, or phone number."
+      - "for a query that users are not interested in relation to your site"
+  - url: https://developers.google.com/search/docs/appearance/title-link
+    quotes:
+      - "Google's generation of title links on the Google Search results page is completely automated"
+      - "which may take a few days to a few weeks"
+      - "link is truncated in Google Search results as needed, typically to fit the device width"
+  - url: https://developers.google.com/search/docs/appearance/snippet
+    quotes:
+      - "Google Search might show different snippets for different searches"
+      - "Snippets are primarily created from the page content itself."
+  - url: https://developers.google.com/search/blog/2025/11/search-console-branded-filter
+    quotes:
+      - "result in higher click-through rates"
+  - url: https://www.seroundtable.com/google-search-console-data-num-block-40143.html
+    quotes:
+      - "Google dropped the num parameter to see more search results on a page"
+      - "87.7% of those properties / sites experienced drops in impressions"
 ---
 
-## Why Organic CTR Matters
+Click-through rate (CTR) is clicks divided by impressions.[^1] It answers one useful question: when people see this result for this query, do they choose it? Averaged over a page or a site, it mostly tells you which queries you happened to appear for.
 
-Click-through rate measures how often searchers click your result when it appears in Google. A page ranking position 3 with a 10% CTR generates more traffic than a page ranking position 2 with a 4% CTR. Optimizing CTR is one of the fastest ways to increase organic traffic without improving rankings.
+## Why the average misleads
 
-There is also growing evidence that CTR functions as a ranking signal. Google's NavBoost system, confirmed in leaked documentation, uses click data to adjust search result rankings. Pages that consistently earn above-average CTR for their position tend to rise.
+- **New rankings lower it.** When a page starts to appear for more queries, far down the results, it gains impressions and few clicks. CTR falls while traffic grows.
+- **Brand searches raise it.** Queries for your name get more clicks per impression.[^8] [Separate them](doc:concepts/seo/brand-vs-nonbrand-traffic) first.
+- **AI answers count.** Impressions in AI Overviews and AI Mode are part of the overall Performance report.[^2] A link inside an answer may be seen and not needed.
 
-## CTR Benchmarks by Position
+To see the last effect, open the Search Generative AI performance report, available to all sites since 31 August 2026. It shows impressions, pages, countries and devices.[^2] When it was announced it listed no clicks, so you cannot work out a CTR for AI features from it. In the API, the same data is `scope: "generativeAi"`, from 18 May 2026 onward and without a position.[^3]
 
-Average organic CTR varies by position and query type, but these benchmarks represent typical ranges based on industry studies:
+## Dates you cannot compare
 
-- **Position 1**: 25-35% CTR
-- **Position 2**: 12-18% CTR
-- **Position 3**: 8-12% CTR
-- **Positions 4-5**: 5-8% CTR
-- **Positions 6-10**: 2-5% CTR
-- **Page 2 (positions 11-20)**: Under 2% CTR
+Google confirmed a logging error that distorted impressions, and so CTR and average position, from 13 May 2025 to 27 April 2026.[^4] The end of the `num=100` parameter in September 2025 also changed impressions on many sites.[^9] If CTR moves around those dates, look at clicks before you credit a new title. [Ranking drops](doc:concepts/seo/historical-ranking-fluctuations#1-is-it-the-report) lists the incidents.
 
-Branded queries skew higher. SERP features (featured snippets, People Also Ask, video carousels) depress CTR on organic results below them.
+## Find results that people skip
 
-## Finding Your CTR Opportunities
+Published tables of "average CTR by position" mix brands, countries and page layouts. Your own site is the better yardstick:
 
-### Google Search Console Analysis
+1. In the Performance report, turn on clicks, impressions, CTR and position. Exclude your brand.
+2. Pick one country and one device, because the results page differs between them.
+3. Export the queries. Group them by rounded position, and take the median CTR of each group.
+4. Look at the queries with many impressions and a CTR far below their group. Google suggests the same approach with a bubble chart and reference lines.[^5]
 
-In GSC Performance, enable both clicks and impressions columns alongside CTR and position. Sort by impressions (descending) and look for pages with high impression count but below-average CTR for their position.
+With few impressions, one click changes the rate a lot. At 50 impressions, the step from one click to two is the step from 2% to 4%.
 
-For example, a page in position 3 averaging 4% CTR is significantly underperforming the 8-12% benchmark. These underperformers are your highest-impact optimization targets because the impressions already exist -- you just need more users to click.
+## What a low rate at a good position means
 
-### Filtering for Actionable Pages
+Search for the query yourself before you edit anything. Google suggests looking for three signs:[^5]
 
-Focus on pages ranking positions 1-10 with at least 500 monthly impressions. Pages below position 10 have minimal CTR regardless of optimization. Pages with fewer than 500 impressions produce statistically unreliable CTR data.
+| Reason | What to do |
+|---|---|
+| Competitors show rich results | Add [structured data](doc:concepts/seo/structured-data) if your page qualifies |
+| The query is about something else | Leave it alone |
+| The answer is already on the results page, such as your opening hours | Nothing. It worked |
 
-## Title Tag Optimization for CTR
+## Change the title, then wait
 
-The title tag is the single biggest CTR lever. Test these approaches on underperforming pages:
+You supply the title and description, but Google decides what to show. Title links are generated automatically from several sources, among them your `<title>`, headings and links to the page.[^6] Snippets come mainly from the page text and vary by query.[^7] So look at the live result first. If Google already shows something else, changing your tag may change nothing.
 
-### Include Numbers and Data
+Long titles are cut to fit the width of the device, not at a number of characters.[^6] Put the words that set your page apart first. More in [title length](doc:concepts/seo/meta-title-length) and [meta descriptions](doc:concepts/seo/meta-description-length).
 
-Titles with specific numbers outperform vague titles. "7 Ways to Reduce Bounce Rate (With Data)" outperforms "How to Reduce Bounce Rate."
+Google needs a few days to a few weeks to pick up a new title.[^6] Note the date the live result changed and count from there. To know whether the title caused a change, and not the season or an update, run a [split test](doc:concepts/seo/split-testing-seo-variants) over many pages.
 
-### Use Power Words
-
-Words like "proven," "complete," "step-by-step," "free," and the current year create urgency and specificity. "Complete Guide to Technical SEO (2026)" outperforms "Technical SEO Guide."
-
-### Match Search Intent in the Title
-
-If the query is "how to fix 404 errors," your title should signal a solution: "Fix 404 Errors in 5 Minutes: Step-by-Step Guide." Do not use vague titles like "Understanding 404 Errors."
-
-### Front-Load Keywords
-
-Place the primary keyword within the first 40 characters of the title. Google truncates titles around 55-60 characters on desktop and mobile. If your keyword is cut off, CTR drops.
-
-## Meta Description Optimization
-
-While meta descriptions are not a ranking factor, they directly influence CTR. Google displays your meta description (or generates its own) beneath the title in search results.
-
-- **Keep descriptions 120-155 characters** to avoid truncation
-- **Include a clear value proposition**: What will the reader get from clicking?
-- **Add a call to action**: "Learn how," "Discover why," "Get the checklist"
-- **Mirror the query language**: If users search "best project management tools," include that phrase in the description
-- **Avoid duplicate descriptions**: Each page needs a unique meta description tailored to its target query
-
-## SERP Feature Impact on CTR
-
-Featured snippets, People Also Ask boxes, shopping carousels, and video results all push organic listings lower on the page and steal clicks. If your CTR is low despite a strong position, check what SERP features appear above your listing.
-
-To compete: optimize for featured snippets (answer the query concisely in 40-60 words near the top of your page), add FAQ schema for PAA visibility, and use video schema when appropriate.
-
-## Testing and Tracking CTR Changes
-
-After modifying a title tag or description, wait 2-4 weeks for enough impression data. Compare the 30 days before and after the change in GSC. A successful title tag optimization typically produces a 15-40% relative CTR improvement. Track these experiments in a spreadsheet to build an internal playbook of what works for your audience.
+Whether clicks themselves affect ranking is covered under [user experience metrics](doc:concepts/seo/user-experience-metrics#clicks-in-search-results).

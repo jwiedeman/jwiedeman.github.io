@@ -9,20 +9,20 @@ facts:
   floodlight_path:
     value: "Advertiser → Resources → Floodlight group"
     source: https://support.google.com/displayvideo/answer/13681097
-    checked: 2026-12-16
+    checked: 2026-12-23
   users_path:
     value: "User management and email preferences icon (top right) → User management"
     source: https://support.google.com/displayvideo/answer/2723011
-    checked: 2026-12-16
+    checked: 2026-12-23
   ga4_link_path:
     value: "GA4 Admin → Product links → Display & Video 360 links"
     source: https://support.google.com/analytics/answer/10439659
-    checked: 2026-12-16
+    checked: 2026-12-23
   cookie_lifetime:
     value: "90 days"
     source: https://business.safety.google/adscookies/
-    checked: 2026-12-16
+    checked: 2026-12-23
   lookback_max:
     value: "90 days"
     source: https://developers.google.com/doubleclick-advertisers/rest/v4/LookbackConfiguration
-    checked: 2026-12-16
+    checked: 2026-12-23

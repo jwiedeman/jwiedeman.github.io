@@ -2,190 +2,125 @@
 title: "Form labels"
 group: "Media and forms"
 order: 3
-summary: How to diagnose and fix missing or incorrect form label accessibility issues.
-status: imported
+summary: "How to label fields, groups, required fields and errors so that everyone knows what to enter."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.w3.org/TR/WCAG22/
+    quotes:
+      - "Labels or instructions are provided when content requires user input."
+      - "The purpose of each input field collecting information about the user can be programmatically determined when:"
+      - "If an input error is automatically detected, the item that is in error is identified and the error is described to the user in text."
+  - url: https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html
+    quotes:
+      - "It is possible for content to pass this success criterion (providing relevant labels and instructions) while failing Success Criterion 1.3.1"
+      - "because the labels or instructions are not presented to all users, but only to those using assistive technologies"
+  - url: https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/
+    quotes:
+      - "The one that provides the broadest browser and assistive technology support is to set the for attribute on the label element to the id of the control."
+      - "Some combinations of assistive technologies and browsers fail to treat the element as having an accessible name that is specified by using implicit association."
+      - "browsers automatically make clicking the label equivalent to clicking the form control"
+  - url: https://html.spec.whatwg.org/multipage/input.html
+    quotes:
+      - "The placeholder attribute should not be used as an alternative to a label."
+      - "the short hint given in the placeholder attribute is shown before the user enters a value"
+  - url: https://www.w3.org/WAI/WCAG22/Techniques/html/H71
+    quotes:
+      - "Grouping controls is most important for related radio buttons and checkboxes."
+      - "The first element inside the fieldset must be a legend element, which provides a label or description for the group."
+  - url: https://www.w3.org/WAI/WCAG22/Techniques/html/H90
+    quotes:
+      - "If a symbol is used, the user is advised of its meaning before the first use."
+  - url: https://www.w3.org/WAI/WCAG22/Techniques/html/H98
+    quotes:
+      - "This technique should only be used when asking for data about the user who is filling the form in, not for other people."
+  - url: https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html
+    quotes:
+      - "While this meets the requirements of this success criterion, it should be noted that there are several disadvantages related to this approach"
+      - "the error messages will not appear magnified"
+      - "If several errors are present, only the first error message is exposed"
+  - url: https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA21
+    quotes:
+      - 'The aria-invalid attribute should not be set to "true" before input validation is performed.'
+  - url: https://www.w3.org/WAI/WCAG22/Techniques/failures/F68
+    quotes:
+      - "visually presents labels for form controls, but does not use the label element to associate them with their controls. The code example below is a failure"
+  - url: https://github.com/dequelabs/axe-core/blob/develop/doc/rule-descriptions.md
+    quotes:
+      - "Ensure every form element has a label"
+      - "Ensure that every form element has a visible label and is not solely labeled using hidden labels, or the title or aria-describedby attributes"
+  - url: https://webaim.org/projects/million/
+    quotes:
+      - "One third (33.1%) of those form inputs were not properly labeled"
+  - url: https://www.w3.org/WAI/WCAG22/Techniques/general/G167
+    quotes:
+      - "The button is positioned right after the text field so that it is clear to the user that the text field is where to enter the search term."
+  - url: https://html.spec.whatwg.org/multipage/form-control-infrastructure.html
+    quotes:
+      - "If present, they indicate that the form is not to be validated during submission."
 ---
 
-## What This Means
-
-Form labels are essential for accessibility. They tell users (especially those using screen readers) what information is expected in each form field. Missing or improperly associated labels make forms difficult or impossible to use for people with disabilities.
-
-**Impact:**
-- Screen reader users cannot understand form fields
-- Voice control users cannot navigate forms
-- Fails WCAG 2.1 Level A (1.3.1 Info and Relationships)
-- May violate ADA/Section 508 compliance requirements
-- Poor user experience for all users
-
-## How to Diagnose
-
-### Browser DevTools
-
-1. Open DevTools (F12)
-2. Go to **Elements** tab
-3. Find form inputs
-4. Check for associated `<label>` elements
-
-### Accessibility Tools
-
-**axe DevTools:**
-1. Install [axe DevTools](https://www.deque.com/axe/)
-2. Run accessibility scan
-3. Look for "Form elements must have labels" violations
-
-**WAVE:**
-1. Use [WAVE Web Accessibility Evaluator](https://wave.webaim.org/)
-2. Check for missing form label errors
-
-**Lighthouse:**
-1. Open DevTools > Lighthouse
-2. Run accessibility audit
-3. Check for label issues
-
-### Manual Testing
-
-1. Click on the label text - does the input focus?
-2. Use a screen reader - is the field announced correctly?
-3. Check if placeholder is the only "label"
-
-## General Fixes
-
-### 1. Use Proper Label Elements
-
-**Associate labels with `for` attribute:**
-```html
-<!-- Good: Explicit label association -->
-<label for="email">Email address</label>
-<input type="email" id="email" name="email">
-```
-
-**Wrap inputs in labels:**
-```html
-<!-- Good: Implicit label association -->
-<label>
-  Email address
-  <input type="email" name="email">
-</label>
-```
-
-### 2. Don't Rely on Placeholders Alone
+Give every field a visible `<label>`, and connect the two with `for` and `id`:
 
 ```html
-<!-- Bad: Placeholder as only label -->
-<input type="email" placeholder="Enter your email">
-
-<!-- Good: Label with optional placeholder -->
-<label for="email">Email address</label>
-<input type="email" id="email" placeholder="you@example.com">
+<label for="email">Email</label>
+<input id="email" name="email" type="email" autocomplete="email">
 ```
 
-### 3. Use aria-label When Visible Label Isn't Possible
+The connection does two things. A screen reader announces "Email" when the field gets focus, and a click on the word puts the cursor in the field.[^3] Wrapping the input in the label is valid too, but some combinations of browser and assistive technology miss it, so `for` is the safer choice.[^3]
 
-```html
-<!-- For icon-only buttons -->
-<button aria-label="Search">
-  <svg><!-- search icon --></svg>
-</button>
+## Visible and connected are two requirements
 
-<!-- For inputs with visible context -->
-<input type="search" aria-label="Search products">
-```
+A label can satisfy one rule and break another.[^2] 4.1.2 asks for a name that software can read:[^10]
 
-### 4. Use aria-labelledby for Complex Labels
+| What you did | 3.3.2 Labels (A) | 4.1.2 Name (A) |
+|---|---|---|
+| Text next to the field, no `for` | Pass | Fail, and 1.3.1 as well |
+| `aria-label` and nothing visible | Can fail | Pass |
+| `<label for>` | Pass | Pass |
 
-```html
-<span id="name-label">Full name</span>
-<span id="name-help">(as it appears on your ID)</span>
-<input type="text" aria-labelledby="name-label name-help">
-```
+A placeholder is not a label. It disappears when someone starts to type, and the HTML standard says not to use it as a replacement.[^4] Put format hints in text under the label and connect them with `aria-describedby`, as in the error example below.
 
-### 5. Group Related Fields with Fieldset
+A lone search box can manage without visible words if the button right after it says "Search".[^13] Give the input an `aria-label`.
+
+## Groups need a question
+
+"Yes" and "No" mean nothing without the question. Put related radio buttons and checkboxes in a `<fieldset>`, with the question in a `<legend>` as its first element:[^5]
 
 ```html
 <fieldset>
-  <legend>Shipping Address</legend>
-
-  <label for="street">Street</label>
-  <input type="text" id="street" name="street">
-
-  <label for="city">City</label>
-  <input type="text" id="city" name="city">
+  <legend>Do you want updates by text message?</legend>
+  <input type="radio" id="sms-yes" name="sms" value="yes"> <label for="sms-yes">Yes</label>
+  <input type="radio" id="sms-no" name="sms" value="no"> <label for="sms-no">No</label>
 </fieldset>
 ```
 
-### 6. Handle Hidden Labels Properly
+## Required fields
+
+Write "(required)" in the label and add the `required` attribute. If you use an asterisk, explain it before the first field that has one.[^6] If most fields are required, mark the optional ones and say so at the top.
+
+## Tell the browser what the field is for
+
+Fields that ask for the visitor's own details need the matching `autocomplete` value. This is WCAG 1.3.5, Level AA.[^1] Common values are `name`, `email`, `tel`, `street-address`, `postal-code` and `cc-number`. Leave it off fields about someone else, such as a gift recipient.[^7]
+
+## Errors
+
+Say in text which field is wrong and what is wrong with it (3.3.1, Level A).[^1] A red border is not enough.
 
 ```html
-<!-- Visually hidden but accessible -->
-<label for="search" class="visually-hidden">Search</label>
-<input type="search" id="search">
-
-<style>
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-</style>
+<label for="zip">ZIP code (required)</label>
+<input id="zip" name="zip" autocomplete="postal-code" required
+       aria-describedby="zip-hint zip-error" aria-invalid="true">
+<p id="zip-hint">Five digits</p>
+<p id="zip-error">Enter a ZIP code with five digits, such as 97211.</p>
 ```
 
-## Platform-Specific Guides
+Set `aria-invalid` only after you have checked the value, not on an empty form.[^9] After a failed submit, move focus to the first field with an error, or to a summary at the top that links to each one.
 
-| Platform | Guide |
-|----------|-------|
-| Shopify | Theme form customization |
-| WordPress | Contact Form 7 / Gravity Forms settings |
-| Wix | Form builder accessibility settings |
-| Squarespace | Form block configuration |
+The browser's built-in messages do pass 3.3.1. The W3C lists their drawbacks: they may not grow when the page is zoomed, and they show one error at a time.[^8] If you write your own, add `novalidate` to the form, which turns the browser's check on submit off, so that you do not get both.[^14]
 
-## Common Mistakes
+## Test it
 
-### Placeholder as Label
-```html
-<!-- Wrong -->
-<input placeholder="Email">
+axe reports fields without a name, and as best practice those whose label is hidden.[^11] It cannot tell whether a label is right. Click each label: the cursor should land in its field. Then submit the form empty and find your way to each error with only the keyboard.
 
-<!-- Right -->
-<label for="email">Email</label>
-<input id="email" placeholder="you@example.com">
-```
-
-### Missing ID/For Connection
-```html
-<!-- Wrong: Label doesn't connect to input -->
-<label>Email</label>
-<input type="email" name="email">
-
-<!-- Right: Connected via for/id -->
-<label for="email">Email</label>
-<input type="email" id="email" name="email">
-```
-
-### Duplicate IDs
-```html
-<!-- Wrong: Multiple inputs with same ID -->
-<label for="name">First name</label>
-<input id="name">
-<label for="name">Last name</label>
-<input id="name">
-
-<!-- Right: Unique IDs -->
-<label for="first-name">First name</label>
-<input id="first-name">
-<label for="last-name">Last name</label>
-<input id="last-name">
-```
-
-## Verification
-
-After fixing:
-1. Run axe DevTools again - no label errors
-2. Test with screen reader (NVDA, VoiceOver)
-3. Click labels - inputs should focus
-4. Tab through form - all fields announced correctly
+WebAIM's 2026 scan of a million home pages found that 33.1% of form fields had no proper label.[^12] Search boxes and newsletter sign-ups are the first places to look.

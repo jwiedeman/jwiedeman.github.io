@@ -1,92 +1,99 @@
 ---
 title: How access works
-summary: Manage admin users, staff accounts, and API credentials in 3dcart (now Shift4Shop).
-status: imported
+summary: Who can reach a Shift4Shop store through admin users, connected apps, linked stores and FTP, and how to close each one when someone leaves.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://support.3dcart.com/Knowledgebase/Article/View/69
+    quotes:
+      - 'Go to Settings >General >Administrator Access'
+      - 'The user will be added, but you will still need to assign the access permissions for the user.'
+      - 'There are 3 predefined Permissions sets available at the top right of the page.'
+      - 'Does not have access to any Sales information or Customers accounts'
+      - 'has access only to the store''s orders information.'
+      - 'one specific checkbox labeled "Administrator Access" which will grant full access - regardless of which checkboxes are marked or unmarked'
+      - 'click on the "Action >Delete" button to remove them'
+      - 'needs to be changed every 90 days'
+      - 'applying the IP restriction will lock you out of your account'
+      - 'will only be available for 7 days'
+  - url: https://support.3dcart.com/Knowledgebase/Article/View/967
+    quotes:
+      - 'If marked, this permission will override all of the admin access permissions as if the user had full access.'
+      - 'Will allow the user to go to the Settings >Design >Header & Footer Page.'
+      - 'Will give the user access to the Settings >Designs >Themes & Styles page.'
+      - 'This will allow the user to access Settings >Design >Titles & Content'
+      - 'Allows the user to access the API apps and settings in the Modules page'
+      - 'There are several legacy permissions that no longer have any effect'
+      - 'Tickets submitted from the Online Store Manager are considered as verified'
+  - url: https://support.3dcart.com/Knowledgebase/Article/View/866
+    quotes:
+      - 'you will only be able to add 2-step verification to your own login'
+      - 'you will be able to disable 2-step verification from any of the other user logins as needed'
+      - 'Select "Authentication Settings" from the action wheel'
+  - url: https://support.3dcart.com/Knowledgebase/Article/View/1094
+    quotes:
+      - 'At this time Shift4Shop does not offer standard SSO for Administrators on the Online Store Manager.'
+      - 'offer an API method for third-party developers to implement SSO by requesting an Admin Login token'
+  - url: https://support.3dcart.com/Knowledgebase/Article/View/87
+    quotes:
+      - 'which will allow you to manage and add your REST API Connected apps'
+  - url: https://support.3dcart.com/Knowledgebase/Article/View/976
+    quotes:
+      - 'If you would like to change your FTP password, please contact support'
+      - 'the request will need to be made by the primary account holder'
+  - url: https://support.3dcart.com/Knowledgebase/Article/View/921
+    quotes:
+      - 'click on the trash can icon listed for each store in the drop down'
+      - 'Just be sure to repeat the process for each store'
+  - url: https://www.shift4shop.com/plans.html
+    quotes:
+      - 'Unlimited Staff Users'
+  - url: https://apps.shift4shop.com/additional-staff-users.html
+    quotes:
+      - '$10 per user / per month'
+  - url: https://apirest.3dcart.com/v2/getting-started/index.html
+    quotes:
+      - 'the token that was generated when the merchant subscribed to your application'
 order: 1
 ---
 
-3dcart (rebranded as Shift4Shop in 2020) uses a straightforward admin user system with predefined permission levels. Unlike platforms with granular RBAC, 3dcart groups permissions into broad categories that control access to entire sections of the admin panel.
+People sign in with admin users that you create at **[[fact:shift4shop#admin_users_path]]**. Apps, linked stores and FTP are separate ways in, and deleting a user does not cover them.
 
-## Permission model overview
+## Add a user
 
-3dcart uses a **section-based permission system** where each admin user is granted or denied access to top-level areas of the store admin. Permissions are toggled per-section rather than per-action, meaning a user with access to "Products" can view, create, edit, and delete products within that section.
+Click **+Add New**, fill in the form and click **Add**. The new user has no permissions until you open **Action → Edit** and assign them.[^1] Three sets are ready made:[^1]
 
-The platform does not support custom roles. Instead, you assign individual permissions to each staff account, effectively creating ad-hoc role definitions per user.
+| Set | Access |
+|---|---|
+| Webmaster | Site design and the product catalog. No sales or customer data |
+| Sales Staff | Orders only |
+| Full Administrator | Everything |
 
-## Built-in permission areas
+You can also tick single permissions. Watch the one called **Administrator Access**: it grants everything, whatever else is unticked.[^2] To give someone nearly full access, choose the full set, then untick **Administrator Access** and the areas you want to keep back.[^1]
 
-Admin users can be granted access to any combination of these sections:
+The current plan advertises unlimited staff users.[^8] For a store on a plan with a cap, extra users are sold as an app at $10 each per month.[^9]
 
-- **Dashboard** -- View store overview, recent orders, and sales summaries
-- **Orders** -- Process orders, issue refunds, manage returns and shipping
-- **Customers** -- View and edit customer accounts, groups, and CRM data
-- **Products** -- Manage catalog, categories, inventory, and product options
-- **Marketing** -- Coupons, gift certificates, newsletters, and SEO settings
-- **Content** -- Edit pages, blog posts, and site-wide content blocks
-- **Settings** -- Store configuration, payment gateways, shipping methods, tax rules, and domain settings
-- **Reports** -- Access sales reports, traffic analytics, and export data
-- **Apps** -- Install and configure third-party integrations from the app store
+## Permissions for someone who manages tags
 
-The store owner account has irrevocable access to all sections and is the only account that can manage billing and subscription settings.
+- **Header and Footer** covers Global Footer.
+- **Titles and Content** covers the order confirmation page.
+- **Themes** covers the template files.[^2]
 
-## Managing users in the admin panel
+Shift4Shop's list also has permissions that no longer do anything, including the one named GoogleAnalytics. It names none for the Google Tools tab,[^2] so sign in as that user and check that they can reach it.
 
-Navigate to **Settings > Staff** (or **Settings > Admin Users** in older versions) to manage staff accounts.
+Leave **Support Tickets** off for contractors. A ticket sent from the admin counts as verified, as if it came from the account holder.[^2]
 
-To add a new admin user:
-1. Go to **Settings > Staff > Add New**
-2. Enter the user's name, email, and set a password
-3. Toggle ON each permission section the user needs
-4. Save the account -- the user can now log in at `yourdomain.com/admin`
+## Protect the logins
 
-To modify an existing user's permissions:
-1. Go to **Settings > Staff**
-2. Click the user's name
-3. Adjust section toggles as needed
-4. Save changes -- permissions take effect on next login
+- **Two-factor sign-in** is set up per person, under **Action → Authentication Settings**. A full administrator can switch it off for others but cannot switch it on for them,[^3] so you have to ask each person to do it.
+- **Passwords** expire every 90 days.[^1]
+- **IP restriction** limits a user to one address. Use it only with a fixed address, because a changing one locks the person out.[^1]
+- **Single sign-on** is not offered as a standard feature. A developer can build it with login tokens from the API.[^4]
+- **The activity log**, opened with the **Log** button on a user's page, goes back only 7 days.[^1] Copy what you need as soon as you suspect a problem.
 
-There is no invite-by-email flow. You create the account directly and share the credentials with the new user.
+## When someone leaves
 
-## API access and credentials
-
-3dcart (Shift4Shop) provides a REST API for store data. API credentials are managed separately from admin user accounts.
-
-- **API keys** are generated under **Settings > General > API** (or via the Shift4Shop developer portal)
-- Each API key has its own set of OAuth scopes controlling which resources it can read/write (products, orders, customers, etc.)
-- API keys are not tied to individual admin users -- they are store-level credentials
-- The `SecureURL`, `Token`, and `PrivateKey` values must be stored securely and rotated if a team member with access leaves
-
-When offboarding someone who had access to API credentials, regenerate affected keys immediately.
-
-## Analytics and tracking permissions
-
-For installing or modifying analytics tracking on a 3dcart store:
-
-- **Google Analytics setup** requires access to the **Marketing** section (Settings > Marketing > Google in some versions, or Settings > General > Tracking in others)
-- **Custom header/footer scripts** (for GTM, pixels, etc.) require access to **Settings** and often **Content** to edit theme templates
-- **Conversion tracking** configuration for Facebook, Google Ads, etc. lives under **Marketing**
-- **Reports** access lets users view built-in analytics but does not grant the ability to install tracking scripts
-
-A user with only **Reports** permission can view data but cannot modify any tracking configuration. To install or edit analytics tags, the user needs at minimum **Marketing** and possibly **Settings** access.
-
-## Staff account limits
-
-3dcart/Shift4Shop plans have different staff account limits:
-
-- **Basic Store** -- Limited admin users (typically 1-2)
-- **Plus Store** -- Up to 5 staff accounts
-- **Pro Store** -- Unlimited staff accounts
-
-Check your current plan under **Settings > Account > Subscription** to verify available seats before adding new users.
-
-## Security considerations
-
-- 3dcart does not support SSO or SCIM provisioning -- all accounts are local
-- Enable two-factor authentication for all admin accounts when available
-- The admin login URL (`/admin`) is not customizable, so strong passwords are critical
-- Session timeouts are controlled at the platform level and cannot be configured per-user
-- There is no built-in audit log of admin actions -- consider supplementing with change-detection monitoring
-
-## Further Reading
-
-- [3dcart (Shift4Shop) Overview](doc:shift4shop) -- Platform overview and analytics integration guides
+1. Delete the user with **Action → Delete**.[^1]
+2. In **Modules**, search for **REST API** and review the connected apps.[^5] An app gets its own token when the store authorizes it,[^10] not from a person's login.
+3. If they had the FTP password, have it changed. Only support can do that, at the request of the primary account holder.[^6]
+4. If you run several stores, open the store menu at the top left and remove links they set up. Do it in each store, since a link in one is separate from the link back.[^7]

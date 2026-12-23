@@ -2,537 +2,101 @@
 title: "Bot traffic"
 group: "When data is missing or wrong"
 order: 13
-summary: Diagnose and fix bot and crawler traffic that inflates analytics data and skews business metrics
-status: imported
+summary: "Which bots reach your analytics, how each tool filters them, and how to recognize and remove the ones that get through."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://blog.cloudflare.com/radar-2026-year-in-review/
+    quotes:
+      - "60% of requests for HTML content on Cloudflare’s network came from bots"
+  - url: https://vercel.com/blog/the-rise-of-the-ai-crawler
+    quotes:
+      - "none of the major AI crawlers currently render JavaScript"
+      - "Blog 17 Dec 2024"
+      - "Googlebot's infrastructure, enabling full JavaScript rendering"
+      - "Perplexity (PerplexityBot)"
+      - "AppleBot renders JavaScript through a browser-based crawler, similar to Googlebot."
+  - url: https://plausible.io/docs/bot-traffic-filtering
+    quotes:
+      - "we saw 18x more pageviews in server logs than in Plausible"
+      - "GA4 recorded all of them as legitimate traffic."
+      - "We block known bots and crawlers by their User-Agent header"
+      - "browsers that report being controlled by automation tools such as Selenium or Playwright"
+      - "approximately 40,800 known data center IP ranges"
+      - "They don't run JavaScript, so they never load our script."
+      - "can occasionally result in some of these visits not being recorded"
+  - url: https://arxiv.org/html/2605.01247v1
+    quotes:
+      - "AI browsing agents typically operate using real browsers and perform everyday tasks, making them difficult to detect"
+      - "FP-Agent detects all seven AI browsing agents, whereas Cloudflare detects only one"
+  - url: https://www.humansecurity.com/ai-agent/chatgpt-atlas/
+    quotes:
+      - "The default user agent matches Chrome on macOS, with no “Atlas” token"
+  - url: https://experienceleague.adobe.com/en/docs/analytics/admin/admin-tools/manage-report-suites/edit-report-suite/report-suite-general/bot-removal/bot-rules
+    quotes:
+      - "Select Enable IAB Bot Filtering Rules to remove bots in IAB’s (International Advertising Bureau’s) International Spiders & Bots List"
+      - "Edit Settings > General > Bot Rules"
+      - "Hits marked as bots are billed as server calls."
+      - "Bot traffic data is stored in a separate repository for display in the Bots and Bot Pages reports."
+  - url: https://matomo.org/faq/new-to-piwik/faq_63/
+    quotes:
+      - "By default, Matomo excludes requests from visitor analytics that are identified as bots or crawlers."
+      - "The parameter tells Matomo to record tracking requests that have been identified as bots instead of excluding them."
+  - url: https://developers.google.com/search/docs/crawling-indexing/verifying-googlebot
+    quotes:
+      - "spammers or other troublemakers are accessing your site while claiming to be from Google"
+      - "Run a reverse DNS lookup on the accessing IP address from your logs"
+      - "to the lists of Google crawlers' and fetchers' IP ranges"
+  - url: https://www.rfc-editor.org/rfc/rfc9309.html
+    quotes:
+      - "These rules are not a form of access authorization."
+  - url: https://thyngster.com/?p=4548
+    quotes:
+      - "crawling websites and making a lost of the Measurement IDs"
+      - "there's no way to stop this spam"
+  - url: https://stape.io/tag/google-analytics-spam/
+    quotes:
+      - "An automated script sends false data to GA accounts using measurement protocol."
+  - url: https://help.mediavine.com/filtering-out-known-bot-traffic
+    quotes:
+      - "GA4 automatically excludes traffic from known bots and spiders. Known bot traffic is identified via Google research, as well as a list maintained by the Interactive Advertising Bureau (IAB)."
 ---
 
-## What This Means
+Many bots never appear in web analytics, because they do not run the tracking script. The ones that do run it look like people, and those are the ones to hunt.
 
-Bot traffic occurs when automated programs (bots, crawlers, scrapers, spam bots) visit your website and trigger analytics tracking. This inflates metrics, skews data, and makes it difficult to understand actual human user behavior.
+## Why the server log and the reports disagree
 
-### Impact on Your Business
+In 2026, 60% of requests for HTML pages on Cloudflare's network came from bots.[^1] That is a figure for servers, not for analytics. A study by Vercel and MERJ, published in December 2024, found that none of the major AI crawlers ran JavaScript, including those of OpenAI, Anthropic, Meta and Perplexity; Googlebot and Applebot did.[^2] In 2026 Plausible still says the same of the crawlers from OpenAI, Anthropic and Perplexity.[^3] A crawler that only downloads the page never starts a tag. Plausible, comparing its own reports with a server log, saw 18 times more page views in the log.[^3]
 
-**Inflated Metrics:**
-- Session counts artificially high
-- Page view numbers misleading
-- Engagement metrics distorted
-- Cannot trust reported traffic
-- Bounce rate artificially low or high
+So a log with far more traffic than your reports is normal, and is no proof that [data is missing](doc:concepts/tracking/events-not-firing#size-the-gap).
 
-**Poor Decision Making:**
-- Optimizing for bot behavior, not users
-- A/B tests invalidated by bot traffic
-- Conversion rates appear lower than reality
-- User behavior insights corrupted
+## Bots that do get counted
 
-**Wasted Resources:**
-- Server resources consumed by bots
-- Analytics quotas used by non-human traffic
-- Marketing attribution diluted
-- Ad spend optimization based on bot data
-- Customer support time investigating fake conversions
+- **Browser automation.** Scrapers, uptime checks and test scripts that drive a real browser run every tag on the page. Plausible sent three kinds of simulated bot traffic to its own product and to GA4, and reports that GA4 recorded all three.[^3] Plausible sells a competing product, so repeat the test yourself if the answer matters.
+- **AI agents.** They use real browsers to shop or book for someone, which makes them hard to detect. In a 2026 study, Cloudflare's bot detection caught one of seven.[^4] ChatGPT's Atlas browser identifies itself as ordinary Chrome, according to the security company HUMAN.[^5] Whether such a visit is unwanted is a business question: it may end in an order.
+- **Fake hits.** A script sends events straight to Google Analytics,[^11] using a measurement ID collected from your pages.[^10] No visit takes place, so blocking visitors to your site does not help.
 
-## How to Diagnose
+## What each tool filters
 
-### Method 1: Check GA4 Bot Filtering Status
+| Tool | Filter |
+|---|---|
+| Google Analytics | Known bots, found through Google's own research and the IAB's list, automatically, according to the ad network Mediavine, which cites Google.[^12] See also [filter traffic](doc:google-analytics/setup/filter-traffic#bots) |
+| Adobe Analytics | The IAB's list, if **Enable IAB Bot Filtering Rules** is selected under **Edit Settings → General → Bot Rules**, plus your own rules by user agent or IP address. Removed hits stay visible in the Bots reports and are still billed[^6] |
+| Matomo | Requests identified as bots, by default. Adding `bots=1` to the request records them[^7] |
+| Plausible | Automated browsers that admit to it, known user agents, about 40,800 data center address ranges, and traffic patterns. Some real visitors on VPNs are lost too[^3] |
 
-1. **Verify bot filtering enabled:**
-   - GA4 → Admin → Data Settings → Data Filters
-   - Check if "Internal Traffic" filter active
-   - Review filter configuration
+Lists catch bots that admit to being bots, or that come from known addresses. A scraper that runs a normal browser on a home connection passes them all.
 
-2. **Check data stream settings:**
-   - Admin → Data Streams → Select stream
-   - Configure tag settings
-   - Verify bot filtering enabled
+## Recognize it
 
-**What to Look For:**
-- Bot filtering toggle status
-- Filter exclusion patterns
-- Known bot traffic patterns
+Bots usually show up as a jump that touches one slice of the data. Break the days of the jump down by city, browser version, screen size, landing page and source. A real campaign spreads over many values. A bot tends to sit in one combination, with almost no engagement and no sales.
 
-### Method 2: Review Traffic Patterns
+Then look at the server or CDN log for the same hours. If the visits are there, note the address range and user agent, which you can block. If they are missing, the hits were fake and only a filter in the analytics tool will help.
 
-1. **Check for suspicious patterns:**
-   - GA4 → Reports → Realtime → Overview
-   - Look for rapid-fire page views
-   - Identical user paths
-   - Unrealistic navigation speed
+## Remove it
 
-2. **Analyze session duration:**
-   - Reports → Engagement → Pages and screens
-   - Look for 0-second sessions
-   - Extremely short engagement times
-   - No interaction events
+1. **Exclude it in reports first.** A segment is reversible. A filter that drops data on arrival is not, so use one only for a pattern you are sure of.
+2. **Block at the edge.** A firewall rule or bot management at your CDN stops the visit before any tag runs, in every tool at once. Do not block by the name "Googlebot" alone, as anyone can claim it. Google explains how to check a visitor by [reverse DNS or its published address ranges](https://developers.google.com/search/docs/crawling-indexing/verifying-googlebot).[^8]
+3. **Protect the forms.** Fake leads do more harm than fake page views if an ad platform bids on them. Check the submission on the server, and send the conversion only after it passes.
 
-3. **Review bounce rate anomalies:**
-   - Extremely high bounce (100%)
-   - Or extremely low bounce (0%)
-   - Single-page sessions
-   - No scroll depth tracking
-
-**What to Look For:**
-- Page views from same IP in rapid succession
-- Sessions lasting 0 seconds
-- Perfect 100% bounce rate
-- Visits at unusual hours (3-5 AM spikes)
-- Geographic patterns (single country surge)
-
-### Method 3: Check User-Agent Strings
-
-1. **Review User-Agent data:**
-   - GA4 → Explore → Free form
-   - Add dimension: "Browser"
-   - Look for suspicious patterns
-
-2. **Common bot User-Agents:**
-   ```
-   Googlebot
-   Bingbot
-   AhrefsBot
-   SemrushBot
-   MJ12bot
-   DotBot
-   BLEXBot
-   (not set)
-   ```
-
-3. **Server log analysis:**
-   ```bash
-   # Check server logs for bot traffic
-   grep -i "bot\|crawl\|spider" access.log | wc -l
-   ```
-
-**What to Look For:**
-- "(not set)" browser names
-- Known bot/crawler names
-- Suspicious user-agent patterns
-- Missing user-agent strings
-
-### Method 4: Analyze Traffic Sources
-
-1. **Check referral sources:**
-   - GA4 → Reports → Acquisition → Traffic acquisition
-   - Look for suspicious referrers
-   - Check for spam domains
-
-2. **Common spam referrers:**
-   ```
-   semalt.com
-   buttons-for-website.com
-   free-social-buttons.com
-   get-free-traffic-now.com
-   ```
-
-3. **Review campaign sources:**
-   - Look for "direct" traffic spikes
-   - Unusual UTM parameters
-   - Malformed source data
-
-**What to Look For:**
-- Referral traffic from known spam domains
-- Sudden spikes from single sources
-- Referrers with suspicious names
-- Traffic from countries you don't target
-
-### Method 5: Check Conversion Patterns
-
-1. **Review unusual conversion behavior:**
-   - Conversions with no prior engagement
-   - Purchase events with 0-second sessions
-   - Form submissions without form view
-   - Multiple conversions from same session
-
-2. **Test conversion tracking:**
-   - Perform test conversion
-   - Check if legitimate
-   - Look for fake conversions in same timeframe
-
-**What to Look For:**
-- Conversion events without page_view
-- Transaction IDs in sequential order
-- Same value repeated conversions
-- Conversions from bot-like sessions
-
-## General Fixes
-
-### Fix 1: Enable GA4 Bot Filtering
-
-**Activate built-in bot filtering:**
-
-1. **Enable in GA4 Admin:**
-   - Admin → Data Settings → Data collection
-   - Toggle "Enable bot filtering"
-   - Saves automatically
-
-2. **Configure data filter:**
-   - Admin → Data Settings → Data Filters
-   - Create filter for known bots
-   - Apply to data stream
-
-3. **What gets filtered:**
-   ```
-   Googlebot
-   Bingbot
-   Yahoo! Slurp
-   DuckDuckBot
-   Baiduspider
-   YandexBot
-   Other IAB/ABC International Spiders & Bots list
-   ```
-
-4. **Note limitations:**
-   - Only filters known bots
-   - Doesn't catch sophisticated bots
-   - Some bad bots not in IAB list
-   - Need additional measures
-
-### Fix 2: Implement Server-Side Bot Detection
-
-**Block bots before they reach analytics:**
-
-1. **Detect bots via User-Agent:**
-   ```javascript
-   // Node.js/Express example
-   const isBot = require('isbot');
-
-   app.use((req, res, next) => {
-     if (isBot(req.get('user-agent'))) {
-       // Block bot or serve different content
-       res.status(403).send('Bot detected');
-       return;
-     }
-     next();
-   });
-   ```
-
-2. **Use bot detection library:**
-   ```javascript
-   // Install: npm install isbot
-   import { isbot } from 'isbot';
-
-   if (isbot(navigator.userAgent)) {
-     // Don't initialize analytics
-     console.log('Bot detected, analytics disabled');
-   } else {
-     // Initialize GA4
-     gtag('config', 'G-XXXXXXXXXX');
-   }
-   ```
-
-3. **robots.txt configuration:**
-   ```
-   User-agent: *
-   Disallow: /admin/
-   Disallow: /checkout/
-   Disallow: /cart/
-
-   User-agent: AhrefsBot
-   Disallow: /
-
-   User-agent: SemrushBot
-   Disallow: /
-   ```
-
-### Fix 3: Implement JavaScript Challenge
-
-**Require JavaScript execution to load tracking:**
-
-1. **Delay analytics initialization:**
-   ```javascript
-   // Only load analytics after user interaction
-   let analyticsLoaded = false;
-
-   function loadAnalytics() {
-     if (analyticsLoaded) return;
-
-     // Load GA4
-     const script = document.createElement('script');
-     script.src = 'https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX';
-     document.head.appendChild(script);
-
-     script.onload = function() {
-       window.dataLayer = window.dataLayer || [];
-       function gtag(){dataLayer.push(arguments);}
-       gtag('js', new Date());
-       gtag('config', 'G-XXXXXXXXXX');
-     };
-
-     analyticsLoaded = true;
-   }
-
-   // Load on first user interaction
-   ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchstart'].forEach(event => {
-     document.addEventListener(event, loadAnalytics, { once: true, passive: true });
-   });
-   ```
-
-2. **Require scroll interaction:**
-   ```javascript
-   let scrollTracked = false;
-
-   window.addEventListener('scroll', function() {
-     if (!scrollTracked && window.scrollY > 100) {
-       gtag('config', 'G-XXXXXXXXXX');
-       scrollTracked = true;
-     }
-   }, { passive: true });
-   ```
-
-3. **Human verification:**
-   ```javascript
-   // Simple mouse movement detection
-   let humanVerified = false;
-
-   document.addEventListener('mousemove', function verifyHuman() {
-     if (!humanVerified) {
-       humanVerified = true;
-       gtag('config', 'G-XXXXXXXXXX');
-       document.removeEventListener('mousemove', verifyHuman);
-     }
-   });
-   ```
-
-### Fix 4: Filter Bot Traffic with GTM
-
-**Use Google Tag Manager to filter bots:**
-
-1. **Create bot detection variable:**
-   - GTM → Variables → New User-Defined Variable
-   - Variable Type: Custom JavaScript
-   ```javascript
-   function() {
-     var ua = navigator.userAgent.toLowerCase();
-     var bots = ['googlebot', 'bingbot', 'slurp', 'duckduckbot',
-                 'baiduspider', 'yandexbot', 'facebookexternalhit',
-                 'twitterbot', 'rogerbot', 'linkedinbot', 'embedly',
-                 'quora link preview', 'showyoubot', 'outbrain',
-                 'pinterest', 'slackbot', 'vkshare', 'w3c_validator',
-                 'redditbot', 'applebot', 'whatsapp', 'flipboard',
-                 'tumblr', 'bitlybot', 'skypeuripreview', 'nuzzel',
-                 'discordbot', 'qwantify', 'pinterestbot', 'bitrix',
-                 'headlesschrome', 'phantomjs'];
-
-     for (var i = 0; i < bots.length; i++) {
-       if (ua.indexOf(bots[i]) > -1) {
-         return true;
-       }
-     }
-     return false;
-   }
-   ```
-
-2. **Create blocking trigger:**
-   - GTM → Triggers → New Trigger
-   - Trigger Type: Page View
-   - Add exception: Bot Detection Variable = true
-
-3. **Apply to all tags:**
-   - Edit each tag
-   - Add trigger exception
-   - Prevents tags from firing for bots
-
-### Fix 5: Implement IP-Based Filtering
-
-**Block known bot IP ranges:**
-
-1. **Create IP exclusion list in GA4:**
-   - Admin → Data Settings → Data Filters
-   - Create new filter
-   - Filter Type: Internal Traffic
-   - Define IP addresses
-
-2. **Server-side IP blocking:**
-   ```javascript
-   // Node.js/Express example
-   const botIPs = [
-     '66.249.64.0/19', // Google
-     '157.55.32.0/19', // Bing
-     // Add known bot IP ranges
-   ];
-
-   function isIPInRange(ip, range) {
-     // IP range checking logic
-     // Use npm package: ip-range-check
-   }
-
-   app.use((req, res, next) => {
-     const clientIP = req.ip;
-
-     if (botIPs.some(range => isIPInRange(clientIP, range))) {
-       res.status(403).send('Access denied');
-       return;
-     }
-
-     next();
-   });
-   ```
-
-3. **Cloudflare bot management:**
-   - Enable Cloudflare Bot Management
-   - Configure bot fighting mode
-   - Set challenge level
-   - Review bot score analytics
-
-### Fix 6: Use CAPTCHA for High-Value Actions
-
-**Verify human users for conversions:**
-
-1. **Google reCAPTCHA v3:**
-   ```html
-   <script src="https://www.google.com/recaptcha/api.js?render=YOUR_SITE_KEY"></script>
-
-   <script>
-   function submitForm() {
-     grecaptcha.ready(function() {
-       grecaptcha.execute('YOUR_SITE_KEY', {action: 'submit'}).then(function(token) {
-         // Add token to form
-         document.getElementById('g-recaptcha-response').value = token;
-
-         // Track conversion (human verified)
-         gtag('event', 'purchase', {
-           transaction_id: 'T123',
-           value: 99.99,
-           verified_human: true
-         });
-
-         // Submit form
-         document.getElementById('form').submit();
-       });
-     });
-   }
-   </script>
-   ```
-
-2. **Verify on backend:**
-   ```javascript
-   // Server-side verification
-   const axios = require('axios');
-
-   async function verifyCaptcha(token) {
-     const response = await axios.post(
-       'https://www.google.com/recaptcha/api/siteverify',
-       null,
-       {
-         params: {
-           secret: 'YOUR_SECRET_KEY',
-           response: token
-         }
-       }
-     );
-
-     return response.data.success && response.data.score > 0.5;
-   }
-   ```
-
-3. **Track verified humans separately:**
-   ```javascript
-   gtag('event', 'verified_conversion', {
-     recaptcha_score: 0.9,
-     transaction_id: 'T123'
-   });
-   ```
-
-### Fix 7: Create Custom Bot Filter Report
-
-**Identify and analyze bot traffic:**
-
-1. **Create GA4 exploration:**
-   - GA4 → Explore → Free form
-   - Dimensions: Session source, Browser, Device category
-   - Metrics: Sessions, Bounce rate, Avg session duration
-
-2. **Add segments for bot patterns:**
-   ```
-   Segment 1: 0-second sessions
-   Segment 2: 100% bounce rate
-   Segment 3: (not set) browser
-   Segment 4: Single page sessions
-   ```
-
-3. **Create audience for bot traffic:**
-   - Configure → Audiences → New audience
-   - Conditions:
-     - Session duration < 1 second
-     - Bounce rate = 100%
-     - Pages per session = 1
-   - Use for exclusion in reports
-
-4. **Exclude bot audience from reporting:**
-   - Apply audience exclusion to reports
-   - Compare metrics with/without bots
-   - Document bot traffic percentage
-
-## Verification
-
-After implementing fixes:
-
-1. **Monitor bot traffic percentage:**
-   - Create bot audience in GA4
-   - Check percentage of total traffic
-   - Should decrease after fixes
-   - Document baseline vs improved
-
-2. **Review session quality metrics:**
-   - Average session duration should increase
-   - Pages per session should increase
-   - Bounce rate should normalize
-   - Engagement rate should improve
-
-3. **Test bot detection:**
-   - Use online bot detection tools
-   - Simulate bot traffic
-   - Verify analytics not triggered
-   - Check server logs for blocks
-
-4. **Compare conversion data:**
-   - Review conversion rates before/after
-   - Should see more realistic rates
-   - Check average order value
-   - Verify data quality improved
-
-## Common Mistakes
-
-1. **Not enabling GA4 bot filtering** - Simple toggle often missed
-2. **Blocking good bots** - Google/Bing crawlers need access
-3. **Only client-side detection** - Bots bypass JavaScript
-4. **Not updating bot lists** - New bots emerge regularly
-5. **Overly aggressive filtering** - Blocking legitimate users
-6. **Ignoring referral spam** - Different from bot traffic
-7. **Not monitoring bot traffic percentage** - Can't measure improvement
-8. **Blocking in robots.txt but not analytics** - Still tracked
-9. **No server-side validation** - Relies only on client
-10. **Not creating baseline metrics** - Can't prove improvement
-
-## Troubleshooting Checklist
-
-- [ ] GA4 bot filtering enabled
-- [ ] Data filters configured in GA4
-- [ ] Server-side bot detection implemented
-- [ ] JavaScript challenge for analytics loading
-- [ ] GTM bot detection variable created
-- [ ] Known bot IP ranges blocked
-- [ ] CAPTCHA implemented for conversions
-- [ ] robots.txt properly configured
-- [ ] Bot traffic audience created in GA4
-- [ ] Baseline metrics documented
-- [ ] Regular bot list updates scheduled
-- [ ] Monitoring bot traffic percentage
-
-## Acceptable Bot Traffic Levels
-
-**Normal:** < 5% of total traffic
-- Search engine crawlers
-- Monitoring services
-- Social media link previews
-
-**Investigate:** 5-15% of traffic
-- May indicate emerging bot problem
-- Check for new bot types
-- Review filtering effectiveness
-
-**Critical:** > 15% of traffic
-- Significant bot infiltration
-- Immediate action needed
-- Data quality severely compromised
-- Implement stricter measures
+`robots.txt` does none of this. It is a request to crawlers, not access control.[^9]

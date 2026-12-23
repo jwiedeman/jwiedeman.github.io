@@ -1,12 +1,16 @@
 name: GetSimple CMS
 category: cms
 status: active
-owner: Open source community
+launched: 2009
 aliases:
   - GetSimple CMS CE
 summary: Very small PHP content management system that stores pages as XML files; the original has had no stable release since March 2020, and a community edition continues it.
 facts:
   last_release:
     value: 3.3.16, 3 March 2020
-    source: https://github.com/GetSimpleCMS/GetSimpleCMS/releases/tag/v3.3.16
-    checked: 2026-12-16
+    source: https://github.com/GetSimpleCMS/GetSimpleCMS/releases.atom
+    checked: 2026-12-22
+  ce_release:
+    value: 3.3.23.1, 16 December 2026
+    source: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/releases.atom
+    checked: 2026-12-22

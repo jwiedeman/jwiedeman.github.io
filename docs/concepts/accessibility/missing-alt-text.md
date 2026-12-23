@@ -3,452 +3,103 @@ title: "Alt text"
 group: "Reading and content"
 order: 1
 terms: ["alt text"]
-summary: Diagnose and fix missing or inadequate alt text to make images accessible to screen reader users
-status: imported
+summary: "What to write in an image's alt attribute, when to leave it empty, and why leaving it off is different."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://www.w3.org/TR/WCAG22/
+    quotes:
+      - "All non-text content that is presented to the user has a text alternative that serves the equivalent purpose"
+      - "If non-text content is pure decoration, is used only for visual formatting, or is not presented to users, then it is implemented in a way that it can be ignored by assistive technology."
+  - url: https://html.spec.whatwg.org/multipage/images.html
+    quotes:
+      - "replacing every image with the text of its alt attribute does not change the meaning of the page"
+      - "never contain text that could be considered the image's caption, title, or legend"
+      - "not repeat information that is already provided in the prose next to the image"
+      - "has no textual content but contains one or more images, the alt attributes must contain text that together convey the purpose of the link or button"
+      - "requiring a pointing device such as a mouse to cause a tooltip to appear"
+      - "Relying on the title attribute is currently discouraged"
+      - "part of a service to count page views, then the alt attribute must be the empty string"
+      - "automated conformance checkers cannot distinguish phony alternative text from correct alternative text"
+  - url: https://www.w3.org/WAI/WCAG22/Techniques/html/H67
+    quotes:
+      - "Having a null alt attribute is not the same as having no alt attribute."
+  - url: https://www.w3.org/WAI/WCAG22/Techniques/failures/F65
+    quotes:
+      - "Some Assistive Technologies attempt to compensate for the missing text alternatives by reading the file name of the image."
+  - url: https://www.w3.org/WAI/tutorials/images/decision-tree/
+    quotes:
+      - "Use an empty alt attribute. See Decorative Images."
+      - "Use the alt attribute to communicate the destination of the link or action taken."
+      - "Use the alt attribute to include the text of the image."
+      - "Include the information contained in the image elsewhere on the page."
+      - "Use a brief description of the image in a way that conveys that meaning in the alt attribute."
+  - url: https://webaim.org/projects/million/
+    quotes:
+      - "16.2% of all home page images (10.8 per page on average) had missing alternative text"
+      - "45% of the images missing alternative text were linked images"
+      - "10.8% of images with alternative text had questionable or repetitive alternative text"
+  - url: https://github.com/dequelabs/axe-core/blob/develop/doc/rule-descriptions.md
+    quotes:
+      - "Ensure &lt;img&gt; elements have alternative text or a role of none or presentation"
+      - "Ensure &lt;svg&gt; elements with an img, image, graphics-document or graphics-symbol role have accessible text"
+  - url: https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html
+    quotes:
+      - "The same image is used as a link on a university website with the text alternative International Campuses."
 ---
 
-## What This Means
+Write what you would put in the page if the image were not there. The HTML standard uses that test: swapping every image for its `alt` text should not change the meaning of the page.[^2] WCAG 1.1.1 (Level A) requires a text alternative for every image that carries meaning, and requires decorative images to be marked so that a screen reader can skip them.[^1]
 
-Alt text (alternative text) is a written description of an image that screen readers announce to users who can't see the image. Missing or poor alt text prevents blind and visually impaired users from understanding image content, creating an incomplete and potentially unusable experience.
+## Choose by what the image does
 
-### Impact on Your Business
+The W3C's decision tree comes down to this:[^5]
 
-**Legal Compliance:**
-- Alt text is required under ADA and WCAG 2.1 Level A
-- Missing alt text is one of the most common accessibility violations
-- Can result in legal action and fines
-- Essential for Section 508 compliance
+| The image | `alt` |
+|---|---|
+| Is the only content of a link or button | Where the link goes or what the button does |
+| Contains words that appear nowhere else | Those words |
+| Is a simple photo or drawing that adds meaning | A brief description of that meaning |
+| Is a chart or diagram | A short label, with the information itself in the page as text or a table |
+| Repeats text beside it, or is decoration | Empty: `alt=""` |
 
-**User Experience:**
-- **15% of the global population** has some form of visual impairment
-- Screen reader users rely entirely on alt text to understand images
-- Poor alt text creates frustrating, incomplete experience
-- Excludes users who could be customers
+Context decides, not the picture. The W3C gives the example of one world map: on a travel site it links to "International Travel", on a university site to "International Campuses", and each needs that wording.[^8]
 
-**SEO Benefits:**
-- Search engines use alt text to understand images
-- Improves image search rankings
-- Helps with overall content relevance
-- Context signals improve page understanding
+```html
+<!-- Link: say where it goes, not "logo" -->
+<a href="/"><img src="logo.svg" alt="Acme home"></a>
 
-**Additional Benefits:**
-- Alt text displays when images fail to load
-- Helps users on slow connections understand content
-- Provides context in text-only browsers
-- Improves content accessibility for AI tools
+<!-- The text already names the link, so the icon stays silent -->
+<a href="/cart"><img src="cart.svg" alt=""> Cart</a>
 
-## How to Diagnose
+<!-- Chart: label here, numbers in the page -->
+<img src="q3.png" alt="Q3 sales by region. Figures in the table below.">
 
-### Method 1: WAVE Browser Extension (Recommended)
-
-1. Install [WAVE Extension](https://wave.webaim.org/extension/)
-2. Navigate to your webpage
-3. Click the WAVE icon
-4. Review the sidebar:
-   - Red alert icons indicate missing alt text
-   - Feature icons show images with alt text
-   - Click icons to see specific elements
-
-**What to Look For:**
-- Red "Missing alternative text" errors
-- Images marked with alert icons
-- Count of affected images
-- Specific image locations
-
-### Method 2: Chrome DevTools
-
-1. Open your website in Chrome
-2. Right-click an image → "Inspect"
-3. Look for `alt` attribute in HTML:
-   ```html
-   <!-- Missing alt text -->
-   <img src="product.jpg">
-
-   <!-- Empty alt (decorative) -->
-   <img src="decoration.jpg" alt="">
-
-   <!-- Has alt text -->
-   <img src="product.jpg" alt="Red cotton t-shirt, front view">
-   ```
-
-4. Or use Console:
-   ```javascript
-   // Find all images without alt text
-   document.querySelectorAll('img:not([alt])').forEach(img => {
-     console.log('Missing alt:', img.src);
-   });
-
-   // Find images with empty alt (might need text)
-   document.querySelectorAll('img[alt=""]').forEach(img => {
-     console.log('Empty alt:', img.src);
-   });
-   ```
-
-**What to Look For:**
-- `<img>` tags without `alt` attribute
-- Images with `alt=""` that should have descriptions
-- Images with poor alt text (e.g., "image", "picture")
-
-### Method 3: axe DevTools
-
-1. Install [axe DevTools Extension](https://chrome.google.com/webstore/detail/axe-devtools-web-accessib/lhdoppojpmngadmnindnejefpokejbdd)
-2. Open Chrome DevTools (`F12`)
-3. Navigate to "axe DevTools" tab
-4. Click "Scan ALL of my page"
-5. Review "Images must have alternate text" violations
-
-**What to Look For:**
-- Number of violations
-- Specific elements highlighted
-- Severity level (Critical for missing alt)
-- Code snippets showing affected images
-
-### Method 4: Lighthouse Accessibility Audit
-
-1. Open Chrome DevTools (`F12`)
-2. Navigate to "Lighthouse" tab
-3. Select "Accessibility" category
-4. Click "Generate report"
-5. Look for:
-   - "Image elements have [alt] attributes"
-   - "Image elements have accessible names"
-
-**What to Look For:**
-- Failed audit items
-- Number of affected images
-- Specific elements to fix
-- Impact on accessibility score
-
-### Method 5: Screen Reader Testing
-
-1. Install a screen reader:
-   - **NVDA** (Windows, free)
-   - **VoiceOver** (Mac, built-in: `Cmd+F5`)
-   - **ChromeVox** (Chrome extension)
-
-2. Navigate to your page
-3. Use image navigation:
-   - NVDA: `G` key to jump between images
-   - VoiceOver: `VO+Cmd+G` for images
-
-4. Listen to what's announced
-
-**What to Look For:**
-- "Image" or "Unlabeled graphic" (missing alt)
-- Filename announced instead of description
-- Vague descriptions ("image", "photo")
-- Overly verbose or redundant descriptions
-
-## General Fixes
-
-### Fix 1: Add Alt Text to All Informative Images
-
-**For images that convey information:**
-
-1. **Product images:**
-   ```html
-   <!-- Bad -->
-   <img src="shirt.jpg">
-
-   <!-- Good -->
-   <img src="shirt.jpg" alt="Red cotton t-shirt, front view">
-   ```
-
-2. **Informational graphics:**
-   ```html
-   <!-- Bad -->
-   <img src="chart.jpg" alt="Chart">
-
-   <!-- Good -->
-   <img src="chart.jpg" alt="Bar chart showing 40% increase in sales from Q1 to Q2 2024">
-   ```
-
-3. **Icons with meaning:**
-   ```html
-   <!-- Bad -->
-   <img src="download-icon.svg">
-
-   <!-- Good -->
-   <img src="download-icon.svg" alt="Download PDF">
-   ```
-
-4. **Logos:**
-   ```html
-   <!-- Bad -->
-   <img src="logo.png">
-
-   <!-- Good -->
-   <img src="logo.png" alt="Example">
-   ```
-
-### Fix 2: Use Empty Alt for Decorative Images
-
-**For purely decorative images:**
-
-1. **Decorative graphics:**
-   ```html
-   <!-- Decorative divider -->
-   <img src="divider.png" alt="">
-
-   <!-- Decorative pattern -->
-   <img src="pattern.svg" alt="">
-   ```
-
-2. **When to use empty alt:**
-   - Image is purely decorative
-   - Image doesn't convey information
-   - Removing image wouldn't affect understanding
-   - Adjacent text already describes content
-
-3. **Why empty alt, not no alt:**
-   ```html
-   <!-- Bad - screen reader announces filename -->
-   <img src="decoration.png">
-
-   <!-- Good - screen reader skips image -->
-   <img src="decoration.png" alt="">
-   ```
-
-### Fix 3: Write Effective Alt Text
-
-**Best practices for alt text:**
-
-1. **Be descriptive and specific:**
-   ```html
-   <!-- Vague -->
-   <img src="person.jpg" alt="Person">
-
-   <!-- Specific -->
-   <img src="person.jpg" alt="Woman in business suit presenting to team in conference room">
-   ```
-
-2. **Don't include "image of" or "picture of":**
-   ```html
-   <!-- Redundant -->
-   <img src="dog.jpg" alt="Image of a golden retriever puppy">
-
-   <!-- Better -->
-   <img src="dog.jpg" alt="Golden retriever puppy sitting in grass">
-   ```
-
-3. **Keep it concise (aim for < 150 characters):**
-   ```html
-   <!-- Too long -->
-   <img src="product.jpg" alt="This is a red cotton t-shirt that comes in sizes S, M, L, XL and features a crew neck, short sleeves, and is made from 100% organic cotton grown in sustainable farms">
-
-   <!-- Better -->
-   <img src="product.jpg" alt="Red organic cotton t-shirt with crew neck">
-   ```
-
-4. **Provide context-appropriate descriptions:**
-   ```html
-   <!-- E-commerce context -->
-   <img src="shoe.jpg" alt="Nike Air Max 270 running shoe, black with red accent">
-
-   <!-- Blog context (same image) -->
-   <img src="shoe.jpg" alt="Example of modern athletic shoe design">
-   ```
-
-5. **For text in images, include the text:**
-   ```html
-   <!-- Infographic with text -->
-   <img src="quote.jpg" alt="Quote from Steve Jobs: 'Design is not just what it looks like and feels like. Design is how it works.'">
-   ```
-
-### Fix 4: Handle Complex Images
-
-**For charts, graphs, and complex visuals:**
-
-1. **Provide brief alt + detailed description:**
-   ```html
-   <img
-     src="sales-chart.jpg"
-     alt="Sales trend chart 2020-2024"
-     aria-describedby="chart-description"
-   >
-   <div id="chart-description">
-     <p>Line chart showing quarterly sales from 2020 to 2024.
-        Sales started at $2M in Q1 2020, dipped to $1.5M in Q2 2020,
-        then steadily increased to $5M by Q4 2024.</p>
-   </div>
-   ```
-
-2. **Alternative: Provide data table:**
-   ```html
-   <figure>
-     <img src="chart.jpg" alt="Sales by quarter chart">
-     <figcaption>
-       <details>
-         <summary>View data table</summary>
-         <table>
-           <tr><th>Quarter</th><th>Sales</th></tr>
-           <tr><td>Q1 2024</td><td>$4.2M</td></tr>
-           <tr><td>Q2 2024</td><td>$4.5M</td></tr>
-         </table>
-       </details>
-     </figcaption>
-   </figure>
-   ```
-
-3. **For infographics:**
-   - Brief alt describing overall purpose
-   - Full text alternative in surrounding content
-   - Or link to text-only version
-
-### Fix 5: Fix Background Images with Content
-
-**CSS background images aren't accessible:**
-
-1. **Use foreground images instead:**
-   ```html
-   <!-- Bad - not accessible -->
-   <div style="background-image: url('product.jpg')"></div>
-
-   <!-- Good -->
-   <img src="product.jpg" alt="Premium wireless headphones">
-   ```
-
-2. **If background image is decorative:**
-   ```html
-   <!-- OK - purely decorative -->
-   <div style="background-image: url('pattern.svg')" role="presentation">
-     <h2>Heading</h2>
-     <p>Content...</p>
-   </div>
-   ```
-
-3. **If you must use background image with content:**
-   ```html
-   <div style="background-image: url('hero.jpg')" role="img" aria-label="Modern office workspace with natural lighting">
-     <div class="content">
-       <!-- Overlay content -->
-     </div>
-   </div>
-   ```
-
-### Fix 6: Handle Linked Images
-
-**Images inside links need appropriate alt:**
-
-1. **Image as link:**
-   ```html
-   <!-- Bad - no context -->
-   <a href="/product">
-     <img src="product.jpg" alt="Product">
-   </a>
-
-   <!-- Good - describes destination -->
-   <a href="/product">
-     <img src="product.jpg" alt="View red t-shirt product details">
-   </a>
-   ```
-
-2. **Logo link:**
-   ```html
-   <!-- Home page link -->
-   <a href="/">
-     <img src="logo.png" alt="Example home">
-   </a>
-   ```
-
-3. **Image + text link:**
-   ```html
-   <!-- Alt describes image, text provides link context -->
-   <a href="/article">
-     <img src="thumbnail.jpg" alt="Woman using laptop">
-     <span>How to Improve Website Performance</span>
-   </a>
-
-   <!-- Or use empty alt to avoid redundancy -->
-   <a href="/article" aria-label="How to Improve Website Performance">
-     <img src="thumbnail.jpg" alt="">
-     <span>How to Improve Website Performance</span>
-   </a>
-   ```
-
-### Fix 7: Use ARIA When Appropriate
-
-**For icon fonts and SVGs:**
-
-1. **Icon fonts:**
-   ```html
-   <!-- Font Awesome icon -->
-   <i class="fa fa-download" aria-hidden="true"></i>
-   <span class="sr-only">Download</span>
-
-   <!-- Or -->
-   <button aria-label="Download file">
-     <i class="fa fa-download" aria-hidden="true"></i>
-   </button>
-   ```
-
-2. **Inline SVG:**
-   ```html
-   <!-- Decorative SVG -->
-   <svg aria-hidden="true">...</svg>
-
-   <!-- Informative SVG -->
-   <svg role="img" aria-label="Download icon">
-     <title>Download</title>
-     ...
-   </svg>
-   ```
-
-3. **SVG as img:**
-   ```html
-   <img src="icon.svg" alt="Search">
-   ```
-
-## Verification
-
-After adding alt text:
-
-1. **Re-run WAVE:**
-   - Verify red alert icons are gone
-   - Confirm images show feature icons (not errors)
-   - Check for any remaining issues
-
-2. **Test with screen reader:**
-   - Navigate to page with screen reader
-   - Use image navigation commands
-   - Verify meaningful descriptions are announced
-   - Confirm decorative images are skipped
-
-3. **Run Lighthouse audit:**
-   - Generate new accessibility report
-   - Verify image alt text audits pass
-   - Check improved accessibility score
-
-4. **Manual review:**
-   - Read all alt text in context
-   - Verify descriptions are accurate and helpful
-   - Check that decorative images have empty alt
-   - Ensure no redundancy with surrounding text
-
-## Common Mistakes
-
-1. **Using filename as alt** - "IMG_1234.jpg" isn't helpful
-2. **Writing "image of" or "picture of"** - Redundant
-3. **Alt text too vague** - "Product" vs "Red cotton t-shirt"
-4. **Missing alt entirely** - Screen readers announce filename
-5. **Alt text too long** - Keep under 150 characters, use aria-describedby for details
-6. **Decorative images with descriptions** - Use empty alt instead
-7. **CSS background images for content** - Not accessible
-8. **Redundant alt text** - Repeating adjacent text
-9. **Using title instead of alt** - Title is not a substitute for alt
-10. **Generic descriptions** - Be specific and contextual
-
-## Alt Text Decision Tree
-
+<!-- Inline SVG that carries meaning -->
+<svg role="img" aria-label="In stock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/></svg>
 ```
-Is the image meaningful (conveys information)?
-├─ YES: Does the image contain text?
-│  ├─ YES: Include the text in alt
-│  └─ NO: Write descriptive alt text
-│     └─ Is it a complex image (chart, graph, diagram)?
-│        ├─ YES: Brief alt + detailed description (aria-describedby)
-│        └─ NO: Concise descriptive alt (< 150 chars)
-│
-└─ NO (purely decorative)
-   └─ Use alt="" (empty alt attribute)
+
+## Empty and missing are different
+
+`alt=""` tells a screen reader that the image can be ignored. No `alt` at all tells it nothing.[^3] Some screen readers then read out the file name.[^4] A template that prints `alt` only when an editor filled it in therefore turns every blank field into an error. Print the attribute always.
+
+Three more rules from the HTML standard:[^2]
+
+- Do not use `alt` for the caption, title or legend, and do not repeat the sentence next to the image.
+- Do not rely on `title`. Many browsers show it only on mouse hover.
+- Tracking pixels need `alt=""`.
+
+## Test it
+
+A scanner finds missing attributes: axe checks `<img>` and also `<svg>` elements that have an image role.[^7] It cannot tell good text from filler, as the HTML standard itself says.[^2] After the scan, list every `alt` on the page and read it in place of its image. Paste this in the browser console:
+
+```js
+console.table([...document.images].map((i) => ({
+  alt: i.getAttribute('alt'),       // null means the attribute is missing
+  link: Boolean(i.closest('a, button')),
+  src: i.currentSrc.split('/').pop(),
+})));
 ```
+
+Start with images inside links. In WebAIM's 2026 scan of a million home pages, 16.2% of images had no `alt`, and 45% of those were links. Another 10.8% of the images that did have text had something questionable, such as a file name or "image".[^6]
+
+For images in search results, see [image search](doc:concepts/seo/image-seo).

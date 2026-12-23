@@ -1,26 +1,127 @@
 ---
 title: Google Analytics on Snipcart
-summary: The dashboard integration finds gtag.js on your page and sends orders; it fails without a message to the buyer when it cannot find it.
-status: imported
+summary: One checkbox sends a full set of GA4 events, but quantity changes count as add_to_cart, revenue includes tax and shipping, and nothing is sent unless window.gtag exists.
+status: proven
+checked: 2026-12-22
 sources:
-  - https://snipcart.com/blog/setting-up-google-analytics-e-commerce-tracking-with-snipcart
-  - https://support.snipcart.com/t/google-analytics-is-not-tracking-e-commerce-data/35
-  - https://support.snipcart.com/t/automatic-google-analytics-tracking-not-working/951
-  - https://support.snipcart.com/t/ga4-updated-integration/3414
+  - url: https://docs.snipcart.com/v3/dashboard/store-configuration
+    quotes:
+      - "Activate Google Analytics E-Commerce"
+      - "Marking this checkbox will allow Snipcart to send data to Google Analytics E-Commerce Tracking."
+  - url: https://docs.snipcart.com/v3/release-notes
+    quotes:
+      - "Cart now supports GA4 for merchants having Google Analytics tracking enabled."
+  - url: https://cdn.snipcart.com/themes/v3.9.1/default/snipcart.js
+    quotes:
+      - 'return"function"==typeof t.gtag'
+      - 'console.warn("e-commerce tracking is enabled but no service found")'
+      - '"ECommAnalytics"===t.name&&t.isEnabled'
+      - "console.log(\"Sending event '\"+t+\"' to gtag\",e)"
+      - 'Ho[Ne.ITEM_UPDATED]="onItemAddedOrUpdated"'
+      - 'onItemAddedOrUpdated=function(t){this.sendItem(t,"add_to_cart")}'
+      - 'this.sendItem(t,"remove_from_cart")'
+      - 'var n={items:[this.createProductFromItem(t)]};this.send(e,n)'
+      - 'price:t.unitPrice,quantity:t.quantity'
+      - 'if("/cart"===t.to)'
+      - 'this.send("view_cart"'
+      - 'this.sendCheckoutOption("billing address",2,this.billingAddress);var r=this.createCartPayload();this.send("add_payment_info"'
+      - 'this.sendCheckoutOption("shipping address",3,this.shippingAddress)'
+      - 'checkout_option:t,value:JSON.stringify(n)}'
+      - 'this.sendCartProgress("checkout_progress"):(this.checkoutStarted=!0,this.sendCartProgress("begin_checkout"))'
+      - 'this.send("add_shipping_info"'
+      - 'transaction_id:t.invoiceNumber,value:t.total'
+      - 'this.isSideCart&&this.isLargeDisplay?this.sideCartIsOpened=!0:this.$router.openCart()'
+      - 'this.isLargeDisplay=window.innerWidth>=1024'
+      - 'var n="custom fields "+t.name;e.sendCheckoutOption(n,1,t)'
+      - 'n=e.length>0?t.name+" "+e:t.name'
+  - url: https://developers.google.com/analytics/devguides/collection/ga4/reference/events
+    quotes:
+      - "Don't include shipping or tax."
+  - url: https://marketingplatform.google.com/about/analytics/terms/us/
+    quotes:
+      - "You will not and will not assist or permit any third party to pass information, hashed or otherwise, to Google that Google could use or recognize as personally identifiable information"
+  - url: https://support.snipcart.com/t/google-analytics-integration-not-working-in-nextjs-app/1124
+    quotes:
+      - "Turns out the gtag function wasn’t defined in the window level"
+      - "typing window.gtag or gtag in the console"
+  - url: https://docs.snipcart.com/v3/testing/environment
+    quotes:
+      - "configurations or changes applied in one environment do not carry over to the other"
+  - url: https://docs.snipcart.com/v3/webhooks/order-events
+    quotes:
+      - "Invoice number (falls back to the token)."
 ---
 
-Snipcart has a Google Analytics integration that you turn on in the dashboard, under **Store configurations → Checkout & cart**. It does not load Google Analytics. It looks for a tag you have already put on the page and sends the order to it.
+In the dashboard, open **[[fact:snipcart#checkout_path]]** and tick **Activate Google Analytics E-Commerce**.[^1] It has supported GA4 since version 3.4.0.[^2] Snipcart does not load Google Analytics. It uses the Google tag you have already put on the page.
 
-## It needs gtag.js directly on the page
+Snipcart does not document which events it sends. What follows marked[^3] comes from the code of version 3.9.1, read on December 22, 2026. It can change with a release.
 
-Snipcart staff have said the integration works with the Google tag (gtag.js). If GA4 is loaded only through a Tag Manager container, the integration may not find it. The sign is a browser console message saying that e-commerce tracking is enabled but no service was found.
+## What it sends
 
-The same message has been reported when Snipcart starts before gtag.js is ready. Put the Google tag in the `<head>`, above Snipcart.
+| Event | When it really fires[^3] |
+|---|---|
+| `add_to_cart` | An item is added, and again each time a line is updated |
+| `remove_from_cart` | A line is removed |
+| `view_cart` | The full-page cart opens. A side cart does not count on screens 1,024 pixels or wider. On smaller ones it opens as a full page and does |
+| `add_payment_info` | The billing address changes. Not when a card is entered |
+| `begin_checkout` | The first time an address changes, so after the shopper has filled in a form. In stores with custom order fields it can come earlier |
+| `add_shipping_info` | A shipping method is chosen |
+| `purchase` | The order is confirmed |
 
-## What is uncertain
+It also sends `set_checkout_option` and `checkout_progress`,[^3] left over from Universal Analytics. There is no `view_item`, because product pages are yours.
 
-Snipcart's setup article was written for Universal Analytics and is marked outdated. A note on it says the same method works for GA4, but no current page lists the GA4 events or fields that are sent. Users reported trouble with GA4 ecommerce as recently as November 2024. Place a live order for a small amount and look for `purchase` in GA4 before you rely on it.
+## Read the numbers with care
 
-## Sending events yourself
+- **`add_to_cart` is too high.** Changing a quantity from 3 to 2 sends another `add_to_cart` for 2 items.[^3] Count users who added something, not events.
+- **Revenue includes tax and shipping.** `value` on `purchase` is the order total.[^3] Google asks for it without them,[^4] so the figure is higher than in stores that follow the rule. Compare it with order totals, not net sales.
+- **`begin_checkout` is late.** In most stores, people who open the checkout and leave before finishing the address are not counted.
+- **Variants split products.** Custom field values are added to the item name.[^3] A gift message typed by the shopper ends up there too. Report by item ID.
 
-For a full funnel, or with Tag Manager, leave the integration off and use [Snipcart's browser events](doc:snipcart/setup/add-scripts). Map `item.added` to `add_to_cart`, `item.removed` to `remove_from_cart` and `cart.confirmed` to `purchase`. Do not run both: each would send its own `purchase`.
+`transaction_id` is the invoice number,[^3] which you can also find in the dashboard and in the [webhook](doc:snipcart/setup/add-scripts#recording-orders-reliably).[^8]
+
+## It sends the shopper's address
+
+With each `set_checkout_option` event for an address, the `value` field holds the whole billing or shipping address as text.[^3] Google forbids sending it [personal data](doc:concepts/consent-and-privacy/pii-exposure).[^5] Answers to custom order fields go the same way.[^3] There is no setting for this that we could find. If that matters to you, and in most places it should, leave the integration off and send the events yourself.
+
+## Nothing arrives
+
+Open the console. When it works, the cart logs `Sending event 'add_to_cart' to gtag`.[^3] If it says "e-commerce tracking is enabled but no service found", then `window.gtag` was not a function when the cart started. The cart looks only once.[^3]
+
+1. Type `window.gtag` in the console. If it is undefined, the tag is missing, or `gtag` was defined inside a module or a React effect where other scripts cannot see it. One Next.js user fixed it by writing `window.gtag = function () { dataLayer.push(arguments); }`.[^6]
+2. If it exists, it was probably defined too late. Put it in the `<head>`, above Snipcart.
+3. If there is no message at all, the checkbox is probably off. Test and Live have separate settings,[^7] so tick it in both.
+
+## Send the events yourself
+
+Do this if you use Tag Manager or do not want addresses sent. Untick the checkbox first, or a page that also has `gtag` sends every event twice.
+
+```html
+<script>
+  document.addEventListener('snipcart.ready', function () {
+    window.dataLayer = window.dataLayer || [];
+
+    function item(i) {
+      return { item_id: i.id, item_name: i.name, price: i.unitPrice, quantity: i.quantity };
+    }
+
+    Snipcart.events.on('cart.confirmed', function (order) {
+      var tax = order.taxes.items.reduce(function (sum, t) { return sum + t.amount; }, 0);
+      var shipping = (order.shippingDetails && order.shippingDetails.cost) || 0;
+      dataLayer.push({ ecommerce: null });
+      dataLayer.push({
+        event: 'purchase',
+        ecommerce: {
+          transaction_id: order.invoiceNumber,
+          value: Number((order.total - tax - shipping).toFixed(2)),
+          tax: tax,
+          shipping: shipping,
+          currency: order.currency.toUpperCase(),
+          items: order.items.items.map(item)
+        }
+      });
+    });
+  });
+</script>
+```
+
+The field names are the ones Snipcart's own integration reads.[^3] We have not run this sample on a live store, so place a test order first. Add the other steps the same way, using the [cart events](doc:snipcart/setup/add-scripts#reacting-to-the-cart).

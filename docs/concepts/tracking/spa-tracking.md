@@ -3,508 +3,106 @@ title: "Single-page apps"
 group: "Collection methods"
 order: 3
 terms: ["single-page app", "single-page apps"]
-summary: Diagnose and fix tracking problems in single-page applications where traditional page view tracking doesn't work
-status: imported
+summary: "Why page views go missing or double in React, Vue and similar apps, what each kind of route change does to a tag, and how to test it."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developer.mozilla.org/en-US/docs/Web/API/Window/popstate_event
+    quotes:
+      - "just calling history.pushState() or history.replaceState() won't trigger a popstate event"
+  - url: https://developer.mozilla.org/en-US/docs/Web/API/History/pushState
+    quotes:
+      - "never causes a hashchange event"
+  - url: https://plausible.io/docs/spa-support
+    quotes:
+      - "Plausible Analytics integrates automatically with modern pushState based frontend routers."
+      - "A new pageview is counted when the path changes. If only the query string changes"
+      - "The address is replaced with history.replaceState. This doesn't count as a pageview."
+      - "you need to take an extra step to install the hash-based tracker instead of the default one"
+  - url: https://developer.matomo.org/guides/spa-tracking
+    quotes:
+      - "Matomo cannot detect automatically when a new page is viewed"
+      - "let Matomo know whenever the URL and the page title changes"
+      - "you should update the referrer URL by setting it to the previous page URL"
+      - "you also need to unset Custom Dimensions when changing the page as they would otherwise be tracked again"
+      - "you need to instruct Matomo to scan the DOM for new content"
+  - url: https://developers.facebook.com/documentation/meta-pixel/implementation/tag_spa.md
+    quotes:
+      - "to stop sending `PageView` events on history state changes but it is not recommended"
+  - url: https://developer.mozilla.org/en-US/docs/Web/API/Navigation_API
+    quotes:
+      - "This is fired when any type of navigation is initiated"
+      - "This is not the case with the History API, where it is sometimes hard to detect and respond to all navigations."
+      - "Baseline 2026"
+      - "The current specification doesn't trigger a navigate event on a page's first load."
+  - url: https://developer.chrome.com/docs/web-platform/soft-navigations
+    quotes:
+      - "The soft navigations feature is enabled by default from Chrome 151."
+      - "We plan to graduate these experimental metrics to stable metrics in May 2027."
+      - "While these new APIs are limited to Chromium-based browsers only"
+      - "measuring these across the whole page lifecycle as is the case for the current way"
+  - url: https://developers.google.com/analytics/devguides/collection/ga4/single-page-applications?hl=en
+    quotes:
+      - "If your SPA uses the History API, you can enable enhanced measurement in Google Analytics to automatically track page views based on browser history events."
 ---
 
-## What This Means
+A single-page app loads once and then swaps its content with JavaScript. A tag that counts on page load therefore counts one view per visit. Each further screen has to be reported, either by a tag that watches the address or by your router, and never by both.
 
-Single Page Applications (SPAs) built with frameworks like React, Vue, Angular, or Next.js load content dynamically without full page refreshes. Traditional analytics implementations designed for multi-page websites don't capture route changes in SPAs, resulting in severely underreported page views, broken user journeys, and incomplete analytics data.
+## Why a tag can miss a route change
 
-### Common SPA Tracking Problems
+Routers change the address with `history.pushState()` or `history.replaceState()`. Neither call triggers the browser's `popstate` event, which comes from actions such as the back button.[^1] Nor does `pushState()` ever cause a `hashchange` event.[^2] A home-made listener on those events will record people going back and miss them going forward.
 
-**Page Views Not Tracked:**
-- Only initial page load tracked
-- Route changes not captured
-- Virtual page views missing
-- History pushState/replaceState not monitored
+Tools get around this in different ways, so check yours before writing code:
 
-**Analytics Configuration:**
-- Analytics loaded only once
-- Configuration not updated on route change
-- Tags firing on initial load only
-- Missing page titles/paths
+| Tool | On a route change |
+|---|---|
+| GA4 | Automatic when enhanced measurement covers browser history changes:[^8] [GA4 single-page apps](doc:google-analytics/setup/single-page-apps) |
+| Google Tag Manager | Needs a trigger or a data layer push: [three ways to do it](doc:google-tag-manager/setup/single-page-apps) |
+| Plausible | Counts a new path. Ignores `replaceState` and changes to the query string only. Routing by `#` needs its hash version[^3] |
+| Matomo | Not detected by the tracking code. Set the URL and title, then track the view[^4] |
+| Meta Pixel | Sends `PageView` on history changes unless `disablePushState` is `true`, which Meta advises against[^5] |
 
-**Event Tracking:**
-- Events attributed to wrong page
-- User journey broken across routes
-- Session context lost
-- Duplicate events on route change
+The usual double count comes from a tag that is already automatic plus a view sent by hand.
 
-**Data Layer Issues:**
-- Data layer not cleared between routes
-- Variables not updated
-- Old page context persists
-- State management conflicts
+## What goes wrong even when views are counted
 
-### Impact on Your Business
+**The old title.** Many apps change the address first and the title a moment later. A tag that fires on the address change files the view under the previous title. Send the view after the new screen has rendered.
 
-**Analytics Accuracy:**
-- **Massively underreported page views** (90%+ missing)
-- **Incomplete user journeys** (can't track multi-step flows)
-- **Wrong attribution** (conversions credited to wrong pages)
-- **Broken funnels** (steps appear skipped)
-- **Inaccurate engagement metrics** (time on page, bounce rate)
+**Views that are not pages.** Filters, tabs and map positions often change the address too. Decide which changes deserve a view, and exclude the rest.
 
-**Business Intelligence:**
-- Can't identify popular pages/features
-- Funnel analysis broken
-- A/B test results invalid
-- User flow reports meaningless
-- ROI calculations wrong
+**The referrer.** `document.referrer` belongs to the document, and the document never changes. For the second screen onward, supply the previous address yourself if the tool has a field for it. Matomo asks for this.[^4]
 
-**Marketing Impact:**
-- Can't optimize user journeys
-- Wasted ad spend on unmeasured pages
-- Poor remarketing audiences
-- Lost conversion tracking
+**Leftover values.** Page-level data survives from one screen to the next, so a product ID can end up on the contact page. Matomo tells you to unset custom dimensions for this reason.[^4] The [data layer](doc:concepts/tracking/data-layers) has the same problem.
 
-**Business Consequences:**
-- Decisions based on incomplete data
-- Missed optimization opportunities
-- Wasted marketing budget
-- Lost revenue from poor UX
+**New elements.** Features that scan the page once, such as form and video tracking, do not see content added later. In Matomo you have to ask for a new scan.[^4]
 
-## How to Diagnose
+## Send it from the router
 
-### Method 1: Navigate and Check Analytics
-
-1. Load your SPA
-2. Open browser console
-3. Navigate to different routes
-4. Check if analytics fires on each route change
-
-**Test:**
-```javascript
-// Listen for gtag calls
-const originalGtag = window.gtag;
-window.gtag = function(...args) {
-  console.log('gtag called:', args);
-  return originalGtag.apply(this, args);
-};
-
-// Navigate through your app
-// Watch console for gtag calls
-```
-
-**What to Look For:**
-- No gtag calls on route changes
-- Page view only on initial load
-- Events without updated page context
-
-### Method 2: Google Analytics DebugView
-
-1. Enable debug mode
-2. Navigate through your SPA
-3. Watch DebugView for page_view events
-
-**What to Look For:**
-- Single page_view on initial load
-- No page_view events on route changes
-- Missing page_title updates
-- Incorrect page_location
-
-### Method 3: Google Tag Manager Preview
-
-1. Enable GTM Preview mode
-2. Navigate through SPA routes
-3. Watch for:
-   - History change events
-   - Data layer pushes
-   - Tag fires
-
-**What to Look For:**
-- No History Change trigger firing
-- Data layer not updating
-- Page view tags not firing on route change
-
-### Method 4: Network Tab Analysis
-
-1. Open DevTools Network tab
-2. Filter by "analytics" or "collect"
-3. Navigate through SPA
-4. Count requests
-
-**What to Look For:**
-- Only one analytics request on page load
-- No subsequent requests on route changes
-- URLs not updating in requests
-
-### Method 5: Check Real-Time Reports
-
-1. Navigate to GA4 Real-time report
-2. Navigate through your SPA
-3. Watch active page changes
-
-**What to Look For:**
-- Page doesn't change in real-time report
-- Only initial page shown
-- Users stuck on one page
-
-## General Fixes
-
-### Fix 1: Track Route Changes in React
-
-**React Router v6 example:**
+The router knows when a screen is ready, so its after-navigation hook is the most reliable place. This Vue Router example was not run against a live property:
 
 ```javascript
-import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+let previous = null;
 
-function App() {
-  const location = useLocation();
-
-  useEffect(() => {
-    // Track page view on route change
-    gtag('config', 'G-XXXXXXXXXX', {
-      page_path: location.pathname + location.search,
-      page_title: document.title
-    });
-  }, [location]);
-
-  return (
-    // Your app content
-  );
-}
-```
-
-**React Router with custom hook:**
-
-```javascript
-import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
-
-function usePageTracking() {
-  const location = useLocation();
-
-  useEffect(() => {
-    // Send page view
-    gtag('config', 'G-XXXXXXXXXX', {
-      page_path: location.pathname,
-      page_title: document.title
-    });
-
-    // Or send as event
-    gtag('event', 'page_view', {
-      page_path: location.pathname,
-      page_title: document.title,
-      page_location: window.location.href
-    });
-  }, [location]);
-}
-
-// Use in your app
-function App() {
-  usePageTracking();
-
-  return <div>{/* Your app */}</div>;
-}
-```
-
-### Fix 2: Track Route Changes in Vue
-
-**Vue Router:**
-
-```javascript
-// router/index.js
-import { createRouter, createWebHistory } from 'vue-router';
-
-const router = createRouter({
-  history: createWebHistory(),
-  routes: [
-    // Your routes
-  ]
+router.afterEach(async (to, from, failure) => {
+  if (failure) return;
+  await nextTick(); // import { nextTick } from 'vue'
+  const url = location.origin + router.resolve(to).href;
+  if (previous && to.path !== from.path) trackView({ url, title: document.title, referrer: previous });
+  previous = url;
 });
-
-// Track page views on route change
-router.afterEach((to, from) => {
-  // Update page title
-  document.title = to.meta.title || 'Default Title';
-
-  // Send page view to Google Analytics
-  gtag('config', 'G-XXXXXXXXXX', {
-    page_path: to.fullPath,
-    page_title: document.title
-  });
-});
-
-export default router;
 ```
 
-**Vue 3 Composition API:**
+`trackView` stands for your tool's call. The first screen is skipped because the tag already counted it, and so are changes to the query string alone. If titles arrive with data from a server, call it after that data has loaded.
 
-```javascript
-import { watch } from 'vue';
-import { useRoute } from 'vue-router';
+The browser's newer Navigation API has a `navigate` event that fires for every kind of navigation, something the History API lacks. It became available across current browsers only in 2026, and does not fire on the first load.[^6]
 
-export default {
-  setup() {
-    const route = useRoute();
+## Speed measurements
 
-    watch(
-      () => route.fullPath,
-      (newPath) => {
-        gtag('config', 'G-XXXXXXXXXX', {
-          page_path: newPath,
-          page_title: route.meta.title || document.title
-        });
-      }
-    );
-  }
-};
-```
+Core Web Vitals treat a whole visit to an app as one page: loading is measured once, and layout shifts and slow responses are counted across every screen. Since version 151, Chrome can also report each route change, which it calls a soft navigation. Google plans to move the matching field metrics from experimental to stable in May 2027.[^7] Only Chromium-based browsers support it.[^7] Until your tool does too, do not compare an app's scores with a multi-page site's as if they measured the same thing.
 
-### Fix 3: Track Route Changes in Angular
+## Test it
 
-**Angular Router:**
-
-```typescript
-// app.component.ts
-import { Component, OnInit } from '@angular/core';
-import { Router, NavigationEnd } from '@angular/router';
-import { filter } from 'rxjs/operators';
-
-declare let gtag: Function;
-
-@Component({
-  selector: 'app-root',
-  templateUrl: './app.component.html'
-})
-export class AppComponent implements OnInit {
-  constructor(private router: Router) {}
-
-  ngOnInit() {
-    this.router.events
-      .pipe(filter(event => event instanceof NavigationEnd))
-      .subscribe((event: NavigationEnd) => {
-        gtag('config', 'G-XXXXXXXXXX', {
-          page_path: event.urlAfterRedirects,
-          page_title: this.getTitle()
-        });
-      });
-  }
-
-  getTitle(): string {
-    return document.title;
-  }
-}
-```
-
-### Fix 4: Use Google Tag Manager with History Change
-
-**Set up GTM for SPAs:**
-
-1. **Enable Built-in Variables:**
-   - History Source
-   - History Old URL Fragment
-   - History New URL Fragment
-   - History Change Source
-
-2. **Create History Change Trigger:**
-   - Trigger Type: History Change
-   - Fire on: All History Changes
-
-3. **Update GA4 Tag:**
-   - Add History Change trigger
-   - Update page_path variable
-
-**Data Layer push on route change:**
-
-```javascript
-// React Router example
-import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
-
-function App() {
-  const location = useLocation();
-
-  useEffect(() => {
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({
-      event: 'route_change',
-      page_path: location.pathname,
-      page_title: document.title,
-      page_location: window.location.href
-    });
-  }, [location]);
-
-  return <div>{/* App */}</div>;
-}
-```
-
-### Fix 5: Track Next.js Applications
-
-**Next.js with App Router:**
-
-```javascript
-// app/layout.js
-'use client';
-
-import { usePathname, useSearchParams } from 'next/navigation';
-import { useEffect } from 'react';
-
-export default function RootLayout({ children }) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-
-  useEffect(() => {
-    const url = pathname + (searchParams.toString() ? `?${searchParams}` : '');
-
-    gtag('config', process.env.NEXT_PUBLIC_GA_ID, {
-      page_path: url,
-      page_title: document.title
-    });
-  }, [pathname, searchParams]);
-
-  return (
-    <html>
-      <body>{children}</body>
-    </html>
-  );
-}
-```
-
-**Next.js with Pages Router:**
-
-```javascript
-// pages/_app.js
-import { useEffect } from 'react';
-import { useRouter } from 'next/router';
-
-function MyApp({ Component, pageProps }) {
-  const router = useRouter();
-
-  useEffect(() => {
-    const handleRouteChange = (url) => {
-      gtag('config', process.env.NEXT_PUBLIC_GA_ID, {
-        page_path: url,
-        page_title: document.title
-      });
-    };
-
-    router.events.on('routeChangeComplete', handleRouteChange);
-
-    return () => {
-      router.events.off('routeChangeComplete', handleRouteChange);
-    };
-  }, [router.events]);
-
-  return <Component {...pageProps} />;
-}
-
-export default MyApp;
-```
-
-### Fix 6: Handle Dynamic Page Titles
-
-**Update document title on route change:**
-
-```javascript
-// React with React Helmet
-import { Helmet } from 'react-helmet-async';
-import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
-
-function ProductPage({ product }) {
-  const location = useLocation();
-
-  useEffect(() => {
-    // Track after title is updated
-    setTimeout(() => {
-      gtag('config', 'G-XXXXXXXXXX', {
-        page_path: location.pathname,
-        page_title: document.title
-      });
-    }, 0);
-  }, [location]);
-
-  return (
-    <>
-      <Helmet>
-        <title>{product.name} - My Store</title>
-      </Helmet>
-
-      <div>{/* Product content */}</div>
-    </>
-  );
-}
-```
-
-### Fix 7: Clear Data Layer Between Routes
-
-**Prevent data pollution:**
-
-```javascript
-// Clear data layer on route change
-import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
-
-function App() {
-  const location = useLocation();
-
-  useEffect(() => {
-    // Clear previous page data
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({
-      event: 'route_change',
-      page_path: location.pathname,
-      page_title: document.title,
-
-      // Clear previous values
-      product_id: undefined,
-      product_name: undefined,
-      category: undefined,
-      // ... clear other page-specific variables
-    });
-  }, [location]);
-
-  return <div>{/* App */}</div>;
-}
-```
-
-## Verification
-
-After implementing SPA tracking:
-
-1. **Real-time testing:**
-   - Open GA4 Real-time report
-   - Navigate through your SPA
-   - Verify page changes in real-time
-   - Check page titles update
-
-2. **Debug mode:**
-   - Enable GA4 debug mode
-   - Navigate through routes
-   - Check DebugView for page_view events
-   - Verify page_path updates
-
-3. **GTM Preview:**
-   - Enable GTM Preview
-   - Navigate routes
-   - Check History Change trigger fires
-   - Verify data layer updates
-
-4. **Network tab:**
-   - Open DevTools Network
-   - Navigate routes
-   - Count analytics requests
-   - Should see one per route change
-
-5. **Historical data:**
-   - Wait 24-48 hours
-   - Check page reports
-   - Verify all pages appear
-   - Check user flow reports
-
-## Common Mistakes
-
-1. **Not tracking route changes** - Only initial page view tracked
-2. **Tracking too early** - Before title updates
-3. **Double tracking** - Both automatic and manual tracking
-4. **Not clearing data layer** - Old data persists
-5. **Missing page titles** - Generic titles for all pages
-6. **Ignoring query parameters** - Different pages look identical
-7. **Not testing** - Assuming it works without verification
-8. **Framework-specific issues** - Not using framework hooks properly
-9. **Race conditions** - Tracking before page ready
-10. **Not handling hash routing** - Hash routes not tracked
+1. Open the network panel and filter for your tool's collection address.
+2. Load a page, follow four links, then press back twice. Expect seven views, each with the right address and title.
+3. Use a filter or open a tab. Expect none, unless you chose to count it.
+4. Reload on an inner page. Expect exactly one.

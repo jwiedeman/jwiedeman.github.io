@@ -1,493 +1,111 @@
 ---
 title: Add and remove users
-summary: Step-by-step guide to managing users, editors, and collaborators in Netlify CMS and Decap CMS
-status: imported
+summary: Where to add and remove editors for each backend. Decap has no user screen of its own; it happens at GitHub, GitLab, Netlify or Decap Turbo.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-access-to-your-personal-repositories/inviting-collaborators-to-a-personal-repository
+    quotes:
+      - "In the \"Access\" section of the sidebar, click Collaborators."
+      - "Click Add people."
+      - "Once they accept your invitation, they will have collaborator access to your repository."
+  - url: https://docs.github.com/en/account-and-profile/how-tos/setting-up-and-managing-your-personal-account-on-github/managing-access-to-your-personal-repositories/removing-a-collaborator-from-a-personal-repository
+    quotes:
+      - "To the right of the collaborator you want to remove, click Remove."
+  - url: https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization
+    quotes:
+      - "Write: Recommended for contributors who actively push to your project"
+      - "Triage: Recommended for contributors who need to proactively manage issues, discussions, and pull requests without write access"
+  - url: https://docs.gitlab.com/user/project/members/
+    quotes:
+      - "In the left sidebar, select Manage > Members."
+      - "Select Invite members."
+      - "Next to the project member you want to remove, select Remove member."
+      - "An inherited member from a parent group, you can only remove them from the parent group itself."
+  - url: https://decapcms.org/docs/gitlab-backend/
+    quotes:
+      - "GitLab default branch is protected by default, thus typically requires maintainer permissions in order for users to have push access."
+  - url: https://decapcms.org/docs/turbo-roles-and-members/
+    quotes:
+      - "From the organization's Members page, invite by email and optionally grant site access with a role for each site in the same step."
+      - "Invitees don't need an existing account"
+      - "Being an org member grants no site access on its own"
+      - "Owners create and delete sites, invite and remove members, manage billing"
+  - url: https://decapcms.org/docs/turbo-billing/
+    quotes:
+      - "Seats 1 1 5, plus €6 a seat 30, plus €6 a seat"
+      - "Every organization member other than the owner is locked out."
+  - url: https://docs.netlify.com/manage/security/secure-access-to-sites/identity/registration-login/
+    quotes:
+      - "By default, Identity user registration is Open, meaning any visitor can sign up using a form you add to your project."
+      - "select Identity > Registration > Registration preferences"
+      - "you can always invite new Identity users to your project by navigating to Identity > Users"
+      - "Netlify users on your team with any role can invite new Identity users."
+  - url: https://decapcms.org/docs/choosing-a-backend/
+    quotes:
+      - "That way all links in emails will point to the CMS page, which includes the identity widget."
+      - "we're leaving the Roles field blank, which means any logged in user may access the CMS"
+  - url: https://docs.netlify.com/manage/security/secure-access-to-sites/identity/identity-generated-emails/
+    quotes:
+      - "{{ .SiteURL }}/some/path/#invite_token={{ .Token }}"
+      - "publishing them to a path on your deployed project, then specifying the path to the template file"
+      - "This feature is available on Pro plans or higher."
+  - url: https://docs.netlify.com/manage/security/secure-access-to-sites/identity/use-identity-in-functions/
+    quotes:
+      - "provides server-side user management: list, create, update, and delete users"
+      - "can only run in Netlify Functions"
+  - url: https://docs.netlify.com/manage/security/secure-access-to-sites/identity/manage-existing-users/
+    quotes:
+      - "Role changes take effect on the user's next login or token refresh."
+  - url: https://unpkg.com/@netlify/identity/README.md
+    quotes:
+      - "admin.deleteUser(userId: string): Promise<void>"
+  - url: https://raw.githubusercontent.com/decaporg/decap-cms/main/packages/decap-cms-backend-github/src/API.ts
+    quotes:
+      - "return result.permissions?.push ?? false;"
 order: 2
 ---
 
-Netlify CMS (now Decap CMS) uses Git-based authentication, meaning user management depends on your Git provider (GitHub, GitLab, Bitbucket) and authentication backend. This guide covers user management across different configurations.
+Look at `backend` → `name` in `admin/config.yml`, then use the matching section. [How access works](doc:decap-cms/admin/access-overview) explains the difference.
 
-## Understanding Netlify CMS User Management
+## `github`
 
-### Git-Based Access Control
+For a repository in a personal account:[^1]
 
-Unlike traditional CMSs with database users, Netlify CMS grants access based on Git repository permissions:
+1. Open the repository's **Settings** and click **Collaborators**.
+2. Click **Add people** and choose the person.
+3. Wait for them to accept the emailed invitation. Until then they cannot log in to Decap.
 
-**Repository Access = CMS Access**
+In an organization, give the person or their team the **Write** role on the repository. Read and Triage come without write access,[^3] and Decap turns those people away.[^14]
 
-- **GitHub Repository Collaborators** → Can access Netlify CMS
-- **GitLab Project Members** → Can access Netlify CMS
-- **Bitbucket Workspace Members** → Can access Netlify CMS
+To remove someone, click **Remove** beside their name on the same screen.[^2] In an organization, also check the teams they belong to.
 
-### Authentication Backends
+## `gitlab`
 
-Netlify CMS supports multiple authentication methods:
+1. In the project, go to **Manage > Members** and click **Invite members**.[^4]
+2. Choose a role. GitLab protects the default branch, so publishing usually takes **Maintainer**.[^5]
 
-**1. Git Gateway (Netlify Identity)**
-- Managed by Netlify
-- User registration/invitation via Netlify UI
-- No direct Git access required
-- Best for non-technical editors
+To remove someone, click **Remove member** beside their name. If they inherit access from a parent group, you have to remove them from that group.[^4]
 
-**2. GitHub OAuth**
-- Direct GitHub authentication
-- Requires GitHub repository access
-- Best for developer teams
+## `turbo-github` or `turbo-gitlab`
 
-**3. GitLab OAuth**
-- Direct GitLab authentication
-- Requires GitLab project access
+An organization owner invites people by email from the **Members** page and can grant access to each site in the same step. The person does not need an account beforehand.[^6]
 
-**4. Bitbucket OAuth**
-- Direct Bitbucket authentication
-- Requires Bitbucket repository access
+Do not skip the site. Being a member of the organization gives no access to any site.[^6] Every member takes a seat, the owner included. Free and Starter have only one, so a second editor needs Pro, which has five. Agency has 30. Extra seats on those two plans cost €6 a month each.[^7]
 
-## Method 1: Git Gateway (Netlify Identity)
+Owners remove members too.[^6]
 
-**Best for:** Non-technical editors, clients, content teams without Git knowledge
+## `git-gateway` on Netlify
 
-### Adding Users via Git Gateway
+Check registration first. Netlify Identity is open by default, which lets any visitor sign up.[^8] Unless you have set a role, every signed-in user can use the CMS.[^9] Go to **Identity > Registration > Registration preferences**, click **Configure** and choose **Invite only**.[^8]
 
-#### Step 1: Enable Netlify Identity
+1. In the Netlify project, go to **[[fact:decap-cms#identity_users_path]]** and send an invitation. Anyone on your Netlify team can do this.[^8]
+2. The person opens the link in the email and sets a password.
 
-1. **Netlify Dashboard** → Select site
-2. **Identity** tab
-3. Click **Enable Identity**
+The link leads to your home page, not to `/admin/`. If the Identity widget is only on the admin page, the invitation does nothing. Either add the widget to the home page or change the email template so that its links go to `/admin/`.[^9] The invitation link then becomes `{{ .SiteURL }}/admin/#invite_token={{ .Token }}`. You publish the template as a file on your site and enter its path under **Identity > Emails**. That needs Netlify's Pro plan or higher,[^10] so on a cheaper plan put the widget on the home page.
 
-#### Step 2: Configure Registration Settings
+To remove someone, delete their Identity user. Netlify documents this as code: call `admin.deleteUser()` from the `@netlify/identity` package[^13] in a Netlify Function.[^11] If you limit access with [a role](doc:decap-cms/admin/roles#git-gateway-one-role-check-at-the-door), you can take that away in the dashboard instead. The old role still counts until the person's next login or token refresh.[^12]
 
-```
-Identity → Settings and usage
+## When someone leaves
 
-Registration preferences:
-- Open: Anyone can sign up (not recommended)
-- Invite only: Only invited users (recommended)
-```
-
-#### Step 3: Invite Users
-
-**Via Netlify UI:**
-1. Identity → **Invite users**
-2. Enter email address
-3. Click **Send**
-4. User receives invitation email
-5. User clicks link to set password
-6. User can now access `/admin` on your site
-
-**Invite Multiple Users:**
-```
-1. Click "Invite users"
-2. Enter multiple emails (comma-separated)
-3. Send invitations
-```
-
-#### Step 4: Configure CMS
-
-Ensure `config.yml` uses Git Gateway backend:
-
-```yaml
-# static/admin/config.yml
-backend:
-  name: git-gateway
-  branch: main
-
-# Enable editorial workflow (optional)
-publish_mode: editorial_workflow
-```
-
-### Removing Users via Git Gateway
-
-#### Option 1: Delete User (Permanent)
-
-1. Netlify Dashboard → Identity
-2. Find user
-3. Click **...** → **Delete user**
-4. Confirm deletion
-5. User immediately loses access
-
-#### Option 2: Disable User (Temporary)
-
-1. Identity → Find user
-2. Click user email
-3. **Actions** → **Suspend user**
-4. User cannot log in (can be re-enabled)
-
-### Managing User Roles (Git Gateway)
-
-Git Gateway doesn't have built-in roles. Access control via:
-
-**1. Editorial Workflow**
-
-Enable draft/review/publish workflow:
-
-```yaml
-# config.yml
-publish_mode: editorial_workflow
-```
-
-**Workflow stages:**
-- **Draft** - Content creator saves work
-- **In Review** - Ready for review
-- **Ready** - Approved, ready to publish
-- **Published** - Merged to main branch
-
-All users can create drafts, but publishing still requires Git repository permissions.
-
-**2. Repository Permissions**
-
-Control who can approve pull requests:
-1. GitHub → Repository → Settings → Branches
-2. Select `main` branch
-3. Enable "Require pull request reviews before merging"
-4. Editors can create PRs, but admins must approve
-
-## Method 2: GitHub OAuth
-
-**Best for:** Developer teams, technical users familiar with Git
-
-### Adding Users via GitHub OAuth
-
-#### Step 1: Configure GitHub OAuth Backend
-
-```yaml
-# static/admin/config.yml
-backend:
-  name: github
-  repo: your-username/your-repo
-  branch: main
-```
-
-#### Step 2: Add Users to GitHub Repository
-
-1. **GitHub** → Your repository
-2. **Settings** → **Collaborators**
-3. Click **Add people**
-4. Enter GitHub username or email
-5. Select role:
-   - **Read** - Can view, clone (no CMS access for editing)
-   - **Write** - Can create branches, edit (CMS access)
-   - **Admin** - Full control
-
-#### Step 3: User Authentication
-
-1. User visits `yoursite.com/admin`
-2. Clicks "Login with GitHub"
-3. Authorizes Netlify CMS OAuth app
-4. Redirected to CMS interface
-
-### Removing Users via GitHub OAuth
-
-1. GitHub → Repository → Settings → Collaborators
-2. Find user
-3. Click **Remove**
-4. User immediately loses CMS access
-
-### Repository Permission Levels
-
-**Read:**
-- Can view repository
-- Can clone repository
-- **Cannot edit via CMS**
-
-**Write:**
-- Can create branches
-- Can commit changes
-- **Can edit via CMS**
-- Can create pull requests
-
-**Admin:**
-- Full repository access
-- Can merge pull requests
-- Can change repository settings
-- **Full CMS access**
-
-## Method 3: GitLab OAuth
-
-**Best for:** Teams using GitLab for version control
-
-### Adding Users via GitLab OAuth
-
-#### Step 1: Configure GitLab Backend
-
-```yaml
-# static/admin/config.yml
-backend:
-  name: gitlab
-  repo: your-username/your-repo
-  branch: main
-```
-
-#### Step 2: Add Users to GitLab Project
-
-1. **GitLab** → Your project
-2. **Members**
-3. Click **Invite members**
-4. Enter username or email
-5. Select role:
-   - **Guest** - No CMS access
-   - **Reporter** - Read-only
-   - **Developer** - Can edit via CMS
-   - **Maintainer** - Can merge, full CMS access
-   - **Owner** - Full control
-
-### Removing Users via GitLab
-
-1. GitLab → Project → Members
-2. Find user
-3. Click **Remove member**
-4. Confirm removal
-
-## Method 4: Bitbucket OAuth
-
-**Best for:** Teams using Bitbucket
-
-### Adding Users via Bitbucket
-
-#### Step 1: Configure Bitbucket Backend
-
-```yaml
-# static/admin/config.yml
-backend:
-  name: bitbucket
-  repo: your-username/your-repo
-  branch: main
-```
-
-#### Step 2: Add Users to Workspace
-
-1. **Bitbucket** → Workspace
-2. **Workspace settings** → **Users and groups**
-3. Invite user
-4. Assign permission:
-   - **Read** - No write access
-   - **Write** - Can edit via CMS
-   - **Admin** - Full access
-
-### Removing Users via Bitbucket
-
-1. Workspace settings → Users
-2. Find user
-3. Remove from workspace
-
-## Editorial Workflow for Access Control
-
-### Enable Editorial Workflow
-
-```yaml
-# static/admin/config.yml
-publish_mode: editorial_workflow
-
-# Optional: Require approval
-backend:
-  name: github  # or gitlab
-  repo: your-repo
-  branch: main
-  squash_merges: true
-```
-
-### Workflow Process
-
-**1. Draft Stage**
-- Any user with Write access can create drafts
-- Saved as entry in CMS, no Git commit yet
-
-**2. In Review Stage**
-- User moves draft to "In Review"
-- Creates Git branch and pull request
-- Other users can review via GitHub/GitLab
-
-**3. Ready Stage**
-- Approved by reviewer
-- Marked as ready to publish
-
-**4. Published**
-- Merged to main branch
-- Triggers Netlify build
-- Content goes live
-
-### Configure Branch Protection
-
-**GitHub:**
-```
-Settings → Branches → Branch protection rules → Add rule
-
-Branch name: main
-
-☑ Require pull request reviews before merging
-  Required approvals: 1
-
-☑ Require status checks to pass before merging
-
-☑ Include administrators (enforce for everyone)
-```
-
-**GitLab:**
-```
-Settings → Repository → Protected Branches
-
-Branch: main
-Allowed to merge: Maintainers
-Allowed to push: No one
-```
-
-## Bulk User Management
-
-### Import Users (Git Gateway)
-
-**Netlify CLI:**
-```bash
-# Install Netlify CLI
-npm install -g netlify-cli
-
-# Login
-netlify login
-
-# Link to site
-netlify link
-
-# Invite users from CSV
-netlify identity:invite email1@example.com email2@example.com email3@example.com
-```
-
-**CSV Format:**
-```csv
-email
-user1@example.com
-user2@example.com
-user3@example.com
-```
-
-### Batch Invite Script
-
-```javascript
-// invite-users.js
-const fetch = require('node-fetch');
-
-const siteId = 'YOUR_SITE_ID';
-const token = 'YOUR_NETLIFY_TOKEN';
-const emails = [
-  'user1@example.com',
-  'user2@example.com',
-  'user3@example.com'
-];
-
-async function inviteUser(email) {
-  const response = await fetch(`https://api.netlify.com/api/v1/sites/${siteId}/identity/users`, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ email })
-  });
-
-  return response.json();
-}
-
-emails.forEach(async (email) => {
-  const result = await inviteUser(email);
-  console.log(`Invited ${email}:`, result);
-});
-```
-
-## Security Best Practices
-
-### 1. Principle of Least Privilege
-
-**Don't give Admin access unless needed:**
-- Content creators: Write/Developer access
-- Reviewers: Write/Developer access + review permissions
-- Administrators: Admin access only when necessary
-
-### 2. Enable Two-Factor Authentication
-
-**GitHub:**
-```
-Settings → Password and authentication → Two-factor authentication
-Enable 2FA
-```
-
-**GitLab:**
-```
-User Settings → Account → Two-Factor Authentication
-Enable 2FA
-```
-
-**Netlify Identity:**
-```
-Currently not supported (use GitHub/GitLab OAuth for 2FA)
-```
-
-### 3. Audit User Access
-
-**GitHub:**
-```
-Repository → Insights → Traffic → Collaborators
-Review who has access
-```
-
-**Netlify Identity:**
-```
-Netlify Dashboard → Identity → Users
-Review active users
-```
-
-### 4. Remove Inactive Users
-
-Regular audit schedule:
-- **Monthly:** Review user list
-- **Quarterly:** Remove inactive users
-- **On offboarding:** Immediate removal
-
-## Troubleshooting
-
-### User Can't Log In (Git Gateway)
-
-**Symptom:** User receives invitation but can't access CMS.
-
-**Checklist:**
-- [ ] Identity enabled on Netlify site
-- [ ] User confirmed email
-- [ ] User set password
-- [ ] `config.yml` has `backend: git-gateway`
-- [ ] User visiting correct domain (not preview URL)
-
-**Fix:**
-1. Netlify → Identity → User
-2. Resend invitation
-3. Verify email confirmation
-
-### User Can Log In But Can't Edit
-
-**Symptom:** User authenticated but gets "Cannot edit" error.
-
-**Causes:**
-- **GitHub:** User has Read access (needs Write)
-- **GitLab:** User is Reporter (needs Developer)
-- **Branch protection:** User can't push to protected branch
-
-**Fix:**
-1. Increase repository permission level
-2. Or enable editorial workflow (creates PRs instead)
-
-### Too Many Users
-
-**Netlify Identity Limits:**
-- **Free tier:** 1,000 active users
-- **Paid tier:** 5,000+ users
-
-**Exceeded limit:**
-- Upgrade Netlify plan
-- Switch to GitHub/GitLab OAuth (no user limits)
-
-## Next Steps
-
-- [Configure Roles and Permissions](doc:decap-cms/admin/roles) - Fine-tune access control
-- [Set Up Editorial Workflow](doc:decap-cms/admin/roles) - Draft/review/publish process
-
-## Related Resources
-
-- [Netlify Identity Documentation](https://docs.netlify.com/visitor-access/identity/)
-- [Netlify CMS Authentication](https://decapcms.org/docs/authentication-backends/)
-- [GitHub Permissions](https://docs.github.com/en/organizations/managing-access-to-your-organizations-repositories/repository-permission-levels-for-an-organization)
-- [GitLab Permissions](https://docs.gitlab.com/ee/user/permissions.html)
+Accounts are only part of it. If that person created the Git Gateway token, the login app at GitHub or GitLab, or the Turbo connection, the CMS can stop working for everybody when their account goes. Replace those first, from an account the team controls.

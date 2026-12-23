@@ -1,76 +1,74 @@
 ---
 title: Roles and permissions
-summary: GetSimple CMS single-admin model -- file-based user management and template access for analytics.
-status: imported
+summary: The core has no roles, so every login can edit theme code. SimplePress in the Community Edition adds Administrator and Editor, and both of its admin plugins can block sections for a user.
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/admin/theme-edit.php
+    quotes:
+      - '# variable settings login_cookie_check();'
+      - '$SavedFile = $_POST[''edited_file''];'
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/admin/inc/cookie_functions.php
+    quotes:
+      - 'return TRUE; // Cookie proves logged in status.'
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/plugins/simplepress/includes/users.php
+    quotes:
+      - "'Administrator (full access)'"
+      - "'Editor (page management)'"
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/plugins/simplepress/includes/hidden.php
+    quotes:
+      - "if (($_GET['id'] ?? '') !== 'simplepress') { return; }"
+      - "'This section requires administrator role.'"
+      - "in_array($file, ['theme', 'theme-edit', 'components', 'sitemap', 'navigation'], true)"
+      - "'This section has been disabled by the administrator.'), 403);"
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/plugins/simplepress/includes/storage.php
+    quotes:
+      - "return $roles[$username] ?? 'administrator';"
+  - url: https://cdn.jsdelivr.net/gh/GetSimpleCMS-CE/GetSimpleCMS-CE@v3.3.23.1/plugins/massiveAdmin/class/massiveAdmin.class.php
+    quotes:
+      - "'hidethemes' => ['theme.php', 'theme-edit.php'],"
+      - "'hidepages' => ['pages.php', 'edit.php'],"
+      - 'echo "You don''t have access to this page";'
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/plugins/massiveAdmin/lang/en_US.php
+    quotes:
+      - "'HIDSECTIONTITLE' => 'What sections do you want to hide?',"
+      - "'HIDEMENUTITLE' => 'User Manager & Sections',"
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/plugins/simplepress.php
+    quotes:
+      - "['settings-sidebar', wp_i18n('TAB_HIDDEN', 'Hidden sections'), 'hidden', 'hidden'],"
+  - url: https://github.com/GetSimpleCMS/GetSimpleCMS/blob/v3.3.16/admin/template/js/ckeditor/config.js
+    quotes:
+      - 'config.allowedContent = true; // disable acf'
+  - url: https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/blob/v3.3.23.1/admin/setup.php
+    quotes:
+      - 'change_plugin(''gsConfigGUI.php'',true);'
 order: 3
 ---
 
-GetSimple CMS is an ultra-lightweight flat-file CMS designed for simplicity. It has a minimal permission model focused on a single administrator.
+GetSimple's core has no roles. An admin screen asks only whether you are signed in.[^2] The theme editor is one of those screens,[^1] so any login can put PHP on the server. Give accounts only to people you trust that far.
 
-## Permission Model
+The Community Edition (CE) comes with two admin plugins that narrow what a user sees. They work differently.
 
-GetSimple uses a single-user admin model by default. The Multi-User plugin extends this to support multiple users with limited roles.
+## SimplePress: two roles
 
-### Default (Single User)
+SimplePress has **Administrator (full access)** and **Editor (page management)**.[^3] You choose the role when you [add the user](doc:getsimple-cms/admin/add-users).
 
-| Access Level | Full Admin |
-|-------------|:----------:|
-| Edit pages | Yes |
-| Edit theme | Yes |
-| Manage plugins | Yes |
-| Upload files | Yes |
-| Site settings | Yes |
+The Editor role does less than its name suggests. It closes SimplePress's own settings,[^4] not GetSimple's. An Editor can still open **Theme → Edit Theme**, **Plugins** and **Settings** until you hide them. We checked this on CE 3.3.23.1.
 
-### With Multi-User Plugin
+Go to **Settings → Hidden sections**[^8] and tick at least **Themes**, **Plugins**, **Backups** and **GetSimple settings** for each Editor. SimplePress then answers those pages with a 403 error, even if the person types the address. Hiding **Themes** also covers components.[^4]
 
-| Role | Edit Pages | Edit Theme | Manage Plugins | Upload Files | Settings |
-|------|:----------:|:----------:|:--------------:|:------------:|:--------:|
-| **Admin** | Yes | Yes | Yes | Yes | Yes |
-| **Editor** | Yes | No | No | Yes | No |
+A user who has no saved role counts as an Administrator.[^5] That includes accounts made before you switched to SimplePress.
 
-## Analytics Integration
+## Massive Admin: hidden sections only
 
-Only the admin can edit theme templates where analytics scripts are placed:
+Massive Admin has no roles. Under **Settings → User Manager & Sections → What sections do you want to hide?**[^7] you choose tabs to hide for each user. The tab disappears, and most of the pages behind it answer "You don't have access to this page".[^6]
 
-```php
-<?php // Edit: theme/YOUR_THEME/template.php ?>
-<?php // Add before </head> ?>
-<head>
-  <?php get_header(); ?>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-XXXXXXXXXX');
-  </script>
-</head>
-```
+The list of blocked pages is short. Hiding **Backups** hides only the tab. Hiding **Themes** blocks the theme chooser and the theme editor, but not **Edit Components**,[^6] and [components run PHP](doc:getsimple-cms/setup/add-scripts#in-a-component).
 
-## User Storage
+**If the site is installed in a subfolder, nothing is blocked.** The tabs are gone, but in our test on CE 3.3.23.1 the theme editor and the plugin list opened from their addresses. For a user who must stay away from code, SimplePress is the better of the two.
 
-Users are stored as XML files in `data/other/`:
+## Treat every login as trusted
 
-```xml
-<!-- data/other/user.xml -->
-<item>
-  <USR>admin</USR>
-  <PWD>$2y$10$hashedpassword...</PWD>
-  <EMAIL>admin@example.com</EMAIL>
-  <HTMLEDITOR>1</HTMLEDITOR>
-  <TIMEZONE>America/New_York</TIMEZONE>
-  <LANG>en_US</LANG>
-</item>
-```
+We would not rely on either plugin to stop a hostile user. The installer also turns on GS Config GUI,[^10] a plugin that edits `gsconfig.php`, and hiding sections does not close it. In our test, a user with every section hidden could open it and save a change, under Massive Admin and SimplePress alike. Turn it off on the **Plugins** tab if anyone has limited access.
 
-## Custom Roles
-
-GetSimple does not support custom roles natively. The Multi-User plugin adds basic Editor support. For more granular permissions, consider migrating to a more feature-rich CMS.
-
-## Best Practices
-
-1. Secure the admin panel with `.htaccess` IP restrictions since GetSimple has no built-in 2FA
-2. Keep GetSimple and all plugins updated -- the flat-file architecture means compromised admin access exposes all files
-3. Use the Components plugin to store analytics code as a reusable component
-4. Back up the `data/` directory before making configuration changes
-5. If using Multi-User plugin, restrict Editor accounts to content-only operations
+The page editor's own HTML filter is switched off,[^9] so anyone who can edit a page can add a script to it. For someone you do not trust with the server, take their text by email and publish it yourself, or use a system with roles in its core.

@@ -2,452 +2,86 @@
 title: "HTTP/2 server push"
 group: "Loading"
 order: 9
-summary: Diagnose and fix HTTP/2 Server Push implementation problems and over-pushing issues
-status: imported
+summary: "Server push no longer works in any major browser. What to remove from your server, and when 103 Early Hints is worth setting up instead."
+status: proven
+checked: 2026-12-22
+sources:
+  - url: https://developer.chrome.com/blog/removing-push
+    quotes:
+      - "support of HTTP/2 Server Push will be disabled by default in Chrome 106"
+      - "Last updated 2022-08-18"
+      - "without a clear net performance gain and in many cases performance regressions"
+  - url: https://www.firefox.com/en-US/firefox/132.0/releasenotes/
+    quotes:
+      - "Support for HTTP/2 Push has been removed due to compatibility issues with various sites. This feature is not currently supported by any other major browser."
+  - url: https://developer.chrome.com/docs/web-platform/early-hints
+    quotes:
+      - "it was extremely hard to avoid pushing subresources that the browser already had"
+      - "Early Hints are not useful if your server can send a 200 (or other final responses) right away"
+      - "Preload support: Browser Support 103 103 123 x"
+      - "Preconnect support: Browser Support 103 103 120 17"
+      - "hints that leave the browser in charge of fetching, or connecting to, what it actually needs"
+      - "Early Hints at Cloudflare Early Hints at Fastly. Early Hints at Akamai."
+      - "may not be the best choice. Note that this concern isn't specific to Early Hints"
+      - "most browsers will only accept them over those protocols"
+  - url: https://www.rfc-editor.org/rfc/rfc9113.html
+    quotes:
+      - "PUSH_PROMISE MUST NOT be sent if the SETTINGS_ENABLE_PUSH setting of the"
+  - url: https://nginx.org/en/docs/http/ngx_http_v2_module.html
+    quotes:
+      - "This directive is obsolete since version 1.25.1."
+  - url: https://httpd.apache.org/docs/2.4/en/mod/mod_http2.html
+    quotes:
+      - "HTTP/2 server pushes are enabled by default."
+      - "When a link thus specified has the rel=preload"
+      - "H2EarlyHints off"
+      - "PUSH resources announced with H2PushResource will trigger an interim 103 response before the final response"
+      - "Available in version 2.4.58 and later."
+  - url: https://nginx.org/en/docs/http/ngx_http_core_module.html
+    quotes:
+      - "This directive appeared in version 1.29.0."
+      - "will be passed to a client."
 ---
 
-## What This Means
+Server push is dead. It let a server send files such as stylesheets before the browser asked for them. Chrome turned it off by default in version 106, in 2022.[^1] Firefox removed it in version 132 and noted that no other major browser supported it.[^2] Any push settings left on a server do nothing for visitors.
 
-HTTP/2 Server Push allows servers to send resources to the browser before they're requested, potentially improving page load times. However, incorrect implementation can actually harm performance by pushing resources the browser already has cached or doesn't need.
+## Why it failed
 
-### How Server Push Works
+The server could not know what the browser already had, so it kept sending files that were in the cache.[^3] Chrome's and Akamai's studies found no clear gain, and in many cases slower pages.[^1]
 
-**Normal Process:**
-1. Browser requests HTML
-2. Server sends HTML
-3. Browser parses HTML
-4. Browser requests CSS, JS, images
-5. Server sends resources
+## Clean up the server
 
-**With Server Push:**
-1. Browser requests HTML
-2. Server sends HTML + pushes CSS, JS immediately
-3. Browser receives resources before parsing HTML
-4. Faster rendering (when done correctly)
+Leftover configuration is mostly harmless, since a server must not push to a client that has switched the feature off.[^4] Removing it saves the next person from tuning something that has no effect.
 
-### Important Note About Server Push in 2025
+- **Nginx:** delete `http2_push` and `http2_push_preload`. Both have been obsolete since version 1.25.1.[^5]
+- **Apache:** push is still on by default in `mod_http2`, and `Link: rel=preload` headers trigger it.[^6] Set `H2Push off` and remove any `H2PushResource` lines, unless you use them for Early Hints (below). Keep the `Link` headers if they are useful, because browsers read them as [preload hints](doc:concepts/web-performance/resource-hints).
 
-**Chrome has removed support for HTTP/2 Server Push** as of version 106 (2022). Other browsers are following suit.
+## Early Hints does the same job better
 
-**Why It's Being Deprecated:**
-- High complexity, low adoption
-- Easy to misconfigure and harm performance
-- Better alternatives exist (preload, early hints)
-- Caching issues difficult to solve
+With status 103, the server sends a short first response that lists the files the page will need, while it is still building the page. The browser then decides what to fetch, and skips what it has.[^3]
 
-**Modern Alternatives:**
-- `<link rel="preload">` - Better browser support
-- 103 Early Hints - New standard, better design
-- HTTP/3 doesn't include server push
-- Resource prioritization via Priority Hints
-
-### Impact on Your Business
-
-**When Misconfigured:**
-- Wasted bandwidth from pushing cached resources
-- Slower page loads from over-pushing
-- Increased server load
-- Cache invalidation problems
-
-**Modern Best Practice:**
-- Remove server push configurations
-- Use preload links instead
-- Implement 103 Early Hints where available
-- Focus on resource prioritization
-
-## Common Causes
-
-### Over-Pushing Resources
-
-```apache
-# Wrong: Pushing too many resources
-Link: </css/style.css>; rel=preload; as=style
-Link: </js/script1.js>; rel=preload; as=script
-Link: </js/script2.js>; rel=preload; as=script
-Link: </js/script3.js>; rel=preload; as=script
-Link: </images/hero.jpg>; rel=preload; as=image
-Link: </images/logo.png>; rel=preload; as=image
-Link: </fonts/font.woff2>; rel=preload; as=font
-# Result: Bandwidth waste, slow connection saturation
-```
-
-### Pushing Cached Resources
-
-```nginx
-# Wrong: No cache-awareness
-location / {
-    http2_push /css/style.css;
-    http2_push /js/app.js;
-}
-# Problem: Pushes even if browser has cached versions
-```
-
-### Pushing Wrong Resources
-
-```apache
-# Wrong: Pushing non-critical resources
-Link: </analytics.js>; rel=preload; as=script
-Link: </ads.js>; rel=preload; as=script
-# Problem: Delays critical resource delivery
-```
-
-### Push Without HTTP/2
-
-```nginx
-# Configuration exists but HTTP/2 not enabled
-http2_push /style.css;
-# No effect without HTTP/2
-```
-
-## How to Diagnose
-
-### Method 1: Chrome DevTools Network Tab
-
-**Note:** Server Push removed in Chrome 106+, but you can check headers:
-
-1. Open DevTools (`F12`)
-2. Go to Network tab
-3. Reload page
-4. Click on HTML document
-5. Check Response Headers for `Link:` headers with `rel=preload`
-
-**What to Look For:**
-```
-Link: </css/style.css>; rel=preload; as=style
-Link: </js/app.js>; rel=preload; as=script
-```
-
-### Method 2: Check HTTP/2 Status
-
-1. Open DevTools Network tab
-2. Right-click column headers
-3. Enable "Protocol" column
-4. Look for "h2" (HTTP/2) or "h3" (HTTP/3)
-
-**What to Look For:**
-- Protocol: h2 (HTTP/2 enabled)
-- Protocol: http/1.1 (HTTP/2 not enabled)
-- Protocol: h3 (HTTP/3, no push support)
-
-### Method 3: WebPageTest
-
-1. Visit [WebPageTest.org](https://www.webpagetest.org/)
-2. Enter your URL
-3. Run test
-4. Check "Connection View"
-5. Look for pushed resources
-
-**What to Look For:**
-- Resources marked as "PUSH_PROMISE"
-- Pushed resources vs. requested resources
-- Push timing and efficiency
-
-### Method 4: Command Line Testing
-
-```bash
-# Check for HTTP/2 support
-curl -I --http2 https://example.com
-
-# Look for:
-HTTP/2 200
-
-# Check for Link headers
-curl -I https://example.com | grep -i "link:"
-```
-
-### Method 5: Server Configuration Check
-
-**Apache:**
-```bash
-# Check if mod_http2 is enabled
-apache2ctl -M | grep http2
-
-# Check configuration
-grep -r "H2Push" /etc/apache2/
-```
-
-**Nginx:**
-```bash
-# Check nginx version (1.13.9+ for push)
-nginx -v
-
-# Check configuration
-grep -r "http2_push" /etc/nginx/
-```
-
-## General Fixes
-
-### Fix 1: Migrate to Preload (Recommended)
-
-Replace server push with `<link rel="preload">`:
-
-```html
-<!-- In HTML <head> -->
-<link rel="preload" href="/css/critical.css" as="style">
-<link rel="preload" href="/js/app.js" as="script">
-<link rel="preload" href="/fonts/font.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/images/hero.jpg" as="image">
-
-<!-- Then load normally -->
-<link rel="stylesheet" href="/css/critical.css">
-<script src="/js/app.js" defer></script>
-```
-
-**Benefits:**
-- Better browser support
-- Browser handles caching properly
-- Easier to implement
-- More granular control
-
-### Fix 2: Implement 103 Early Hints
-
-Modern alternative to server push:
-
-**Server sends 103 response immediately:**
 ```http
-HTTP/1.1 103 Early Hints
-Link: </style.css>; rel=preload; as=style
-Link: </script.js>; rel=preload; as=script
+HTTP/2 103
+link: </css/main.css>; rel=preload; as=style
 
-HTTP/1.1 200 OK
-Content-Type: text/html
-...
+HTTP/2 200
+content-type: text/html
 ```
 
-**Cloudflare Example:**
-```javascript
-// Cloudflare Worker
-export default {
-  async fetch(request) {
-    const response = await fetch(request);
+It helps only when the server takes noticeable time to produce the HTML. If the page comes straight from a cache, there is no waiting time to fill.[^3] Fix a slow [first byte](doc:concepts/web-performance/ttfb) first if you can.
 
-    // Send Early Hints
-    return new Response(response.body, {
-      status: response.status,
-      headers: {
-        ...response.headers,
-        'Link': '</css/style.css>; rel=preload; as=style, </js/app.js>; rel=preload; as=script'
-      }
-    });
-  }
-}
-```
+The two kinds of hint arrived in different versions, and Safari takes only one of them:[^3]
 
-### Fix 3: Remove Server Push Configuration
+| Browser | Early Hints with `preconnect` | Early Hints with `preload` |
+|---|---|---|
+| Chrome, Edge | 103 | 103 |
+| Firefox | 120 | 123 |
+| Safari | 17 | No |
 
-**Apache (.htaccess or httpd.conf):**
+Most browsers accept the hints only over HTTP/2 or HTTP/3.[^3]
 
-```apache
-# Remove these directives:
-# H2Push Off
-# H2PushResource add /css/style.css
-# H2PushPriority * after
+- **CDN:** Cloudflare, Fastly and Akamai each document their own support.[^3] This is the least work.
+- **Nginx 1.29.0 and later:** the `early_hints` directive passes on a 103 response,[^7] so your application has to send it.
+- **Apache 2.4.58 and later:** add hints with `H2EarlyHint` and set `H2EarlyHints on`, which is off by default. With that setting on, files listed with `H2PushResource` are announced in the 103 response too.[^6]
 
-# Or explicitly disable:
-H2Push Off
-```
-
-**Nginx (nginx.conf):**
-
-```nginx
-# Remove these directives:
-# http2_push /css/style.css;
-# http2_push /js/app.js;
-
-# Comment them out:
-# location / {
-#     http2_push /css/style.css;
-# }
-```
-
-**Node.js (Express):**
-
-```javascript
-// Remove server push code
-// const http2 = require('http2');
-// stream.pushStream({ ':path': '/css/style.css' }, ...);
-
-// Use Link headers for preload instead
-app.use((req, res, next) => {
-  res.setHeader('Link', '</css/style.css>; rel=preload; as=style');
-  next();
-});
-```
-
-### Fix 4: Optimize Preload Strategy
-
-Only preload critical resources:
-
-```html
-<!-- Good: Preload only critical above-fold resources -->
-<head>
-  <!-- Critical CSS -->
-  <link rel="preload" href="/css/critical.css" as="style">
-
-  <!-- Critical font -->
-  <link rel="preload" href="/fonts/main.woff2" as="font" type="font/woff2" crossorigin>
-
-  <!-- LCP image -->
-  <link rel="preload" href="/images/hero.jpg" as="image" fetchpriority="high">
-
-  <!-- Critical JavaScript -->
-  <link rel="preload" href="/js/app.js" as="script">
-</head>
-```
-
-```html
-<!-- Bad: Preloading everything -->
-<head>
-  <link rel="preload" href="/css/style.css" as="style">
-  <link rel="preload" href="/css/responsive.css" as="style">
-  <link rel="preload" href="/css/print.css" as="style">
-  <link rel="preload" href="/js/analytics.js" as="script">
-  <link rel="preload" href="/js/ads.js" as="script">
-  <!-- Too many preloads harm performance -->
-</head>
-```
-
-### Fix 5: Use Resource Hints Properly
-
-Combine preload with other hints:
-
-```html
-<!-- DNS prefetch for third-party domains -->
-<link rel="dns-prefetch" href="https://analytics.google.com">
-
-<!-- Preconnect for critical third-party resources -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-<!-- Preload critical resources -->
-<link rel="preload" href="/css/critical.css" as="style">
-
-<!-- Prefetch for next page navigation -->
-<link rel="prefetch" href="/next-page.html">
-```
-
-### Fix 6: Implement Priority Hints
-
-Use `fetchpriority` for better control:
-
-```html
-<!-- High priority: LCP image -->
-<img src="hero.jpg" fetchpriority="high" alt="Hero">
-
-<!-- Low priority: Below-fold image -->
-<img src="footer-logo.png" fetchpriority="low" loading="lazy" alt="Logo">
-
-<!-- High priority: Critical CSS -->
-<link rel="preload" href="/critical.css" as="style" fetchpriority="high">
-
-<!-- Low priority: Analytics -->
-<script src="/analytics.js" fetchpriority="low" async></script>
-```
-
-### Fix 7: Configure CDN-Level Optimizations
-
-**Cloudflare:**
-- Enable "Early Hints" in Speed settings
-- Configure custom cache rules
-- Use Workers for dynamic hints
-
-**Other CDNs:**
-- Check for Early Hints support
-- Configure edge caching properly
-- Review resource prioritization options
-
-## Platform-Specific Guides
-
-Detailed implementation instructions for your specific platform:
-
-| Platform | Troubleshooting Guide |
-|----------|----------------------|
-| **WordPress** | [WordPress Troubleshooting](doc:wordpress/troubleshoot/common-problems) |
-
-## Testing & Validation
-
-After implementing fixes:
-
-### Step 1: Verify Preload Headers
-
-```bash
-# Check for Link headers
-curl -I https://example.com
-
-# Look for:
-Link: </css/style.css>; rel=preload; as=style
-```
-
-### Step 2: Chrome DevTools Network Tab
-
-1. Open DevTools (`F12`)
-2. Go to Network tab
-3. Enable "Priority" column
-4. Reload page
-5. Verify:
-   - Preloaded resources load early
-   - Correct priorities (High, Low, etc.)
-   - No duplicate requests
-
-### Step 3: PageSpeed Insights
-
-1. Run test on [PageSpeed Insights](https://pagespeed.web.dev/)
-2. Check for warnings:
-   - "Preload key requests" - should pass if implemented
-   - No warnings about render-blocking
-3. Verify improved FCP and LCP
-
-### Step 4: WebPageTest
-
-1. Run test on [WebPageTest](https://www.webpagetest.org/)
-2. Check waterfall chart
-3. Verify preloaded resources start early
-4. Check for connection efficiency
-
-### Step 5: Lighthouse Audit
-
-1. Open DevTools
-2. Go to Lighthouse tab
-3. Run Performance audit
-4. Check:
-   - "Preload key requests" passes
-   - "Uses passive listeners" passes
-   - Overall performance score improved
-
-## Common Mistakes
-
-1. **Keeping old server push config** - Remove deprecated configurations
-2. **Preloading too many resources** - Limit to 3-5 critical resources
-3. **Preloading without using** - Every preload must be used on the page
-4. **Wrong as= attribute** - Must match resource type
-5. **Forgetting crossorigin for fonts** - Required for CORS
-6. **Not testing on slow connections** - Over-preloading hurts slow connections
-7. **Preloading third-party resources** - Only preload same-origin or CORS-enabled
-8. **Missing fetchpriority** - Not utilizing modern priority hints
-
-## Migration Checklist
-
-Moving from Server Push to modern alternatives:
-
-1. **Audit Current Setup**
-   - [ ] Document all pushed resources
-   - [ ] Identify critical vs. non-critical resources
-   - [ ] Check browser support requirements
-
-2. **Implementation**
-   - [ ] Remove server push configuration
-   - [ ] Add preload links for critical resources
-   - [ ] Implement priority hints
-   - [ ] Configure 103 Early Hints (if CDN supports)
-
-3. **Testing**
-   - [ ] Test with Chrome DevTools
-   - [ ] Run PageSpeed Insights
-   - [ ] Test on slow connections
-   - [ ] Verify performance metrics improved
-
-4. **Monitoring**
-   - [ ] Monitor Core Web Vitals
-   - [ ] Track LCP and FCP metrics
-   - [ ] Watch for regressions
-   - [ ] Adjust preload strategy as needed
+Hint only files whose names are stable. If the hint names last week's `main.fa231e9c.css` and the page asks for a newer one, the browser downloads both.[^3]
