@@ -1,8 +1,8 @@
 ---
-title: "Long tasks"
+title: "Long tasks and main thread work"
 group: "Running"
 order: 2
-summary: "How to find work that blocks the page for more than 50 milliseconds, on your machine and on visitors' devices, and how to break it up."
+summary: "How to find what keeps the browser's main thread busy, in the lab and on visitors' devices, and how to break up long tasks, stop forced layout and move work to a worker."
 status: proven
 checked: 2026-12-22
 sources:
@@ -29,13 +29,64 @@ sources:
       - "\"chrome\": { \"version_added\": \"129\" }"
       - "\"firefox\": { \"version_added\": \"142\" }"
       - "\"safari\": { \"version_added\": false }"
+  - url: https://web.dev/learn/performance/web-worker-overview
+    quotes:
+      - "in things such as scripting, some types of rendering work, HTML and CSS parsing,"
+      - "to perform the work of reading image metadata from a JPEG file off of the main thread"
+      - "Web workers are useful when you have computationally expensive work that just"
+  - url: https://developer.chrome.com/docs/lighthouse/performance/mainthread-work-breakdown
+    quotes:
+      - "flags pages that keep the main thread busy for longer than 4 seconds"
+      - "Lighthouse shows a breakdown of where CPU time was spent"
+      - "Script parsing and compilation"
+      - "Garbage collection"
+  - url: https://developer.chrome.com/docs/performance/insights/forced-reflow
+    quotes:
+      - "A forced reflow occurs when JavaScript queries geometric properties (such as offsetWidth) after styles have been invalidated by a change to the DOM state."
+      - "Multiple forced reflows in quick succession is called \"layout thrashing\"."
+  - url: https://web.dev/articles/avoid-large-complex-layouts-and-layout-thrashing
+    quotes:
+      - "you should always batch your style reads and do them first"
+      - "Layout is almost always scoped to the entire document."
+      - "Forced Reflow insight, to help you quickly identify cases of forced synchronous layouts"
+      - "Changes to \"geometric properties\", such as width, height, left, or top all require layout."
+      - "using the forcedStyleAndLayoutDuration property"
+  - url: https://web.dev/articles/stick-to-compositor-only-properties-and-manage-layer-count
+    quotes:
+      - "Today there are only two properties for which that is true - transforms and opacity"
+      - "the element on which you change these properties should be on its own compositor layer"
+      - "on devices with limited memory the impact on performance can far outweigh any benefit of creating a layer"
+      - "every layer you create requires memory and management"
+  - url: https://developer.chrome.com/docs/lighthouse/performance/non-composited-animations
+    quotes:
+      - "Lighthouse lists DOM nodes which have animations that were not composited along with the failure reason(s) for each animation"
+  - url: https://web.dev/articles/off-main-thread
+    quotes:
+      - "Web workers don't have access to the DOM"
+      - "it doesn't make your app faster"
+  - url: https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers
+    quotes:
+      - "Data passed between the main page and workers is copied, not shared (except for certain objects that can be explicitly shared)."
+      - "Transferable objects are transferred from one context to another with a zero-copy operation"
 ---
 
-A long task is any piece of work that keeps the browser's main thread busy for more than 50 milliseconds. Everything past 50 ms counts as blocking time: a 120 ms task blocks for 70.[^1] A click that lands during one has to wait, which is how long tasks turn into a poor [INP](doc:concepts/web-performance/inp).
+The browser does most of its work for a page on one thread: running scripts, reading HTML and CSS, and some of the drawing.[^4] A long task is any piece of that work that takes more than 50 milliseconds. Everything past 50 ms counts as blocking time: a 120 ms task blocks for 70.[^1] A click that lands during one has to wait, which is how long tasks turn into a poor [INP](doc:concepts/web-performance/inp).
+
+## See what the thread is busy with
+
+Lighthouse flags a page that keeps the main thread busy for more than 4 seconds during load, and shows what the time went on.[^5] Use that breakdown to choose where to look.
+
+| Category in Lighthouse[^5] | Go to |
+|---|---|
+| Script evaluation, script parsing and compilation | [Break them up](#break-them-up) below, or [send less JavaScript](doc:concepts/web-performance/javascript-execution) |
+| Style and layout | [Forced layout](#stop-forcing-layout) below, and [DOM size](doc:concepts/web-performance/dom-size) |
+| Rendering | [Animations](#animate-transform-and-opacity) below |
+| Parsing HTML and CSS | [CSS](doc:concepts/web-performance/css-optimization) |
+| Garbage collection | [Memory leaks](doc:concepts/web-performance/memory-leaks) |
 
 ## Find them on your machine
 
-Record the slow action in the DevTools Performance panel, with the CPU slowed down in its settings. Long tasks have a red triangle in the corner.[^1] Click one and read downwards to the function that took the time. If the time went to style and layout and not to a function of yours, see [main thread work](doc:concepts/web-performance/main-thread-work).
+Record the slow action in the DevTools Performance panel, with the CPU slowed down in its settings. Long tasks have a red triangle in the corner.[^1] Click one and read downwards to the function that took the time, or to the style and layout work it set off.
 
 ## Find them on visitors' devices
 
@@ -82,4 +133,31 @@ In a click handler, change what the visitor sees first, then pause, then do the 
 
 Older articles recommend `isInputPending()`. Google withdrew that advice, partly because the function can miss real input.[^1]
 
-If breaking the work up is not enough, there is too much of it. [Send less JavaScript](doc:concepts/web-performance/javascript-execution) or [move it to a worker](doc:concepts/web-performance/main-thread-work#move-calculation-to-a-worker).
+## Stop forcing layout
+
+The browser normally waits until your script has finished, then works out positions once. If the script changes a style and then asks for a size, the browser has to do the layout at once to answer.[^6] In a loop, that happens on every pass, which is called layout thrashing,[^6] and layout usually covers the whole document.[^7]
+
+```js
+// Slow: each pass reads after the previous pass wrote
+for (const card of cards) card.style.width = box.offsetWidth + 'px';
+
+// Fast: one read, then all the writes
+const width = box.offsetWidth;
+for (const card of cards) card.style.width = width + 'px';
+```
+
+Read first, then write.[^7] Sliders, sticky headers and "equal height" scripts are the usual offenders, and CSS grid, flexbox or `position: sticky` can often replace them outright.
+
+The "Forced reflow" insight in the Performance panel flags these cases. In the script entries of the code above, `forcedStyleAndLayoutDuration` gives the same cost on visitors' devices.[^7]
+
+## Animate transform and opacity
+
+Changing `width`, `top` or `left` in an animation repeats layout for every frame.[^7] `transform` and `opacity` can skip both layout and paint, if the element has its own layer.[^8] Move a panel with `transform: translateX()` instead of `left`. Lighthouse lists the animations that miss this, with the reason, under "Avoid non-composited animations".[^9]
+
+Do not put `will-change: transform` on everything as a precaution. Each layer takes memory, and on a weak phone the cost can outweigh the gain.[^8]
+
+## Move calculation to a worker
+
+A web worker runs JavaScript on its own thread. It suits heavy work with a small result, such as reading the metadata out of image files.[^4] It cannot touch the page,[^10] so most interface code and most analytics tags cannot move there.
+
+Data is copied on the way in and out, which can cost more than the work itself for large objects. Buffers such as `ArrayBuffer` can be transferred without a copy.[^11] A worker does not make the job finish sooner.[^10] It keeps the page responsive while the job runs.

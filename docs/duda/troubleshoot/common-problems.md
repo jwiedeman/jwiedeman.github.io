@@ -45,7 +45,7 @@ sources:
       - "To create a backup, in the left panel, click Settings, and then click Backup Site."
 ---
 
-Tracking has its own page: [events not firing](doc:duda/troubleshoot/events-not-firing). So do [slow loading](doc:duda/troubleshoot/slow-loading) and [layout shift](doc:duda/troubleshoot/layout-shift).
+Tracking has its own page: [events not firing](doc:duda/troubleshoot/events-not-firing). So does [slow loading and layout shift](doc:duda/troubleshoot/slow-loading).
 
 ## A change does not show on the live site
 

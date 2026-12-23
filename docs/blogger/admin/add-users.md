@@ -53,7 +53,7 @@ If the invitation seems lost, check that the person opened it while signed in to
 
 Open **Settings > Permissions > Blog admins and authors** and delete the person, or change them to Author.[^3] Their posts stay on the blog.[^5]
 
-Before a leaver's Google account is closed, read [images belong to the account that uploaded them](doc:blogger/admin/access-overview#images-belong-to-the-account-that-uploaded-them), or their pictures will vanish from the posts.
+Before a leaver's Google account is closed, read [images belong to the account that uploaded them](doc:blogger/admin/roles#images-belong-to-the-account-that-uploaded-them), or their pictures will vanish from the posts.
 
 Also check what else they could reach: apps they connected, the domain registrar, and the Analytics property.
 

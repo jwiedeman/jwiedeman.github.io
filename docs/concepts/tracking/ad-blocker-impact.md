@@ -101,7 +101,7 @@ Published figures measure different things:
 - Simo Ahava, who writes about analytics, tested his own home page in 2021: Tag Manager was blocked on about 7% of loads and Google Analytics on about 10%. His test could not see Firefox's own blocking.[^5]
 - Plausible, a competitor of Google Analytics, found 59% of visitors missing from Google Analytics when a post drew readers from Hacker News and Reddit in August 2021. Its author reports under 10% on food and lifestyle sites.[^6]
 
-To get your own number, compare a count that no blocker can touch with the same count in analytics. Orders are best, and [missing data](doc:concepts/tracking/missing-data#size-the-gap) shows how to match them. The gap also contains refused consent, so split it by browser before you blame blockers.
+To get your own number, compare a count that no blocker can touch with the same count in analytics. Orders are best, and [size the gap](doc:concepts/tracking/events-not-firing#size-the-gap) shows how to match them. The gap also contains refused consent, so split it by browser before you blame blockers.
 
 A test script must sit in the page itself. If Tag Manager is blocked, a test inside it never runs.[^5]
 

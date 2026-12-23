@@ -103,7 +103,7 @@ A single page can also override the global setting in its caching settings.[^3] 
 
 ## Fix the main image
 
-The **Hero Image** block uses the original file, at full size, as a CSS background.[^7] A photo straight from a camera is sent as it is, to phones too. Browsers also [find a background later](doc:concepts/web-performance/preload-scanner) than an `<img>`. Resize the file before you upload it.
+The **Hero Image** block uses the original file, at full size, as a CSS background.[^7] A photo straight from a camera is sent as it is, to phones too. Browsers also [find a background later](doc:concepts/web-performance/resource-hints#what-hides-a-file-from-the-preload-scanner) than an `<img>`. Resize the file before you upload it.
 
 The **Image** block has a sizing option that decides what is sent:[^8]
 

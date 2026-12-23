@@ -45,7 +45,7 @@ Stylesheets [block rendering](doc:concepts/web-performance/render-blocking-resou
 
 ## Replace @import
 
-A stylesheet pulled in with `@import` is invisible to the [preload scanner](doc:concepts/web-performance/preload-scanner). The browser finds it only after it has downloaded the file that contains it, which puts two blocking requests one after the other. Use a second `<link rel="stylesheet">`. Imports that a preprocessor such as Sass merges into one file at build time are harmless.[^1]
+A stylesheet pulled in with `@import` is invisible to the [preload scanner](doc:concepts/web-performance/resource-hints#what-hides-a-file-from-the-preload-scanner). The browser finds it only after it has downloaded the file that contains it, which puts two blocking requests one after the other. Use a second `<link rel="stylesheet">`. Imports that a preprocessor such as Sass merges into one file at build time are harmless.[^1]
 
 Look for this in themes and in font snippets pasted into a stylesheet.
 

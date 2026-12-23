@@ -70,7 +70,7 @@ Magento is a PHP ecommerce platform whose source code you can change. You run it
 | Edition | What it is |
 |---|---|
 | Magento Open Source | The free core, under the OSL 3.0 license[^1] |
-| Adobe Commerce | The paid edition: the same core plus features such as [admin action logs](doc:magento/admin/access-overview)[^2] and a [Tag Manager setting](doc:magento/with/google-tag-manager)[^3] |
+| Adobe Commerce | The paid edition: the same core plus features such as [admin action logs](doc:magento/admin/roles#who-changed-what)[^2] and a [Tag Manager setting](doc:magento/with/google-tag-manager)[^3] |
 | Adobe Commerce as a Cloud Service | Adobe's newer hosted service. Adobe ships the updates, and the Luma storefront is not supported[^5] |
 
 This book covers the first two. The Cloud Service has another storefront, so the script, theme and checkout advice here does not apply to it.

@@ -65,7 +65,7 @@ The bigger problem is underneath. Version 5.12 runs on Symfony 4.4,[^3] which st
 
 ## If you already run it
 
-Install [[fact:fork-cms#latest_version]] now. Up to 5.12.1, anyone with a back-end account could make themselves the all-powerful [God user](doc:fork-cms/admin/access-overview#the-god-user).[^12] Up to 5.12.0, a prepared link to the login page could send people to another site.[^5]
+Install [[fact:fork-cms#latest_version]] now. Up to 5.12.1, anyone with a back-end account could make themselves the all-powerful [God user](doc:fork-cms/admin/roles#the-god-user).[^12] Up to 5.12.0, a prepared link to the login page could send people to another site.[^5]
 
 Within version 5 an upgrade means overwriting the changed files and [clearing the cache](doc:fork-cms/troubleshoot/common-problems#template-changes-do-not-show).[^10] Keep your changes in your own theme, or the upgrade wipes them out. If you come from 5.12.1 or earlier, run `composer install` as well: 5.12.2 began to clean uploaded SVG files,[^3] and that needs an extra PHP library.[^2]
 

@@ -76,7 +76,7 @@ Chrome starts images at low priority and raises them only after layout shows tha
 <img src="/hero.avif" fetchpriority="high" width="1600" height="900" alt="...">
 ```
 
-Mark one image, not five. In a carousel, only the first slide deserves it.[^4] The image must also be a plain `<img>` in the HTML, or the [preload scanner](doc:concepts/web-performance/preload-scanner) misses it. Images further down the page are for [lazy loading](doc:concepts/web-performance/lazy-loading).
+Mark one image, not five. In a carousel, only the first slide deserves it.[^4] The image must also be a plain `<img>` in the HTML, or the [preload scanner](doc:concepts/web-performance/resource-hints#what-hides-a-file-from-the-preload-scanner) misses it. Images further down the page are for [lazy loading](doc:concepts/web-performance/lazy-loading).
 
 Always set `width` and `height`. Without them, the browser cannot reserve the space,[^5] and the text below jumps when the image arrives.
 

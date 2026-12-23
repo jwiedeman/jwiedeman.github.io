@@ -99,7 +99,7 @@ Set **This account is** to **Inactive**[^8] and save. It takes effect at once:
 
 Deleting also revokes the tokens.[^7] Open the user, enter your password and click **Delete User**.[^1] You cannot delete your own account.[^9] Inactive is the safer first step, because you can undo it.
 
-Then check the [other ways in](doc:magento/admin/access-overview#four-ways-into-a-store): integrations and server logins are not tied to the user.
+Then check the [other ways in](doc:magento/admin/roles#four-ways-into-a-store): integrations and server logins are not tied to the user.
 
 ## When someone cannot sign in
 

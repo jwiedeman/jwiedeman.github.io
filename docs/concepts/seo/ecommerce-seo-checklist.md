@@ -94,7 +94,7 @@ If you do not need filtered lists in search, block their URLs in robots.txt. Goo
 | The product is gone for good | Return a 404 or 410.[^6] Redirect only if a true replacement exists |
 | A category is empty | `noindex` while it is empty, 404 once it has been removed from the store's navigation[^3] |
 
-There is a catch in the second row. Google's John Mueller has said that out-of-stock pages tend to end up treated as [soft 404s](doc:concepts/seo/google-search-console-errors), which drops them from results, and that there is no fixed time for it. Search Engine Roundtable reported this in 2021; we found no such statement in Google's documentation.[^7] A page that still offers something, such as specifications, reviews, a restock date or alternatives, gives Google less reason to read it as an error.
+There is a catch in the second row. Google's John Mueller has said that out-of-stock pages tend to end up treated as [soft 404s](doc:concepts/seo/crawl-errors#soft-404-on-a-page-that-works), which drops them from results, and that there is no fixed time for it. Search Engine Roundtable reported this in 2021; we found no such statement in Google's documentation.[^7] A page that still offers something, such as specifications, reviews, a restock date or alternatives, gives Google less reason to read it as an error.
 
 ## Send product data two ways
 

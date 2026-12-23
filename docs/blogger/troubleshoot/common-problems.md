@@ -101,7 +101,7 @@ Leave it alone. Search Console may report a "Redirect error" because of it, but 
 
 ## Images disappeared from old posts
 
-- **The account that uploaded them was deleted.** The images go with it, even if that person left the blog years ago.[^8] See [images belong to the account](doc:blogger/admin/access-overview#images-belong-to-the-account-that-uploaded-them).
+- **The account that uploaded them was deleted.** The images go with it, even if that person left the blog years ago.[^8] See [images belong to the account](doc:blogger/admin/roles#images-belong-to-the-account-that-uploaded-them).
 - **They were pasted or dragged into the editor.** In 2021 such images could land on an unstable address that later stopped working. An address that starts with `lh`, such as `lh3.googleusercontent.com`, is the sign.[^9] Upload the file again with the editor's image button.
 
 ## The custom domain does not verify

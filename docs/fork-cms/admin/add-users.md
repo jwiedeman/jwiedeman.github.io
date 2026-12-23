@@ -77,7 +77,7 @@ A weak password is accepted. Fork scores its strength and stores the score,[^2] 
 
 ## Reset someone's password
 
-A user can change their own password if their group may use Users → Edit. Without Users → Add, that permission opens only their own profile,[^5] so it is safe to give to editors. For anybody else, only the [God user](doc:fork-cms/admin/access-overview#the-god-user) sees the password fields. An ordinary administrator does not.[^5] The other routes are:
+A user can change their own password if their group may use Users → Edit. Without Users → Add, that permission opens only their own profile,[^5] so it is safe to give to editors. For anybody else, only the [God user](doc:fork-cms/admin/roles#the-god-user) sees the password fields. An ordinary administrator does not.[^5] The other routes are:
 
 - The forgotten-password link on the login page,[^9] if the site can send email.
 - The command line, since 5.12.0:[^8][^10]

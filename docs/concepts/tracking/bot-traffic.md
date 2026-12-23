@@ -68,7 +68,7 @@ Many bots never appear in web analytics, because they do not run the tracking sc
 
 In 2026, 60% of requests for HTML pages on Cloudflare's network came from bots.[^1] That is a figure for servers, not for analytics. A study by Vercel and MERJ, published in December 2024, found that none of the major AI crawlers ran JavaScript, including those of OpenAI, Anthropic, Meta and Perplexity; Googlebot and Applebot did.[^2] In 2026 Plausible still says the same of the crawlers from OpenAI, Anthropic and Perplexity.[^3] A crawler that only downloads the page never starts a tag. Plausible, comparing its own reports with a server log, saw 18 times more page views in the log.[^3]
 
-So a log with far more traffic than your reports is normal, and is no proof that [data is missing](doc:concepts/tracking/missing-data).
+So a log with far more traffic than your reports is normal, and is no proof that [data is missing](doc:concepts/tracking/events-not-firing#size-the-gap).
 
 ## Bots that do get counted
 

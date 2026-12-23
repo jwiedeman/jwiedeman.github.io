@@ -93,7 +93,7 @@ order: 2
 
 1. Go to **Dashboard → Members → Add User**.[^1]
 2. Enter a username, password and email address.
-3. Check the groups under **Place this user into groups**.[^2] Without one, the account can log in but gets only what every registered user has. See [how access works](doc:concrete-cms/admin/access-overview).
+3. Check the groups under **Place this user into groups**.[^2] Without one, the account can log in but gets only what every registered user has. See [groups and permissions](doc:concrete-cms/admin/roles).
 4. Click **Add**.[^2]
 
 Usernames have 3 to 64 letters, numbers, dots and underscores. Hyphens are refused. Passwords need only five characters by default, with no rule about what they contain.[^3] Raise that first under **Dashboard → System & Settings → Login & Registration → Password Requirements**.[^1]

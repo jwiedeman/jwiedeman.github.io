@@ -52,7 +52,7 @@ Sprinklr's setup screen for X conversion events has two windows: **post-engageme
 
 **"Total conversions" leaves types out.** X's formula adds custom, site visit, sign-up, download and purchase conversions.[^4] It includes site visits, which can swamp sales, and omits add to cart and checkout. Compare one conversion type at a time with your order system.
 
-For the order in which to check a gap, see [conversion counts that differ](doc:concepts/tracking/conversion-mismatch).
+For the order in which to check a gap, see [conversion counts that differ](doc:concepts/tracking/data-discrepancies#conversion-counts-that-differ).
 
 ## The click ID
 

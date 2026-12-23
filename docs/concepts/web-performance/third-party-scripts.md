@@ -69,7 +69,7 @@ In a tag manager, pause or delete what you do not use. A tag stopped only by a b
 
 Use `async` or `defer` for all of them unless the page cannot be drawn without the script.[^1] A blocking script from another company makes your page depend on its server: if it hangs, your page stays blank until the request times out. You can rehearse that in WebPageTest's SPOF tab.[^1]
 
-`async` only frees the download. The script still runs on the [main thread](doc:concepts/web-performance/main-thread-work), and that part you cannot fix from outside.
+`async` only frees the download. The script still runs on the [main thread](doc:concepts/web-performance/long-tasks), and that part you cannot fix from outside.
 
 **Facades.** A facade is a still picture of the widget that loads the real one on click.[^5] Ready-made ones exist for video players and chat widgets. The price is lost features, such as an unread message badge,[^5] and an extra piece of code to maintain. Lighthouse 13 stopped recommending facades, partly because some developers did not want facades made by people unconnected to the vendor.[^6]
 

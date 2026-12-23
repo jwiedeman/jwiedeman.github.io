@@ -1,6 +1,6 @@
 ---
 title: "How to debug"
-summary: "Find where tracking breaks by checking five points in order, from the page to the vendor."
+summary: "Find where tracking breaks by checking five points in order, and see from outside, without account access, whether a container loads and which version is live."
 status: proven
 checked: 2026-12-23
 sources:
@@ -47,6 +47,18 @@ sources:
   - url: https://www.simoahava.com/analytics/new-preview-mode-google-tag-manager/
     quotes:
       - "Go to the Versions tab in the Google Tag Manager user interface"
+  - url: https://www.googletagmanager.com/gtm.js?id=GTM-5CVQBG
+    quotes:
+      - "\"resource\": { \"version\":\""
+      - "\"macros\":[{\"function\":"
+      - "\"tags\":[{\"function\":"
+      - "\"predicates\":["
+  - url: https://www.analyticsmania.com/post/google-tag-manager-404-error/
+    quotes:
+      - "Your browser is requesting data from Google's servers although that container is still not published yet"
+  - url: https://www.analyticsmania.com/post/google-tag-manager-firing-twice/
+    quotes:
+      - "it sends two requests to Google Tag Manager"
 order: 1
 ---
 
@@ -54,11 +66,40 @@ Data passes five points. Check them in order and stop at the first that fails, b
 
 | Point | How to check | If it fails |
 |---|---|---|
-| 1. The container loads | Network tab, filter `gtm.js`: a successful request to `googletagmanager.com`[^1] | [Install checks](doc:google-tag-manager/setup/install) |
+| 1. The container loads | Network tab, filter `gtm.js`: a successful request to `googletagmanager.com`[^1] | [Read the `gtm.js` request](#check-the-container-from-outside) |
 | 2. The event arrives | Type `dataLayer` in the console and look for your event | The site's code, not GTM |
 | 3. The trigger matches | [Preview](doc:google-tag-manager/use/preview), select the event, open the tag: a red X marks the condition that failed[^2] | [Tag does not fire](doc:google-tag-manager/troubleshoot/events-not-firing) |
 | 4. The values are right | Preview, Variables tab, on the same event[^2] | [Data layer](doc:google-tag-manager/setup/data-layer) |
 | 5. The vendor accepts it | Network tab, then the vendor's debug view. "Fired" in preview does not prove the data was sent[^3] | The tag's settings or the vendor |
+
+## Check the container from outside
+
+You can do this without a login to Tag Manager. Filter the Network tab for `gtm.js` and reload. [The install page](doc:google-tag-manager/setup/install#check-that-it-loads) explains the usual results. Three need more care:
+
+- **404.** The ID is probably wrong: a made-up one returned 404 when we tried it on December 22, 2026. In 2021 Analytics Mania gave another cause, a container that was never published.[^10] Suspect this only in an old container, because new ones [start with a published version](doc:google-tag-manager/setup/install#check-that-it-loads).
+- **Two requests.** With the same ID, first leave preview mode, which makes two requests by itself.[^11] If there are still two, the snippet is installed twice. With different IDs, there are two containers. Find out who owns the second.
+- **No request.** The site may load the container [through its own domain](doc:google-tag-manager/setup/google-tag-gateway) under another path. Search all responses for `GTM-`.
+
+Compare the ID on the page with the one in your account. They can differ after a redesign, an agency change or a copied staging site. If nobody can open the live container, install one you control, rebuild the tags you need and remove the old snippet in the same release, so that nothing is [counted twice](doc:concepts/tracking/duplicate-events).
+
+## Read the live version
+
+The container file shows which version visitors get. Near the top, the published version number is in plain text:[^9]
+
+```text
+"resource": {
+  "version":"514",
+```
+
+Open the full address of the `gtm.js` request in a new tab and compare the number with the **Versions** page. Google does not document this. We read it in a public container's file on December 22, 2026.
+
+| The number is | Then |
+|---|---|
+| The one you published | Publishing worked. Look at the tag |
+| Older | You published another container, or your browser or a proxy holds an old copy. Reload with the cache disabled |
+| Newer | Someone has published since. Read their version before you change anything |
+
+The file also holds the container's tags, trigger rules and variables,[^9] and anyone can read it. Never put a password or a secret API key in a tag.
 
 ## Useful in the console
 
@@ -93,7 +134,7 @@ Tick **Preserve log**, or requests sent just before a page change disappear from
 
 ## It works in preview but not live
 
-1. It was never published, or only to an environment. Look at the live version under **Versions**.[^8]
+1. It was never published, or only to an environment. Look at the live version under **Versions**,[^8] and [compare it with the file on the site](#read-the-live-version).
 2. Your visitors have a cached copy. When we requested `gtm.js` on December 23, 2026, its header let browsers reuse it for 15 minutes (`max-age=900`).
 3. You accepted the cookie banner and they did not. A tag's consent checks can hold it back.[^6]
 4. They use an ad blocker.[^6]

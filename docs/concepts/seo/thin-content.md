@@ -74,7 +74,7 @@ To a degree. Google says ranking works mainly page by page, that site-wide signa
 
 Start from pages that get no search clicks over a year and that nobody reaches from inside the site, then read them. Ask Google's own question: does it offer original information, reporting, research or analysis?[^6]
 
-Look hardest at pages a system made and nobody wrote: tag and author archives, empty categories, location pages with only the town name changed, and profiles with no content. A page that is nearly empty or shows an error message can also appear in Search Console as a [soft 404](doc:concepts/seo/google-search-console-errors).[^7]
+Look hardest at pages a system made and nobody wrote: tag and author archives, empty categories, location pages with only the town name changed, and profiles with no content. A page that is nearly empty or shows an error message can also appear in Search Console as a [soft 404](doc:concepts/seo/crawl-errors#soft-404-on-a-page-that-works).[^7]
 
 ## Choose what to do
 

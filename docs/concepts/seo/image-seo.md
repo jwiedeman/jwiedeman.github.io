@@ -49,6 +49,9 @@ sources:
       - "add a robots.txt file to the root of the site that hosts the image"
       - "To make sure a particular image is blocked no matter where it appears, use the noindex X-Robots-Tag HTTP response header."
       - "the images may resurface in Google's search results once the removal request expires"
+  - url: https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme
+    quotes:
+      - "A user indicates their preference through an operating system setting (e.g., light or dark mode) or a user agent setting."
 ---
 
 Google can index an image if it is in the `src` of an `<img>` element. It does not index CSS background images.[^1] If an image is missing from search, check that before writing better file names.
@@ -62,6 +65,17 @@ Google can index an image if it is in the `src` of an `<img>` element. It does n
 ```
 
 Keep the plain `src` even with `srcset` or `<picture>`, because some crawlers do not understand the newer attributes. Google Search accepts BMP, GIF, JPEG, PNG, WebP, SVG and AVIF.[^1]
+
+If an image changes with dark mode, put the version you want in search in `src` and offer the other as a `<source>`:
+
+```html
+<picture>
+  <source srcset="/chart-dark.png" media="(prefers-color-scheme: dark)">
+  <img src="/chart-light.png" alt="Monthly orders, January to June" width="800" height="450">
+</picture>
+```
+
+The `media` query follows the setting of the operating system or browser,[^7] not a theme switch on your own site. If you offer a switch, a script has to change the image too.
 
 ## Lazy loading can hide images
 

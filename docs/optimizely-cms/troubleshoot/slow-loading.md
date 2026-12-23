@@ -87,7 +87,7 @@ The same Optimizely page has a ready-made tag helper that writes a full `srcset`
 Two pieces of Optimizely's own sample code cause this when they are copied into a real site:
 
 - **The tag helper for resized images marks every image as lazy** and gives none of them priority.[^2] That is right further down the page and wrong for the hero. Add a parameter so that the hero gets `loading="eager"` and `fetchpriority="high"`.
-- **Alloy's Jumbotron block sets its picture as a CSS background** on a `div`.[^3] The browser's [preload scanner](doc:concepts/web-performance/preload-scanner) does not find background images, and they cannot have a `srcset`. Rebuild the block with a real `<img>` behind the text.
+- **Alloy's Jumbotron block sets its picture as a CSS background** on a `div`.[^3] The browser's [preload scanner](doc:concepts/web-performance/resource-hints#what-hides-a-file-from-the-preload-scanner) does not find background images, and they cannot have a `srcset`. Rebuild the block with a real `<img>` behind the text.
 
 ## Pages are built again for every visitor
 

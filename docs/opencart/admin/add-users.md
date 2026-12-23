@@ -77,7 +77,7 @@ sources:
 order: 3
 ---
 
-This page is about people who work in the admin panel. Customers are separate accounts, as [how access works](doc:opencart/admin/access-overview) explains.
+This page is about people who work in the admin panel. Customers are separate accounts, as [groups, permissions and access](doc:opencart/admin/roles) explains.
 
 ## Add a user
 

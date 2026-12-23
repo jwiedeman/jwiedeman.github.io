@@ -27,6 +27,8 @@ How to paste any script into a builder lives on one page per builder, `setup/add
 | `reference/` | Complete lists: events, parameters, limits, APIs |
 | `history/` | Origins, owners, renames, versions, shutdown |
 
+When a page is merged, renamed or removed, add `old/page/id: new/page/id#anchor` to `docs/_moved.yaml`; the old address then redirects.
+
 Pages sit directly on a shelf, never deeper. No other folders. Indexes, sidebars and the lists of pairs are generated; do not write link lists by hand.
 
 Use these page names when the topic applies, so every platform reads the same way: `setup/plan`, `setup/install`, `setup/add-scripts`, `setup/data-layer`, `setup/track-events`, `setup/cross-domain`, `setup/server-side`, `setup/consent`, `use/themes`, `use/apps`, `admin/plans`, `admin/roles`, `admin/add-users`, `admin/remove-users`, `admin/data-retention`, `admin/delete-data`, `troubleshoot/common-problems`, `troubleshoot/events-not-firing`, `troubleshoot/debugging`, `troubleshoot/why-numbers-differ`, `reference/events`, `reference/limits`, `history/timeline`.

@@ -83,6 +83,6 @@ The API allows 2,000 inspections a day and 600 a minute for each property.[^6] F
 
 ## Read the trend with care
 
-In mid-2026 the report was updated so irregularly that changes appeared in jumps of 10 to 18 days, according to Search Engine Roundtable.[^9] A cliff on one day may be weeks of small changes. Compare months, and read the report's date first. [Search Console errors](doc:concepts/seo/google-search-console-errors#check-the-date-before-you-check-the-site) has the details.
+In mid-2026 the report was updated so irregularly that changes appeared in jumps of 10 to 18 days, according to Search Engine Roundtable.[^9] A cliff on one day may be weeks of small changes. Compare months, and read the report's date first. [Crawl errors](doc:concepts/seo/crawl-errors#check-the-date-before-you-check-the-site) has the details.
 
 "Indexed" is also not the same as "visible". Google says an indexed page may still not show up in results, for example because its quality is low or it does not fit what people search for.[^10] For that, look at impressions in the Performance report.

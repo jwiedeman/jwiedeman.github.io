@@ -56,7 +56,7 @@ The code is under the GNU AGPL version 3, with one addition: "Powered by nopComm
 - **Plugins** add payment, shipping, tax and tracking. Google Analytics and Facebook Pixel plugins come with the download: see [Google Analytics](doc:nopcommerce/with/google-analytics) and [Meta Ads](doc:nopcommerce/with/meta-ads) for what they really send.
 - **Custom HTML fields** take a pasted script. See [adding scripts](doc:nopcommerce/setup/add-scripts).
 - **Several stores** can run from one installation, and any setting can have a different value per store.[^5] When a setting seems to have no effect, check which store was chosen when it was saved.
-- **Everyone is a customer record**, shoppers and staff alike. [How access works](doc:nopcommerce/admin/access-overview) explains what that means for staff accounts.
+- **Everyone is a customer record**, shoppers and staff alike. [Roles and access](doc:nopcommerce/admin/roles) explains what that means for staff accounts.
 
 ## Upgrades are a project
 

@@ -1,7 +1,7 @@
 import { createReadStream, existsSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { defineConfig } from 'astro/config';
-import { DOCS_DIR } from './src/lib/docs.mjs';
+import { DOCS_DIR, movedDocs } from './src/lib/docs.mjs';
 
 /** Dev only: reload on docs/ edits, and serve the last build's search index. */
 const docsDev = {
@@ -35,7 +35,8 @@ export default defineConfig({
   prefetch: true,
   // Renamed pages keep their old URLs working.
   redirects: {
-    '/lab/analytics/ga4-sandbox': '/lab/analytics/ga4-spec/'
+    '/lab/analytics/ga4-sandbox': '/lab/analytics/ga4-spec/',
+    ...movedDocs(),
   },
   vite: { plugins: [docsDev] }
 });

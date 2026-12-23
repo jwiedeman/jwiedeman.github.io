@@ -1,15 +1,37 @@
 ---
-title: Roles and permissions
-summary: Bookmark let an owner add editors to a site, but the exact permissions have not been confirmed. The service has closed.
-status: imported
-order: 3
+title: Roles and access
+summary: Bookmark sites could have several users with different roles, and an agency's client could own the account. All access ended with the service.
+status: proven
+checked: 2026-12-22
+order: 1
 sources:
-  - https://web.archive.org/web/20230322104131/https://help.bookmark.com/en/articles/6143242-how-to-edit-guest-permissions-and-delete-editors
-  - https://web.archive.org/web/20230322100446/https://help.bookmark.com/en/articles/6142906-how-to-become-a-website-editor
+  - url: https://aidude.info/tools/bookmark
+    quotes:
+      - The platform supported multiple users with role-based access
+      - Users cannot retrieve or edit their existing websites, nor can they access the platform's support services.
+  - url: https://top10.com/website-builders/reviews/bookmarkcom
+    quotes:
+      - Sign up with your name and email address or simply link your Facebook or Google account.
+  - url: https://appsumo.com/products/bookmark-agency/
+    quotes:
+      - Bookmark also offers agents the ability to create a client account that is owned by the client.
+      - The client will have access to their own login and will be able to kick out the agency if needed.
+  - url: https://opensrs.com/blog/standing-out-in-the-website-builder-space-an-interview-with-ai-powered-bookmark
+    quotes:
+      - manage all of your clients in one place
+      - do it yourself or have us bill them for you
 ---
 
-Bookmark has closed, so no roles can be assigned or changed.
+Nobody can sign in to Bookmark now. Its former customers cannot retrieve or edit their sites or reach support.[^1] This page records how access worked, which still helps when a business and its old agency need to settle who held what.
 
-Going by their web addresses, its help center had articles titled "How to edit guest permissions and delete editors" and "How to become a website editor". The titles show that a site could have editors besides its owner. What each could do has not been checked, because the archived articles could not be opened when this page was written.
+## Signing in
 
-[How access works](doc:bookmark/admin/access-overview) covers what is confirmed.
+People signed up with a name and email address, or with a Facebook or Google account.[^2] If you used Facebook or Google, Bookmark may still appear in that account's list of connected apps. Remove it there.
+
+More than one person could work on a site, with access set by role, according to a directory that described the product.[^1] No source we could open lists the roles or says what each one allowed.
+
+## Sites built by an agency
+
+Bookmark let an agency create an account that its client owned. The client had a separate login and could remove the agency.[^3] Agencies managed all their clients from one dashboard, and chose whether to bill them directly or let Bookmark do it.[^4]
+
+So an old invoice does not settle who owned a site, since either company may have sent it. If you are trying to recover a domain name or original files, ask the agency as well as searching your own records.

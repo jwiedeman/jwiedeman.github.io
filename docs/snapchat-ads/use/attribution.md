@@ -65,4 +65,4 @@ For iPhone campaigns measured through Apple's SKAdNetwork, ad-level conversions 
 
 ## Why Snap and your analytics disagree
 
-Snap credits its own ads within its windows, including views. An analytics tool that credits the last click can claim the same order for another channel. To compare them more fairly, set Snap's view window to none and the swipe window to 1 or 7 days, and leave out engaged-view conversions, which the view window does not control. Then compare trends, not totals. More causes are on the [conversion mismatch](doc:concepts/tracking/conversion-mismatch) page.
+Snap credits its own ads within its windows, including views. An analytics tool that credits the last click can claim the same order for another channel. To compare them more fairly, set Snap's view window to none and the swipe window to 1 or 7 days, and leave out engaged-view conversions, which the view window does not control. Then compare trends, not totals. More causes are under [rules that move the credit](doc:concepts/tracking/data-discrepancies#rules-that-move-the-credit).

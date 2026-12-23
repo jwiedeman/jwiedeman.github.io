@@ -71,7 +71,7 @@ You cannot invite a user to a Jimdo website or give anyone limited rights.[^1] W
 3. If two-factor login is on, plan for it. Each login asks for a 6-digit code that goes to the account's email address and is valid for 5 minutes.[^2] Whoever cannot read that mailbox needs the code from you, or a backup code, which works once.[^2]
 4. Send the password through a password manager, not by email or chat, and agree on an end date.
 
-If the site shares an account with others, the login [opens all of them](doc:jimdo/admin/access-overview#what-the-login-reaches). For a small job it is safer to have texts and pictures sent to you and place them yourself.
+If the site shares an account with others, the login [opens all of them](doc:jimdo/admin/roles#what-the-login-reaches). For a small job it is safer to have texts and pictures sent to you and place them yourself.
 
 ## Take access back
 

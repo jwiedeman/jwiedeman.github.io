@@ -125,6 +125,21 @@ function build() {
   return { books, pages, pairsByTool, predecessors, backlinks, terms: buildTerms(books, pages) };
 }
 
+/** docs/_moved.yaml: `old/page/id: new/page/id` for merged, renamed and removed pages. Returns Astro redirects. */
+export function movedDocs() {
+  const file = join(DOCS_DIR, '_moved.yaml');
+  const moved = existsSync(file) ? (parseYaml(readFileSync(file, 'utf8')) ?? {}) : {};
+  const { pages } = getDocs();
+  return Object.fromEntries(
+    Object.entries(moved).map(([from, to]) => {
+      if (pages.has(from)) throw new Error(`docs/_moved.yaml: "${from}" still exists`);
+      if (!pages.has(String(to).split('#')[0])) throw new Error(`docs/_moved.yaml: "${from}" points to missing doc "${to}"`);
+      const [id, hash] = to.split('#');
+      return [`/docs/${from}`, docUrl(id) + (hash ? `#${hash}` : '')];
+    }),
+  );
+}
+
 const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 /** Every phrase that links itself: platform names and aliases, and the `terms` of concept pages. */

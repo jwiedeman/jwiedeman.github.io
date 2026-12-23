@@ -151,4 +151,4 @@ Files and databases can be copied up to production until **Production Mode** is 
 
 Acquia's **Views** are usually higher than page views in your analytics, and the difference is not a tracking fault. Views are counted on the server. They include development and staging traffic, API calls, and visitors who block scripts, none of which analytics normally records.[^12] The opposite happens if another company's CDN sits in front of the site, because pages it serves never reach Acquia's counter.[^12] The bill always follows Acquia's number.[^12]
 
-If Views rise with no matching rise in visitors, look for modules that call the server in the background. Acquia names Sitewide Alert and Site Alert.[^13] [Sitewide Alert](doc:acquia/troubleshoot/layout-shift#sitewide-alert) checks for new alerts every 15 seconds in its default settings.
+If Views rise with no matching rise in visitors, look for modules that call the server in the background. Acquia names Sitewide Alert and Site Alert.[^13] [Sitewide Alert](doc:acquia/troubleshoot/slow-loading#sitewide-alert) checks for new alerts every 15 seconds in its default settings.

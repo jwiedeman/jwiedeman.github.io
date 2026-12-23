@@ -3,7 +3,7 @@ title: "Structured data"
 group: "Structured data"
 order: 1
 terms: ["structured data"]
-summary: "What schema.org markup does in Google Search, which rich results are left after the 2023 to 2026 removals, and how to add and check it."
+summary: "What schema.org markup does in Google Search, which rich results are left after the 2023 to 2026 removals, how to add and check it, and what speakable markup does for voice search."
 status: proven
 checked: 2026-12-22
 sources:
@@ -52,6 +52,21 @@ sources:
       - "increases the risk of having a mismatch between page content and the structured data inserted using GTM"
       - "dynamically-generated markup can make Shopping crawls less frequent and less reliable"
       - "there are JavaScript limitations when using the code input"
+  - url: https://developers.google.com/search/docs/appearance/structured-data/organization
+    quotes:
+      - "Make sure the image looks how you intend it to look on a purely white background"
+  - url: https://developers.google.com/search/docs/appearance/structured-data/speakable
+    quotes:
+      - "This feature is in beta and subject to change."
+      - "The speakable property works for users in the U.S. that have Google Home devices set to English, and publishers that publish content in English."
+      - "The Google Assistant uses speakable structured data to answer topical news queries on smart speaker devices."
+      - "we recommend around 20-30 seconds of content per section of speakable structured data"
+  - url: https://www.seroundtable.com/google-video-on-voice-search-in-the-google-search-console-27995.html
+    quotes:
+      - "it's actually just a normal web search that I enter with the voice keyboard"
+      - "These queries are already logged in Search Console in the same way"
+      - "currently isn't logged in Search Console"
+      - "Aug 5, 2019 - 8:16 am"
 ---
 
 Structured data is a standard way to label what a page contains, such as a recipe's cooking time or a product's price.[^1] In Google Search it can make a page eligible for a rich result, which is a listing with extras like stars, prices or a video thumbnail. Eligible is the limit of the promise: Google does not guarantee that valid markup will show.[^2]
@@ -66,7 +81,7 @@ Schema.org has far more types than Google uses. Treat Google's own documentation
 |---|---|
 | Any site | [Breadcrumb](doc:concepts/seo/breadcrumbs), Organization, Profile page, [Video](doc:concepts/seo/youtube-seo-video-markup), Image metadata |
 | Shop or review site | [Product](doc:concepts/seo/product-schema-validation), [Review snippet](doc:concepts/seo/review-snippet-validation), Software app |
-| Publisher | Article, Subscription and paywalled content, Speakable |
+| Publisher | Article, Subscription and paywalled content, [Speakable](#speakable-and-voice-search) |
 | Local, travel, events | [Local business](doc:concepts/seo/business-nap-consistency#mark-up-the-details-on-your-own-site), [Event](doc:concepts/seo/event-schema-check), Vacation rental |
 | Recipes, film | Recipe, Movie, Carousel |
 | Jobs and learning | Job posting, Employer aggregate rating, Course list, Education Q&A, Math solver |
@@ -104,6 +119,14 @@ Google accepts JSON-LD, Microdata and RDFa equally.[^1] JSON-LD is the easiest t
 Fill every property Google lists as required, or the item is not eligible.[^2] For the recommended ones, a few complete and accurate values are better than many poor ones.[^1]
 
 Google can read JSON-LD that JavaScript adds to the page,[^1] so a tag manager works. It has two costs. Values typed into a tag drift away from the page, so read them from the page with variables. For products, Google warns that generated markup can make Shopping crawls less frequent and less reliable.[^8] Put prices and stock in the server's HTML.
+
+Google asks that the `logo` look right on a purely white background.[^9] If your header is dark, point the markup at a dark version of the logo, because a white one vanishes.
+
+## Speakable and voice search
+
+`speakable` marks the parts of an article that suit reading aloud. It is in beta, answers topical news questions on smart speakers, and works for English-language publishers and US users with Google Home devices set to English. Google suggests 20 to 30 seconds of speech per section.[^10] A shop, clinic or software company gains nothing from it. We found no other voice markup in Google's documentation, so "voice search optimization" is otherwise ordinary SEO.
+
+You may not be able to measure the result. In a 2019 video transcribed by Search Engine Roundtable, Google's John Mueller said that a query spoken into the search box is a normal web search and is logged like a typed one, while answers read aloud by Google Assistant were not logged in Search Console.[^11]
 
 ## Why valid markup shows nothing
 

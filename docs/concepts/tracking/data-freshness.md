@@ -62,7 +62,7 @@ If you are testing a tag and want to know why an event has not shown up yet, see
 | Meta Ads | Refreshed every 15 minutes | Until 28 days after being reported[^4] |
 | Google Ads | Conversions are not available instantly;[^5] imported ones take up to three hours under last-click attribution and can take longer under other models[^6] | For as long as the [conversion window](doc:google-ads/use/attribution), because a sale is added to the date of the ad that was clicked[^6] |
 
-Google Ads changes for much longer than site data, since a click today can earn a sale weeks from now, and the sale is added to the day of the ad. Last week's cost per sale therefore usually looks worse than it will in the end. Meta dates sales on your site [by when they happened](doc:concepts/tracking/conversion-mismatch#line-up-the-dates-before-comparing-days), so its past days move less.
+Google Ads changes for much longer than site data, since a click today can earn a sale weeks from now, and the sale is added to the day of the ad. Last week's cost per sale therefore usually looks worse than it will in the end. Meta dates sales on your site [by when they happened](doc:concepts/tracking/data-discrepancies#line-up-the-dates-before-comparing-days), so its past days move less.
 
 ## Reload the recent days on every run
 
