@@ -5,11 +5,28 @@ status: reviewed
 checked: 2026-12-16
 sources:
   - https://support.google.com/analytics/answer/9304153
-  - https://developers.google.com/tag-platform/gtagjs/install
-  - https://developers.google.com/tag-platform/gtagjs/reference
+  - url: https://developers.google.com/tag-platform/gtagjs/install
+    quotes:
+      - "Place the Google tag snippet immediately after the opening <head> HTML tag on every page you want to measure."
+      - "is deprecated and no longer included in default installation snippets"
+      - "will continue to work for backward compatibility"
+  - url: https://developers.google.com/tag-platform/gtagjs/reference
+    quotes:
+      - "you do not need to retag your website"
   - https://support.google.com/tagmanager/answer/17079602
-  - https://developers.google.com/tag-platform/security/guides/csp
+  - url: https://developers.google.com/tag-platform/security/guides/csp
+    quotes:
+      - "To use Google Analytics without any Ads features, the CSP must allow the following:"
+      - "https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com"
+      - "There are several ways to do this, such as using a nonce or a hash."
   - https://firebase.google.com/docs/analytics/get-started
+  - url: https://developers.google.com/analytics/devguides/collection/ga4/troubleshoot
+    quotes:
+      - "Data should start appearing in the Realtime report within minutes of the tag being correctly fired."
+      - "Most data in standard reports takes 24-48 hours to be fully processed and available."
+  - url: https://developers.google.com/analytics/devguides/collection/ga4/validate-ecommerce
+    quotes:
+      - "make sure you use the Google tag (gtag.js) or Google Tag Manager, but not both"
 order: 2
 ---
 
@@ -22,7 +39,7 @@ order: 2
 
 ## 2. Add the tag
 
-Use exactly one of these.
+Use exactly one of these. Two at once count some events twice.[^8]
 
 ### A. Your site builder has a Google Analytics field
 
@@ -34,9 +51,9 @@ Add the measurement ID as a Google tag inside your container. The steps are in [
 
 ### C. Code on the page
 
-In the stream's details, choose **View tag instructions → Install manually** and copy the snippet. Paste it directly after the opening `<head>` tag of every page.
+In the stream's details, choose **View tag instructions → Install manually** and copy the snippet. Paste it directly after the opening `<head>` tag of every page.[^2]
 
-There are two versions of the snippet in use. The current one, introduced with Google's 2026 merge of the Google tag and Tag Manager, has no `config` line:
+There are two versions of the snippet in use. The current one, introduced with Google's 2026 merge of the Google tag and Tag Manager, has no `config` line:[^2]
 
 ```html
 <!-- Google tag -->
@@ -48,7 +65,7 @@ There are two versions of the snippet in use. The current one, introduced with G
 </script>
 ```
 
-Older sites have this one. Google has deprecated the `config` command but says existing snippets keep working, so there is no need to replace it:
+Older sites have this one. Google has deprecated the `config` command but says existing snippets keep working, so there is no need to replace it:[^3]
 
 ```html
 <!-- Google tag (gtag.js) -->
@@ -66,14 +83,14 @@ Settings that used to go in `config` now belong in the tag's settings screen, or
 ## 3. Check it
 
 1. Open your site in a browser without an ad blocker.
-2. In Analytics, open **Reports → Realtime**. Your visit should appear. Collection can take up to 30 minutes to begin on a new stream.
+2. In Analytics, open **Reports → Realtime**. Your visit should appear. Data usually shows within minutes of the tag firing,[^7] but collection can take up to 30 minutes to begin on a new stream.[^1]
 3. If it does not, follow [Debugging](doc:google-analytics/troubleshoot/debugging).
 
-Standard reports stay empty for the first day. That is normal.
+Standard reports stay empty at first. That is normal: most of their data takes [[fact:google-analytics#processing_time]] to process.[^7]
 
 ## Content Security Policy
 
-If your site sends a `Content-Security-Policy` header, allow these or the browser blocks the tag without any visible error:
+If your site sends a `Content-Security-Policy` header, allow these. Otherwise the browser blocks the tag, and only the developer console says so:[^5]
 
 | Directive | Value |
 |---|---|
@@ -81,7 +98,7 @@ If your site sends a `Content-Security-Policy` header, allow these or the browse
 | `img-src` | `https://www.googletagmanager.com https://*.google-analytics.com` |
 | `connect-src` | `https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com` |
 
-The inline script needs a nonce or hash as well. Linking Google Ads or turning on advertising features needs more domains; Google's [CSP guide](https://developers.google.com/tag-platform/security/guides/csp) lists them.
+The inline script needs a nonce or hash as well.[^5] Linking Google Ads or turning on advertising features needs more domains; Google's [CSP guide](https://developers.google.com/tag-platform/security/guides/csp) lists them.
 
 ## Apps
 
