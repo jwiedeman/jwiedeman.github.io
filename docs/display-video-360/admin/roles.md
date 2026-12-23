@@ -1,7 +1,7 @@
 ---
 title: Roles
 summary: DV360 roles come in five families and are given per partner or advertiser. Admin exists only at partner level and is the only role with full control of users and billing.
-status: reviewed
+status: proven
 checked: 2026-12-23
 sources:
   - url: https://developers.google.com/display-video/api/reference/rest/v5/users
@@ -23,7 +23,20 @@ sources:
   - url: https://developers.google.com/display-video/api/guides/tasks/grant-user-access/update-access
     quotes:
       - "To update a user's role for a resource, the request must also remove the user's existing role"
-  - https://support.google.com/displayvideo/answer/2723011
+  - url: https://support.google.com/displayvideo/answer/2723011
+    quotes:
+      - "This role only exists at the partner level"
+      - "They can see other users but can't create or edit users. They cannot access billing features"
+      - "These users have access to all client cost metrics, such as Client Cost, Client Cost eCPM, and Client Cost Viewable eCPM"
+      - "Upload, create, edit, and delete creatives and use the format gallery"
+      - "Creative admin users have the same access and limitations as creative users"
+      - "Partner client users can't view details related to linked partners or advertisers, billable cost, or platform fees throughout Display & Video 360"
+      - "The default revenue model is viewable, but it cannot be changed"
+      - "Partner client users can view and edit partner revenue or fees at line item level"
+      - "can only update user permissions for other partner client users"
+      - "You can have one user role per partner and/or advertiser you have access to"
+      - "All of your user roles across the partners and advertisers you have access to must be within the same family of roles"
+      - "You could not have creative admin access to advertiser 456"
 order: 2
 ---
 
@@ -40,15 +53,17 @@ The table follows the role descriptions in Google's API reference.[^1] What it a
 | **Reporting only – limited** | `LIMITED_REPORTING_ONLY` | Seven client-safe report types only: General, Audience Performance, Cross-Partner, Keyword, Order ID, Category and Third-Party Data Provider. Shows client cost metrics[^4] |
 | **Creative** | `CREATIVE` | Manage creatives;[^4] see media plans without costs or Marketplace |
 | **Creative admin** | `CREATIVE_ADMIN` | Creative, plus adding other creative admins and creative users |
-| **Partner client** | `STANDARD_PARTNER_CLIENT` | Campaign, creative and report work, without seeing revenue models or markups. Cannot change users or see billing. Advertiser level only. Also hides linked accounts, billable cost and platform fees[^4] |
+| **Partner client** | `STANDARD_PARTNER_CLIENT` | Campaign, creative and report work, without seeing revenue models or markups. Cannot change users or see billing. Advertiser level only. Also hides linked partners and advertisers, billable cost and platform fees[^4] |
 | Partner client, admin version | `ADMIN_PARTNER_CLIENT` | The same work, also without revenue models or markups, plus viewing billing and managing other users of this role. Partner level only |
+
+Google's two pages disagree about Partner client. The help page says these users can see the default revenue model without changing it, can view and edit partner revenue or fees on line items, and can manage other partner client users.[^4] The API reference says they see no revenue models, markups or other reseller-sensitive fields, and gives user management to the admin version only.[^1] Open a test account with the role before you give it to a client.
 
 ## Rules
 
-- A person has one role per partner or advertiser. To change it through the API, remove the old role in the same request.[^3]
+- A person has one role per partner or advertiser.[^4] To change it through the API, remove the old role in the same request.[^3]
 - All of a person's roles must come from the same family: standard, client-safe, creative, planning-limited or partner client. You cannot make someone Standard on one advertiser and Creative on another.[^4]
 - Only Admin, Standard and Read only can use the [API](doc:display-video-360/reference/apis).[^2]
 
 ## What to give
 
-Standard at advertiser level for traders, Read only or Reporting only for analysts, and Admin for two or three people at the partner. For clients who should not see your fees, use Partner client if they work in the account and Reporting only – limited if they only read results.
+Standard at advertiser level for traders, Read only or Reporting only for analysts, and Admin for two or three people at the partner. For clients who only read results and should not see your fees, use Reporting only – limited. Partner client is for clients who work in the account, but test what it shows of your fees first.

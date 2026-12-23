@@ -4,65 +4,65 @@ status: active
 owner: Google
 launched: 2000
 aliases: [Google AdWords, AdWords]
-summary: Google's self-serve auction for ads on Search, YouTube, Display, Shopping, Maps and Gmail, paid by click or impression with no minimum spend.
+summary: "Google's self-serve auction for ads on Search, YouTube, Display, Shopping, Maps and Gmail, paid by click or impression."
 facts:
   conversions_path:
     value: "Goals → Summary → + Create conversion action"
     source: https://support.google.com/google-ads/answer/12216424
-    checked: 2026-12-16
+    checked: 2026-12-23
   goals_settings_path:
     value: "Goals → Settings"
     source: https://support.google.com/google-ads/answer/13258081
-    checked: 2026-12-16
+    checked: 2026-12-23
   access_path:
     value: "Admin → Access and security"
     source: https://support.google.com/google-ads/answer/6372672
-    checked: 2026-12-16
+    checked: 2026-12-23
   auto_tagging_path:
     value: "Admin → Account settings → Auto-tagging"
     source: https://support.google.com/google-ads/answer/3095550
-    checked: 2026-12-16
+    checked: 2026-12-23
   data_manager_path:
     value: "Tools → Data manager"
     source: https://support.google.com/google-ads/answer/12216424
-    checked: 2026-12-16
+    checked: 2026-12-23
   click_window_default:
     value: "30 days"
     source: https://support.google.com/google-ads/answer/3123169
-    checked: 2026-12-16
+    checked: 2026-12-23
   click_window_max:
     value: "90 days"
     source: https://support.google.com/google-ads/answer/3123169
-    checked: 2026-12-16
+    checked: 2026-12-23
   view_window_default:
     value: "1 day"
     source: https://support.google.com/google-ads/answer/3123169
-    checked: 2026-12-16
+    checked: 2026-12-23
   engaged_view_window_default:
     value: "3 days"
     source: https://support.google.com/google-ads/answer/3123169
-    checked: 2026-12-16
+    checked: 2026-12-23
   cookie_lifetime:
     value: "90 days"
     source: https://business.safety.google/adscookies/
-    checked: 2026-12-16
+    checked: 2026-12-23
   transaction_id_length:
     value: "64 characters"
     source: https://support.google.com/google-ads/answer/6386790
-    checked: 2026-12-16
+    checked: 2026-12-23
   upload_wait:
     value: "4 to 6 hours"
     source: https://support.google.com/google-ads/answer/7014069
-    checked: 2026-12-16
+    checked: 2026-12-23
   reporting_delay:
     value: "up to 24 to 48 hours"
     source: https://support.google.com/google-ads/answer/6270625
-    checked: 2026-12-16
+    checked: 2026-12-23
   mpa_admin_threshold:
     value: "more than 3 administrators"
     source: https://support.google.com/google-ads/answer/16891189
-    checked: 2026-12-16
+    checked: 2026-12-23
   oci_api_cutoff:
     value: "June 15, 2026"
     source: https://developers.google.com/ads/blog/posts/2026/05/changes-to-offline-click-conversion
-    checked: 2026-12-16
+    checked: 2026-12-23
