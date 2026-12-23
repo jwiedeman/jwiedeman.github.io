@@ -54,6 +54,9 @@ sources:
   - url: https://developers.google.com/tag-platform/tag-manager/templates/api
     quotes:
       - "The update is guaranteed to be processed in this container before any queued items in the data layer."
+  - url: https://www.analyticsmania.com/post/tag-in-google-tag-manager-is-not-firing/
+    quotes:
+      - "If consent is given after the moment when the tag was supposed to fire, the tag *will NOT re-fire*."
 order: 7
 ---
 
@@ -100,7 +103,7 @@ Open a tag, then **Advanced Settings → Consent Settings**.[^1]
 
 **Everything else.** Custom HTML has no built-in checks and fires even when consent is denied.[^5] The same goes for any tag that lists no built-in checks on this screen.[^2] Choose the option that requires additional consent and add, for example, `ad_storage`. With several types listed, all must be granted.[^2]
 
-The check is made at the moment the tag is triggered. We found no description of a retry when consent arrives later, so give it a second trigger on the event your CMP pushes after a choice, and set firing to **Once per page**.
+The check is made at the moment the tag is triggered. If consent comes later, the tag does not fire again by itself, according to Analytics Mania.[^8] Give it a second trigger on the event your CMP pushes after a choice, and set firing to **Once per page**.
 
 ## Without a template
 
