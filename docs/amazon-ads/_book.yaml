@@ -34,12 +34,12 @@ facts:
     checked: 2026-12-22
   events_api_max_age:
     value: "21 days"
-    source: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/events/events.md
-    checked: 2026-12-22
+    source: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/data-sources/events-api.md
+    checked: 2026-12-30
   events_api_batch:
     value: "500 events per request"
-    source: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/events/events.md
-    checked: 2026-12-22
+    source: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/data-sources/events-api.md
+    checked: 2026-12-30
   adm_retention:
     value: "13 months"
     source: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/privacy-and-security.md

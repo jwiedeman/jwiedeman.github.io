@@ -2,7 +2,7 @@
 title: Events not firing
 summary: On Webflow, missing events usually come from an unpublished change, the plan, a speed setting, the consent switch, or a form that never loads a new page.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://webflow.com/integrations/google-tag-manager
     quotes:
@@ -18,7 +18,7 @@ sources:
       - "<script> embeds show a placeholder in the Designer"
   - url: https://webflow.com/integrations/google-ads
     quotes:
-      - "Webflow uses AJAX for form submissions, which prevents standard conversion tags from firing because the page does not reload."
+      - "Webflow's app help article recommends redirecting visitors to one for accurate form tracking."
   - url: https://www.analyticsmania.com/post/how-to-track-webflow-forms-with-google-tag-manager-and-ga4/
     quotes:
       - "form.addEventListener('submit', function(event) {"
@@ -67,9 +67,9 @@ If interactions broke at the same time as you added a consent banner, look at th
 
 ## A form sends no event
 
-Webflow submits forms in the background and the page does not reload,[^4] so anything that waits for a new page never fires.[^1] There are two ways out.
+Unless a form redirects, Webflow leaves the visitor on the same page with a success message, so anything that waits for a new page never fires.[^1] There are two ways out.
 
-**Redirect to a thank-you page.** Choose the page in the form's **Settings** panel[^7] and measure the visit. This is the better signal, because the visitor only gets there after a completed submission. Give each important form its own page.
+**Redirect to a thank-you page.** Choose the page in the form's **Settings** panel[^7] and measure the visit. Webflow recommends this,[^4] and it is the better signal, because the visitor only gets there after a completed submission. Give each important form its own page.
 
 **Listen for the submit event.** This keeps the success message. It also counts attempts that fail afterwards, since the event fires before Webflow has answered. Put this in **Footer code**. We have not run it on a live site:
 

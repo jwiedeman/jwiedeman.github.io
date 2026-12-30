@@ -2,7 +2,7 @@
 title: Common problems
 summary: Records that do not show, queries that fail with status 200, rate limits, blank previews, and what suspends a whole DatoCMS project.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.datocms.com/docs/general-concepts/draft-published
     quotes:
@@ -69,7 +69,7 @@ sources:
       - "The project owner has not logged in for 12 months (365 days), resulting in project and account deletion"
       - "These emails are sent only to the account owner on file"
       - "+30 days later: All projects are deactivated (not deleted yet)."
-      - "+62 days later: Account and all of its projects are deleted."
+      - "+91 days later: The account and all of its projects are deleted."
       - "The login must be from the account owner, not any of the collaborators inside a project."
       - "restore access to a deactivated project is to upgrade the owner's account to any paid plan"
   - url: https://www.datocms.com/docs/plans-pricing-and-billing/payment-failures-and-billing-notifications
@@ -140,5 +140,5 @@ DatoCMS adds a `robots noindex` tag to `_seoMetaTags` if it is switched on eithe
 ## The whole project stopped
 
 - **Free plan, limit reached.** All projects in the account are suspended until the next month. Upgrading ends the suspension.[^13]
-- **Free plan, owner inactive.** After a year without a login by the owner, DatoCMS sends a warning. Thirty days later it switches off all the account's projects, and about a month after that it deletes them. The warnings go to the owner only, and collaborators signing in does not count.[^13] This catches sites that an agency set up and handed over.
+- **Free plan, owner inactive.** After a year without a login by the owner, DatoCMS sends a warning. Thirty days later it switches off all the account's projects, and about two months after that it deletes them and the account. The warnings go to the owner only, and collaborators signing in does not count.[^13] This catches sites that an agency set up and handed over.
 - **Paid plan, payment failed.** DatoCMS tries four more times in 21 days, then deactivates the project. A failed charge for extra usage does not do this.[^14]

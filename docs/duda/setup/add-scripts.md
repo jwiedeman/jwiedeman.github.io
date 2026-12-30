@@ -2,7 +2,7 @@
 title: Add scripts and tags
 summary: "Site-wide code goes in the Head HTML or Body End HTML field in the site's settings. Use Body End unless the tool insists on the head."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 order: 1
 sources:
   - url: https://universally.com/docs/install-on-duda/
@@ -20,20 +20,18 @@ sources:
       - "Consent management apps are not able to prevent code from running prior to consent when the code is placed in the header HTML."
       - "We place scripts and CMP banners lower on the page, in order to improve the performance of primary content."
       - "it is recommended to place code in the body-end when using a consent management app"
-  - url: https://cookiequiet.com/platforms/duda
+  - url: https://fullschema.app/guides/duda
     quotes:
-      - "A single page can also have its own Header HTML (Pages, the page's settings icon, then SEO)"
-      - "a script with type=\"text/plain\" never runs on its own, wherever Duda puts it"
-      - "Duda shares the header and footer across all pages, and an HTML widget placed in either appears everywhere."
-      - "Enable cookie tracking on this site is on by default. Turning it off stops Duda's own statistics and its Google Analytics integration, prevents personalization rules from adding cookies, and stops tracking code you have added."
-      - "Published 21 October 2026"
-      - "click More, then Settings, then Header HTML"
+      - "In the editor, open Pages, open the settings for the page, and go to its SEO screen. The Header HTML box is there"
+      - "More → Settings → Header HTML: one Organization block for the whole site"
+      - "Updated Dec 29, 2026"
   - url: https://electricblaze.com/help/how-to-add-electricblaze-widget-to-duda.html
     quotes:
       - "Header HTML in the site settings, with a Head HTML field and a Body End HTML field. Both apply to every page"
       - "external scripts must load over HTTPS to work in the editor"
       - "Header HTML missing from Settings. Your client account lacks permission for site-wide code"
       - "Duda Support does not troubleshoot custom code"
+      - "drag it to the section where the widget should appear"
   - url: https://developer.duda.co/docs/javascript-api
     quotes:
       - "It is strongly recommended to place any code using Duda's JS api in the body-end.html file."
@@ -65,11 +63,19 @@ sources:
   - url: https://www.duda.co/product-updates/duda-s-monthly-wrap-up-november-2026
     quotes:
       - "API access is available with a Custom account plan."
+  - url: https://support.uplisting.io/en/article/privacy-seo-settings-1dtjxm0/
+    quotes:
+      - "This disables platform analytics, including Google Analytics and the default platform analytics"
+      - "click Privacy Settings, and then click the Enable cookie tracking on this site toggle"
+      - "as well as any tracking code you have added (for example, Facebook tracking pixels)"
+  - url: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type
+    quotes:
+      - "The embedded content is treated as a data block, and won't be processed by the browser."
 ---
 
 Custom code needs a Team plan or higher.[^1] Google Analytics and Tag Manager do not need to be pasted at all: give Duda [the ID](doc:duda/with/google-analytics) instead.
 
-Duda's help center refuses automated readers, so the steps below come from other companies' install guides that follow it. The dated ones are from September and October 2026.
+Duda's help center refuses automated readers, so the steps below come from other companies' install guides that follow it. The dated ones are from September to December 2026.
 
 ## Every page
 
@@ -96,13 +102,13 @@ Pixels often come with an `<img>` or `<iframe>` inside `<noscript>`. The head fi
 
 With API access there is a place made for this. A [snippet](#many-sites-at-once) with the location `BEFORE_SCRIPTS` loads ahead of the other scripts, and Duda suggests it for consent banners.[^10]
 
-The safest method without the API does not depend on order. Mark each tracking script with `type="text/plain"` and the attribute your banner asks for. It then cannot run until the banner starts it.[^4]
+The safest method without the API does not depend on order. Mark each tracking script with `type="text/plain"` and the attribute your banner asks for. Browsers do not run a script with that type,[^15] so it waits until the banner starts it.
 
-Duda also has a switch of its own, **Enable cookie tracking on this site**, in Privacy Settings. Turning it off stops Duda's Google Analytics connection and the tracking code you added.[^4] It works for all visitors at once, so it is no substitute for a banner.
+Duda also has a switch of its own, **Enable cookie tracking on this site**, in Privacy Settings. Turning it off stops Duda's Google Analytics connection and the tracking code you added, according to a help page for a product built on Duda.[^14] It works for all visitors at once, so it is no substitute for a banner.
 
 ## One page or one spot
 
-For a single page, open **Pages**, the page's settings icon, then **SEO**, and use the **Header HTML** box there.[^4] To place something at a certain point in the page, drag in the **HTML** widget. A widget in the shared header or footer appears on every page.[^4]
+For a single page, open **Pages**, the page's settings, then **SEO**, and use the **Header HTML** box there.[^4] To place something at a certain point in the page, drag in the **HTML** widget.[^5]
 
 ## Vibe projects
 

@@ -2,7 +2,7 @@
 title: Common problems
 summary: "Fixes for Spree guides that do nothing, images that return 400, product changes that appear late, shoppers hitting rate limits together, and a missing Tag Manager container."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://spreecommerce.org/docs/developer/upgrades/spree-6-vs-older-versions
     quotes:
@@ -33,10 +33,9 @@ sources:
     quotes:
       - 'ARG VERCEL_ANALYTICS=""'
       - 'build argument; the runner stage keeps the same value for on-demand pages.'
-  - url: https://raw.githubusercontent.com/spree/storefront/main/src/components/layout/DocumentShell.tsx
+  - url: https://raw.githubusercontent.com/spree/storefront/main/src/lib/analytics/gtm/GtmScript.tsx
     quotes:
       - 'const gtmId = process.env.GTM_ID;'
-      - 'const companyId = process.env.KLAVIYO_COMPANY_ID?.trim();'
   - url: https://spreecommerce.org/docs/developer/storefront/nextjs/deployment
     quotes:
       - 'is read while the image is built, so passing it to docker run has no effect'
@@ -50,6 +49,16 @@ sources:
   - url: https://raw.githubusercontent.com/spree/storefront/main/.dockerignore
     quotes:
       - '# env files (provide at runtime, not build time)'
+  - url: https://raw.githubusercontent.com/spree/storefront/main/src/lib/analytics/klaviyo/KlaviyoScript.tsx
+    quotes:
+      - 'const companyId = process.env.KLAVIYO_COMPANY_ID?.trim();'
+  - url: https://raw.githubusercontent.com/spree/storefront/main/src/components/layout/DocumentShell.tsx
+    quotes:
+      - 'const override = process.env.VERCEL_ANALYTICS?.trim().toLowerCase();'
+      - '<AnalyticsScripts />'
+  - url: https://raw.githubusercontent.com/spree/storefront/main/src/lib/analytics/scripts.tsx
+    quotes:
+      - 'server, where the vendors'' account ids are.'
 order: 1
 ---
 
@@ -85,9 +94,9 @@ Keys created before Spree 6.1 are not marked. Tick the setting under **Settings 
 
 ## Tag Manager is missing on a Docker deployment
 
-Check that `GTM_ID` was present when the image was built, not only when it was started. Spree's example settings warn that prerendered pages read `VERCEL_ANALYTICS` at build time.[^5] `GTM_ID` is read in the same component,[^7] but the `Dockerfile` declares a build argument for the first and none for the second.[^6] An `.env` or `.env.local` file does not help, because `.dockerignore` keeps both out of the build.[^10]
+Check that `GTM_ID` was present when the image was built, not only when it was started. Spree's example settings warn that prerendered pages read `VERCEL_ANALYTICS` at build time.[^5] `GTM_ID` is read the same way,[^7] by a server component inside the same document shell,[^12][^13] but the `Dockerfile` declares a build argument for the first and none for the second.[^6] An `.env` or `.env.local` file does not help, because `.dockerignore` keeps both out of the build.[^10]
 
-Add `ARG GTM_ID=""` and `ENV GTM_ID=$GTM_ID` beside the `VERCEL_ANALYTICS` lines in both the `builder` and `runner` stages, and pass `--build-arg GTM_ID=GTM-XXXXXXX`. `KLAVIYO_COMPANY_ID` is read in the same component and needs the same change. This comes from reading the code; we have not tested it.
+Add `ARG GTM_ID=""` and `ENV GTM_ID=$GTM_ID` beside the `VERCEL_ANALYTICS` lines in both the `builder` and `runner` stages, and pass `--build-arg GTM_ID=GTM-XXXXXXX`. `KLAVIYO_COMPANY_ID` is read the same way[^11] and needs the same change. This comes from reading the code; we have not tested it.
 
 ## Other problems
 

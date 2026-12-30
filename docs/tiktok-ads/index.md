@@ -2,7 +2,7 @@
 title: TikTok Ads
 summary: TikTok's self-serve ad platform. You measure results with the TikTok Pixel in the browser and the Events API from your server, and TikTok uses those events to report and optimize.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://ads.tiktok.com/help/article/tiktok-pixel
     quotes:

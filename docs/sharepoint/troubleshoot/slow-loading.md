@@ -2,7 +2,7 @@
 title: Slow loading (LCP)
 summary: Run Microsoft's Page Diagnostics extension, then work through images, web parts, extensions and the CDN in that order.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://learn.microsoft.com/en-us/microsoft-365/enterprise/page-diagnostics-for-spo
     quotes:
@@ -26,7 +26,7 @@ sources:
       - "Made by shows whether the web part is custom or Microsoft OOTB."
       - "separate chunks using the import() statement"
       - "Use of the Office 365 CDN is required for optimal static resource download."
-      - "Reuse frameworks like React and Fabric imports that come as part of the SharePoint Framework (SPFx)."
+      - "Use the React and Fluent UI package versions compatible with your SharePoint Framework (SPFx) version, and avoid unnecessary duplicate dependencies."
   - url: https://learn.microsoft.com/en-us/microsoft-365/enterprise/modern-custom-extensions
     quotes:
       - "Any custom extension that takes longer than one second to load."
@@ -86,7 +86,7 @@ Test with a visitor's account as well. People with edit rights download extra co
 
 **Images.** SharePoint makes smaller versions to fit the window, but Microsoft still tells you to optimize files before upload.[^2] Start with the banner image, which is often the largest element on screen.
 
-**Web parts.** For portal sites, Microsoft recommends at most 20 on a page, and at most 4 that fetch fresh data, such as News. Keep outside iframes to 2.[^7] The report's **Made by** column separates Microsoft's web parts from your own, and you can fix only your own. Load edit-mode code separately with `import()`, and use the copy of React that comes with SPFx.[^3]
+**Web parts.** For portal sites, Microsoft recommends at most 20 on a page, and at most 4 that fetch fresh data, such as News. Keep outside iframes to 2.[^7] The report's **Made by** column separates Microsoft's web parts from your own, and you can fix only your own. Load edit-mode code separately with `import()`, and use the React version that your SharePoint Framework (SPFx) version supports, without adding a second copy.[^3]
 
 **Extensions.** An application customizer may start before the other extensions on the page and slow them down.[^4] Do little in `onInit`, and load outside scripts with `async`.
 

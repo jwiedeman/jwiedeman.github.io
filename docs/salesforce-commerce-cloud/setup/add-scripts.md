@@ -2,7 +2,7 @@
 title: Add scripts and tags
 summary: The place depends on the storefront, an SFRA cartridge, PWA Kit or Storefront Next. All three need a developer and a release.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://developer.salesforce.com/docs/commerce/sfra/guide/b2c-customizing-sfra.html
     quotes:
@@ -56,7 +56,7 @@ sources:
     quotes:
       - 'No analytics events are sent until a shopper grants consent'
       - 'modify the src/adapters.index.ts file and invoke the addAdapter method'
-      - 'This track function sends the AnalyticsEvent to registered EngagementAdapters'
+      - 'This track function sends the AnalyticsEvent to the registered EngagementAdapters'
   - url: https://developer.salesforce.com/docs/commerce/commerce-api/guide/cdn-pci-4-compliance.html
     quotes:
       - 'Page Shield blocks any resources not explicitly allowed by the policy.'

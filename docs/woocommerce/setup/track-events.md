@@ -2,7 +2,7 @@
 title: "Track store events"
 summary: "Which WooCommerce PHP hooks and browser events mark a cart change, a checkout and a sale, and when each one fails to run."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://github.com/woocommerce/woocommerce/blob/11.4.1/plugins/woocommerce/includes/class-wc-checkout.php
     quotes:
@@ -65,7 +65,7 @@ sources:
       - 'wc-blocks_product_list_rendered'
   - url: https://woocommerce.com/document/subscriptions/renewal-process/
     quotes:
-      - 'Subscriptions charges recurring payments without needing customer or store manager involvement'
+      - 'Automatic renewal – recurring payments process without customer intervention.'
   - url: https://github.com/woocommerce/woocommerce/blob/11.4.1/plugins/woocommerce/includes/shortcodes/class-wc-shortcode-checkout.php
     quotes:
       - 'For non-guest orders, require the user to be logged in before showing this page.'

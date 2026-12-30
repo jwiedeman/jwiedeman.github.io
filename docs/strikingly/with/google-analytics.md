@@ -2,7 +2,7 @@
 title: Google Analytics on Strikingly
 summary: "The built-in field sends form and button events to GA4, but not store purchases. A cookie notification can hold the events back."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.strikingly.com/site-statistics
     quotes:
@@ -45,7 +45,7 @@ sources:
       - 'trackBundleKeenIOAndGA({category:"Ecommerce",action:"Click Checkout at Cart",value:{siteId:'
 ---
 
-In the site editor, go to **Settings > Advanced > Services**, put the Measurement ID in the **Google Analytics Tracker** field, save, and publish.[^1] The editor only accepts an ID in the form `G-XXXXXXXXXX`.[^2] One of its messages limits the field to the Limited and Pro plans,[^3] but it may date from an older version. Check a free site before you count on it.
+In the site editor, go to **Settings > Advanced > Services**, put the Measurement ID in the **Google Analytics Tracker** field, save, and publish.[^1] The editor only accepts an ID in the form `G-XXXXXXXXXX`.[^2] One of its messages limits the field to the Limited and Pro plans,[^3] but it seems to be old, because Limited is [no longer on the price list](doc:strikingly#plans). Check a free site before you count on it.
 
 The menu may look different. That path is from an older product page, and a 2023 update puts **Services** directly under **Settings**.[^7]
 

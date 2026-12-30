@@ -4,7 +4,7 @@ group: "Network"
 order: 4
 summary: "Which failed requests to send again, how long to wait, and how to avoid duplicate orders and self-made outages."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.rfc-editor.org/rfc/rfc9110.html
     quotes:
@@ -50,7 +50,9 @@ sources:
       - "Webhook endpoints might occasionally receive the same event more than once."
   - url: https://shopify.dev/docs/apps/build/webhooks/troubleshooting-webhooks
     quotes:
-      - "Shopify retries failed webhook calls up to eight times in a four-hour period, but if failures persist, the subscription is removed."
+      - "Shopify retries failed webhook calls up to"
+      - "eight times in a four-hour period"
+      - "but if failures persist, the subscription is removed."
       - "Removed webhook subscriptions won't receive any deliveries unless you create them again."
 ---
 

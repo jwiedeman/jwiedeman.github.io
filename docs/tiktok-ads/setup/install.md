@@ -2,7 +2,7 @@
 title: Install the pixel
 summary: Create a pixel in Events Manager, put its base code in the head of every page by one route only, then confirm it with Pixel Helper and Test Events.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://ads.tiktok.com/help/article/get-started-pixel
     quotes:

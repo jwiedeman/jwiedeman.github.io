@@ -1,13 +1,13 @@
 ---
 title: Server-side, API and custom domains
-summary: Send page views and events as JSON to queue.simpleanalyticscdn.com/events, and set "unique" yourself or every hit counts as a visitor. Read data through the Stats, Export and Admin APIs. Use a proxy or CNAME to get past ad blockers.
+summary: Send page views and events as JSON to queue.simpleanalyticscdn.com/events, and set "unique" yourself or every page view counts as a visit. Read data through the Stats, Export and Admin APIs. Use a proxy or CNAME to get past ad blockers.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://docs.simpleanalytics.com/events/server-side
     quotes:
       - "Developers can submit data to https://queue.simpleanalyticscdn.com/events using JSON format."
-      - "We mark a data point as a robot when its user agent contains bot, spider, crawl, or agent"
+      - "We mark a data point as a bot when its user agent contains bot, spider, crawl, or agent"
       - "python-requests/..., curl/..., node-fetch/..., or axios/..."
       - "don’t send the same size for both on a landscape screen"
       - "We store event names exactly as you send them."
@@ -26,6 +26,7 @@ sources:
     quotes:
       - "Without it, we fall back to version 1, which has an older response format"
       - "a limit for the fields (1-1000, defaults to 50)"
+      - "the number of visits in the specified period"
       - "If your website is public, you can get the JSON data without credentials."
       - "start the start date with this format YYYY-MM-DD (defaults to 1 month ago)"
   - url: https://docs.simpleanalytics.com/api/export-data-points
@@ -38,10 +39,10 @@ sources:
   - url: https://docs.simpleanalytics.com/api/tools
     quotes:
       - "It works with a token that you approve in your dashboard, on every plan, including Free."
-  - url: https://docs.simpleanalytics.com/bypass-ad-blockers
+  - url: https://docs.simpleanalytics.com/custom-domain
     quotes:
       - "if you want the best ad-blocker bypass, set up our proxy"
-      - "You need a plan that includes the ad-blocker bypass."
+      - "You need a plan that includes a custom domain."
       - "Add a CNAME record to your DNS pointing to simpleanalyticsexternal.com and fill in your full domain in your website settings."
       - "tracking, analytics, collect, and similar keywords are usually blocked"
       - "If you are using Cloudflare, set the record to DNS only (the gray cloud)."
@@ -79,9 +80,9 @@ For an event, use `"type": "event"` and put its name in `"event"`. The sample fo
 
 These rules catch people out:[^1]
 
-- **`unique` is `true` if you leave it out.** Every page view you send then counts as a visitor. Send `true` only for the first page of a visit.
-- **The user agent decides whether you are a robot.** Anything containing `bot`, `spider`, `crawl` or `agent` is marked as one. So are the defaults of common tools, such as curl, axios, node-fetch and python-requests. Pass on the visitor's own user agent or name your app.
-- **Do not send the same screen and window size** for a landscape screen. That marks a robot too.
+- **`unique` is `true` if you leave it out.** Every page view you send then counts as a visit. Send `true` only for the first page of a visit.
+- **The user agent decides whether you are a bot.** Anything containing `bot`, `spider`, `crawl` or `agent` is marked as one. So are the defaults of common tools, such as curl, axios, node-fetch and python-requests. Pass on the visitor's own user agent or name your app.
+- **Do not send the same screen and window size** for a landscape screen. That marks a bot too.
 - **The country comes from `timezone`.** The server's location is not used, so without the field there is nothing to derive it from.
 - **Event names are stored exactly as sent.** The browser script cleans them up; this endpoint does not.
 
@@ -101,7 +102,7 @@ curl "https://simpleanalytics.com/example.com.json?version=6&fields=pageviews,vi
   -H "Api-Key: sa_api_key_xxxxxxxx"
 ```
 
-Always send `version`, because without it you get the old version 1 format. The period defaults to the last month, and lists stop at 50 rows unless you raise `limit`, to 1,000 at most.[^3]
+The `visitors` field holds the number of [visits](doc:simple-analytics#how-visits-are-counted), not of people. Always send `version`, because without it you get the old version 1 format. The period defaults to the last month, and lists stop at 50 rows unless you raise `limit`, to 1,000 at most.[^3]
 
 You create keys in the account settings, in a trial or on a plan with API access. A key belongs to [the person who made it](doc:simple-analytics/admin/remove-users#move-integrations-first), and 20 failed attempts in 15 minutes block it for up to 15 minutes.[^2]
 

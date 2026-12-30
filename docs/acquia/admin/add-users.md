@@ -2,7 +2,7 @@
 title: Add and remove users
 summary: Invite people to a team, not to the whole account. When someone leaves, deal with Acquia, SSH keys, Pipelines and Drupal separately.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://docs.acquia.com/acquia-cloud-platform/managing-team-members
     quotes:
@@ -14,12 +14,14 @@ sources:
       - 'Cloud Platform removes the team member from that team.'
       - 'Do not remove the Agent bot account.'
       - 'select Remove member'
-      - 'Owners and Administrators can invite members to any team in the organization.'
+      - 'which Cloud Platform grants to Team leads by default'
       - 'as a user with the Owner or Administrator role'
       - 'select Edit roles'
   - url: https://docs.acquia.com/acquia-cloud-platform/working-roles-and-permissions
     quotes:
       - 'A user can have different roles on different teams.'
+      - 'You can’t edit the Administrator or Owner roles; those users always have all possible permissions.'
+      - 'An Administrator has that role for the entire organization; it isn’t limited by membership on a team.'
   - url: https://docs.acquia.com/acquia-cloud-platform/adding-public-key-acquia-profile
     quotes:
       - 'Acquia supports only RSA user keys.'
@@ -56,7 +58,7 @@ order: 2
 
 These steps give access to the hosting. An editor who only works on pages needs a [Drupal account](doc:drupal/admin/add-users) instead. [How access works](doc:acquia/admin/access-overview) explains the split.
 
-Acquia Support will not add or remove people for you.[^1] By default a Team Lead can invite people to their team, and Owners and Administrators can invite to any team.[^1]
+Acquia Support will not add or remove people for you.[^1] By default a Team Lead can invite people to their team.[^1] Owners and Administrators have every permission across the organization, so they can invite to any team.[^2]
 
 ## Invite someone
 

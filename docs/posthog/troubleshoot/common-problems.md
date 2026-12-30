@@ -2,7 +2,7 @@
 title: Common problems
 summary: Symptom, cause and fix for missing events, automated browsers, client rate limiting, people counted twice or merged together, and bills higher than expected.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://posthog.com/docs/product-analytics/troubleshooting
     quotes:
@@ -12,7 +12,7 @@ sources:
       - "it enables reading and writing potentially private data"
       - "navigator.webdriver is true, or the user agent or navigator.userAgentData.brands contains HeadlessChrome"
       - "load your page with ?__posthog_debug=true"
-      - "replace \"https://us.i.posthog.com\" or \"https://eu.i.posthog.com\" if using the EU Cloud) with the URL you copied from webhook.site"
+      - "replace \"https://us.i.posthog.com\" (or \"https://eu.i.posthog.com\" if using the EU Cloud) with the URL you copied from webhook.site"
       - "Ensure PostHog is not experiencing an incident by checking the status page"
       - "Another common reason for missing events is that an app has been configured to drop certain or all events."
       - "This limit is separate from your billing limits, and reloading the page doesn't reset it because the SDK stores its count in the browser."

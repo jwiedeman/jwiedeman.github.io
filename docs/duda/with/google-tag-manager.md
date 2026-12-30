@@ -2,7 +2,7 @@
 title: Google Tag Manager on Duda
 summary: "Enter the GTM- ID in Google Tools rather than pasting the snippet, and use Duda's own form event, because the built-in form trigger misses it."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.duda.co/product-updates/5-big-deal-seo-updates
     quotes:
@@ -14,9 +14,9 @@ sources:
     quotes:
       - "Webflow and Duda: gateway on by default for tags placed through the native integration."
       - "incompatible with custom-code installs"
-  - url: https://cookiequiet.com/platforms/duda
+  - url: https://hazelchat.co/integrations/duda/
     quotes:
-      - "The head field takes <script>, <link> and <meta> tags; Duda drops other elements placed there."
+      - "Duda's head field accepts only link, script and meta tags and removes anything it considers incorrect."
   - url: https://electricblaze.com/help/how-to-add-electricblaze-widget-to-duda.html
     quotes:
       - "Duda outputs that code just before the closing body tag of every page"

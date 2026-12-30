@@ -2,7 +2,7 @@
 title: "How access works"
 summary: "Staff access to a WooCommerce store is WordPress user accounts and roles. Integrations use API keys that belong to one of those accounts."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://woocommerce.com/document/roles-capabilities/
     quotes:
@@ -14,7 +14,7 @@ sources:
       - 'Prevent any user who cannot ''edit_posts'' (subscribers, customers etc) from accessing admin.'
   - url: https://woocommerce.com/document/woocommerce-rest-api/
     quotes:
-      - 'Each set of keys is linked to a WordPress user on your site.'
+      - 'Each API key belongs to a WordPress user.'
       - 'Go to WooCommerce > Settings > Advanced > REST API.'
       - 'The Consumer Secret is shown only once.'
   - url: https://github.com/woocommerce/woocommerce/blob/11.4.1/plugins/woocommerce/includes/wc-user-functions.php

@@ -2,7 +2,7 @@
 title: Add and remove users
 summary: You cannot add a user to Jimdo. How to share a site through an account of its own, lock out someone who had the login, and transfer a site to a new owner.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://support.jimdo.com/hc/en-us/articles/45335114875025-How-do-I-create-a-Jimdo-user-account
     quotes:
@@ -26,8 +26,8 @@ sources:
       - "make sure that only email addresses you recognize are listed. Anyone with access to these email addresses can request a password reset."
   - url: https://support.jimdo.com/hc/en-us/articles/45335429732625-How-can-I-change-my-login-email-address
     quotes:
-      - "Select the Emails tab"
-      - "You can now remove the old email address by clicking the trash can icon next to it"
+      - "Click Emails on the left."
+      - "you can remove it by clicking the trash can icon next to it"
       - "this only changes the email address that is used to log in to your Jimdo account"
   - url: https://support.jimdo.com/hc/en-us/articles/45335460514193-How-do-I-connect-Apple-Facebook-Google-to-my-Jimdo-account
     quotes:
@@ -78,7 +78,7 @@ If the site shares an account with others, the login [opens all of them](doc:jim
 Changing the password is not enough, because the same settings hold other ways in. In the Website Builder dashboard, click your profile at the bottom left, open **Account settings**, and work through all of these:
 
 1. Change the password.[^3]
-2. On the **Emails** tab, delete every address you do not recognize.[^5] Anyone who can read one of them can request a password reset.[^4]
+2. Under **Emails**, delete every address you do not recognize.[^5] Anyone who can read one of them can request a password reset.[^4]
 3. On the **Profile** tab, look at **Login options** and disconnect any Apple, Facebook or Google login that is not yours.[^6]
 4. If you use two-factor login, click **Regenerate backup codes**.[^2] If you do not, consider turning it on now.
 

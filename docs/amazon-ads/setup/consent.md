@@ -2,7 +2,7 @@
 title: Consent and country code
 summary: Every Amazon Ad Tag and Events API event needs a country code or it is dropped, and EEA and UK events also need one consent signal, sent with Amazon's consent library, a TCF or GPP string, or the GTM template.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/data-sources/amazon-ad-tag/country-code-and-consent.md
     quotes:
@@ -41,7 +41,7 @@ sources:
       - "There is no consent.countryCode."
       - "A misspelled or non-existent consent key returns 207 with an empty error[], and all four consent keys come back null."
       - "That is a fabricated legal record with your name on it."
-  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/events/events.md
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/data-sources/events-api.md
     quotes:
       - "Events marked for limited data use will not be processed."
       - "dataProcessingOptions: {options: LIMITED_DATA_USE}"

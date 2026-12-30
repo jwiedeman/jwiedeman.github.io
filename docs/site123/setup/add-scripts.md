@@ -2,7 +2,7 @@
 title: Add scripts and tags
 summary: "Add a plugin or custom code under Settings > Plugins. Some sites change pages without a reload, so code tied to one page needs a listener."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.site123.com/support/7168957-add-plugins-or-custom-code
     quotes:
@@ -46,10 +46,6 @@ sources:
   - url: https://cdn-cms-s-8-4.f-static.net/versions/2/wizard/statistics/js/generateStats-min.js
     quotes:
       - "document.addEventListener('s123.pjax.complete', stats_pjax_complete_handler_fun)"
-  - url: https://www.site123.com/support/2566983-how-to-manage-your-admin-tools-in-the-ai-builder
-    quotes:
-      - "global/ (shared templates like header and footer)"
-      - "Click Edit Code to replace the visual editor with a full code editing interface."
 order: 1
 ---
 
@@ -102,7 +98,7 @@ We have not run this sample on a live SITE123 site. To see whether your site swa
 
 ## Sites made with the AI builder
 
-The AI builder has an **Edit Code** screen, where the shared header and footer templates are in the `global/` folder.[^11] SITE123 does not say whether the plugin marketplace works there.
+The steps above are for the classic editor. We found no SITE123 help page that says where scripts go on a site made with the AI builder, so ask its support before you promise a tag there.
 
 ## Check that it is live
 

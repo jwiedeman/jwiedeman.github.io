@@ -2,7 +2,7 @@
 title: Add scripts and tags
 summary: The script goes in your site generator's base template; keep it out of /admin and out of the deploy previews that the editorial workflow creates.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://decapcms.org/docs/install-decap-cms/
     quotes:
@@ -51,7 +51,7 @@ sources:
       - "By default, Hugo allows access to the CI environment variable and to any environment variable beginning with HUGO_. Access to any other environment variable fails the build."
   - url: https://gohugo.io/configuration/introduction/
     quotes:
-      - "To set custom site parameters, prefix the name with HUGO_PARAMS_."
+      - "To set site parameters, prefix the name with HUGO_PARAMS_."
   - url: https://docs.netlify.com/build/configure-builds/file-based-configuration/
     quotes:
       - "any property in [context.production], [context.deploy-preview], [context.branch-deploy], or [context.dev] will override less specific contexts"

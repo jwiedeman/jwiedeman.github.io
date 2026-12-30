@@ -2,9 +2,9 @@
 title: Events not firing
 summary: On Squarespace, missing events usually come from the plan, Ajax loading, the cookie banner, checkout or the wrong order page. Check them in this order.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
-  - url: https://support.squarespace.com/hc/en-us/articles/115015517328-Premium-features
+  - url: https://support.squarespace.com/hc/en-us/articles/206536797-Choose-the-right-Squarespace-plan
     quotes:
       - "Code injection is disabled. The code stays in the Code injection panel for your reference"
       - "the code will remain in the block, but it won't be functional"

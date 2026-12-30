@@ -1,8 +1,8 @@
 ---
 title: SITE123
-summary: "A hosted website builder that fills fixed layouts with your content, plus a separate AI builder that exposes the site's code."
+summary: "A hosted website builder that fills fixed layouts with your content, plus a separate AI builder that you direct through a chat."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.site123.com/about
     quotes:
@@ -11,9 +11,9 @@ sources:
     quotes:
       - "it's not possible to edit the source code of the website"
       - "it's not possible to export your website or any source code to manage it elsewhere"
-  - url: https://www.site123.com/support/2566983-how-to-manage-your-admin-tools-in-the-ai-builder
+  - url: https://www.site123.com/support/9705171-how-to-create-a-website-using-the-ai-builder
     quotes:
-      - "Edit Code gives you direct access to your website's source files - HTML, CSS, and JavaScript."
+      - "reading the existing code, writing the code, and improving the design"
   - url: https://www.site123.com/pricing
     quotes:
       - "250 MB Storage\n2 GB Bandwidth\nSubdomain"
@@ -38,14 +38,15 @@ sources:
       - "Websites created on our platform are limited to 200 pages."
   - url: https://www.site123.com/support/6826855-how-to-edit-and-customize-your-website-with-the-ai-builder
     quotes:
-      - "The Restore tool allows you to view recent versions of your website and easily switch between them."
+      - "The AI chat allows you to request almost any change you want to make to your website."
+      - "Version History allows you to view recent versions of your website and easily switch between them."
 ---
 
 In SITE123's classic editor you choose a ready-made layout and fill it with content. You do not drag elements around the page.[^1] That suits someone who wants a small site without making design decisions. A design the layouts do not offer is out of reach, because the source code cannot be edited.[^2]
 
 ## Two builders under one name
 
-Sites made with the AI builder work differently. Their **Edit Code** screen opens the site's HTML, CSS and JavaScript files,[^3] and a **Restore** button brings back recent versions.[^10] Before you follow any instructions, find out which builder made the site. Unless a page here says otherwise, it describes the classic editor.
+Sites made with the AI builder work differently. You ask for changes in a chat,[^10] the AI writes the code,[^3] and **Version History** brings back recent versions.[^10] Before you follow any instructions, find out which builder made the site. Unless a page here says otherwise, it describes the classic editor.
 
 ## What the plans change
 

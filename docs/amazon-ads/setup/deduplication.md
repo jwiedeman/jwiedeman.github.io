@@ -2,7 +2,7 @@
 title: Stop double-counted conversions
 summary: When the same purchase is sent by the Ad Tag and the Events API, give both the same ID (clientDedupeId in the tag, eventId in the API) so Amazon keeps one; IDs are remembered for 90 days.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/event-de-duplication.md
     quotes:
@@ -23,7 +23,7 @@ sources:
     quotes:
       - "| transaction_id | clientDedupeId |"
       - "### Client Deduplication ID"
-  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/events/events.md
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/data-sources/events-api.md
     quotes:
       - "De-duplication is not required if distinct event types are being sent from the client (AAT) and server (Events API) without any overlap."
   - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/knowledge-hub/hands-on-workshops/events-api-workshop/09-troubleshooting.md

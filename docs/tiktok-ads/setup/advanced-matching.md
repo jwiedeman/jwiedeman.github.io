@@ -2,7 +2,7 @@
 title: Advanced matching
 summary: Send email, phone and your own customer ID with ttq.identify, or let the pixel read them from forms, so TikTok can match more conversions to people who saw ads.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://ads.tiktok.com/help/article/advanced-matching-web
     quotes:

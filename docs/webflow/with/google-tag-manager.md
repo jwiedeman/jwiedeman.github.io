@@ -2,7 +2,7 @@
 title: Google Tag Manager on Webflow
 summary: Webflow's Google tag field accepts a GTM- ID on any plan. Paste the container code only when you want it on some pages.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://webflow.com/integrations/google-tag-manager
     quotes:
@@ -29,7 +29,8 @@ sources:
       - "so its Tag Manager script is stripped at your next publish instead"
   - url: https://webflow.com/integrations/google-ads
     quotes:
-      - "it is not compatible with tags set by the Google Ads for Webflow app, the Google Site Tools app, or custom code implementations"
+      - "A tag added this way also gets Google tag gateway, which routes measurement through your own domain once you republish."
+      - "Google lists custom code implementations as incompatible with the gateway for now."
   - url: https://webflow.com/integrations/consent-pro
     quotes:
       - "Check for the GTM <noscript> tag and remove it, because it runs when JavaScript is off and Consent Pro cannot block it."
@@ -44,7 +45,7 @@ There are three ways to load a container. Use one.
 
 | Method | Plan | Choose it when |
 |---|---|---|
-| **[[fact:webflow#integrations_path]] → Google tag**, paste the `GTM-` ID | Any, including free[^1] | Default. The only one that goes through [Google tag gateway](doc:google-tag-manager/setup/google-tag-gateway)[^2][^4] |
+| **[[fact:webflow#integrations_path]] → Google tag**, paste the `GTM-` ID | Any, including free[^1] | Default. It goes through [Google tag gateway](doc:google-tag-manager/setup/google-tag-gateway),[^2] which pasted code does not.[^4] We could not confirm it for the app |
 | Google site tools app, published by Webflow | No paid custom code needed[^3] | You also want GA4 and Search Console figures inside Webflow |
 | Container code in **Custom code** | [Paid](doc:webflow/setup/add-scripts) | You want the container on some pages only[^1] |
 

@@ -2,7 +2,7 @@
 title: How access works
 summary: People get roles at three levels, and higher levels pass access down. Software gets a project token or one of the bucket's two keys, which are not tied to a person.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.cosmicjs.com/docs/dashboard/roles
     quotes:
@@ -18,7 +18,7 @@ sources:
       - "You can get your API access keys by going to Bucket Settings > API Access in the Cosmic dashboard."
       - "Every request made with an API token skips the CDN cache and counts as an uncached API request."
       - "For public reads from a website or app, use the Bucket read key."
-      - "These tokens use the cos_ prefix and carry your full account permissions on the dashboard API. They don't authenticate Bucket content requests"
+      - "These tokens use the cos_ prefix. A new token can be limited by project, permission, and risky action. Older tokens keep your full account permissions. They don't authenticate Bucket content requests"
       - "Create a token at Account Settings > API Tokens."
       - "Can't publish, unpublish, schedule, or delete"
       - "Without drafts:read, a token only sees published Objects, whatever status the request asks for."
@@ -51,7 +51,7 @@ sources:
 order: 1
 ---
 
-Cosmic separates people from software. People sign in and get roles. Software uses a token or key that belongs to the project or bucket, so it goes on working after a person leaves. The exception is a personal access token, which acts as one account.[^2]
+Cosmic separates people from software. People sign in and get roles. Software uses a token or key that belongs to the project or bucket, so it goes on working after a person leaves. The exception is a personal access token, which Cosmic calls an account token. It belongs to one person's account.[^2]
 
 ## People
 
@@ -66,7 +66,7 @@ The bucket roles therefore matter only for someone whose project role is User. [
 | Project token | Project → Settings → API tokens | Only the buckets, actions and object types you pick |
 | Bucket read key | [[fact:cosmic#keys_path]] | Reading one bucket |
 | Bucket write key | [[fact:cosmic#keys_path]] | Creating, changing and deleting in one bucket |
-| Personal access token | Account Settings → API Tokens | The dashboard API, with everything your account may do. It does not work for bucket content |
+| Personal access token | Account Settings → API Tokens | The dashboard API. A new token can be limited by project, permission and risky action; an older one may do everything your account may. It does not work for bucket content |
 
 Project and personal tokens both start with `cos_`, so the prefix does not tell you which one you have.[^2] The keys are split by request type: reads send the read key, and create, update and delete send the write key.[^3]
 

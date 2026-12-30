@@ -2,7 +2,7 @@
 title: Attribution and click IDs
 summary: TikTok credits a conversion to an ad clicked up to 28 days before or viewed up to 7 days before, depending on the window you choose. It is set per ad group and fixed once published. The ttclid parameter carries the click to your site.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://ads.tiktok.com/help/article/attribution-settings-at-the-ad-group-level
     quotes:

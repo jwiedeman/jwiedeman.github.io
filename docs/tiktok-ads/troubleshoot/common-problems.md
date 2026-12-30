@@ -2,7 +2,7 @@
 title: Common problems
 summary: The TikTok pixel and Events API faults people meet most, from a missing pixel to doubled purchases, with the cause and the fix for each.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://analytics.tiktok.com/i18n/pixel/static/main.MWRmN2RiOGY1MA.js
     quotes:

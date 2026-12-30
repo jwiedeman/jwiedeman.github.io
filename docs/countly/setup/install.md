@@ -2,7 +2,7 @@
 title: Install
 summary: Get an app key and server URL from your Countly server, add the web SDK to the head of every page with track_sessions and track_pageview, and check the request log. Every Countly server also hosts a copy of the SDK.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://countly.com/flex
     quotes:
@@ -10,7 +10,7 @@ sources:
       - "Pick a region your instance runs in"
   - url: https://support.countly.com/api/v2/help_center/en-us/articles/360037441932.json
     quotes:
-      - "It is automatically hosted on your Countly server as a UMD file"
+      - "Your Countly Server also hosts a copy of the SDK as a UMD file"
       - "https://yourdomain.com/sdk/web/countly.min.js"
       - "Track sessions and page views automatically (recommended)"
       - "only when you use automatic session tracking"

@@ -2,7 +2,7 @@
 title: Simvoly
 summary: Simvoly is a hosted builder for websites, sales funnels and online shops, also sold under other companies' brands.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://simvoly.com/a/about-us-page
     quotes:
@@ -48,6 +48,9 @@ sources:
   - url: https://docs.google.com/document/d/1gRtNFySABEDMNlDA-5KRDY6UPRRcvLKhqwnzfo_q1yo/mobilebasic
     quotes:
       - "The project is just a holder of the customer subscription. Depending on the subscription, it can have one or many websites or funnels in it."
+  - url: https://www.sitetran.com/integrations/simvoly
+    quotes:
+      - 'The same steps work in Simvoly and in white-label builders that run on Simvoly, because they share the same settings screens.'
 ---
 
 Simvoly is a drag-and-drop builder for websites, sales funnels, online shops and member areas, with email marketing in the same account.[^3] It opened as a public beta in January 2016 and is made in Bulgaria.[^1]
@@ -77,4 +80,6 @@ Agencies can resell Simvoly since December 2017.[^1] The builder, the sign-in pa
 
 ## Where these pages get their facts
 
-Several sections of Simvoly's public help center still say "coming soon".[^6] For menus and settings we therefore also use the [help center of Swift Websites AI](https://intercom.help/swift-websites-ai/en/), a company that sells a builder under its own brand. It does not name Simvoly. We link the two because, on 2026-12-22, its website and `moved.simvoly.com` answered from the same server address and loaded the same version of the same platform script. We had no Simvoly account to test in, so a menu name in yours may differ.
+Several sections of Simvoly's public help center still say "coming soon".[^6] For menus and settings we therefore also use the help centers of companies that sell a builder under their own brand: [FunnelRun](https://help.funnelrun.com/), [Easy Funnels](https://help.easyfunnels.io/en-us/) and [BlankBlocks](https://docs.blankblocks.com/), and an [unbranded guide](https://buildersupport.gitbook.io/help-docs) that links to BlankBlocks' pages. White-label builders that run on Simvoly share its settings screens.[^8]
+
+The help pages we cite do not name Simvoly. We link them because, on 2026-12-30, the websites of all three companies and `moved.simvoly.com` answered from the same server address and loaded the same version of the same platform script. Some Easy Funnels articles date from 2021 and 2022. We had no Simvoly account to test in, so a menu name in yours may differ.
