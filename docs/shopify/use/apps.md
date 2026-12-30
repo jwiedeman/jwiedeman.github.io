@@ -92,7 +92,7 @@ Uninstalling takes an app's blocks and embeds with it, because their code never 
 6. Preview the copy on the pages where the app appeared. If the app touched the cart, add a product and change its quantity. Check for missing content and errors.
 7. After the checks pass, publish the copy. View the storefront source and search for the old script address again.[^8]
 
-If an old tracking request persists, compare the theme with the list of active [customer pixels](doc:shopify/setup/add-scripts). Removing a widget from one template does not establish which integration sent the request.
+If an old tracking request persists, compare the theme with the list of active [customer pixels](doc:shopify/setup/add-scripts).
 
 ## Private apps for one store
 

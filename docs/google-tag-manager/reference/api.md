@@ -124,7 +124,7 @@ Only publish if the version passed those checks and you intend to deploy it. Rep
 
 ```bash
 # 4. Publish the reviewed version.
-curl -sS --fail-with-body -X POST -H "$AUTH" \
+curl -sS --fail-with-body -X POST -H "$AUTH" -H 'Content-Type: application/json' -d '' \
   "$API/$C/versions/VERSION_ID:publish?fingerprint=VERSION_FINGERPRINT"
 ```
 

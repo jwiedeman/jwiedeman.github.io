@@ -122,6 +122,6 @@ A page view is an event, a purchase is an event, and a session is only a group o
 |---|---|---|
 | Set up a new site | [Plan the events](doc:google-analytics/setup/plan) and [install the tag](doc:google-analytics/setup/install) | [Trace a visit from the browser to reports](doc:google-analytics/troubleshoot/debugging) |
 | Find which campaign led to a sale | [Tag the campaign links](doc:google-analytics/use/campaign-links) | [Compare the first visit, purchase session and revenue credit](doc:google-analytics/use/attribution#one-purchase-across-three-visits) |
-| Measure enquiries | [Choose a lead event](doc:google-analytics/reference/events#follow-a-demo-request-through-sales) | [Compare lead and session counts](doc:google-analytics/setup/key-events#does-one-lead-count-twice) |
+| Measure inquiries | [Choose a lead event](doc:google-analytics/reference/events#follow-a-demo-request-through-sales) | [Compare lead and session counts](doc:google-analytics/setup/key-events#does-one-lead-count-twice) |
 | Reconcile store revenue | [Check purchase and refund amounts](doc:google-analytics/setup/ecommerce) | [Compare transaction IDs](doc:google-analytics/troubleshoot/common-problems#fewer-sales-than-the-shop-shows) |
 | Rebuild a report from raw events | [Set up BigQuery](doc:google-analytics/setup/bigquery-export) | [Check for duplicate orders](doc:google-analytics/use/query-bigquery#orders-without-duplicates) |

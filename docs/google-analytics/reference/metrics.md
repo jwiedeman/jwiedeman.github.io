@@ -39,7 +39,6 @@ sources:
       - "The number of times users triggered a key event."
       - "Session key event rate = number of sessions in which a key event happened / total number of sessions"
       - "This metric is calculated as the number of users who performed a key event action divided by the total number of users."
-      - "the number of users who performed a key event action divided by the total number of users"
       - "Purchase revenue = purchases + in-app purchases + subscriptions - refund"
       - "Total revenue = purchases + in-app purchases + subscriptions + total ad revenue - refunds"
       - "The total revenue from items only, excluding tax and shipping, subtracted by refunds."

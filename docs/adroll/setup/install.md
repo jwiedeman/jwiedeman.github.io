@@ -2,7 +2,7 @@
 title: Install the pixel
 summary: Install the AdRoll pixel once through a store integration, Google Tag Manager or the site header. Verify the advertiser and pixel IDs before testing.
 status: proven
-checked: 2026-12-29
+checked: 2026-12-30
 sources:
   - url: https://help.adroll.com/hc/en-us/articles/211846018-What-is-the-AdRoll-Pixel
     quotes:
@@ -46,6 +46,8 @@ sources:
       - "The instructions in this guide only apply to you if you use the AdRoll Cookie Consent Banner, or you don't use a banner."
   - url: https://help.adroll.com/hc/en-us/articles/6964547103629-Pixel-Troubleshooting-CSP-Errors
     quotes:
+      - "the Pixel, and any third-party pixels fired through the Pixel, may be blocked"
+      - "please ask your developer to add the following domains to your CSP allowlist"
       - "We recommend checking common directives like img-src, script-src"
       - "some domains are not applicable and depends on which networks have been enabled on your advertisable"
       - "a.adroll.com"
@@ -114,7 +116,7 @@ If your cart or checkout is on another domain, the pixel has to be there too.[^1
 ## Google Tag Manager
 
 1. Create a tag and choose **AdRoll Smart Pixel - Official** as its type.[^6]
-2. Enter the Advertisable EID (`adroll_adv_id`) and the Pixel EID (`adroll_pix_id`). These are the template's only two fields.[^5] AdRoll's older guide tells you to leave **Conversion Value** and **Segment Name** blank;[^7] the current template no longer has them.
+2. Enter the Advertisable EID (`adroll_adv_id`) and the Pixel EID (`adroll_pix_id`). These are the template's only two fields.[^5] AdRoll's help article still tells you to leave **Conversion Value** and **Segment Name** blank;[^7] the current template no longer has them.
 3. Trigger it on **DOM Ready** for all pages.[^6]
 4. Submit and publish. Visitors should appear in AdRoll within a few hours.[^6]
 
@@ -142,9 +144,9 @@ AdRoll issues one pixel per advertiser profile.[^2] Create a profile for each si
 
 ## Content Security Policy
 
-Inspect the browser console for blocked requests before changing the policy. AdRoll’s troubleshooting list includes `s.adroll.com`, `d.adroll.com`, `a.adroll.com`, `x.adroll.com` and `d.adroll.mgr.consensu.org`. Its [CSP article](https://help.adroll.com/hc/en-us/articles/6964547103629-Pixel-Troubleshooting-CSP-Errors) also lists partner domains. Which of them you need depends on the ad networks enabled for your profile.[^8]
+A policy that restricts outside domains can block both the pixel and the partner pixels it loads. The browser console shows what was blocked. AdRoll says to allow its domains and suggests checking `script-src` and `img-src`: `s.adroll.com`, `d.adroll.com`, `a.adroll.com`, `x.adroll.com` and `d.adroll.mgr.consensu.org`. Its [CSP article](https://help.adroll.com/hc/en-us/articles/6964547103629-Pixel-Troubleshooting-CSP-Errors) also lists partner domains. Which of them you need depends on the ad networks enabled for your profile.[^8]
 
-AdRoll does not mention `connect-src`, but the pixel script sends some data to `d.adroll.com` with `navigator.sendBeacon`,[^9] which that directive controls.[^10] If a required beacon is blocked, check that directive with the site owner.
+AdRoll does not mention `connect-src`, but the pixel script sends some data to `d.adroll.com` with `navigator.sendBeacon`,[^9] which that directive controls.[^10] Allow the domain there as well.
 
 ## Check it
 

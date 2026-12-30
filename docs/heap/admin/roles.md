@@ -2,12 +2,17 @@
 title: Roles and permissions
 summary: Choose among five default Heap roles, from Read-Only to Admin. Use teams to group people by the projects they need.
 status: proven
-checked: 2026-12-29
+checked: 2026-12-30
 sources:
   - url: https://help.heap.io/hc/en-us/articles/37271998011665-Teammates-Permissions
     quotes:
       - "five default roles"
       - "Can run charts, export CSV results, and add or remove themselves from emails"
+      - "each with increasing restrictions on the actions they can take"
+      - "Has all the permissions of a Consumer"
+      - "Has all the permissions of an Analyst"
+      - "Admins can also create custom roles"
+      - "Click on the role you just created to pull up the role details."
       - "Can manage charts and dashboards, personal definitions, and invite new teammates"
       - "create events, categories, segments, and update property notes"
       - "manage verified events, snapshots, connect new warehouses and sources, and edit change history"
@@ -29,7 +34,7 @@ Start with the smallest role that covers the person's daily work. Check the invi
 
 ## Default roles
 
-These are examples of what each default role can do.[^1]
+Each role can do everything the roles above it can. These are examples of what it adds.[^1]
 
 | Role | Example tasks |
 |---|---|
@@ -41,11 +46,11 @@ These are examples of what each default role can do.[^1]
 
 ## Custom roles
 
-Check the [plan comparison](doc:heap/admin/plans) for custom permissions. Where available, create a role from an existing permission set.[^1]
+Check the [plan comparison](doc:heap/admin/plans) for custom permissions. Where they are available, an Admin creates a role from an existing permission set.[^1]
 
 1. Open **Account → Manage → Roles** and select **+ Add Role**.
-2. Enter a name and description. Choose a starting permission set.
-3. Use the checkmark and **X** to adjust permissions, then click **Save**.
+2. Enter a name and description. Choose a starting permission set and click **Add**.
+3. Open the new role from the list. Use the checkmark and **X** to adjust permissions, then click **Save**.
 
 Heap blocks deletion of a role while anyone still holds it.[^1] [Reassign those teammates](doc:heap/admin/add-users#change-a-role) first.
 

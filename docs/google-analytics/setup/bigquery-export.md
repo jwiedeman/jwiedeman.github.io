@@ -84,7 +84,7 @@ The export starts when you link it and cannot fill in earlier days. Google's hel
 
 You need the Editor role in GA4 and Owner on the Cloud project.[^2]
 
-1. In [Google Cloud](https://console.cloud.google.com), create a project and enable the **BigQuery API**.[^2] Check the [sandbox limits](doc:google-analytics/setup/bigquery-export#cost) before deciding whether to enable billing.
+1. In [Google Cloud](https://console.cloud.google.com), create a project and enable the **BigQuery API**.[^2] Check the [sandbox limits](#cost) before deciding whether to enable billing.
 2. In GA4, open [[fact:google-analytics#bigquery_path]] and click **Link**.[^2]
 3. Choose the project and the **location**.[^2] Match the region of your other data, or the EU if your policy requires it. Changing it later means moving the dataset. If you delete and recreate the link to do that, you lose the days between; Google suggests BigQuery's cross-region dataset replication to avoid the gap.[^2]
 4. Choose the streams, and exclude noisy events if you are near the limit.[^2]

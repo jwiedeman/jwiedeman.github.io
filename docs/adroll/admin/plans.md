@@ -2,7 +2,7 @@
 title: Plans and billing
 summary: AdRoll offers pay-as-you-go ads and an annual package. Media billing, package renewals and cancellation deadlines follow separate rules.
 status: proven
-checked: 2026-12-29
+checked: 2026-12-30
 sources:
   - url: https://www.adroll.com/pricing
     quotes:
@@ -13,6 +13,8 @@ sources:
       - "AdRoll offers dynamic pricing based on CPM (cost per thousand impressions)"
       - "Add-ons (included with Advanced Package)"
       - "No fee to get started and pay only for media."
+      - "Account-Based Marketing + Advertising"
+      - "Build your ABM strategy with buyer insights, customizable journey stages, workflow orchestration, and advertising playbooks. Request a Demo"
       - "*Social Ads is a self-service only feature. It is not supported by the onboarding, account management or optimizations teams."
   - url: https://www.nextroll.com/terms
     quotes:
@@ -46,14 +48,15 @@ AdRoll prices ads per thousand impressions (CPM). The rate varies, and AdRoll li
 
 ## Packages
 
-AdRoll lists the following options. Social ads are self-service even if you qualify for managed services.[^1]
+AdRoll lists the following options. The page gives no prices for them. Social ads are self-service even if you qualify for managed services.[^1]
 
 | Option | What you pay for |
 |---|---|
 | Ads, self-service | Pay as you go. Cross-channel attribution and social ads are optional extras. |
 | Ads, managed services | Pay as you go. Service depends on qualifying spend. |
 | Advanced Package | Commit for a year for the full platform, ad credits and guaranteed services. |
-| Account-Based Retargeting | Pay for media with no starting fee. |
+| AdRoll ABM: Account-Based Retargeting | Pay for media with no starting fee. |
+| AdRoll ABM: the three other packages | Account-based advertising, marketing, or both. You have to request a demo. |
 
 ## When you are charged
 

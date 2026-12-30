@@ -63,7 +63,7 @@ You need a [Google Analytics base tag](doc:google-tag-manager/setup/google-tag) 
 
 Have the form handler announce a successful submission. That gives the trigger a stable event name even if the button text or page layout changes.
 
-1. After the server accepts the enquiry, push the event. This example assumes the data layer already exists. It has not been run against a live container.
+1. After the server accepts the inquiry, push the event. This example assumes the data layer already exists. It has not been run against a live container.
 
    ```javascript
    dataLayer.push({ event: 'generate_lead', form_id: 'contact', value: 50, currency: 'USD' });
@@ -86,7 +86,7 @@ For the configuration above, look for `generate_lead` in the event stream. Selec
 | Submit with a required field empty | 0 |
 | Submit a valid form that the server rejects | 0 |
 | Retry and receive one successful response | 1, carrying `contact`, the number `50` and `USD` |
-| Reload the confirmation screen without sending another enquiry | 0 |
+| Reload the confirmation screen without sending another inquiry | 0 |
 
 If the event appears twice, check whether both the submit handler and the success callback push it. If the event appears once but values are missing, [check the data layer at that event](doc:google-tag-manager/troubleshoot/events-not-firing#values-are-undefined). Replace the example value with your own [estimate per lead](doc:google-analytics/setup/key-events#give-it-a-value).
 

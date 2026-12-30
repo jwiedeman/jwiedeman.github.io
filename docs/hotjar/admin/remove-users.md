@@ -2,7 +2,7 @@
 title: Remove a user
 summary: An Admin or Account Owner can revoke access to an entire Hotjar organization. Review public recording links separately.
 status: proven
-checked: 2026-12-29
+checked: 2026-12-30
 sources:
   - url: https://help.hotjar.com/hc/en-us/articles/36819972987153-How-to-Add-or-Remove-Team-Members
     quotes:
@@ -17,6 +17,8 @@ sources:
   - url: https://help.hotjar.com/hc/en-us/articles/36820033667729-How-to-Share-and-Export-Data
     quotes:
       - "generating a public share link that makes the recording viewable to anyone with the link"
+      - "Publicly Shared FALSE"
+      - "Click on the export list icon."
 order: 3
 ---
 
@@ -38,4 +40,4 @@ You cannot remove yourself. Ask another Admin or contact Hotjar support if you h
 
 ## Check shared recordings
 
-Anyone with a public recording link can view that recording.[^2] Review previously shared links separately and test whether they still open while signed out.
+Anyone with a public recording link can view that recording. To find shared ones, export the recordings list and check its **Publicly Shared** column.[^2] Hotjar does not say whether a link stops working when its creator is removed, so test the links while signed out.

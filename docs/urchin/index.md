@@ -2,7 +2,7 @@
 title: Urchin
 summary: Web analytics software that turned a web server's log files into reports. Google bought the company in 2005 and built Google Analytics from its hosted version.
 status: proven
-checked: 2026-12-23
+checked: 2026-12-30
 sources:
   - url: https://en.wikipedia.org/wiki/Urchin_(software)
     quotes:
@@ -22,13 +22,13 @@ sources:
       - "It comes bundled with an Apache webserver binary for configuration and report delivery"
       - "system administrators will need to monitor log files, backup data and perform product updates"
       - "Site license for hosting companies costs: US $5000 per month per physical datacenter."
+      - "Google Analytics, which is a hosted service by Google"
+      - "your analytics data is housed internally and locally"
       - "It also allows tracking firewall-protected content such as a corporate intranet"
-  - url: https://brianclifton.com/blog/2010/01/29/what-is-urchin-6/
+  - url: https://support.google.com/urchin/answer/2628213
     quotes:
-      - "Urchin also requires disk space for its processed data (stored in a proprietary database)."
-      - "Urchin can process data as and when you wish, for example, on the hour, every hour. You can also reprocess data"
-      - "Urchin can report partial downloads and any error code."
-      - "data is recorded and stored by your web server, rather than streamed to Google"
+      - "Certain circumstances may warrant re-processing of log data"
+      - "incorrectly applied filters"
   - url: https://support.google.com/urchin/answer/28710
     quotes:
       - "The patent-pending Urchin Traffic Monitor (UTM), originally available in Urchin 4"
@@ -39,6 +39,7 @@ sources:
       - "which had become fairly popular for its speed and efficiency at processing large web server log files"
   - url: https://rustybrick.com/seo_articles_8.php
     quotes:
+      - "Another important report is your \"Status and Errors\" report."
       - "It summarizes which \"robots\" or \"spiders\" visit your site."
       - "ability to view a hits graph, bytes graph"
   - url: https://analytics.googleblog.com/2010/09/urchin-7-64-bit-released.html
@@ -55,6 +56,12 @@ sources:
     quotes:
       - "We are encouraging Urchin users to migrate to Google Analytics"
       - "In early 2005, we were acquired by Google"
+  - url: https://support.google.com/urchin/answer/2628220
+    quotes:
+      - "You can schedule the execution of the Profile, or click the Run Now button for immediate processing."
+  - url: https://support.google.com/urchin/answer/2591281
+    quotes:
+      - "Profile databases now default to 100,000 records/month"
 ---
 
 Urchin was a program you installed on a server. It read the log files that a web server writes for every request, and turned them into reports. Sales ended on [[fact:urchin#sales_end]][^1] and Google no longer supports it.[^2]
@@ -64,7 +71,7 @@ It still matters for two reasons. [Google Analytics](doc:universal-analytics) gr
 ## How it worked
 
 1. The web server recorded each request in a log file.
-2. Urchin read the log when you told it to, or on a schedule, and kept the processed data in its own database.[^6]
+2. Urchin read the log when you told it to, or on a schedule,[^14] and kept the processed data in a database for each profile.[^15]
 3. You opened the reports in a browser. Urchin came with its own copy of the Apache web server to show them.[^5]
 
 From version 4 you could also add a small script to your pages, the [UTM](doc:urchin/setup/tracking-module). It set first-party cookies and sent one extra request to your own server, so the visitor's ID landed in the same log file. Urchin combined both sources.[^7]
@@ -75,7 +82,7 @@ In 2004 the company released **Urchin On Demand**, a hosted service. That was th
 
 - **Speed.** It became popular for how fast it got through large log files.[^8] Co-founder Scott Crosby tells a [story about Honda](doc:urchin/history/company) to show it.
 - **Price for hosts.** A hosting company could cover a whole data center for [one flat fee](doc:urchin/reference/licensing).[^5]
-- **It saw what page scripts do not.** Error codes and partial downloads were in the log,[^6] and so were robots and bytes sent.[^9]
+- **It saw what page scripts do not.** Error codes, robots and bytes sent were all in the log.[^9]
 - **Data stayed in-house.** That suited intranets[^5] and organizations whose policy ruled out hosted analytics.[^10]
 - **History could be rebuilt.** You could correct a filter and process old logs again.[^6]
 
@@ -88,4 +95,4 @@ In 2004 the company released **Urchin On Demand**, a hosted service. That was th
 
 ## Where its users went
 
-Google told them to move to Google Analytics.[^13] That replaced the marketing reports but not the log reports, and it sent the data to Google.[^6] Anyone who needed logs read in-house had to find another log analyzer.
+Google told them to move to Google Analytics.[^13] That was a service hosted by Google,[^5] so the data left the building, and a page script does not see everything a server log records. Anyone who needed logs read in-house had to find another log analyzer.

@@ -22,6 +22,10 @@ facts:
     value: "30 minutes"
     source: https://help.hotjar.com/hc/en-us/articles/36819991204881-What-Is-a-Session
     checked: 2026-12-29
+  session_max:
+    value: "four hours"
+    source: https://help.hotjar.com/hc/en-us/articles/36819991204881-What-Is-a-Session
+    checked: 2026-12-30
   digit_mask:
     value: "9 or more digits in a row"
     source: https://script.hotjar.com/modules.3b00393d397cfe9dd0bd.js

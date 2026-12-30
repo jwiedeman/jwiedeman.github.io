@@ -80,7 +80,7 @@ GTM warns at 70%:[^1] a size column appears on the **Versions** page, and only t
 
 ### Compare the same page four ways
 
-Keep the page, browser, consent choice, cache state and test action consistent. Repeat each run and compare the middle result. These are illustrative measurements for one checkout page.
+Keep the page, browser, consent choice, cache state and test action consistent. Repeat each run and compare the middle result. The numbers below are invented to show the arithmetic. They are not test results.
 
 | Run | Time until the checkout button responds |
 |---|---:|
@@ -89,13 +89,13 @@ Keep the page, browser, consent choice, cache state and test action consistent. 
 | Preview with all tags enabled | 3.0 seconds |
 | Preview with the survey tag paused | 2.6 seconds |
 
-Blocking the container reduced the measured time by 0.6 seconds. Pausing the survey reduced it by 0.4 seconds in Preview. Comparing the last row with the live page would make the paused version look slower because the two runs used different modes.[^1]
+Here, blocking the container saves 0.6 seconds, and pausing the survey saves 0.4 seconds in Preview. Comparing the last row with the live page would make the paused version look slower because the two runs used different modes.[^1]
 
 Check that the button still works and the expected purchase fires in the final configuration. If disabling a script also removes the checkout step, you measured a different journey.
 
 ## Make it faster
 
-1. **Review unused tags.** Confirm the owner and purpose before removal. Check for seasonal campaigns and rarely used payment methods. Pausing a tag in a draft lets you test the change, though a paused tag still takes up some space.[^1]
+1. **Delete tags** nobody uses. Label every tag with its owner,[^1] and ask that person first: a tag for a seasonal campaign or a rare payment method can look unused. Pausing lets you test the removal, but a paused tag still takes up some space.[^1] Old versions keep a copy of what you delete.[^1]
 2. **Fire on fewer pages.**[^1] A checkout survey does not need All Pages.
 3. **Fire later.** Chat and surveys can wait until the page has loaded or for the first interaction.[^1] Delaying analytics means losing visitors who leave first.
 4. **Move to destination tags.**

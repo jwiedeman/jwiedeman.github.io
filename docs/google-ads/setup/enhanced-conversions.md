@@ -155,11 +155,9 @@ Normalize first, or the hashes will not match. Trim spaces and lowercase everyth
 ## Check it
 
 1. Make a test conversion with the browser's **Network** tab open and find the request to `googleadservices.com/pagead/conversion/`, or on some browsers `google.com/pagead/1p-conversion/`.
-2. In its payload, look for `em`. Google describes a prefix of `tv.1~em` followed by a long string. A prefix alone indicates an empty parameter. Check whether the data was available when the conversion fired.[^2]
+2. In its payload, look for `em`. The value should be `tv.1~em` followed by a long string. If nothing follows, the tag ran but sent no customer data, perhaps because the data was not available when the conversion fired.[^2]
 3. After about 72 hours, open the conversion action under **Goals → Summary** and read its **Diagnostics** tab. Allow about 30 days before judging the effect in reports.[^2]
 
-Repeat the first two steps after any checkout change. A populated field confirms something was sent. It cannot show whether Google matched the conversion to a user or how much the reports will change. Use Diagnostics for processing issues and compare reporting only after the reporting window above.[^2]
-
-For a checkout with separate contact and payment screens, test both guest and signed-in orders. Record the screen where the tag fires and whether the field was present, empty or populated. Leave the actual customer data and full request payload out of the test notes.
+Repeat the first two steps after any checkout change, once as a guest and once signed in, because the email may be on the page in only one of them. A filled field shows that data was sent, not that Google matched it to anyone. Keep the customer data out of your test notes.
 
 You can switch the feature off for one action or for the account. Conversions already recorded stay as they are.[^2]

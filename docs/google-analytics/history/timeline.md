@@ -56,6 +56,7 @@ sources:
       - "unique transaction IDs reconcile that data with events collected from your website tags or SDKs"
   - url: https://support.google.com/analytics/answer/17016975
     quotes:
+      - "the collection of Google Ads cookies and IDs from the Google Analytics tag and SDK is controlled by both the Google Signals setting in Google Analytics and your Consent Mode Ads settings"
       - "starting June 15, 2026, Google Analytics will transition to using Consent Mode (within Google Ads) as the single control for data"
       - "will only control the association of your Google Analytics sourced data with signed in user information for behavioral reporting."
   - url: https://support.google.com/tagmanager/answer/4620708
@@ -88,7 +89,7 @@ GA4 has no version numbers for its reports and settings. Google changes them con
 | December 12, 2025 | Analytics Advisor, a Gemini chat assistant, is added[^5] |
 | May 7, 2026 | The Data Manager API accepts GA4 events[^9] |
 | May 13, 2026 | An **AI Assistant** channel separates visits from ChatGPT, Gemini and similar[^9] |
-| June 15, 2026 | Google begins moving control of Google Ads cookies and IDs to consent mode. Google signals retains its role in behavioral reporting.[^10] |
+| June 15, 2026 | Consent mode becomes the only control over collecting Google Ads cookies and IDs. Google signals now only ties data to signed-in users for behavioral reporting[^10] |
 | September 9, 2026 | Dashboards[^9] |
 | September 21, 2026 | Hostname filters accept a list of allowed domains[^9] |
 | November 17, 2026 | Each Google tag becomes a Tag Manager container, and new snippets no longer use `gtag('config')`. Unsupported installations follow in January 2027[^11] |

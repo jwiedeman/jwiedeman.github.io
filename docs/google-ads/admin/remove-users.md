@@ -43,16 +43,10 @@ order: 4
 
 If the account has [[fact:google-ads#mpa_admin_threshold]], a second administrator must approve the removal.[^3] Until then the person keeps their access,[^4] and a request nobody answers expires after 20 days.[^3] When someone leaves on bad terms, ask another Admin to approve it at once. See [multi-party approval](doc:google-ads/admin/roles#multi-party-approval). Google may also ask you for a [passkey](doc:google-ads/admin/roles#passkeys-and-business-addresses), which takes a day or two to start working, so set it up before you need it.
 
-## Confirm the removal
-
-Record the customer ID and the person's account before checking the result. A pending removal leaves access in place.[^4] If the direct entry disappears but the person can still edit campaigns, review linked manager accounts.[^5]
-
-For an agency handover, distinguish removing one agency employee from ending the entire manager relationship. Unlinking the manager can affect everyone who works through it. Confirm which relationship should end before making that change.[^2][^5]
-
 ## When someone leaves
 
 - **Other accounts.** Access is given to an individual account,[^1] so remove them from each one.
-- **Manager accounts.** Standard and Admin users of a linked manager account can edit your campaigns.[^5] Their access comes from the manager account, so removing them from yours does not end it. Remove the person in the manager account, or have an Admin unlink the manager.[^2]
+- **Manager accounts.** Standard and Admin users of a linked manager account can edit your campaigns.[^5] Their access comes from the manager account, so removing them from yours does not end it. Remove the person in the manager account, or have an Admin unlink the manager.[^2] Unlinking cuts off everyone who works through that manager, not only this person.
 - **API tools.** A tool that calls the Google Ads API works only while the user who authorized it, or its service account, has access. Google recommends service accounts for tools that manage your own accounts.[^6] Move the tool before you remove the person, or it stops working.
 - **Payments profile.** Its users are separate. The profile's primary contact, or someone at the same company domain, must ask Google Ads support to remove a person.[^2]
 - **Linked products.** Remove them in [GA4](doc:google-analytics/admin/remove-users) and [Tag Manager](doc:google-tag-manager/admin/remove-users) as well.

@@ -2,10 +2,13 @@
 title: Limits and sampling
 summary: Check the daily session allowance, short-session filter and event limits before using Hotjar recordings to estimate traffic.
 status: proven
-checked: 2026-12-29
+checked: 2026-12-30
 sources:
   - url: https://help.hotjar.com/hc/en-us/articles/36820043374865-How-Does-Sampling-Work
     quotes:
+      - "daily session capture limit, that applies to both Heatmaps and Recordings"
+      - "captures data at an even rate and ensures even distribution over time"
+      - "only from sessions that qualify based on your settings"
       - "Traffic coverage = Plan Daily Limit / Potential Traffic"
       - "traffic coverage widget on the top right corner"
       - "it ignores any targeting rules you might apply in site settings"
@@ -15,12 +18,15 @@ sources:
       - "Hotjar ignores sessions shorter than 30 seconds by default"
       - "adjust your Site Settings to include these shorter sessions"
       - "Hotjar will only capture pages within a session that are being sent over HTTPS"
+      - "the recording associated with that session will be discarded"
       - "The session did not have any user activity"
       - "Input Change”, “Key Press”, “Mouse Click”, “Select Change” or “Viewport Scroll"
       - "Ask plan response allowances are reset on the first of each month"
   - url: https://help.hotjar.com/hc/en-us/articles/36819991204881-What-Is-a-Session
     quotes:
       - "Does not interact with your site for 30 minutes."
+      - "The maximum length for a session is four hours."
+      - "you won't get any new recordings or heatmap data until the next reset date"
       - "Leaves your site and does not return within 30 minutes."
       - "the session will begin after a matching event occurs or when a targeted page is visited"
   - url: https://help.hotjar.com/hc/en-us/articles/36819965075473-Events-API-Reference
@@ -56,17 +62,19 @@ order: 1
 
 ## Sampling
 
+Each site has a daily session limit shared by recordings and heatmaps. If traffic is higher, Hotjar records an even share of sessions through the day. With targeting rules, it samples only the sessions that qualify.[^1] If the allowance does run out, no new recordings or heatmap data arrive until the next reset.[^3]
+
 Open the traffic coverage widget at the top right. It divides the plan's daily limit by potential traffic across the entire site, ignoring your targeting rules.[^1] A limit of 500 sessions against 2,000 potential visits gives 25% coverage. That percentage cannot tell you how many checkout visits were recorded.
 
 If traffic exceeds the plan limit, Hotjar may miss parts of the day during the first seven days. Survey response allowances reset separately on the first of each month.[^2]
 
-In the browser console, distinguish the sampling message `Included in session/CC sample?` from `Session was rate limited` and `Session became too large`. The latter two messages indicate that the script stopped sending data over the WebSocket.[^7]
+In the browser console, with [debug mode](doc:hotjar/setup/install#4-check-it) on, distinguish the sampling message `Included in session/CC sample?` from `Session was rate limited` and `Session became too large`. The latter two messages indicate that the script stopped sending data over the WebSocket.[^7]
 
 ## Sessions
 
-A session ends after [[fact:hotjar#session_timeout]] of inactivity or an absence that long. With URL or event targeting, capture may start only after the visitor meets the rule.[^3]
+A session ends after [[fact:hotjar#session_timeout]] of inactivity or an absence that long. It can last at most [[fact:hotjar#session_max]]. With URL or event targeting, capture may start only after the visitor meets the rule.[^3]
 
-Hotjar captures HTTPS pages and excludes sessions shorter than 30 seconds by default. You can enable shorter sessions in **Site Settings**. Hotjar checks activity such as scrolling, typing, clicking and changing a form selection.[^2]
+Hotjar captures HTTPS pages and excludes sessions shorter than 30 seconds by default. You can enable shorter sessions in **Site Settings**. It also discards recordings with no activity, meaning no scroll, key press, click, input change or selection change.[^2]
 
 ## Events and attributes
 
@@ -94,7 +102,7 @@ Hotjar sets different retention periods by data type.[^6]
 | Surveys | Until manually deleted |
 | Highlights | No automatic expiry. Deleting the associated recording through User Lookup also removes the highlight. |
 | Engage interview video and audio | Two years |
-| Users with an ID | 365 days without a visit |
-| Users without an ID | Three months |
+| User attributes, users with an ID | 365 days without a visit |
+| User attributes, users without an ID | Three months |
 
 For early removal, [check what deleting each item removes](doc:hotjar/admin/delete-data).

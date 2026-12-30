@@ -115,7 +115,7 @@ Test the landing page without clicking your own ad. Google's test uses a mixed-c
 2. Load the URL and check the address after all redirects. It should still contain `gclid=TesTER-123` exactly.[^11] If it disappears or changes case, check [where the click ID was lost](doc:google-ads/reference/click-ids#what-loses-the-click-id).
 3. Open [Tag Assistant](https://tagassistant.google.com) and check that the intended `AW-` ID loads on the landing page and the conversion page.[^1]
 
-The test parameter checks URL handling. It cannot establish that a real ad received credit. When investigating a real visit with advertising storage allowed, look for the Conversion Linker's `_gcl_*` cookies, such as `_gcl_aw`, on your domain.[^8]
+The test parameter checks URL handling. It cannot establish that a real ad received credit. When investigating a real visit with advertising storage allowed, look in the browser's developer tools for a cookie named `_gcl_aw` on your domain.[^8]
 
 Google Ads can take up to 48 hours to change a tag's status after you install or fix it.[^1]
 

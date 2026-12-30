@@ -102,9 +102,7 @@ The same page says API users are exempt,[^4] but that is out of date: the API st
 
 ### Exactly three administrators
 
-Google's two help pages disagree at this boundary.[^4][^7] If three administrators are active, check the actual request status before assuming an invitation was delivered or a role change took effect. Record who initiated the request and which other administrator can review it.
-
-For a new user, distinguish [an invitation awaiting approval](doc:google-ads/admin/add-users#when-a-second-admin-has-to-approve) from one the recipient has yet to accept. For a [removal](doc:google-ads/admin/remove-users), confirm that the person no longer appears with access.
+Google's two help pages disagree at this number.[^4][^7] Plan for the approval step from the third Admin on, and look in **Security requests** before you assume that an invitation went out or a removal took effect.
 
 ## Passkeys and business addresses
 

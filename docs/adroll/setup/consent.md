@@ -2,7 +2,7 @@
 title: Consent
 summary: Choose the AdRoll banner or connect an existing consent tool. Check the regional rules before selecting No Banner.
 status: proven
-checked: 2026-12-29
+checked: 2026-12-30
 sources:
   - url: https://help.adroll.com/hc/en-us/articles/360007485291-Choose-how-you-gather-Visitor-Consent
     quotes:
@@ -16,6 +16,7 @@ sources:
       - "You target EU, UK, BR, or CAD visitors in your campaigns."
       - "You accept any EU, UK, BR, or CAD currency on your website."
       - "we will not track any traffic from EU, UK, BR, or CAD visitors"
+      - "Your business is located in the EU, UK, BR, or CAD."
       - "Your business is located outside of the EU, UK, BR, or CAD"
       - "In the EU, UK, BR, or CAD."
       - "If you are based in EEA country, Brazil, or Quebec, you cannot choose the No Banner option."
@@ -74,18 +75,16 @@ AdRoll asks for a consent choice before you can copy the pixel code.[^7] It is u
 | Option | Effect[^1] |
 |---|---|
 | **NextRoll's banner** (default) | A box at the bottom right with **Decline All** and **Allow All**. No code to add. It covers only NextRoll's own cookies, not your other tags |
-| **Custom banner** | Your own consent tool does the asking. Choose **Use your existing Consent Banner** to prevent two banners |
+| **Custom banner** | Your own consent tool does the asking. The option is called **Use your existing Consent Banner**. Until you choose it, visitors see both banners |
 | **No banner** | AdRoll does not track visitors from the EU, UK, Brazil or Quebec, and you cannot advertise to them. Unavailable to businesses based in the EEA, Brazil or Quebec |
 
-AdRoll’s location table says companies based in the EU, UK, Brazil or Canada show the banner to everyone. For companies elsewhere, it describes a check against visitors’ IP addresses in the EU, UK, Brazil and Quebec.[^1]
+Where your company is located changes who sees the banner. If it is in the EU, UK, Brazil or Canada, every visitor is asked, wherever they are. If it is elsewhere, only visitors with an EU, UK, Brazilian or Quebec IP address are asked.[^1]
 
-**Canada or Quebec?** The no-banner explanation names Canada in one passage and Quebec in its location table.[^1] Confirm the geographic scope with AdRoll before relying on a provincial exception.
-
-If you already run a consent tool, switch the setting to the custom option. Otherwise visitors can meet two banners.
+AdRoll's page is not consistent about Canada. One passage says that without a banner it ignores all Canadian visitors, and its table says only those in Quebec.[^1] Ask AdRoll if you sell to the rest of Canada.
 
 ## When AdRoll requires a banner
 
-For a company outside the EU, UK, Brazil and Canada, AdRoll requires one if any of these is true:[^1]
+A company in the EU, UK, Brazil or Canada always needs one. For a company elsewhere, AdRoll requires one if any of these is true:[^1]
 
 - 10% or more of the traffic comes from the EU, UK, Brazil or Canada
 - campaigns target visitors there

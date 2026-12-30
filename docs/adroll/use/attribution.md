@@ -2,7 +2,7 @@
 title: Attribution windows and models
 summary: AdRoll gives clicks priority over views. The default view window is seven days for retargeting and 30 days for brand awareness.
 status: proven
-checked: 2026-12-29
+checked: 2026-12-30
 sources:
   - url: https://help.adroll.com/hc/en-us/articles/360049275352-What-is-AdRoll-s-attribution-model
     quotes:
@@ -58,7 +58,7 @@ For example, a view ten days before a purchase falls inside the default brand aw
 
 ## Change them
 
-To change how far back AdRoll looks for a view, edit the view window.[^2]
+AdRoll documents the steps for the view window:
 
 1. Open [[fact:adroll#attribution_settings_path]].
 2. Under **View-Through Credit**, change the window in **Lookback**.

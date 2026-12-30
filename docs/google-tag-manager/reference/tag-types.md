@@ -126,7 +126,6 @@ Start with the destination. The store can announce a [single purchase](doc:googl
 |---|---|---|
 | Report purchases in GA4 | Google Analytics: GA4 Event[^4] | Event name and ecommerce transaction ID |
 | Record a website conversion directly in Ads | Google Ads Conversion Tracking[^5] | Conversion action and order ID |
-| Count calls from a website number | Google Ads Calls from Website Conversion[^14] | Number shown to the visitor |
 
 If the Ads account also imports the GA4 purchase, review [which conversion action drives bidding](doc:google-ads/setup/track-events#primary-or-secondary) before adding another sender.
 

@@ -2,7 +2,7 @@
 title: Roles and access
 summary: Bookmark sites could have several users with different roles, and an agency's client could own the account. All access ended with the service.
 status: proven
-checked: 2026-12-29
+checked: 2026-12-30
 order: 1
 sources:
   - url: https://aidude.info/tools/bookmark

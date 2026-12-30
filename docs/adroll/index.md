@@ -1,8 +1,8 @@
 ---
 title: AdRoll
-summary: AdRoll buys display, native, video, connected TV and social ads for you, mostly to show your products again to people who already visited your site.
+summary: AdRoll buys display, native, video, connected TV and social ads for you, to bring back people who already visited your site or to reach new ones.
 status: proven
-checked: 2026-12-29
+checked: 2026-12-30
 sources:
   - url: https://www.adroll.com/pricing
     quotes:
@@ -37,6 +37,8 @@ sources:
   - url: https://help.adroll.com/hc/en-us/articles/360007485291-Choose-how-you-gather-Visitor-Consent
     quotes:
       - "Any visitors that are presented with the banner but that do not grant consent will not be tracked by the pixel"
+      - "Only visitors with an EU, UK, BR, or Quebec IP address."
+      - "AdRoll is a brand of NextRoll, Inc."
   - url: https://help.adroll.com/hc/en-us/articles/360016661011-Discrepancies-in-Traffic-and-Conversion-Tracking
     quotes:
       - "By default, AdRoll only reports on conversions we can track that happened on your own website."
@@ -46,7 +48,7 @@ sources:
       - "setInWindow('adroll_adv_id', data.advertisableEid, true);"
 ---
 
-AdRoll specializes in retargeting, showing ads to people who have already dealt with you. It also runs brand awareness campaigns to new people. Ads run as display, native, video and connected TV, and on Facebook, Instagram, TikTok and Pinterest.[^1] The B2B product once called RollWorks has been known as AdRoll ABM since the August 2025 announcement.[^2]
+AdRoll is an advertising platform owned by NextRoll, Inc.[^6] It runs retargeting campaigns, which show ads to people who have already dealt with you, and brand awareness campaigns to new people. Ads run as display, native, video and connected TV, and on Facebook, Instagram, TikTok and Pinterest.[^1] The B2B product once called RollWorks became AdRoll ABM under a rebrand announced in August 2025.[^2]
 
 ## How it works
 
@@ -66,8 +68,8 @@ Every one of these objects has an ID called an EID.[^3] When a tag or an API ask
 
 ## When to use something else
 
-- **You depend on a large retargeting audience.** Visitors who are asked for consent and do not give it are not tracked at all,[^6] so check audience size before planning spend. See [consent](doc:adroll/setup/consent).
-- **You need ad reports to match revenue.** AdRoll counts only the conversions it can track on your own website, and it names Safari's tracking prevention as a cause of gaps.[^7]
+- **Much of your audience is in the EU, the UK, Brazil or Quebec.** Visitors there are asked for consent, and those who do not give it are not tracked at all,[^6] so audiences stay small. See [consent](doc:adroll/setup/consent).
+- **You need ad reports to match revenue.** By default AdRoll counts only the conversions it can track on your own website, and it names Safari's tracking prevention as a cause of gaps.[^7]
 - **Your product is mainly a native app.** The pixel cannot track apps. That needs the AppsFlyer integration.[^4]
 - **You want to pay per click or per sale.** Pricing is per thousand impressions.[^1] See [plans and billing](doc:adroll/admin/plans).
 

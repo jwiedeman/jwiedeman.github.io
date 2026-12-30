@@ -38,9 +38,9 @@ A business admin can invite people and assign ad accounts in the same step.[^5]
 4. Choose a [business role](doc:spotify-ads/admin/roles) for each person. Assign any ad accounts they need.
 5. Send the invitation. Each recipient must accept the email invitation with a Spotify account. A free account works.[^7]
 
-Omitting ad accounts grants only business-level access.[^1] If a business member accepts but cannot see a campaign, check the ad account assignment before changing their business role.
+Omitting ad accounts grants only business-level access.[^1] The new person sees no campaigns until you assign an account.
 
-To assign an existing member, open **People**, choose the gear beside their email and click **Assign**. From **Ad accounts**, use the gear beside the account and choose **Members → Add** instead.[^5]
+The person must already belong to the business.[^4] To assign them, open **People**, choose the gear beside their email and click **Assign**. From **Ad accounts**, use the gear beside the account and choose **Members → Add** instead.[^5]
 
 ## Remove people
 

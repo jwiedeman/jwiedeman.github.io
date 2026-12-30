@@ -32,6 +32,7 @@ sources:
     quotes:
       - "Note: This feature is currently in beta."
       - "When an event with a new transaction ID is sent that Google Analytics has not seen collected via tag, it will be inserted into your property"
+      - "If you use a custom or different event name for refunds instead of the standard refund event, those events will be subject to standard deduplication, and subsequent ones will be discarded."
       - "This means you can send multiple partial refunds for the same transaction ID over time"
       - "can't be retroactively updated, modified, or overwritten by subsequent uploads"
       - "You must be able to import at least one of the following identifiers along with a transaction_id and timestamp"
@@ -128,7 +129,7 @@ gtag('event', 'refund', {
 });
 ```
 
-After this $20 refund, $40 of merchandise remains. If the customer later returns one tote, send a separate `refund` for one unit of `SKU-1` using the original order ID. The two refunds then total $40, leaving $20 of merchandise. Partial refunds can share the order's `transaction_id`.[^4]
+After this $20 refund, $40 of merchandise remains. If the customer later returns one tote, send a separate `refund` for one unit of `SKU-1` using the original order ID. The two refunds then total $40, leaving $20 of merchandise. Partial refunds can share the order's `transaction_id`, as long as the event is named exactly `refund`. Under any other name, GA4 discards the later ones as duplicates.[^4]
 
 For refunds issued in a back office, see [Measurement Protocol](doc:google-analytics/setup/measurement-protocol). Include `items` so you can report refunds by product.[^1]
 

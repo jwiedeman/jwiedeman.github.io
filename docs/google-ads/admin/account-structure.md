@@ -112,14 +112,14 @@ Switching has two side effects. Campaigns that targeted a specific conversion ac
 
 ## Budgets and spend
 
-An average daily budget is a planning amount. Google distinguishes the cost of ads served from the amount billed. You do not pay for delivery above the applicable spending limits.[^8] Campaigns can also share a budget.[^9]
+A campaign's budget is an average per day, not a cap on each day. The ads Google serves can cost more than the limits below, but you never pay the excess.[^8] Any number of campaigns can share one budget.[^9]
 
 For most campaigns with a $25 average daily budget held constant for a full month, the daily billing limit is $50 and the monthly limit is $760. The monthly calculation uses 30.4 even in a 31-day month.[^11]
 
 | Situation | Which limit applies? |
 |---|---|
 | The budget changes more than once in a day | The daily limit uses the highest average daily budget chosen that day.[^11] |
-| The budget changes during the month | For the remaining period, multiply the new average daily budget by the number of calendar days left. Account for earlier spend separately.[^11] |
+| The budget changes during the month | Spend for the rest of the month is capped at the new average daily budget times the calendar days left. What you spent before the change comes on top.[^11] |
 | Pay for Conversions or Performance Max with pay-per-lead goals | The monthly limit still applies. These campaigns have no daily spending limit.[^11] |
 
 ## Advertiser verification

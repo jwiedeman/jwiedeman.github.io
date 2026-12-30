@@ -84,7 +84,7 @@ Follow order `T-10045` through [Preview](doc:google-tag-manager/use/preview). If
 | Tag | One run on the purchase event, with the order ID from the shop |
 | Destination | One purchase for $109.97 before tax and shipping, following the [GA4 value definition](doc:google-analytics/setup/ecommerce#purchase) |
 
-Try a second test order with only the cable. If the headphones still appear, check the clearing push before investigating the report. Use a new transaction ID for the second order.
+If your shop pushes several ecommerce events without reloading the page, also test for stale items. On one page, trigger an event with two item rows, then one with a single row. If the second event still shows two rows in Preview, the clearing push is missing. The leftover is the second item of the earlier event, because the new first item overwrites the old one. A test that reloads the page in between cannot show this fault. Use a new transaction ID for every test order.
 
 ## Purchases need extra care
 

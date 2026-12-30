@@ -122,9 +122,9 @@ Suppose someone clicks an ad on January 31 and buys on February 2. The purchase 
 
 | Google Ads column | Where to look for this sale |
 |---|---|
-| All conv. | January 31, the ad interaction date |
+| All conv. | January 31, the date of the click |
 | All conv. (by conv. time) | February 2, the conversion date |
 
-Compare the same conversion action by conversion time first. Check the time zones in both accounts,[^6] then compare [attribution models and lookback windows](doc:google-analytics/use/attribution). Google describes discrepancies of up to 20% with different attribution models.[^8] That figure cannot tell you whether your own setup is working.
+Compare the same conversion action by conversion time first. Check the time zones in both accounts,[^6] then compare [attribution models and lookback windows](doc:google-analytics/use/attribution). Google says to expect discrepancies, "often up to 20%", because the attribution models differ.[^8] That figure cannot tell you whether your own setup is working.
 
 For conversion comparisons, use the **Conversion performance** report in GA4's Advertising section.[^9] Compare traffic separately. A visitor can click twice during one session or leave before the tag loads, so a difference between clicks and sessions alone does not establish that conversions are missing.

@@ -121,7 +121,7 @@ Google's current snippet leaves out the `<noscript>` part.[^2] It has two uses. 
 
 ## Check that it loads
 
-1. Start outside Preview. Open the browser's **Network** tab, reload the page and filter for `gtm.js`. Look for a successful request with your exact `GTM-` ID. A request for a different ID does not confirm your installation.[^10] Containers created since June 2021 start with a first version,[^7] so you can check before adding tags.
+1. Start outside Preview. Open the browser's **Network** tab, reload the page and filter for `gtm.js`. Look for one successful request with your exact `GTM-` ID. A request for a different ID does not confirm your installation. Containers created since June 2021 start with a first version,[^7] so you can check before adding tags.
 2. Click **Preview** in GTM and connect to the site. See [preview](doc:google-tag-manager/use/preview).
 
 | Result | Meaning |

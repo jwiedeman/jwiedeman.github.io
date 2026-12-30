@@ -150,7 +150,7 @@ In Tag Assistant select the first **Consent** event and open the **Consent** tab
 
 ### Check the event that matters
 
-If a visitor changes their choice before submitting a form, inspect the consent state **on the lead event**. The final state at the end of the visit cannot tell you what was in force when the tag ran.[^3]
+If a visitor changes their choice before submitting a form, inspect the consent state **on the lead event**. The final state at the end of the visit cannot tell you what was in force when the tag was triggered, and the tag does not run again when consent arrives later.[^8]
 
 1. Start with a clean session and record the initial state.
 2. Make a choice in the banner and locate the update in the event stream.

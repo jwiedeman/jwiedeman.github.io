@@ -45,7 +45,7 @@ order: 2
 | 6 February 2009 | Urchin 6.5 |
 | 1 June 2009 | Date set for retiring `service.urchin.com` |
 | 13 September 2010 | Urchin 7 |
-| 20 January 2012 | Google announces that new sales will end in March[^13] |
+| 20 January 2012 | Google announces that it is retiring Urchin and that new sales will end in March[^13] |
 | [[fact:urchin#sales_end]] | Sales end[^14] |
 
 An Urchin report dated after the end of sales can be genuine. Google expected existing installations to continue processing logs for years.[^13] To date a particular report, compare the period covered by its logs with the day the report was generated. See [versions and upgrade notes](doc:urchin/reference/versions) for clues about the installation.

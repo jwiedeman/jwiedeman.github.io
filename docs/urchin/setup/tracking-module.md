@@ -2,7 +2,7 @@
 title: Tracking module (UTM)
 summary: A script and a small image that put a visitor ID into your own server's log. The utm_ campaign parameters are named after it.
 status: proven
-checked: 2026-12-23
+checked: 2026-12-30
 sources:
   - url: https://support.google.com/urchin/answer/28710
     quotes:
@@ -46,11 +46,11 @@ sources:
       - "This was designed to permit a seamless transition to UOD while keeping a local copy of site traffic data."
       - "both _userv=1 (remote logging only) and _userv=2 (remote and local logging)"
       - "continue logging traffic both locally and to the Google Analytics system"
-  - url: https://brianclifton.com/blog/2007/10/17/backup-your-ga-data-locally/
+  - url: https://www.google-analytics.com/ga.js
     quotes:
-      - "var _userv=2;"
-      - "pageTracker._setLocalRemoteServerMode();"
-      - "_gaq.push(['_setLocalRemoteServerMode']);"
+      - "V(\"_setLocalRemoteServerMode\",xb,47,void 0,2)"
+      - "if(0==b||2==b){var Be=a.get(wb)"
+      - "if(1==b||2==b)for(k=Ae(a)"
 order: 2
 ---
 
@@ -103,6 +103,6 @@ Which cookie and parameter names each script used is in [what survives today](do
 
 ## Local, hosted or both
 
-When Urchin On Demand arrived in 2004, the script gained a way to send data to the hosted service as well, so a customer could move over and keep a local copy.[^7] The `_userv` setting chose where data went: `0` to your server, `1` to the hosted service, `2` to both.[^3] Later the same setting let one script feed Urchin and Google Analytics.[^7] In `ga.js`, the next Google Analytics script, `_setLocalRemoteServerMode()` did the same, according to the analyst Brian Clifton.[^8]
+When Urchin On Demand arrived in 2004, the script gained a way to send data to the hosted service as well, so a customer could move over and keep a local copy.[^7] The `_userv` setting chose where data went: `0` to your server, `1` to the hosted service, `2` to both.[^3] Later the same setting let one script feed Urchin and Google Analytics.[^7] In `ga.js`, the next Google Analytics script, `_setLocalRemoteServerMode()` set the same mode `2`.[^8]
 
 The hosted address was `service.urchin.com`. Google announced that it would be retired on 1 June 2009 and told sites to point the script at Google Analytics' address instead.[^7]

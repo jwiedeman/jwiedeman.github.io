@@ -2,10 +2,13 @@
 title: Roles and site permissions
 summary: Owners and Admins see every site. Members get selected sites and tools. IAM Admin lets a new user set up single sign-on.
 status: proven
-checked: 2026-12-29
+checked: 2026-12-30
 sources:
   - url: https://help.chartbeat.com/hc/en-us/articles/360018183333-Roles-and-permissions-in-Chartbeat
     quotes:
+      - "They have the highest level of permissions"
+      - "invite new users to their organization"
+      - "Delete a member's account"
       - "Owners are the only users who can manage their organization’s existing site settings"
       - "change dashboard timezones"
       - "Like owners, admins have access to all tools included in their plan, and data for all of their organization’s sites"
@@ -33,8 +36,8 @@ Choose a role based on the scope of the work. Chartbeat separates administration
 
 | Role | Scope |
 |---|---|
-| Owner | Every site and plan tool. Only the Owner can change existing site settings such as dashboard time zones. |
-| Admin | Every site and plan tool, plus managing Member permissions and promoting or demoting other Admins. |
+| Owner | Everything an Admin can do. Only the Owner can also change existing site settings such as dashboard time zones. |
+| Admin | Every site and plan tool, plus inviting, deactivating and deleting users, managing Member permissions, and promoting or demoting other Admins. |
 | Member | Selected sites and tools. This is the default. |
 | IAM Admin | A new user with this role gets only the authentication setup page. An existing Member can also receive this permission. |
 

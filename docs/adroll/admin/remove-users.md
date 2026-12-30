@@ -2,7 +2,7 @@
 title: Remove a user
 summary: In Settings → Company → User Permissions click the X beside the person and confirm Delete; they lose access to the account, and re-adding the same email may need AdRoll support.
 status: proven
-checked: 2026-12-29
+checked: 2026-12-30
 sources:
   - url: https://help.adroll.com/hc/en-us/articles/212675587-Adding-and-Managing-Users
     quotes:
@@ -24,7 +24,7 @@ sources:
 order: 4
 ---
 
-Check the integrations below before you delete the account. An Administrator can then remove access.[^1]
+You need the Administrator role.[^1] Check [what the person leaves behind](#check-what-they-leave-behind) first.
 
 1. Open [[fact:adroll#users_path]].
 2. Click the **X** beside the person.

@@ -45,6 +45,7 @@ sources:
     quotes:
       - "The transaction IDs can include numbers, letters, and special characters like dashes or spaces, with a character limit of 64 characters."
       - "Adding a transaction ID is the recommended option for purchases."
+      - "If there are 2 conversions for the same conversion action with the same transaction ID, Google Ads will know the second conversion is a duplicate."
   - url: https://support.google.com/google-ads/answer/13258081
     quotes:
       - "gtag('set', 'user_data', {"
@@ -58,6 +59,7 @@ sources:
       - "Only sales of items from a Google Merchant Center ID that is linked to the Google Ads account are processed"
       - "Item IDs passed in the items array of your conversion tag must exactly match the id attribute in your Merchant Center feed."
       - "The conversions are biddable purchase conversions."
+      - "download the list of flagged item IDs from the Google Ads diagnostics section for your conversion action"
 order: 1
 ---
 
@@ -120,7 +122,7 @@ A purchase can also carry the products sold, in an `items` array, which adds rep
 
 ### Which ID is wrong?
 
-For a single order with two products, compare these three identifiers separately.
+An order with two products carries three kinds of ID, and each is checked against a different list.
 
 | Identifier | Example | Compare with |
 |---|---|---|
@@ -128,4 +130,4 @@ For a single order with two products, compare these three identifiers separately
 | `transaction_id` | `ORDER-10023` | The shop's order record. Reuse it if the same order is sent again.[^4] |
 | Item IDs | `shirt-navy-m`, `cap-black` | The two corresponding Merchant Center feed IDs[^7] |
 
-If the order appears but one product is missing, check that product's feed entry first. For example, a parent ID of `shirt` does not exactly match a variant ID of `shirt-navy-m`.[^7]
+If the order appears but a product is missing, its item ID is the likely fault: a parent ID of `shirt` does not match a variant ID of `shirt-navy-m`. The conversion action's diagnostics offer a list of mismatched item IDs to download.[^7]

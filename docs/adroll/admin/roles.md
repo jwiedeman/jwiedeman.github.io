@@ -2,7 +2,7 @@
 title: Roles
 summary: Administrators manage users and billing. General Users can work in selected advertiser profiles with optional billing access.
 status: proven
-checked: 2026-12-29
+checked: 2026-12-30
 sources:
   - url: https://help.adroll.com/hc/en-us/articles/212675587-Adding-and-Managing-Users
     quotes:
@@ -29,8 +29,8 @@ order: 2
 
 Access has two parts: the role, and **Profile Access**, which is either chosen profiles or **All Advertiser Profiles**.[^1]
 
-The developer guide says read-only access is under consideration.[^2] Do not treat General User as a viewer role. For people who only need numbers, schedule a report by email instead.[^3]
+There is no read-only role. AdRoll's developer guide says it offers only full access for now and is considering read-only access.[^2] Assume that a General User can make changes in every profile they can open. For people who only need numbers, schedule a report and add them as recipients.[^3]
 
-Seats are unlimited, and AdRoll's activity log is only useful if each person has their own login,[^1] so do not share one.
+Seats are unlimited, and separate logins let AdRoll log who made a change,[^1] so do not share one.
 
-A user belongs to a single organization.[^2] AdRoll describes a typical agency setup with one advertiser profile per client.[^2] Check the client name before granting access to all profiles.
+A user belongs to a single organization.[^2] One login therefore cannot open several clients' separate AdRoll accounts. Agencies usually hold one organization with an advertiser profile for each client.[^2] In that setup, **All Advertiser Profiles** opens every client, so pick profiles person by person.

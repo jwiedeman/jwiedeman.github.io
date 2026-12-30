@@ -44,7 +44,7 @@ sources:
 order: 5
 ---
 
-Go to **[[fact:shopify#users_path]]** and select the person's name. Admin and point of sale users are in the same list.[^1] For an agency account, follow the [collaborator removal steps](doc:shopify/admin/collaborators).
+Go to **[[fact:shopify#users_path]]**, select the person's name and suspend them. Remove the account once you are sure nothing depends on it. Admin and point of sale users are in the same list.[^1] For an agency, follow the [collaborator removal steps](doc:shopify/admin/collaborators#when-the-work-ends).
 
 | Goal | Action on the user page[^8] | Effect on active Shopify Credit secondary cards held by that user[^8] |
 |---|---|---|
@@ -56,7 +56,7 @@ Removal cannot be undone.[^8] Before reactivating a user, check that they should
 
 To suspend many people at once, such as seasonal staff, upload a CSV file under **[[fact:shopify#users_path]] → Import**.[^2]
 
-A store has exactly one store owner, who answers for what everybody else does in it.[^3] If the owner is the person leaving, transfer the store before you do anything else. For an agency, see [collaborators](doc:shopify/admin/collaborators#when-the-work-ends).
+A store has exactly one store owner, who answers for what everybody else does in it.[^3] If the owner is the person leaving, transfer the store before you do anything else.
 
 ## What removing a user does not do
 

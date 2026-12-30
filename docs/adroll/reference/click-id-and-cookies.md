@@ -2,7 +2,7 @@
 title: Click ID and cookies
 summary: Preserve the adct click ID through every redirect and check the final landing URL. Cookie lifetimes and audience membership follow separate rules.
 status: proven
-checked: 2026-12-29
+checked: 2026-12-30
 sources:
   - url: https://help.adroll.com/hc/en-us/articles/15849206955277-Future-proofing-attribution-and-conversion-measurement-using-a-URL-query-string-parameter
     quotes:
@@ -68,7 +68,7 @@ Three things break it:
 
 The pixel reads `adct` from the address of the page it is on and keeps it in a page variable.[^4] Your own code cannot find it there on a later page. If you plan to use the [server API](doc:adroll/setup/server-side), store the value yourself on arrival, because each event sent there needs the click ID or the first-party cookie.[^2]
 
-Do not assume that `adct` already replaces third-party cookies. AdRoll’s click ID guide describes third-party cookies as the basis for click-through attribution.[^1] Check the identifier requirements for each integration.
+Do not assume that `adct` already replaces third-party cookies. AdRoll's guide says it does not yet use the parameter to calculate click-through attribution, which still relies on those cookies, and calls it a preliminary step.[^1] The guide has no date, so ask AdRoll whether that has changed.
 
 If a report groups by full URL, exclude `adct` from the reporting dimension to keep visits to the same page together. Leave the landing URL intact. Adobe Analytics ignores it unless you set it up to capture it.[^1]
 
@@ -83,7 +83,7 @@ NextRoll's privacy notice names four advertising cookies: `__adroll`, `__ar_v4`,
 | `__consent`, `__adroll_consent_params` | Store consent choices and the details sent with them[^3] |
 | `__adroll_bounced3` | Set for visitors sent through a redirect in Safari[^3] |
 
-The privacy notice gives cookies a life of 13 months, restarted at each visit to any site that uses NextRoll. Browsing data tied to them is deleted after 12 months.[^3] WebKit’s tracking prevention policy deletes cookies made in JavaScript, as `__adroll_fpc` is, after 7 days in which the person does not interact with your site.[^5]
+The privacy notice gives cookies a life of 13 months, restarted at each visit to any site that uses NextRoll. Browsing data tied to them is deleted after 12 months.[^3] Safari is stricter. Its tracking prevention deletes cookies made in JavaScript, as `__adroll_fpc` is, after 7 days in which the person does not interact with your site.[^5]
 
 NextRoll treats a Global Privacy Control signal as an opt-out.[^3]
 

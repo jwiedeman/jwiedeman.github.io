@@ -110,4 +110,4 @@ Open the site in Tag Assistant. Blocked resources appear under **Page issues →
 | The container loads but a GA4 hit fails | [Google Analytics destinations](#google-analytics) |
 | Only the new first-party route fails | [Tagging server and gateway paths](#your-own-tagging-server-or-gateway) |
 
-Test a proposed policy in a `Content-Security-Policy-Report-Only` header. This reports violations without enforcing the proposed policy.[^2] Repeat the action that originally failed and check the report for that resource before changing the enforced policy.
+Every new third-party tag may need its vendor's hosts, so make a CSP check part of publishing. Test a proposed policy in a `Content-Security-Policy-Report-Only` header. This reports violations without enforcing the proposed policy.[^2] Repeat the action that originally failed and check the report for that resource before changing the enforced policy.

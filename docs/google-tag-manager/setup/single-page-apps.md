@@ -80,12 +80,12 @@ dataLayer.push({
 });
 ```
 
-This snippet assumes an initialized data layer. It has not been tested against a live container. If the Google tag handles the first page load, skip the router's initial callback. Start pushing when the shopper moves to the next screen.[^1][^2]
+This assumes the data layer already exists. We have not run it against a live container.
 
 1. Turn off GA4's history option: in Google Analytics, **Admin → Data collection and modification → Data streams** → your stream → Enhanced measurement settings → **Page views → Show advanced settings**.[^3] With [destination tags](doc:google-tag-manager/setup/google-tag), also check automatic event detection in GTM's **Settings**.[^4]
 2. Create Data Layer Variables for `page_location` and `page_title`.
 3. Create a **Google Analytics: GA4 Event** tag named `page_view` with those two parameters, on a Custom Event trigger for `virtual_page_view`.[^3]
-4. Do not push it for the first screen: by default the base tag already sent that view.[^2]
+4. Do not push it for the first screen, so skip the router's initial callback: by default the base tag already sent that view.[^2]
 
 To keep the address current for events sent later, Google's tutorial adds a second Google tag that updates it: the same ID, the parameters `page_location`, `page_title` and `update: true`, and no trigger. Attach it to the page view tag as a setup tag under **Tag Sequencing**. `update` changes the settings without sending another page view.[^3]
 

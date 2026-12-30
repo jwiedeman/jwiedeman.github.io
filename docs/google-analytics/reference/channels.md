@@ -69,7 +69,7 @@ Google publishes its list of search, social, shopping and video sites in a sprea
 
 ## Test a naming change
 
-Suppose you plan to rename the medium on a partner newsletter. Hold the source constant at `partner_newsletter` and assume it matches no special source list. These examples apply the default rules above. They have not been tested in a live property.[^1]
+Suppose you plan to rename the medium on a partner newsletter. Hold the source constant at `partner_newsletter` and assume that it is on none of Google's source lists and that the campaign name matches no rule. These examples apply the default rules above. They have not been tested in a live property.[^1]
 
 | Medium | Expected channel | Reason |
 |---|---|---|

@@ -2,7 +2,7 @@
 title: Add a user
 summary: Owners and Admins can invite people from Settings → Users. Choose the sites for each Member and check the activation email within seven days.
 status: proven
-checked: 2026-12-29
+checked: 2026-12-30
 sources:
   - url: https://help.chartbeat.com/hc/en-us/articles/360018521854-Add-new-users-to-your-organization
     quotes:

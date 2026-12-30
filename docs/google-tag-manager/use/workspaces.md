@@ -58,7 +58,7 @@ Suppose you added a `form_id` parameter to a lead tag. A colleague changed its d
 
 1. Write down your parameter name and the variable it uses before resolving the conflict.
 2. Copy the colleague's version of the tag into your workspace, then reapply your parameter. Choosing **ignore** instead would retain your old destination ID in this example.[^1]
-3. In [Preview](doc:google-tag-manager/use/preview#trace-one-missing-lead), submit one test enquiry. Check the destination ID and the value of `form_id` on the same hit.
+3. In [Preview](doc:google-tag-manager/use/preview#trace-one-missing-lead), submit one test inquiry. Check the destination ID and the value of `form_id` on the same hit.
 4. Describe both changes in the [version](doc:google-tag-manager/use/publish) so the next person can verify them independently.
 
 ## Free-account habits

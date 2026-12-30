@@ -52,7 +52,7 @@ From May 25, 2018 a property could delete user and event records after 14, 26, 3
 
 This did not touch the standard reports, which were built from totals. It did limit segments and unusual custom reports to the period chosen.[^7]
 
-Google scheduled the deletion of hosted data when the product [shut down](doc:universal-analytics/history/shutdown).[^5]
+Google said it would delete all of it when the product [shut down](doc:universal-analytics/history/shutdown).[^5]
 
 ## Opting out
 

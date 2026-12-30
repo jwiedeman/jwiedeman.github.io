@@ -82,8 +82,6 @@ The health URL tests the forwarding path. Check a real page next. A successful r
 | Both checks pass, but one page still loads the old snippet | Compare that page's template with a working page. Check for a second container or a separate Google tag.[^2][^3] |
 | The script uses the gateway but some requests still go to Google | Identify the request type before treating this as a failure. Some requests can still go directly to Google.[^5] |
 
-If you need to change fields before forwarding an event, review [server transformations](doc:google-tag-manager/use/server-containers#transformations). A gateway alone cannot do that.[^3]
-
 ## Watch out
 
 - On Cloudflare the setting applies to every subdomain of the site. To leave some out, add a configuration rule with **Disable Google tag gateway**.[^4]

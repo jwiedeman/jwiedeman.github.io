@@ -99,12 +99,10 @@ Advanced mode gives Ads fuller data; basic mode sends nothing before consent. Th
 | `url_passthrough` | Carries the click ID from page to page in the address, on links within the same domain, instead of a cookie[^7] |
 | `ads_data_redaction` | Removes click IDs from what the Ads tags send.[^7] Without it, the page address still goes to Google with any click ID in it[^1] |
 
-These settings operate at different points. Both are configured with `gtag('set', ...)`.[^7] Check them separately during a test visit.
+They pull in opposite directions: the first recovers measurement, the second gives some up for privacy. Both are set with `gtag('set', ...)`.[^7] To test them, refuse consent and check three places:
 
-| Question | Where to look |
+| Look at | Expect |
 |---|---|
-| Did the click ID travel to the next page? | Inspect the destination of an internal link on the same domain.[^7] |
-| Did an advertising cookie appear? | Inspect storage in the same browser session after the choice.[^1] |
-| Was a click ID sent to Ads? | Inspect the actual outgoing Ads request, including any page address it carries.[^1][^7] |
-
-An ID in the address bar alone cannot answer all three questions. Compare with the [landing page test](doc:google-ads/setup/install#4-check-it) when investigating a redirect.
+| A link to another page on the same domain | With `url_passthrough`, the click ID is in the address it opens[^7] |
+| The browser's cookies | No new advertising cookie, whatever these two settings say[^1] |
+| The request to Google Ads | With `ads_data_redaction`, no click ID[^7] |

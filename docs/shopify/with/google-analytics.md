@@ -176,7 +176,7 @@ In this example, a $9 difference between the payment and the app's purchase valu
 
 Google lists `transaction_id` on the purchase but does not say which Shopify number it holds.[^1] Compare one known order before joining GA4 data to an order export. Keep the original strings, including any prefix and leading zeros, until you know which field matches.
 
-If you are replacing a custom pixel with the app, compare the ID format used by each integration. For example, `#1042` and `1042` look related to a person but are different strings. GA4 relies on the transaction ID to identify repeated purchases.[^11] Check for [overlapping integrations](doc:shopify/with/google-analytics#events-counted-twice) before switching.
+If you are replacing a custom pixel with the app, compare the ID format used by each integration. For example, `#1042` and `1042` look related to a person but are different strings. GA4 uses this ID to avoid counting a purchase twice,[^11] so two systems that both report orders must send exactly the same one. Check for [overlapping integrations](#events-counted-twice) before switching.
 
 ## Consent
 

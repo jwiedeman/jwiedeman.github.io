@@ -1,6 +1,6 @@
 ---
 title: Reports
-summary: What Urchin could tell you, including log-only reports on errors, robots and bandwidth, campaign and order tracking, and the visitor history Google left out of Google Analytics.
+summary: What Urchin could tell you, including log-only reports on errors, robots and bandwidth, campaign and order tracking, and single-visitor history.
 status: reviewed
 checked: 2026-12-16
 sources:
@@ -11,7 +11,7 @@ sources:
   - https://web.archive.org/web/20111005172132/http://www.google.com/urchin/faq.html
   - https://web.archive.org/web/20031008170138/http://www.urchin.com/products/modules_ecommerce.html
   - https://rustybrick.com/seo_articles_8.php
-  - https://brianclifton.com/blog/2010/01/29/what-is-urchin-6/
+  - https://groups.google.com/g/urchin-help-6/c/Eft6fV9DCHo
   - https://support.google.com/urchin/answer/2633576
   - https://support.google.com/urchin/answer/2635229
   - https://support.google.com/urchin/answer/2591281
@@ -65,7 +65,7 @@ The ecommerce module added revenue, transactions, products, and revenue by regio
 ## Urchin 6 and 7
 
 - Version 6 added more goals (four per profile), funnel steps, location reports and cross-segmenting.
-- It could show the history of one anonymous visitor: sessions, pages, browser and place. Google kept it out of Google Analytics on purpose, for privacy, according to Brian Clifton, who ran web analytics for Google in Europe.
+- It could also follow individual visitors, including the path of each session.[^8]
 - Version 7 added event tracking, advanced segments, links to a saved report and a second version of the data API.[^14]
 
 ## Exporting

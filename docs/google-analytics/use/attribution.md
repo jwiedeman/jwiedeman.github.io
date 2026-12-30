@@ -64,7 +64,7 @@ With the default lookback window, someone who came from Google and returns direc
 
 ## One purchase across three visits
 
-Suppose GA4 recognizes the same shopper across three sessions in one week. They click a Google Search ad, return through organic search, then follow a newsletter link and make one $80 purchase. Assume all three interactions qualify for credit and the purchase is a key event.[^1][^3]
+Suppose GA4 recognizes the same shopper across three sessions in one week. They click a Google Search ad, return through organic search, then follow a newsletter link [tagged](doc:google-analytics/use/campaign-links) as email and make one $80 purchase. Assume all three interactions qualify for credit and the purchase is a key event.[^1][^3]
 
 | Question | Answer for this shopper |
 |---|---|

@@ -93,7 +93,7 @@ Limits apply to each app on each store, so one app cannot use up another's.[^5][
 | Advanced | 200 | 4,000 | 4 |
 | Plus | 1,000 | 20,000 | 20 |
 
-- One GraphQL query can cost at most 1,000 points on any plan. Bulk operations have different limits and avoid the single-query cost and rate limits.[^5]
+- One GraphQL query can cost at most 1,000 points on any plan. For large exports, use bulk operations. The cost and rate limits on single queries do not apply to them.[^5]
 - A list sent to the API can hold 250 items, and paging through results stops at 25,000.[^2]
 - REST has been a legacy API since October 1, 2024.[^6] Build on GraphQL.
 

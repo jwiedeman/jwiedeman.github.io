@@ -79,7 +79,7 @@ Google Ads sells ad space through an auction. Ads can appear on Google Search, Y
 
 ## What it costs
 
-Most campaigns use an average daily budget. With an unchanged budget, the usual billing limits are twice that amount per day and 30.4 times it per month.[^5] Check the [campaign exceptions and mid-month changes](doc:google-ads/admin/account-structure#budgets-and-spend) before projecting a monthly bill. You choose the bids or let Smart Bidding set them for each auction.[^4]
+You pay for the clicks or impressions your campaigns receive, up to limits set by each campaign's average daily budget. For most campaigns those are twice that amount in a day and 30.4 times it in a month.[^5] Check the [campaign exceptions and mid-month changes](doc:google-ads/admin/account-structure#budgets-and-spend) before projecting a monthly bill. You choose the bids or let Smart Bidding set them for each auction.[^4]
 
 Demand Gen campaigns have a floor: since April 1, 2026 the Google Ads API enforces a budget of at least $5 a day for them, or the local equivalent.[^6]
 

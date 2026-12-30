@@ -2,7 +2,7 @@
 title: Track conversions and events
 summary: Mark an audience as a conversion audience, then fill it either by URL rules or by calling adroll.track("purchase", ...) with the order value and ID.
 status: proven
-checked: 2026-12-29
+checked: 2026-12-30
 sources:
   - url: https://help.adroll.com/hc/en-us/articles/212628728-Conversions-Audiences
     quotes:
@@ -16,6 +16,7 @@ sources:
       - "Click New Audience."
       - "From the Audience Type dropdown, select User Event."
       - "In the Matches field, enter a specific URL pattern."
+      - "Set the audience duration under How long to keep a person in this audience?"
       - "you need to have the v2 AdRoll Pixel installed"
       - "Event JS Match audience if you’d like to add visitors to specific audiences based on arbitrary criteria"
       - "using either the AdRoll Pixel or Server-to-Server (S2S) events"
@@ -56,6 +57,7 @@ sources:
   - url: https://raw.githubusercontent.com/AdRoll/gtm-smart-pixel/HEAD/template.tpl
     quotes:
       - "// V2 pixel default snippet includes a 'pageView'"
+      - 'adroll.track("pageView");'
 order: 3
 ---
 
@@ -71,6 +73,7 @@ Choose the rule based on what proves the action happened. A confirmation page wi
 2. Under **Audience Type**, select **User Event**. Choose the [standard event](doc:adroll/reference/events) for the action.[^2]
 3. If the same event fires on several pages and only one should qualify, enter its URL pattern in **Matches**.[^2]
 4. Check **This is a conversion audience** for a business goal.[^1]
+5. Under **How long to keep a person in this audience?**, set the duration,[^2] from [[fact:adroll#audience_duration]].
 
 A User Event audience can receive events from the v2 pixel or the [server API](doc:adroll/setup/server-side). For custom conditions outside the standard list, AdRoll directs pixel users to **Event JS Match**.[^2]
 
@@ -95,15 +98,15 @@ Adapted from the sample embedded in AdRoll's help page;[^4] we have not run it. 
 
 - **Default value.** If the audience has one, AdRoll uses it only when `conversion_value` is missing or not a number. AdRoll suggests leaving it empty if you send real values, because a default hides broken ones.[^3]
 - **Currency.** Without a code, revenue is reported as USD. Reports can be in USD, EUR, GBP, AUD or JPY, and other currencies are converted at daily rates.[^3]
-- **Small tests.** Anything under $1 shows as $0, so test with an order worth at least $1.[^3]
+- **Small tests.** Anything under $1 shows as $0, so test with an order worth more than that.[^3]
 
 ## Stop duplicate orders
 
-AdRoll's documentation does not say that a repeated `order_id` is ignored, so assume a reloaded confirmation page counts again. AdRoll's own WooCommerce plugin guards against this in the shop: it marks each order the first time its confirmation page is shown and uses that marker to reduce duplicates.[^5] Do the same if you write the code yourself, and never add it on top of a shop integration.
+AdRoll's documentation does not say that a repeated `order_id` is ignored, so assume a reloaded confirmation page counts again. AdRoll's own WooCommerce plugin guards against this in the shop: it marks each order the first time its confirmation page is shown and does not report it as a purchase on later views.[^5] Do the same if you write the code yourself, and never add it on top of a shop integration.
 
 ## Tag Manager
 
-Put the call in a Custom HTML tag,[^8] fire it on your purchase trigger and fill in the values from data layer variables. AdRoll's default v2 snippet already includes a page view.[^9]
+Put the call in a Custom HTML tag,[^8] fire it on your purchase trigger and fill in the values from data layer variables. AdRoll's Smart Pixel template does not do this for you: the only event it sends is a page view.[^9]
 
 ## Dynamic ads
 

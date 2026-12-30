@@ -76,7 +76,7 @@ Suppose it is October and you need to investigate a drop in January sales. The s
 - 360: 2, 14, 26, 38 or 50 months.[^3] User data and key events stop at 14.[^1]
 - Very large properties are forced to 2 months.[^3] On the free version that starts at 25 billion events in 31 days, on 360 at 250 billion.[^4] Google emails administrators as the limit nears. Once it is reached, older detailed data is deleted permanently.[^1]
 
-**Reset user data on new activity** restarts the retention period for the user identifier with each new event. It applies only to user-level data.[^1] A visit today can extend retention for the identifier without extending the life of January's individual events.
+**Reset user data on new activity** restarts the retention period for the user identifier with each new event. It applies only to user-level data.[^1] A visit today can extend retention for the identifier without extending the life of January's individual events. Turn it off if your privacy policy promises a fixed period.
 
 ## If you need longer
 

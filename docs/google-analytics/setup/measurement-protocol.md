@@ -93,7 +93,7 @@ async function analyticsIds() {
 }
 ```
 
-The browser example has not been run against a live property. Save the returned `clientId` and `sessionId` fields with the order. The server example below reads those exact names. If the tag is absent, both values are `undefined`. If just one callback times out, the other ID is still available. Keep checkout independent of analytics success.
+The browser example has not been run against a live property. Save the returned `clientId` and `sessionId` fields with the order. The server example below reads those exact names. If an ad blocker stops the tag, the callbacks never run, so both values come back `undefined` after one second instead of holding up the page. If just one callback times out, the other ID is still available. Keep checkout independent of analytics success.
 
 While analytics storage is denied, the tag does not read or write analytics cookies.[^6] Respect that choice when deciding whether to store or send identifiers.
 

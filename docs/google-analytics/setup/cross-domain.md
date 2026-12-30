@@ -88,7 +88,7 @@ Run the test in both directions with analytics storage allowed. Start on a produ
 
 | Observation | Next check |
 |---|---|
-| Link works, but the checkout form starts a new visitor | Check form decoration in the linker configuration.[^3] |
+| Link works, but the checkout form starts a new visitor | If you set the linker in code, check that it includes `decorate_forms: true`.[^3] |
 | The first destination URL contains `_gl`, but the final URL loses it | Inspect each redirect and find the first one that drops the parameter.[^1] |
 | The shop and checkout use different visitor IDs even on a fresh click | Compare the measurement IDs, consent state and linker settings on both domains.[^1][^3] |
 

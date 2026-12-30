@@ -2,7 +2,7 @@
 title: Add a user
 summary: Invite a teammate from User Permissions, choose their advertiser profiles and decide whether they need billing access.
 status: proven
-checked: 2026-12-29
+checked: 2026-12-30
 sources:
   - url: https://help.adroll.com/hc/en-us/articles/212675587-Adding-and-Managing-Users
     quotes:
@@ -26,7 +26,7 @@ sources:
 order: 3
 ---
 
-You need the Administrator role, which is the one that includes user management.[^1] Give each person a separate login. AdRoll offers unlimited seats and the following invitation process.[^1]
+You need the Administrator role, which is the one that includes user management. Seats are unlimited,[^1] so give everyone their own login.
 
 1. Open [[fact:adroll#users_path]].[^1]
 2. Click **Add**.

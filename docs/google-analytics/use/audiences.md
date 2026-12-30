@@ -14,6 +14,8 @@ sources:
       - "Click Add group to exclude to create a condition that excludes specific users."
       - "Select Exclude from audience permanently to exclude users from the audience if they've ever met the condition."
       - "Select Exclude from audience temporarily to exclude users from the audience during periods when they meet the condition."
+      - "To have the cumulative value match your condition, turn off the switch for Time Period (the switch is off by default)."
+      - "Select True at the user's last interaction if you want to include only users whose parameter value met the condition within the most recent N days"
       - "Membership duration: Max 540 days/18 months from the time user is added to audience last."
       - "After you create an audience, you can edit only the name and description."
       - "it can take 24-48 hours for the audience to accumulate new users"
@@ -70,7 +72,7 @@ Suppose you include people who triggered `add_to_cart`, exclude people who trigg
 | Goal | Exclusion to use |
 |---|---|
 | Reach shoppers who have never bought, as far as GA4 can tell | Permanently exclude anyone who has met the purchase condition.[^1] |
-| Allow previous buyers to qualify again | Use a temporary exclusion and check when the purchase condition stops being true.[^1] |
+| Allow previous buyers to qualify again | Use a temporary exclusion scoped **Across all sessions**, and turn on **Time period** for the purchase event's count. Enter 7 days, for example, and choose **True at the user's last interaction**. The switch is off by default, so the condition counts every purchase to date and never stops being true.[^1] |
 
 Seven days of membership does not establish that a particular cart sat untouched for seven days. Someone who just added an item could already qualify. If you need to identify the exact items left behind, compare the audience logic with individual cart and order records.
 
@@ -94,7 +96,7 @@ Expect the list in Ads to be a different size from the audience in GA4.[^1] With
 
 ## Predictive audiences
 
-GA4 can estimate the likelihood of a purchase or churn over the next seven days. Check eligibility under the predictive section of suggested audiences.[^2]
+GA4 can estimate who is likely to buy, or to stop visiting (churn), over the next seven days. Check eligibility under the predictive section of suggested audiences.[^2]
 
 If the audience is unavailable, check three things.[^2]
 

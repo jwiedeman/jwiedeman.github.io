@@ -78,11 +78,11 @@ For each planned event, write down one action that should produce it and one sim
 
 | Event | Should count | Should stay silent | Compare with |
 |---|---|---|---|
-| `generate_lead` | Server accepts an enquiry | Form fails validation | Accepted enquiries in the CRM |
+| `generate_lead` | Server accepts an inquiry | Form fails validation | Accepted inquiries in the CRM |
 | `sign_up` | New account created | Existing user signs in | New account records |
 | `pricing_toggle` | Visitor switches from monthly to annual | Page opens with monthly already selected | Selected option in the interface |
 
-Test a retry as well. A failed submission followed by a successful one should produce one accepted enquiry in this plan. See [form trigger tests](doc:google-tag-manager/setup/track-events#test-successful-and-failed-submissions) for the corresponding Tag Manager checks.
+Test a retry as well. A failed submission followed by a successful one should produce one accepted inquiry in this plan. See [form trigger tests](doc:google-tag-manager/setup/track-events#test-successful-and-failed-submissions) for the corresponding Tag Manager checks.
 
 ## Change on day one
 

@@ -67,7 +67,7 @@ A deleted container can still be exported while it is in the [trash can](doc:goo
 A conflict means the same name with different contents. If the contents match, GTM reports no conflict.[^1]
 
 5. Read the preview of what will be added, changed and deleted, then **Confirm**.[^1]
-6. Check destination IDs in individual tags and in any [Constant or Lookup Table variables](doc:google-tag-manager/use/variables#transform-without-code). Replace IDs that belong to the source site before running the imported code.
+6. Check destination IDs in individual tags and in any [Constant or Lookup Table variables](doc:google-tag-manager/use/variables#transform-without-code), and replace those that belong to the source site. Imported tags still hold its IDs, and publishing them as they are sends your data there.
 7. Check triggers and consent settings. Use [Preview](doc:google-tag-manager/use/preview) to confirm the destination and event count before publishing.
 
 ### Two tags named “GA4 purchase”
@@ -80,7 +80,7 @@ Suppose your shop already has a purchase tag. The file contains a tag with the s
 | Merge and overwrite | The incoming tag replaces the existing one.[^1] Verify the destination ID, transaction ID and currency before testing. |
 | Overwrite the container | Review everything listed for deletion, including tags unrelated to checkout.[^1] |
 
-For a single test order, expect one purchase at each intended destination. If you need only one destination and see two hits there, check the [duplicate conversion guide](doc:google-ads/troubleshoot/common-problems#conversions-are-counted-twice) for Google Ads or [duplicate events in GA4](doc:google-analytics/troubleshoot/common-problems#everything-is-counted-twice).
+For a single test order, expect one purchase at each intended destination. If one property receives two, see [duplicate events in GA4](doc:google-analytics/troubleshoot/common-problems#everything-is-counted-twice).
 
 Only import files from people you trust. A recipe can contain [Custom HTML](doc:google-tag-manager/use/custom-html), which runs in your visitors' browsers.
 

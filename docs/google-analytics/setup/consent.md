@@ -187,7 +187,7 @@ Use a separate clean session for each row. These checks assume analytics storage
 | Decline analytics | Check both cookies and network traffic. In advanced mode a cookieless request can occur while storage remains denied. |
 | Allow analytics | Check the consent state on the next event and verify that the update happened before that event. |
 
-If the refusal test shows a cookie, record when it first appeared. A cookie written before the banner choice points to a different ordering problem from one first written after the refusal. Opening a new private session after clicking would erase the evidence you need to compare.
+If the refusal test shows a cookie, record when it first appeared. If it was there before the choice, the default is missing or runs after the tag. If it came after the refusal, check what your banner sends in the `update`.
 
 ## Other privacy settings
 

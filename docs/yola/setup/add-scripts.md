@@ -2,10 +2,11 @@
 title: Add scripts and tags
 summary: Use Custom Code for site-wide scripts in Sitebuilder+. In Classic, add an HTML widget to each page that needs the script.
 status: proven
-checked: 2026-12-29
+checked: 2026-12-30
 sources:
   - url: https://helpcenter.yola.com/hc/en-us/articles/21532055568028-Adding-custom-code-to-your-site
     quotes:
+      - "we cannot guarantee long-term compatibility"
       - "In the Website settings for the whole website"
       - "Click Settings in the sidebar."
       - "Open the Custom Code tab."
@@ -33,14 +34,15 @@ sources:
       - "click Pause. The editor will switch back to showing code instead of running it"
   - url: https://www.yola.com/pricing
     quotes:
-      - "Custom code editing"
-      - "Complete site customization with CSS and JavaScript."
+      - "Remove Yola Ads Custom code editing 1.2 million Premium icons"
+      - "Remove Yola Ads 3500 premium icons"
+      - "JavaScript and CSS customization"
 order: 1
 ---
 
 ## Sitebuilder+
 
-Yola lists custom code editing for Business and Business Elite.[^4] If you only need analytics, [connect GA4 without custom code](doc:yola/with/google-analytics).
+Yola lists custom code editing for Business and Business Elite, not for Personal or Free.[^4] If you only need analytics, [connect GA4 without custom code](doc:yola/with/google-analytics).
 
 For a tag that should run on every published page, use the website settings.[^1]
 
@@ -64,4 +66,4 @@ Open **Widgets → Popular**, drag an **HTML** widget onto the page, paste the c
 
 ## Check that it works
 
-Open the live site in a private window. In the browser's Network panel, filter by the vendor's hostname and reload. For a page-specific tag, compare the target page with a second page where the tag should be absent.
+Open the live site in a private window. In the browser's Network panel, filter by the vendor's hostname and reload. For a page-specific tag, compare the target page with a second page where the tag should be absent. Yola does not guarantee that third-party code will keep working after platform updates,[^1] so repeat the check from time to time.

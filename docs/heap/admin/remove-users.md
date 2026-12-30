@@ -2,7 +2,7 @@
 title: Remove a user
 summary: Deleting a Heap teammate removes personal charts and definitions. Request a transfer first, or remove only the team membership if the person still needs Heap.
 status: proven
-checked: 2026-12-29
+checked: 2026-12-30
 sources:
   - url: https://help.heap.io/hc/en-us/articles/37271998011665-Teammates-Permissions
     quotes:
@@ -41,4 +41,4 @@ Open **Account → Manage → Teams**, select the team and click the **X** besid
 
 ## Remove from the account
 
-An Admin can delete teammates. Start in [[fact:heap#teammates_path]]. For accounts managed through SSO with SCIM, make the change in the identity provider.[^1]
+An Admin can delete teammates. Start in [[fact:heap#teammates_path]] and select the person. Heap names the permission but does not describe the delete button. For accounts managed through SSO with SCIM, make the change in the identity provider.[^1]

@@ -130,7 +130,7 @@ Suppose one ad click leads to orders A and B within the conversion window. The s
 | Every | 2 | Both orders qualify. The second copy of B repeats a transaction ID. |
 | One | 1 | Only one conversion counts for that action after the click, even though A and B are different orders. |
 
-Use IDs to handle repeats of the same order. Choosing **One** to fix a reload also hides legitimate repeat purchases. For leads, decide whether two valid enquiries after one click should count separately. The [GA4 once-per-session option](doc:google-analytics/setup/key-events#does-one-lead-count-twice) uses a different boundary.
+Use IDs to handle repeats of the same order. Choosing **One** to fix a reload also hides legitimate repeat purchases. For leads, decide whether two valid inquiries after one click should count separately. The [GA4 once-per-session option](doc:google-analytics/setup/key-events#does-one-lead-count-twice) uses a different boundary.
 
 ## Stop duplicate conversions
 
@@ -138,7 +138,7 @@ Duplicates make bidding think a campaign works better than it does. Three defens
 
 1. **A transaction ID** stops one order counting twice when someone reloads the thank-you page. Google rejects a second conversion with the same ID for the same action. IDs can be up to [[fact:google-ads#transaction_id_length]] and must not contain anything that identifies a customer.[^3]
 2. **Count: One** stops one click producing several leads when a person submits a form twice.[^4]
-3. **Check which actions drive bidding.** If a Google tag action and an imported GA4 key event record the same purchase, choose one for bidding. Review [custom goals](doc:google-ads/setup/track-events#primary-or-secondary) too.[^5]
+3. **One primary action per real event.** If a Google tag action and an imported GA4 key event record the same purchase, make one of them secondary, and keep that one out of [custom goals](#primary-or-secondary), where it would be bid on again.[^5]
 
 The ID must be different for every order. If all orders share one, such as a template variable that was never filled in, Google may count only the first, or may give up on removing duplicates altogether.[^3]
 

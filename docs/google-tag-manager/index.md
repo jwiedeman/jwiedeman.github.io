@@ -108,7 +108,7 @@ Older tutorials may not match the product you see.
 
 ## What it costs you
 
-The standard version is free. The scripts you add can still slow down a page. See [how to measure the effect of one tag](doc:google-tag-manager/troubleshoot/performance#compare-the-same-page-four-ways). If a blocker prevents the container from loading, the tags inside it cannot run.
+The interface is free, but GTM and the scripts you add take processing time on every page that loads them.[^12] See [measured container sizes](doc:google-tag-manager/troubleshoot/performance#measured) and [how to measure the effect of one tag](doc:google-tag-manager/troubleshoot/performance#compare-the-same-page-four-ways). If a blocker prevents the container from loading, the tags inside it cannot run.
 
 Google says GTM keeps standard request logs for up to 14 days and may collect aggregate data about tag firing, and that otherwise it collects nothing about your visitors.[^13] The tags you put in it have their own collection and consent rules.
 

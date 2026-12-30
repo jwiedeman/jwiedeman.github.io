@@ -13,7 +13,6 @@ sources:
       - "A small percentage of websites don't allow arbitrary URL parameters and serve an error page when auto-tagging is turned on."
       - "ask your web developer to allow arbitrary URL parameters before turning it back on"
       - "it's also important to make sure the GCLID is passed to the final landing page"
-      - "do a test by clicking on your ad"
   - url: https://support.google.com/google-ads/answer/10417364
     quotes:
       - "we no longer send the Google Click Identifier (GCLID) for iOS 14 traffic coming from ads on a handful of Google apps"
@@ -132,7 +131,7 @@ Google sets cookies on its own domains too, such as `GCL_AW_P` on `googleadservi
 
 ## What loses the click ID
 
-Start with the [mixed-case test URL](doc:google-ads/setup/install#4-check-it). Check the landing address, then the tag, then storage. A redirect can preserve the page content while changing the click ID.[^8]
+Start with the [test click ID](doc:google-ads/setup/install#4-check-it), which shows without a paid click whether your redirects keep the parameter intact.
 
 | Cause | Fix |
 |---|---|
@@ -145,8 +144,6 @@ Start with the [mixed-case test URL](doc:google-ads/setup/install#4-check-it). C
 | Safari removes it | We found no fix documented by Google. [Enhanced conversions](doc:google-ads/setup/enhanced-conversions) give it a second way to match |
 
 On the last one, PPC Land reports that Apple strips `gclid` from links opened in Mail, Messages and Private Browsing, and cites one consultant's April 2026 estimate that about 20% of all Safari sessions lose it. The same consultant says `gbraid` and `wbraid` are never removed that way, and describes a workaround that sends the `gclid` again under another name and rebuilds the cookie.[^4] None of this comes from Google.
-
-To check your own site, click one of your ads and confirm that the page loads[^1] with the parameter still in the address.
 
 ## Across domains
 

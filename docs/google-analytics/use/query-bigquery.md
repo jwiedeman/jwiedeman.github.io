@@ -1,5 +1,5 @@
 ---
-title: Query the GA4 BigQuery export with SQL
+title: Query the BigQuery export with SQL
 summary: SQL for the questions people ask first of the GA4 BigQuery tables, covering users, sessions, parameters, traffic sources and orders, plus how to keep queries cheap.
 status: proven
 checked: 2026-12-23
@@ -57,9 +57,9 @@ order: 6
 
 [Link BigQuery](doc:google-analytics/setup/bigquery-export) first. In every query below, replace `my-project.analytics_123456789` with your project and dataset; the number is your property ID.[^1]
 
-To practice without your own data, use Google's public sample, `bigquery-public-data.ga4_obfuscated_sample_ecommerce`. It covers November 2020 to January 2021, and some fields hold placeholders.[^4] It may also lack columns that Google added later.
+To practice without your own data, use Google's public sample, `bigquery-public-data.ga4_obfuscated_sample_ecommerce`. It covers November 2020 to January 2021, and some fields hold placeholders.[^4]
 
-For the sample, change `events_20261201` to `events_20201201` and use `'20201201'` through `'20201207'` for the wildcard queries. Start with the page URL query. Check the schema before trying examples that use newer fields such as `session_traffic_source_last_click`.[^1][^4]
+For the sample, change `events_20261201` to `events_20201201` and use `'20201201'` through `'20201207'` for the wildcard queries. Start with the page URL query. The sample may lack columns that Google added later, so check its schema before trying examples that use `is_active_user` or `session_traffic_source_last_click`.
 
 These queries follow Google's published schema. They were not run against a live export when this page was written.
 
@@ -108,9 +108,9 @@ GROUP BY event_date
 ORDER BY event_date;
 ```
 
-The active user count includes only IDs flagged by `is_active_user`.[^2] The session count requires both a user ID from `user_pseudo_id` and a session ID. The views column counts only `page_view` events, including those without IDs.
+GA4 reports show active users, so the first count includes only IDs flagged by `is_active_user`.[^2] The session count requires both a user ID from `user_pseudo_id` and a session ID. The views column counts only `page_view` events, including those without IDs.
 
-For a single total, remove `event_date,` from the select list and both the `GROUP BY` and `ORDER BY` lines. Keep the date filter. A session with one page view before midnight and one after contributes one session to each daily row. Across the full period it contributes one session and two views.
+For a single total, remove `event_date,` from the select list and both the `GROUP BY` and `ORDER BY` lines. Keep the date filter. A session with one page view before midnight and one after contributes one session to each daily row, so do not add the rows up.[^2] Across the full period it contributes one session and two views.
 
 ## Sessions by source
 
@@ -161,7 +161,7 @@ Use this query for one currency and one set of unique order IDs. If two stores b
 
 ### Check the result against your orders
 
-The query assigns each ID to the earliest date in the selected range. It counts each distinct non-null amount once per ID. A missing amount on one copy is fine if the other copies agree.
+The query assigns each ID to the earliest date in the selected range. For each ID it counts how many different amounts were recorded, ignoring missing ones, and adds the amount to revenue only if there is exactly one. A missing amount on one copy is fine if the other copies agree.
 
 | ID | Amounts recorded on the same day | Included in resolved revenue |
 |---|---|---|

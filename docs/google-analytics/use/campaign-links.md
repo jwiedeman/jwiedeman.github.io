@@ -67,6 +67,8 @@ These are the parameters GA4 reports that matter most:[^1]
 | `utm_id` | Campaign ID used to match imported cost data | `1042` |
 | `utm_source_platform` | Platform that sent the traffic | `Search Ads 360` |
 
+Always send the first three together. A missing one is reported as `(not set)`.[^1]
+
 ## Two links in one email
 
 Suppose the headline and the button both lead to the sale. Keep the source, medium and campaign identical. Change only `utm_content` to tell the two links apart.[^1]
@@ -78,14 +80,12 @@ Suppose the headline and the button both lead to the sale. Keep the source, medi
 
 Before sending, click both links in a test email. Check that each final address still contains `utm_campaign=spring-sale-2026` and the right content value. If both say `headline`, fix the button link before comparing placements.
 
-Always send the first three together. A missing one is reported as `(not set)`.[^1]
-
 ## Rules
 
 1. **Lowercase, always.** `Email` and `email` are two rows.[^1]
-2. **Check the source and medium together.** GA4 uses both in its [channel rules](doc:google-analytics/reference/channels). For example, a recognized social network paired with `paid-social` qualifies for Paid Social. A custom medium such as `blast` leads to **Unassigned** only if no channel rule matches.[^3]
+2. **Check the source and medium together.** GA4 uses both in its [channel rules](doc:google-analytics/reference/channels). The mediums `email`, `social`, `affiliate`, `display` and `sms` each have a channel. For paid links, a recognized social network paired with `paid-social` qualifies for Paid Social. A custom medium such as `blast` leads to **Unassigned** only if no channel rule matches.[^3]
 3. **Never tag links between your own pages.** In Google's own example, the current visit keeps its real source, but the visitor's next direct visit is credited to the internal link.[^5] Measure those clicks with an [event](doc:google-analytics/setup/track-events).
-4. **Leave Google Ads to auto-tagging.** Auto-tagging takes precedence for traffic classification. If GA4 cannot use the click ID and finds even one UTM parameter, it derives cross-channel traffic dimensions exclusively from the manual tags.[^2] Include all relevant fields, including campaign ID and source platform where applicable, to avoid **(not set)** values.[^1]
+4. **Leave Google Ads to auto-tagging.** It gives you more dimensions than manual tags, and takes precedence for traffic classification. If GA4 cannot use the click ID and finds even one UTM parameter, it derives cross-channel traffic dimensions exclusively from the manual tags.[^2] Include all relevant fields, including campaign ID and source platform where applicable, to avoid **(not set)** values.[^1]
 5. **Check redirects.** If the link redirects, the parameters must survive.
 6. **Keep a shared sheet** of names already used.
 

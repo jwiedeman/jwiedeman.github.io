@@ -104,7 +104,7 @@ Changes affect future data only.[^4]
 
 ### Does one lead count twice?
 
-Suppose one visitor triggers `lead_confirmed` twice on Monday and once in a new session on Tuesday. Here is how the two methods count that activity.[^4]
+Suppose one visitor triggers `lead_confirmed` twice in one session on Monday and once in a new session on Tuesday. Here is how the two methods count that activity.[^4]
 
 | Period | Once per event | Once per session |
 |---|---:|---:|
@@ -112,13 +112,13 @@ Suppose one visitor triggers `lead_confirmed` twice on Monday and once in a new 
 | Tuesday | 1 | 1 |
 | Total | 3 | 2 |
 
-Neither total tells you how many distinct customers contacted you. If Monday's second trigger came from a reload, fix the [confirmation page rule](doc:google-analytics/setup/track-events#test-the-confirmation-page-rule). If it came from a second valid enquiry, counting once per session would hide that enquiry. Use your customer records to count unique leads.
+Neither total tells you how many distinct customers contacted you. If Monday's second trigger came from a reload, fix the [confirmation page rule](doc:google-analytics/setup/track-events#test-the-confirmation-page-rule). If it came from a second valid inquiry, counting once per session would hide it. Use your customer records to count unique leads.
 
 ## Give it a value
 
 Send `value` and `currency` together so GA4 can compute revenue correctly.[^8] If the event has no value you can set a default when you create the key event.[^1]
 
-For an estimated lead value, start with a group of enquiries old enough to have closed. If 100 enquiries led to five sales worth $1,000 each, the average revenue per enquiry was $50. Label that figure as an estimate. Adding it to the $5,000 in actual sales would count the same revenue twice.
+For an estimated lead value, start with a group of inquiries old enough to have closed. If 100 inquiries led to five sales worth $1,000 each, the average revenue per inquiry was $50. Label that figure as an estimate. Adding it to the $5,000 in actual sales would count the same revenue twice.
 
 ## Create a Google Ads conversion
 

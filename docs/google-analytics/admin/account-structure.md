@@ -72,9 +72,9 @@ Cross-domain measurement works inside one stream. Without it, someone who visits
 
 ### A store, a checkout and a staging copy
 
-Suppose a shopper browses `shop.example.com` and pays on `checkout.example.net`. The same team owns both sites. Send both production sites to the same web stream and [configure the two domains](doc:google-analytics/setup/cross-domain).[^3] Use the hostname to compare pages that share a path such as `/account`.[^5]
+Suppose a shopper browses `shop.example.com` and pays on `checkout.example.net`. The same team owns both sites. Send both production sites to the same web stream and [configure the two domains](doc:google-analytics/setup/cross-domain).[^1] Use the hostname to compare pages that share a path such as `/account`.[^5]
 
-Send `staging.example.com` to a test property. Then place a test order there and verify the destination ID before anyone starts testing refunds. A report filtered to production hostnames would hide the staging order only in that report.
+Send `staging.example.com` to a separate test property, and place a test order to confirm that it arrives there. Filtering by hostname instead would hide staging orders in that one report, but they would still be in the production property.
 
 ## Restricting who sees what
 

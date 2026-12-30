@@ -2,7 +2,7 @@
 title: Common problems
 summary: AdRoll faults by symptom, with cause and fix, covering a pixel that is not detected, missing visitors, empty EU audiences, missing revenue, lost click-throughs, and how to remove the pixel.
 status: proven
-checked: 2026-12-29
+checked: 2026-12-30
 sources:
   - url: https://help.adroll.com/hc/en-us/articles/211846028-Pixel-Troubleshooting
     quotes:
@@ -43,7 +43,7 @@ sources:
 | Code was edited or reformatted | Paste it again exactly as copied. AdRoll says even formatting changes can stop it.[^1] Exclude it from script minifiers |
 | Pixel from another advertiser profile | Compare `adroll_adv_id` and `adroll_pix_id` in your page source with [[fact:adroll#pixel_path]][^1] |
 | Blocked by Content Security Policy | Look for errors in the browser console.[^2] Allow the domains listed under [install](doc:adroll/setup/install#content-security-policy) |
-| Consent tool holds it | Accept your banner and reload. Compare with a visit where you decline and check for unexpected requests |
+| Consent tool holds it | Accept your banner and reload. If the pixel then loads, it is working |
 
 ## The pixel fires but no visitors appear
 
@@ -73,7 +73,7 @@ Compare the same dates and orders, then [separate view-through credit from click
 
 ## Remove the pixel
 
-[Cancelling a plan](doc:adroll/admin/plans#cancel) leaves the code on your site. Remove it the way it was added:
+[Canceling a plan](doc:adroll/admin/plans#cancel) leaves the code on your site. Remove it the way it was added:
 
 - **Pasted code:** delete it from the header template.
 - **Google Tag Manager:** delete the AdRoll tags, including any Custom HTML tag that calls `adroll`, and publish the container.

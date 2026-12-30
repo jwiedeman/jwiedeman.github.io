@@ -61,7 +61,7 @@ Check the live site in a private window afterwards. Browsers may reuse the conta
 
 ## Roll back
 
-Before rolling back, compare the proposed version with the live one. For example, if version 42 fixed checkout and version 43 broke signups, publishing version 41 would also undo the checkout fix. Check which version contains both working tags.[^1]
+Before rolling back, compare the proposed version with the live one. For example, if version 42 fixed checkout and version 43 broke signups, publishing version 41 would also undo the checkout fix. Version 42 is the one with both tags working.
 
 To publish a known working version:[^1]
 

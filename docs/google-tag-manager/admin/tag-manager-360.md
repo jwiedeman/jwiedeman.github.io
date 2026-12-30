@@ -78,7 +78,7 @@ Approvals do not bind people who can publish anyway: the Publish permission need
 
 Include the workspace name, the destination, one action that should fire the tag and one that should leave it silent. For example, a reviewer of a lead tag can repeat the [failed and successful form tests](doc:google-tag-manager/setup/track-events#test-successful-and-failed-submissions).
 
-If another change went live during review, [update the workspace](doc:google-tag-manager/use/workspaces#someone-else-published-first) and rerun the tests. Record which version the reviewer saw so the publisher can compare it with the release.
+If another change went live during review, [update the workspace](doc:google-tag-manager/use/workspaces#someone-else-published-first) and rerun the tests. Record which changes the reviewer approved so the publisher can compare them with the release.
 
 ## Zones
 

@@ -121,7 +121,7 @@ function() {
 }
 ```
 
-Use this only for nonnegative amounts in a known format. Prefer a numeric price from the site. If you receive display text, this example expects US grouping and a decimal point. It passed 22 local JavaScript tests with the GTM variable replaced by test inputs. It has not run in a live container.
+Use this only for nonnegative amounts in a known format. Prefer a numeric price from the site. If you receive display text, this example expects US grouping and a decimal point. We ran it locally with test inputs in place of the GTM variable, not in a live container.
 
 | Input | Output | Reason |
 |---|---|---|

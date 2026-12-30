@@ -116,7 +116,7 @@ Google bought [Urchin](doc:urchin/history/company) in April 2005. By September i
 | March 2023 | Google starts creating GA4 properties for customers who have none[^23] |
 | [[fact:universal-analytics#standard_stop]] | Standard properties begin to stop recording |
 | January to March 2024 | Features withdrawn in stages |
-| [[fact:universal-analytics#final_stop]] | Universal Analytics 360 stops processing. Google begins shutting down access to UA properties and deleting their data |
+| [[fact:universal-analytics#final_stop]] | Universal Analytics 360 stops processing. Google begins shutting down access to UA properties and deleting their data[^23] |
 
 ## How to date a saved report
 

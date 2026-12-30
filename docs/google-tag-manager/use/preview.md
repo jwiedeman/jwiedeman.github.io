@@ -113,7 +113,7 @@ The header lists every Google ID found, such as `G-XXXXXXX`. Click one to see th
 
 ### Trace one missing lead
 
-For a [form that pushes `generate_lead`](doc:google-tag-manager/setup/track-events#from-the-data-layer), submit one test enquiry. Follow it from the site to the destination. Stop at the first missing step.[^1][^6]
+For a [form that pushes `generate_lead`](doc:google-tag-manager/setup/track-events#from-the-data-layer), submit one test inquiry. Follow it from the site to the destination. Stop at the first missing step.[^1][^6]
 
 | What you see | Where to look next |
 |---|---|

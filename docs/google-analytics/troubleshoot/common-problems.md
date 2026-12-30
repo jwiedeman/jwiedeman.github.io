@@ -151,6 +151,8 @@ The old source does not vanish at once. Someone who first came through the payme
 
 ## Fewer sales than the shop shows
 
+A small, steady gap is normal, because some buyers block scripts, refuse consent or close the tab before the confirmation page. Investigate when it grows.
+
 Separate missing orders from incorrect amounts. Compare distinct transaction IDs over the same completed period before comparing revenue. A matching count can hide a missing order if an unexpected order takes its place.
 
 | Shop orders | Tracked orders | What to investigate |
