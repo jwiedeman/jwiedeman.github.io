@@ -2,7 +2,7 @@
 title: "Add and remove users"
 summary: "Add staff as WordPress users with the Shop manager role. Before you delete one, move any API keys that belong to them."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://github.com/woocommerce/woocommerce/blob/11.4.1/plugins/woocommerce/includes/class-wc-install.php
     quotes:
@@ -27,7 +27,8 @@ sources:
   - url: https://woocommerce.com/document/woocommerce-rest-api/
     quotes:
       - 'Go to WooCommerce > Settings > Advanced > REST API.'
-      - 'Each set of keys is linked to a WordPress user on your site.'
+      - 'Each API key belongs to a WordPress user.'
+      - 'choose the new owner in the User dropdown, and select Save changes'
   - url: https://github.com/WordPress/WordPress/blob/7.2/wp-admin/users.php
     quotes:
       - 'Attribute all content to another user.'
@@ -67,7 +68,7 @@ Deleting a WordPress user does more on a store than on a blog. WooCommerce also:
 So work in this order:
 
 1. Open **WooCommerce → Settings → Advanced → REST API** and look for keys linked to the user.[^6]
-2. For each key still in use, create a new one under another account and enter it in the integration.
+2. Open each key still in use, choose another account under **User** and save.[^6]
 3. Go to **Users → All Users** and delete the user. When WordPress offers it, choose **Attribute all content to another user**.[^7]
 4. Remove their [access outside WordPress](doc:woocommerce/admin/access-overview#access-outside-wordpress).
 

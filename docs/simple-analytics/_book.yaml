@@ -4,7 +4,7 @@ status: active
 owner: Simple Analytics B.V. (Amsterdam)
 launched: 2018
 autolink: false
-summary: Dutch, cookieless web analytics that stores no IP addresses or visitor identifiers and counts "visitors" as unique page views judged by the referrer.
+summary: Dutch, cookieless web analytics that stores no IP addresses or visitor identifiers and counts visits, judged by the referrer, instead of people.
 facts:
   paid_from:
     value: "$15 a month for up to 20,000 page views and events, $20 for up to 100,000"

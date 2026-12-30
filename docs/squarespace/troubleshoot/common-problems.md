@@ -2,7 +2,7 @@
 title: Common problems
 summary: Site down, editor broken, code not showing, store not taking orders. The usual Squarespace cause of each and how to fix it.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://support.squarespace.com/hc/en-us/articles/223738767-Fix-a-site-that-s-down-or-not-loading
     quotes:
@@ -44,10 +44,10 @@ sources:
   - url: https://support.squarespace.com/hc/en-us/articles/205815528-Site-wide-passwords
     quotes:
       - "Customers can't complete the checkout process if you have a site-wide password enabled."
-  - url: https://support.squarespace.com/hc/en-us/articles/115015517328-Premium-features
+  - url: https://support.squarespace.com/hc/en-us/articles/206536797-Choose-the-right-Squarespace-plan
     quotes:
       - "Code injection is disabled. The code stays in the Code injection panel for your reference"
-      - "Premium blocks disappear from your live site. They’ll still appear when you're logged in."
+      - "Blocks not available on your new plan disappear from your live site. They’ll still appear when you're logged in."
 order: 1
 ---
 

@@ -2,7 +2,7 @@
 title: Install
 summary: Put the latest.js script on every page and add your hostname in the dashboard. There is no site ID, so a hostname that does not match is the usual reason for missing data.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://docs.simpleanalytics.com/script
     quotes:
@@ -33,7 +33,7 @@ sources:
       - "add `data-mode=\"hash\"`"
   - url: https://docs.simpleanalytics.com/overwrite-domain-name
     quotes:
-      - "We don’t recommend adding it, because it’s mostly collecting data from robots."
+      - "We don’t recommend adding it, because it’s mostly collecting data from bots."
   - url: https://docs.simpleanalytics.com/dnt
     quotes:
       - "by default we do not collect visits from devices that have Do Not Track enabled"
@@ -47,7 +47,7 @@ sources:
   - url: https://docs.simpleanalytics.com/light
     quotes:
       - "Because light.js doesn’t support events, it doesn’t define the sa_event function and doesn’t send events"
-      - "It doesn’t detect reloads and back or forward navigation, so those can count as unique visits."
+      - "It doesn’t detect reloads and back or forward navigation, so those can count as a new visit."
 order: 1
 ---
 
@@ -61,7 +61,7 @@ Put this on every page, at the end of `<body>` or anywhere else:[^1]
 
 It counts page changes in single-page apps by itself.[^1] For routes that live after a `#`, add `data-mode="hash"`.[^3]
 
-The docs also offer a `<noscript>` image for visitors without JavaScript.[^1] Leave it out: another page of the same docs advises against it, because most of what it collects comes from robots.[^4]
+The docs also offer a `<noscript>` image for visitors without JavaScript.[^1] Leave it out: another page of the same docs advises against it, because most of what it collects comes from bots.[^4]
 
 ## Add the hostname
 
@@ -108,8 +108,8 @@ Settings go on the script tag, or in a `window.sa_settings` object defined befor
 | `data-collect-dnt="true"` | Browsers that send Do Not Track are not counted by default.[^5] See [privacy and consent](doc:simple-analytics/setup/consent#do-not-track) |
 | `data-allow-params="product-id"` | Only UTM parameters, their short forms and `ref` keep their values. Name any other you need[^6] |
 | `data-ignore-pages="/search/*"` | Skip pages. Without the `*`, only the page `/search/` itself is skipped[^7] |
-| `data-non-unique-hostnames` | Stops a return from a payment page [counting as a new visitor](doc:simple-analytics/setup/cross-domain#stop-counting-a-move-between-your-domains-as-a-new-visitor) |
+| `data-non-unique-hostnames` | Stops a return from a payment page [counting as a new visit](doc:simple-analytics/setup/cross-domain#stop-counting-a-move-between-your-domains-as-a-new-visit) |
 
-There is a smaller `light.js`. It sends no events, and it can count reloads and the back button as new visitors,[^8] so the few kilobytes saved cost you accuracy.
+There is a smaller `light.js`. It sends no events, and it can count reloads and the back button as new visits,[^8] so the few kilobytes saved cost you accuracy.
 
 To keep ad blockers from hiding visits, serve the script [from your own domain](doc:simple-analytics/setup/server-side#proxy-or-custom-domain).

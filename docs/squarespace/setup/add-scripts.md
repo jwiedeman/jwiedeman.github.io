@@ -2,7 +2,7 @@
 title: Add scripts and tags
 summary: Site-wide scripts go in the Code Injection panel on a Core plan or higher; checkout accepts no code, and some version 7.0 templates need Ajax loading turned off.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://support.squarespace.com/hc/en-us/articles/205815908-Customize-parts-of-your-site-with-code-injection
     quotes:
@@ -45,10 +45,12 @@ sources:
       - "To prevent Squarespace, and some third party integrations, from placing non-essential cookies"
   - url: https://stape.io/helpdesk/documentation/how-to-set-up-squarespace-app-for-sgtm
     quotes:
-      - "open the “Website” → click on “Pages” → navigate to “Custom Code” click on “Code Injection” → paste the snippet in the “Header” field"
-  - url: https://support.squarespace.com/hc/en-us/articles/115015517328-Premium-features
+      - "Open the Website → Pages."
+      - "Go to Custom Code → Code Injection."
+      - "Paste the snippet in the Header field."
+  - url: https://support.squarespace.com/hc/en-us/articles/206536797-Choose-the-right-Squarespace-plan
     quotes:
-      - "Code injection is disabled. The code stays in the Code injection panel for your reference, but it won't affect your site"
+      - "Code injection is disabled. The code stays in the Code injection panel for your reference, but it won't affect your site and it’s not possible to edit it."
   - url: https://support.squarespace.com/hc/en-us/articles/205815928-Ways-to-add-custom-code-to-your-site
     quotes:
       - "Squarespace doesn’t support server-side code, including PHP"

@@ -2,7 +2,7 @@
 title: Events not firing
 summary: "Why tags stay silent, fire twice or miss sales on Duda: unpublished changes, consent apps, code written for page loading Duda dropped in 2021, and custom order pages."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 order: 2
 sources:
   - url: https://developer.duda.co/docs/site-wide-code
@@ -53,10 +53,11 @@ sources:
   - url: https://developer.duda.co/reference/sites-update-site
     quotes:
       - "accepts a maximum of 10 IDs"
-  - url: https://cookiequiet.com/platforms/duda
+  - url: https://support.uplisting.io/en/article/privacy-seo-settings-1dtjxm0/
     quotes:
-      - "Turning it off stops Duda's own statistics and its Google Analytics integration, prevents personalization rules from adding cookies, and stops tracking code you have added."
-      - "Enable cookie tracking on this site is on by default."
+      - "This disables platform analytics, including Google Analytics and the default platform analytics"
+      - "click the Enable cookie tracking on this site toggle (by default, this setting is on)"
+      - "as well as any tracking code you have added (for example, Facebook tracking pixels)"
   - url: https://converly.io/gtm-recipes/duda
     quotes:
       - "neither one submits the form in the standard way Google Tag Manager's built-in trigger expects"

@@ -2,7 +2,7 @@
 title: Bloomreach Experience Manager
 summary: Java content management system, formerly Hippo CMS, that prints sites itself or serves content by API. What it is made of and which versions are supported.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://docs.content.bloomreach.com/about/architecture/brxm-architecture
     quotes:
@@ -28,8 +28,8 @@ sources:
     quotes:
       - 'Planned end date of Standard Support'
       - 'Latest 15.x No Support December 2026'
-      - 'Latest 16.x December 2026 December 2027'
-      - 'Latest 17.x December 2027 December 2028'
+      - 'Latest 16.x December 2026 March 2028'
+      - 'Latest 17.x March 2028 March 2029'
       - 'Supported versions may vary depending on your contract.'
   - url: https://docs.content.bloomreach.com/about/platform-overview/system-requirements
     quotes:
@@ -97,8 +97,8 @@ Bloomreach's planned dates, which a contract can change:[^5]
 
 | Version | Java[^6] | Standard support ends | Premium support ends |
 |---|---|---|---|
-| 17 | 21 | December 2027 | December 2028 |
-| 16 | 17 | December 2026 | December 2027 |
+| 17 | 21 | March 2028 | March 2029 |
+| 16 | 17 | December 2026 | March 2028 |
 | 15 | 11 | Ended | December 2026 |
 
-Being on version 17 is not enough. The release list marks older minor versions as "End of Maintenance", which means that Bloomreach no longer maintains their code. Version 17.3 came out on October 1, 2026, and carries that mark already. The newest release when we looked, on December 22, 2026, was 17.4.3.[^7]
+Being on version 17 is not enough. The release list marks older minor versions as "End of Maintenance", which means that Bloomreach no longer maintains their code. Version 17.3 came out on October 1, 2026, and carries that mark already. The newest release when we looked, on December 30, 2026, was 17.4.3.[^7]

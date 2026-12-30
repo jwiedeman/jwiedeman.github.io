@@ -2,7 +2,7 @@
 title: Amazon Ads
 summary: Amazon's ad business, which sells ads on Amazon and across the web from one console and measures sales on Amazon automatically but needs a tag or an API to measure anything on your own site.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://advertising.amazon.com/library/news/unboxed-2026-news-announcements
     quotes:
@@ -44,7 +44,7 @@ sources:
   - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/amazon-attribution/overview.md
     quotes:
       - "enables advertisers to understand the impact of their non-Amazon marketing strategies on driving Amazon shopping activity"
-  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/events/events.md
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/data-sources/events-api.md
     quotes:
       - "It can be used to send data directly from the server, backend systems, or CRM of an advertiser to Amazon Ads"
 ---

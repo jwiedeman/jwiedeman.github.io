@@ -2,7 +2,7 @@
 title: Contao
 summary: 'An open-source PHP content management system built on Symfony, with its largest community in German-speaking countries.'
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://docs.contao.org/5.x/manual/en/introduction/contao-open-source-cms/
     quotes:
@@ -46,7 +46,6 @@ sources:
       - '"cycle":"6.0","releaseDate":"2026-08-26","eol":"2027-02-14"'
       - '"cycle":"5.7","lts":true,"releaseDate":"2026-02-18","eol":"2030-02-14"'
       - '"cycle":"5.3","lts":true,"releaseDate":"2024-02-16","eol":"2028-02-14"'
-      - '"latest":"5.3.56","latestReleaseDate":"2026-12-15","support":"2027-02-14"'
   - url: https://contao.org/en/news/contao-5-7-lts-unlimited-possibilities-with-limited-width
     quotes:
       - 'Contao 5.7 will receive updates until February 2030'
@@ -86,7 +85,7 @@ These are the versions still supported in December 2026, with the end dates list
 | 5.7 LTS | February 18, 2026 | February 14, 2030 |
 | 6.0 | August 26, 2026 | February 14, 2027 |
 
-After February 14, 2027, version 5.3 gets security fixes only.[^11] Contao's own announcements give the same end months for 5.7[^12] and 6.0.[^13] Versions 4.13 and 5.6 get no more updates.[^12] Choose 5.7 for a site that should be left alone for years. Choosing 6.0 means committing to an upgrade every six months until the next LTS.
+After February 14, 2027, version 5.3 gets security fixes only, because the last of its four years covers nothing else.[^10][^11] Contao's own announcements give the same end months for 5.7[^12] and 6.0.[^13] Versions 4.13 and 5.6 get no more updates.[^12] Choose 5.7 for a site that should be left alone for years. Choosing 6.0 means committing to an upgrade every six months until the next LTS.
 
 Contao 6 needs PHP 8.4[^2] and accepts only Twig templates, so customized `.html5` files have to be converted. Update to the latest 5.7 first, because it holds the migration tools.[^13]
 

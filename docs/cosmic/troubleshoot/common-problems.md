@@ -2,7 +2,7 @@
 title: Common problems
 summary: Empty lists that crash a build, drafts on the live site, old content after publishing, webhooks that stay silent, and API errors that mean a billing limit.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.cosmicjs.com/openapi.json
     quotes:
@@ -38,10 +38,11 @@ sources:
   - url: https://www.cosmicjs.com/docs/api/errors
     quotes:
       - "Also returned when a project with no payment method on file passes 10 GB of API bandwidth or 1 million API requests in a month"
-      - "Also returned when a full account token is sent to a Bucket endpoint"
+      - "Also returned when an account token is sent to a Bucket endpoint"
       - "An expired or revoked project token also returns 401"
       - "Also returned when a Workspace is suspended, including 30 days after its plan ended."
       - "Forbidden - You are not allowed to access this content. For a project API token, the message names the missing action"
+      - "For a limited account token, the response includes a code of token_permission, token_resource, token_blocked, or browser_required."
       - "Too Many Requests - Too many requests hit the API too quickly."
   - url: https://www.cosmicjs.com/docs/api/request-limits
     quotes:
@@ -125,7 +126,7 @@ Webhooks are set up in **Bucket Settings → Webhooks**. The documented way to v
 |---|---|
 | 401 | Wrong key, an expired or revoked project token, or a personal account token sent to a bucket, where only a project token works |
 | 402 | A plan or billing limit. A project with no card on file stops at 1 million requests or 10 GB of API traffic in a month. A workspace is suspended 30 days after its plan ends |
-| 403 | The project token lacks a permission. The message names it |
+| 403 | The token lacks a permission. For a project token the message names it. For a limited account token the response has a code such as `token_permission` |
 | 429 | Too many requests at once |
 
 That is Cosmic's documented meaning for each.[^8] The rate limit is 100 uncached requests a second, with bursts to 200.[^9] A large static build can hit it, so fetch lists rather than one object per page.

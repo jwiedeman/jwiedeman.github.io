@@ -2,7 +2,7 @@
 title: "osCommerce"
 summary: "A self-hosted PHP shop that dates from 2000. Version 4 is a different product from version 2.3, which does not run on PHP 8."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://ecommercenews.eu/?p=28394
     quotes:
@@ -35,13 +35,10 @@ sources:
   - url: https://github.com/CE-PhoenixCart/PhoenixCart/commits/master
     quotes:
       - "Commits on Sep 13, 2026"
-  - url: https://www.oscommerce.com/
+  - url: https://www.holbi.co.uk/blog/success-case-php-error-on-conversion
     quotes:
-      - "osCommerce uses PHP 8.3 (but of course we still support older versions, starting from php 7.4)"
-      - "Get FREE and paid supported apps"
-      - "Shopping cart for businesses"
-      - "1,114 live sites"
-      - "47,496 live sites"
+      - "February 12, 2025"
+      - "the latest version of osCommerce v4, which requires PHP 7.4, 8.0, or 8.1"
   - url: https://github.com/CE-PhoenixCart/PhoenixCart/blob/master/README.md
     quotes:
       - "PHP | 7.3 | 8.3"
@@ -67,6 +64,9 @@ sources:
   - url: https://github.com/osCommerce/osCommerce-V4/blob/main/LICENSE.TXT
     quotes:
       - "is not a complete fully tested Ecommerce solution, and as such may only be used for testing purposes and at your own risk"
+  - url: https://raw.githubusercontent.com/osCommerce/osCommerce-V4/main/README.md
+    quotes:
+      - "osCommerce can be used by SMEs and global corporations"
 ---
 
 osCommerce is shop software in PHP that you host yourself. It began in Germany in 2000. The Holbi Group in the United Kingdom bought it in 2021 and released version 4 in July 2022. That version is based on Holbi's own product, True Loaded, itself a fork of an earlier osCommerce. The company says that otherwise "everything is different".[^1] Three products now go by the name or descend from it:
@@ -75,7 +75,7 @@ osCommerce is shop software in PHP that you host yourself. It began in Germany i
 |---|---|---|---|
 | What it is | The current product | The original | A fork of 2.3[^2] |
 | Last public code | 4.14,[^3] October 2024[^4] | 2.3.4.1, August 2017[^5] | September 2026[^6] |
-| PHP | 7.4 to 8.3, says the vendor[^7] | Not 8 or later | 7.3 to 8.3[^8] |
+| PHP | 7.4, 8.0 or 8.1, said its owner in February 2025[^7] | Not 8 or later | 7.3 to 8.3[^8] |
 
 A 2.4 line also exists. Its last release, 2.4.2, came out in November 2016, before the last 2.3,[^5] and this book does not cover it.
 
@@ -89,10 +89,9 @@ Do not start a shop on version 2. If you run one, treat the move as a migration 
 
 ## Before you choose version 4
 
-It does a lot for free: several shop fronts and a visual editor.[^1] In the admin the shop fronts are called **Sales channels**, and an **App Shop**[^13] has free and paid extensions.[^7] Weigh that against three things.
+It does a lot for free: several shop fronts and a visual editor.[^1] In the admin the shop fronts are called **Sales channels**, and extensions come from an **App Shop**.[^13] Weigh that against two things.
 
-- **The license.** The license file in the public code opens with terms that call version 4 "not a complete fully tested Ecommerce solution", to be used only for testing and at your own risk.[^14] The website offers it as a "shopping cart for businesses".[^7] Ask the vendor which applies.
-- **The size of the community.** The vendor's own counter shows 1,114 live version 4 shops, against 47,496 for the older versions, as of December 2026.[^7] Fewer shops means fewer people who have met your problem.
+- **The license.** The license file in the public code opens with terms that call version 4 "not a complete fully tested Ecommerce solution", to be used only for testing and at your own risk.[^14] The README beside it says the software suits "SMEs and global corporations".[^15] Ask the vendor which applies.
 - **Quiet public code.** The public repository had no commits between October 2024 and the day we checked.[^4] Its last changes include two security fixes. The one of May 2024 stops anyone from uploading files without signing in, and the one of June 2024 stops unauthorized order cancellations through the Stripe plugin.[^4] Older installations need both.
 
 Everything in this book about version 4 was read in that public code, version 4.14. Copies installed from the vendor's site may be newer.

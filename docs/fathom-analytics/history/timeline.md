@@ -2,7 +2,7 @@
 title: Timeline
 summary: Fathom began in 2018 as an open-source project by Paul Jarvis and Danny van Kooten, became a hosted service run by Jarvis and Jack Ellis, and has belonged to Ellis alone since December 2024.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://usefathom.com/about
     quotes:
@@ -36,10 +36,10 @@ sources:
   - url: https://usefathom.com/docs/events/overview
     quotes:
       - "As of Oct 25, 2023, we no longer support trackGoal for new goals/events."
-  - url: https://usefathom.com/blog/acquired
+  - url: https://jackellis.me
     quotes:
-      - "with me taking full control of the company as of 1st December 2024 and Paul exiting the company"
-      - "I, Jack Ellis, the technical cofounder of Fathom Analytics, am the person who acquired it."
+      - "I've been building it since 2019 and I've owned it outright since December 2024."
+      - "Paul retires and I become Fathom's sole owner"
   - url: https://usefathom.com/docs/start/measurement
     quotes:
       - "In early 2026, we rebuilt our analytics engine from the ground up."
@@ -59,9 +59,9 @@ sources:
     quotes:
       - "Until now, a Fathom account had one login."
       - "Nov 25, 2026"
-  - url: https://github.com/usefathom/fathom
+  - url: https://raw.githubusercontent.com/usefathom/fathom/master/README.md
     quotes:
-      - "Fathom Lite is a previous and open-source version of Fathom Analytics"
+      - "Fathom Lite is a previous and open-source version of"
       - "While we are no longer adding features to this Lite version, we will be continuing to maintain it long-term and fix any bugs that come up."
       - "✗ Uses cookies"
       - "MIT licensed. Fathom and Fathom logo are trademarks"
@@ -81,7 +81,7 @@ sources:
 | June 2021 | Version 3[^5] |
 | October 2021 | EU Isolation: [visitors from the EU are processed there](doc:fathom-analytics#data-location)[^6] |
 | October 25, 2023 | `trackEvent` and event names replace `trackGoal` and goal codes for anything new[^7] |
-| December 1, 2024 | Ellis buys out Jarvis, who retires, and takes full control[^8] |
+| December 2024 | Jarvis retires and Ellis becomes the sole owner[^8] |
 | March 2026 | A rebuilt analytics engine[^10] |
 | September 24, 2026 | The API endpoints that managed events by goal code stop working[^11] |
 | November 25, 2026 | Teams. Until then an account had one login[^12] |

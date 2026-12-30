@@ -2,7 +2,7 @@
 title: Privacy and consent
 summary: No cookies, IP addresses or visitor identifiers are stored, and the vendor says no consent is needed. EU guidance on reading data from a device is wider than that argument, so the answer depends on the country. Do Not Track visitors are skipped by default.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://docs.simpleanalytics.com/what-we-collect
     quotes:
@@ -13,7 +13,7 @@ sources:
       - "we collect them based on the visitors time zone"
       - "we truncate it from Chrome/78.0.3904.108 into Chrome/78.0.0.0"
       - "We only collect and store the first part of the URL."
-      - "From script version 12, we also collect the names of URL parameters that have a value, like search."
+      - "From script version 12, we also collect the names of query parameters that have a value, like search."
       - "in a percentage with increments of 5%"
   - url: https://docs.simpleanalytics.com/compliance
     quotes:
@@ -36,7 +36,7 @@ sources:
       - "Before this setting was called data-skip-dnt."
   - url: https://docs.simpleanalytics.com/install.md
     quotes:
-      - "never put email addresses, names, user IDs or other personal data in paths, URL parameters"
+      - "never put email addresses, names, user IDs or other personal data in paths, query parameters"
       - "It's not allowed, and the account might be suspended."
   - url: https://docs.simpleanalytics.com/data-security-and-ownership
     quotes:
@@ -53,7 +53,7 @@ sources:
   - url: https://docs.simpleanalytics.com/proxy
     quotes:
       - "Setting up a proxy means no visitor IPs get to our servers."
-  - url: https://docs.simpleanalytics.com/robot-blocking
+  - url: https://docs.simpleanalytics.com/bot-blocking
     quotes:
       - "Before we store a data point, we check if the IP matches this list of IPs of data centers."
   - url: https://www.simpleanalytics.com/changelog
@@ -73,7 +73,7 @@ Per page view, the script and server keep:[^1]
 - language, screen size and window size
 - time on page and scroll depth, in steps of 5%
 
-There are no cookies or other storage, and the IP address is dropped from every request.[^1] It does still arrive. If you turn on advanced robot blocking, it is compared with a list of data centers before it is dropped.[^10] A [proxy](doc:simple-analytics/setup/server-side#proxy-or-custom-domain) keeps it from reaching them at all.[^9]
+There are no cookies or other storage, and the IP address is dropped from every request.[^1] It does still arrive. If you turn on advanced bot blocking, it is compared with a list of data centers before it is dropped.[^10] A [proxy](doc:simple-analytics/setup/server-side#proxy-or-custom-domain) keeps it from reaching them at all.[^9]
 
 ## Whether you need consent
 

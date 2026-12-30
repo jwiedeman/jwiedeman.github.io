@@ -2,7 +2,7 @@
 title: Track events
 summary: Send events with add_event using a fixed key plus optional count, sum, duration and segmentation. Keep values out of the key, because an app stores 500 event keys by default and new ones beyond that are dropped.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://support.countly.com/api/v2/help_center/en-us/articles/360037441932.json
     quotes:
@@ -46,8 +46,11 @@ sources:
       - "[segKey].length >= pluginsGetConfig.event_segmentation_value_limit) { continue;"
   - url: https://support.countly.com/api/v2/help_center/en-us/articles/21273428876700.json
     quotes:
-      - "the limit is 100, by default"
-      - "Max unique event key"
+      - "The limit is 500 by default, and you can change it"
+      - "Management &gt; Settings &gt; API &gt; Data limits"
+      - "Max unique event keys"
+      - "Manage &gt; Operations &gt; Settings"
+      - "Event key limit"
   - url: https://support.countly.com/api/v2/help_center/en-us/articles/30394433229084.json
     quotes:
       - "The display name is yours to change at any time, but the key is what the SDK sends"
@@ -89,7 +92,7 @@ Every SDK sends the same shape,[^2] so an event from the website and one from th
 
 A different capital letter or a trailing space makes a different event, and renaming the key later splits its history.[^2] The name people see in the dashboard can be changed in Data Manager at any time. On servers with Drill, a transformation there can also merge two keys into one, permanently.[^6]
 
-**Never put a value in the key.** An app stores 500 different event keys by default.[^3] Once it is full, the server skips every event with a new key, while the known ones keep working.[^4] One of Countly's guides gives the default as 100;[^5] the server's code and its settings reference both say 500.[^7] An administrator can raise it under **Management → Settings → API → Data Limits**.[^5]
+**Never put a value in the key.** An app stores 500 different event keys by default.[^3] Once it is full, the server skips every event with a new key, while the known ones keep working.[^4] The setting counts the unique event keys stored in the database.[^7] An administrator can raise it. In the classic version it is **Max unique event keys** under **Management → Settings → API → Data limits**. In Countly 27 it is **Event key limit** in the **API** section of **Manage → Operations → Settings**.[^5]
 
 | Limit | Default | Over it |
 |---|---|---|

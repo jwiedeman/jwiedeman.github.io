@@ -2,7 +2,7 @@
 title: Google Analytics on Duda
 summary: "Enter the G- ID in Google Tools. Duda then loads it through your own domain and sends forms, phone clicks and purchases by itself."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.duda.co/product-updates/5-big-deal-seo-updates
     quotes:
@@ -29,11 +29,10 @@ sources:
   - url: https://business.google.com/us/accelerate/announcements/google-tag-gateway/
     quotes:
       - "content management systems such as Google Cloud (beta), Fastly, Akamai, Webflow, Duda and Cloudflare"
-  - url: https://cookiequiet.com/platforms/duda
+  - url: https://support.uplisting.io/en/article/privacy-seo-settings-1dtjxm0/
     quotes:
-      - "If you entered a Google Analytics ID in Duda's settings, Duda prints that tag itself and you cannot mark it."
-      - "Turning it off stops Duda's own statistics and its Google Analytics integration"
-      - "route Google tags through Google Tag Manager with Consent Mode"
+      - "This disables platform analytics, including Google Analytics and the default platform analytics"
+      - "click Privacy Settings, and then click the Enable cookie tracking on this site toggle"
   - url: https://converly.io/gtm-recipes/duda
     quotes:
       - "Duda's own event carries no form ID or name"
@@ -55,7 +54,7 @@ Duda says the field reports form submissions, store purchases, phone clicks "and
 
 ## Consent
 
-Duda writes this tag into the page itself, so you cannot mark it for a consent banner to hold back.[^7] If visitors must agree first, use [Tag Manager](doc:duda/with/google-tag-manager) with consent mode instead, or paste a marked tag and give up the gateway.
+The field takes only an ID,[^3] so you have no script tag of your own to mark for a consent banner to hold back. If visitors must agree first, use [Tag Manager](doc:duda/with/google-tag-manager) with consent mode instead, or paste a marked tag and give up the gateway.
 
 ## Nothing is recorded
 

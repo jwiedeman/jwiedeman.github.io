@@ -2,7 +2,7 @@
 title: Plans and pricing
 summary: "Free covers page views only, for 30 days. The Simple plan starts at $15 a month and rises with page views and events; the export API, custom domains and IP blocking are not on its feature list."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.simpleanalytics.com/pricing.md
     quotes:
@@ -46,9 +46,9 @@ sources:
   - url: https://docs.simpleanalytics.com/export-data
     quotes:
       - "You need a plan that includes the export API."
-  - url: https://docs.simpleanalytics.com/bypass-ad-blockers
+  - url: https://docs.simpleanalytics.com/custom-domain
     quotes:
-      - "You need a plan that includes the ad-blocker bypass."
+      - "You need a plan that includes a custom domain."
       - "It requires technical knowledge, but is the least detectable by ad-blockers."
   - url: https://docs.simpleanalytics.com/exclude-ips
     quotes:
@@ -68,7 +68,7 @@ sources:
 order: 1
 ---
 
-Prices in US dollars on 2026-12-22, from the vendor's own plan list:[^1]
+Prices in US dollars on 2026-12-30, from the vendor's own plan list:[^1]
 
 | | Free | Simple | Enterprise |
 |---|---|---|---|

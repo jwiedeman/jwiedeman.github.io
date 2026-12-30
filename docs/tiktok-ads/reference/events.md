@@ -2,7 +2,7 @@
 title: Standard events
 summary: Every standard web event TikTok lists, the objective each supports, the old names that were renamed or are being retired, and the rules for custom events.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://ads.tiktok.com/help/article/standard-events-parameters
     quotes:

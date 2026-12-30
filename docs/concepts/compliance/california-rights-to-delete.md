@@ -5,7 +5,7 @@ order: 3
 terms: ["Delete Act"]
 summary: "How California's one-request deletion system for data brokers works, which businesses count as brokers, and what changes on January 1, 2027."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 recheck: 2027-01-01
 sources:
   - url: https://california.public.law/codes/civil_code_section_1798.99.80
@@ -14,6 +14,8 @@ sources:
   - url: https://privacy.ca.gov/2026/07/drop-data-broker-deletions-how-do-they-work/
     quotes:
       - "lets consumers send one request to over 600 data brokers"
+      - "This year, on January 1, CalPrivacy launched the Delete Request and Opt-out Platform (DROP)"
+      - "telling them to delete and stop selling their personal information"
       - "no raw personal information is stored in DROP or ever shared with data brokers"
       - "data brokers must first standardize and hash their own data before comparing it"
       - "data brokers must ensure your information remains deleted should the data broker collect it again in the future"
@@ -66,13 +68,9 @@ sources:
     quotes:
       - "It is reasonably necessary for the data broker to maintain the personal information to fulfill a purpose described in subdivision (d) of Section 1798.105."
       - "The accessible deletion mechanism shall not charge a consumer to make a request"
-  - url: https://privacy.ca.gov/drop/about-drop-and-the-delete-act/
-    quotes:
-      - "In 2023, the Legislature passed the Delete Act (Senate Bill 362, Chapter 709, Statutes of 2023)."
-      - "DROP launched in January 2026 and data brokers began processing requests in August 2026."
 ---
 
-The Delete Act lets a Californian send one free request that tells every registered data broker to delete their data and stop selling it. The tool is DROP, the Delete Request and Opt-out Platform. It opened in January 2026, and brokers have had to act on its requests since August 2026.[^11] By mid-August more than 475,000 people had used it.[^7]
+The Delete Act lets a Californian send one free request that tells every registered data broker to delete their data and stop selling it.[^2][^10] The tool is DROP, the Delete Request and Opt-out Platform. It opened in January 2026,[^2] and brokers have had to act on its requests since August 2026.[^3] By mid-August more than 475,000 people had used it.[^7]
 
 This is separate from asking one company to delete what it holds, which is a [right under the CCPA](doc:concepts/compliance/ccpa-cpra#what-the-site-must-do). An ordinary business that does not sell data about strangers has no duties under the Delete Act.
 

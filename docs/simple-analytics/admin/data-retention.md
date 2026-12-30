@@ -2,7 +2,7 @@
 title: Data retention and deletion
 summary: "History is 30 days on the free plan and three years on Simple. Deleting a team deletes its websites and data, backups keep it for 90 days, and unused teams without a running subscription are removed."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.simpleanalytics.com/pricing.md
     quotes:
@@ -39,7 +39,7 @@ sources:
       - "export raw data if it is included in the plan"
   - url: https://docs.simpleanalytics.com/install.md
     quotes:
-      - "never put email addresses, names, user IDs or other personal data in paths, URL parameters"
+      - "never put email addresses, names, user IDs or other personal data in paths, query parameters"
       - "It's not allowed, and the account might be suspended."
 order: 5
 ---

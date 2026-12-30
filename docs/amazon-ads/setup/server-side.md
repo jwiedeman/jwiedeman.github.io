@@ -2,9 +2,9 @@
 title: Events API and server-side tagging
 summary: Send conversions from your server with POST /adsApi/v1/create/events, which accepts up to 500 events per call, no older than 21 days, and creates conversion definitions automatically; or route the Ad Tag through a GTM server container.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
-  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/events/events.md
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/data-sources/events-api.md
     quotes:
       - "Import events with POST /adsApi/v1/create/events"
       - "The identifier of the advertiser account: your DSP Advertiser ID or your global account ID."

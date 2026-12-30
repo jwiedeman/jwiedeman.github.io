@@ -2,7 +2,7 @@
 title: Consent and cookies
 summary: Hold the pixel with ttq.holdConsent until the visitor decides, then call grantConsent or revokeConsent. Holding stops events, but the script's cookie code does not check for it.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://ads.tiktok.com/help/article/about-tiktok-pixel-consent-mode
     quotes:

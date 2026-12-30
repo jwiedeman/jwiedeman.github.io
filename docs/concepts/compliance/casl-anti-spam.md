@@ -5,7 +5,7 @@ order: 2
 terms: ["CASL"]
 summary: "Canada's anti-spam law needs consent before a commercial email or text. What counts as consent, when it expires, and what the message must contain."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/acts/E-1.6.xml
     quotes:
@@ -46,10 +46,10 @@ sources:
       - "if the organizations have a relationship and the message concerns the activities of the organization to which the message is sent;"
       - "that is sent in response to a request, inquiry or complaint or is otherwise solicited by the person to whom the message is sent;"
       - "reasonably believes the message will be accessed in a foreign state that is listed in the schedule and the message conforms to the law of the foreign state"
-  - url: https://barrysookman.com/2012/10/16/crtc-issues-casl-canadas-anti-spam-law-guidelines-background-and-commentary/
+  - url: https://www.hoganlovells.com/en/publications/canadian-crtc-issues-compliance-and-enforcement-information-bulletins
     quotes:
-      - "Consent under CASL cannot be obtained by using pre-checked boxes, even if the user must expressly consent to the information in the checked boxes."
-      - "express consent cannot be obtained through opt-out consent mechanisms"
+      - "The CRTC has confirmed that 'pre-checked' consent boxes will not be an acceptable means of obtaining express consent."
+      - "must involve the consumer making a positive indication of their consent, not merely neglecting to 'opt out'"
   - url: https://smtpedia.com/pizza-hut-canada-casl-undertaking-500000/
     quotes:
       - "Payment: CA$500,000 to the Receiver General for Canada"
@@ -71,7 +71,7 @@ The Act puts no time limit on express consent; it lasts until the person withdra
 - a mailing address, plus a phone number, email address or web address
 - that consent can be withdrawn[^2]
 
-It can be oral or written, and must be asked for separately from other consents.[^2] Leave the box unticked. The regulator, the CRTC, does not accept pre-checked boxes, according to its 2012 guidance as reproduced by the Canadian lawyer Barry Sookman.[^4]
+It can be oral or written, and must be asked for separately from other consents.[^2] Leave the box unticked. The regulator, the CRTC, does not accept pre-checked boxes, according to the law firm Hogan Lovells' summary of its 2012 guidance.[^4]
 
 You carry the burden of proving consent (section 13).[^1] Store the date, the page, the wording shown and the address for every signup.
 

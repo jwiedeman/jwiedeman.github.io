@@ -2,20 +2,25 @@
 title: 'WordPress'
 summary: 'Free, open-source software for building websites, extended with themes and plugins. What the two versions of it are, how a page is built, and what upkeep it needs.'
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://wordpress.org/about/
     quotes:
       - 'WordPress started in 2003 when Mike Little and Matt Mullenweg created a fork of b2/cafelog.'
       - 'WordPress is built on PHP and MariaDB, and licensed under the GPLv2.'
-  - url: https://wordpress.com/support/com-vs-org/
+  - url: https://creatorshelp.automattic.com/documentation/wordpress-com-vs-wordpress-org/
     quotes:
-      - 'WordPress.com and WordPress.org both run on the same WordPress software'
-      - 'Updates, backups, and free domain SSL are all handled automatically.'
-      - 'you’ll need to find and pay for separate hosting and be more involved on the technical side'
-  - url: https://wordpress.com/support/plugins/install-a-plugin/
+      - 'Includes both the WordPress website building software and web hosting, all in one.'
+      - 'Many updates are handled through WordPress.com, with more controls available on some plans.'
+      - 'Users choose their own web hosting and are responsible for their hosting, backups, security, and support.'
+      - 'Updates are usually managed by the site owner, host, developer, or agency.'
+  - url: https://creatorshelp.automattic.com/documentation/wordpress-com-hosting-plans/
     quotes:
-      - 'Installing plugins is available on all WordPress.com paid plans: Personal, Premium, Business, and Commerce plans.'
+      - 'Users can install plugins and themes on all paid WordPress.com plans'
+      - 'The WordPress.com Personal plan includes everything in Free'
+      - 'The WordPress.com Premium plan includes everything in Personal'
+      - 'The Business plan includes everything in Premium'
+      - 'The Commerce plan includes everything in Business'
   - url: https://developer.wordpress.org/themes/block-themes/
     quotes:
       - 'Block themes rely on HTML-based block templates that contain block markup.'
@@ -67,7 +72,7 @@ The same software comes in two ways, and instructions for one often fail on the 
 |---|---|---|
 | Hosting | You find it, pay for it and look after it [^2] | Included [^2] |
 | Plugins | Any | Paid plans only: Personal, Premium, Business and Commerce [^3] |
-| Updates | Yours to manage | Managed for you [^2] |
+| Updates | Yours or your host's to manage [^2] | Mostly managed for you [^2] |
 
 This book describes self-hosted WordPress unless it says otherwise.
 

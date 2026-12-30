@@ -2,7 +2,7 @@
 title: Common problems
 summary: "Publishing is blocked, a domain does not connect, a page address gains a number, or form messages go missing: causes and fixes."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.site123.com/support/7210798-publish-the-website
     quotes:
@@ -70,7 +70,8 @@ sources:
       - "the more content your pages include (like high-resolution images, videos, and downloadable files), the more bandwidth your website may require"
   - url: https://www.site123.com/support/6826855-how-to-edit-and-customize-your-website-with-the-ai-builder
     quotes:
-      - "The Restore tool allows you to view recent versions of your website"
+      - "Next to the Publish button, you will find the History (clock) icon, which opens Version History."
+      - "click Restore on the version you want to use"
 order: 1
 ---
 
@@ -80,7 +81,7 @@ For missing analytics, see [events not firing](doc:site123/troubleshoot/events-n
 
 Click **Save** when you edit a single page. Everything else saves by itself.[^14] Either way, visitors see nothing new until you click **Publish**.[^1] If you do not want to keep the unpublished changes, click the arrow next to **Publish** and choose **Reset Website Changes**. That discards every unpublished edit for good.[^4]
 
-In the classic editor there is no way back past the last publish.[^1] The AI builder keeps recent versions under **Restore**.[^16] SITE123 also has no download of the site.[^12] Before a large change, make a copy: in the site's **Settings**, click **Manage > Duplicate**.[^13]
+In the classic editor there is no way back past the last publish.[^1] The AI builder keeps recent versions: click the **History** (clock) icon next to **Publish**, then **Restore**.[^16] SITE123 also has no download of the site.[^12] Before a large change, make a copy: in the site's **Settings**, click **Manage > Duplicate**.[^13]
 
 ## Publishing is blocked by a bandwidth message
 

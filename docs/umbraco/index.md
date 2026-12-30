@@ -2,7 +2,7 @@
 title: Umbraco
 summary: A free, open-source CMS built on .NET. A developer writes the templates, editors fill them in, and a new major version arrives every six months.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://github.com/umbraco/Umbraco-CMS/blob/release-19.0.0/LICENSE.md
     quotes:
@@ -38,7 +38,7 @@ sources:
       - 'Umbraco 19 runs on .NET 11.'
   - url: https://umbraco.com/pricing/
     quotes:
-      - '€45 EUR/month'
+      - '€48 EUR/month'
       - 'Forms Builder'
       - 'Umbraco CMS Get all the core features Free'
   - url: https://docs.umbraco.com/umbraco-cms/19.latest/get-started/installation/requirements
@@ -73,4 +73,4 @@ These dates are Umbraco's own.[^6] Pick 17 for a new site unless you need someth
 
 ## What it costs
 
-The CMS is free. Umbraco Cloud, the company's managed hosting, starts at €45 a month and includes the forms builder.[^8] The larger cost is developer time, including an upgrade every few years.
+The CMS is free. Umbraco Cloud, the company's managed hosting, starts at €48 a month and includes the forms builder.[^8] The larger cost is developer time, including an upgrade every few years.

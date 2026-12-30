@@ -2,7 +2,7 @@
 title: 'How access works'
 summary: 'A back-end user needs three things at once: the right level or group, a mount that shows the page or folder, and permission on the page itself.'
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://docs.typo3.org/m/typo3/reference-coreapi/14.3/en-us/ApiOverview/Backend/AccessControl/AccessControlOptions/Index.html
     quotes:
@@ -27,7 +27,7 @@ sources:
     quotes:
       - 'The first backend admin created during installation will automatically be a system maintainer as well.'
       - 'System > Settings > Manage System Maintainers'
-      - 'This will give all admin users system maintainer access.'
+      - 'All admin users will then have system maintainer access.'
   - url: https://github.com/TYPO3/typo3/blob/v14.3.14/typo3/sysext/core/Documentation/Changelog/14.2/Feature-109365-IntroduceModuleAccessGatesForBackendModules.rst
     quotes:
       - 'grants access only to system maintainers'

@@ -2,7 +2,7 @@
 title: Limits
 summary: The numbers that constrain a TikTok setup, from minimum budgets and account caps to deduplication and cookie lifetimes.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://ads.tiktok.com/help/article/budget?lang=en
     quotes:

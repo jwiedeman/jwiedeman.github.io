@@ -2,7 +2,7 @@
 title: Data retention and deletion
 summary: Ads data manager keeps uploaded and tag data for at most 13 months, Amazon Marketing Cloud keeps most ad event tables for up to five years, and deleting one person's data is possible only through the API.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/privacy-and-security.md
     quotes:
@@ -39,7 +39,7 @@ sources:
   - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/data-sources/amazon-ad-tag/events-and-attributes.md
     quotes:
       - "The AAT library hashes all identifiers client-side (SHA-256) before transmitting to Amazon."
-  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/events/events.md
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/data-sources/events-api.md
     quotes:
       - "Send FIP as a plaintext IPv4 or IPv6 address."
 order: 5

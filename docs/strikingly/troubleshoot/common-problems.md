@@ -2,7 +2,7 @@
 title: Common problems
 summary: "Unpublished sites, custom code that does not run, teammates who cannot publish, domain delays and features lost on a downgrade."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://static-assets.strikinglycdn.com/webpack/1287.e71ffd214aab95e92d1c-site-bundle.js
     quotes:
@@ -22,7 +22,7 @@ sources:
     quotes:
       - 'Restore historical version'
       - "if you're using any paid features, you'll have to remove those features or the associated sites before being able to cancel/downgrade"
-      - 'you may not downgrade from yearly to monthly'
+      - 'You can upgrade or downgrade your plan tier or billing cycle anytime directly from the Pricing page.'
   - url: https://www.strikingly.com/content/blog/connect-google-search-console/
     quotes:
       - 'If your site has a custom domain, you can now submit it to Google Search Console'
@@ -58,4 +58,4 @@ Restoring an older version of a site is a Pro feature. It does not bring back st
 
 ## Features disappeared after a downgrade
 
-When a plan ends, its features are removed from your sites, and Strikingly warns that this cannot be undone.[^1] Its pricing page says you must remove paid features yourself before you can cancel or downgrade.[^2] In both cases, save your custom code and store data first. You cannot switch a yearly plan to monthly.[^2]
+When a plan ends, its features are removed from your sites, and Strikingly warns that this cannot be undone.[^1] Its pricing page says you must remove paid features yourself before you can cancel or downgrade.[^2] In both cases, save your custom code and store data first. You can change the plan or the billing cycle yourself on the Pricing page.[^2]

@@ -1,8 +1,8 @@
 ---
 title: Simple Analytics
-summary: A Dutch analytics service that keeps no IP addresses, cookies or visitor hashes; it counts a "visitor" whenever a page view has no referrer or one from another site, and takes the country from the browser's time zone.
+summary: A Dutch analytics service that keeps no IP addresses, cookies or visitor hashes; it counts a visit whenever a page view has no referrer or one from another site, and takes the country from the browser's time zone.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.simpleanalytics.com/about
     quotes:
@@ -16,18 +16,18 @@ sources:
       - "we collect them based on the visitors time zone"
       - "so we can’t get data about a city or region within a country"
       - "None of these IDs are linked to a person or personal data, and none are stored on the device. Reloading the page resets all of them."
-  - url: https://docs.simpleanalytics.com/explained/unique-visits
+  - url: https://docs.simpleanalytics.com/explained/visits-and-entrances
     quotes:
-      - "you’re looking at unique pageviews, not individual people tracked across sessions"
+      - "you’re looking at how often people arrived on your website, not at individual people tracked across visits"
       - "There is no referrer (direct traffic)"
       - "The referrer’s hostname is different from your website’s hostname (traffic from external sources)"
       - "The user navigates using browser history (back/forward buttons)"
       - "The user reloads the page"
-      - "So the number of visitors in your dashboard is also the number of sessions."
+      - "Entrances is that count per page: the number of visits that started on that page."
       - "We don’t recognize a person across separate visits, and there is no timeout"
-  - url: https://docs.simpleanalytics.com/non-unique-hostnames
+  - url: https://docs.simpleanalytics.com/unwanted-referrers
     quotes:
-      - "we count those “returning” visitors as new visitors"
+      - "we count their return as a new visit"
   - url: https://www.simpleanalytics.com/llms.txt
     quotes:
       - "Not a fit when the job needs individual user journeys, cohorts, session replay or cross-device identity."
@@ -49,15 +49,15 @@ Simple Analytics is a hosted web analytics service from Simple Analytics B.V. in
 
 It uses no cookies, local storage, fingerprinting or hashed IP addresses. The IP address is dropped from every request, and the country comes from the browser's time zone, so there are no cities or regions. The script does create random IDs in memory, to connect the time on page and events to a page view, but a reload resets them.[^2]
 
-## How "visitors" are counted
+## How visits are counted
 
-The dashboard's visitors are **unique page views**. A page view is unique if it has no referrer, or a referrer from another hostname. Clicks within your site, reloads and back or forward navigation are not. Each unique page view starts a session with no timeout, so visitors and sessions are the same number.[^3]
+The dashboard shows **visits**, not people. A visit starts with a page view that has no referrer, or a referrer from another hostname. Clicks within your site, reloads and back or forward navigation do not start one, and there is no timeout. For a single page the same count is called **entrances**: the visits that started there.[^3]
 
 Know what follows from that before you compare numbers:
 
 - Someone who arrives from Google twice in a day counts twice.
-- A customer who comes back from a payment page counts again,[^4] unless you [list the provider's hostname](doc:simple-analytics/setup/cross-domain#stop-counting-a-move-between-your-domains-as-a-new-visitor).
-- A page that people reach only from your own menu shows page views and almost no visitors.
+- A customer who comes back from a payment page counts again,[^4] unless you [list the provider's hostname](doc:simple-analytics/setup/cross-domain#stop-counting-a-move-between-your-domains-as-a-new-visit).
+- A page that people reach only from your own menu shows page views and almost no entrances.
 
 ## Who it suits
 

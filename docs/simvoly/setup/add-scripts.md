@@ -2,7 +2,7 @@
 title: Add scripts and tags
 summary: Paste scripts in Website Settings → Custom Code, and again in each separate funnel. Simvoly already sends Google and Meta events, so do not add those twice.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://wisernotify.com/help/install-pixel-code-on-simvoly-site/
     quotes:
@@ -11,19 +11,19 @@ sources:
       - "Click on the Custom Head Markup."
       - "Click on the Save button."
       - "Click on Reveal API Key."
-  - url: https://intercom.help/swift-websites-ai/en/articles/11788305-add-a-pixel-analytics-scripts-html-to-your-pages
+  - url: https://www.sitetran.com/integrations/simvoly
     quotes:
-      - "paste code that needs to load in the <head>"
-      - "paste code that should run inside the <body>"
-      - "For standalone funnels or funnels inside a site"
-      - "Open the Funnel Settings."
-      - "Drag and drop a Code Widget onto the page where you want the code displayed."
+      - 'A Simvoly website and each of your funnels are separate projects, with their own settings, domain and Custom Code.'
+      - 'Website Settings›Custom Code›Custom Body Markup'
+      - 'Funnel Settings›Custom Code›Custom Body Markup'
+      - 'Funnels have their own settings, so the website''s Custom Code doesn''t run on them.'
   - url: https://simvoly.com/features
     quotes:
       - "Add custom code and applications to each one of your funnels."
-  - url: https://intercom.help/swift-websites-ai/en/articles/11802458-adding-custom-code-javascript-or-third-party-applications-to-your-pages
+  - url: https://help.funnelrun.com/adding-third-party-apps-or-javascript-to-your-pages/
     quotes:
-      - "you can add it in the Custom Head Markup or Page Head Markup"
+      - 'you have to add it in the Custom Head Markup or Page Head Markup'
+      - 'drag and drop the Code Widget anywhere on your page'
   - url: https://static.web-repository.com/scripts/platform.client.min.js?v=1283
     quotes:
       - 'window.gtag?gtag("event","purchase",{transaction_id:'
@@ -50,25 +50,27 @@ sources:
       - 'window.gtag("consent","update",n)'
       - 'Cookies.set("dismiss_cookie_disclaimer","1",{expires:1825,path:"/"}),e=null,WebPlatform.setSystemAnalyticsEnabled(!0)'
       - '<a class="cookie-info"></a><a class="cookies-accept"></a>'
-  - url: https://intercom.help/swift-websites-ai/en/articles/11794938-facebook-pixel-how-to-add-a-facebook-pixel-to-your-websites-funnels
+  - url: https://help.funnelrun.com/add-facebook-pixel-to-your-websites-and-funnels/
     quotes:
-      - "click on your Website Settings and select Applications. Choose the Facebook Pixel App and add your Facebook Pixel ID."
-      - "you'll need to remove it to use the native integration"
-      - "Purchase - Triggered when checkout (or an upsell/downsell) is completed"
-      - "Lead - triggered on new lead, when a form is submitted, or an appointment is made"
-      - "You will be prompted to enter an Access Token to use with the API."
-      - "The Page View event is NOT reported via the Conversions API (server side), it is only a Browser Side Event."
-  - url: https://intercom.help/swift-websites-ai/en/articles/11789319-cookies-disclaimer-how-to-enable-disable
+      - 'click on your Website Settings and select Applications. Choose the Facebook Pixel app and add your Facebook Pixel ID.'
+      - 'you''ll need to remove it to use the native integration'
+      - 'PageView – triggered on every page view.'
+      - 'AddToCart – triggered when a product is added to cart'
+      - 'Purchase – triggered when checkout (or an upsell / downsell) is completed.'
+      - 'Lead – triggered on new lead – when a form is submitted, or an appointment is made.'
+      - 'You will be prompted to enter an Access Token to use with the API.'
+      - 'directly from our servers to Facebook without relying on the customer browser'
+  - url: https://help.funnelrun.com/cookies-disclaimer-how-to-enable-disable/
     quotes:
-      - "Go to your Website Settings, click on Cookies & Privacy and enable the Cookie Disclaimer for your website."
+      - 'Go to your Website Settings, click on Cookies & Privacy, and enable the Cookie Disclaimer for your website.'
   - url: https://simvoly.com/website-builder
     quotes:
       - "Visitors only see the changes after you press Publish."
-  - url: https://intercom.help/swift-websites-ai/en/articles/11789263-tracking-cookies-how-to-stop-them
+  - url: https://help.funnelrun.com/tracking-cookies-how-to-stop-them/
     quotes:
-      - "You can find them when you link a popup at the very bottom."
-      - "a popup with the option to disable/enable the tracking cookies"
-      - "That setting will only disable the website builder's tracking and NOT any other tracking software on the website."
+      - 'You can find it when you link a popup at the very bottom.'
+      - 'a popup with the option to disable/enable the tracking cookies'
+      - 'This setting will only disable the website builder''s tracking and NOT any other tracking software on the website.'
   - url: https://websitebuilder.app-sources.com
     quotes:
       - "View your API key in your website > Website Settings > Applications > API Key."
@@ -82,18 +84,18 @@ A script for the whole website goes in **[[fact:simvoly#custom_code_path]]**.[^1
 ## The whole website
 
 1. Open the website and go to **Website Settings → Custom Code**.
-2. Paste the script in **Custom Head Markup** and click **Save**.[^1] A second field takes code for the `<body>`; use it only if the tool asks for that.[^2]
+2. Paste the script in **Custom Head Markup** and click **Save**.[^1] A second field, **Custom Body Markup**, takes code for the `<body>`; use it only if the tool asks for that.[^2]
 3. Click **Publish**. Until then visitors get the old version.[^8]
 
-For one page only, use that page's **Page Head Markup**.[^4] For something visible at a fixed place, such as a form from another company, drag a **Code** widget onto the page.[^2]
+For one page only, use that page's **Page Head Markup**.[^4] For something visible at a fixed place, such as a form from another company, drag a **Code** widget onto the page.[^4]
 
 ## Funnels
 
-Each funnel has its own head and body fields under **Funnel Settings**, whether it stands alone or sits inside a website.[^2] Simvoly also says that custom code is added per funnel.[^3] We could not confirm whether the website's code also runs in a funnel inside that website. View the source of a funnel step before you paste a second copy, or every visit is counted twice.
+Each funnel has its own code fields, under **Funnel Settings → Custom Code**. SiteTran, a translation service that documents its Simvoly setup, says the website's code does not run in funnels.[^2] Simvoly also says that custom code is added per funnel.[^3] So paste the script again in every funnel. We have not tested a funnel that sits inside a website, so view the source of one of its steps first: if the script is already there, a second copy would count every visit twice.
 
 ## Meta Pixel
 
-Use the built-in app: **Website Settings → Applications → Facebook Pixel**, then enter the pixel ID. It reports page views, leads, cart steps and purchases without further tags. If the pixel is also in the custom code, remove it there. With an access token the app sends events from Simvoly's servers too, except page views.[^6]
+Use the built-in app: **Website Settings → Applications → Facebook Pixel**, then enter the pixel ID. It reports page views, leads, cart steps and purchases without further tags. If the pixel is also in the custom code, remove it there. With an access token the app can send events from the platform's servers too.[^6]
 
 ## Events Simvoly sends by itself
 

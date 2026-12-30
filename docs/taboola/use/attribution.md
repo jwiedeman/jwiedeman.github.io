@@ -2,7 +2,7 @@
 title: Attribution and deduplication
 summary: By default Realize credits every conversion within 30 days of a click or 24 hours of a view, dates it to the click, and drops duplicates only when they share a click ID.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://developers.taboola.com/content.json#pixel/docs/attribution-models
     quotes:
@@ -22,8 +22,8 @@ sources:
       - "is received via S2S <em>and</em> Pixel, the S2S event is kept"
   - url: https://developers.taboola.com/content.json#pixel/docs/heuristic-deduplication
     quotes:
-      - "<td>1 second</td><td>5 minutes</td><td>1 minute</td>"
-      - "<td>5 minutes</td><td>5 minutes</td><td>1 minute</td>"
+      - '<td>1 second</td>\n<td>5 minutes</td>\n<td>1 minute</td>'
+      - '<td>5 minutes</td>\n<td>5 minutes</td>\n<td>1 minute</td>'
       - ": 1-day deduplication window"
       - ": 1-second deduplication window"
       - "would be in different 5-minute buckets and would <strong>not</strong> be deduplicated"

@@ -2,13 +2,12 @@
 title: Add scripts and tags
 summary: "In Spree 6, add scripts to the Next.js storefront code. With the older Rails storefront, use the custom code fields in the admin."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://raw.githubusercontent.com/spree/storefront/main/src/components/layout/DocumentShell.tsx
     quotes:
       - 'Shared document markup for each root layout.'
-      - 'import Script from "next/script";'
-      - "Klaviyo's onsite script, when KLAVIYO_COMPANY_ID (the public key) is set."
+      - '<AnalyticsScripts />'
       - 'They are on when Vercel builds or runs the'
       - 'overrides that either way.'
   - url: https://spreecommerce.org/docs/developer/storefront/nextjs/customization
@@ -53,24 +52,53 @@ sources:
     quotes:
       - 'Rails.application.config.spree_storefront.head_partials = []'
       - 'config.after_initialize do'
+  - url: https://raw.githubusercontent.com/spree/storefront/main/src/lib/analytics/gtm/GtmScript.tsx
+    quotes:
+      - "Google Tag Manager's container, when GTM_ID is set."
+  - url: https://raw.githubusercontent.com/spree/storefront/main/src/lib/analytics/klaviyo/KlaviyoScript.tsx
+    quotes:
+      - "Klaviyo's onsite script, when KLAVIYO_COMPANY_ID (the public key) is set."
+  - url: https://raw.githubusercontent.com/spree/storefront/main/src/components/layout/ThirdPartyScripts.tsx
+    quotes:
+      - 'Analytics and marketing scripts, on every page except those an agent''s'
+      - 'checkout link, a company invitation and an email confirmation open: their'
+      - 'address carries a token, which any script on the page could read.'
 order: 1
 ---
 
 ## Spree 6 with the Next.js storefront
 
-Three services need no code. Set `GTM_ID` for [Google Tag Manager](doc:spree-commerce/with/google-tag-manager), or `KLAVIYO_COMPANY_ID` for Klaviyo's onsite script. Vercel's analytics load by themselves when Vercel hosts the storefront; set `VERCEL_ANALYTICS=false` to stop them.[^1]
+Three services need no code. Set `GTM_ID` for [Google Tag Manager](doc:spree-commerce/with/google-tag-manager),[^13] or `KLAVIYO_COMPANY_ID` for Klaviyo's onsite script.[^14] Vercel's analytics load by themselves when Vercel hosts the storefront; set `VERCEL_ANALYTICS=false` to stop them.[^1]
 
-For anything else, edit the storefront. It is your own code, in `apps/storefront`.[^2] Every page, checkout included, uses one document shell, `src/components/layout/DocumentShell.tsx`, which already imports `Script`.[^1] Add yours before `</body>`:
+For anything else, edit the storefront. It is your own code, in `apps/storefront`.[^2] Every page, checkout included, uses one document shell, `src/components/layout/DocumentShell.tsx`.[^1] Put your script in a component of its own:
 
 ```tsx
-<Script src="https://example.com/tag.js" strategy="afterInteractive" />
+// src/components/layout/MyTag.tsx
+import Script from "next/script";
+
+export function MyTag() {
+  return <Script src="https://example.com/tag.js" strategy="afterInteractive" />;
+}
+```
+
+Then import it in `DocumentShell.tsx` and add it beside the built-in analytics scripts:
+
+```tsx
+import { MyTag } from "@/components/layout/MyTag";
+
+<ThirdPartyScripts>
+  <AnalyticsScripts />
+  <MyTag />
+</ThirdPartyScripts>
 ```
 
 We have not run this sample against a live store. Deploy to publish it.
 
+Keep the script inside `ThirdPartyScripts`. That wrapper leaves scripts off the few pages whose address carries a secret token: company invitations, email confirmations and checkout links made by an AI agent. Any script on such a page could read the token.[^15]
+
 Next.js loads such a script once, even when the visitor moves between pages.[^3] A tag that counts pages has to notice navigation by itself.
 
-You own this file, so merging a later version of Spree's storefront can conflict with your change.[^2] Put the script in its own component and the conflict is one line.
+You own these files, so merging a later version of Spree's storefront can conflict with your change.[^2] With the script in its own component, the conflict is a line or two.
 
 ## The Rails storefront (Spree 5)
 

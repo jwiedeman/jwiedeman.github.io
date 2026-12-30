@@ -2,7 +2,7 @@
 title: Events, conversion types and attributes
 summary: The twelve conversion types an Amazon Ad Tag or Events API event can map to, the attributes each should carry, and the naming limits that make Amazon reject an event.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/data-sources/amazon-ad-tag/set-up-the-tag.md
     quotes:
@@ -27,10 +27,11 @@ sources:
   - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/data-sources/amazon-ad-tag/validate-and-share.md
     quotes:
       - "Up to 300 events shown, sorted by last activity"
-  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/events/events.md
+  - url: https://d3a0d0y2hgofx6.cloudfront.net/en-us/guides/ads-data-manager/data-sources/events-api.md
     quotes:
       - "Named custom-attributes are currently only available to be reported on through Amazon Marketing Cloud (AMC)."
       - "please continue to use 'attr1' to 'attr10' as the name for the custom attribute"
+      - "To use names of your own beyond AMC, or to send more than 13 custom attributes in an event, your account must be allowlisted."
       - "Allowlisted accounts can send up to 50 custom attributes in an event."
       - "Name of the custom attribute. Only letters, numbers and the underscore character are allowed."
       - "are also available in Amazon DSP reporting"
@@ -101,4 +102,4 @@ The forbidden characters rule out page addresses as attribute values, since `/` 
 
 The [Events API](doc:amazon-ads/setup/server-side) has the same twelve types and names the fields differently. The type goes in `eventDescription.conversionType`, and extra attributes go in a `customData` list of name, type and value. Every value is a JSON string, even for an integer.[^5]
 
-You can name custom attributes yourself there, with letters, numbers and underscores, but those names reach only Amazon Marketing Cloud. For use in campaigns, call them `attr1` to `attr10`. `brand`, `category` and `productId` also reach the standard display, video and audio reports. Sending more than 13 needs Amazon's approval.[^4]
+You can name custom attributes yourself there, with letters, numbers and underscores, but unless Amazon has allowlisted your account, those names reach only Amazon Marketing Cloud. For use in campaigns, call them `attr1` to `attr10`. `brand`, `category` and `productId` also reach the standard display, video and audio reports. Sending more than 13, up to 50, needs the same allowlisting.[^4]

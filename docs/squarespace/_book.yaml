@@ -8,11 +8,11 @@ facts:
   site_code_path:
     value: Pages → Custom Code → Code Injection
     source: https://stape.io/helpdesk/documentation/how-to-set-up-squarespace-app-for-sgtm
-    checked: 2026-12-22
+    checked: 2026-12-30
   code_plans:
     value: Core, Plus, Advanced and some legacy plans
     source: https://support.squarespace.com/hc/en-us/articles/205815908-Customize-parts-of-your-site-with-code-injection
-    checked: 2026-12-22
+    checked: 2026-12-30
   code_block_limit:
     value: 400 KB
     source: https://support.squarespace.com/hc/en-us/articles/206543167-Add-custom-code-to-a-page-with-code-blocks

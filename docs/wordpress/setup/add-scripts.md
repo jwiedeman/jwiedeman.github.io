@@ -2,19 +2,20 @@
 title: 'Add scripts and tags'
 summary: 'Use a header-and-footer plugin, or a few lines of PHP in a child theme or small plugin. Which to choose, what WordPress.com allows, and what caching does to your script.'
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://github.com/WordPress/wordpress-develop/blob/7.2.0/src/wp-admin/menu.php
     quotes:
       - '__( ''Add Plugin'' ), ''install_plugins'', ''plugin-install.php'''
-  - url: https://wordpress.com/support/adding-code-to-headers/
+  - url: https://plugins.svn.wordpress.org/insert-headers-and-footers/tags/2.4.4/includes/admin/pages/class-wpcode-admin-page-headers-footers.php
     quotes:
-      - 'Install and activate the free Insert Headers and Footers plugin by WPCode.'
-      - 'From your site’s dashboard, navigate to Code Snippets → Header & Footer.'
-      - 'Paste the code into the Header or Footer box.'
+      - '$this->page_title = __( ''Header & Footer'', ''insert-headers-and-footers'' );'
+      - '$this->textarea_field( ''header'', __( ''Header'', ''insert-headers-and-footers'' ), $header_desc );'
+      - 'esc_html_e( ''Save Changes'', ''insert-headers-and-footers'' );'
   - url: https://wordpress.org/plugins/insert-headers-and-footers/
     quotes:
       - 'If you ever update your theme or switch to another theme, then you will lose all custom code functions that you added in your functions.php file.'
+      - 'WPCode (formerly known as Insert Headers and Footers by WPBeginner)'
       - 'JavaScript code snippets, CSS code snippets, HTML code snippets, and text snippets with full conditional logic support'
   - url: https://developer.wordpress.org/themes/advanced-topics/child-themes/
     quotes:
@@ -37,14 +38,14 @@ sources:
       - '<?php wp_head(); ?>'
       - '<?php wp_body_open(); ?>'
       - '<?php wp_footer(); ?>'
-  - url: https://wordpress.com/support/plugins/install-a-plugin/
+  - url: https://creatorshelp.automattic.com/documentation/wordpress-com-hosting-plans/
     quotes:
-      - 'Installing plugins is available on all WordPress.com paid plans: Personal, Premium, Business, and Commerce plans.'
-      - 'If you haven’t activated your plan’s hosting features yet, installing a plugin activates them'
-  - url: https://wordpress.com/support/code/
+      - 'Users can install plugins and themes on all paid WordPress.com plans'
+  - url: https://techhelp.ca/wordpress-hosted-plans-just-opened-up-plugins/
     quotes:
-      - 'You can use JavaScript on sites with a plugin-enabled plan and activated hosting features.'
-      - 'Before activation, the same limits as free sites apply.'
+      - 'Free sites can use the built-in tools, but you need a paid plan to install plugins.'
+      - 'You can install plugins on the Personal, Premium, Business and Commerce plans.'
+      - "If you're prompted to activate your plan's hosting features, follow that prompt."
   - url: https://github.com/WordPress/wordpress-develop/blob/7.2.0/src/wp-includes/capabilities.php
     quotes:
       - 'case ''unfiltered_html'':'
@@ -64,6 +65,9 @@ sources:
   - url: https://wordpress.org/documentation/article/query-loop-block/
     quotes:
       - 'This setting reloads the entire page when visitors move between pages of Query Loop results.'
+  - url: https://plugins.svn.wordpress.org/insert-headers-and-footers/tags/2.4.4/includes/admin/class-wpcode-admin-page-loader.php
+    quotes:
+      - '__( ''Code Snippets'', ''insert-headers-and-footers'' ),'
 order: 1
 ---
 
@@ -79,10 +83,10 @@ Add each tool **one way only**. Two plugins, or a plugin plus theme code, count 
 
 ## With a plugin
 
-1. Go to **Plugins → Add Plugin** [^1] and install **WPCode**, listed as "Insert Headers and Footers".[^2]
-2. Open **[[fact:wordpress#wpcode_path]]**.[^2]
-3. Paste the script in the **Header** box.
-4. Save your changes.
+1. Go to **Plugins → Add Plugin** [^1] and install **WPCode**, formerly called "Insert Headers and Footers".[^3]
+2. Open **[[fact:wordpress#wpcode_path]]**.[^2][^16]
+3. Paste the script in the **Header** box.[^2]
+4. Click **Save Changes**.[^2]
 
 ```html
 <script async src="https://example.com/tag.js"></script>
@@ -122,7 +126,7 @@ Wrap the code in a condition such as `if ( is_page( 'thank-you' ) )` to limit it
 
 ## WordPress.com
 
-Plugins can be installed on every paid plan: Personal, Premium, Business and Commerce.[^9] A `<script>` tag needs the same plans, and works only once the plan's hosting features are activated.[^10] Installing the first plugin does that.[^9]
+Plugins can be installed on every paid plan,[^9] which a third-party guide lists as Personal, Premium, Business and Commerce. Free sites cannot install them. If the dashboard asks you to activate the plan's hosting features, do that first.[^10] Then follow the plugin steps above.
 
 ## Permissions
 

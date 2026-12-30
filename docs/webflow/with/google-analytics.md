@@ -1,8 +1,8 @@
 ---
 title: Google Analytics on Webflow
-summary: Webflow's native field works on free plans, routes through Google tag gateway and sends store events. Pasted code and the Google site tools app do not use the gateway.
+summary: Webflow's native field works on free plans, routes through Google tag gateway and sends store events. Pasted code does not use the gateway.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://webflow.com/integrations/google-analytics
     quotes:
@@ -24,7 +24,8 @@ sources:
       - "Google tag gateway to verify your status is listed as \"Active\""
   - url: https://webflow.com/integrations/google-ads
     quotes:
-      - "it is not compatible with tags set by the Google Ads for Webflow app, the Google Site Tools app, or custom code implementations"
+      - "A tag added this way also gets Google tag gateway, which routes measurement through your own domain once you republish."
+      - "Google lists custom code implementations as incompatible with the gateway for now."
   - url: https://webflow.com/integrations/google-site-tools-for-webflow
     quotes:
       - "Go to Site settings > Apps & Integrations > Google Analytics, delete the ID, click Save, then Publish."
@@ -39,7 +40,7 @@ sources:
       - "Accepts G-, GT-, AW-, and DC- prefixes."
 ---
 
-Use the native field unless you need to change the tag's configuration in code. It works without a paid plan,[^1] it goes through [Google tag gateway](doc:google-tag-manager/setup/google-tag-gateway), and it sends store events. Pasted code and the Google site tools app get no gateway.[^3]
+Use the native field unless you need to change the tag's configuration in code. It works without a paid plan,[^1] it goes through [Google tag gateway](doc:google-tag-manager/setup/google-tag-gateway), and it sends store events. Pasted code gets no gateway.[^3] For tags added by the Google site tools app we could not confirm it either way.
 
 1. Open **[[fact:webflow#integrations_path]]**. Some Webflow help pages call it **Integrations**.[^1]
 2. Under **Google tag**, click **Settings**, paste the measurement ID and give it a name.[^2] IDs are case sensitive.[^1]

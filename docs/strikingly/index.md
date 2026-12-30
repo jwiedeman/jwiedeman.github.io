@@ -2,16 +2,15 @@
 title: Strikingly
 summary: A hosted builder made for one-page websites, with a small store and blog. Several features need a connected domain as well as a paid plan.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.strikingly.com/pricing
     quotes:
       - 'Unlimited free sites'
-      - '1 GB storage per site 50 GB bandwidth Up to 5 pages per site Sell a single product 5% transaction fee'
+      - '500 MB total storage per site 5 GB Monthly Bandwidth Sell a single product 5% transaction fee'
       - '20 GB storage per site Unlimited bandwidth Up to 100 pages per site Sell up to 300 products'
-      - '100 GB storage per site Unlimited bandwidth 2,000 Active Contacts Sell up to 500 products 0% transaction fee'
+      - '100 GB storage per site Unlimited bandwidth 2,000 Active Contacts Sell unlimited products 0% transaction fee'
       - 'Embed custom code'
-      - 'Sign Up 2 Limited sites Unlimited free sites Connect custom domain'
       - 'Sign Up 3 Pro sites Unlimited free sites Connect custom domain'
       - 'Sign Up 5 VIP sites Everything in the Pro plan'
       - 'Restore historical version 2% transaction fee'
@@ -20,7 +19,6 @@ sources:
       - 'All Strikingly sites include our fully-managed, high performance cloud hosting.'
       - 'A Strikingly plan is required to connect your sites to a custom domain.'
       - "if you're using any paid features, you'll have to remove those features or the associated sites before being able to cancel/downgrade"
-      - 'Limited $ 8 /mo USD, Billed yearly'
       - 'After upgrading to a plan, you can purchase additional sites from right within the dashboard.'
   - url: https://www.strikingly.com/one-page-website
     quotes:
@@ -46,20 +44,20 @@ It suits a portfolio, an event, or a small business that needs one page online q
 
 ## Plans
 
-Prices as listed on 22 December 2026, per month when billed yearly:[^1]
+Prices as listed on 30 December 2026, per month when billed yearly:[^1]
 
-| | Limited | Pro | VIP |
+| | Free | Pro | VIP |
 |---|---|---|---|
-| Price | $8 | $16 | $49 |
-| Sites included on that plan | 2 | 3 | 5 |
-| Pages per site | 5 | 100 | 100 |
-| Storage per site | 1 GB | 20 GB | 100 GB |
-| Bandwidth | 50 GB | Unlimited | Unlimited |
-| Store products | 1 | 300 | 500 |
+| Price | $0 | $16 | $49 |
+| Sites included on that plan | Unlimited | 3 | 5 |
+| Pages per site | Not stated | 100 | 100 |
+| Storage per site | 500 MB | 20 GB | 100 GB |
+| Bandwidth | 5 GB a month | Unlimited | Unlimited |
+| Store products | 1 | 300 | Unlimited |
 | Transaction fee | 5% | 2% | 0% |
 | Custom code | No | Yes | Yes |
 
-You can buy extra paid sites on top of the number included. You can also make any number of free sites, but connecting your own domain takes a paid plan. To cancel or downgrade, you first have to remove the paid features you use, or the sites that use them.[^1]
+The price list no longer shows the cheaper Limited plan, though older Strikingly texts still mention it. You can buy extra paid sites on top of the number included. You can also make any number of free sites, but connecting your own domain takes a paid plan. To cancel or downgrade, you first have to remove the paid features you use, or the sites that use them.[^1]
 
 ## A domain unlocks more than an address
 

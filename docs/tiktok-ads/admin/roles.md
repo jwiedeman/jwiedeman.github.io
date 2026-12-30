@@ -2,7 +2,7 @@
 title: Roles
 summary: A Business Center member is Admin or Standard, with an optional finance role, and gets Admin, Operator or Analyst access to each ad account separately.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://ads.tiktok.com/help/article/about-business-center-roles-and-permissions
     quotes:

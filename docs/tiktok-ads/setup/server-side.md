@@ -2,7 +2,7 @@
 title: Events API
 summary: Send conversions from your server to TikTok's Events API alongside the pixel, with the same event name and event_id so TikTok counts each one once.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://ads.tiktok.com/help/article/events-api
     quotes:

@@ -2,7 +2,7 @@
 title: Timeline
 summary: How TikTok's ad business, its events and its Events API developed, and who runs advertising since the US joint venture.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://newsroom.tiktok.com/introducing-tiktokfor-business?lang=en
     quotes:

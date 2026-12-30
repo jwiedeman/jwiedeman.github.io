@@ -2,7 +2,7 @@
 title: Google Analytics on Spree
 summary: "The native integration is for the older Rails storefront only. The Next.js storefront sends Analytics data through Tag Manager."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://github.com/spree/spree_google_analytics
     quotes:
@@ -45,7 +45,7 @@ sources:
   - url: https://rubygems.org/gems/spree_analytics_trackers
     quotes:
       - 'February 16, 2021'
-  - url: https://raw.githubusercontent.com/spree/storefront/main/src/lib/analytics/gtm.ts
+  - url: https://raw.githubusercontent.com/spree/storefront/main/src/lib/analytics/gtm/provider.ts
     quotes:
       - 'value: safeParseFloat(order.total),'
 ---
