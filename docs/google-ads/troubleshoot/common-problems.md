@@ -115,12 +115,14 @@ Check in this order:
 
 ## Conversions are counted twice
 
+Start with one known order. Identify the conversion action, the transaction ID and the reporting column for each copy. Two events sent to one action and one event sent to two actions need different fixes. See [one click, two orders and a reload](doc:google-ads/setup/track-events#one-click-two-orders-and-a-reload).
+
 | Cause | Fix |
 |---|---|
 | Two copies of the tag, such as a plugin and Tag Manager[^10] | Keep one |
-| The thank-you page is reloaded or opened again[^5] | Send a unique [transaction ID](doc:google-ads/setup/track-events#stop-duplicate-conversions) |
-| A Google tag action and a GA4 import both record the sale, both primary | Make one secondary |
-| A lead form submitted twice | Set the count to **One**[^5] |
+| The thank-you page is reloaded or opened again[^5] | Reuse the original order's [transaction ID](doc:google-ads/setup/track-events#stop-duplicate-conversions) on every copy. Generate a new ID only for a new order. |
+| A Google tag action and a GA4 import both record the sale | Review [primary and secondary actions](doc:google-ads/setup/track-events#primary-or-secondary) and the campaign's custom goals. Compare the two actions separately. |
+| A lead form submitted twice | Use **One** only if the goal is one lead per ad click.[^5] Check for an extra form trigger as well. |
 | The tag and an offline import both report the sale | Use the same transaction ID in both[^5] |
 
 The same ID on every order, such as a template variable that was never filled in, breaks this. Google may count only the first order, or may stop removing duplicates.[^5]
@@ -135,7 +137,15 @@ That is expected. Google says gaps of up to 20% are common. Ads reports on the d
 
 ## Your own ads land on an error page
 
-A small share of sites reject the unknown `gclid` parameter. Turn auto-tagging off while your developer allows arbitrary parameters, then turn it back on.[^4]
+Open the same landing page twice, once with its usual address and once with the [test click ID](doc:google-ads/setup/install#4-check-it). Keep any existing parameters identical.
+
+| Result | Next check |
+|---|---|
+| Both URLs fail | Check the destination itself before changing auto-tagging. |
+| Only the tagged URL fails | The site may reject unknown parameters. Google suggests temporarily disabling auto-tagging while the developer fixes URL handling, then enabling it again.[^4] |
+| Both load, but the test ID disappears | Check the redirect chain and confirm the ID reaches the final landing page.[^4] |
+
+Retest the exact URL that failed after the fix. Coordinate any temporary change with the campaign owner because conversion tracking depends on auto-tagging.[^4]
 
 ## Offline imports fail or match nothing
 

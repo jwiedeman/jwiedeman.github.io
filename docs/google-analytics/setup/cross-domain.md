@@ -74,7 +74,7 @@ Google recommends the Admin screen. If you must do it in code, put this above `g
 gtag('set', 'linker', { domains: ['example.com', 'example-shop.com'] });
 ```
 
-In code, forms are left out by default. If visitors cross over by submitting one, add `decorate_forms: true`.[^3]
+This configuration example has not been tested on a live property. In code, forms are left out by default. If visitors cross over by submitting one, add `decorate_forms: true`.[^3]
 
 ## Test it
 
@@ -82,11 +82,23 @@ In code, forms are left out by default. If visitors cross over by submitting one
 2. The new address should contain `_gl=1*...`.[^1]
 3. Compare the `_ga` cookie, which identifies the visitor,[^4] on both domains. The ID in it must match.[^1]
 
+### Check the return trip
+
+Run the test in both directions with analytics storage allowed. Start on a product page, follow the checkout link and return through the order confirmation link. Record the result for each hop separately.[^1][^3]
+
+| Observation | Next check |
+|---|---|
+| Link works, but the checkout form starts a new visitor | Check form decoration in the linker configuration.[^3] |
+| The first destination URL contains `_gl`, but the final URL loses it | Inspect each redirect and find the first one that drops the parameter.[^1] |
+| The shop and checkout use different visitor IDs even on a fresh click | Compare the measurement IDs, consent state and linker settings on both domains.[^1][^3] |
+
+Removing a payment provider from referral reports changes which source receives credit.[^2] A clean referral report alone cannot confirm that both sites recognized the same visitor.
+
 ## When it fails
 
 - **A redirect drops the parameter.** Make the redirect keep `_gl`.[^1]
 - **JavaScript moves the visitor.** The ID is added when someone clicks a link. Scripts that navigate by themselves, or stop the click from reaching the document, skip it.[^1]
-- **The link is old.** `_gl` expires after two minutes,[^3] so copied links do not merge strangers.
+- **The link is old.** `_gl` expires after two minutes.[^3] Test with a fresh click each time.
 - **The destination rejects unknown parameters.** Some servers return an error or fail to start a download, so test downloads too.[^1]
 - **Consent was refused.** GA4 sets its cookies only with consent,[^1] so there is no ID to pass.
 

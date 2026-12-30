@@ -141,6 +141,19 @@ Every user-defined type has **Format Value** at the bottom:[^16] lowercase or up
 
 For numbers, choose the decimal separator. "Automatic (currency)" treats three digits after a separator as thousands, so `1.234` becomes 1234.[^16]
 
+### Keep missing values distinct
+
+Suppose a checkout sends a numeric discount of `0` on a full-price order but omits the discount field when pricing fails. Replacing `undefined` with zero would make the two orders look identical. Inspect the unformatted value in [Preview](doc:google-tag-manager/use/preview) before choosing a replacement.
+
+Test these inputs separately when changing a variable.
+
+| Input | What to check |
+|---|---|
+| `0` | A valid zero reaches the destination. |
+| `undefined` | The missing field remains detectable. |
+| `false` | A negative answer stays distinct from an unanswered question. |
+| `"1.234"` | The selected separator matches the source format. Automatic currency conversion interprets this as 1234.[^16] |
+
 ## Server containers
 
 Instead of page-based types, they have **Event Data** for values in the event,[^13] plus types for request details such as headers, cookies and query parameters,[^14] and **Firestore Lookup**.[^19]

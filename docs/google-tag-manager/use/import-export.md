@@ -18,6 +18,7 @@ sources:
       - "A new container version will be created before the import."
       - "has the same name but the contents are different, overwrite the old one with the new one"
       - "has the same name but the contents are different, rename the new one"
+      - "If the contents are the same, there is no conflict."
       - "The preview dialog shows how many tags, triggers and variables will be added, modified, or deleted."
       - "A set of tags, triggers, variables, and/or templates can be exported from one container and imported into another."
   - url: https://www.simoahava.com/analytics/partial-container-export-google-tag-manager/
@@ -63,11 +64,23 @@ A deleted container can still be exported while it is in the [trash can](doc:goo
 | Merge → rename conflicting | Both are kept; the incoming item gets a new name |
 | Merge → overwrite conflicting | An incoming item replaces yours |
 
-   A conflict means the same name with different contents. Identical items are not duplicated.
+A conflict means the same name with different contents. If the contents match, GTM reports no conflict.[^1]
 
 5. Read the preview of what will be added, changed and deleted, then **Confirm**.[^1]
-6. Change the IDs. Imported tags still hold the source site's account IDs, and publishing as is sends your data there.
-7. Check triggers and consent settings, [preview](doc:google-tag-manager/use/preview), publish.
+6. Check destination IDs in individual tags and in any [Constant or Lookup Table variables](doc:google-tag-manager/use/variables#transform-without-code). Replace IDs that belong to the source site before running the imported code.
+7. Check triggers and consent settings. Use [Preview](doc:google-tag-manager/use/preview) to confirm the destination and event count before publishing.
+
+### Two tags named “GA4 purchase”
+
+Suppose your shop already has a purchase tag. The file contains a tag with the same name and a different measurement ID. Both use the same purchase trigger.
+
+| Import choice | What to check in the draft |
+|---|---|
+| Merge and rename | Both tags survive.[^1] Check whether one order now fires both. |
+| Merge and overwrite | The incoming tag replaces the existing one.[^1] Verify the destination ID, transaction ID and currency before testing. |
+| Overwrite the container | Review everything listed for deletion, including tags unrelated to checkout.[^1] |
+
+For a single test order, expect one purchase at each intended destination. If you need only one destination and see two hits there, check the [duplicate conversion guide](doc:google-ads/troubleshoot/common-problems#conversions-are-counted-twice) for Google Ads or [duplicate events in GA4](doc:google-analytics/troubleshoot/common-problems#everything-is-counted-twice).
 
 Only import files from people you trust. A recipe can contain [Custom HTML](doc:google-tag-manager/use/custom-html), which runs in your visitors' browsers.
 

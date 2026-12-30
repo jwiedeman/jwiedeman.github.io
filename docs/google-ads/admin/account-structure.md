@@ -69,6 +69,13 @@ sources:
       - "When your account is selected for verification, some of your ads may be restricted."
       - "In some cases, Google Ads will pause your account until you complete advertiser verification."
       - "Updating the legal name on a billing profile immediately triggers the need for a new advertiser verification."
+  - url: https://support.google.com/google-ads/answer/10486637
+    quotes:
+      - "Your daily spending limit (2 times your average daily budget for most campaigns)"
+      - "The limit uses the highest average daily budget you chose for that day."
+      - "Your monthly spending limit (30.4 times your average daily budget for most campaigns)"
+      - "your new average daily budget times the number of calendar days left in the month."
+      - 'If you set up a "Pay for Conversions" campaign type or a Performance Max campaign with pay-per-lead goals, there''s no daily spending limit but the campaign stays within the monthly spending limits'
 order: 1
 ---
 
@@ -105,7 +112,15 @@ Switching has two side effects. Campaigns that targeted a specific conversion ac
 
 ## Budgets and spend
 
-A budget is an average per day. Google can spend up to twice that on a given day and charges at most 30.4 times it in a month. Anything it serves beyond the limit is not billed.[^8] Any number of campaigns can share one budget.[^9]
+An average daily budget is a planning amount. Google distinguishes the cost of ads served from the amount billed. You do not pay for delivery above the applicable spending limits.[^8] Campaigns can also share a budget.[^9]
+
+For most campaigns with a $25 average daily budget held constant for a full month, the daily billing limit is $50 and the monthly limit is $760. The monthly calculation uses 30.4 even in a 31-day month.[^11]
+
+| Situation | Which limit applies? |
+|---|---|
+| The budget changes more than once in a day | The daily limit uses the highest average daily budget chosen that day.[^11] |
+| The budget changes during the month | For the remaining period, multiply the new average daily budget by the number of calendar days left. Account for earlier spend separately.[^11] |
+| Pay for Conversions or Performance Max with pay-per-lead goals | The monthly limit still applies. These campaigns have no daily spending limit.[^11] |
 
 ## Advertiser verification
 

@@ -106,6 +106,12 @@ Some of Google's own types have no class in that list, among them the Floodlight
 
 The rule lives in the page, not in the container. Write it down where the people who edit the container will find it, or they will spend hours on a tag that never fires.
 
+### Diagnose a restriction on one page
+
+If a tag works on a product page but fails at checkout, compare the two pages with the same container version and consent choice. Record the tag type, any variables it depends on and the page rule in force. A restriction can affect the variable that supplies a value as well as the tag itself.[^1]
+
+Check the [template permissions](doc:google-tag-manager/reference/template-apis) and the browser's [content security policy](doc:google-tag-manager/setup/content-security-policy#find-what-is-blocked) separately. Keep the rule in place while you identify which operation was refused. A checkout may intentionally permit fewer vendors than the storefront.
+
 ## Template policies
 
 A policy is a function in your page that GTM asks before a custom template does something, such as loading a script. [Templates](doc:google-tag-manager/use/templates) has an example.

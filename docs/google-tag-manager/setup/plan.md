@@ -73,6 +73,19 @@ Do not create a container per page[^4] or per campaign. Several containers on on
 
 The last step matters most. Reading values off the page with CSS selectors needs no developer and can break whenever someone changes the design.
 
+### Give one team responsibility for each signal
+
+Suppose a shop has a theme integration and a GTM container. Write down the handoff before adding a purchase tag. This example uses the shop as the source of the order and GTM as the sender.
+
+| Responsibility | Owner | Acceptance check |
+|---|---|---|
+| Confirm the order | Checkout developer | Exactly one accepted order in the shop |
+| Publish the order data | Checkout developer | One [purchase push](doc:google-tag-manager/setup/ecommerce#push-the-data) with the shop's order ID |
+| Route the event | Analytics implementer | The intended tag runs once per order |
+| Reconcile revenue | Reporting owner | Compare the order ID and merchandise subtotal in both systems |
+
+If a platform integration already sends the order directly to GA4, record that route instead. Leave the equivalent GTM tag out unless it replaces the integration.
+
 ## Names
 
 Pick one pattern and keep it. Google suggests item type, then website or app, then detail.[^3] In a container for a single site the middle part says nothing, so we use:

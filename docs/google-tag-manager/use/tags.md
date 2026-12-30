@@ -80,6 +80,17 @@ Set this in **Advanced Settings → Tag firing options**:[^5]
 | Once per page | One time until the page is reloaded.[^6] For libraries, and for tags with more than one possible trigger |
 | Unlimited | Every time it is called. Only useful with sequencing[^5] |
 
+### Two triggers or two events?
+
+Assume a visitor adds two products to the cart without reloading. Each addition pushes one `add_to_cart` event. Both a specific cart trigger and a broader ecommerce trigger match each push.[^6]
+
+| Firing option | First push | Second push | Total tag runs |
+|---|---:|---:|---:|
+| Once per event | 1 | 1 | 2 |
+| Once per page | 1 | 0 | 1 |
+
+If one click accidentally pushes two events, **Once per event** still permits two runs.[^6] Look at the event stream in [Preview](doc:google-tag-manager/use/preview). Fix the extra push at its source. A page-wide limit would also hide the shopper's second legitimate addition.
+
 ## Order
 
 Tags on the same event start in **Tag firing priority** order: higher number first, default 0.[^7] Priority sets when a tag *starts*, not when it ends. A tag that waits for the network can finish after one that started later.[^6]

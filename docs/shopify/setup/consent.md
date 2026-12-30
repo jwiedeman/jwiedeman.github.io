@@ -114,6 +114,18 @@ Four rules from the same reference:[^1]
 
 There is a ready-made loader on [add scripts](doc:shopify/setup/add-scripts#consent). In a custom pixel, read `init.customerPrivacy` and subscribe with `api.customerPrivacy.subscribe('visitorConsentCollected', ...)`.[^4]
 
+### Compare a new visit with a return visit
+
+Test with the same market and banner settings. Record the effective permissions at page load and after each change.[^1]
+
+| Action | What the integration should check |
+|---|---|
+| Open the store in a fresh session | The permissions returned by the privacy API before a click |
+| Make a choice that changes a permission | The updated state when `visitorConsentCollected` fires |
+| Reload without changing the choice | The initial state again. A listener waiting for a change can remain silent. |
+
+If a pixel works only immediately after clicking the banner, check whether its startup code reads `init.customerPrivacy`.[^4] If only the account pages fail, check the domain below before changing banner logic.
+
 ## Order status and account pages
 
 Pixels load on these pages only if customer accounts use your own domain, such as `accounts.example.com`.[^6] Without that, no consent setting will make them report.

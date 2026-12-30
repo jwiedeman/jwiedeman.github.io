@@ -75,6 +75,12 @@ Three behaviors surprise template authors:
 - `logToConsole` is silent on the live site unless the permission is changed; by default it logs only in preview.[^1]
 - Limiting `get_url` or `get_referrer` to certain query keys is unfinished. Google advises allowing any key.[^1]
 
+### Trace a pixel permission
+
+In the [sample pixel template](doc:google-tag-manager/use/templates#test-an-account-id-containing-an-ampersand), the code reads an input field, encodes it and calls `sendPixel`. The network call requires `send_pixel`.[^1] Encoding the value with `encodeUriComponent` needs no additional permission.[^2]
+
+If a template also asks to read the current URL, look for `getUrl` or `getQueryParameters` and check what the code does with the result.[^2] A field supplied directly by the person configuring the tag may already contain the value the template needs.
+
 ## Server permissions
 
 | Permission | APIs that need it[^3] |

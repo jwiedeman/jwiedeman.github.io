@@ -78,16 +78,18 @@ Pushes made before GTM has loaded are not lost. They wait in the array and are p
 
 - **One message at a time, first in, first out.** All tags for one event are started before the next message is read.[^1]
 - **Values are frozen during a message.** A push made by a tag, or by page code while tags are firing, joins the end of the queue.[^1] The current event cannot see it.
-- **Values must arrive with the event or before it.**[^2] Otherwise the variable is `undefined`:
+- **Values must arrive with the event or before it.**[^2] A missing value can read as `undefined` on the first attempt or retain a previous selection later on the same page.[^1][^3]
 
 ```javascript
-// Wrong: the trigger fires before plan exists
+// Wrong: this event cannot see the new plan yet
 dataLayer.push({ event: 'signup' });
 dataLayer.push({ plan: 'pro' });
 
-// Right
+// Use this instead of the two pushes above
 dataLayer.push({ event: 'signup', plan: 'pro' });
 ```
+
+For example, a visitor first selects `basic`, then upgrades to `pro` without reloading. If the second signup fires before the new plan arrives, the old `basic` value can look plausible in a report. Inspect the variable on the specific signup event in [Preview](doc:google-tag-manager/use/preview), then repeat the test after changing the plan.
 
 ## Values persist, merge and go stale
 
@@ -129,13 +131,15 @@ Never let navigation depend on GTM alone, because a blocked container will not r
 function trackThenGo(url) {
   var done = false;
   function go() { if (!done) { done = true; location.href = url; } }
+  setTimeout(go, 1200);
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({ event: 'outbound_offer', eventCallback: go, eventTimeout: 1000 });
-  setTimeout(go, 1200);
 }
 ```
 
 The `done` check matters because the timer also calls `go`, and because the callback runs once for every container and Google tag on the page.[^6] Each call passes the container's ID, if you need to tell them apart.
+
+Test with the container loaded and again with it absent. With no container, the event sits in the array and the independent timer handles navigation. With two containers, the first callback wins. This example does not wait for the second container to finish.[^6]
 
 ## Read, set and reset directly
 

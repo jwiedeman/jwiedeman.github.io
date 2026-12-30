@@ -130,3 +130,16 @@ Click **Preview** in the server container, then use the site in the same browser
 - **Request**: which client claimed it, the incoming request, and every outgoing request with the vendor's response.[^9]
 - **Event Data**: what tags can read. Open it and tick **Show Original** to see it before transformations.[^6]
 - **Console**: errors from tags,[^9] and notices that the server image is out of date.[^10]
+
+### Find where a purchase lost its currency
+
+Use a test order with a known currency such as `CAD`. Trace that order through each stage of the server preview. The first place the value disappears tells you which part to inspect.[^6][^9]
+
+| Observation | Where to look |
+|---|---|
+| No incoming request | Check the browser's request destination and whether the web tag fired. |
+| Request arrives with `CAD`, but no client claims it | Check [client selection](#clients) before changing a server tag.[^1] |
+| The original event has no currency | Compare the incoming field name with the event data produced by the client. |
+| **Show Original** contains `CAD` but the transformed event omits it | Check [Allow parameters and Exclude parameters](#transformations) for that tag.[^6] |
+| The event contains `CAD` but the outgoing request does not | Check how the destination tag maps the currency field. |
+| The outgoing request contains `CAD` | Inspect the vendor response and check the test order in the destination.[^9] |

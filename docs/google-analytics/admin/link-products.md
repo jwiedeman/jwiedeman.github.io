@@ -109,6 +109,12 @@ If you unlink, old campaign names stay, but cost and clicks show `(not set)` for
 
 Queries cannot be joined to what visitors did next: Google only combines the two by landing page, country and device. Data arrives 48 hours late and goes back 16 months. A property can have one Search Console link, and it cannot be edited, only deleted and made again.[^2]
 
+### Can I see which query led to a sale?
+
+Suppose Search Console shows 60 clicks for one query and 40 for another, both leading to `/boots`. GA4 shows five purchases for the landing page. Those numbers cannot tell you that three purchases came from the first query and two from the second. That split assumes the same purchase rate for both queries.
+
+Compare search performance by query in Search Console. For a comparison with GA4 outcomes, group by the landing page and use the same dates, country and device filters on both sides.[^2]
+
 ## Costs from other ad platforms
 
 **Admin → Data collection and modification → Data import → Campaign data** takes cost, clicks and impressions from other ad networks,[^9] by file or by direct connection to Meta, Pinterest, Reddit, Snap and TikTok.[^8] Cost needs a currency.[^4]
@@ -116,3 +122,15 @@ Queries cannot be joined to what visitors did next: Google only combines the two
 Rows match on source, medium and date, and the text must be identical: `Facebook` is not `facebook`. A campaign ID is optional but recommended, so put `utm_id` in your [campaign links](doc:google-analytics/use/campaign-links) too.[^8]
 
 The direct connections try to fetch the last 24 months. They need one source and one medium for the whole platform. If your links use both `fb` and `facebook`, import a file instead.[^8]
+
+### Check one unmatched cost row
+
+Suppose the tagged visit has source `facebook`, medium `paid-social` and campaign ID `1042`. Compare the exported row with the values actually collected on the same day.[^8]
+
+| Imported source | Imported medium | What to check |
+|---|---|---|
+| `Facebook` | `paid-social` | Capitalization of the source |
+| `facebook` | `paid_social` | Underscore in place of the hyphen |
+| `facebook` | `paid-social` | Date and any optional campaign keys used in the import |
+
+Keep the spelling used by historical visits when preparing a backfill. Standardize future links separately so a naming change does not strand older cost rows.

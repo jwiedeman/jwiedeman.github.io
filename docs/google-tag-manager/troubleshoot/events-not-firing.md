@@ -86,6 +86,30 @@ Most of these causes are explained in Analytics Mania's list:[^1]
 
 ## Values are `undefined`
 
+Suppose your checkout sends the following message. It is an example of the data shape, not a command to run on a live site.
+
+```json
+{
+  "event": "purchase",
+  "ecommerce": {
+    "items": [
+      { "item_id": "shirt", "price": 20 },
+      { "item_id": "mug", "price": 8 }
+    ]
+  }
+}
+```
+
+In [Preview](doc:google-tag-manager/use/preview), select the purchase and compare these Version 2 Data Layer Variable paths.[^3]
+
+| Variable path | Expected value |
+|---|---|
+| `ecommerce.items.0.price` | `20` |
+| `ecommerce.items.1.price` | `8` |
+| `ecommerce.price` | `undefined` because the price belongs to each item |
+
+If the first two paths both fail, check [the variable version](doc:google-tag-manager/setup/data-layer#values-persist-merge-and-go-stale) and confirm the items were present at the time of the event.
+
 A variable must have its value when the event that fires the tag is pushed.[^3] Select that event and look at the Data Layer tab:
 
 - The value arrives in a later push: move it into the event's own push, or use a later event as the trigger.

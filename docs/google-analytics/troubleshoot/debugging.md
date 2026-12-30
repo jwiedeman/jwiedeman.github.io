@@ -119,6 +119,17 @@ Realtime takes minutes.[^9] Standard reports take [[fact:google-analytics#proces
 - The parameter is not [registered](doc:google-analytics/setup/custom-dimensions).[^6]
 - A report filter or comparison is on.
 
+### An event arrived without its parameter
+
+Suppose `generate_lead` appears in DebugView, but the report shows `(not set)` for `form_id`. Keep the event name, test form and property fixed while checking each stage.
+
+| Last place you saw the value | Next check |
+|---|---|
+| Site's form handler | In [Tag Manager Preview](doc:google-tag-manager/use/preview#trace-one-missing-lead), select the lead event and check the variable at that moment. |
+| Tag Manager | Inspect the outgoing request for the right destination and parameter name. |
+| DebugView | Check the [custom dimension](doc:google-analytics/setup/custom-dimensions) uses event scope and the exact key `form_id`. Compare the event date with the registration date. |
+| A different event | Check whether the site sends the parameter with `generate_lead` itself. |
+
 ## Ongoing checks
 
 **Tag Diagnostics** reports ad landing pages without a tag, and a tag that worked before but has not been detected for 48 hours. Open the stream's Google tag settings, then **Tag quality → View diagnostics**.[^3]

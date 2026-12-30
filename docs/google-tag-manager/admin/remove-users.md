@@ -37,6 +37,12 @@ To take away one container only, remove the person there, or set that container 
 
 If the person is the only administrator, add another first. GTM refuses to remove the last one.[^1]
 
+## Hand over unfinished work
+
+Before a planned departure, list the containers the person worked on. For each one, record the current live version, any unpublished workspace, the next reviewer and the change the workspace was supposed to make. Keep the published version and draft separate in the handover.
+
+If a draft is out of date, have the next reviewer [compare the conflicting changes](doc:google-tag-manager/use/workspaces#keep-two-edits-to-the-same-tag) before publishing it. A person's departure alone is no reason to publish their unfinished changes.
+
 ## Also check
 
 - **Inherited access.** A Google Marketing Platform user group or organization role gives permissions separately from the direct ones,[^1] so end it there as well.
@@ -45,4 +51,4 @@ If the person is the only administrator, add another first. GTM refuses to remov
 - **API access.** A tool can sign in to GTM as a service account.[^3] Look through the user list for addresses that belong to no person.
 - **Preview links** to an environment. **Reset Link** cancels them, but it also stops that environment's installed snippets until you replace them.[^4]
 - **Workspaces** with their unfinished changes.
-- **Recent versions.** After an unfriendly departure, compare the live version with an earlier one and look for new Custom HTML.
+- **Recent versions.** Compare the live version with the last reviewed one. Check unfamiliar destinations and changes to Custom HTML against the release notes.

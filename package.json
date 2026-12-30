@@ -9,7 +9,8 @@
     "build": "astro build && pagefind --site dist",
     "preview": "astro preview",
     "astro": "astro",
-    "test": "npm run build && node scripts/test-pages.js",
+    "test": "npm run build && npm run test:discovery && node scripts/test-pages.js",
+    "test:discovery": "node scripts/check-discovery.mjs",
     "test:pages": "node scripts/test-pages.js"
   },
   "dependencies": {

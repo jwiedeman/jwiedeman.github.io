@@ -72,6 +72,18 @@ One row per event is enough:
 - Tie events to the result, not the button. A click on "Pay" is not a purchase.
 - Never send names, emails or phone numbers as parameters. Google's terms forbid passing it personally identifiable information, hashed or not, outside features that expressly allow it.[^6]
 
+### Define what should stay silent
+
+For each planned event, write down one action that should produce it and one similar action that should leave the count unchanged. Give the tester a way to verify the outcome outside Analytics.
+
+| Event | Should count | Should stay silent | Compare with |
+|---|---|---|---|
+| `generate_lead` | Server accepts an enquiry | Form fails validation | Accepted enquiries in the CRM |
+| `sign_up` | New account created | Existing user signs in | New account records |
+| `pricing_toggle` | Visitor switches from monthly to annual | Page opens with monthly already selected | Selected option in the interface |
+
+Test a retry as well. A failed submission followed by a successful one should produce one accepted enquiry in this plan. See [form trigger tests](doc:google-tag-manager/setup/track-events#test-successful-and-failed-submissions) for the corresponding Tag Manager checks.
+
 ## Change on day one
 
 | Setting | Why now |

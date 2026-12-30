@@ -97,6 +97,19 @@ The tables follow Google's list,[^1] except where a row says otherwise.
 | Page Path | Path only |
 | Referrer | Address of the page that brought the visitor here[^2] |
 
+### Which address should a trigger match?
+
+Suppose the current page is `https://shop.example.com/cart?coupon=spring#delivery` and the visitor clicks a link to `https://shop.example.com/checkout`.[^1][^2][^6]
+
+| Question | Variable | Expected value |
+|---|---|---|
+| Which site displayed the link? | Page Hostname | `shop.example.com` |
+| Which page displayed it, regardless of coupon? | Page Path | `/cart` |
+| Was the coupon in the current address? | Page URL | `https://shop.example.com/cart?coupon=spring` |
+| Where did the link point? | Click URL on the link click | `https://shop.example.com/checkout` |
+
+To measure clicks **from** the cart **to** checkout, put the source path and destination conditions on the [same trigger](doc:google-tag-manager/use/triggers#conditions). A Page Path condition alone would also include clicks to other destinations.
+
 ## Utilities
 
 | Variable | Contains |

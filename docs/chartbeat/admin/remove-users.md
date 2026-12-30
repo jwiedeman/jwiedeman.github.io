@@ -1,33 +1,47 @@
 ---
-title: Remove a user
-summary: Deactivate a user to suspend access and keep their alerts on hold, or delete them to remove the account and all its alerts and subscriptions for good; the Owner must be transferred first.
-status: reviewed
-checked: 2026-12-16
+title: Deactivate or delete a user
+summary: Deactivate a Chartbeat user to pause access. Deletion permanently removes their alerts, report subscriptions and Slack integrations.
+status: proven
+checked: 2026-12-29
 sources:
-  - https://help.chartbeat.com/hc/en-us/articles/360018521914-Deactivate-a-user-s-account
-  - https://help.chartbeat.com/hc/en-us/articles/360019947673-Delete-a-user-s-account
-  - https://help.chartbeat.com/hc/en-us/articles/360018521934-Reactivate-a-user-s-account
+  - url: https://help.chartbeat.com/hc/en-us/articles/360018521914-Deactivate-a-user-s-account
+    quotes:
+      - "automatically signed out of Chartbeat on all of their devices and no longer able to sign-in"
+      - "suspend all of that user’s alerts and subscriptions"
+      - "Hover over your avatar"
+      - "Click Settings in the menu, then Users"
+      - "Click Profile"
+      - "Change the Account Status to Inactive and click Save Changes"
+  - url: https://help.chartbeat.com/hc/en-us/articles/360019947673-Delete-a-user-s-account
+    quotes:
+      - "Deleting a user’s account is an irrecoverable action"
+      - "all of their alerts, report subscriptions, and Slack integrations"
+      - "Click Settings in the menu, then Users"
+      - "Select the ⋯ three dots icon"
+      - "Select Delete from the menu and approve the changes"
+      - "An organization owner’s account cannot be deleted through the user directory"
+      - "please reach out to support@chartbeat.com to let us know which user should become the new organization owner"
 order: 4
 ---
 
+Deactivate someone on leave. Chartbeat signs them out on every device, blocks sign-in and pauses their alerts and subscriptions.[^1] Deleting the account permanently removes their alerts, report subscriptions and Slack integrations.[^2]
+
+Before either change, check which reports and alerts the newsroom relies on. Recreate those under a continuing team member and confirm delivery.
+
 ## Deactivate
 
-Use this for leave or a temporary block. The person is signed out everywhere and cannot sign in; their alerts and report subscriptions are suspended.
+To suspend access temporarily, change the account status.[^1]
 
-1. Open [[fact:chartbeat#users_path]] and click the person.
-2. Click **Profile**.
+1. Open [[fact:chartbeat#users_path]] and select the person.
+2. Open **Profile**.
 3. Set **Account Status** to **Inactive** and click **Save Changes**.
-
-Reactivate the same way.
 
 ## Delete
 
-Use this when someone has left. It cannot be undone and removes their alerts, report subscriptions and Slack integrations.
+If the person owns the organization, contact support@chartbeat.com with the new owner's name. The directory blocks deletion until ownership transfers.[^2]
 
-1. Open **Users** and find the person.
-2. Click **⋯** beside them and choose **Delete**.
-3. Confirm.
+For a departing user who no longer owns the organization, remove the account from the directory.[^2]
 
-The Owner cannot be deleted here. Ask support@chartbeat.com to transfer ownership first.
-
-Before deleting, check whether shared Slack alerts or scheduled reports run under their account, and recreate them under someone else. Deletion removes all records of the user, so expect any personal API keys of theirs to stop working; move integrations to a key you control first.
+1. Open [[fact:chartbeat#users_path]] and search for the person.
+2. Open **⋯** beside their name.
+3. Select **Delete** and confirm.

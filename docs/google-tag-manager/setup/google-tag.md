@@ -193,6 +193,17 @@ If the Google tag takes its ID from a Lookup Table, the migration window does no
 
 The move is optional.[^5] The gain is one less script.[^13] The risk is that tags with different settings end up sharing one set.[^14]
 
+### Compare the setup before and after migration
+
+Record one known visit before moving the tags. Repeat the same actions in the draft with a test destination. Keep the consent choice and starting URL the same so you can isolate the effect of the migration.
+
+| Check | What to compare |
+|---|---|
+| Initial page load | Count `page_view` events for the intended measurement ID. Check the address and title. |
+| Internal navigation | For a [single-page app](doc:google-tag-manager/setup/single-page-apps), check the next screen separately from the first load. |
+| Purchase | Compare the transaction ID, currency and merchandise amount with the [test order](doc:google-tag-manager/setup/ecommerce#verify-the-order-before-publishing). |
+| Account links | Review linked products and access even if you roll back the published container.[^13][^14] |
+
 ## Containers that used to be a Google tag
 
 A `G-`, `AW-`, `DC-` or `GT-` tag that became a container has an extra checkbox on its Initialization trigger, **Support gtag('config') initialization events**, which is on by default. It matters only if the page loads the container through `/gtag/js`.[^15]

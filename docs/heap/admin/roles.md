@@ -1,37 +1,54 @@
 ---
-title: Roles
-summary: Heap has five default roles, Read-Only, Consumer, Analyst, Architect and Admin, plus custom roles; keep Admin for one to three people and give most people Consumer or Analyst.
-status: reviewed
-checked: 2026-12-16
+title: Roles and permissions
+summary: Choose among five default Heap roles, from Read-Only to Admin. Use teams to group people by the projects they need.
+status: proven
+checked: 2026-12-29
 sources:
-  - https://help.heap.io/hc/en-us/articles/37271998011665-Teammates-Permissions
-  - https://help.heap.io/hc/en-us/articles/37271986375185-Team-Permissions-that-Scale
-  - https://help.heap.io/hc/en-us/articles/37271982769425-Teams-Overview
-  - https://www.heap.io/pricing
+  - url: https://help.heap.io/hc/en-us/articles/37271998011665-Teammates-Permissions
+    quotes:
+      - "five default roles"
+      - "Can run charts, export CSV results, and add or remove themselves from emails"
+      - "Can manage charts and dashboards, personal definitions, and invite new teammates"
+      - "create events, categories, segments, and update property notes"
+      - "manage verified events, snapshots, connect new warehouses and sources, and edit change history"
+      - "manage projects, billing information, SSO settings, the home dashboard, and delete teammates"
+      - "navigate to Account > Manage > Roles"
+      - "click the + Add Role button"
+      - "set a name, description, and default permission set"
+      - "click the checkmark and X icons"
+      - "click the Save button at the top"
+      - "can't delete a role that is currently assigned to one or more team members"
+  - url: https://help.heap.io/hc/en-us/articles/37271982769425-Teams-Overview
+    quotes:
+      - "groups of users"
+      - "have access to the same set of projects"
 order: 3
 ---
 
-| Role | Can do | Give it to |
-|---|---|---|
-| **Read-Only** | Run and export charts, view replays, manage their own emails and personal charts | Executives and occasional readers |
-| **Consumer** | Also invite teammates, manage shared charts and dashboards, create personal events and segments | Most chart users |
-| **Analyst** | Also create shared events, categories and segments, and edit property notes | People who define data |
-| **Architect** | Also verify definitions, manage snapshots, connect warehouses and sources, edit change history | Data owners |
-| **Admin** | Everything: teammates and roles, projects, billing, SSO, security and privacy settings, integrations | One to three people |
+Start with the smallest role that covers the person's daily work. Check the invitation permission in particular. Heap includes it in Consumer.[^1]
 
-Heap's guidance is around one to three Admins per account.
+## Default roles
+
+These are examples of what each default role can do.[^1]
+
+| Role | Example tasks |
+|---|---|
+| Read-Only | Run charts, export CSV files and change personal email subscriptions |
+| Consumer | Manage dashboards, maintain personal definitions and invite teammates |
+| Analyst | Create events and segments, organize categories and edit property notes |
+| Architect | Manage verified events and snapshots, connect warehouses and data sources |
+| Admin | Manage projects, billing and single sign-on, or delete teammates |
 
 ## Custom roles
 
-The [pricing table](doc:heap/admin/plans) includes custom user permissions only in Premier. There, Admins can create, rename and delete roles in **Account → Manage → Roles**: click **+ Add Role**, pick a starting permission set, then toggle individual permissions and **Save**. A role still assigned to someone cannot be deleted.
+Check the [plan comparison](doc:heap/admin/plans) for custom permissions. Where available, create a role from an existing permission set.[^1]
+
+1. Open **Account → Manage → Roles** and select **+ Add Role**.
+2. Enter a name and description. Choose a starting permission set.
+3. Use the checkmark and **X** to adjust permissions, then click **Save**.
+
+Heap blocks deletion of a role while anyone still holds it.[^1] [Reassign those teammates](doc:heap/admin/add-users#change-a-role) first.
 
 ## Projects and teams
 
-Roles apply across the account. To limit which projects someone sees, put them in a **team** with access to those projects.
-
-## Watch out for
-
-- Consumers can invite teammates. Invitations cannot grant permissions the inviter lacks, unless the inviter's role has **Change User Permissions**.
-- Privacy settings such as IP and text capture are Admin-only, which is another reason to keep the Admin list short.
-
-To give or change a role, see [add a user](doc:heap/admin/add-users).
+A team groups people with access to the same projects.[^2] If a colleague has the right permissions but cannot find a project, [check their team membership](doc:heap/admin/add-users#give-access-to-projects) before granting a broader role.

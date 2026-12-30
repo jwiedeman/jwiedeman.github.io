@@ -1,8 +1,8 @@
 ---
 title: Remove a user
-summary: As an Account administrator, open Edit access to account from the account name at the top right of ads.x.com and remove the person's handle, after moving any API token or developer app that depends on it.
+summary: Check which integrations use the departing person's handle before revoking X Ads access. Move conversion reporting to a continuing user first.
 status: reviewed
-checked: 2026-12-16
+checked: 2026-12-29
 sources:
   - https://help.x.com/en/business-and-advertising/multi-user-login-faq
   - url: https://docs.x.com/x-ads-api/campaign-management/reference
@@ -21,10 +21,16 @@ order: 4
 - **Developer app.** If the Ads API app was registered under their handle, its credentials cannot be moved to another one.[^3] Plan a new app.
 - **The brand's password.** If they knew it, change it. Removing their handle does not affect a login they already have.
 
+## Check the replacement connection
+
+For a planned handover, record the time you switch the integration to the new credentials. Check the response to the next legitimate conversion request sent after that time. An earlier success in a dashboard can belong to the old connection. Keep the account ID and response status in the handover notes and leave out tokens and customer details.
+
+If you need to revoke access immediately, disable the old connection and record when reporting stopped. Use that timestamp to identify the gap once the replacement is running.
+
 ## Remove the access
 
 1. Sign in at ads.x.com as an Account administrator, the only level that can remove users.[^2]
 2. Open [[fact:x-ads#access_path]].[^1]
-3. Find the person's handle, remove their access and save.
+3. Choose **Edit access** and locate the person's handle.[^1] Confirm that you have the right ads account before revoking access.
 
-We could not confirm X's exact button label for removal.
+X documents how to change a role and save it, but the guide does not identify the final removal control.[^1] After revocation, reopen the access list and confirm that the handle is gone.

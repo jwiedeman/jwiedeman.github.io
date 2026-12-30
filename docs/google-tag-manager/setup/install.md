@@ -121,15 +121,21 @@ Google's current snippet leaves out the `<noscript>` part.[^2] It has two uses. 
 
 ## Check that it loads
 
-1. Open your site with the browser's developer tools on the **Network** tab and filter for `gtm.js`. It should appear once, with status 200. Containers created since June 2021 start with a first version,[^7] so this works before you add any tags.
+1. Start outside Preview. Open the browser's **Network** tab, reload the page and filter for `gtm.js`. Look for a successful request with your exact `GTM-` ID. A request for a different ID does not confirm your installation.[^10] Containers created since June 2021 start with a first version,[^7] so you can check before adding tags.
 2. Click **Preview** in GTM and connect to the site. See [preview](doc:google-tag-manager/use/preview).
 
 | Result | Meaning |
 |---|---|
 | No `gtm.js` request | The snippet is missing, or a consent tool or ad blocker is holding it back |
 | 404 | A wrong container ID: a made-up one returned 404 when we tried it in December 2026. In an old container it can also mean that nothing was ever published, as Analytics Mania explained in June 2021.[^8] Publish once and retry |
-| Two requests with the same ID | Normal while preview mode is on.[^9] Otherwise GTM is installed twice, for example by a plugin and by hand. Remove one |
+| Two requests with the same ID | Preview can cause this.[^9] Retest outside Preview. If it persists, check for a plugin and a manual snippet loading the same container. |
 | Blocked, with a console message about policy | [Content Security Policy](doc:google-tag-manager/setup/content-security-policy) |
+
+### Check a second template
+
+Test the homepage, a product or article page and the final confirmation screen. For each, record the page address, container ID and the destination that receives the event. If only checkout lacks the container, check its layout or platform integration before changing a trigger shared by every page.
+
+If the script loads on all three pages but the destination receives nothing, move to [event troubleshooting](doc:google-tag-manager/troubleshoot/events-not-firing). Tag coverage alone cannot confirm a purchase.
 
 ## Which ID goes in the snippet
 

@@ -63,6 +63,12 @@ Each person has one of five permissions in each container.[^1]
 
 "Approve" is confusing on a free account, where it only adds the right to save a version. The request-and-approve workflow is a [Tag Manager 360](doc:google-tag-manager/admin/tag-manager-360) feature.[^2]
 
+### Why someone can save a version but cannot publish
+
+Check the permission on the specific container. An editor can prepare a workspace. Someone with **Approve** can turn it into a saved version. Only someone with **Publish** can put that version live.[^1]
+
+For example, if an analyst saved version 18 while the site still runs version 17, check the [published version](doc:google-tag-manager/use/publish) before troubleshooting the tag. If version 18 has not been published, send it to the publisher for review.
+
 ## Who should have what
 
 Our suggestion:

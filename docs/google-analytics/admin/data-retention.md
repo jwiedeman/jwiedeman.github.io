@@ -43,10 +43,10 @@ sources:
 order: 5
 ---
 
-The default is [[fact:google-analytics#retention_default]].[^2] Change it on the day you create the property. You need the Editor role.[^1]
+The default is [[fact:google-analytics#retention_default]].[^2] Decide how much history you need for explorations when you create the property. You need the Editor role to change it.[^1]
 
 1. Open [[fact:google-analytics#retention_path]].[^2]
-2. Set **Event data retention** to **14 months**.
+2. Choose **Event data retention**. For year-over-year explorations on a standard property, select **14 months** if available and appropriate for your retention policy.[^3]
 3. Click **Save**. It takes effect after 24 hours, and you can undo it until then.[^1]
 
 A longer period covers data you already have, but not data already deleted. A shorter one removes the older data at the next monthly deletion.[^1]
@@ -62,13 +62,21 @@ A longer period covers data you already have, but not data already deleted. A sh
 | Google signals data | 26 months at most, or your setting if that is shorter[^1] |
 | Google Ads figures in reports | The last 36 months only[^1] |
 
+### Why an old month appears in Reports but disappears in Explore
+
+Suppose it is October and you need to investigate a drop in January sales. The standard report can still show January totals even if detailed January events have expired.[^1] Check these in order.
+
+1. Compare the dates available in the standard report with those in a [free-form exploration](doc:google-analytics/use/explorations#build-a-table).
+2. Check the retention period. Increasing it now protects eligible records still present. It cannot recover deleted January events.[^1]
+3. If you already exported events, look for January's daily tables in [BigQuery](doc:google-analytics/setup/bigquery-export). Check that the tables themselves have not expired.
+
 ## Options
 
 - Free: 2 or 14 months.[^3]
 - 360: 2, 14, 26, 38 or 50 months.[^3] User data and key events stop at 14.[^1]
 - Very large properties are forced to 2 months.[^3] On the free version that starts at 25 billion events in 31 days, on 360 at 250 billion.[^4] Google emails administrators as the limit nears. Once it is reached, older detailed data is deleted permanently.[^1]
 
-**Reset user data on new activity** restarts a person's clock at each new event, so regular visitors never expire. It applies to user-level data only.[^1] Turn it off if your privacy policy promises a fixed period.
+**Reset user data on new activity** restarts the retention period for the user identifier with each new event. It applies only to user-level data.[^1] A visit today can extend retention for the identifier without extending the life of January's individual events.
 
 ## If you need longer
 

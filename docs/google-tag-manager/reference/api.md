@@ -87,40 +87,54 @@ Paths use numeric account and container IDs, not `GTM-XXXXXXX`. To convert, call
 
 ## Change and publish
 
-This sequence is written from the reference. We have not run it against an account, so try it on a test container first.
+Run each block separately in the same Bash session. The example assumes `TOKEN` is already set. Replace the sample account and container numbers with a test container you control. These requests change that container. We have not run them against a Google account.
 
 ```bash
 API=https://tagmanager.googleapis.com/tagmanager/v2
 C=accounts/1234567/containers/7654321
-AUTH="Authorization: Bearer $TOKEN"
+AUTH="Authorization: Bearer ${TOKEN:?Set TOKEN before running this example}"
 
 # 1. Create a workspace. Note "workspaceId" in the answer.
-curl -s -X POST -H "$AUTH" -H 'Content-Type: application/json' \
+curl -sS --fail-with-body -X POST -H "$AUTH" -H 'Content-Type: application/json' \
   -d '{"name":"API change"}' "$API/$C/workspaces"
+```
 
+Copy the returned `workspaceId` into the next block. Replace `G-XXXXXXX` with your test measurement ID.
+
+```bash
 # 2. Add a constant variable.
-curl -s -X POST -H "$AUTH" -H 'Content-Type: application/json' \
+WORKSPACE_ID=123
+curl -sS --fail-with-body -X POST -H "$AUTH" -H 'Content-Type: application/json' \
   -d '{"name":"Const - GA4 ID","type":"c","parameter":[{"type":"template","key":"value","value":"G-XXXXXXX"}]}' \
-  "$API/$C/workspaces/WORKSPACE_ID/variables"
+  "$API/$C/workspaces/$WORKSPACE_ID/variables"
+```
 
+Check the variable returned by the API and review the workspace changes. Stop if the request failed or you see unrelated changes.
+
+```bash
 # 3. Turn the workspace into a version. Note "containerVersionId".
-curl -s -X POST -H "$AUTH" -H 'Content-Type: application/json' \
+curl -sS --fail-with-body -X POST -H "$AUTH" -H 'Content-Type: application/json' \
   -d '{"name":"Add GA4 ID","notes":"Created by script"}' \
-  "$API/$C/workspaces/WORKSPACE_ID:create_version"
-
-# 4. Publish it.
-curl -s -X POST -H "$AUTH" "$API/$C/versions/VERSION_ID:publish"
+  "$API/$C/workspaces/$WORKSPACE_ID:create_version"
 ```
 
 Creating a version deletes the workspace. The answer names a new, automatically created one in `newWorkspacePath`; use that for the next change. Check `compilerError` and `syncStatus` before publishing: the second one reports whether the version failed because someone else had published in the meantime.[^4]
 
-If several scripts or people publish, add `?fingerprint=` to the publish call with the value from the version you checked. The call must match the stored version.[^5]
+Only publish if the version passed those checks and you intend to deploy it. Replace both placeholders with values from the version you reviewed. The fingerprint must match the stored version.[^5]
+
+```bash
+# 4. Publish the reviewed version.
+curl -sS --fail-with-body -X POST -H "$AUTH" \
+  "$API/$C/versions/VERSION_ID:publish?fingerprint=VERSION_FINGERPRINT"
+```
 
 To learn how a tag or variable is written as JSON, build one in the interface and read it with the API, or [export](doc:google-tag-manager/use/import-export) the container and look in the file.
 
 ## Quotas
 
-[[fact:google-tag-manager#api_daily_quota]], and [[fact:google-tag-manager#api_rate_quota]].[^6] This is slow: reading 100 containers at four calls each takes about 25 minutes. Read the whole published version with `versions:live`[^7] instead of listing tags, triggers and variables one by one.
+[[fact:google-tag-manager#api_daily_quota]], and [[fact:google-tag-manager#api_rate_quota]].[^6] If you already know the container IDs and want only published settings, read each published version with `versions:live`.[^7]
+
+For example, four calls each for 100 containers cost 400 requests. One live-version read each costs 100. At an even pace of one call every four seconds, budget about 27 minutes for the first approach and seven minutes for the second, before retries. Leave room for other scripts using the same project.
 
 Going over the quota returns 403, the same code as missing permission, so read the message. You can ask for more in the Google Cloud console.[^6] When retrying, Google expects the wait to double each time.[^8]
 

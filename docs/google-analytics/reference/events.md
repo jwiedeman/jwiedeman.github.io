@@ -118,14 +118,25 @@ These follow a lead from form to customer:[^3]
 
 | Event | When | Parameters |
 |---|---|---|
-| `generate_lead` | A form is sent | **`currency`**, **`value`**, `lead_source` |
+| `generate_lead` | A new enquiry is captured, for example an accepted form submission | **`currency`**, **`value`**, `lead_source` |
 | `qualify_lead` | It is marked as meeting your criteria | **`currency`**, **`value`** |
 | `disqualify_lead` | It does not | **`currency`**, **`value`**, `disqualified_lead_reason` |
 | `working_lead` | Sales is in contact | **`currency`**, **`value`**, `lead_status` |
 | `close_convert_lead` | It becomes a customer | `currency`, `value` |
 | `close_unconvert_lead` | It is lost | **`currency`**, **`value`**, `unconvert_lead_reason` |
 
-Everything after the first usually comes from a CRM, through the [Measurement Protocol](doc:google-analytics/setup/measurement-protocol) or data import.
+### Follow a demo request through sales
+
+An example of a successful enquiry might pass through these stages.[^3]
+
+1. The server accepts a demo request. Send `generate_lead` once. A [form submission](#enhanced-measurement) can still fail, so check the server response.
+2. Sales confirms that the request meets its criteria. Send `qualify_lead`.
+3. A representative speaks with the prospect. Send `working_lead`.
+4. The prospect becomes a customer. Send `close_convert_lead`.
+
+If the request failed the initial screening, use `disqualify_lead`. If a qualified opportunity later fell through, use `close_unconvert_lead`.[^3] Four stage events in the successful example describe one enquiry. Adding all four together would overstate lead volume.
+
+The later stages often happen in a CRM. See [server-side collection](doc:google-analytics/setup/server-side) for ways to send them.
 
 ## Recommended: ecommerce
 

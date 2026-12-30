@@ -48,6 +48,8 @@ Users are added under **[[fact:shopify#users_path]]**, which holds admin staff a
 ## Add many people
 
 1. Go to **[[fact:shopify#users_path]] → Import** and download the sample CSV file.[^3]
-2. Fill in one row for each person and upload it.
+2. Fill in one row for each person. Match returning employees to the existing user list before creating accounts.
+3. Count the rows for each action. If the staffing plan calls for eight returning cashiers and two new hires, expect eight reactivations, two new accounts and no suspensions. Resolve any difference before uploading.
+4. Upload the file and compare the resulting user list with the roster. Check the assigned store and role for anyone who changed jobs.
 
 The same file can create admin and point of sale accounts, assign PINs for point of sale, and suspend or reactivate people you already have.[^3] For staff who come back every season, reactivate the suspended account and keep its history instead of making a new one.[^2]

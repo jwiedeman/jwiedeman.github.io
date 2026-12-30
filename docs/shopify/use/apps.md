@@ -88,8 +88,11 @@ Uninstalling takes an app's blocks and embeds with it, because their code never 
 2. Uninstall the app in the admin.
 3. Duplicate the theme, then open the code editor on the copy.
 4. Search for the app's name and its script address. Look in `layout/theme.liquid` and `snippets/`.
-5. Delete the leftover snippet **and** the `{% render %}` or `{% include %}` line that calls it.
-6. Publish the copy, view the page source of the store and search for the app's address again.[^8]
+5. Verify that the snippet belongs exclusively to the removed app. On the duplicate, remove the leftover snippet and its `{% render %}` or `{% include %}` call together.[^8]
+6. Preview the copy on the pages where the app appeared. If the app touched the cart, add a product and change its quantity. Check for missing content and errors.
+7. After the checks pass, publish the copy. View the storefront source and search for the old script address again.[^8]
+
+If an old tracking request persists, compare the theme with the list of active [customer pixels](doc:shopify/setup/add-scripts). Removing a widget from one template does not establish which integration sent the request.
 
 ## Private apps for one store
 

@@ -88,7 +88,7 @@ Setting up monthly invoicing or applying for a credit line also needs an Admin.[
 
 ## Multi-party approval
 
-In accounts with [[fact:google-ads#mpa_admin_threshold]], adding a user, removing one or changing a role needs a second administrator to approve.[^4] That is the threshold on Google's page about the feature. Its page on email domains says three or more,[^7] so expect the approval step from the third Admin on.
+Google's multi-party approval guide gives a threshold of [[fact:google-ads#mpa_admin_threshold]] for changes such as inviting users, removing them and changing roles.[^4] Its email domain guide says three or more active administrators for invitations and changes to administrator privileges.[^7]
 
 - **Where:** the **Security requests** tab under [[fact:google-ads#access_path]]. The approver must pass a "Confirm it's you" check.
 - **Who:** another Admin of the account, or of a linked manager account. Google support cannot approve for you.
@@ -99,6 +99,12 @@ In accounts with [[fact:google-ads#mpa_admin_threshold]], adding a user, removin
 Google's help page contradicts itself on notices: one section says no emails are sent, another describes request and reminder emails.[^4] Do not wait for an email. Tell the other Admin yourself.
 
 The same page says API users are exempt,[^4] but that is out of date: the API started asking for approval in 2026.[^8] The rollout was announced for July 27, and a service account with Admin rights can be the second approver there.[^5]
+
+### Exactly three administrators
+
+Google's two help pages disagree at this boundary.[^4][^7] If three administrators are active, check the actual request status before assuming an invitation was delivered or a role change took effect. Record who initiated the request and which other administrator can review it.
+
+For a new user, distinguish [an invitation awaiting approval](doc:google-ads/admin/add-users#when-a-second-admin-has-to-approve) from one the recipient has yet to accept. For a [removal](doc:google-ads/admin/remove-users), confirm that the person no longer appears with access.
 
 ## Passkeys and business addresses
 

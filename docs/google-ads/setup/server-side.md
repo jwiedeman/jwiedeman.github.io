@@ -51,6 +51,7 @@ sources:
     quotes:
       - "In the Google Ads UI, the Conversion source for an UPLOAD_CLICKS conversion action is Website (Import from clicks)."
       - "Google Ads uses the first event received and treats subsequent events as conversion adjustments"
+      - "Within the same conversion action, Google Ads uses transactionId to deduplicate conversion events."
       - "adIdentifiers with at least one of the following provided: gclid gbraid or wbraid"
   - url: https://developers.google.com/ads/blog/posts/2026/05/changes-to-offline-click-conversion
     quotes:
@@ -134,13 +135,23 @@ What the CRM side needs, and how other ad platforms limit it, is in [offline con
 | BigQuery, Redshift, Snowflake, MySQL, PostgreSQL | The last 14 days, every run |
 | Salesforce, HubSpot | The last 14 days on the first run, then whatever changed since the last one |
 
-So a database connection that is broken for more than two weeks leaves a hole.[^3] Whatever the route, a conversion is refused if the click is older than the action's click-through window.[^8]
+### Find the gap after a failed import
+
+Suppose a database connection misses 20 full days of conversions before the next successful run. That run reads only the latest 14 days. The earliest six days of the outage fall outside its reach.[^3]
+
+1. Record the last successful import and the date range read by the first successful run after the outage.
+2. Compare distinct order IDs in your source with the imported orders for the uncovered dates. A successful run alone cannot establish that those dates were read.
+3. Check the [conversion window](doc:google-ads/use/attribution#conversion-windows) before retrying. The connector's read range determines which rows it retrieves. The conversion action's window determines whether the click qualifies.[^3][^8]
+
+For example, a connector can read a sale from yesterday even though its original ad click occurred 40 days before the sale. With a 30-day click window, that sale falls outside the window.[^8]
 
 ## Avoid double counting
 
 If the tag and an upload both report the same sale, give both the same transaction ID, character for character. Google requires the ID when a Data Manager source supplements a tag. For a plain offline import it is optional, but send it for purchases.[^4]
 
-Through the Data Manager API, a second event with the same ID is not simply dropped: Google treats it as an adjustment to the first.[^6] A repeat with the wrong value can therefore change a correct conversion.
+For the Data Manager API, check both the conversion action and `transactionId`. Within one action, Google uses the first event it receives and treats subsequent events with the same ID as adjustments.[^6] Compare amounts before replaying an upload. A stale amount can change a correct conversion.
+
+If the same order appears under two different conversion actions, check [which actions the campaign uses for bidding](doc:google-ads/setup/track-events#primary-or-secondary). Matching the order IDs alone does not combine those actions.[^6]
 
 If you cannot share an ID, keep the imported action secondary, or import only stages the tag cannot see, such as "qualified lead" and "converted lead".
 

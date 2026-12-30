@@ -6,6 +6,7 @@ checked: 2026-12-23
 sources:
   - url: https://support.google.com/google-ads/answer/7548399
     quotes:
+      - "You can use Tag Assistant to check the implementation of your tag and debug any issues."
       - "The Google tag isn't only used by Google Ads, but also by other Google products such as Google Analytics."
       - "The Google tag should be installed on every page of your website."
       - "On subsequent pages, your Google Ads tags will be able to use the click information from the new cookies"
@@ -57,6 +58,11 @@ sources:
       - "To use a Google Ads Conversion, Remarketing, or Conversion Linker tag, the CSP must allow the following:"
       - "https://www.googletagmanager.com https://www.googleadservices.com https://www.google.com"
       - "https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://www.google.com https://www.google.<TLD>"
+  - url: https://support.google.com/analytics/answer/13367418
+    quotes:
+      - "Copy the URL from the table and paste it in your browser, but do not load the page."
+      - "Attach the test parameter ?gclid=TesTER-123 to the URL and press Enter."
+      - "remains in the URL in its original form with all symbols and capitalization unchanged."
 order: 1
 ---
 
@@ -103,9 +109,13 @@ If your site sends a `Content-Security-Policy` header, Google Ads needs more hos
 
 ## 4. Check it
 
-1. Click one of your own ads. Accept advertising cookies if your banner asks.
-2. In the browser's developer tools, look for a cookie named `_gcl_aw` on your domain.[^8] Adding `?gclid=test` to a landing page address may save you the paid click, but Google does not document it and we have not tested it.
-3. Open [Tag Assistant](https://tagassistant.google.com) and confirm that one Google tag with your `AW-` ID loads on every page.
+Test the landing page without clicking your own ad. Google's test uses a mixed-case click ID so you can spot a redirect that changes capitalization.[^11]
+
+1. Copy the landing page URL and append `?gclid=TesTER-123`. If the address already has a query, append `&gclid=TesTER-123` instead. Put it before any `#` fragment.
+2. Load the URL and check the address after all redirects. It should still contain `gclid=TesTER-123` exactly.[^11] If it disappears or changes case, check [where the click ID was lost](doc:google-ads/reference/click-ids#what-loses-the-click-id).
+3. Open [Tag Assistant](https://tagassistant.google.com) and check that the intended `AW-` ID loads on the landing page and the conversion page.[^1]
+
+The test parameter checks URL handling. It cannot establish that a real ad received credit. When investigating a real visit with advertising storage allowed, look for the Conversion Linker's `_gcl_*` cookies, such as `_gcl_aw`, on your domain.[^8]
 
 Google Ads can take up to 48 hours to change a tag's status after you install or fix it.[^1]
 

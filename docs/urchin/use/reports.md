@@ -17,6 +17,12 @@ sources:
   - https://support.google.com/urchin/answer/2591281
   - https://support.google.com/urchin/answer/2591303
   - https://web.archive.org/web/20201108112338/https://urchin.biz/urchin-software-corp-89a1f5292999
+  - url: https://analytics.googleblog.com/2010/09/urchin-7-64-bit-released.html
+    quotes:
+      - "Advanced Segmentation"
+      - "Event Tracking"
+      - "Permalinks"
+      - "API v. 2"
 ---
 
 ## Urchin 2 (1999)
@@ -40,7 +46,13 @@ Three reports, usually rebuilt each night:
 | Browsers and robots | Browsers, platforms, crawlers |
 | Client parameters | Screen size, colors, language, time zone. Needed the [UTM](doc:urchin/setup/tracking-module) |
 
-Many lists could be ranked by sessions, hits or bytes. Hits and bytes come straight from the log. They measure load on a server, not interest from people.
+Many lists could be ranked by sessions, hits or bytes. Hits and bytes come straight from the log.
+
+## Why hits can rise while page views stay flat
+
+Suppose a page adds four images. On 100 views, if each browser requests all four images from the logged server and the report includes those requests, the change adds 400 hits without adding a single page view. A cached image that never reaches the server contributes no log entry.
+
+Compare the file types and paths responsible for the increase before attributing it to a campaign. If the extra requests are for missing images, check the status codes too.
 
 ## Campaigns
 
@@ -54,7 +66,7 @@ The ecommerce module added revenue, transactions, products, and revenue by regio
 
 - Version 6 added more goals (four per profile), funnel steps, location reports and cross-segmenting.
 - It could show the history of one anonymous visitor: sessions, pages, browser and place. Google kept it out of Google Analytics on purpose, for privacy, according to Brian Clifton, who ran web analytics for Google in Europe.
-- Version 7 added event tracking, advanced segments, links to a saved report and a second version of the data API.
+- Version 7 added event tracking, advanced segments, links to a saved report and a second version of the data API.[^14]
 
 ## Exporting
 

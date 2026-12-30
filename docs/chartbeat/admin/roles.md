@@ -1,28 +1,49 @@
 ---
-title: Roles
-summary: Chartbeat has Owner, Admin, Member and IAM Admin roles; Owners and Admins see everything and manage users, Members see only the sites and tools granted to them.
-status: reviewed
-checked: 2026-12-16
+title: Roles and site permissions
+summary: Owners and Admins see every site. Members get selected sites and tools. IAM Admin lets a new user set up single sign-on.
+status: proven
+checked: 2026-12-29
 sources:
-  - https://help.chartbeat.com/hc/en-us/articles/360018183333-Roles-and-permissions-in-Chartbeat
-  - https://help.chartbeat.com/hc/en-us/articles/360018670993-Manage-permissions-for-a-user
-  - https://help.chartbeat.com/hc/en-us/articles/360036657754-Create-and-manage-API-keys
+  - url: https://help.chartbeat.com/hc/en-us/articles/360018183333-Roles-and-permissions-in-Chartbeat
+    quotes:
+      - "Owners are the only users who can manage their organization’s existing site settings"
+      - "change dashboard timezones"
+      - "Like owners, admins have access to all tools included in their plan, and data for all of their organization’s sites"
+      - "manage member permissions, and promote/demote other admins"
+      - "Members get access to sites and tools granted to them"
+      - "This is the default role for all users"
+      - "only* have access to our SSO setup Authentication page"
+      - "grant IAM Admin role access to existing Member users"
+  - url: https://help.chartbeat.com/hc/en-us/articles/360018670993-Manage-permissions-for-a-user
+    quotes:
+      - "By default, users get access to all of Chartbeat’s Real-Time monitoring tools"
+      - "Real-Time Dashboard, Big Board, Mobile App and alerts"
+      - "access to Real-Time monitoring tools for each site in that View"
+      - "remove the permission to the View first"
+  - url: https://help.chartbeat.com/hc/en-us/articles/360036657754-Create-and-manage-API-keys
+    quotes:
+      - "All Chartbeat users are able to create their own personal API keys"
+      - "Settings > API Keys"
+      - "Select the appropriate APIs and Domains"
+      - "any site that your user account has access to"
 order: 2
 ---
 
-| Role | Can do | Give it to |
-|---|---|---|
-| **Owner** | Everything, including site settings such as dashboard time zones. One per organization | The account's business owner |
-| **Admin** | All tools and all sites; invite, deactivate and delete users; set permissions; promote and demote admins; manage multi-site views | Two or three people who manage access |
-| **Member** | Only the sites and tools an Owner or Admin grants. The default role | Editors, reporters, analysts |
-| **IAM Admin** | Only the single sign-on setup page | Whoever connects your identity provider |
+Choose a role based on the scope of the work. Chartbeat separates administration of the organization, access to editorial tools and setup of single sign-on.[^1]
+
+| Role | Scope |
+|---|---|
+| Owner | Every site and plan tool. Only the Owner can change existing site settings such as dashboard time zones. |
+| Admin | Every site and plan tool, plus managing Member permissions and promoting or demoting other Admins. |
+| Member | Selected sites and tools. This is the default. |
+| IAM Admin | A new user with this role gets only the authentication setup page. An existing Member can also receive this permission. |
 
 ## Member permissions
 
-Permissions are set per site. By default a member with a site gets the real-time tools for it: the Real-Time dashboard, Big Board, mobile app and alerts. Historical data, headline tests and other tools are granted on top.
+Each enabled site includes the Real-Time Dashboard, Big Board, mobile app and alerts by default.[^2] [Adjust the tools per site](doc:chartbeat/admin/add-users#change-access) before giving someone a broader role.
 
-Granting a **multi-site view** also grants real-time access to every site in it. To take one site away, remove the view first, then the site.
+A Multi-Site View grants real-time access to every site it contains. To revoke one site, remove access to the view first, then adjust the individual site permissions.[^2]
 
 ## API keys
 
-Any user can create personal API keys, limited to the APIs and sites they choose, under **Settings → API Keys**. A key can only reach sites its owner can see. Review keys when people change roles.
+All users can create personal keys under **Settings → API Keys** and select the APIs and domains the key can reach. The **any site** option covers sites available to the user.[^3] Choose individual domains for an integration that only needs one publication.

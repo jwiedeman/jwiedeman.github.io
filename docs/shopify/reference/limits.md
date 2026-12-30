@@ -93,8 +93,14 @@ Limits apply to each app on each store, so one app cannot use up another's.[^5][
 | Advanced | 200 | 4,000 | 4 |
 | Plus | 1,000 | 20,000 | 20 |
 
-- One GraphQL query can cost at most 1,000 points on any plan. For large exports, use bulk operations, which have neither limit.[^5]
+- One GraphQL query can cost at most 1,000 points on any plan. Bulk operations have different limits and avoid the single-query cost and rate limits.[^5]
 - A list sent to the API can hold 250 items, and paging through results stops at 25,000.[^2]
 - REST has been a legacy API since October 1, 2024.[^6] Build on GraphQL.
 
 Over the limit, REST answers with `429`.[^6] GraphQL reports what is left in `extensions.cost.throttleStatus` with the response.[^5]
+
+### Should the importer wait or split the query?
+
+Suppose a standard store has 300 points available and the next query needs 500. At 100 points per second, the missing 200 points would take about two seconds to refill if nothing else consumes points. Check the returned throttle status before estimating the next wait.[^5]
+
+A single 1,200-point query has a different problem. Even a full bucket cannot make it fit the 1,000-point query limit. Request fewer fields or smaller pages, or consider a bulk operation for an export.[^5]

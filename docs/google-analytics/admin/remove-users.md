@@ -48,7 +48,9 @@ Removing someone from a 360 source property also removes them from its subproper
 
 ## If they still have access
 
-A role can also come from a user group or the organization.[^2] Take the person out of the group: open the group's organization details and click **Members**.[^1]
+A role can also come from a user group or the organization.[^2] Open the group's organization details and click **Members** to check membership.[^1] If the person still needs the group for another property, review the group's grants before removing them.
+
+Distinguish opening the GA4 property from using Analytics features inside another product. Check [Google Ads and Firebase access](doc:google-analytics/admin/roles#access-you-did-not-give-directly) if the person still works in a linked account.
 
 ## When someone leaves the company
 

@@ -56,7 +56,13 @@ The person signs in at [analytics.google.com](https://analytics.google.com) with
 
 ## Change a role
 
-Open the same screen, click the person's name, change the role and click **Save**. You cannot give someone less on a property than they have on the account.[^1] Lower it on the account instead.
+Open the same screen, click the person's name, change the role and click **Save**. Account access extends to every property. A narrower property role cannot cancel an inherited account role.[^1]
+
+### Give an editor access to just one property
+
+Suppose someone edits the shop property and only reads the blog property. Grant Viewer on the account and Editor on the shop if they should read **every** property in that account. If they should see only the shop and blog, grant Editor on the shop and Viewer on the blog directly.[^1]
+
+Before lowering an existing account role, list the other properties that depend on it. Check the person's [effective roles](doc:google-analytics/admin/roles) after the change.
 
 ## Agencies and teams
 

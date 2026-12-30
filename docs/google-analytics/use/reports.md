@@ -95,8 +95,10 @@ The left menu differs between properties, because it is partly built from the an
 
 ## Read one properly
 
+Start with the question you want the report to answer. For example, a shopper might first arrive through a search ad and buy days later after clicking an email. **User acquisition** tells you how you acquired that shopper. **Traffic acquisition** tells you what brought them back for the purchase.[^4] See [one purchase across three visits](doc:google-analytics/use/attribution#one-purchase-across-three-visits) to compare the revenue credit.
+
 1. **Set the date range first.** Leave out today and yesterday; they can still change.[^13]
-2. **Check the scope of the traffic dimension.** "First user source" is how a person first arrived, ever. "Session source" is how this visit began. Plain "Source" is who gets credit for a key event.[^4] [Attribution](doc:google-analytics/use/attribution) explains the difference.
+2. **Check the scope of the traffic dimension.** **First user source** describes the first acquisition GA4 recorded for that user. **Session source** describes the source assigned to this visit. **Source** identifies who gets credit for a key event.[^4]
 3. **Choose one key event** in the Key events column's menu. The default adds all of them together.[^4]
 4. **Look at the data quality icon.** It says if data is sampled, hidden or grouped. See [Why the numbers differ](doc:google-analytics/troubleshoot/why-numbers-differ).
 5. **"Users" means active users**, not everyone.[^11] See [Metrics](doc:google-analytics/reference/metrics).

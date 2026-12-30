@@ -1,10 +1,10 @@
 ---
 title: Click ID and cookies
-summary: AdRoll adds adct to every ad's landing URL and the pixel sets __adroll, __adroll_fpc, _adroll_shared and __ar_v4; keep adct intact through redirects or click-through conversions are lost.
-status: reviewed
-checked: 2026-12-22
+summary: Preserve the adct click ID through every redirect and check the final landing URL. Cookie lifetimes and audience membership follow separate rules.
+status: proven
+checked: 2026-12-29
 sources:
-  - url: https://web.archive.org/web/20250808035401/https://help.adroll.com/hc/en-us/articles/15849206955277-Future-proofing-attribution-and-conversion-measurement-using-a-URL-query-string-parameter
+  - url: https://help.adroll.com/hc/en-us/articles/15849206955277-Future-proofing-attribution-and-conversion-measurement-using-a-URL-query-string-parameter
     quotes:
       - "to the landing page URL for every ad at the moment the ad is served"
       - "the adct parameter is not visible in the AdRoll platform"
@@ -39,7 +39,7 @@ sources:
   - url: https://webkit.org/tracking-prevention/
     quotes:
       - "ITP deletes all cookies created in JavaScript and all other script-writeable storage after 7 days of no user interaction with the website."
-  - url: https://web.archive.org/web/20251006002821/https://help.adroll.com/hc/en-us/articles/212013988-Audience-Duration
+  - url: https://help.adroll.com/hc/en-us/articles/212013988-Audience-Duration
     quotes:
       - "from 1 to 120 days, determines how long a visitor remains in that audience"
       - "Each time that same user revisits your site, the cookie duration is reset."
@@ -68,9 +68,9 @@ Three things break it:
 
 The pixel reads `adct` from the address of the page it is on and keeps it in a page variable.[^4] Your own code cannot find it there on a later page. If you plan to use the [server API](doc:adroll/setup/server-side), store the value yourself on arrival, because each event sent there needs the click ID or the first-party cookie.[^2]
 
-Do not assume that `adct` already replaces third-party cookies. The latest copy of AdRoll's article that we could read, from August 2025, says click-through attribution still relied on those cookies and that `adct` was a preparation.[^1]
+Do not assume that `adct` already replaces third-party cookies. AdRoll’s click ID guide describes third-party cookies as the basis for click-through attribution.[^1] Check the identifier requirements for each integration.
 
-In analytics tools that report full addresses, `adct` splits one page into many rows. Exclude the parameter there. Adobe Analytics ignores it unless you set it up to capture it.[^1]
+If a report groups by full URL, exclude `adct` from the reporting dimension to keep visits to the same page together. Leave the landing URL intact. Adobe Analytics ignores it unless you set it up to capture it.[^1]
 
 ## Cookies
 
@@ -78,12 +78,12 @@ NextRoll's privacy notice names four advertising cookies: `__adroll`, `__ar_v4`,
 
 | Name | What we know |
 |---|---|
-| `__adroll_fpc` | The first-party cookie on your own domain. The pixel sets it with a lifetime of 8,766 hours, one year[^4] |
+| `__adroll_fpc` | The first-party cookie on your own domain. The pixel sets it with a lifetime of 8,766 hours, about one year[^4] |
 | `__adroll` | Holds the value `opt-out` if the person opted out[^3] |
 | `__consent`, `__adroll_consent_params` | Store consent choices and the details sent with them[^3] |
 | `__adroll_bounced3` | Set for visitors sent through a redirect in Safari[^3] |
 
-The privacy notice gives cookies a life of 13 months, restarted at each visit to any site that uses NextRoll. Browsing data tied to them is deleted after 12 months.[^3] Safari is stricter. It deletes cookies made in JavaScript, as `__adroll_fpc` is, after 7 days in which the person does not interact with your site.[^5]
+The privacy notice gives cookies a life of 13 months, restarted at each visit to any site that uses NextRoll. Browsing data tied to them is deleted after 12 months.[^3] WebKit’s tracking prevention policy deletes cookies made in JavaScript, as `__adroll_fpc` is, after 7 days in which the person does not interact with your site.[^5]
 
 NextRoll treats a Global Privacy Control signal as an opt-out.[^3]
 

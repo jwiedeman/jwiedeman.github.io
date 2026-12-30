@@ -82,6 +82,14 @@ These are the events behind each interaction trigger:[^3]
 
 GTM starts listening for a type of interaction once you create a trigger for it.[^3] If `gtm.click` is missing, first check that the published container has a click trigger.
 
+### One click, several entries
+
+Suppose both **All Elements** and **Just Links** triggers are enabled. A click on a product link can produce both `gtm.click` and `gtm.linkClick`.[^3] That alone does not show that a product click was sent twice.
+
+1. Select each entry in [Preview](doc:google-tag-manager/use/preview) and check whether the same tag fired on both.
+2. If both entries fired the tag, choose the trigger that best describes the action. [Once per event](doc:google-tag-manager/use/tags#two-triggers-or-two-events) can still permit one run on each entry.
+3. Compare the actual outgoing events for that destination before changing the trigger.
+
 ## Google tag entries
 
 Commands made with `gtag()` appear as small lists instead of objects: `['consent', 'default', {...}]`, `['event', 'purchase', {...}]`.

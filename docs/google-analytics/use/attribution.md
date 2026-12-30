@@ -6,6 +6,8 @@ checked: 2026-12-23
 sources:
   - url: https://support.google.com/analytics/answer/10596866
     quotes:
+      - "Google paid channels last click: Attributes 100% of the key event value to the last Google Ads channel that the customer clicked through before converting."
+      - "An engaged view is counted in data-driven attribution when a user:"
       - "Paid and organic last click: Ignores direct traffic and attributes 100% of the key event value to the last channel that the customer clicked through (or engaged view through for YouTube)"
       - "If there is no Google Ads click in the path, as in Example 6, the attribution model falls back to Paid and organic last click."
       - "The first click, linear, time decay, and position-based attribution models are no longer available as of November 2023."
@@ -58,13 +60,26 @@ Someone clicks an advert, returns from a search, then buys from an email. Who ge
 | **Session** source | How did this visit begin? | Last click that was not direct |
 | Source, with no prefix | What gets credit for this key event? | The model set for the property |
 
-Because "Session source" looks back past direct visits, someone who came from Google and returns by typing the address 68 days later is still counted as Google.[^4] The unprefixed dimensions work only with key events; for any other event they show `(not set)`.[^3]
+With the default lookback window, someone who came from Google and returns directly 68 days later can still have Google as their session source.[^4] The unprefixed traffic source dimensions show `(not set)` for events that are not key events.[^3]
+
+## One purchase across three visits
+
+Suppose GA4 recognizes the same shopper across three sessions in one week. They click a Google Search ad, return through organic search, then follow a newsletter link and make one $80 purchase. Assume all three interactions qualify for credit and the purchase is a key event.[^1][^3]
+
+| Question | Answer for this shopper |
+|---|---|
+| Which channel acquired the user? | Paid Search |
+| Which channel brought the purchase session? | Email |
+| Which channel gets the $80 under paid and organic last click? | Email |
+| Which channel gets the $80 under Google paid channels last click? | Paid Search |
+
+The two revenue rows describe the same $80 sale under different models. Changing the reporting model leaves the first two rows alone.[^2] You cannot calculate the data-driven split from the order of visits alone.[^1]
 
 ## Models
 
-- **Data-driven** (default).[^3] Splits credit between clicks by how much each appears to change the chance of a key event.[^1] It explains decimals such as 0.43 key events, and it splits revenue in the same way.[^2]
-- **Paid and organic last click.** All credit to the last channel that was not direct.[^1]
-- **Google paid channels last click.** All credit to the last Google Ads click, or to the last channel that was not direct if there was no such click.[^1] It flatters Google Ads, so use it only to compare with Ads.
+- **Data-driven** (default).[^3] Assigns credit according to how each interaction appears to change the chance of a key event. Eligible YouTube engaged views can count alongside clicks.[^1] This explains decimals such as 0.43 key events. Revenue splits in the same proportions.[^2]
+- **Paid and organic last click.** The last eligible non-direct click or YouTube engaged view receives all the credit.[^1]
+- **Google paid channels last click.** The last eligible Google Ads click receives all the credit. Without a Google Ads click, GA4 falls back to paid and organic last click.[^1]
 
 First click, linear, time decay and position-based models were removed in November 2023.[^1]
 
@@ -90,6 +105,6 @@ Credit is recalculated for up to 12 days after a key event.[^5] The newest day i
 
 It works from clicks, plus some YouTube views.[^1] It does not see other adverts that were viewed but not clicked, or word of mouth. When an advert is seen on one device and the purchase happens on another, the link may be modeled, not observed.[^5] Where Google has too little data to model, the credit goes to Direct.[^5]
 
-It shares credit; it does not prove the advert caused the sale. For that, turn the advert off in some regions and compare.
+Attribution alone cannot tell you whether the shopper would have bought without the ad. To estimate additional sales, plan a controlled test with comparable groups and decide how to measure the difference before changing spend.
 
 Each ad platform credits sales by its own rules, so two can claim the same order. Do not add their totals together. See [GA4 against Google Ads](doc:google-analytics/troubleshoot/why-numbers-differ#ga4-against-google-ads).

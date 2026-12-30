@@ -132,6 +132,8 @@ Google sets cookies on its own domains too, such as `GCL_AW_P` on `googleadservi
 
 ## What loses the click ID
 
+Start with the [mixed-case test URL](doc:google-ads/setup/install#4-check-it). Check the landing address, then the tag, then storage. A redirect can preserve the page content while changing the click ID.[^8]
+
 | Cause | Fix |
 |---|---|
 | A redirect or click tracker drops the query string | Pass the parameters through to the final page[^8] |

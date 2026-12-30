@@ -43,6 +43,12 @@ order: 4
 
 If the account has [[fact:google-ads#mpa_admin_threshold]], a second administrator must approve the removal.[^3] Until then the person keeps their access,[^4] and a request nobody answers expires after 20 days.[^3] When someone leaves on bad terms, ask another Admin to approve it at once. See [multi-party approval](doc:google-ads/admin/roles#multi-party-approval). Google may also ask you for a [passkey](doc:google-ads/admin/roles#passkeys-and-business-addresses), which takes a day or two to start working, so set it up before you need it.
 
+## Confirm the removal
+
+Record the customer ID and the person's account before checking the result. A pending removal leaves access in place.[^4] If the direct entry disappears but the person can still edit campaigns, review linked manager accounts.[^5]
+
+For an agency handover, distinguish removing one agency employee from ending the entire manager relationship. Unlinking the manager can affect everyone who works through it. Confirm which relationship should end before making that change.[^2][^5]
+
 ## When someone leaves
 
 - **Other accounts.** Access is given to an individual account,[^1] so remove them from each one.

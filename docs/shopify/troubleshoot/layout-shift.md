@@ -82,6 +82,10 @@ These usually come from app embeds, which sit outside any section, so the CSS ab
 
 Shopify's `font_face` filter sets no `font-display` unless you give one. In Chrome that hides text for up to three seconds while the font loads. Adding `font_display: 'swap'` shows the text at once in a fallback font, then redraws it, which can move everything below.[^3]
 
-- Set a `line-height` without a unit, such as `1.5`, so that line height no longer depends on the font. Headings gain most.[^3]
+- Try a unitless `line-height` such as `1.5` so the line box scales with the font size.[^3] Check headings first.
 - For lines that still break differently, adjust the fallback font with `size-adjust` in its `@font-face` rule.[^3]
-- Or choose a system font in the theme settings. Nothing is swapped, so nothing moves.[^3]
+- A system font avoids the wait for a downloaded font.[^3] Images and app blocks can still move the content.
+
+### Check a long product title
+
+Compare a short title with one that almost fills two lines at a narrow screen width. Watch the price and Add to cart button while the font loads. If the long title grows from two lines to three, a fixed line height alone cannot keep the button in place. Check the fallback font's width and repeat the test with a translated title.

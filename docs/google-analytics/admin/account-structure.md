@@ -70,6 +70,12 @@ If in doubt, start with one. Google's tool for joining properties, the roll-up, 
 
 Cross-domain measurement works inside one stream. Without it, someone who visits two of your sites, each with its own stream, is counted as two users.[^3] Send every site to the same stream and tell them apart with the **Hostname** dimension, which holds the domain of the page.[^5]
 
+### A store, a checkout and a staging copy
+
+Suppose a shopper browses `shop.example.com` and pays on `checkout.example.net`. The same team owns both sites. Send both production sites to the same web stream and [configure the two domains](doc:google-analytics/setup/cross-domain).[^3] Use the hostname to compare pages that share a path such as `/account`.[^5]
+
+Send `staging.example.com` to a test property. Then place a test order there and verify the destination ID before anyone starts testing refunds. A report filtered to production hostnames would hide the staging order only in that report.
+
 ## Restricting who sees what
 
 In the free version, you can build a report collection for one team, but every user of the property sees it.[^1] In 360, an Administrator can publish a collection to chosen people only.[^6] That tidies the menu but does not lock the data, because even a Viewer can build explorations.[^7] Only [cost and revenue figures](doc:google-analytics/admin/roles) can be hidden from someone with access. In the free version, a team whose data must stay private needs its own property.

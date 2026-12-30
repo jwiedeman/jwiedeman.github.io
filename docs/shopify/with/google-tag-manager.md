@@ -26,6 +26,8 @@ sources:
     quotes:
       - "The sum of all the prices of all the items in the checkout, including duties, taxes, and discounts"
       - "The price at checkout before duties, shipping, and taxes"
+      - "The combined price of all of the items in the line item after line-level discounts have been applied."
+      - 'This property is only available if the shop has \[upgraded to Checkout Extensibility]'
       - "The product variant's title"
       - "The title of the line item. Defaults to the product's title"
       - "The email attached to this checkout"
@@ -112,7 +114,9 @@ analytics.subscribe('checkout_completed', (event) => {
         item_id: line.variant?.sku || line.variant?.id,
         item_name: line.title,
         item_variant: line.variant?.title,
-        price: line.variant?.price?.amount,
+        price: line.finalLinePrice?.amount != null && line.quantity > 0
+          ? line.finalLinePrice.amount / line.quantity
+          : line.variant?.price?.amount,
         quantity: line.quantity,
       })),
     },
@@ -121,6 +125,21 @@ analytics.subscribe('checkout_completed', (event) => {
 ```
 
 In GTM, add a **Custom Event** trigger named `purchase`.
+
+### Check a discounted line
+
+Shopify's `finalLinePrice` covers the whole line after line-level discounts. It requires Checkout Extensibility.[^5] The example divides that amount by quantity to get the [GA4 unit price](doc:google-analytics/setup/ecommerce#purchase). A fully discounted line has a valid price of zero.
+
+| Order line | Quantity | Final line price | Unit price to send |
+|---|---:|---:|---:|
+| Two $25 shirts with $10 off the pair | 2 | $40 | $20 |
+| A free sample | 1 | $0 | $0 |
+
+When the final line amount is absent, the fallback uses the variant price and can miss a discount. This calculation also leaves order-level discounts unallocated. Compare the sum of item prices times quantities with the checkout subtotal on an order with a coupon before relying on item revenue. The [Google & YouTube app](doc:shopify/with/google-analytics) accounts for both levels of discount in the purchase value.[^6]
+
+We checked the calculation with simulated checkout events for a discounted pair, a free item, a missing final amount and a zero quantity. Verify the actual fields in your own store before publishing.
+
+### Check the pixel context
 
 `saleOfDataAllowed` is in the consent check because a visitor in an opt-out region can refuse data sales [separately from marketing](doc:shopify/setup/consent#turn-on-the-banner).
 

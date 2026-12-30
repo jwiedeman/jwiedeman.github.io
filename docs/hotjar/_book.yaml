@@ -16,16 +16,12 @@ facts:
     checked: 2026-12-16
   retention:
     value: "365 days"
-    source: https://documentation.consenter.eu/tools-configuration/hotjar
-    checked: 2026-12-22
+    source: https://help.hotjar.com/hc/en-us/articles/36819991007505-How-Long-Does-Hotjar-Keep-My-Data
+    checked: 2026-12-29
   session_timeout:
     value: "30 minutes"
-    source: https://script.hotjar.com/modules.3b00393d397cfe9dd0bd.js
-    checked: 2026-12-22
-  session_max:
-    value: "4 hours"
-    source: https://script.hotjar.com/modules.3b00393d397cfe9dd0bd.js
-    checked: 2026-12-22
+    source: https://help.hotjar.com/hc/en-us/articles/36819991204881-What-Is-a-Session
+    checked: 2026-12-29
   digit_mask:
     value: "9 or more digits in a row"
     source: https://script.hotjar.com/modules.3b00393d397cfe9dd0bd.js

@@ -1,8 +1,8 @@
 ---
 title: Plans and billing
-summary: AdRoll charges for media at a dynamic CPM with its margin included; self-service Ads is pay as you go with no minimum, and packages renew by themselves unless you give written notice.
-status: reviewed
-checked: 2026-12-22
+summary: AdRoll offers pay-as-you-go ads and an annual package. Media billing, package renewals and cancellation deadlines follow separate rules.
+status: proven
+checked: 2026-12-29
 sources:
   - url: https://www.adroll.com/pricing
     quotes:
@@ -10,14 +10,10 @@ sources:
       - "Pay-as-you-go advertising. Managed services with qualifying ad spend."
       - "Get the full AdRoll platform, free ad credits, and guaranteed services; when you commit for a year."
       - "AdRoll does not have a minimum spend amount."
+      - "AdRoll offers dynamic pricing based on CPM (cost per thousand impressions)"
       - "Add-ons (included with Advanced Package)"
       - "No fee to get started and pay only for media."
       - "*Social Ads is a self-service only feature. It is not supported by the onboarding, account management or optimizations teams."
-  - url: https://web.archive.org/web/20250808043320/https://help.adroll.com/hc/en-us/articles/360049671671-AdRoll-Pricing-Model
-    quotes:
-      - "You pay for ad space and we retain a small percentage for serving your ad."
-      - "Ad space is bought and sold through virtual auction and prices fluctuate depending on demand."
-      - "The short answer is that we price dynamically based on CPM"
   - url: https://www.nextroll.com/terms
     quotes:
       - "Customer remains responsible and will be billed for all Media Services Fees including those exceeding such budgets"
@@ -32,46 +28,56 @@ sources:
       - "(30) days of the billing date or will be waived by Customer"
       - "immediately remove the Technology (e.g. NextRoll pixel) from Customer Sites, and in no event later than thirty (30) days from the date of termination"
       - "Effective: July 25, 2022"
-  - url: https://plugins.svn.wordpress.org/adroll-for-woocommerce-stores-dev/trunk/readme.txt
-    quotes:
-      - "Starts at $36/month"
+      - "are billed in advance and are non-refundable"
+      - "Unless otherwise agreed by the parties in writing"
+      - "provided that any such reimbursement is at NextRoll’s sole discretion"
+      - "after the campaign or Services are paused, the Account is canceled or this Agreement is terminated"
+      - "Packages for Terms of 6-months or more"
+      - "Packages for Month-to-Month Terms"
+      - "downgrades will take effect at the end of the then-current Term"
+      - "must be sent to NextRoll in writing"
+      - "Customer’s Order Form or Insertion Order"
 order: 1
 ---
 
 ## How you pay
 
-Ad space is bought at auction, and you pay a price per thousand impressions (CPM) that moves with demand. AdRoll keeps a percentage of it. It does not price per click or per conversion.[^2] There is no minimum spend.[^1]
-
-A budget is a target, not a cap. Under the contract AdRoll makes a reasonable effort to respect it, but you owe the full amount if spending goes over.[^3]
+AdRoll prices ads per thousand impressions (CPM). The rate varies, and AdRoll lists no minimum ad spend.[^1] Check your order before setting a campaign budget. Under NextRoll's terms, you remain responsible for media charges above that budget.[^2]
 
 ## Packages
 
-| Package | How it is sold | What it includes[^1] |
-|---|---|---|
-| Ads, self-service | Sign up online | Pay as you go. Cross-channel attribution and social ads are paid add-ons |
-| Ads, managed services | Contact sales | Pay as you go, with AdRoll staff once your spend qualifies |
-| Advanced Package | Contact sales, one-year commitment | The full platform with both add-ons, ad credits and guaranteed services |
-| AdRoll ABM | Four packages. Account-Based Retargeting has no starting fee, and you pay only for media; the rest need a demo | Account-based advertising and marketing tools |
+AdRoll lists the following options. Social ads are self-service even if you qualify for managed services.[^1]
 
-The page gives no prices. AdRoll's staff do not support social ads, even for managed customers.[^1]
-
-Ignore the price in AdRoll's WooCommerce plugin listing. It still describes a "Marketing & Ads Plus" package from $36 a month,[^4] which is not on the pricing page.
+| Option | What you pay for |
+|---|---|
+| Ads, self-service | Pay as you go. Cross-channel attribution and social ads are optional extras. |
+| Ads, managed services | Pay as you go. Service depends on qualifying spend. |
+| Advanced Package | Commit for a year for the full platform, ad credits and guaranteed services. |
+| Account-Based Retargeting | Pay for media with no starting fee. |
 
 ## When you are charged
 
-Media is billed weekly. Accounts that pay afterward are charged for the week just spent; prepaid accounts are charged each campaign's budget in advance. Packages are billed in advance and are not refundable.[^3]
+Separate the package from the media on your invoice. NextRoll's terms distinguish three charges.[^2]
 
-Dispute a charge in writing within 30 days of the billing date, or you lose the right to.[^3]
+| Charge | Timing |
+|---|---|
+| Paid package | In advance, nonrefundable |
+| Automatic postpay for media | Weekly for past spend unless otherwise agreed in writing |
+| Automatic prepayment for media | Weekly in advance, based on each campaign budget |
+
+The terms require written billing disputes within 30 days of the billing date.[^2] Record that date when you flag a charge.
 
 ## Cancel
 
-Packages renew by themselves for the same length of time. The contract, dated July 2022, sets these deadlines for written notice to support@nextroll.com:[^3]
+Check the package term in your order form or insertion order. Packages renew for another term of the same length. Under section 11.2 of NextRoll's July 2022 terms, send cancellation or downgrade requests in writing to support@nextroll.com by the applicable deadline.[^2]
 
-| Package length | Give notice at least |
+| Package length | Minimum notice |
 |---|---|
-| Six months or more | 30 days before the term ends |
-| Month to month | 72 hours before the month ends |
+| Six months or longer | 30 days before the term ends |
+| Month to month | 72 hours before the current monthly term ends |
 
-Cancellation takes effect at the end of the term, with no refund of prepaid fees. If your account was prepaid, ask within 180 days for media money that was never spent. AdRoll decides whether to return it.[^3]
+For any other term length, ask for the deadline in writing. Cancellation under this provision takes effect at term end and does not refund prepaid package fees.[^2]
 
-Once the agreement ends, the contract tells you to [remove the pixel](doc:adroll/troubleshoot/common-problems#remove-the-pixel) at once, and within 30 days at the latest.[^3]
+Unused media prepayments have a separate rule. After pausing a campaign or service, canceling the account or ending the agreement, you have 180 days to request reimbursement of eligible unused funds. NextRoll decides whether to grant it.[^2]
+
+When the agreement ends, [remove the pixel](doc:adroll/troubleshoot/common-problems#remove-the-pixel) immediately. The terms set an outside limit of 30 days after termination.[^2]

@@ -61,6 +61,18 @@ The Google tag's own reference lists five commands:[^2]
 
 An event's own value wins over `config`, and `config` wins over `set`.[^2] Settings do not carry over to the next page,[^3] so repeat them on every page.
 
+### Why a parameter keeps its old value
+
+Suppose a site sets `content_group` to `catalog` globally and an existing `config` command sets it to `sale` for one destination. A single event also sends `clearance`.[^2]
+
+| Event at that destination | Value used |
+|---|---|
+| Event sends its own `content_group` | `clearance` |
+| Next event omits the parameter | `sale` |
+| Neither the event nor the destination sets it | `catalog` |
+
+If a global change seems to have no effect, inspect the event parameters first, then the destination settings. A more specific value can override the change.[^2]
+
 ## Settings
 
 Put them in `gtag('set', { ... })` above `gtag('js', ...)`, or in the third argument of an existing `config`. `set` applies to every Google product the page's tag feeds, not only GA4.[^1] To change one destination alone, use its configuration settings in [Google Tag Manager](doc:google-tag-manager/setup/google-tag).

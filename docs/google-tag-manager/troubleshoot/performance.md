@@ -75,12 +75,27 @@ GTM warns at 70%:[^1] a size column appears on the **Versions** page, and only t
 ## Find what is slow
 
 1. Record the page in the browser's **Performance** panel and look for long tasks from `googletagmanager.com` and vendors. Most tools blame GTM for what a Custom HTML tag does.[^1]
-2. Block `gtm.js` in the Network tab (right-click the request → **Block request**),[^6] reload, and compare. The difference is what the container and all its tags cost together.
+2. Block `gtm.js` in the Network tab (right-click the request → **Block request**),[^6] reload, and compare. This estimates the combined effect of the container and the work it starts. Re-enable the request before testing individual tags.
 3. Pause suspects in a workspace and compare again in preview. Compare preview with preview, because preview itself is slower than the live container.[^1]
+
+### Compare the same page four ways
+
+Keep the page, browser, consent choice, cache state and test action consistent. Repeat each run and compare the middle result. These are illustrative measurements for one checkout page.
+
+| Run | Time until the checkout button responds |
+|---|---:|
+| Live | 2.4 seconds |
+| Live with the container blocked | 1.8 seconds |
+| Preview with all tags enabled | 3.0 seconds |
+| Preview with the survey tag paused | 2.6 seconds |
+
+Blocking the container reduced the measured time by 0.6 seconds. Pausing the survey reduced it by 0.4 seconds in Preview. Comparing the last row with the live page would make the paused version look slower because the two runs used different modes.[^1]
+
+Check that the button still works and the expected purchase fires in the final configuration. If disabling a script also removes the checkout step, you measured a different journey.
 
 ## Make it faster
 
-1. **Delete tags** nobody uses. Label every tag with its owner and remove those without one. Pausing helps less, because a paused tag still takes up some space.[^1] Old versions keep a copy.[^1]
+1. **Review unused tags.** Confirm the owner and purpose before removal. Check for seasonal campaigns and rarely used payment methods. Pausing a tag in a draft lets you test the change, though a paused tag still takes up some space.[^1]
 2. **Fire on fewer pages.**[^1] A checkout survey does not need All Pages.
 3. **Fire later.** Chat and surveys can wait until the page has loaded or for the first interaction.[^1] Delaying analytics means losing visitors who leave first.
 4. **Move to destination tags.**

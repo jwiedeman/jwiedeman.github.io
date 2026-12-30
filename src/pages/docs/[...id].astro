@@ -42,8 +42,26 @@ const crumbs = [
   ...(isIndex ? [] : [...(shelf ? [{ label: shelf.label, href: `${docUrl(book.id)}#${anchor(shelf.id)}` }] : []), { label: shortTitle(page!), href: docUrl(id) }]),
 ];
 const isInstall = page?.rel === 'setup/install' && book.kind === 'platform';
+const headline = isIndex ? `${book.name} documentation` : page?.shelf === 'with' ? title : `${book.name} — ${title}`;
+const url = new URL(docUrl(id), Astro.site).href;
+const metadata = {
+  '@context': 'https://schema.org',
+  '@type': page ? 'WebPage' : 'CollectionPage',
+  url, name: headline, description: summary, inLanguage: 'en',
+  lastReviewed: checked ?? undefined,
+  breadcrumb: {
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map(({ label, href }, i) => ({
+      '@type': 'ListItem', position: i + 1, name: label, item: new URL(href, Astro.site).href,
+    })),
+  },
+  mainEntity: page ? {
+    '@type': 'TechArticle', headline, description: summary, mainEntityOfPage: url,
+    citation: sources.map(s => s.url),
+  } : undefined,
+};
 ---
-<Layout title={isIndex ? `${book.name} documentation` : page?.shelf === 'with' ? title : `${title} / ${book.name}`} description={summary} headingTracker={false} breadcrumbs={crumbs}>
+<Layout title={headline} description={summary} structuredData={metadata} headingTracker={false} breadcrumbs={crumbs}>
   <span hidden data-pagefind-filter={`platform:${book.name}`}></span>
   <div class="container">
     <div class="doc-search" data-pagefind-ignore>
@@ -71,7 +89,9 @@ const isInstall = page?.rel === 'setup/install' && book.kind === 'platform';
           <p class="doc-head__summary">{summary}</p>
           <p class="doc-head__meta" data-pagefind-ignore>
             {isIndex && <span>{[CATEGORIES[book.category], years, book.owner, book.status !== 'active' && book.status.toUpperCase()].filter(Boolean).join(' / ')}</span>}
-            {checked && <span>Checked {checked} against <a href="#sources">{sources.length} {sources.length === 1 ? 'source' : 'sources'}</a></span>}
+            {!isIndex && book.status !== 'active' && <span>{book.name} {book.ended ? `ended ${book.ended}` : book.status === 'dead' ? 'is retired' : 'is being phased out'}</span>}
+            {checked && <span>Reviewed <time datetime={checked}>{checked}</time>{sources.length > 0 && <> · <a href="#sources">{sources.length} {sources.length === 1 ? 'source' : 'sources'}</a></>}</span>}
+            {page?.status === 'reviewed' && <span>Some claims still need individual citations.</span>}
             {page && !checked && <span class="doc-head__unchecked">Not rechecked yet. Carried over from older docs, so details may be wrong or out of date.</span>}
             {page?.applies_to && <span>Applies to {page.applies_to}</span>}
           </p>

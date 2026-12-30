@@ -118,6 +118,13 @@ Besides the above, the export has no modeled visitors[^7] and no Google signals 
 
 ## GA4 against Google Ads
 
-By default, Ads counts a conversion on the day of the click, not the day it happened. Its columns marked **by conv. time** remove that difference. Attribution models and lookback windows differ too, and Google calls gaps of up to 20% expected.[^8] Each product also uses its own time zone setting.[^6]
+Suppose someone clicks an ad on January 31 and buys on February 2. The purchase appears to fall in different months depending on the Google Ads column.[^8]
 
-Clicks are not sessions: one visitor can click twice in a session, or leave before the tag loads. When the two must agree, use the **Conversion performance** report in GA4's Advertising section.[^9]
+| Google Ads column | Where to look for this sale |
+|---|---|
+| All conv. | January 31, the ad interaction date |
+| All conv. (by conv. time) | February 2, the conversion date |
+
+Compare the same conversion action by conversion time first. Check the time zones in both accounts,[^6] then compare [attribution models and lookback windows](doc:google-analytics/use/attribution). Google describes discrepancies of up to 20% with different attribution models.[^8] That figure cannot tell you whether your own setup is working.
+
+For conversion comparisons, use the **Conversion performance** report in GA4's Advertising section.[^9] Compare traffic separately. A visitor can click twice during one session or leave before the tag loads, so a difference between clicks and sessions alone does not establish that conversions are missing.

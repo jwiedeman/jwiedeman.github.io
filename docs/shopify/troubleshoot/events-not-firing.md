@@ -54,7 +54,8 @@ sources:
       - "/{locale}/cart/add.js"
   - url: https://shopify.dev/docs/api/web-pixels-api/standard-events/checkout_started
     quotes:
-      - "this event is triggered every time a customer enters checkout"
+      - "For Checkout Extensibility, this event is triggered every time a customer enters checkout."
+      - "For non-checkout extensible shops, this event is only triggered the first time a customer enters checkout."
   - url: https://shopify.dev/docs/apps/build/online-store/script-tag-deprecation/storefront
     quotes:
       - "a script tag and its replacement running at the same time will load your script twice, which can double-count analytics events"
@@ -113,4 +114,8 @@ A custom pixel runs in a sandboxed frame that cannot reach the store's page.[^1]
 
 ## It fires too often
 
-Two installations are the usual reason, for example an app's old script tag next to its new pixel.[^15] `checkout_started` is an exception: it is sent each time a customer enters checkout.[^14]
+Compare the [Shopify event](doc:shopify/reference/events#what-surprises-people) with what each destination received before removing an installation.
+
+- **Two checkout starts.** With Checkout Extensibility, going back to the cart and re-entering checkout can produce a second `checkout_started`. Without it, only the first entry triggers that event.[^14]
+- **One Shopify event and two destination hits.** Check whether an app's old script and its new pixel both send the same action.[^15] Compare destination IDs as well as names.
+- **Only one storefront template is affected.** Compare its layout and app embeds with those of a working template. Check for a [manual installation](doc:shopify/setup/add-scripts#theme-code) left behind during migration.

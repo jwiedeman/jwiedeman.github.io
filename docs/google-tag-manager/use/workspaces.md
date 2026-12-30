@@ -52,6 +52,15 @@ When someone creates a version, every other workspace shows that it is out of da
 
 If both of you changed the same item, GTM reports a conflict. For each one, choose to **ignore** the published change (keep yours) or **copy** it (take theirs). Keeping yours overwrites the other person's change when you publish,[^1] so ask them first. Then [preview](doc:google-tag-manager/use/preview) again, because nobody has tested the combined result.
 
+### Keep two edits to the same tag
+
+Suppose you added a `form_id` parameter to a lead tag. A colleague changed its destination ID in another workspace and published first. Both edits belong in the next version.
+
+1. Write down your parameter name and the variable it uses before resolving the conflict.
+2. Copy the colleague's version of the tag into your workspace, then reapply your parameter. Choosing **ignore** instead would retain your old destination ID in this example.[^1]
+3. In [Preview](doc:google-tag-manager/use/preview#trace-one-missing-lead), submit one test enquiry. Check the destination ID and the value of `form_id` on the same hit.
+4. Describe both changes in the [version](doc:google-tag-manager/use/publish) so the next person can verify them independently.
+
 ## Free-account habits
 
 With only [[fact:google-tag-manager#free_workspaces]], an abandoned workspace blocks a colleague. Publish or delete workspaces when the work ends. If an agency and an internal team share a container, give each one a named workspace, and keep one free for small, urgent fixes, as Simo Ahava advises.[^3]

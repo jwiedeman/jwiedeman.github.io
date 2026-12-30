@@ -1,8 +1,8 @@
 ---
 title: Events
-summary: AdRoll accepts 13 event names, five for shops (homeView, productSearch, pageView, addToCart, purchase) and eight for B2B sites, with the same names in the pixel and the server API.
-status: reviewed
-checked: 2026-12-22
+summary: AdRoll documents 13 standard event names, five for shops (homeView, productSearch, pageView, addToCart, purchase) and eight for B2B sites, with the same names in the pixel and the server API.
+status: proven
+checked: 2026-12-29
 sources:
   - url: https://apidocs.nextroll.com/guides/pixel-javascript-api.html
     quotes:
@@ -14,20 +14,30 @@ sources:
   - url: https://apidocs.nextroll.com/server-to-server-api/events.html
     quotes:
       - "Event type. One of the following"
+      - "highValuePage: See High-value page event."
+      - "gatedContent: See Gated content event."
+      - "demoRequest: See Demo request event."
+      - "signupPlan: See Signup plan event."
+      - "signupTrial: See Signup trial event."
+      - "contactSales: See Contact sales event."
+      - "liveChat: See Live chat event."
+      - "formFill: See Form fill event."
+      - "Supports three-letter ISO 4217 currency codes."
+      - "The price of the product added."
       - "It serves as the default event type when a more specific event"
       - "event_attributes.keywords"
       - "event_attributes.order_id"
       - "The currency must match what is specified in the event-level currency field."
       - "Please let us know if you need additional events to better represent your needs."
-  - url: https://web.archive.org/web/20250903082645/https://help.adroll.com/hc/en-us/articles/360045120371-User-Event-Audience
+  - url: https://help.adroll.com/hc/en-us/articles/360045120371-User-Event-Audience
     quotes:
-      - "Homepage, Product search, Page view, Cart, or Conversion"
-      - '{"segment_name":"Enter Segment ID here"}'
-  - url: https://web.archive.org/web/20251114093229/https://help.adroll.com/hc/en-us/articles/360040116252-Connect-AdRoll-to-your-Site-Add-the-Pixel-to-your-Website-Header
+      - "Homepage homeView Product search productSearch Page view pageView Cart addToCart Conversion purchase"
+      - "Event JS Match audience"
+  - url: https://help.adroll.com/hc/en-us/articles/360040116252-Connect-AdRoll-to-your-Site-Add-the-Pixel-to-your-Website-Header
     quotes:
       - "There is no throttling in terms of request rate"
       - "should be in the order of 1-2 requests per second"
-  - url: https://web.archive.org/web/20261104060144/https://help.adroll.com/hc/en-us/articles/212629938-Enhanced-Conversion-Tracking
+  - url: https://help.adroll.com/hc/en-us/articles/212629938-Enhanced-Conversion-Tracking
     quotes:
       - "If no currency code is specified, reporting defaults to USD."
   - url: https://gist.github.com/dennismarlowe/48740ac871a8f86b2ab8b4510ac585f9
@@ -42,7 +52,7 @@ sources:
       - '/?event_name="+window.encodeURIComponent(a)'
 ---
 
-The names are the same whether you send them with `adroll.track()` in the browser or through the [server API](doc:adroll/setup/server-side).
+Use the same standard names with the browser pixel and the [server API](doc:adroll/setup/server-side).[^1][^2] The dashboard uses shorter labels for some of them.[^3]
 
 ## Event names
 
@@ -52,11 +62,11 @@ The list for shops:[^2]
 |---|---|---|
 | `homeView` | Homepage | The home page loads |
 | `productSearch` | Product search | Search results are shown |
-| `pageView` | Page view | Any page loads. The base pixel sends this one itself |
+| `pageView` | Page view | Any page loads. Use this for a general visit |
 | `addToCart` | Cart | A product goes into the cart |
 | `purchase` | Conversion | An order completes |
 
-The list for B2B sites:[^1]
+The pixel and server guides list these B2B actions.[^1][^2]
 
 | `event_name` | Send it when |
 |---|---|
@@ -69,7 +79,7 @@ The list for B2B sites:[^1]
 | `liveChat` | A chat session starts |
 | `formFill` | Any other form is completed |
 
-AdRoll ties these names to User Event audiences,[^1] so do not invent your own. The pixel sends whatever name it is given without checking it,[^8] so a misspelled name raises no error in the browser. For an action with no matching name, use an audience ID, as in [track conversions](doc:adroll/setup/track-events#pick-an-audience-type).
+AdRoll ties these names to User Event audiences,[^1] so do not invent your own. The pixel encodes the name in a request parameter.[^8] Seeing that request alone does not prove the audience rule matched. For an action with no matching name, consider Event JS Match[^3], as in [track conversions](doc:adroll/setup/track-events#pick-an-audience-type).
 
 `productView` appears in an older sample from AdRoll's help pages[^7] but on neither current list. AdRoll's current example for a product page sends `pageView` with the product's details.[^1]
 
@@ -82,7 +92,6 @@ AdRoll ties these names to User Event audiences,[^1] so do not invent your own. 
 | `conversion_value` | `purchase` | Order value[^2] |
 | `currency` | `purchase`, `addToCart` | Three-letter code.[^2] Reports assume USD without one[^5] |
 | `keywords` | `productSearch` | What the visitor typed[^2] |
-| `segment_name` | `pageView` | The ID of a custom audience[^3] |
 
 A product has `product_id`, `product_group`, `price`, `quantity` and `category`.[^2] The pixel guide adds `product_action`.[^1]
 

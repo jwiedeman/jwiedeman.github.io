@@ -60,6 +60,18 @@ If the account has [[fact:google-ads#mpa_admin_threshold]], another administrato
 
 For invitations made through the API, the email goes out only after that approval.[^4] If someone says they never got the email, look for a pending request first. More in [multi-party approval](doc:google-ads/admin/roles#multi-party-approval).
 
+### An invitation email never arrived
+
+Check the account's invitation status before sending another invitation.
+
+| What you find | Next step |
+|---|---|
+| An administrator still needs to approve | Ask a second administrator to review the pending request.[^3] |
+| The request expired | Confirm the person still needs access and start a new request.[^3] |
+| The invitation is available but the person sees no account | Check which Google Account they used to accept it.[^1] |
+
+If the account has exactly three administrators, see [why the published thresholds differ](doc:google-ads/admin/roles#exactly-three-administrators) before ruling out an approval delay.
+
 ## Change someone's access level
 
 On the same screen, point at the person's level in the **Access level** column, click the arrow and choose a new level.[^1] The same approval rule applies.[^3]

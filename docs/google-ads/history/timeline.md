@@ -98,8 +98,16 @@ order: 1
 | Apr 2026 | Enhanced conversions for web and for leads merged into one setting[^11] |
 | Jun 1, 2026 | Daily, hourly and weekly statistics kept for only 37 months. See [limits](doc:google-ads/reference/limits#reporting-history)[^12] |
 | Jun 15, 2026 | The Google Ads API closes offline conversion import to new users, in favor of the Data Manager API[^13] |
-| Jun 15, 2026 | Consent mode alone decides whether the Analytics tag collects Google Ads cookies and IDs. Before, the Google signals setting counted too[^14] |
+| Jun 15, 2026 | Google begins moving control of Google Ads cookie and ID collection from the combination of Google signals and consent mode to consent mode alone.[^14] |
 | Jul 27, 2026 | Approval by a second administrator starts rolling out to user changes made through the API[^15] |
 | Aug 20, 2026 | Google announces that Google tags become Tag Manager containers, and that new snippets have no `gtag('config')` command[^16] |
 
 Dates from 2022 on are those Google announced. Where a rollout was gradual, your account may have changed later.
+
+## Reading an older implementation guide
+
+| If the guide assumes… | Check before following it |
+|---|---|
+| A new integration can upload offline conversions through the Google Ads API | [Available import methods](doc:google-ads/setup/server-side#ways-to-send) and the account's existing access |
+| An API call sends an invitation immediately | [Second administrator approval](doc:google-ads/admin/add-users#when-a-second-admin-has-to-approve) and the request status |
+| Every Google tag has a `config` line | [Which snippet is installed](doc:google-tag-manager/setup/install#which-id-goes-in-the-snippet) and whether Tag Manager already supplies the destination |

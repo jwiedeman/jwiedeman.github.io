@@ -69,7 +69,13 @@ Two restrictions can be added to any role:[^1]
 
 Hidden figures show as 0 in reports, which people can mistake for real zeros, so tell them. The restrictions apply to the API too. One set on the account cannot be lifted for a single property.[^1]
 
-They are not a full wall:
+### When one analyst sees zero revenue
+
+Suppose two analysts open the same property, date range and report. Both see 12 purchases, but only one sees revenue. Check **No Revenue Metrics** on the affected account and property before changing the purchase tag. If the discrepancy concerns return on ad spend, check both restrictions because either can hide it.[^1][^3]
+
+If both analysts have unrestricted access and revenue is still missing, compare the [purchase value and currency](doc:google-analytics/setup/ecommerce#purchase) with a known order.
+
+Three details matter when reviewing these restrictions.
 
 - The number of purchases is still visible.[^3]
 - A custom metric is hidden only if it was marked as cost or revenue.[^1]

@@ -1,10 +1,10 @@
 ---
 title: Roles
-summary: AdRoll has two roles, Administrator and General User; administrators handle billing and users, and a General User can be limited to some advertiser profiles and given billing access or not.
-status: reviewed
-checked: 2026-12-22
+summary: Administrators manage users and billing. General Users can work in selected advertiser profiles with optional billing access.
+status: proven
+checked: 2026-12-29
 sources:
-  - url: https://web.archive.org/web/20250916133816/https://help.adroll.com/hc/en-us/articles/212675587-Adding-and-Managing-Users
+  - url: https://help.adroll.com/hc/en-us/articles/212675587-Adding-and-Managing-Users
     quotes:
       - "Administrators have full account control, including managing billing and other users, while General Users can be assigned specific profiles and limited billing access."
       - "General User: Limited access."
@@ -29,8 +29,8 @@ order: 2
 
 Access has two parts: the role, and **Profile Access**, which is either chosen profiles or **All Advertiser Profiles**.[^1]
 
-There is no read-only role. AdRoll's developer guide says it offers only full access and is considering read-only access.[^2] Assume that a General User can change campaigns and budgets in every profile they can open. For people who only need numbers, schedule a report by email instead.[^3]
+The developer guide says read-only access is under consideration.[^2] Do not treat General User as a viewer role. For people who only need numbers, schedule a report by email instead.[^3]
 
 Seats are unlimited, and AdRoll's activity log is only useful if each person has their own login,[^1] so do not share one.
 
-A user belongs to a single organization.[^2] An agency therefore cannot use one login in several clients' accounts. AdRoll expects agencies to work the other way round, with one organization and an advertiser profile for each client.[^2]
+A user belongs to a single organization.[^2] AdRoll describes a typical agency setup with one advertiser profile per client.[^2] Check the client name before granting access to all profiles.

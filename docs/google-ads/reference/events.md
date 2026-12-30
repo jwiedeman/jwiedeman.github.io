@@ -117,3 +117,15 @@ Customer details for [enhanced conversions](doc:google-ads/setup/enhanced-conver
 ## Cart data
 
 A purchase can also carry the products sold, in an `items` array, which adds reports on items, basket size and, with your costs, profit. It works only for purchase actions used for bidding, and only for products in a Merchant Center account linked to Google Ads. Each item ID must match the `id` in the Merchant Center feed exactly.[^7]
+
+### Which ID is wrong?
+
+For a single order with two products, compare these three identifiers separately.
+
+| Identifier | Example | Compare with |
+|---|---|---|
+| `send_to` | `AW-XXXXXXXXX/LABEL` | Conversion ID and label from the intended action[^3] |
+| `transaction_id` | `ORDER-10023` | The shop's order record. Reuse it if the same order is sent again.[^4] |
+| Item IDs | `shirt-navy-m`, `cap-black` | The two corresponding Merchant Center feed IDs[^7] |
+
+If the order appears but one product is missing, check that product's feed entry first. For example, a parent ID of `shirt` does not exactly match a variant ID of `shirt-navy-m`.[^7]

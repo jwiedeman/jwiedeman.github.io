@@ -33,6 +33,15 @@ They get an email, and an **Invitations** card on the Accounts screen at tagmana
 
 To give access to a single container, start from [[fact:google-tag-manager#container_users_path]] instead. The steps are the same, without the account permission.[^1]
 
+### Invite an agency for one campaign
+
+Suppose an agency needs to prepare a new lead tag for the shop. Your team will review and publish the change.
+
+1. Start from the shop container. Match the `GTM-` ID to the one installed on the shop before inviting anyone.
+2. Give the agency [Edit access](doc:google-tag-manager/admin/roles#container-level) there. Keep the publishing step with the person responsible for the live site.[^1]
+3. After acceptance, ask the editor to confirm the container ID and create a [workspace](doc:google-tag-manager/use/workspaces) for the campaign.
+4. Record when the campaign ends and who will [review and remove access](doc:google-tag-manager/admin/remove-users).
+
 ## If they cannot see it
 
 - They are signed in to a different Google Account from the one you invited.

@@ -120,4 +120,17 @@ These belong to the old theme and do not move by themselves:
 - App embeds, which are switched on per theme[^5]
 - App blocks, section content and settings, which are stored in the theme's own files[^8]
 
-[Pixels](doc:shopify/setup/add-scripts#custom-pixel) are not activated in a theme,[^5] so they are not affected. Products, orders and pages are store data, not theme files.
+[Pixels](doc:shopify/setup/add-scripts#custom-pixel) are configured separately from the theme.[^5] Products, orders and pages are store data. A pixel can still depend on a [custom event published by the old theme](doc:shopify/setup/data-layer#publish-your-own-event), so check the event source when you switch.
+
+### Compare the same product in both themes
+
+Choose a product with two variants and a price difference. Open it first in the current theme and then in the preview of the replacement. Repeat the same actions.
+
+| Action | Check |
+|---|---|
+| Open the page | The product title, selected variant and currency match. |
+| Pick another variant | The displayed price and the ID sent to analytics update together. |
+| Add it to the cart | One addition appears with the selected ID and quantity. |
+| Open a page that uses an app block | The block appears once and the surrounding content stays in place. |
+
+If only the new theme fails, compare its app embeds, blocks and event handlers before changing store-wide pixel settings.

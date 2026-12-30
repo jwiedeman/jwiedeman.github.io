@@ -77,7 +77,9 @@ You can also end it yourself. These steps come from Eva, a commerce agency that 
 
 Removal cannot be undone. To come back, the agency has to send a new request.
 
-Ending access does not undo their work. Look for apps, pixels and theme code they added, and ask which accounts those report to.
+Ending access leaves the agency's changes in place. Before a planned handover, ask the agency to list each app, pixel and theme edit, where it sends data and who can change it. For a purchase pixel, get the destination account and pixel ID. Have someone on the store team sign in with their own account and find that exact ID.
+
+If the agency also had direct access to an ad account or analytics property, review those memberships separately. Use the [offboarding checklist](doc:shopify/admin/remove-users) for shared credentials and app access.
 
 ## What a collaborator cannot do
 

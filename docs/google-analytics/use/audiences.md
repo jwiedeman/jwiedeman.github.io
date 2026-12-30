@@ -13,6 +13,7 @@ sources:
       - "Click Add sequence to include to add users who meet conditions that occur in a specific order"
       - "Click Add group to exclude to create a condition that excludes specific users."
       - "Select Exclude from audience permanently to exclude users from the audience if they've ever met the condition."
+      - "Select Exclude from audience temporarily to exclude users from the audience during periods when they meet the condition."
       - "Membership duration: Max 540 days/18 months from the time user is added to audience last."
       - "After you create an audience, you can edit only the name and description."
       - "it can take 24-48 hours for the audience to accumulate new users"
@@ -25,6 +26,9 @@ sources:
       - "You can't access or restore archived audiences."
   - url: https://support.google.com/analytics/answer/9846734
     quotes:
+      - "Model quality must be sustained over a period of time to be eligible."
+      - "a property has to send the purchase (recommended for collection) and/or in_app_purchase (collected automatically) events."
+      - "When you collect the purchase event, you need to also collect the value and currency parameters for that event."
       - "In the last 28 days, over a seven-day period, at least 1,000 returning users must have triggered the relevant predictive condition (purchase or churn) and at least 1,000 returning users must not."
       - "You can check the eligibility status of each prediction by going to the predictive section within suggested-audience templates in the audience builder."
       - "will not be active within the next 7 days"
@@ -59,7 +63,16 @@ You need the Marketer role or higher.[^1]
 5. Set the **membership duration**, up to 540 days.
 6. Save.
 
-Example, people who left a cart: include `add_to_cart`, exclude `purchase`, duration 7 days.
+### Should a previous buyer qualify?
+
+Suppose you include people who triggered `add_to_cart`, exclude people who triggered `purchase` and set membership to seven days. Decide what should happen to someone who bought last month and started another cart today.[^1]
+
+| Goal | Exclusion to use |
+|---|---|
+| Reach shoppers who have never bought, as far as GA4 can tell | Permanently exclude anyone who has met the purchase condition.[^1] |
+| Allow previous buyers to qualify again | Use a temporary exclusion and check when the purchase condition stops being true.[^1] |
+
+Seven days of membership does not establish that a particular cart sat untouched for seven days. Someone who just added an item could already qualify. If you need to identify the exact items left behind, compare the audience logic with individual cart and order records.
 
 **Get it right first time.** After saving, only the name and description can be edited.[^1] To change a rule, make a new audience.
 
@@ -81,7 +94,13 @@ Expect the list in Ads to be a different size from the audience in GA4.[^1] With
 
 ## Predictive audiences
 
-GA4 can predict who will buy or stop visiting in the next 7 days. Within a seven-day period in the last 28 days, it needs at least 1,000 returning users who did the thing and 1,000 who did not. The audience builder shows whether you qualify, in the predictive section of the suggested audiences.[^2]
+GA4 can estimate the likelihood of a purchase or churn over the next seven days. Check eligibility under the predictive section of suggested audiences.[^2]
+
+If the audience is unavailable, check three things.[^2]
+
+1. **Returning users.** Within one seven-day period in the last 28 days, at least 1,000 returning users must have met the predictive condition and at least 1,000 must have missed it. For example, 1,500 returning buyers and 900 returning non-buyers fall short, even though the total exceeds 2,000.
+2. **Purchase data.** For purchase probability and predicted revenue, send `purchase` or `in_app_purchase`. Include `value` and `currency` on `purchase` events.
+3. **Model quality.** Google also requires sustained model quality. Passing the user thresholds alone does not guarantee eligibility.
 
 ## Limits
 

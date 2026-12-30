@@ -1,6 +1,6 @@
 ---
 title: Plans and prices
-summary: US prices, fees and the differences between plans that change what you can do, not only what you pay.
+summary: Compare Shopify's US plan prices, staff limits and checkout features. Calculate when a lower transaction rate could cover a higher subscription.
 status: proven
 checked: 2026-12-22
 sources:
@@ -37,7 +37,7 @@ US prices on December 22, 2026.[^1] Prices and payment options differ by country
 |---|---|---|---|---|
 | Per month, paid monthly | $39 | $105 | $399 | From $2,300 |
 | Per month, paid yearly | $29 | $79 | $299 | Not listed |
-| Online card rate (Shopify Payments) | 2.9% + 30¢ | 2.7% + 30¢ | 2.5% + 30¢ | From 2.25% + 30¢ |
+| Standard online card rate (Shopify Payments) | 2.9% + 30¢ | 2.7% + 30¢ | 2.5% + 30¢ | From 2.25% + 30¢ |
 | Fee when you use another payment provider | 2% | 1% | 0.6% | 0.2% |
 | Staff accounts besides the owner | [[fact:shopify#users_basic]] | [[fact:shopify#users_grow]] | [[fact:shopify#users_advanced]] | [[fact:shopify#users_plus]] |
 | Inventory locations | 10 | 10 | 10 | 200 |
@@ -50,12 +50,25 @@ Most plans cost $1 a month for the first three months. Shopify also returns part
 
 **You need a second person in the admin.** That means Grow. The pricing page lists no staff accounts for Basic.[^1] Agencies and freelancers can still get in with a [collaborator account](doc:shopify/admin/collaborators), which does not count toward the staff limit.[^3]
 
-**Card fees.** The lower rate pays for Grow once online card sales pass roughly $33,000 a month: 0.2% of that is $66, the gap between the two monthly prices. The step to Advanced is $294, so it needs about $147,000. These sums leave out the subscription credit.
-
-**You cannot use Shopify Payments.** Then the fee for other providers decides, and it moves the break-even point a long way down. Grow saves 1% of sales compared with Basic, so it pays for itself from about $6,600 a month. Advanced saves another 0.4%, which takes about $73,500.
+**Payment fees.** Use the rates that apply to the store's actual transactions. The [break-even examples](#compare-payment-fees) below separate standard online cards from sales subject to Shopify's third-party transaction fee.
 
 **You want to connect your own software.** On Basic, custom apps get limited data access.[^1] Check that a planned integration works there before you build it.
 
 **You want to change checkout.** Your own content in the contact, shipping and payment steps needs Plus. The thank you and order status pages do not.[^2]
 
-**Tracking.** This is not a reason to upgrade. App pixels, which see checkout and purchases, work on every plan except Starter.[^2]
+**Tracking.** App pixels can receive checkout and purchase events on every plan except Starter.[^2] Check the integration's other requirements before upgrading for tracking alone.
+
+## Compare payment fees
+
+Divide the extra monthly subscription cost by the rate reduction expressed as a decimal. For example, moving from Basic to Grow on monthly billing costs an additional $66. Standard online card rates fall by 0.2 percentage points. At $33,000 of qualifying sales, $33,000 × 0.002 equals $66. The fixed 30¢ per transaction cancels out because both plans charge it.[^1]
+
+These are monthly sales volumes at which the fee difference equals the subscription difference, using the US prices above.[^1]
+
+| Plan change | Billing basis | Standard online cards only | Third-party transaction fees only |
+|---|---|---:|---:|
+| Basic to Grow | Monthly | $33,000 | $6,600 |
+| Basic to Grow | Annual, monthly equivalent | $25,000 | $5,000 |
+| Grow to Advanced | Monthly | $147,000 | $73,500 |
+| Grow to Advanced | Annual, monthly equivalent | $110,000 | $55,000 |
+
+For a mixed store, calculate each portion separately. For example, $20,000 in standard online card sales and a separate $2,000 subject to third-party fees would save $40 plus $20 on Grow. That falls $6 short of the $66 monthly subscription increase. These examples exclude introductory offers, subscription credits and any changes in the payment provider's own fees.

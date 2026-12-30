@@ -61,6 +61,16 @@ You choose the type when you create the container.[^1]
 | AMP | AMP pages |
 | Server | [A server you run](doc:google-tag-manager/setup/server-side) |
 
+### One checkout with two containers
+
+When a shop uses [server-side tagging](doc:google-tag-manager/setup/server-side), record the web and server container IDs separately. A browser change and a server change can affect the same purchase at different points.
+
+| Change | Where to start |
+|---|---|
+| The checkout should send an order ID with the purchase | Website code and the web container's [data layer](doc:google-tag-manager/setup/data-layer) |
+| A field should be removed before forwarding to a vendor | Server container [transformations](doc:google-tag-manager/use/server-containers#transformations) |
+| A new developer needs to see both sides | Review [access to each container](doc:google-tag-manager/admin/roles#container-level) separately |
+
 ## Google tags that are containers
 
 Google is turning its own tags, with IDs such as `G-` and `AW-`, into containers,[^3] so you may come across containers that nobody created as such. Before deleting one, find out which site uses the ID, because it may be a live Google tag.

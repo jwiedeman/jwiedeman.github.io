@@ -51,7 +51,7 @@ sources:
       - "If scores differ by 20 or more points, then you're likely affected"
   - url: https://shopify.dev/docs/apps/build/marketing/pixels
     quotes:
-      - "loaded in a strict sandbox environment using web workers"
+      - "loaded in a `strict` sandbox environment using [web workers]"
       - "The lax sandbox is an iframe element"
 order: 3
 ---
@@ -108,10 +108,12 @@ Use an image tag, not a CSS background, which the browser finds late, and do not
 If the first reply is slow, look for:[^1]
 
 - Loops inside loops, such as every variant of every product in a collection. The cost grows with the catalog, so a theme that was fast at launch slows down later
-- Metafields read inside a loop. Read them once, before it
+- Repeated reads of the same metafield. Read a shared shop setting once before the loop. Keep product-specific values with their product so the first product's data does not appear on every card
 - Lists fetched whole. `limit` helps for `collection.products` and `collections`; other lists need `paginate`
 
 The **Shopify Theme Inspector** extension for Chrome shows the time spent in each section and snippet.[^3]
+
+For example, a collection showing 24 products with eight variants each runs the inner loop 192 times if every variant is inspected. A product card that needs only the selected variant may not need that loop. Compare the same collection before and after the change and check the price on more than one card.
 
 ## The order of things in `<head>`
 

@@ -1,21 +1,40 @@
 ---
 title: Add a user
-summary: From your profile icon choose Invite Members, pick the organization, enter the email and access level, and send; the person appears once they accept the email.
-status: reviewed
-checked: 2026-12-16
+summary: Invite a teammate to a Hotjar organization by email. The person appears in the team list only after accepting.
+status: proven
+checked: 2026-12-29
 sources:
-  - https://help.hotjar.com/hc/en-us/articles/36819972987153
-  - https://help.hotjar.com/hc/en-us/articles/36820004959889
+  - url: https://help.hotjar.com/hc/en-us/articles/36819972987153-How-to-Add-or-Remove-Team-Members
+    quotes:
+      - "Click on your Profile Icon, then Invite Members."
+      - "Click the Organization dropdown"
+      - "Enter an email address and access level for each member, then click Send Invites."
+      - "until they accept the invitation email"
+      - "spam or bulk mail folders"
+      - "allow any email messages coming from @hotjar.com"
+  - url: https://help.hotjar.com/hc/en-us/articles/36820004959889-Team-Member-Permissions
+    quotes:
+      - "Visit your Team page."
+      - "Find the relevant Organization and team member, then click the access dropdown."
+      - "Select either Read Only, Read & Write, or Admin permissions."
+      - "Changing permissions does not change the Account Owner role"
+      - "apply to all the Sites that are part of that Organization"
 order: 2
 ---
 
-1. Click your profile icon, then **Invite Members**.
-2. Choose the **Organization**. The person will see every site in it.
-3. Enter the email address and a [level](doc:hotjar/admin/roles): Read Only, Read & Write or Admin.
+Ask an Admin or the Account Owner to send the invitation. Check [which sites and actions the role covers](doc:hotjar/admin/roles) first.
+
+## Send an invitation
+
+Use the profile menu to invite each person by email.[^1]
+
+1. Select the profile icon and **Invite Members**.
+2. Choose the **Organization**.
+3. Enter an email address and access level for each person.
 4. Click **Send Invites**.
 
-The person is not listed on [[fact:hotjar#team_page]] until they accept the email. If it does not arrive, have them check spam and ask their IT team to allow mail from `@hotjar.com`. Organizations using SAML single sign-on invite people differently.
+The team list shows the new member only after they accept. If the invitation is missing, ask them to check spam and bulk mail. For a company inbox, ask IT to check whether it accepts messages from `@hotjar.com`.[^1]
 
 ## Change someone's level
 
-You need Admin or to be the Account Owner. On [[fact:hotjar#team_page]], find the organization and the person, open the access drop-down and choose the new level. It applies to every site in that organization. This does not change who the Account Owner is.
+On [[fact:hotjar#team_page]], find the organization and the person. Open the access menu and select **Read Only**, **Read & Write** or **Admin**. This changes access across the organization's sites and leaves account ownership intact.[^2]

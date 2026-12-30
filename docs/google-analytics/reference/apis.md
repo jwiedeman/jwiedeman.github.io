@@ -49,10 +49,11 @@ sources:
       - "The analytics-mcp package on PyPI"
   - url: https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/runReport
     quotes:
-      - "https://www.googleapis.com/auth/analytics.readonly"
+      - "Requires one of the following OAuth scopes: https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/analytics"
   - url: https://developers.google.com/analytics/devguides/reporting/data/v1/quotas
     quotes:
       - "details the tokens consumed by that specific request and the remaining quota balances"
+      - 'You can specify "returnPropertyQuota": true in an API request to see the current property quota token status.'
   - url: https://docs.cloud.google.com/sdk/gcloud/reference/auth/application-default/print-access-token
     quotes:
       - "print an access token for your current Application Default Credentials"
@@ -105,7 +106,13 @@ curl -X POST "https://analyticsdata.googleapis.com/v1beta/properties/123456789:r
   }'
 ```
 
-The token must carry the `analytics.readonly` scope.[^9] We have not run these commands against a live property.
+The `runReport` method accepts either `analytics.readonly` or `analytics`. The read-only scope is sufficient for this report.[^9] We have not run these commands against a live property.
+
+### Compare the response with the interface
+
+The example requests 28 complete calendar days ending yesterday. Match that range in [Traffic acquisition](doc:google-analytics/use/reports) and compare sessions by **Session default channel group**. Keep all key events selected. Filtering the interface to purchases alone would answer a different question.
+
+For example, a row with 100 sessions and 12 key events tells you how often the events happened. It does not establish that 12 sessions had a key event. See [how key event rates differ from counts](doc:google-analytics/reference/metrics#calculate-both-key-event-rates).
 
 The API is not a way around the limits of reports. It has the same kinds of [thresholds, (other) rows and estimated user counts](doc:google-analytics/troubleshoot/why-numbers-differ), and because its sampling can differ from the interface, small differences between the two are normal.[^2] Set `returnPropertyQuota` to see how much of your [allowance](doc:google-analytics/reference/limits) each request uses,[^10] and store results instead of asking again on every page load.
 

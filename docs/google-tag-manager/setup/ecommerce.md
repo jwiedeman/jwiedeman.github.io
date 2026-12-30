@@ -30,6 +30,8 @@ Check first whether your shop platform or a plugin already sends GA4 ecommerce e
 
 ## Push the data
 
+The example assumes the data layer exists. It uses the same $109.97 test order as the [automated purchase check](doc:concepts/tracking/tag-validation#automate-the-purchase). We tested the push locally with an array in place of the container. We have not sent it to a live destination.
+
 ```javascript
 dataLayer.push({ ecommerce: null });
 dataLayer.push({
@@ -64,11 +66,25 @@ Every item needs `item_id` or `item_name`; send both. Always send `currency` wit
 
 2. Create a **Google Analytics: GA4 Event** tag. Event Name: `{{Event}}`.[^1]
 3. Under **More Settings → Ecommerce**, tick **Send Ecommerce data** and choose **Data Layer**.[^1]
-4. Attach the trigger, preview a full test order, and publish.
+4. Attach the trigger and save the draft. Run the order checks below before publishing.
 
 Do not shorten the pattern to `.*`. The tag would then send every data layer event to GA4, including GTM's own.[^3]
 
 With the Data Layer option, the `ecommerce` object must follow GA4's format.[^1] If your site uses another shape, such as the old Universal Analytics `products` format, change the site, or leave the option off, convert the object in a variable, and add `items`, `value`, `currency` and `transaction_id` as event parameters by hand. Google offers both ways.[^1]
+
+## Verify the order before publishing
+
+Follow order `T-10045` through [Preview](doc:google-tag-manager/use/preview). If a number differs, find the first point where it changes.
+
+| Check | Expected result for this order |
+|---|---|
+| Shop | Two pairs of headphones at $49.99 and one cable at $9.99 |
+| Data layer | Two item rows, three units, `value` of 109.97 and `currency` of USD |
+| Payment receipt | $124.76 including $8.80 tax and $5.99 shipping |
+| Tag | One run on the purchase event, with the order ID from the shop |
+| Destination | One purchase for $109.97 before tax and shipping, following the [GA4 value definition](doc:google-analytics/setup/ecommerce#purchase) |
+
+Try a second test order with only the cable. If the headphones still appear, check the clearing push before investigating the report. Use a new transaction ID for the second order.
 
 ## Purchases need extra care
 

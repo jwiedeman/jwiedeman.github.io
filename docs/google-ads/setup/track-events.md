@@ -121,13 +121,24 @@ This is Google's documented pattern with placeholder values; we have not run it 
 
 Changes to the count and the windows apply only to conversions from then on.[^4][^6]
 
+### One click, two orders and a reload
+
+Suppose one ad click leads to orders A and B within the conversion window. The shopper reloads the confirmation page for B. All three events go to the same website purchase action with transaction IDs `A`, `B` and `B`.[^3][^4]
+
+| Setting | Count | Explanation |
+|---|---:|---|
+| Every | 2 | Both orders qualify. The second copy of B repeats a transaction ID. |
+| One | 1 | Only one conversion counts for that action after the click, even though A and B are different orders. |
+
+Use IDs to handle repeats of the same order. Choosing **One** to fix a reload also hides legitimate repeat purchases. For leads, decide whether two valid enquiries after one click should count separately. The [GA4 once-per-session option](doc:google-analytics/setup/key-events#does-one-lead-count-twice) uses a different boundary.
+
 ## Stop duplicate conversions
 
 Duplicates make bidding think a campaign works better than it does. Three defenses, each for a different cause:
 
 1. **A transaction ID** stops one order counting twice when someone reloads the thank-you page. Google rejects a second conversion with the same ID for the same action. IDs can be up to [[fact:google-ads#transaction_id_length]] and must not contain anything that identifies a customer.[^3]
 2. **Count: One** stops one click producing several leads when a person submits a form twice.[^4]
-3. **One primary action per real event.** If a Google tag action and an imported GA4 key event record the same purchase, make one of them secondary.
+3. **Check which actions drive bidding.** If a Google tag action and an imported GA4 key event record the same purchase, choose one for bidding. Review [custom goals](doc:google-ads/setup/track-events#primary-or-secondary) too.[^5]
 
 The ID must be different for every order. If all orders share one, such as a template variable that was never filled in, Google may count only the first, or may give up on removing duplicates altogether.[^3]
 
@@ -149,18 +160,31 @@ In Tag Manager, use a click trigger on the Conversion Tracking tag. In code, sen
 
 ```javascript
 function convertThenGo(url) {
+  if (typeof gtag !== 'function') {
+    window.location.href = url;
+    return;
+  }
   let left = false;
   const go = () => {
     if (left) return;
     left = true;
+    clearTimeout(timer);
     window.location.href = url;
   };
-  gtag('event', 'conversion', {
-    send_to: 'AW-XXXXXXXXX/AbCdEfGhIjK',
-    event_callback: go
-  });
-  setTimeout(go, 1000); // still leave if the tag is blocked
+  const timer = setTimeout(go, 1000);
+  try {
+    gtag('event', 'conversion', {
+      send_to: 'AW-XXXXXXXXX/AbCdEfGhIjK',
+      event_callback: go
+    });
+  } catch {
+    go();
+  }
 }
 ```
 
-Call it from the link's click handler and cancel the normal navigation. The timer matters: with an ad blocker the callback never runs, and without the timer the link would be dead. We have not run this against a live account.
+For an ordinary same-tab click, cancel the default navigation and call `convertThenGo` with the link's destination. Leave modified clicks, downloads and new-tab links to the browser.
+
+The helper navigates immediately if the tag is missing or throws. If the tag queues the call but never runs the callback, the timer takes over. A callback that arrives after the timeout cannot send the visitor away twice. We tested these paths locally with a mock tag, without sending a conversion to Google Ads.
+
+If GTM handles the link, use the [Tag Manager callback example](doc:google-tag-manager/setup/data-layer#wait-until-tags-have-fired) instead. It uses different parameter names.

@@ -31,11 +31,25 @@ export function matchTitles(index: Entry[], query: string, prefer?: string, limi
     .sort((a, b) => b.used.length - a.used.length);
 
   const scored: (TitleHit & { score: number })[] = [];
+  const aliasesById = new Map(index.map(([id, , aliases]) => [id, aliases]));
   for (const [id, name, aliases, pages] of index) {
     const platform = new Set(words([name, id, ...aliases].join(' ')));
     for (const [rel, title] of pages) {
       const t = words(title);
       const own = new Set([...t, ...words(rel)]);
+      // Only treat the tool's aliases as matches on the actual integration page.
+      if (rel.startsWith('with/')) {
+        for (const alias of aliasesById.get(rel.slice(5)) ?? []) {
+          for (const word of words(alias)) own.add(word);
+        }
+      }
+      // Expand task words locally. Keep the original query for Pagefind.
+      if ((rel === 'admin/add-users' || rel === 'admin/remove-users') && q.some(w => ['invite', 'add', 'remove'].includes(w))) {
+        for (const word of ['someone', 'person', 'member', 'teammate']) own.add(word);
+        if (rel === 'admin/add-users') own.add('invite');
+      }
+      if (rel === 'admin/roles') own.add('permission');
+      if (rel === 'reference/limits' && own.has('sampling') && q.includes('limit')) own.add('session');
       let inTitle = 0;
       if (!q.every((w) => (has(own, w) ? (inTitle++, true) : has(platform, w)))) continue;
       const covered = t.filter((w) => q.some((x) => w.startsWith(x))).length / (t.length || 1);

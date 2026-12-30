@@ -61,9 +61,9 @@ You need a [Google Analytics base tag](doc:google-tag-manager/setup/google-tag) 
 
 ## From the data layer
 
-Prefer this. The site's own code says what happened, so a redesign does not break it.
+Have the form handler announce a successful submission. That gives the trigger a stable event name even if the button text or page layout changes.
 
-1. Have the site push the event:
+1. After the server accepts the enquiry, push the event. This example assumes the data layer already exists. It has not been run against a live container.
 
    ```javascript
    dataLayer.push({ event: 'generate_lead', form_id: 'contact', value: 50, currency: 'USD' });
@@ -75,7 +75,20 @@ Prefer this. The site's own code says what happened, so a redesign does not brea
 5. **Event Name**: `generate_lead`. Use one of Google's [recommended names](doc:google-analytics/reference/events) if one fits.[^1]
 6. Add a parameter for each value,[^1] such as `form_id` = `{{DLV - form_id}}`.
 7. **Triggering → Custom Event**, event name `generate_lead`.
-8. Preview, submit the form, check the tag fired once with the right values, then publish.
+8. Test the draft in [Preview](doc:google-tag-manager/use/preview) before publishing. Use a test destination so the example value does not enter live reporting.
+
+### Test successful and failed submissions
+
+For the configuration above, look for `generate_lead` in the event stream. Select the event and check the three variables together.
+
+| Test action | Expected new `generate_lead` events |
+|---|---|
+| Submit with a required field empty | 0 |
+| Submit a valid form that the server rejects | 0 |
+| Retry and receive one successful response | 1, carrying `contact`, the number `50` and `USD` |
+| Reload the confirmation screen without sending another enquiry | 0 |
+
+If the event appears twice, check whether both the submit handler and the success callback push it. If the event appears once but values are missing, [check the data layer at that event](doc:google-tag-manager/troubleshoot/events-not-firing#values-are-undefined). Replace the example value with your own [estimate per lead](doc:google-analytics/setup/key-events#give-it-a-value).
 
 To handle many events with one tag, set Event Name to `{{Event}}`[^3] and use a Custom Event trigger with regex matching,[^2] for example `^(generate_lead|sign_up|login)$`. Do not use `.*`: it also matches the events that GTM and the Google tag create themselves,[^2] so the tag fires several times per page.
 

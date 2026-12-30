@@ -75,6 +75,16 @@ For a tag that does nothing, go to [a tag does not fire](doc:google-tag-manager/
 
 ## Numbers are too high
 
+For a duplicated sale, start with one order ID and count at three points. Use [Preview](doc:google-tag-manager/use/preview) for the data layer and tags, then inspect the [outgoing purchase events](doc:concepts/tracking/tag-validation#why-check-one-event-at-a-time) for the same destination.
+
+| Data layer purchases | Tag runs | Purchase events sent | First place to look |
+|---:|---:|---:|---|
+| 2 | 2 | 2 | The shop may have announced the order twice. Check confirmation page reloads. |
+| 1 | 2 | 2 | Check for two tags listening to the same purchase. |
+| 1 | 1 | 2 | Look for a second sender outside this container, such as a shop integration. |
+
+Count the events inside each request. One batched request can contain several events. Also check the destination ID before treating two events sent to different properties as a duplicate in one report.
+
 | Cause | How to tell | Fix |
 |---|---|---|
 | Container installed twice | Two `gtm.js` requests with one ID, with preview mode off. Preview makes two by itself[^1] | Remove the plugin's copy or the manual one |

@@ -108,6 +108,17 @@ Older tutorials may not match the product you see.
 
 ## What it costs you
 
-The interface is free; the weight is not. See [size and performance](doc:google-tag-manager/troubleshoot/performance) for measured numbers. If an ad blocker blocks the container, no tag inside it runs either.
+The standard version is free. The scripts you add can still slow down a page. See [how to measure the effect of one tag](doc:google-tag-manager/troubleshoot/performance#compare-the-same-page-four-ways). If a blocker prevents the container from loading, the tags inside it cannot run.
 
 Google says GTM keeps standard request logs for up to 14 days and may collect aggregate data about tag firing, and that otherwise it collects nothing about your visitors.[^13] The tags you put in it have their own collection and consent rules.
+
+## Find the next step
+
+| What you have | Where to start |
+|---|---|
+| A new website | [Decide what to send](doc:google-tag-manager/setup/plan), then [check the installation](doc:google-tag-manager/setup/install#check-that-it-loads) |
+| A form that should generate leads | [Push the event when the form succeeds](doc:google-tag-manager/setup/track-events#from-the-data-layer) and [trace it in Preview](doc:google-tag-manager/use/preview#trace-one-missing-lead) |
+| A store with duplicate orders | [Count pushes, tag runs and outgoing events](doc:google-tag-manager/troubleshoot/common-problems#numbers-are-too-high) |
+| A container file from another site | [Review import conflicts and destination IDs](doc:google-tag-manager/use/import-export#import) |
+| A version that works in staging only | [Compare environments](doc:google-tag-manager/use/environments#check-the-destination-after-a-site-copy) and [check the published version](doc:google-tag-manager/use/publish) |
+| A team taking over an existing account | [Review container permissions](doc:google-tag-manager/admin/roles#container-level) and [hand over unfinished changes](doc:google-tag-manager/admin/remove-users#hand-over-unfinished-work) |
