@@ -71,6 +71,17 @@ You need a CDN or load balancer in front of the site.[^1] According to North Dig
 5. Open `https://www.example.com/metrics/?validate_geo=healthy`. If it does not say `ok`, the visitor's location is not being passed on to Google.[^2]
 6. In Tag Assistant, look at **Summary → Output → Hits Sent** and check that hits go to your path.[^2]
 
+### The health check passes but the page still uses the old route
+
+The health URL tests the forwarding path. Check a real page next. A successful response from the path does not establish that the page uses it.[^2][^3]
+
+| Observation | Next check |
+|---|---|
+| The health URL fails | Compare the configured path with the forwarding rule. |
+| Health passes but the location check fails | Review how the forwarding rule passes location information.[^2] |
+| Both checks pass, but one page still loads the old snippet | Compare that page's template with a working page. Check for a second container or a separate Google tag.[^2][^3] |
+| The script uses the gateway but some requests still go to Google | Identify the request type before treating this as a failure. Some requests can still go directly to Google.[^5] |
+
 ## Watch out
 
 - On Cloudflare the setting applies to every subdomain of the site. To leave some out, add a configuration rule with **Disable Google tag gateway**.[^4]

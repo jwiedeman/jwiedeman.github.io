@@ -35,6 +35,10 @@ sources:
     quotes:
       - "Both cover orders created within the last 60 days. For older orders, add read_all_orders and follow the approval requirements for your app"
       - "Apps created in the Dev Dashboard under a merchant organization for use on stores in that organization don't need to request Shopify approval for read_all_orders"
+  - url: https://help.shopify.com/en/manual/payments/manual-payments
+    quotes:
+      - "You aren't charged third-party transaction fees for manual payments"
+      - "cash on delivery (COD)"
 ---
 
 Shopify is a hosted online store. You pay a plan fee that includes the hosting,[^1] and you control the theme, the products and the apps.
@@ -53,10 +57,21 @@ It suits a business that sells products and does not want to run software. The p
 
 That split explains most tracking trouble on Shopify. Checkout does not use the theme,[^3] so a script in the theme sees the storefront and nothing after it. Checkout does not run pasted JavaScript either, as PostHog's setup guide points out.[^5] A browser script that has to see a purchase must run as a [pixel](doc:shopify/setup/add-scripts), inside a sandbox that Shopify controls.[^6]
 
+## Where to start when a sale goes missing
+
+Pick one order and write down its order number, timestamp and currency. Follow that order through the systems that should have received it.
+
+| What you found | What to check next |
+|---|---|
+| The order exists in Shopify but the pixel recorded nothing | Check the [checkout event](doc:shopify/reference/events) and [consent at the time of purchase](doc:shopify/setup/consent). |
+| The event reached the pixel but never reached a tag | Inspect the [data layer inside the pixel](doc:shopify/with/google-tag-manager). |
+| GA4 received the purchase but shows a different amount | [Reconcile items, discounts, shipping and tax](doc:shopify/with/google-analytics). |
+| Meta received the sale but cannot match the product | Compare the [item identifier with the catalog](doc:shopify/with/meta-ads). |
+
 ## When not to use it
 
 - **You need to change how checkout works.** Only Plus has full checkout customization.[^1] See [plans](doc:shopify/admin/plans) for its price.
-- **You want to use your own payment provider without a surcharge.** Every plan adds a fee, from 2% on Basic to 0.2% on Plus, when you do not use Shopify Payments.[^1]
+- **You want to use your own payment provider without a surcharge.** Shopify lists third-party transaction fees from 2% on Basic to 0.2% on Plus.[^1] Manual payments such as cash on delivery are exempt.[^9] Count only sales subject to the fee when [comparing plans](doc:shopify/admin/plans).
 - **Your software needs direct access to the database.** Other systems read and write store data through APIs with [rate limits](doc:shopify/reference/limits).
 - **The site is mainly content.** You would pay for a shop you do not use. A content management system is the better start.
 

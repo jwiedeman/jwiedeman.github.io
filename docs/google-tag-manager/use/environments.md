@@ -62,6 +62,18 @@ Click **Submit** and pick the environment under **Publish to Environment**. To p
 
 The built-in variable **Environment Name** returns the name you gave the environment, on pages that use its snippet or a share link. For GTM's own environments it returns `Live`, `Latest` or `Now Editing`. In all other cases it is an empty string,[^4] so do not rely on it to recognize the live site.
 
+### Check the destination after a site copy
+
+Suppose the live and staging sites use the same container ID. Each environment can point to a different version.[^1] Check the published version and the account that receives the events separately. The container ID alone tells you neither.
+
+| Where you are testing | What to confirm |
+|---|---|
+| Staging with an environment snippet | Open the environment's **Share Link** and inspect **Environment Name**.[^4][^5] Check the outgoing measurement ID against the test property. |
+| Production without a preview session | Check that an ordinary visit sends to the production property. An empty environment name alone cannot establish this.[^4] |
+| A newly copied site | Compare the installed snippet with the target environment and check the destination before placing any test orders. |
+
+If the site uses a [hostname lookup](doc:google-tag-manager/use/variables#transform-without-code), include an unexpected hostname in the test. A fallback to the live measurement ID would send traffic from every unlisted preview domain into production.
+
 ## Watch out
 
 - **Preview.** The normal Preview button does not work on a page with an environment snippet, according to Analytics Mania. Start from **Admin → Environments → Actions → Share Link** instead.[^5]

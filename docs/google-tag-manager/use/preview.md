@@ -111,6 +111,17 @@ The header lists every Google ID found, such as `G-XXXXXXX`. Click one to see th
 
 "Fired" means GTM ran the tag. Whether the vendor received the data is a separate question.[^6] Check the Network tab or the vendor's own debug view as well.
 
+### Trace one missing lead
+
+For a [form that pushes `generate_lead`](doc:google-tag-manager/setup/track-events#from-the-data-layer), submit one test inquiry. Follow it from the site to the destination. Stop at the first missing step.[^1][^6]
+
+| What you see | Where to look next |
+|---|---|
+| No `generate_lead` in the event stream | Check that the form's success handler actually pushed the event. |
+| The event appears under the right container, but the tag did not fire | Select that event, open the tag and compare each trigger condition with the actual value. |
+| The tag fired with an empty `form_id` | Compare the push in **Data Layer** with the resolved value in **Variables** on the same event. |
+| The tag fired with the right values | Select the destination ID, check the outgoing hit and continue in [GA4 DebugView](doc:google-analytics/troubleshoot/debugging). |
+
 ## Keep test data out
 
 Tags run for real in preview and send data to the live accounts, unless you tick "Only fire this tag in published containers" in the tag's advanced settings. Preview then only tells you when the tag would have fired.[^3] The Debug Mode built-in variable is `true` in preview, so you can use it to switch IDs or add a blocking trigger.[^8] Use test orders for purchases.

@@ -19,6 +19,9 @@ sources:
   - https://www.infoworld.com/article/2333318/google-urchin-analytics-software-lives-2.html
   - https://support.google.com/urchin/answer/2591282
   - https://web.archive.org/web/20040311192136/http://www.urchin.com/download/urchin5/LICENSE
+  - url: https://analytics.googleblog.com/2010/09/urchin-7-64-bit-released.html
+    quotes:
+      - "Price: US$9995"
 ---
 
 US list prices, from archived price pages, Google posts and press reports:
@@ -36,11 +39,13 @@ US list prices, from archived price pages, Google posts and press reports:
 | Urchin 6 On Demand under Google (from 3 May 2005) | $199 a month | 100,000 page views and 50 profiles; $99 per extra million page views |
 | Urchin 5, any set of modules (2008) | $2,995 at most | Included a free upgrade to Urchin 6 |
 | Urchin 6 software (2008) | $2,995 | 1,000 domains, any number of logs, all modules |
-| Urchin 7 (2010) | $9,995 | 1,000 domains, any number of logs |
+| Urchin 7 (2010) | $9,995[^16] | 1,000 domains, any number of logs |
 
 What you had paid for Urchin 5 counted in full toward Urchin 6. Upgrades within version 6 were free, but later major versions were not.
 
-In November 2005 the hosted service became free as Google Analytics.
+## Why two $199 prices appear
+
+The first $199 was a software purchase in 1998. The second was a monthly subscription in 2005.[^1][^12] At the May rate, six full months of hosted service cost $1,194 before any extra page views. In [November 2005](doc:urchin/history/timeline) the hosted service became free as Google Analytics. Businesses could still buy a server license.
 
 ## Hosting companies
 

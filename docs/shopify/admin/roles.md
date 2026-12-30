@@ -67,13 +67,18 @@ This is our advice, not a Shopify list. Start from the job and add a permission 
 | Customer support | Orders, customers, view products | Settings, themes, finance |
 | Products and stock | Products, inventory | Customers, settings |
 | Marketing | Discounts, marketing, analytics, content | Orders, finance |
-| Analytics or tracking | Apps, customer events, analytics. Themes only if scripts are in the theme | Customers, finance |
+| Report reader | Analytics for the reports they use | Apps, customer events, themes |
+| Tracking implementer | Customer events for a custom pixel, the relevant app for an integration, theme code for a theme script | Unrelated apps, customers, finance |
 | Developer | Themes, apps | Customers, finance |
 | Accountant | Orders, finance, reports | Themes, products |
 
 For finance, Shopify has separate permissions called **Manage payments settings**, **Manage disputes**, **View payouts** and **View tax documents**.[^2] An accountant usually needs the last two and not the first.
 
 A developer who builds apps for your store also needs the **App developer** role to open the Dev Dashboard.[^6]
+
+## Check a role against a real task
+
+Ask a report reader to find last week's sales by product. If a report is missing, record its name and the step that failed. Check whether the report lives in Shopify or in a separate app before expanding access. Then have the reader confirm they cannot edit a pixel or publish a theme. Stop at the permission check without saving changes.
 
 ## Permissions that reach further than they look
 

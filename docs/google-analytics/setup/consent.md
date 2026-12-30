@@ -174,8 +174,20 @@ Meeting the numbers does not guarantee it. The estimates appear only with the **
 ## Check it
 
 1. Connect your site in [Tag Assistant](https://tagassistant.google.com) and look at the consent state of each event. The default must come before any tag fires, and the update after your click.[^10]
-2. Refuse, then look at the browser's cookies in a fresh private window. There should be no `_ga`.
+2. Start in a fresh browser profile **before** opening the site. Decline analytics storage, then inspect cookies in that same profile. Check that the tag did not create a new `_ga` cookie.[^2]
 3. In GA4, **Admin → Data collection and modification → Consent settings** shows which signals arrive. Changes can take 48 to 72 hours to show there.[^5]
+
+### Test each choice separately
+
+Use a separate clean session for each row. These checks assume analytics storage starts denied. They cover the Google tag only.[^2][^10]
+
+| Test | What to inspect |
+|---|---|
+| Leave the banner untouched | Confirm the tag is blocked in basic mode or starts with storage denied in advanced mode. |
+| Decline analytics | Check both cookies and network traffic. In advanced mode a cookieless request can occur while storage remains denied. |
+| Allow analytics | Check the consent state on the next event and verify that the update happened before that event. |
+
+If the refusal test shows a cookie, record when it first appeared. If it was there before the choice, the default is missing or runs after the tag. If it came after the refusal, check what your banner sends in the `update`.
 
 ## Other privacy settings
 

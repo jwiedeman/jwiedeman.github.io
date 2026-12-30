@@ -67,6 +67,19 @@ GA4 sorts each visit by its source, medium and campaign name. These are the rule
 
 Google publishes its list of search, social, shopping and video sites in a spreadsheet linked from its [help page](https://support.google.com/analytics/answer/9756891).
 
+## Test a naming change
+
+Suppose you plan to rename the medium on a partner newsletter. Hold the source constant at `partner_newsletter` and assume that it is on none of Google's source lists and that the campaign name matches no rule. These examples apply the default rules above. They have not been tested in a live property.[^1]
+
+| Medium | Expected channel | Reason |
+|---|---|---|
+| `email` | Email | Recognized email medium |
+| `affiliate` | Affiliates | Exact match for the affiliate rule |
+| `paid-newsletter` | Paid Other | Paid medium without a more specific paid source match |
+| `newsletter` | Unassigned | No matching rule under these assumptions |
+
+If the delivery method stays the same and only the creative changes, keep the medium stable. Use [campaign content](doc:google-analytics/use/campaign-links#two-links-in-one-email) to distinguish the versions.
+
 ## Traps
 
 The first four follow from the rules above. We have not tested them in a live property.

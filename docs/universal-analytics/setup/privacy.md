@@ -1,6 +1,6 @@
 ---
 title: Privacy settings
-summary: Universal Analytics stored full IP addresses unless you asked it not to. From May 2018 it also let you limit how long user-level data was kept.
+summary: Universal Analytics offered optional IP masking and separate retention controls for user and event data. Check old tags and exports for both.
 status: reviewed
 checked: 2026-12-23
 sources:
@@ -33,7 +33,7 @@ sources:
   - https://web.archive.org/web/20180522083915/https://support.google.com/analytics/answer/7667196
 order: 9
 ---
-This matters now mainly when someone asks what an old site collected.
+To audit an old installation, check the tracking code for IP masking and the property settings for data retention. A masking flag alone tells you nothing about the retention period.[^1][^4]
 
 ## IP addresses
 
@@ -44,15 +44,15 @@ ga('set', 'anonymizeIp', true);                              // analytics.js
 gtag('config', 'UA-XXXXX-Y', { anonymize_ip: true });        // gtag.js
 ```
 
-When it was on, the request carried `aip=1` and Google zeroed the last part of an IPv4 address, or the last 80 bits of an IPv6 address, before writing it to disk. The address had still been sent to Google.[^1] Any value switched it on, so a request with `aip=0` was masked too.[^3] GA4 does not log or store IP addresses, so there is no setting.[^1]
+When it was on, the request carried `aip=1` and Google zeroed the last part of an IPv4 address, or the last 80 bits of an IPv6 address, before writing it to disk. The address had still been sent to Google.[^1] The third-party go-ogle-analytics client documented that even `aip=0` requested masking.[^3] GA4 does not log or store IP addresses, so there is no setting.[^1]
 
 ## How long data was kept
 
-From 25 May 2018 a property could delete user and event records after 14, 26, 38 or 50 months, or never.[^7] An option could restart the clock each time a person came back.[^4]
+From May 25, 2018 a property could delete user and event records after 14, 26, 38 or 50 months, or never.[^7] An option could restart the clock each time a person came back.[^4]
 
 This did not touch the standard reports, which were built from totals. It did limit segments and unusual custom reports to the period chosen.[^7]
 
-All of it was deleted when the product [shut down](doc:universal-analytics/history/shutdown).[^5]
+Google said it would delete all of it when the product [shut down](doc:universal-analytics/history/shutdown).[^5]
 
 ## Opting out
 
@@ -62,8 +62,24 @@ Setting this before the tag ran stopped it for that property, in `ga.js` and `an
 window['ga-disable-UA-XXXXX-Y'] = true;
 ```
 
-Old consent scripts often contain this line. It names one ID, so it does nothing for a GA4 property with a `G-` ID. When you replace the tag, check the consent script too, or people who refuse will be tracked by the new one. See [consent in GA4](doc:google-analytics/setup/consent).
+Old consent scripts often contain this line. It names one ID, so it does nothing for a GA4 property with a `G-` ID. When you replace the tag, check the consent script too, and test what the replacement sends after a visitor declines. See [consent in GA4](doc:google-analytics/setup/consent).
 
 ## Personal data in addresses
 
-Page addresses were stored as sent. Email addresses in query strings, from forms and password resets, were the usual leak. If you keep old exports or BigQuery tables, search the page columns for `@` and `%40`.
+If you keep old exports or BigQuery tables, search the page columns for `@` and `%40`. Check form and password reset URLs first. Inspect matches before treating them as email addresses.
+
+For a first pass over a CSV, count suspect rows without printing addresses. This example expects a column named `Page`. Replace it with the exact header from your export.
+
+```python
+import csv
+import re
+
+with open("pages.csv", encoding="utf-8-sig", newline="") as source:
+    rows = csv.DictReader(source)
+    if "Page" not in (rows.fieldnames or []):
+        raise ValueError("Check the header row and column name")
+    marker = re.compile(r"@|%(?:25)*40")
+    print(sum(bool(marker.search(row["Page"] or "")) for row in rows))
+```
+
+The pattern also catches `%2540`, a twice-encoded @ sign. A row containing two matches counts once. A zero count still leaves other identifiers, such as phone numbers and reset tokens, unchecked.

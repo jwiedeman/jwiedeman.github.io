@@ -173,4 +173,12 @@ The Data API figures are for ordinary reports. Realtime and funnel requests each
 
 Most requests cost 10 tokens or fewer. Long date ranges and dimensions with many values, such as page paths, cost more. The allowance belongs to the property, so every dashboard and script that reads it through the API spends from the same one.[^11]
 
+### Estimate the cost of a dashboard refresh
+
+Suppose the [Data API response](doc:google-analytics/reference/apis#read-a-report) shows that one report uses eight tokens. A dashboard with six such reports costs 48 tokens per refresh. If ten people each refresh it every five minutes, the dashboard makes 720 requests in an hour and consumes 5,760 tokens, assuming the cost stays constant.[^11]
+
+If all ten people can use the same result, refreshing once every five minutes and sharing the result reduces that to 72 requests and 576 tokens. Keep results separate when users have different permissions or report filters.
+
+Check both the project and property allowances. Other projects reading the same property can consume the property allowance even when your project has room left.[^11]
+
 Measurement Protocol limits are on [its own page](doc:google-analytics/setup/measurement-protocol).

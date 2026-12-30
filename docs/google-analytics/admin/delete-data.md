@@ -74,6 +74,16 @@ order: 6
 
 The [BigQuery export](doc:google-analytics/setup/bigquery-export) is your own copy.[^8] Google's deletion pages do not say that a request reaches it, so delete the same data there yourself.
 
+## Choose the scope first
+
+| What went wrong? | Start here |
+|---|---|
+| One person's activity needs to be removed | [Identify the user's records](#one-person) before submitting a request.[^1] |
+| A form sent an unwanted text value for many visitors | [Review the affected parameter and dates](#a-value-collected-by-mistake). The text is erased, but the events are still counted.[^4] |
+| An entire test property is being retired | [Check the property and its recovery window](#a-property).[^6][^7] |
+
+If the goal is to keep office visits out of future reporting, review [traffic filters](doc:google-analytics/setup/filter-traffic) instead. For a recurring limit on detailed historical data, review [retention](doc:google-analytics/admin/data-retention).
+
 ## One person
 
 For a privacy request, you need the Editor role.[^1]

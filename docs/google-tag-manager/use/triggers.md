@@ -98,6 +98,17 @@ Under "This trigger fires on", choose **Some** instead of **All** and add rows o
 - `matches RegEx` finds the pattern anywhere unless you add `^` and `$`. It is case-sensitive unless you pick the "ignore case" version. Put a backslash before a dot: `example\.com`.[^7]
 - `matches CSS selector` works only with Click Element and Form Element, which are elements. Click ID and Click URL are text.[^6]
 
+### Match two paths on one host
+
+Suppose a page view tag should run only on the production shop's cart and checkout pages. Create one Page View trigger with both conditions.[^5][^7]
+
+| Variable | Operator | Value |
+|---|---|---|
+| Page Hostname | equals | `shop.example.com` |
+| Page Path | matches RegEx | `^/(cart\|checkout)/?$` |
+
+The pattern accepts a trailing slash and rejects longer paths such as `/cartoons` and `/checkout/complete`. The hostname condition keeps `staging.example.com/cart` out. If you split these rows into two firing triggers, every page on the shop could qualify through the first trigger and staging could qualify through the second.[^5]
+
 ## Exceptions
 
 An exception, also called a blocking trigger, stops a tag when it matches.[^8] It always wins over the firing trigger.[^9] Add it under **Triggering → Exceptions**.[^8]

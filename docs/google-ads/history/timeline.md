@@ -103,3 +103,11 @@ order: 1
 | Aug 20, 2026 | Google announces that Google tags become Tag Manager containers, and that new snippets have no `gtag('config')` command[^16] |
 
 Dates from 2022 on are those Google announced. Where a rollout was gradual, your account may have changed later.
+
+## Reading an older implementation guide
+
+| If the guide assumes… | Check before following it |
+|---|---|
+| A new integration can upload offline conversions through the Google Ads API | [Available import methods](doc:google-ads/setup/server-side#ways-to-send) and the account's existing access |
+| An API call sends an invitation immediately | [Second administrator approval](doc:google-ads/admin/add-users#when-a-second-admin-has-to-approve) and the request status |
+| Every Google tag has a `config` line | [Which snippet is installed](doc:google-tag-manager/setup/install#which-id-goes-in-the-snippet) and whether Tag Manager already supplies the destination |

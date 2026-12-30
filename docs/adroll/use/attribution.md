@@ -1,10 +1,10 @@
 ---
 title: Attribution windows and models
-summary: By default AdRoll credits a conversion to the last AdRoll click within 30 days, or failing that the last view within 7 days (30 for awareness campaigns); change both under Analytics → AdRoll Attribution → Settings.
-status: reviewed
-checked: 2026-12-22
+summary: AdRoll gives clicks priority over views. The default view window is seven days for retargeting and 30 days for brand awareness.
+status: proven
+checked: 2026-12-30
 sources:
-  - url: https://web.archive.org/web/20260819221415/https://help.adroll.com/hc/en-us/articles/360049275352-What-is-AdRoll-s-attribution-model
+  - url: https://help.adroll.com/hc/en-us/articles/360049275352-What-is-AdRoll-s-attribution-model
     quotes:
       - "Our default attribution model is a Blended Last Touch Attribution with a priority on clicks."
       - "gives 100% of credit to the last touch with a priority on clicks over views"
@@ -12,14 +12,14 @@ sources:
       - "Brand Awareness: Click last 30 days, View last 30 days."
       - "as a view-through-conversion (VTC) if the conversion happened following an impression"
       - "You can find the active model under Analytics > AdRoll Attribution tab of your dashboard."
-  - url: https://web.archive.org/web/20251007114954/https://help.adroll.com/hc/en-us/articles/226109848-View-Through-Conversion-Window
+  - url: https://help.adroll.com/hc/en-us/articles/226109848-View-Through-Conversion-Window
     quotes:
       - "97% of incremental conversions happen within 7 days of viewing an ad"
       - "We set a window of 30 days to accommodate all use cases"
       - "Scroll down to View-Through Credit."
       - "Adjust the window under Lookback."
       - "Click Apply."
-  - url: https://web.archive.org/web/20250910114018/https://help.adroll.com/hc/en-us/articles/360049767391-What-is-the-lookback-window-for-attributing-conversions
+  - url: https://help.adroll.com/hc/en-us/articles/360049767391-What-is-the-lookback-window-for-attributing-conversions
     quotes:
       - "you can adjust this from 1-30 days"
   - url: https://apidocs.nextroll.com/crud-api/reference.html
@@ -31,7 +31,7 @@ sources:
       - "The type of credit assigned: \"attributed\" or \"influenced\"."
       - "If the impression or click influenced the conversion, the value will be 0."
       - "The attribution model applied at the time of conversion."
-  - url: https://web.archive.org/web/20251006145114/https://help.adroll.com/hc/en-us/articles/360016661011-Discrepancies-in-Traffic-and-Conversion-Tracking
+  - url: https://help.adroll.com/hc/en-us/articles/360016661011-Discrepancies-in-Traffic-and-Conversion-Tracking
     quotes:
       - "Safari has Intelligent Tracking Prevention technology, which restricts all third-party tracking."
       - "By default, AdRoll only reports on conversions we can track that happened on your own website."
@@ -54,15 +54,17 @@ AdRoll's default model is "blended last touch". All the credit goes to the last 
 
 The 7-day view window comes from AdRoll's own testing, in which 97% of the extra conversions caused by ads came within a week of the view. It used to be 30 days.[^2]
 
-The 30-day view window on brand awareness campaigns is a long time to claim credit for an ad that nobody clicked. Shorten it before you compare those campaigns with retargeting.
+For example, a view ten days before a purchase falls inside the default brand awareness window and outside the retargeting window. Compare like windows before judging which campaign did better.
 
 ## Change them
+
+AdRoll documents the steps for the view window:
 
 1. Open [[fact:adroll#attribution_settings_path]].
 2. Under **View-Through Credit**, change the window in **Lookback**.
 3. Click **Apply**.[^2]
 
-A help page from 2025 gives the range as 1 to 30 days, depending on the model.[^3] The API holds one click window and one view window for each advertiser profile.[^4]
+AdRoll gives the range as 1 to 30 days, depending on the model.[^3] The API holds one click window and one view window for each advertiser profile.[^4]
 
 Note the date when you change anything. The conversion report records the model that applied when each conversion happened,[^5] so figures from before and after a change may not be comparable.
 
@@ -72,8 +74,8 @@ The granular conversion report also lists conversions that AdRoll ads "influence
 
 ## Why AdRoll and your analytics differ
 
-- **Views count.** AdRoll credits people who saw an ad and later bought, however they reached the site. Compare click-through conversions if you want something closer to a click-based report.
-- **Every platform claims the same sale.** AdRoll, Google Ads and Meta each credit an order to themselves. Add them up and you get more orders than you had.
+- **Views count.** AdRoll credits people who saw an ad and later bought, when the view qualifies.[^1] Compare click-through conversions if you want something closer to a click-based report.
+- **Check for overlap.** If two platforms each claim one purchase, adding the reports counts the order twice. Compare order IDs before adding totals.
 - **Some sales are out of sight.** AdRoll reports conversions on your own website that it can track. Marketplace sales, offline sales and third-party checkouts are missing by default, and Safari's tracking prevention hides more.[^6]
 - **The day is different.** AdRoll's API reports in UTC, and a day's figures are not final until 48 hours after that day began.[^7]
 

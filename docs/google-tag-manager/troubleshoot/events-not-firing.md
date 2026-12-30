@@ -24,6 +24,8 @@ sources:
       - "you also overwrite the custom .push() listener added by the container library"
       - "The only exception is the All Elements trigger, which uses the capture phase of the event path."
       - "even if bubbling is stopped, the capture phase can still record the click"
+      - "Version 2 supports deep structures with dot notation."
+      - "Version 1 does not support dot notation"
       - "you need to use dot notation too (products.0.name rather than products[0].name)"
       - "it must have a value when the message that triggers the tag is pushed into dataLayer"
       - "any tags firing on this trigger will have access to any elements described in the page HTML"
@@ -92,3 +94,29 @@ A variable must have its value when the event that fires the tag is pushed.[^3] 
 - The value comes from the page's HTML: use DOM Ready or later.[^3]
 - The path is written wrongly: use `ecommerce.items.0.price`, not `ecommerce.items[0].price`.[^3]
 - The variable is Custom JavaScript, and the site has a [security policy](doc:google-tag-manager/setup/content-security-policy) without `unsafe-eval`. Such variables then always return `undefined`.[^9]
+
+### Check the path against an example
+
+Suppose your checkout sends the following message. It is an example of the data shape, not a command to run on a live site.
+
+```json
+{
+  "event": "purchase",
+  "ecommerce": {
+    "items": [
+      { "item_id": "shirt", "price": 20 },
+      { "item_id": "mug", "price": 8 }
+    ]
+  }
+}
+```
+
+In [Preview](doc:google-tag-manager/use/preview), select the purchase and compare these Version 2 Data Layer Variable paths.[^3]
+
+| Variable path | Expected value |
+|---|---|
+| `ecommerce.items.0.price` | `20` |
+| `ecommerce.items.1.price` | `8` |
+| `ecommerce.price` | `undefined` because the price belongs to each item |
+
+If the first two paths both fail, check [the variable version](doc:google-tag-manager/setup/data-layer#values-persist-merge-and-go-stale) and confirm the items were present at the time of the event.

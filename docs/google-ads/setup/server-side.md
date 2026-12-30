@@ -42,6 +42,7 @@ sources:
       - "The ID from your new data source must exactly match the transaction_id captured by your conversion tag."
       - "If you're setting up transaction IDs for additional data sources, the transaction ID is required."
       - "For Offline Conversion Import (OCI), the transaction ID is optional"
+      - "Transaction IDs won't be reported in Google Ads."
   - url: https://developers.google.com/data-manager/api/devguides/events/google-ads/offline
     quotes:
       - "Submit an events.ingest request containing your destinations, Event records"
@@ -51,6 +52,7 @@ sources:
     quotes:
       - "In the Google Ads UI, the Conversion source for an UPLOAD_CLICKS conversion action is Website (Import from clicks)."
       - "Google Ads uses the first event received and treats subsequent events as conversion adjustments"
+      - "Within the same conversion action, Google Ads uses transactionId to deduplicate conversion events."
       - "adIdentifiers with at least one of the following provided: gclid gbraid or wbraid"
   - url: https://developers.google.com/ads/blog/posts/2026/05/changes-to-offline-click-conversion
     quotes:
@@ -128,19 +130,29 @@ What the CRM side needs, and how other ad platforms limit it, is in [offline con
 
 ### How far back an import reaches
 
-| Source | Data manager reads |
+| Source | Data manager reads[^3] |
 |---|---|
 | Google Sheets, SFTP, HTTP, Google Cloud Storage, Amazon S3 | The last 90 days, every run |
 | BigQuery, Redshift, Snowflake, MySQL, PostgreSQL | The last 14 days, every run |
 | Salesforce, HubSpot | The last 14 days on the first run, then whatever changed since the last one |
 
-So a database connection that is broken for more than two weeks leaves a hole.[^3] Whatever the route, a conversion is refused if the click is older than the action's click-through window.[^8]
+### Find the gap after a failed import
+
+A database connection that is broken for more than two weeks leaves a hole. If it misses 20 full days, the next successful run reads only the latest 14, and the first six are never picked up.[^3]
+
+1. Note the last import before the fault and the first one after it. Any day more than 14 days before that first run is uncovered.
+2. For those days, compare the number of sales you should have sent with **All conv. (by conv. time)** for the action. Google Ads does not report transaction IDs,[^4] so you cannot look up single orders there. See [reporting by conversion time](doc:google-ads/use/attribution#reported-on-the-day-of-the-click).
+3. Send the missing rows another way, such as a Google Sheet or a file over SFTP, which Data manager reads 90 days back.[^3] Use the same order IDs.
+
+Whatever the route, a conversion is refused if the click is older than the action's [click-through window](doc:google-ads/use/attribution#conversion-windows).[^8] A sale from yesterday is lost if the click came 40 days earlier and the window is 30.
 
 ## Avoid double counting
 
 If the tag and an upload both report the same sale, give both the same transaction ID, character for character. Google requires the ID when a Data Manager source supplements a tag. For a plain offline import it is optional, but send it for purchases.[^4]
 
-Through the Data Manager API, a second event with the same ID is not simply dropped: Google treats it as an adjustment to the first.[^6] A repeat with the wrong value can therefore change a correct conversion.
+Through the Data Manager API, a second event with the same ID for the same action is not simply dropped: Google treats it as an adjustment to the first.[^6] A repeat with the wrong value can therefore change a correct conversion, so compare amounts before you replay an upload.
+
+If the same order appears under two different conversion actions, check [which actions the campaign uses for bidding](doc:google-ads/setup/track-events#primary-or-secondary). Matching the order IDs alone does not combine those actions.[^6]
 
 If you cannot share an ID, keep the imported action secondary, or import only stages the tag cannot see, such as "qualified lead" and "converted lead".
 

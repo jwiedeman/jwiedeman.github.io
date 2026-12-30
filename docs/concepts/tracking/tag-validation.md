@@ -73,34 +73,56 @@ For events sent from your server to Google Analytics there is a separate validat
 
 ## Automate the purchase
 
-Test by hand once, then let a script repeat the events that matter most. Playwright can watch every request a page makes.[^5] This example counts Google Analytics purchases during a test order:
+Test by hand once, then let a script repeat the events that matter most. Playwright can observe outgoing requests.[^5] This example watches one GA4 destination during a staging checkout. Replace the measurement ID, URL, button labels and expected merchandise value with your test fixtures. Use a checkout that cannot charge a real payment method.
 
 ```javascript
 const { test, expect } = require('@playwright/test');
 
+function purchaseValues(address, body, measurementId) {
+  const url = new URL(address);
+  if (url.pathname !== '/g/collect') return [];
+  const query = url.searchParams;
+  const rows = query.has('en')
+    ? [query]
+    : (body || '').split(/\r?\n/).map(line => new URLSearchParams(line));
+  return rows
+    .filter(row => (row.get('tid') ?? query.get('tid')) === measurementId)
+    .filter(row => row.get('en') === 'purchase')
+    .map(row => row.get('epn.value'));
+}
+
 test('a test order sends one purchase with the right total', async ({ page }) => {
   const purchases = [];
   page.on('request', (request) => {
-    if (!request.url().includes('/g/collect')) return;
-    // One request can carry several events: one in the URL, or one per line in the body
-    const text = request.url() + '\n' + (request.postData() || '');
-    const found = text.match(/(?:^|[?&])en=purchase(?=&|$)/gm) || [];
-    found.forEach(() => purchases.push(text));
+    purchases.push(...purchaseValues(request.url(), request.postData(), 'G-XXXXXXX'));
   });
 
   await page.goto('https://staging.example.com/checkout/test-order');
   await page.getByRole('button', { name: 'Accept all' }).click();
   await page.getByRole('button', { name: 'Place order' }).click();
-  await page.waitForTimeout(8000); // long enough for a late duplicate to show
+  await page.waitForTimeout(8000); // Observe duplicates within this window only.
 
   expect(purchases).toHaveLength(1);
-  expect(purchases[0]).toContain('epn.value=109.97');
+  expect(purchases[0]).toBe('109.97');
 });
 ```
 
-We tested the matching pattern but have not run the whole script against a live shop. The names `en` and `epn.value` are what the Google tag sends today. We found no Google documentation for them, so expect to adjust. If requests are missing, set `serviceWorkers` to `'block'`, because a service worker can hide them from Playwright.[^5]
+We tested the parser on synthetic requests. We have not run the complete Playwright test against a live shop. It assumes either one event in the query string or one URL-encoded event per body line. Check the path and the fields `tid`, `en` and `epn.value` against a captured test request. These are assumptions about the wire format and may change.
 
-Write the opposite test as well: refuse the banner, place the order, and expect no request from any tag that needs consent.
+### Why check one event at a time?
+
+Consider a batch with two lines for the same destination.
+
+```text
+en=begin_checkout&epn.value=109.97
+en=purchase&epn.value=89.97
+```
+
+Searching the entire request for both `purchase` and `109.97` would pass even though the order value is wrong. The helper returns only `89.97`, so the assertion fails. A second purchase line also fails the count check, even when both values agree.
+
+If requests are missing, check for a service worker. Playwright documents the `serviceWorkers: 'block'` option for this case.[^5] An outgoing hit still needs a separate [destination check](doc:google-analytics/troubleshoot/debugging).
+
+Run a separate test with the banner declined. Define the expected requests from your [consent configuration](doc:google-analytics/setup/consent#basic-or-advanced) first. A test that expects complete silence would flag an intentionally configured cookieless ping as a failure.
 
 ## Watch production
 

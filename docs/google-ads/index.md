@@ -22,10 +22,10 @@ sources:
       - "Setting your bidding preferences tells Google what you're willing to spend for a click or number of views for your ad"
       - "It sets bids for each individual auction"
       - "Manual bidding, which allows you to determine what you want to pay"
-  - url: https://support.google.com/google-ads/answer/2375423
+  - url: https://support.google.com/google-ads/answer/10486637
     quotes:
-      - "On a given day, your campaign might spend up to twice your average daily budget"
-      - "At the end of the month, you will have spent no more than 30.4 times your average daily budget."
+      - "Your daily spending limit (2 times your average daily budget for most campaigns)"
+      - "Your monthly spending limit (30.4 times your average daily budget for most campaigns)"
       - "the cost of all the clicks or impressions that the campaign received"
   - url: https://developers.google.com/ads/blog/posts/2026/02/minimum-budget-requirement-for-demand
     quotes:
@@ -79,7 +79,7 @@ Google Ads sells ad space through an auction. Ads can appear on Google Search, Y
 
 ## What it costs
 
-You pay for the clicks or impressions your campaigns receive. Each campaign has an average daily budget. Google may spend up to twice that on a busy day, but over a month it charges no more than 30.4 times the daily figure.[^5] You choose the bids, or let Smart Bidding set them for each auction.[^4]
+You pay for the clicks or impressions your campaigns receive, up to limits set by each campaign's average daily budget. For most campaigns those are twice that amount in a day and 30.4 times it in a month.[^5] Check the [campaign exceptions and mid-month changes](doc:google-ads/admin/account-structure#budgets-and-spend) before projecting a monthly bill. You choose the bids or let Smart Bidding set them for each auction.[^4]
 
 Demand Gen campaigns have a floor: since April 1, 2026 the Google Ads API enforces a budget of at least $5 a day for them, or the local equivalent.[^6]
 

@@ -1,4 +1,6 @@
 # Merged, renamed and removed pages. old/page/id: new/page/id. Old addresses redirect.
+yola/admin/add-users: yola/admin/roles
+bookmark/admin/add-users: bookmark/admin/roles
 concepts/tracking/common-issues: concepts/tracking/events-not-firing
 concepts/tracking/missing-data: concepts/tracking/events-not-firing#size-the-gap
 concepts/tracking/conversion-mismatch: concepts/tracking/data-discrepancies#conversion-counts-that-differ

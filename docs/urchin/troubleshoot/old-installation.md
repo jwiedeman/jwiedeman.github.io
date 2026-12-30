@@ -2,7 +2,7 @@
 title: You found an old Urchin
 summary: What to do with a forgotten Urchin server or an __utm.js file left on a website. Save the reports and logs, then remove it.
 status: proven
-checked: 2026-12-23
+checked: 2026-12-30
 sources:
   - url: https://support.google.com/urchin/answer/2591282
     quotes:
@@ -22,6 +22,7 @@ sources:
   - url: https://www.exploit-db.com/exploits/15737
     quotes:
       - "Google Urchin 5.7.03 - 'gfid' Authenticated Directory Traversal"
+      - "Date: 2010-12-15"
       - "vulnerability that allows arbitrary reading of files. Confirmed in version 5.7.03 running on Linux."
   - url: https://exploit-db.com/exploits/30661
     quotes:
@@ -61,10 +62,12 @@ sources:
     quotes:
       - "A cross site scripting (XSS) vulnerability exists in the login page for all versions of Urchin 5 up to and including 5.703."
       - "A fix is available in the form of a drop-in replacement for the Urchin template file"
-  - url: https://brianclifton.com/blog/2007/10/17/backup-your-ga-data-locally/
+  - url: https://www.google-analytics.com/ga.js
     quotes:
-      - "pageTracker._setLocalRemoteServerMode();"
-      - "The consequence of step 1, is the request for a file named __utm.gif from your web server"
+      - "V(\"_setLocalRemoteServerMode\",xb,47,void 0,2)"
+      - "if(0==b||2==b){var Be=a.get(wb)"
+      - "if(1==b||2==b)for(k=Ae(a)"
+      - "this.set(wb,\"/__utm.gif\")"
   - url: https://cveawg.mitre.org/api/cve/CVE-2007-5113
     quotes:
       - "report.cgi in Google Urchin allows remote attackers to bypass authentication and obtain sensitive information (web server logs)"
@@ -97,7 +100,7 @@ If it must stay, block it from the internet.
 |---|---|
 | `/__utm.js` and `/__utm.gif` on your own domain | Urchin 4 or 5[^10] |
 | `/urchin.js` on your own domain with `urchinTracker()` | Urchin 6 or later.[^7] It could also be a copy of Google's script. `_userv` set to `0` or `2` means it reports to your own server[^12] |
-| `_setLocalRemoteServerMode` in a `ga.js` tag | An old Google Analytics tag that also requests `/__utm.gif` from your server, for Urchin to read[^14] |
+| `_setLocalRemoteServerMode` in a `ga.js` tag | An old Google Analytics tag that also requests `/__utm.gif` from your own server, so the visit lands in your log too[^14] |
 | `urchin.js` loaded from `google-analytics.com` | Not Urchin. This is [the first Google Analytics tag](doc:universal-analytics/setup/tracking-code)[^12] |
 | `service.urchin.com` in the script | The address of the hosted service, which Google announced it would retire on 1 June 2009. The script uses it only if `_userv` is `1` or `2`[^11] |
 

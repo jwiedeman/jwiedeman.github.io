@@ -32,6 +32,7 @@ sources:
   - url: https://support.google.com/analytics/answer/2637192
     quotes:
       - "Default reports are not subject to sampling."
+      - "However, if you use the auto-tagging override feature, you may experience sampling in some of your Google Ads reports."
       - "Analytics Standard: 500k sessions at the property level"
       - "Analytics 360: 100M sessions at the view level"
       - "a maximum sample of 1M conversions"
@@ -94,7 +95,7 @@ A standard account with more than 200,000 sessions a day had its reports refresh
 
 ## Sampling
 
-Standard reports used every session.[^7] If you added a segment, a filter or a second dimension, or built a custom report, Google might have to go back to the raw data, and then it could use only part of it.
+Default reports normally used unsampled data. Some Google Ads reports could be sampled if the property allowed manual campaign tags to override auto-tagging. Adding a segment or secondary dimension could also trigger an ad hoc query subject to sampling.[^7]
 
 The thresholds were:[^7]
 
@@ -105,9 +106,9 @@ The thresholds were:[^7]
 | Modified multi-channel funnels report | 1 million conversions |
 | Flow reports | 100,000 sessions |
 
-The report said "This report is based on N% of sessions". The smaller the percentage and the rarer the thing counted, the less the number means. Twelve conversions found in a 5% sample are reported as 240, and the true number could easily be 150 or 350.
+If an [old export](doc:universal-analytics/use/reports#before-you-use-an-old-export) says “This report is based on 5% of sessions”, treat its totals as estimates.[^7] For example, 12 conversions in a 5% sample would scale to 240. A single extra conversion in that sample would raise the estimate to 260. Do not multiply the reported estimate by 20 again.
 
-People avoided it by asking for shorter periods and adding the results. That works for sessions and page views but not for users, who would be counted more than once.
+If you have unsampled exports for separate months from the same view, you can add their session counts. Keep user counts separate. If January and February each had 100 users and 30 appeared in both months, the combined count was 170. Without the overlap, the two monthly totals alone cannot tell you how many distinct users visited.
 
 ## (other) rows
 
@@ -127,6 +128,18 @@ The usual cause was addresses that contain a session or customer ID, which make 
 | Views per property | 25 by default.[^20] Google's 2021 sales page listed up to 200, or 400 in 360[^19] |
 | Custom variables (`ga.js`) | 5.[^17] Name and value together 128 characters from January 2012, 64 before[^18] |
 | Products in one hit | 200[^12] |
+
+## Check the byte length of a saved label
+
+To investigate a truncated event label, measure the original text in the browser console. Use a sample with the same characters if the original contains customer data.
+
+```javascript
+const label = "é".repeat(251);
+console.log(label.length);                         // 251
+console.log(new TextEncoder().encode(label).length); // 502 UTF-8 bytes
+```
+
+Each precomposed `é` takes two bytes in UTF-8. The sample exceeds the 500-byte event label limit[^16] even though a character count suggests room to spare. If all you have is the shortened report value, you cannot tell how long the original was.
 
 ## Ecommerce
 

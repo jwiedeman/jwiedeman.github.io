@@ -142,7 +142,18 @@ Tick **Preserve log**, or requests sent just before a page change disappear from
 
 ## It stopped on a date
 
-First check whether the tag has a firing schedule that ended.[^6] Then open **Versions** and compare the version published nearest that date with the one before. If nothing was published, the site changed: ask what was released. If neither changed, check the consent tool, the vendor, and browser updates.
+First check whether the tag has a firing schedule that ended.[^6] Then open **Versions** and compare the version published nearest that date with the one before. If nothing was published, check the site's release history, consent tool, vendor status and browser updates.
+
+Narrow the break to the smallest affected group before rolling back a container.
+
+| Pattern | First comparison |
+|---|---|
+| Only one page template stopped reporting | Compare the installed snippet and data layer with a working page. |
+| Events still arrive, but one field disappeared | Compare the event payload and variable name before and after the change. |
+| Only one destination stopped receiving purchases | Trace the same order through each outgoing tag in [Preview](doc:google-tag-manager/use/preview). |
+| The web tag sends the order to a tagging server | Check the [incoming and outgoing server requests](doc:google-tag-manager/use/server-containers#find-where-a-purchase-lost-its-currency) separately. |
+
+Record the last good event and the first known failure with their time zones. A daily total can hide a change that occurred halfway through a day.
 
 ## Built-in checks
 

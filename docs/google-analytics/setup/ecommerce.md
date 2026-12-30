@@ -32,6 +32,7 @@ sources:
     quotes:
       - "Note: This feature is currently in beta."
       - "When an event with a new transaction ID is sent that Google Analytics has not seen collected via tag, it will be inserted into your property"
+      - "If you use a custom or different event name for refunds instead of the standard refund event, those events will be subject to standard deduplication, and subsequent ones will be discarded."
       - "This means you can send multiple partial refunds for the same transaction ID over time"
       - "can't be retroactively updated, modified, or overwritten by subsequent uploads"
       - "You must be able to import at least one of the following identifiers along with a transaction_id and timestamp"
@@ -64,7 +65,7 @@ If you can only do one thing, send `purchase`. It gives you revenue by channel. 
 
 ## Purchase
 
-Put this on the order confirmation page, below the Google tag,[^5] with values filled in by your server:
+Put this on the order confirmation page, below the Google tag.[^5] Replace the example values with the actual order data. The purchase and refund examples were checked locally with a mock `gtag` function. Neither was sent to a live GA4 property.
 
 ```html
 <script>
@@ -83,7 +84,7 @@ Put this on the order confirmation page, below the Google tag,[^5] with values f
 </script>
 ```
 
-- **`value`** is the sum of price times quantity. Google's definition leaves out tax and shipping.[^2] Whatever you choose, use the same rule in Google Ads, or the two will never match.
+- **`value`** is the sum of price times quantity, excluding tax and shipping.[^2] Here, two $20 totes and a $20 mug give a value of $60. The customer pays $70.79 including $4.80 tax and $5.99 shipping. Compare the event with the merchandise subtotal when checking your implementation.
 - **`currency`** is a three-letter ISO code. Without it, revenue is not calculated correctly.[^2]
 - **`price`** is the price after discount. Put the amount taken off one unit in `discount`.[^2]
 - **`items`** holds up to 200 products. Each needs `item_id` or `item_name`; send both. `quantity` defaults to 1.[^1]
@@ -113,9 +114,11 @@ Customers reload and bookmark confirmation pages. GA4 keeps the first `purchase`
 - Never reuse an ID for a different customer.[^3]
 - The Google tag and Tag Manager together on one site double some events.[^5] See [Common problems](doc:google-analytics/troubleshoot/common-problems#everything-is-counted-twice).
 
-When you query the [BigQuery export](doc:google-analytics/setup/bigquery-export), count distinct `transaction_id` values instead of purchase events.
+When you query the BigQuery export, [check for repeated IDs and conflicting amounts](doc:google-analytics/use/query-bigquery#orders-without-duplicates) before summing revenue. Counting distinct IDs can give the right order count while a sum over the same raw rows still counts duplicate revenue.
 
 ## Refunds
+
+Suppose the customer returns the mug and keeps both totes. Send this example only when the refund happens, separately from the purchase. The order ID stays the same. The item list contains only the mug.[^1][^4]
 
 ```javascript
 gtag('event', 'refund', {
@@ -126,7 +129,9 @@ gtag('event', 'refund', {
 });
 ```
 
-Refunds usually happen in a back office, so most are sent by the [Measurement Protocol](doc:google-analytics/setup/measurement-protocol). Include `items`, or product-level refunds stay empty.[^1] Partial refunds can reuse the order's `transaction_id` as often as needed, as long as the event is named exactly `refund`.[^4]
+After this $20 refund, $40 of merchandise remains. If the customer later returns one tote, send a separate `refund` for one unit of `SKU-1` using the original order ID. The two refunds then total $40, leaving $20 of merchandise. Partial refunds can share the order's `transaction_id`, as long as the event is named exactly `refund`. Under any other name, GA4 discards the later ones as duplicates.[^4]
+
+For refunds issued in a back office, see [Measurement Protocol](doc:google-analytics/setup/measurement-protocol). Include `items` so you can report refunds by product.[^1]
 
 ## Orders the tag missed
 

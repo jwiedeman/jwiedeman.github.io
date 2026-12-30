@@ -99,7 +99,7 @@ The first table holds figures that Google publishes. The second comes from other
 | Pages in the Tag coverage summary | 10,000[^9] |
 | Entries kept in the `dataLayer` array | 300. The oldest is dropped, but GTM still remembers its values[^11] |
 
-Analytics Mania's tests agree with Google on Constant variables, and put the Custom HTML limit at 102,400 characters, which is 100 KB.[^3]
+Analytics Mania's tests agree with Google on Constant variables and report a Custom HTML limit of 102,400 characters.[^3] That equals Google's 100 KB[^12] only if every character takes one byte. An `é` takes two in UTF-8, so test a tag that is close to the limit in a draft.
 
 We found no fixed number of tags. What counts is how much space they take.[^3] Over the size limit, GTM refuses to create a version.[^4] [Size and performance](doc:google-tag-manager/troubleshoot/performance) explains how to shrink a container.
 

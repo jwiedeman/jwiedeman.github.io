@@ -137,7 +137,9 @@ The source and medium match none of the [channel rules](doc:google-analytics/ref
 
 ## Too much direct traffic
 
-Direct really means "unknown". Analytics Mania, a third-party guide, lists the usual causes: chat apps, links in PDFs, badly tagged emails, redirects, and landing pages without the tag.[^15] Google adds badly configured tags, such as events that fire before the tag is set up.[^12] [Tag your links](doc:google-analytics/use/campaign-links) first.
+**Direct** alone cannot tell you whether someone typed the address or a campaign lost its source. Analytics Mania, a third-party guide, lists chat apps, PDF links, poorly tagged emails, redirects and untagged landing pages as possible causes.[^15] Google also points to events that fire before the tag is ready.[^12]
+
+Start with the landing pages where Direct grew. If the increase is concentrated on a promotion, open the link from the actual email or PDF and compare its [campaign parameters](doc:google-analytics/use/campaign-links#why-are-my-utm-tags-missing) with the final address. If many unrelated landing pages changed on the same day, check tag deployment dates first.
 
 ## Your own site or a payment provider appears as a referrer
 
@@ -149,14 +151,24 @@ The old source does not vanish at once. Someone who first came through the payme
 
 ## Fewer sales than the shop shows
 
-A gap is normal, because some buyers block scripts, refuse consent or close the tab before the confirmation page. What matters is whether it is steady. If it grows, or exceeds roughly a fifth, check in this order:
+A small, steady gap is normal, because some buyers block scripts, refuse consent or close the tab before the confirmation page. Investigate when it grows.
+
+Separate missing orders from incorrect amounts. Compare distinct transaction IDs over the same completed period before comparing revenue. A matching count can hide a missing order if an unexpected order takes its place.
+
+| Shop orders | Tracked orders | What to investigate |
+|---|---|---|
+| A, B, C | A, B | Follow C's payment route and confirmation page |
+| A, B, C | A, B, D | Find out why C is missing and whether D belongs to another day or a test checkout |
+| A, B, C | A, B, C with different totals | Compare currency, discounts, tax, shipping and refunds on each order |
+
+If you have a [BigQuery export](doc:google-analytics/use/query-bigquery#orders-without-duplicates), check repeated IDs there too. Then work through these questions.
 
 1. Does the event fire for every payment method? Test the ones that leave your site.
 2. Is `transaction_id` ever empty or repeated? GA4 drops repeats from the same user, and treats all empty IDs as one order.[^5]
 3. Is `currency` always sent? Revenue is not calculated properly without it.[^16]
 4. Are you comparing the same dates, time zone, and treatment of tax, shipping and refunds?
 
-The one-fifth mark is our rule of thumb, not a Google figure. To recover lost orders, see [Orders the tag missed](doc:google-analytics/setup/ecommerce#orders-the-tag-missed).
+Track the gap separately for each payment method. A new redirect can break one checkout path while the overall totals look steady. For recovery options and import deadlines, see [Orders the tag missed](doc:google-analytics/setup/ecommerce#orders-the-tag-missed).
 
 ## Users suddenly rise or fall
 

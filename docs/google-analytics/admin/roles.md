@@ -75,6 +75,12 @@ They are not a full wall:
 - A custom metric is hidden only if it was marked as cost or revenue.[^1]
 - Someone who gets GA4 access through a linked Google product may not be restricted at all.[^1]
 
+### When one analyst sees zero revenue
+
+Suppose two analysts open the same property, date range and report. Both see 12 purchases, but one sees revenue as 0.[^1][^3] Check that analyst for **No Revenue Metrics**, on the account and on the property, before changing the purchase tag. If the discrepancy concerns return on ad spend, check both restrictions because either can hide it.[^1]
+
+If both analysts have unrestricted access and revenue is still missing, compare the [purchase value and currency](doc:google-analytics/setup/ecommerce#purchase) with a known order.
+
 ## Access you did not give directly
 
 Linking brings people in:

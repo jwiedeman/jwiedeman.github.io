@@ -69,6 +69,8 @@ When the visitor is signed in, set the ID[^8] above the Google tag snippet, so t
 </script>
 ```
 
+The ID above is an example. Replace it with the signed-in account's own ID. This snippet has not been tested against a live property.
+
 What to send depends on the visitor:[^2]
 
 | Visitor | Send |
@@ -78,6 +80,19 @@ What to send depends on the visitor:[^2]
 | Never signed in | Nothing |
 
 The text `"null"`, `"guest"` or `"0"` counts as a real ID, so it turns every anonymous visitor into one enormous fake user. Google warns that dummy IDs can lose data permanently.[^1]
+
+### Check account switching on a shared device
+
+Use two test accounts in one browser. Inspect the ID at each step, especially if signing out leaves the page open. The expected values follow Google's sign-in rules.[^2]
+
+| Step | Expected configuration |
+|---|---|
+| Open a fresh browser profile | No `user_id` |
+| Sign in as account A | Account A's ID |
+| Sign out without reloading | Clear the ID with `gtag('set', 'user_id', null)` |
+| Sign in as account B | Account B's ID, even on the same page |
+
+If B's first action still carries A's ID, check the order of the account change and the event call. Clear or replace the old ID before recording the next action.
 
 ## Choose the ID
 

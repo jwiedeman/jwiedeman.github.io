@@ -174,7 +174,7 @@ Whatever the spend, the total cannot pass 85,000, counting inactive and canceled
 
 ## Reporting history
 
-Since June 1, 2026, daily, hourly and weekly statistics go back only 37 months. Monthly, quarterly and yearly figures stay for 11 years. Data already transferred to BigQuery is not affected,[^14] so a regular export is the way to keep daily history for longer.
+Since June 1, 2026, daily, hourly and weekly statistics go back 37 months. Monthly, quarterly and yearly figures stay for 11 years. Data already transferred to BigQuery is not affected,[^14] so a regular export is the way to keep daily history for longer. Without one, you can still compare November spend over four years, but not the Friday after Thanksgiving: a monthly total cannot be split back into days.
 
 ## Audiences
 

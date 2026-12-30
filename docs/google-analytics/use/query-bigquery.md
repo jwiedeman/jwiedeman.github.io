@@ -1,5 +1,5 @@
 ---
-title: Query the export
+title: Query the BigQuery export with SQL
 summary: SQL for the questions people ask first of the GA4 BigQuery tables, covering users, sessions, parameters, traffic sources and orders, plus how to keep queries cheap.
 status: proven
 checked: 2026-12-23
@@ -57,7 +57,9 @@ order: 6
 
 [Link BigQuery](doc:google-analytics/setup/bigquery-export) first. In every query below, replace `my-project.analytics_123456789` with your project and dataset; the number is your property ID.[^1]
 
-To practice without your own data, use Google's public sample, `bigquery-public-data.ga4_obfuscated_sample_ecommerce`. It covers November 2020 to January 2021, and some fields hold placeholders.[^4] It may also lack columns that Google added later.
+To practice without your own data, use Google's public sample, `bigquery-public-data.ga4_obfuscated_sample_ecommerce`. It covers November 2020 to January 2021, and some fields hold placeholders.[^4]
+
+For the sample, change `events_20261201` to `events_20201201` and use `'20201201'` through `'20201207'` for the wildcard queries. Start with the page URL query. The sample may lack columns that Google added later, so check its schema before trying examples that use `is_active_user` or `session_traffic_source_last_click`.
 
 These queries follow Google's published schema. They were not run against a live export when this page was written.
 
@@ -106,7 +108,9 @@ GROUP BY event_date
 ORDER BY event_date;
 ```
 
-GA4 reports show active users, which is why the query filters on `is_active_user`. A visit that crosses midnight is counted on both days, so do not add the rows up.[^2] Remove `event_date` to get a total.
+GA4 reports show active users, so the first count includes only IDs flagged by `is_active_user`.[^2] The session count requires both a user ID from `user_pseudo_id` and a session ID. The views column counts only `page_view` events, including those without IDs.
+
+For a single total, remove `event_date,` from the select list and both the `GROUP BY` and `ORDER BY` lines. Keep the date filter. A session with one page view before midnight and one after contributes one session to each daily row, so do not add the rows up.[^2] Across the full period it contributes one session and two views.
 
 ## Sessions by source
 
@@ -129,16 +133,23 @@ ORDER BY sessions DESC;
 ```sql
 WITH orders AS (
   SELECT
-    ecommerce.transaction_id AS order_id,
+    TRIM(ecommerce.transaction_id) AS order_id,
     MIN(event_date) AS order_date,
-    MAX(ecommerce.purchase_revenue) AS revenue
+    COUNT(*) AS copies,
+    COUNT(DISTINCT ecommerce.purchase_revenue) AS distinct_amounts,
+    MAX(ecommerce.purchase_revenue) AS amount
   FROM `my-project.analytics_123456789.events_*`
   WHERE _TABLE_SUFFIX BETWEEN '20261201' AND '20261207'
     AND event_name = 'purchase'
-    AND ecommerce.transaction_id NOT IN ('', '(not set)')
+    AND TRIM(ecommerce.transaction_id) NOT IN ('', '(not set)')
   GROUP BY order_id
 )
-SELECT order_date, COUNT(*) AS orders, SUM(revenue) AS revenue
+SELECT
+  order_date,
+  COUNT(*) AS orders,
+  COUNTIF(copies > 1) AS repeated_ids,
+  COUNTIF(distinct_amounts != 1) AS unresolved_ids,
+  SUM(IF(distinct_amounts = 1, amount, NULL)) AS resolved_revenue
 FROM orders
 GROUP BY order_date
 ORDER BY order_date;
@@ -146,7 +157,20 @@ ORDER BY order_date;
 
 GA4 removes repeated orders in its reports, not in the export. The query also leaves out purchases with no ID, which can be empty or hold the text `(not set)`. Otherwise they would all merge into one order. Both points come from OWOX, a third-party analytics vendor.[^8]
 
-`purchase_revenue` is in local currency. If you sell in several, use `purchase_revenue_in_usd`.[^1]
+Use this query for one currency and one set of unique order IDs. If two stores both issue order `1042`, run them separately or include the store in the grouping key. For multiple currencies, replace both occurrences of `purchase_revenue` with `purchase_revenue_in_usd`.[^1]
+
+### Check the result against your orders
+
+The query assigns each ID to the earliest date in the selected range. For each ID it counts how many different amounts were recorded, ignoring missing ones, and adds the amount to revenue only if there is exactly one. A missing amount on one copy is fine if the other copies agree.
+
+| ID | Amounts recorded on the same day | Included in resolved revenue |
+|---|---|---|
+| A | 80, 80 | 80 |
+| B | 40, 55 | Excluded pending review |
+| C | Missing | Excluded pending review |
+| D | 25 | 25 |
+
+Expect four orders, two repeated IDs, two unresolved IDs and 105 in resolved revenue. To find the orders to review, keep the `WITH orders AS (...)` block and replace the final query with `SELECT * FROM orders WHERE distinct_amounts != 1;`. Check those IDs against the shop before using the revenue total.
 
 ## Products sold
 
@@ -163,7 +187,7 @@ GROUP BY item.item_id
 ORDER BY revenue DESC;
 ```
 
-This one does not remove repeated orders.
+This query counts every purchase row. A repeated order can inflate both units and revenue. If the order query finds repeats, resolve them before expanding the item lists. Also check for missing item IDs, since grouping on the ID alone puts all null IDs in one row.
 
 ## Keep the bill small
 

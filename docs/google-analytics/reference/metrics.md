@@ -38,7 +38,7 @@ sources:
       - "The number of times users triggered an event."
       - "The number of times users triggered a key event."
       - "Session key event rate = number of sessions in which a key event happened / total number of sessions"
-      - "the number of users who performed a key event action divided by the total number of users"
+      - "This metric is calculated as the number of users who performed a key event action divided by the total number of users."
       - "Purchase revenue = purchases + in-app purchases + subscriptions - refund"
       - "Total revenue = purchases + in-app purchases + subscriptions + total ad revenue - refunds"
       - "The total revenue from items only, excluding tax and shipping, subtracted by refunds."
@@ -99,7 +99,7 @@ As defined in Google's list of dimensions and metrics:[^6]
 
 | Metric | Definition |
 |---|---|
-| **Event count** | All events, including automatic ones. Meaningless without a filter |
+| **Event count** | All events, including automatic ones. Filter by event name to count one action |
 | **Key events** | Times a [key event](doc:google-analytics/setup/key-events) happened. Can show decimals under data-driven attribution[^8] |
 | **Session key event rate** | Share of sessions with a key event |
 | **User key event rate** | Share of users with a key event |
@@ -107,6 +107,20 @@ As defined in Google's list of dimensions and metrics:[^6]
 | **Total revenue** | The same plus advertising revenue |
 
 **Item revenue** is price times quantity from the `items` list, less refunds and without tax and shipping.[^6] Purchase revenue comes from the events themselves, so if you put tax or shipping in `value`, the two will not agree.
+
+### Calculate both key event rates
+
+Assume `purchase` is the only key event, [counted once per event](doc:google-analytics/setup/key-events). Three shoppers have five sessions between them.[^6]
+
+| Shopper | Sessions | Sessions with a purchase | Purchases |
+|---|---:|---:|---:|
+| A | 2 | 1 | 2 |
+| B | 1 | 1 | 1 |
+| C | 2 | 0 | 0 |
+
+The **session key event rate** is 2 out of 5, or 40%. The **user key event rate** is 2 out of 3, about 66.7%. Shopper A bought twice in one session, so there are three purchases but only two sessions with a purchase.[^6]
+
+Dividing three purchases by five sessions gives 0.6 purchases per session. Label that number as an average. Reporting it as a 60% session key event rate would overstate how many sessions produced a sale.
 
 ## Scope
 

@@ -16,7 +16,11 @@ sources:
   - https://analytics.googleblog.com/2009/02/urchin-65-is-now-available.html
   - https://support.google.com/urchin/answer/148341
   - https://analytics.googleblog.com/2010/09/urchin-7-64-bit-released.html
-  - https://analytics.googleblog.com/2012/01/end-of-era-for-urchin-software.html
+  - url: https://analytics.googleblog.com/2012/01/end-of-era-for-urchin-software.html
+    quotes:
+      - "January 20, 2012"
+      - "new sales will officially discontinue at the end of March 2012"
+      - "current installations of the software will continue to work fine on most systems for years to come"
   - https://web.archive.org/web/20120416001337/http://www.google.com/urchin/index.html
 order: 2
 ---
@@ -41,7 +45,7 @@ order: 2
 | 6 February 2009 | Urchin 6.5 |
 | 1 June 2009 | Date set for retiring `service.urchin.com` |
 | 13 September 2010 | Urchin 7 |
-| 20 January 2012 | Google announces that Urchin will be retired |
-| [[fact:urchin#sales_end]] | Sales end |
+| 20 January 2012 | Google announces that it is retiring Urchin and that new sales will end in March[^13] |
+| [[fact:urchin#sales_end]] | Sales end[^14] |
 
-Google said it expected existing copies to keep working on most systems for years. Its help pages now state that Urchin is discontinued and unsupported.
+An Urchin report dated after the end of sales can be genuine. Google expected existing installations to continue processing logs for years.[^13] To date a particular report, compare the period covered by its logs with the day the report was generated. See [versions and upgrade notes](doc:urchin/reference/versions) for clues about the installation.

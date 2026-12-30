@@ -72,13 +72,13 @@ If a tag in your theme needs `window.dataLayer`, an app or your own code has to 
 
 ## Publish your own event
 
-In the theme or an app embed:[^4]
+In the theme or an app embed, publish a custom event when the newsletter form submits.[^4] This example records a submission attempt. To count accepted subscriptions, move the publish call into the form's success handler.
 
 ```html
 <script>
   document.addEventListener('submit', function (e) {
     if (e.target.matches('#newsletter')) {
-      Shopify.analytics.publish('mystore:newsletter_signup', { placement: 'footer' });
+      Shopify.analytics.publish('mystore:newsletter_submit', { placement: 'footer' });
     }
   });
 </script>
@@ -87,7 +87,7 @@ In the theme or an app embed:[^4]
 In the pixel:
 
 ```js
-analytics.subscribe('mystore:newsletter_signup', (event) => {
+analytics.subscribe('mystore:newsletter_submit', (event) => {
   console.log(event.customData.placement); // "footer"
 });
 ```

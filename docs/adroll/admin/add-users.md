@@ -1,10 +1,10 @@
 ---
 title: Add a user
-summary: An Administrator opens Settings → Company → User Permissions, clicks Add, enters the name and email, picks a role and profiles, and saves; the invitation link expires within two weeks.
-status: reviewed
-checked: 2026-12-22
+summary: Invite a teammate from User Permissions, choose their advertiser profiles and decide whether they need billing access.
+status: proven
+checked: 2026-12-30
 sources:
-  - url: https://web.archive.org/web/20250916133816/https://help.adroll.com/hc/en-us/articles/212675587-Adding-and-Managing-Users
+  - url: https://help.adroll.com/hc/en-us/articles/212675587-Adding-and-Managing-Users
     quotes:
       - "Click on Settings > Company > User Permissions."
       - "If adding multiple users, select Add Another Teammate."
@@ -16,6 +16,10 @@ sources:
       - "You cannot change another user's email address."
       - "If you encounter errors like 'user already exists' or 'email already taken' when re-adding a user"
       - "AdRoll offers unlimited user seats"
+      - "Enter the first name, last name, and email address"
+      - "Click Save to confirm changes."
+      - "the user must update it themselves"
+      - "please get in touch with Customer Support"
   - url: https://apidocs.nextroll.com/guides/object-structure.html
     quotes:
       - "Every User belongs to a single Organization."
@@ -40,4 +44,4 @@ On the same screen, click the pencil beside the person, change the role, profile
 
 ## If AdRoll refuses the address
 
-"User already exists" or "email already taken" can appear when you add back someone who was removed. Customer Support has to sort it out.[^1] The other likely cause is that the address is already in use at another company, since a user can belong to only one organization.[^2] In that case use a different address.
+"User already exists" or "email already taken" can appear when you add back someone who was removed. Customer Support has to sort it out.[^1] Each user belongs to one organization.[^2] Check which organization the invitee already works in before trying a different address.

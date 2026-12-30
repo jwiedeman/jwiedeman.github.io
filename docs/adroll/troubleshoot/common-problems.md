@@ -1,29 +1,29 @@
 ---
 title: Common problems
 summary: AdRoll faults by symptom, with cause and fix, covering a pixel that is not detected, missing visitors, empty EU audiences, missing revenue, lost click-throughs, and how to remove the pixel.
-status: reviewed
-checked: 2026-12-22
+status: proven
+checked: 2026-12-30
 sources:
-  - url: https://web.archive.org/web/20250715100441/https://help.adroll.com/hc/en-us/articles/211846028-Pixel-Troubleshooting
+  - url: https://help.adroll.com/hc/en-us/articles/211846028-Pixel-Troubleshooting
     quotes:
       - "It can take up to an hour for your AdRoll Pixel to activate."
       - "Altering your AdRoll Pixel, including changing formatting affects the script's ability to fire."
       - "make sure the AdRoll Pixel you placed is linked to the corresponding advertiser profile"
       - "still not firing after 24 hours, please email your Account Manager or the Customer Support team"
-  - url: https://web.archive.org/web/20251006020612/https://help.adroll.com/hc/en-us/articles/6964547103629-Pixel-Troubleshooting-CSP-Errors
+  - url: https://help.adroll.com/hc/en-us/articles/6964547103629-Pixel-Troubleshooting-CSP-Errors
     quotes:
       - "A quick way to check if a pixel is being restricted by a CSP is to view your browser's development console."
-  - url: https://web.archive.org/web/20251114021304/https://help.adroll.com/hc/en-us/articles/360007485291-Choose-how-you-gather-Visitor-Consent
+  - url: https://help.adroll.com/hc/en-us/articles/360007485291-Choose-how-you-gather-Visitor-Consent
     quotes:
       - "We will not track any traffic from EU, UK, BR, and Quebec visitors"
       - "you will not see any page views tracked in the platform, even if they click on an ad"
-      - "we may require a review period and approval before your banner can go live"
-  - url: https://web.archive.org/web/20261104060144/https://help.adroll.com/hc/en-us/articles/212629938-Enhanced-Conversion-Tracking
+      - "Selecting Use your existing Consent Banner ensures only your own banner is shown."
+  - url: https://help.adroll.com/hc/en-us/articles/212629938-Enhanced-Conversion-Tracking
     quotes:
       - "If you want granular attribution insight, you'll need to add our enhanced conversion tracking JavaScript code to your conversion page(s)."
       - "anything below $1 will be printed as $0"
       - "it will only be applied to events where the incoming conversion_value is null or non-numeric (invalid)"
-  - url: https://web.archive.org/web/20250808035401/https://help.adroll.com/hc/en-us/articles/15849206955277-Future-proofing-attribution-and-conversion-measurement-using-a-URL-query-string-parameter
+  - url: https://help.adroll.com/hc/en-us/articles/15849206955277-Future-proofing-attribution-and-conversion-measurement-using-a-URL-query-string-parameter
     quotes:
       - "If the pixel is absent the query string cannot be read and click-through conversions cannot be attributed."
       - "if you strip or modify the adct query string parameter from your landing page URL"
@@ -52,8 +52,8 @@ New visitors take a few hours to show.[^6] After that, check that the date range
 ## Audiences from Europe stay empty
 
 - With **No banner** selected, AdRoll ignores visitors from the EU, UK, Brazil and Quebec.[^3]
-- With your own banner, AdRoll may need to approve it first, according to its guide as archived in November 2025.[^3] After that, check that accepting it really fires the AdRoll tag.
-- People who do not consent are never recorded, even if they came from one of your ads.[^3]
+- For a third-party consent tool, select **Use your existing Consent Banner**.[^3] Test both choices and check which requests each one permits.
+- The pixel does not record page views for visitors who decline, even if they came from one of your ads.[^3]
 
 See [consent](doc:adroll/setup/consent).
 
@@ -65,15 +65,15 @@ See [consent](doc:adroll/setup/consent).
 
 ## Click-through conversions are missing
 
-A redirect or link tracker dropped the `adct` parameter, or the landing page has no pixel to read it.[^5] Open an ad's landing address with `?adct=test` added and see whether it is still in the address bar when the page has loaded. See [click ID and cookies](doc:adroll/reference/click-id-and-cookies).
+Check whether a redirect dropped the `adct` parameter and whether the pixel ran on the final landing page.[^5] Open an ad's landing address with `?adct=test` added (or `&adct=test` after an existing query) and see whether it is still in the address bar when the page has loaded. See [click ID and cookies](doc:adroll/reference/click-id-and-cookies).
 
 ## AdRoll and your analytics disagree
 
-This is expected. The reasons are under [attribution](doc:adroll/use/attribution#why-adroll-and-your-analytics-differ).
+Compare the same dates and orders, then [separate view-through credit from clicks](doc:adroll/use/attribution#why-adroll-and-your-analytics-differ).
 
 ## Remove the pixel
 
-[Cancelling a plan](doc:adroll/admin/plans#cancel) leaves the code on your site. Remove it the way it was added:
+[Canceling a plan](doc:adroll/admin/plans#cancel) leaves the code on your site. Remove it the way it was added:
 
 - **Pasted code:** delete it from the header template.
 - **Google Tag Manager:** delete the AdRoll tags, including any Custom HTML tag that calls `adroll`, and publish the container.

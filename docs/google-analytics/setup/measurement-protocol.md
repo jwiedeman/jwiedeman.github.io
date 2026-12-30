@@ -19,7 +19,8 @@ sources:
       - "The endpoint returns this status code even if the payload contains errors"
       - "Google Analytics receives them within 48 hours of the original client-side event timestamp"
       - "set timestamp_micros up to 72 hours before the collection time"
-      - "overrides its timestamp to 72 hours ago"
+      - "If the validation_behavior is not set or is set to RELAXED, the Measurement Protocol accepts the event or user property but overrides its timestamp to 72 hours ago."
+      - "If the validation_behavior is set to ENFORCE_RECOMMENDATIONS, the Measurement Protocol rejects the event or user property."
       - "Backdating timestamp_micros doesn't extend the session attribution"
       - "Requests can have a maximum of 25 events."
       - "Events can have a maximum of 25 parameters."
@@ -78,17 +79,23 @@ Read both with `gtag('get')`[^3] and store them with the order or lead:
 
 ```javascript
 const getId = (field) => new Promise((resolve) => {
-  gtag('get', 'G-XXXXXXX', field, resolve);
-  setTimeout(resolve, 1000);
+  if (typeof gtag !== 'function') return resolve();
+  const timer = setTimeout(resolve, 1000);
+  gtag('get', 'G-XXXXXXX', field, (value) => {
+    clearTimeout(timer);
+    resolve(value);
+  });
 });
 
 async function analyticsIds() {
-  const [client_id, session_id] = await Promise.all([getId('client_id'), getId('session_id')]);
-  return { client_id, session_id };
+  const [clientId, sessionId] = await Promise.all([getId('client_id'), getId('session_id')]);
+  return { clientId, sessionId };
 }
 ```
 
-The timeout matters: if an ad blocker stops the tag, the callback never runs, and without a limit your checkout would wait forever. Both IDs then come back `undefined`. While analytics storage is denied, the tag does not write or read its cookies, so these visitors cannot be joined to a session either.[^6]
+The browser example has not been run against a live property. Save the returned `clientId` and `sessionId` fields with the order. The server example below reads those exact names. If an ad blocker stops the tag, the callbacks never run, so both values come back `undefined` after one second instead of holding up the page. If just one callback times out, the other ID is still available. Keep checkout independent of analytics success.
+
+While analytics storage is denied, the tag does not read or write analytics cookies.[^6] Respect that choice when deciding whether to store or send identifiers.
 
 Do not make up either ID on the server. The client ID is what identifies a browser,[^6] so an invented one belongs to nobody you have measured. An invented session ID starts a separate session that may have no source, medium or landing page.[^2]
 
@@ -99,10 +106,12 @@ For Node 18 or later, saved as an `.mjs` file. Google's test address accepted a 
 ```javascript
 const url = new URL('https://www.google-analytics.com/mp/collect');
 url.searchParams.set('measurement_id', 'G-XXXXXXX');
-url.searchParams.set('api_secret', process.env.GA4_API_SECRET);
 
 export async function sendRefund(order) {
-  await fetch(url, {
+  if (!process.env.GA4_API_SECRET) throw new Error('Missing GA4_API_SECRET');
+  if (!order.clientId || !order.id) throw new Error('Missing client or transaction ID');
+  url.searchParams.set('api_secret', process.env.GA4_API_SECRET);
+  const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -119,6 +128,7 @@ export async function sendRefund(order) {
       }]
     })
   });
+  if (!response.ok) throw new Error(`GA4 request failed (HTTP ${response.status})`);
 }
 ```
 
@@ -140,11 +150,13 @@ Then send a real one and look in Realtime.[^7] The live address returns `204` ev
 | Share the session's source and location | 24 hours of the session start[^5] |
 | Take the visitor's User-ID from the session, or add one to it | The end of the day the session started, in the property's time zone[^5] |
 | Join browser events for key event attribution | 48 hours of the browser event[^2] |
-| Keep its own past timestamp (`timestamp_micros`, in microseconds) | 72 hours; older times are moved to 72 hours ago[^2] |
+| Keep its own past timestamp (`timestamp_micros`, in microseconds) | Up to 72 hours. Older timestamps depend on the validation setting.[^2] |
 | Count towards a web audience | 30 days of the visitor's last online event[^5] |
 | Reach Google Ads | 63 days of the last online event, and inside the key event's attribution window[^5] |
 
 The limits are independent. Setting an earlier `timestamp_micros` does not extend the attribution windows.[^2]
+
+For example, suppose a queued event arrives **80 hours late**. With the default or `RELAXED` validation, GA4 moves its timestamp to 72 hours before receipt, eight hours later than the event occurred. With `ENFORCE_RECOMMENDATIONS`, GA4 rejects the stale event.[^2] Check the age of queued events before retrying a backlog.
 
 ## Other limits
 

@@ -1,6 +1,6 @@
 ---
 title: Reports
-summary: What Urchin could tell you, including log-only reports on errors, robots and bandwidth, campaign and order tracking, and the visitor history Google left out of Google Analytics.
+summary: What Urchin could tell you, including log-only reports on errors, robots and bandwidth, campaign and order tracking, and single-visitor history.
 status: reviewed
 checked: 2026-12-16
 sources:
@@ -11,12 +11,18 @@ sources:
   - https://web.archive.org/web/20111005172132/http://www.google.com/urchin/faq.html
   - https://web.archive.org/web/20031008170138/http://www.urchin.com/products/modules_ecommerce.html
   - https://rustybrick.com/seo_articles_8.php
-  - https://brianclifton.com/blog/2010/01/29/what-is-urchin-6/
+  - https://groups.google.com/g/urchin-help-6/c/Eft6fV9DCHo
   - https://support.google.com/urchin/answer/2633576
   - https://support.google.com/urchin/answer/2635229
   - https://support.google.com/urchin/answer/2591281
   - https://support.google.com/urchin/answer/2591303
   - https://web.archive.org/web/20201108112338/https://urchin.biz/urchin-software-corp-89a1f5292999
+  - url: https://analytics.googleblog.com/2010/09/urchin-7-64-bit-released.html
+    quotes:
+      - "Advanced Segmentation"
+      - "Event Tracking"
+      - "Permalinks"
+      - "API v. 2"
 ---
 
 ## Urchin 2 (1999)
@@ -40,7 +46,13 @@ Three reports, usually rebuilt each night:
 | Browsers and robots | Browsers, platforms, crawlers |
 | Client parameters | Screen size, colors, language, time zone. Needed the [UTM](doc:urchin/setup/tracking-module) |
 
-Many lists could be ranked by sessions, hits or bytes. Hits and bytes come straight from the log. They measure load on a server, not interest from people.
+Many lists could be ranked by sessions, hits or bytes. Hits and bytes come straight from the log.
+
+## Why hits can rise while page views stay flat
+
+Suppose a page adds four images. On 100 views, if each browser requests all four images from the logged server and the report includes those requests, the change adds 400 hits without adding a single page view. A cached image that never reaches the server contributes no log entry.
+
+Compare the file types and paths responsible for the increase before attributing it to a campaign. If the extra requests are for missing images, check the status codes too.
 
 ## Campaigns
 
@@ -53,8 +65,8 @@ The ecommerce module added revenue, transactions, products, and revenue by regio
 ## Urchin 6 and 7
 
 - Version 6 added more goals (four per profile), funnel steps, location reports and cross-segmenting.
-- It could show the history of one anonymous visitor: sessions, pages, browser and place. Google kept it out of Google Analytics on purpose, for privacy, according to Brian Clifton, who ran web analytics for Google in Europe.
-- Version 7 added event tracking, advanced segments, links to a saved report and a second version of the data API.
+- It could also follow individual visitors, including the path of each session.[^8]
+- Version 7 added event tracking, advanced segments, links to a saved report and a second version of the data API.[^14]
 
 ## Exporting
 

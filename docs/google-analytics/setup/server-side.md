@@ -70,3 +70,14 @@ Google says the Measurement Protocol is finished, will keep working, and has no 
 - Choose the **Data Manager API** for a new, larger integration. It rejects a bad request with an error, and can send one request to several destinations.[^3] It takes 2,000 events per request. The limits are 300 requests a minute and 100,000 a day per Cloud project.[^5] The strictness has a cost: when a request fails, for example because a required field is missing, none of its events are processed. An accepted request can still contain events that fail later, so check its diagnostics.[^4] Google's [field mapping](https://developers.google.com/data-manager/api/devguides/events/analytics/measurement-protocol/upgrade/field-mappings) shows how the two compare.
 
 For orders already in a database or CRM, there may be no need for code. See [orders the tag missed](doc:google-analytics/setup/ecommerce#orders-the-tag-missed).
+
+### Check a partial upload
+
+Suppose you split 2,500 events into two Data Manager API requests, one with 2,000 events and one with 500.[^5] The first request is accepted. The second is rejected for a missing required field.
+
+| Request | Next step |
+|---|---|
+| First 2,000 | Check diagnostics for individual failures and warnings before replaying any events.[^4] |
+| Remaining 500 | Fix the missing field and retry the rejected request. A request-level rejection means none of those 500 events were processed.[^4] |
+
+Keep the source record IDs for each batch so you can trace the affected records. With Measurement Protocol, use the [validation endpoint](doc:google-analytics/setup/measurement-protocol#4-test-it) to check the body first. A successful HTTP response from the live endpoint alone cannot distinguish these cases.[^7]

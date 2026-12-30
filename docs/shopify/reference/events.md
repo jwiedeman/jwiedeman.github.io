@@ -144,7 +144,7 @@ Shopify's list has 15 events.[^2] Everything in **Main data** is under `event.da
 | `product_added_to_cart` | An item is added | `cartLine`[^7] |
 | `product_removed_from_cart` | An item is removed | `cartLine`[^8] |
 | `cart_viewed` | The cart **page** is opened | `cart`[^9] |
-| `checkout_started` | Checkout is entered, every time[^10] | `checkout`[^10] |
+| `checkout_started` | Each entry with Checkout Extensibility. Only the first entry without it.[^10] | `checkout`[^10] |
 | `checkout_contact_info_submitted` | Contact details are given | `checkout`[^17] |
 | `checkout_address_info_submitted` | An address is given | `checkout`[^18] |
 | `checkout_shipping_info_submitted` | A shipping rate is chosen | `checkout`[^19] |
@@ -169,7 +169,7 @@ Each event carries the same outer fields.[^11]
 
 - **`checkout_completed` fires once.** Reloading the thank you page does not send it again. If the page that should send it fails to load, the event is never sent.[^11]
 - **Items accepted after payment are missed.** With a post-purchase offer, the event fires on the first offer page and not again on the thank you page.[^11] An item the customer accepts afterwards is therefore not in it.
-- **`checkout_started` can fire several times** for a customer who leaves checkout and comes back.[^10]
+- **`checkout_started` can fire several times** with Checkout Extensibility. A shopper who enters checkout, returns to the cart and re-enters before paying can produce two starts and one completion.[^10][^11] Do not interpret the difference as one lost customer.
 - **A cart drawer is not a cart page.** `cart_viewed` describes a visit to the cart page.[^2] If your theme only opens a drawer, publish your own event for it.
 - **Some things need Checkout Extensibility**, Shopify's current checkout. Without it, the contact,[^17] address[^18] and shipping[^19] events are not sent, `discountsAmount` and `finalLinePrice` are missing,[^11] and `checkout_started` fires only the first time.[^10]
 - **There is no refund event** in the list.[^2]

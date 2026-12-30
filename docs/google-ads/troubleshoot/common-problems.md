@@ -72,6 +72,7 @@ sources:
   - url: https://support.google.com/google-ads/answer/10995103
     quotes:
       - "The conversion action must be set as Primary. The campaign must use the goal that contains the conversion action for bidding."
+      - "If you include a secondary conversion action in a custom goal, it will be used for bidding when you set the custom goal in campaign settings."
       - "Only the primary conversion actions your campaign optimizes toward will appear in the “Conversions” and “Conversion value” columns"
   - url: https://developers.google.com/google-ads/api/docs/conversions/upload-offline
     quotes:
@@ -105,7 +106,7 @@ In Tag Assistant, start from a landing page rather than the thank-you page itsel
 Check in this order:
 
 1. **Is auto-tagging on?** Google needs it to track conversions in all browsers.[^4] It is under [[fact:google-ads#auto_tagging_path]].
-2. **Does the click ID survive?** Click your own ad and look for `gclid` in the landing page address and a `_gcl_aw` cookie. Redirects often drop it. See [click IDs](doc:google-ads/reference/click-ids#what-loses-the-click-id).
+2. **Does the click ID survive?** Open the landing page with the [test click ID](doc:google-ads/setup/install#4-check-it) and see whether it is still in the address, unchanged, once the page has loaded. Redirects can drop it. See [click IDs](doc:google-ads/reference/click-ids#what-loses-the-click-id).
 3. **Is the base tag on every page,**[^2] including the landing page, not only the thank-you page?
 4. **Does the conversion fire on every route to a sale?** Test each payment method. Some never return the buyer to your thank-you page.
 5. **Is consent updated** when the visitor accepts? See [consent](doc:google-ads/setup/consent).
@@ -115,12 +116,14 @@ Check in this order:
 
 ## Conversions are counted twice
 
+First find out whether one action received the sale twice or two actions each received it once, because the fixes differ. See [one click, two orders and a reload](doc:google-ads/setup/track-events#one-click-two-orders-and-a-reload).
+
 | Cause | Fix |
 |---|---|
 | Two copies of the tag, such as a plugin and Tag Manager[^10] | Keep one |
-| The thank-you page is reloaded or opened again[^5] | Send a unique [transaction ID](doc:google-ads/setup/track-events#stop-duplicate-conversions) |
-| A Google tag action and a GA4 import both record the sale, both primary | Make one secondary |
-| A lead form submitted twice | Set the count to **One**[^5] |
+| The thank-you page is reloaded or opened again[^5] | Send a [transaction ID](doc:google-ads/setup/track-events#stop-duplicate-conversions) that is unique to the order and the same each time its page loads |
+| A Google tag action and a GA4 import both record the sale, both primary | Make one [secondary](doc:google-ads/setup/track-events#primary-or-secondary), and keep it out of custom goals[^11] |
+| A lead form submitted twice | Use **One** only if the goal is one lead per ad click.[^5] Check for an extra form trigger as well |
 | The tag and an offline import both report the sale | Use the same transaction ID in both[^5] |
 
 The same ID on every order, such as a template variable that was never filled in, breaks this. Google may count only the first order, or may stop removing duplicates.[^5]
@@ -135,7 +138,15 @@ That is expected. Google says gaps of up to 20% are common. Ads reports on the d
 
 ## Your own ads land on an error page
 
-A small share of sites reject the unknown `gclid` parameter. Turn auto-tagging off while your developer allows arbitrary parameters, then turn it back on.[^4]
+Open the same landing page twice, once with its usual address and once with the [test click ID](doc:google-ads/setup/install#4-check-it). Keep any existing parameters identical.
+
+| Result | Next check |
+|---|---|
+| Both URLs fail | Check the destination itself before changing auto-tagging. |
+| Only the tagged URL fails | The site may reject unknown parameters. Google suggests temporarily disabling auto-tagging while the developer fixes URL handling, then enabling it again.[^4] |
+| Both load, but the test ID disappears | Check the redirect chain and confirm the ID reaches the final landing page.[^4] |
+
+Tell whoever runs the campaigns before you switch auto-tagging off, because conversion tracking depends on it.[^4]
 
 ## Offline imports fail or match nothing
 

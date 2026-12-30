@@ -79,6 +79,18 @@ These are the types and their limits per property:[^1]
 
 One registration covers the parameter on every event that sends it. If you delete a dimension because you are at the limit, wait 48 hours before creating another.[^1]
 
+### One checkout, two product sizes
+
+Suppose a Gold member buys a medium shirt and a large jacket in one [purchase](doc:google-analytics/setup/ecommerce#purchase). The checkout started from a cart drawer. Decide where each piece of information belongs before registering it.[^1][^2]
+
+| Question | Example field | Scope |
+|---|---|---|
+| Which membership tier did the shopper have? | `membership_tier = gold` | User |
+| Where did checkout start? | `checkout_entry = cart_drawer` on `begin_checkout` | Event |
+| What size was each product? | `size = M` on the shirt and `size = L` on the jacket | Item |
+
+A single size on the purchase cannot describe both products. Likewise, if you send `checkout_entry` only when checkout begins, check it on `begin_checkout` before investigating missing values on `purchase`.
+
 ## What not to register
 
 - **Anything already built in**, such as page title or transaction ID. It wastes a slot.[^1]

@@ -24,6 +24,7 @@ sources:
       - "A common use for this option is to load an external JavaScript library"
   - url: https://www.simoahava.com/analytics/100-google-tag-manager-learnings/
     quotes:
+      - "Once per event means that the tag will fire just once per the trigger event that caused it to fire."
       - "Once per event ensures that the tag fires just once per click"
       - "if the tag fires on the page, it will not fire again until the page is reloaded from the web server"
       - "Note that Tag priority only establishes the order in which tags begin execution."
@@ -79,6 +80,17 @@ Set this in **Advanced Settings → Tag firing options**:[^5]
 | Once per event | One time per data layer event, even if several of its triggers match.[^6] Prevents doubles when triggers overlap |
 | Once per page | One time until the page is reloaded.[^6] For libraries, and for tags with more than one possible trigger |
 | Unlimited | Every time it is called. Only useful with sequencing[^5] |
+
+### Two triggers or two events?
+
+Assume a visitor adds two products to the cart without reloading. Each addition pushes one `add_to_cart` event. Both a specific cart trigger and a broader ecommerce trigger match each push. The [firing option](#how-often-it-fires) decides the total:[^6]
+
+| Firing option | First push | Second push | Total tag runs |
+|---|---:|---:|---:|
+| Once per event | 1 | 1 | 2 |
+| Once per page | 1 | 0 | 1 |
+
+If one click accidentally pushes two events, **Once per event** still permits two runs.[^6] Look at the event stream in [Preview](doc:google-tag-manager/use/preview). Fix the extra push at its source. A page-wide limit would also hide the shopper's second legitimate addition.
 
 ## Order
 

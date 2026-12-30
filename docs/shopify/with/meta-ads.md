@@ -140,9 +140,13 @@ If you write your own pixel, include the IDs. Meta requires either `content_ids`
 ```js
 analytics.subscribe('checkout_completed', (event) => {
   const c = event.data.checkout;
+  const ids = c.lineItems
+    .map(line => line.variant?.id)
+    .filter(id => id != null && String(id).trim() !== '')
+    .map(String);
+  const catalog = ids.length ? { content_type: 'product', content_ids: ids } : {};
   fbq('track', 'Purchase', {
-    content_type: 'product',
-    content_ids: c.lineItems.map((line) => String(line.variant?.id)),
+    ...catalog,
     value: c.totalPrice?.amount,
     currency: c.currencyCode,
   }, { eventID: event.id });
@@ -150,6 +154,12 @@ analytics.subscribe('checkout_completed', (event) => {
 ```
 
 This goes in a [custom pixel](doc:shopify/setup/add-scripts#custom-pixel) that has already loaded Meta's library, and it assumes that your catalog uses variant IDs. We wrote it from both companies' references and have not run it on a live store. The `eventID` only helps if your own server sends the same ID.
+
+### Check an order with a missing variant
+
+Suppose the first line has variant ID `123` and the second has no variant. Converting both values directly to strings would send `["123", "undefined"]`. The example sends only `["123"]`. If no valid IDs remain, it still calls `Purchase` but leaves out the catalog fields. That event lacks the item IDs needed for catalog matching.[^10]
+
+Check the count of usable IDs against the original order lines. The purchase amount still covers the whole order, so a correct total does not guarantee every product was matched. If the catalog uses prefixed IDs, compare the exact strings before adopting the example.
 
 ## What the sandbox stops
 

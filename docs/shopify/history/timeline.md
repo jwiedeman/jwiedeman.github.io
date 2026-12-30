@@ -100,3 +100,13 @@ The dates in this table are from Wikipedia,[^1] except Shopify Plus, which is fr
 | [[fact:shopify#order_status_scripts_end_other]] | Script tags[^8] and the **Additional scripts** box[^14] end on the order status page for all other stores | Purchases that vanished from reports |
 | October 1, 2026 | Apps from partners can no longer create script tags[^12] | |
 | [[fact:shopify#script_tags_end]] | Remaining script tags stop loading (planned)[^12] | Old apps that will stop working |
+
+## Does an old Shopify scripts tutorial still apply?
+
+Look for the job the code did. The word *script* appears in three different migration histories.
+
+- **A discount or shipping rule changed the order.** Check the Shopify Scripts retirement date.
+- **A purchase tag reported the order.** Find the row for the order status page and the store's plan. Map the old trigger to a [customer event](doc:shopify/reference/events).
+- **An app loaded JavaScript on product pages.** Check the script tag dates. The day an app loses the ability to create a tag and the day an existing tag stops loading answer different questions.
+
+For a file edited directly in the theme, start with the [theme layout](doc:shopify/use/themes). A filename ending in `.js` alone tells you nothing about which deadline applies.

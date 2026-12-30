@@ -144,16 +144,22 @@ const {
       }
     }
 
+    let revision = 0;
     async function showMore() {
+      const current = revision;
       const batch = results.slice(shown, shown + PAGE_SIZE);
       shown += batch.length;
+      const data = await Promise.all(batch.map((r) => r.data()));
+      if (current !== revision) return;
       // Pages already listed as title matches are not repeated.
-      render((await Promise.all(batch.map((r) => r.data()))).filter((d) => !titleUrls.has(d.url)));
+      render(data.filter((d) => !titleUrls.has(d.url)));
       more.hidden = shown >= results.length;
     }
 
     async function run() {
+      const current = ++revision;
       const q = input.value.trim();
+      more.hidden = true;
       if (syncUrl) {
         const url = new URL(location.href);
         q ? url.searchParams.set('q', q) : url.searchParams.delete('q');
@@ -169,17 +175,20 @@ const {
       }
       // Docs pages matched by platform and title come first, then full text.
       const docs = !section || section === 'Docs' ? matchTitles(await loadTitles(), platform ? `${platform} ${q}` : q, root.dataset.prefer) : { hits: [], rest: q };
-      if (input.value.trim() !== q) return;
+      if (current !== revision) return;
       const titleHits = platform ? docs.hits.filter((h) => h.platform === platform) : docs.hits;
       const pf = await loadPagefind();
+      if (current !== revision) return;
       if (!pf) {
-        status.textContent = 'Search index not built. Run npm run build.';
+        list.replaceChildren();
+        renderTitles(titleHits);
+        status.textContent = titleHits.length ? 'Showing title matches only. Full-text search is unavailable.' : 'Full-text search is unavailable.';
         return;
       }
       const onPlatform = platform || (docs.rest.trim() && docs.platform);
       const filters = { ...(section && { section }), ...(onPlatform && { platform: onPlatform }) };
       const search = await pf.debouncedSearch(onPlatform && !platform ? docs.rest : q, { filters }, 150);
-      if (search === null) return; // superseded by a newer keystroke
+      if (search === null || current !== revision) return;
       results = search.results;
       shown = 0;
       list.replaceChildren();

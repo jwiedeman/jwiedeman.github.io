@@ -1,8 +1,8 @@
 ---
 title: Add and remove people
-summary: 'A business admin invites people from People → Invite with a business role and ad accounts; removing someone from the business removes them from every ad account.'
+summary: Invite a person to the business and assign ad accounts separately. Removing business membership revokes access to all assets under that business.
 status: reviewed
-checked: 2026-12-22
+checked: 2026-12-29
 sources:
   - url: https://developer.spotify.com/documentation/ads-api/reference/v3.0/createBusinessInvitation
     quotes:
@@ -30,27 +30,44 @@ order: 3
 
 ## Add people
 
-You must be a business admin.
+A business admin can invite people and assign ad accounts in the same step.[^5]
 
 1. Open **People** in the left sidebar.
 2. Click **Invite** at the top right.
 3. Enter one or more email addresses.
-4. Choose each person's business [role](doc:spotify-ads/admin/roles) and, if you like, the ad accounts they get.
-5. Send. Spotify Ads Manager emails the invitation; the person accepts it to join, and needs a Spotify account to do so. A free one is enough.
+4. Choose a [business role](doc:spotify-ads/admin/roles) for each person. Assign any ad accounts they need.
+5. Send the invitation. Each recipient must accept the email invitation with a Spotify account. A free account works.[^7]
 
-An invitation without an ad account gives business-level access only,[^1] so the new person sees no campaigns until you assign one.
+Omitting ad accounts grants only business-level access.[^1] The new person sees no campaigns until you assign an account.
 
-To give someone an ad account later: **People**, gear icon next to them, **Assign**. Or from **Ad accounts**, gear icon next to the account, **Members → Add**. Business admins do this, and the person must already be a member of the business.[^4]
+The person must already belong to the business.[^4] To assign them, open **People**, choose the gear beside their email and click **Assign**. From **Ad accounts**, use the gear beside the account and choose **Members → Add** instead.[^5]
 
 ## Remove people
 
-| Remove from | Steps | Who can |
+| Remove from | Steps[^6] | Who can[^6] |
 |---|---|---|
 | The whole business | **People**, gear icon (**Manage**) next to the person, then the minus sign | Business admins |
 | One ad account | **Ad accounts** page, find the person, minus sign | Ad account admins |
 
 Removing someone from the business removes them from everything under it.[^2] Removing them from one ad account affects only that account.[^3]
 
+## An invited person cannot see a campaign
+
+Check the invitation, account and role in that order.
+
+1. Match the invitation email to the person who accepted it. A `PENDING` invitation still needs acceptance.[^1]
+2. For an accepted invitation, compare the assigned ad account ID with the account that owns the campaign. If the person belongs to the business already, assign the missing account.[^4]
+3. If they can open the campaign but cannot edit it, check their [ad account role](doc:spotify-ads/admin/roles#ad-account-roles) before sending another invitation.
+
 ## Do it through the Ads API
 
-The Ads API can do all of this since March 2026:[^8] `POST /businesses/{business_id}/invitations` invites, `DELETE /businesses/{business_id}/members/{member_id}` removes from the business, and `DELETE /ad_accounts/{ad_account_id}/members/{member_id}` removes from one account.[^1][^2][^3] An invitation is `PENDING`, `ACCEPTED` or `CANCELLED`; no expired state is listed.[^1]
+Spotify exposes business invitations and membership changes through the Ads API.[^8] Check the scope of the request before removing anyone.
+
+| Task | Method and path relative to `/ads/v3` |
+|---|---|
+| Invite someone to the business | `POST /businesses/{business_id}/invitations`[^1] |
+| Assign an existing member | `POST /ad_accounts/{ad_account_id}/members`[^4] |
+| Revoke one account | `DELETE /ad_accounts/{ad_account_id}/members/{member_id}`[^3] |
+| Revoke business membership | `DELETE /businesses/{business_id}/members/{member_id}`[^2] |
+
+The invitation takes `email_address` and `business_role`. Include `ad_account_invitations` if you already know the assignments. The response distinguishes `PENDING`, `ACCEPTED` and `CANCELLED`.[^1] To add an existing business member to another account, send their `member_id` and the [ad account role](doc:spotify-ads/admin/roles#ad-account-roles).[^4]

@@ -10,7 +10,7 @@ sources:
       - "Securely access all surfaces, like storefront, checkout and post-purchase pages"
       - "We strongly recommend that developers create apps and encourage users to install their apps instead of creating Custom Pixels"
       - "Custom pixels are loaded in a lax sandbox environment. The lax sandbox is an iframe element"
-      - "App developers create web pixel app extensions which are loaded in a strict sandbox environment using web workers"
+      - "App developers create web pixel app extensions which are loaded in a `strict` sandbox environment using [web workers]"
       - "Traditional JavaScript pixels that use browser APIs such as window.document won't work in this environment"
       - "any features that rely on scraping the DOM for information or attempting to write to the DOM"
       - "cannot access the top frame"
@@ -23,7 +23,8 @@ sources:
       - "Click Save in the upper-right corner to save your changes"
   - url: https://shopify.dev/docs/storefronts/themes/architecture/layouts
     quotes:
-      - "Layouts are the base of the theme, through which all templates are rendered"
+      - "Every theme must include the default `theme.liquid` layout file."
+      - "You can specify which layout to use, or whether to use a layout at all, at the template level"
       - "Checkout pages don't use theme layouts"
       - "If references to these objects aren't included, then you can't save or update the file"
       - "It dynamically loads all scripts required by Shopify into the document head"
@@ -114,7 +115,7 @@ Add each script **one way only**. The same tool in the theme and in a pixel coun
 ## Theme code
 
 1. Go to **[[fact:shopify#edit_code_path]]**.[^2] Work on a [duplicate of the theme](doc:shopify/use/themes) if you want a copy to fall back on.
-2. Open `layout/theme.liquid`. Storefront pages are rendered through it. Checkout pages are not.[^3]
+2. Open `layout/theme.liquid`, the default layout. A storefront template can use another layout or skip layouts altogether. Checkout pages do not use theme layouts.[^3] Check the template for the page where the script needs to run.
 3. Paste the script just above `</head>`, below the line `{{ content_for_header }}`. Keep that line: it loads Shopify's own scripts, and the file cannot be saved without it.[^3]
 4. Click **Save**.[^2]
 

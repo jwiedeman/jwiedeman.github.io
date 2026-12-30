@@ -149,7 +149,15 @@ In the Google tag or Google Analytics destination tag, add the configuration par
 
 The GA4 client in the server container receives them,[^10] but **nothing goes on to Google Analytics until you add a GA4 tag** there with a trigger.[^1] Publish the server side first, or events sent in between go nowhere.
 
-Then read [server containers](doc:google-tag-manager/use/server-containers) for clients, triggers, transformations and preview.
+### Verify the route before moving traffic
+
+Use one test event with a recognizable value and run the [web and server previews together](doc:google-tag-manager/use/server-containers#preview).
+
+1. In the browser, check that the event goes to your configured server address.[^10]
+2. In the server preview, find the same event and confirm that the GA4 client claimed it. Check that the outgoing GA4 tag ran.[^1][^10]
+3. Match the test value to the event received by the destination. If the value changes on the way, [compare the original event with the transformed one](doc:google-tag-manager/use/server-containers#find-where-a-purchase-lost-its-currency).
+
+During a migration, also search for a second copy sent straight from the browser to the same destination. A successful server request does not rule out an old browser tag still running.
 
 ## Keep it running
 

@@ -88,7 +88,20 @@ They are not all on at first.[^1] **Variables → Built-In Variables → Configu
 - **Format Value**, at the bottom of every user-defined variable: change case, or replace `undefined`, `null`, `true` and `false`.[^7] The [reference](doc:google-tag-manager/reference/variable-types#format-value) has the rest.
 - **Constant**: one place for an ID used by many tags.[^1]
 
-Set a default value on tables. Without one, a miss returns `undefined`.[^1]
+Decide what should happen when no row matches. Without a default, a miss returns `undefined`.[^1] For a destination lookup, avoid making the production ID the default.
+
+### Route traffic by hostname
+
+Use **Page Hostname** as the lookup input and replace the destinations below with your own IDs.[^11]
+
+| Input | Intended destination |
+|---|---|
+| `www.example.com` | Production property |
+| `shop.example.com` | Production property |
+| `staging.example.com` | Test property |
+| Any other hostname | No production hit |
+
+Use a [trigger condition](doc:google-tag-manager/use/triggers#match-two-paths-on-one-host) to restrict the production tag to approved hosts. Test both a known host and an unlisted one in [Preview](doc:google-tag-manager/use/preview). A lookup returning `undefined` is a variable result, so check whether the tag actually fired as well.
 
 ## Custom JavaScript variables
 
@@ -97,12 +110,28 @@ An unnamed function that returns a value:[^4]
 ```javascript
 function() {
   var price = {{DLV - price}};
-  if (price === undefined || price === null) return undefined;
-  return Number(String(price).replace(/[^0-9.]/g, ''));
+  if (typeof price === 'number') {
+    return isFinite(price) && price >= 0 ? price : undefined;
+  }
+  if (typeof price !== 'string') return undefined;
+  var text = price.trim();
+  if (!/^\$?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(text)) return undefined;
+  var amount = Number(text.replace(/[$,]/g, ''));
+  return isFinite(amount) ? amount : undefined;
 }
 ```
 
-This one turns `$1,299.00` into `1299`. It does not suit prices with a decimal comma.
+Use this only for nonnegative amounts in a known format. Prefer a numeric price from the site. If you receive display text, this example expects US grouping and a decimal point. We ran it locally with test inputs in place of the GTM variable, not in a live container.
+
+| Input | Output | Reason |
+|---|---|---|
+| `"$1,299.00"` | `1299` | Valid thousands separator |
+| `"0"` | `0` | An explicit zero is a valid price |
+| Empty string or `"sold out"` | `undefined` | No price was supplied |
+| `"12,50"` | `undefined` | Removing the comma would turn 12.50 into 1250 |
+| `"-12.00"` | `undefined` | Removing the sign would turn a negative amount positive |
+
+The text `"1,299"` is ambiguous across locales. This example reads it as 1299. If the site switches formats by language, send the numeric amount directly instead of inferring the locale from punctuation.
 
 - Do not use them to *do* anything, such as pushing to the data layer or writing a cookie. GTM may run a variable several times, which can repeat the push or start an endless loop.[^1] In preview it runs them at least once per data layer message.[^8]
 - They return `undefined` on sites whose [security policy](doc:google-tag-manager/setup/content-security-policy) does not allow `unsafe-eval`. A [custom template](doc:google-tag-manager/use/templates) does not have that problem.[^9]

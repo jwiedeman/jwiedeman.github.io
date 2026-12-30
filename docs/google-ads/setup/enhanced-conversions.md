@@ -41,6 +41,8 @@ sources:
       - "After about 30 days you'll be able to view the impact of enhanced conversions on your reporting."
       - "googleadservices.com/pagead/conversion/"
       - "google.com/pagead/1p-conversion/"
+      - "The value should start with “tv.1~em” followed by a long string of characters."
+      - "This may happen if user-provided data isn’t available at the time of conversion."
       - "sha256_email_address"
       - "address.street User street address."
       - "sha256_phone_number"
@@ -153,7 +155,9 @@ Normalize first, or the hashes will not match. Trim spaces and lowercase everyth
 ## Check it
 
 1. Make a test conversion with the browser's **Network** tab open and find the request to `googleadservices.com/pagead/conversion/`, or on some browsers `google.com/pagead/1p-conversion/`.
-2. In its payload, look for `em`. The value should be `tv.1~em` followed by a long string. If nothing follows, the tag ran but found no customer data.
+2. In its payload, look for `em`. The value should be `tv.1~em` followed by a long string. If nothing follows, the tag ran but sent no customer data, perhaps because the data was not available when the conversion fired.[^2]
 3. After about 72 hours, open the conversion action under **Goals → Summary** and read its **Diagnostics** tab. Allow about 30 days before judging the effect in reports.[^2]
 
-Repeat the first two steps after any checkout change. You can switch the feature off for one action or for the account; conversions already recorded stay as they are.[^2]
+Repeat the first two steps after any checkout change, once as a guest and once signed in, because the email may be on the page in only one of them. A filled field shows that data was sent, not that Google matched it to anyone. Keep the customer data out of your test notes.
+
+You can switch the feature off for one action or for the account. Conversions already recorded stay as they are.[^2]

@@ -80,10 +80,12 @@ dataLayer.push({
 });
 ```
 
+This assumes the data layer already exists. We have not run it against a live container.
+
 1. Turn off GA4's history option: in Google Analytics, **Admin → Data collection and modification → Data streams** → your stream → Enhanced measurement settings → **Page views → Show advanced settings**.[^3] With [destination tags](doc:google-tag-manager/setup/google-tag), also check automatic event detection in GTM's **Settings**.[^4]
 2. Create Data Layer Variables for `page_location` and `page_title`.
 3. Create a **Google Analytics: GA4 Event** tag named `page_view` with those two parameters, on a Custom Event trigger for `virtual_page_view`.[^3]
-4. Do not push it for the first screen: by default the base tag already sent that view.[^2]
+4. Do not push it for the first screen, so skip the router's initial callback: by default the base tag already sent that view.[^2]
 
 To keep the address current for events sent later, Google's tutorial adds a second Google tag that updates it: the same ID, the parameters `page_location`, `page_title` and `update: true`, and no trigger. Attach it to the page view tag as a setup tag under **Tag Sequencing**. `update` changes the settings without sending another page view.[^3]
 
@@ -92,6 +94,18 @@ Leave `page_referrer` out of these tags: Google says Analytics then fills in the
 ## Use a History Change trigger
 
 When you cannot change the app, use the **History Change** trigger in place of the Custom Event above. This is the method in Google's tutorial.[^3] It fires for `pushState`, `replaceState`, `popstate` and hash changes,[^5] and some apps cause several of these in one navigation.[^2] Filter with the History Source variable, which holds the name of the one that fired.[^6]
+
+## Find the extra page view
+
+Open [Preview](doc:google-tag-manager/use/preview) and start on a product page. Follow an internal link to the cart, open a sorting control, then use the site's navigation to return to the product. If sorting is part of the same screen, expect three page views in total.
+
+| Extra view appears | Check |
+|---|---|
+| As soon as the product loads | Does the router send a virtual view in addition to the automatic initial one?[^1][^2] |
+| Each time the screen changes | Look for both a router push and a History Change trigger, then check GA4's history setting.[^1][^3] |
+| Only when sorting | Inspect **History Source** for a URL update that left the screen in place.[^6] |
+
+For an app that uses fragments, also [test a direct visit to a hash route](doc:google-analytics/setup/single-page-apps#if-the-first-screen-is-a-hash-route).
 
 ## Other effects
 

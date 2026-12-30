@@ -118,6 +118,17 @@ In the tag picker, Google Tag and Conversion Linker now sit under **Other Google
 
 Universal Analytics tags (Google calls the type "legacy"[^5]) do nothing useful. Standard properties stopped taking data in July 2023, and 360 properties a year later.[^7] Delete any that remain.
 
+### Which tag records a completed order?
+
+Start with the destination. The store can announce a [single purchase](doc:google-tag-manager/setup/ecommerce) and let each intended destination use its own tag.
+
+| Goal | Tag to inspect | Value to compare |
+|---|---|---|
+| Report purchases in GA4 | Google Analytics: GA4 Event[^4] | Event name and ecommerce transaction ID |
+| Record a website conversion directly in Ads | Google Ads Conversion Tracking[^5] | Conversion action and order ID |
+
+If the Ads account also imports the GA4 purchase, review [which conversion action drives bidding](doc:google-ads/setup/track-events#primary-or-secondary) before adding another sender.
+
 ## Custom
 
 | Tag | Use |

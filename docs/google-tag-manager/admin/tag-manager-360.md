@@ -74,6 +74,12 @@ Someone with Edit access chooses **Submit → Request Approval** and can name a 
 
 Approvals do not bind people who can publish anyway: the Publish permission needs no request.[^3] Give it to reviewers only.
 
+### What to put in an approval request
+
+Include the workspace name, the destination, one action that should fire the tag and one that should leave it silent. For example, a reviewer of a lead tag can repeat the [failed and successful form tests](doc:google-tag-manager/setup/track-events#test-successful-and-failed-submissions).
+
+If another change went live during review, [update the workspace](doc:google-tag-manager/use/workspaces#someone-else-published-first) and rerun the tests. Record which changes the reviewer approved so the publisher can compare them with the release.
+
 ## Zones
 
 A zone loads another container from inside yours, on the pages you choose. You can also limit which types of tags it may fire.[^5] An agency can then publish its own container without touching yours.

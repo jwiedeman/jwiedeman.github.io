@@ -102,7 +102,15 @@ Checkout does not use the theme,[^6] so theme code never sees a completed purcha
 
 ## Common mistakes
 
-**The price is 100 times too big.** Prices are whole numbers in the currency's smallest unit: `1999` means 19.99. Shopify adds two zeros even for currencies without cents, so 1,000 yen is `100000`. Use `money` to show a price.[^3] To get a number, use `divided_by: 100.0`. With a plain `100` the result is a whole number and the cents are lost.[^7]
+**The price is 100 times too big.** Liquid prices are whole numbers in the currency's smallest unit, so `1999` means 19.99. Use `money` to display one.[^3] For a numeric value in a [theme script](doc:shopify/setup/data-layer#print-data-for-a-theme-script), use `divided_by: 100.0`. Dividing by the integer `100` drops any fractional part.[^7]
+
+| Liquid price | Currency | Dividing by 100 | Dividing by 100.0 |
+|---|---|---:|---:|
+| `1999` | USD | 19 | 19.99 |
+| `2000` | USD | 20 | 20 |
+| `100000` | JPY | 1000 | 1000 |
+
+Test at least one price ending in cents. A $20 product would hide the integer division bug. Shopify adds two zeros to Liquid amounts even for currencies without cents, which explains the yen example.[^3]
 
 **A script breaks on some products.** A quote in the title ended the string early. Print values into JavaScript with `json`, which adds and escapes the quotes itself:[^8] `var title = {{ product.title | json }};`
 

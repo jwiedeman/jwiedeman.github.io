@@ -101,4 +101,13 @@ On a path of your own site, make sure your CSP header is not added to responses 
 
 ## Find what is blocked
 
-Open the site in Tag Assistant. Blocked resources appear under **Page issues → View issue**.[^1] Every new third-party tag may need its vendor's hosts, so make a CSP check part of publishing. Try changes in a `Content-Security-Policy-Report-Only` header first, which reports violations without blocking anything.[^2]
+Open the site in Tag Assistant. Blocked resources appear under **Page issues → View issue**.[^1] Record the page, blocked address, directive and whether the problem occurs in Preview, on the live page or both.
+
+| Symptom | Start with |
+|---|---|
+| The container never loads | [Container script requirements](#allow-the-container) |
+| The live page works but the debugger does not connect | [Preview requirements](#preview-mode) |
+| The container loads but a GA4 hit fails | [Google Analytics destinations](#google-analytics) |
+| Only the new first-party route fails | [Tagging server and gateway paths](#your-own-tagging-server-or-gateway) |
+
+Every new third-party tag may need its vendor's hosts, so make a CSP check part of publishing. Test a proposed policy in a `Content-Security-Policy-Report-Only` header. This reports violations without enforcing the proposed policy.[^2] Repeat the action that originally failed and check the report for that resource before changing the enforced policy.

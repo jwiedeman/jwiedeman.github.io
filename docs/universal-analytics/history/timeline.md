@@ -116,6 +116,10 @@ Google bought [Urchin](doc:urchin/history/company) in April 2005. By September i
 | March 2023 | Google starts creating GA4 properties for customers who have none[^23] |
 | [[fact:universal-analytics#standard_stop]] | Standard properties begin to stop recording |
 | January to March 2024 | Features withdrawn in stages |
-| [[fact:universal-analytics#final_stop]] | 360 stops. All access ends and data is deleted |
+| [[fact:universal-analytics#final_stop]] | Universal Analytics 360 stops processing. Google begins shutting down access to UA properties and deleting their data[^23] |
 
-The last part is covered in [Shutdown](doc:universal-analytics/history/shutdown).
+## How to date a saved report
+
+Separate the last day of activity from the day someone downloaded the file. A standard property report exported in February 2024 could still describe visits from June 2023. The export date tells you when someone retrieved the data. Check the report's date range and the last row with recorded activity before marking a gap in a time series.
+
+See [what survived the shutdown](doc:universal-analytics/history/shutdown) for the difference between a saved export and a dashboard that queried Google each time it opened.

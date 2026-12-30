@@ -14,7 +14,12 @@ sources:
   - https://web.archive.org/web/20080206081827/http://www.google.com/urchin/index.html
   - https://analytics.googleblog.com/2008/04/graduation-day-for-website-optimizer.html
   - https://analytics.googleblog.com/2009/02/urchin-65-is-now-available.html
-  - https://analytics.googleblog.com/2010/09/urchin-7-64-bit-released.html
+  - url: https://analytics.googleblog.com/2010/09/urchin-7-64-bit-released.html
+    quotes:
+      - "Urchin 7 64-bit Released!"
+      - "September 13, 2010"
+      - "Advanced Segmentation"
+      - "Event Tracking"
   - https://www.infoworld.com/article/2333318/google-urchin-analytics-software-lives-2.html
   - https://groups.google.com/g/urchin-help-6/c/Eft6fV9DCHo
   - https://web.archive.org/web/20111005172132/http://www.google.com/urchin/faq.html
@@ -35,13 +40,17 @@ sources:
 | 6 | Closed beta from 16 October 2007, released 16 April 2008 | First major software release under Google. Modules bundled, settings in MySQL or PostgreSQL, `urchin.js` in place of `__utm.js` |
 | 6.5 | 6 February 2009 | Automatic import of AdWords costs |
 | 6.6 | Not confirmed | AdWords tools, data API, LDAP sign-in, Yahoo cost import. Licenses with an expiry date |
-| 7 | 13 September 2010 | 64-bit, parallel processing, new interface, event tracking, advanced segments |
+| 7 | 13 September 2010 | 64-bit, parallel processing, new interface, event tracking, advanced segments[^11] |
 | 7.2 | January 2012 | Last release, according to Wikipedia. We found no Google page to confirm it |
 
 Two things cause confusion:
 
 - **There were two products called Urchin 6.** The 2004 hosted service became Google Analytics. The software promised for late 2004 appeared under Google in 2008.
 - **Dates for 5.5 to 5.7 are estimates** from when installers first appeared in the Internet Archive.
+
+## Which Urchin 6 is on an invoice?
+
+Look for the billing period before using the version number to date the installation. A monthly charge for **Urchin 6 On Demand** belongs to the hosted service. A server license for **Urchin 6** belongs to the later software release. Compare the [historical prices](doc:urchin/reference/licensing) if the invoice omits the product suffix.
 
 ## Upgrade notes
 

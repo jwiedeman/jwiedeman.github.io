@@ -144,4 +144,10 @@ Announced for January 2027: the November change reaches sites with unsupported i
 
 ## Why it matters
 
-GTM was launched so that marketers could add tags without asking developers to change the site.[^2] Google also had a tag of its own, `gtag.js`, and until October 2026 GTM had to load that second script to send data to Google's products.[^1] The 2026 changes [merge the two](doc:google-tag-manager/setup/google-tag#what-the-2026-merge-means): one kind of snippet, with the ID prefix deciding what may run.[^1] Check the date on anything you follow.
+GTM was launched so that marketers could add tags without asking developers to change the site.[^2] Google also had a tag of its own, `gtag.js`, and until October 2026 GTM had to load that second script to send data to Google's products.[^1] The 2026 changes [merge the two](doc:google-tag-manager/setup/google-tag#what-the-2026-merge-means): one kind of snippet, with the ID prefix deciding what may run.[^1]
+
+Three checks help when following an older installation guide.
+
+1. **Which script loads?** Compare the page with the [current and older snippets](doc:google-tag-manager/setup/install#the-older-snippet). An instruction to edit a `gtag('config')` line assumes the page has one.[^5]
+2. **Which ID is in the script URL?** Check [the ID prefix](doc:google-tag-manager/setup/install#which-id-goes-in-the-snippet) before assuming a `gtm.js` request came from a full web container.[^1]
+3. **Who sends the initial page view?** Before adding a second tag, check the [initialization setting](doc:google-tag-manager/setup/google-tag#containers-that-used-to-be-a-google-tag) and inspect one page load in Preview.

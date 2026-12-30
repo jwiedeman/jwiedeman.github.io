@@ -87,11 +87,15 @@ What to expect:
 <script>
 (function () {
   var plan = {{DLV - plan}};
-  if (!plan || !window.vendor) return;
+  if (!plan || !window.vendor || typeof window.vendor.track !== 'function') return;
   window.vendor.track('signup', { plan: plan });
 })();
 </script>
 ```
+
+This example assumes a GTM variable called `DLV - plan` and a vendor library that exposes `track`. It has not been tested with a live vendor. If the library is still loading, the function returns without recording a signup. It does not retry.
+
+Test one signup on a fresh page and another after the library finishes loading. If only the second works, inspect [tag ordering](doc:google-tag-manager/use/tags#order) and the vendor's readiness callback. A successful tag run alone cannot establish that the vendor received a signup.
 
 ## Custom Image
 

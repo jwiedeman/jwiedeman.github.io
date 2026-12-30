@@ -99,7 +99,8 @@ order: 1
 
 ## Finding the cause of something else
 
-1. Open the store in a private window. If the problem is gone, it was your browser or an extension.
-2. Preview an untouched copy of a Shopify theme such as Dawn. If the problem is gone, it is in your theme.
-3. On a duplicate of your theme, turn app embeds off one at a time.
-4. Read the browser console. The file name in an error usually names the app.
+1. Write down the page, selected variant, market, sign-in state and the exact action that fails. Use the same product and market throughout.
+2. Try a private window. If the issue disappears, compare saved state, consent choices and extensions. A fresh session changes several things at once.
+3. Preview an untouched theme with the same product. If that works, compare the [theme settings, app blocks and embeds](doc:shopify/use/themes#before-you-switch-themes) before editing code.
+4. On a duplicate of your theme, turn one app embed off, repeat the action, then restore the embed before testing the next one. Recheck with the suspected embed enabled to see whether the problem returns.
+5. Record the first relevant browser console error and its file name. A script can fail because an earlier dependency did not load, so check the request before attributing the failure to the app.

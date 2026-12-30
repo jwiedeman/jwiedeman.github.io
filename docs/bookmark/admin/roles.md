@@ -2,7 +2,7 @@
 title: Roles and access
 summary: Bookmark sites could have several users with different roles, and an agency's client could own the account. All access ended with the service.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 order: 1
 sources:
   - url: https://aidude.info/tools/bookmark
@@ -22,13 +22,15 @@ sources:
       - do it yourself or have us bill them for you
 ---
 
-Nobody can sign in to Bookmark now. Its former customers cannot retrieve or edit their sites or reach support.[^1] This page records how access worked, which still helps when a business and its old agency need to settle who held what.
+You can no longer add or remove editors. According to the AI Dude directory, Bookmark closed and customers lost access to their sites and support.[^1]
 
 ## Signing in
 
 People signed up with a name and email address, or with a Facebook or Google account.[^2] If you used Facebook or Google, Bookmark may still appear in that account's list of connected apps. Remove it there.
 
-More than one person could work on a site, with access set by role, according to a directory that described the product.[^1] No source we could open lists the roles or says what each one allowed.
+## Editor permissions
+
+AI Dude reports that several people could work on one site with access set by role.[^1] The available sources do not establish the role names, what each editor could change or how the owner revoked access.
 
 ## Sites built by an agency
 

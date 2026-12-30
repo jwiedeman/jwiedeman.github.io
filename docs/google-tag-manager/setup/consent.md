@@ -148,4 +148,13 @@ Do not run these commands from a Custom HTML tag. They join the back of the data
 
 In Tag Assistant select the first **Consent** event and open the **Consent** tab: it shows the on-page default and the update.[^3] Test refusing as well as accepting, then look at the browser's cookies. If new marketing cookies appear after a refusal, look for a tag without a check, or a script outside GTM.
 
+### Check the event that matters
+
+If a visitor changes their choice before submitting a form, inspect the consent state **on the lead event**. The final state at the end of the visit cannot tell you what was in force when the tag was triggered, and the tag does not run again when consent arrives later.[^8]
+
+1. Start with a clean session and record the initial state.
+2. Make a choice in the banner and locate the update in the event stream.
+3. Submit a test form. Compare the lead event's state with that update and inspect which tags fired.
+4. Repeat in a separate session with the opposite choice. For Google Analytics, compare the result with the [basic and advanced mode checks](doc:google-analytics/setup/consent#test-each-choice-separately).
+
 The consent types and the rules behind them are explained in [consent mode](doc:concepts/consent-and-privacy/consent-mode-v2).

@@ -17,6 +17,7 @@ sources:
       - "Google Analytics will send page_view events based on browser history changes even if you set send_page_view: false"
       - "The default value excludes the fragment portion of the URL."
       - "If you send manual pageviews without disabling pageview measurement, you may end up with duplicate pageviews."
+      - "To manually control pageviews, you need to disable the default behavior by setting send_page_view to false in the Google tag snippet."
   - url: https://developers.google.com/analytics/devguides/collection/ga4/measure-spa-gtm
     quotes:
       - "you must first disable automatic history-based page views in GA4 to avoid double-counting"
@@ -61,7 +62,32 @@ function trackPage() {
 
 3. Call it after each route change, once the new view has rendered and the title is set. Do not call it on the first load, which the tag already counts.
 
-We have not run this sample against a live property. If your routes live after a `#`, make `pageUrl` return an address without one, such as `location.origin + '/' + location.hash.slice(2)` for `#/cart`.
+We have not run these samples against a live property.
+
+### If the first screen is a hash route
+
+Try opening `https://example.com/#/cart` in a new tab. The default page location omits the fragment,[^2] so the first view can appear as `https://example.com/` even if later route changes are correct.
+
+For a router that uses `#/cart` and `#/checkout`, make these three changes together.
+
+1. Keep automatic history tracking off. Set `send_page_view: false` to suppress the initial view.[^2] If your [installation](doc:google-analytics/setup/install#2-add-the-tag) has no `config` line, follow the [tag settings guide](doc:google-analytics/reference/tag-settings#settings) for the appropriate place to set it.
+2. Replace the first two lines of the example above with the following. The first manual view needs the referring page, then `trackPage` remembers the previous virtual screen.
+
+```javascript
+const pageUrl = () => {
+  const url = new URL(location.href);
+  if (url.hash.startsWith('#/')) {
+    url.pathname = url.hash.slice(1).split('?')[0];
+  }
+  url.hash = '';
+  return url.href;
+};
+let lastUrl = document.referrer;
+```
+
+3. Call `trackPage()` once when the first screen is ready **and** once after each subsequent screen change. If your router already invokes its callback on startup, use that callback alone.
+
+This example keeps the query string before the hash and drops any query inside the fragment. For example, `/?utm_source=newsletter#/cart?panel=open` becomes `/cart?utm_source=newsletter`. Choose which route parameters to retain before adopting it.
 
 Setting `send_page_view: false` does not stop history-based page views.[^2] It only stops the one sent when the tag loads.
 
@@ -70,3 +96,11 @@ If you use Google Tag Manager with a History Change trigger, turn off the automa
 ## Check it
 
 With [DebugView](doc:google-analytics/troubleshoot/debugging) open, click through five routes. You should see five new `page_view` events,[^1] each with the right title and address, and the previous address as referrer.
+
+Also test a direct entry and the browser's Back button. For the hash example above, expect these three views in order.
+
+| Action | Reported path | Previous page |
+|---|---|---|
+| Open `#/cart` directly | `/cart` | Empty for a direct entry |
+| Continue to `#/checkout` | `/checkout` | `/cart` |
+| Go back | `/cart` | `/checkout` |

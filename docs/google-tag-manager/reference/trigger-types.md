@@ -143,4 +143,12 @@ Notes:
 | Timer | `gtm.timer`, which you can rename | Interval in milliseconds and an optional limit. Without a limit it runs until the visitor leaves[^14] |
 | Trigger Group | [`gtm.triggerGroup`](doc:google-tag-manager/reference/data-layer-events) | Fires when every trigger in it has fired at least once[^15] |
 
+### Fire a timer once after 30 seconds
+
+For a single elapsed-time check, use an interval of `30000` milliseconds and a limit of `1`. An interval of `30` means 30 milliseconds. Leaving the limit blank lets the timer repeat.[^14]
+
+If the question is whether someone stayed for 30 seconds **and** scrolled halfway, combine the timer and a 50% scroll trigger in a [Trigger Group](doc:google-tag-manager/use/triggers#wait-for-several-things).[^15] Test both orders. Scrolling first should qualify after the timer fires, and waiting first should qualify after the scroll. Elapsed time alone cannot establish that the visitor read the page.
+
+## Server containers
+
 Server containers have one general type, **Custom**, which checks conditions on each incoming event.[^16]

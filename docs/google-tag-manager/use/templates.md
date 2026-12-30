@@ -61,6 +61,7 @@ sources:
   - url: https://developers.google.com/tag-platform/tag-manager/templates/tests
     quotes:
       - "Click ▶ Run Tests to run the test."
+      - "Permission checks do not happen on mocked APIs in unit tests."
   - url: https://developers.google.com/tag-platform/tag-manager/templates/policies
     quotes:
       - "A policy function rejects a permission request when it returns false or throws an exception."
@@ -72,6 +73,12 @@ sources:
     quotes:
       - "Sandboxed JavaScript used as part of custom templates is implicitly blocked on any page that blocklists any class of tag or variable."
       - "explicitly add sandboxedScripts to your allowlist"
+  - url: https://developers.google.com/tag-platform/tag-manager/templates/api
+    quotes:
+      - "Mocks are reset before each test is run."
+      - "mock('sendPixel', function(url, onSuccess, onFailure)"
+      - "runCode(data)"
+      - "isEqualTo(expected)"
 order: 5
 ---
 
@@ -131,6 +138,22 @@ Add automated checks on the **Tests** tab and start them with **Run Tests**.[^8]
 A tag should call `data.gtmOnSuccess()` or `data.gtmOnFailure()`, because sequencing uses them to learn that it has finished. A variable template returns its value instead.[^1]
 
 To move a template, open it and export it from the **More Actions** menu, then import the `.tpl` file into a new template in the other container.[^1] To publish one in the gallery, put `template.tpl`, `metadata.yaml` and an Apache 2.0 `LICENSE` in the root of a GitHub repository. Later versions typically appear within two to three days.[^3]
+
+### Test an account ID containing an ampersand
+
+In the **Tests** tab, replace `sendPixel` with a mock that records the destination. Keep the real encoding step in the template. An account ID of `a&b` should stay in one query parameter. This example uses the template test APIs.[^8][^11]
+
+```javascript
+let sentUrl;
+mock('sendPixel', function(url, onSuccess, onFailure) {
+  sentUrl = url;
+  onSuccess();
+});
+runCode({accountId: 'a&b'});
+assertThat(sentUrl).isEqualTo('https://endpoint.example.com/?account=a%26b');
+```
+
+We tested the URL construction locally with substitutes for the template APIs. We have not run the example inside the GTM editor. Mocked APIs skip permission checks,[^8] so a passing test cannot confirm that the destination is allowed. Review [the web template permissions](doc:google-tag-manager/reference/template-apis#web-permissions) and test in Preview with your own endpoint.
 
 ## Let the site overrule templates
 

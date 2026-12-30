@@ -1,6 +1,6 @@
 ---
 title: BigQuery export
-summary: Link a Google Cloud project to get every raw event in your own database. Free properties can export; the daily table is limited to one million events a day.
+summary: Link GA4 to BigQuery, choose daily or streaming exports, and check for late events, missing tables and export limits.
 status: proven
 checked: 2026-12-23
 sources:
@@ -39,6 +39,8 @@ sources:
       - "If the export is interrupted due to an invalid payment method, we are not able to re-export data for that time."
   - url: https://support.google.com/analytics/answer/7029846
     quotes:
+      - "This table is deleted at the end of each day once events_YYYYMMDD is complete."
+      - "Analytics will update the daily tables (events_YYYYMMDD) with events for those dates for up to three days after the dates of the events."
       - "a single dataset named \"analytics_<property_id>\" is added to your BigQuery project"
       - "contains the last-click attributed session traffic source data across Google ads and manual contexts"
   - url: https://support.google.com/analytics/answer/12769371
@@ -82,7 +84,7 @@ The export starts when you link it and cannot fill in earlier days. Google's hel
 
 You need the Editor role in GA4 and Owner on the Cloud project.[^2]
 
-1. In [Google Cloud](https://console.cloud.google.com), create a project and enable the **BigQuery API**.[^2] Add billing; see the warning below.
+1. In [Google Cloud](https://console.cloud.google.com), create a project and enable the **BigQuery API**.[^2] Check the [sandbox limits](#cost) before deciding whether to enable billing.
 2. In GA4, open [[fact:google-analytics#bigquery_path]] and click **Link**.[^2]
 3. Choose the project and the **location**.[^2] Match the region of your other data, or the EU if your policy requires it. Changing it later means moving the dataset. If you delete and recreate the link to do that, you lose the days between; Google suggests BigQuery's cross-region dataset replication to avoid the gap.[^2]
 4. Choose the streams, and exclude noisy events if you are near the limit.[^2]
@@ -115,7 +117,7 @@ Google emails editors and administrators each time you pass the daily limit. If 
 
 BigQuery charges for storage and for the data your queries read.[^2] Its free tier includes 1 TiB of queries a month.[^5]
 
-**Without billing** you are in the BigQuery sandbox. Tables there expire after 60 days, storage stops at 10 GiB, and streaming does not work.[^5] That defeats the purpose, so add a payment method and a budget alert. If the payment method later fails, the export stops and the gap cannot be refilled.[^2]
+**Without billing** you are in the BigQuery sandbox. Tables expire after 60 days, storage is limited to 10 GiB and streaming is unavailable.[^5] The sandbox can work for a short test. For an ongoing archive, plan for billing and set a budget alert. If the payment method later fails, the export stops and the gap cannot be refilled.[^2]
 
 ## What is not in it
 
@@ -125,4 +127,17 @@ BigQuery charges for storage and for the data your queries read.[^2] Its free ti
 
 Events from people who refused under [advanced consent mode](doc:google-analytics/setup/consent#basic-or-advanced) **are** in it,[^1] with a different ID for each session.[^6]
 
-Daily tables can change for three days after their date, and occasionally later if Google reprocesses data.[^1] Wait at least the three days before treating a day as final. To read them, see [Query the export](doc:google-analytics/use/query-bigquery).
+## Why yesterday's numbers changed
+
+Daily tables can receive late events for three days after the event date. Google can also reprocess older data in exceptional cases.[^1][^3]
+
+Suppose you run both exports and want the total for December 1.
+
+| When you check | What to do |
+|---|---|
+| December 1 | Use `events_intraday_20261201` for a provisional count. Streaming can have gaps.[^1] |
+| December 2 | Look for `events_20261201`. Its arrival can be delayed. Once the daily table is complete, Google deletes the intraday table.[^1][^3] |
+| Through December 4 | Refresh the December 1 total from the daily table to pick up late arrivals.[^3] |
+| December 5 | Use the refreshed daily total for routine reporting. Retain a way to rerun older dates if Google reprocesses them.[^1] |
+
+If you save daily totals in a dashboard table, replace the previous total for each date you refresh. Appending the full count again would double-count earlier events. See [SQL for the GA4 export](doc:google-analytics/use/query-bigquery#users-sessions-and-views-by-day).

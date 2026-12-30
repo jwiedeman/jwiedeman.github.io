@@ -129,7 +129,7 @@ Use user properties for things that describe a group of people, such as a member
 
 With the Editor role, open [[fact:google-analytics#events_path]]:[^4]
 
-- **Create event**: copy an existing event under a new name when conditions match. Example: `page_view` where `page_location` contains `/thank-you` becomes `lead_confirmed`.
+- **Create event** keeps the original event and generates a second one for each match. For example, generate `lead_confirmed` when `event_name` equals `page_view` and `page_location` contains `/thank-you`.[^4]
 - **Modify event**: change the name or parameters of the event itself.
 
 You can have up to 50 of each.[^4] A create rule takes up to 10 conditions, and the event it makes cannot be changed by another rule.[^9] Modifications run before creations, so a create rule must match the new name, not the old one.[^4]
@@ -137,6 +137,19 @@ You can have up to 50 of each.[^4] A create rule takes up to 10 conditions, and 
 Rules take an hour or more to start and do not touch past data. They cannot read item details such as `item_name` from gtag.js.[^4] They also skip [Measurement Protocol](doc:google-analytics/setup/measurement-protocol) events.[^8]
 
 Prefer **Create**. Modifying `page_view` to match one page stops it being collected for every other page. Renaming a key event removes its key event status.[^4]
+
+### Test the confirmation page rule
+
+Check the rule against these inputs before marking the result as a key event. The examples follow the two conditions above.[^4]
+
+| Incoming event | Page location | Generates `lead_confirmed`? |
+|---|---|---|
+| `page_view` | `https://example.com/thank-you` | Yes |
+| `scroll` | `https://example.com/thank-you` | No, the event name differs |
+| `page_view` | `https://example.com/thank-you-preview` | Yes, the URL contains the same text |
+| `page_view` | `https://example.com/contact?next=/thank-you` | Yes, even though the visitor is on the contact page |
+
+If the last two cases are possible, narrow the URL match or send the event when the form submission succeeds. Reloading a confirmation page can also produce a second matching page view. Compare the result with accepted submissions before choosing a [counting method](doc:google-analytics/setup/key-events).
 
 ## After sending
 

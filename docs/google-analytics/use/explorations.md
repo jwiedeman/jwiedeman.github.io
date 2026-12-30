@@ -92,7 +92,15 @@ Each person is counted once, however often they go through the steps,[^4] so the
 
 ## Segments
 
-A segment picks users, sessions or events. The choice changes the answer. A user segment of "bought" includes everything those people did, even visits without an order. A session segment includes only the visits with one, and an event segment only the purchases themselves. A segment stays in its exploration unless an Editor saves it to the property.[^6]
+Suppose a shopper views a product on Monday. On Tuesday they return, add it to the cart and buy it. Both sessions fall inside your date range. Apply the same condition, `event_name = purchase`, at three different scopes.[^6]
+
+| Segment scope | Events included in this example | Question it answers |
+|---|---|---|
+| User | Monday's product view and both Tuesday events | What did buyers do across visits? |
+| Session | Tuesday's cart addition and purchase | What happened during visits that produced orders? |
+| Event | Only the purchase | Which purchase events occurred? |
+
+If the product view disappears when you switch from user to session scope, check whether it happened on an earlier visit before investigating the tag. A segment stays in its exploration unless an Editor saves it to the property.[^6]
 
 ## Share
 
@@ -106,7 +114,8 @@ Google sets these limits on a free property:[^1]
 
 - 200 explorations per person and 500 shared per property
 - 20 dimensions and 20 metrics
-- 10 tabs, 10 segments, and 10 filters per tab
+- 10 visualizations and 10 segments per exploration
+- 10 filters per tab
 
 Above [[fact:google-analytics#sampling_limit]] in one query, results are [sampled](doc:google-analytics/troubleshoot/why-numbers-differ#sampling).[^2] Shorten the dates or use BigQuery.
 

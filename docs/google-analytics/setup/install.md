@@ -76,7 +76,9 @@ Add the measurement ID as a Google tag inside your container. The steps are in [
 
 In the stream's details, choose **View tag instructions → Install manually** and copy the snippet.[^1] Paste it directly after the opening `<head>` tag of every page.[^2]
 
-There are two versions of the snippet in use. The current one, which came with the merge of the Google tag and Tag Manager, has no `config` line:[^2]
+Use the snippet from your own stream. These two examples show how to recognize existing installations. They use placeholder IDs and have not been tested against a live property.
+
+The newer snippet uses `gtm.js` with a `G-` ID and has no `config` line.[^2] If you see that combination, a missing `config` line alone does not indicate a broken installation.
 
 ```html
 <!-- Google tag -->
@@ -104,6 +106,8 @@ Older sites have this one. Google has deprecated the `config` command but says e
 Settings that used to go in `config` now belong in the Google Tag Manager interface or in `gtag('set', ...)`,[^2] placed above `gtag('js', ...)`.[^4] The available settings are in [tag settings and cookies](doc:google-analytics/reference/tag-settings).
 
 ## 3. Check it
+
+Choose a landing page, a second page with a different template and a confirmation page. A successful homepage test can miss a checkout that uses a separate layout.
 
 1. Open your site in a browser without an ad blocker, which can stop the tag.[^6]
 2. In Analytics, open the **Realtime** report. Your visit should appear within minutes of the tag firing,[^6] but collection can take up to 30 minutes to begin on a new stream.[^1]

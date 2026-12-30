@@ -98,13 +98,27 @@ The second group can inflate your total key events overnight, so filter reports 
 In the **Key events** tab, open the menu at the end of the row and click **Change counting method**.[^4]
 
 - **Once per event**: every occurrence counts. This is the default and Google's recommendation.[^4] Right for purchases.
-- **Once per session**: at most one per visit. Google labels it legacy.[^4] We still suggest it for leads, where a second submission is not a second customer. Key events made from Universal Analytics goals start here.[^4]
+- **Once per session** counts at most one occurrence of that key event per visit. Google labels it legacy. It is the default for key events created from Universal Analytics goals.[^4]
 
 Changes affect future data only.[^4]
 
+### Does one lead count twice?
+
+Suppose one visitor triggers `lead_confirmed` twice in one session on Monday and once in a new session on Tuesday. Here is how the two methods count that activity.[^4]
+
+| Period | Once per event | Once per session |
+|---|---:|---:|
+| Monday | 2 | 1 |
+| Tuesday | 1 | 1 |
+| Total | 3 | 2 |
+
+Neither total tells you how many distinct customers contacted you. If Monday's second trigger came from a reload, fix the [confirmation page rule](doc:google-analytics/setup/track-events#test-the-confirmation-page-rule). If it came from a second valid inquiry, counting once per session would hide it. Use your customer records to count unique leads.
+
 ## Give it a value
 
-Send `value` and `currency` together; revenue is not computed correctly without the currency.[^8] For leads, use an average such as 50. If the event has no value you can set a default one when you create the key event.[^1]
+Send `value` and `currency` together so GA4 can compute revenue correctly.[^8] If the event has no value you can set a default when you create the key event.[^1]
+
+For an estimated lead value, start with a group of inquiries old enough to have closed. If 100 inquiries led to five sales worth $1,000 each, the average revenue per inquiry was $50. Label that figure as an estimate. Adding it to the $5,000 in actual sales would count the same revenue twice.
 
 ## Create a Google Ads conversion
 
@@ -118,4 +132,4 @@ Conversion numbers will not equal key event numbers. The two can use different a
 
 ## Choose few
 
-Mark results, not activity. A key event makes its session "engaged", unless it is one like `session_start` that Google leaves out.[^7] So if scrolling is a key event, every visit that scrolls looks like a success and [engagement rate](doc:google-analytics/reference/metrics) tells you nothing.
+Choose outcomes that matter to the site. A key event can make a session engaged, with exceptions such as `session_start`.[^7] If you mark `scroll` as a key event, a short visit that triggers it can qualify as engaged. Record the change date so you can explain a jump in [engagement rate](doc:google-analytics/reference/metrics).

@@ -81,7 +81,18 @@ A window is how long after an ad interaction a conversion can still be credited 
 | Engaged-view (video) | 1 to 30 days | [[fact:google-ads#engaged_view_window_default]] |
 | View-through | 1 to 30 days | [[fact:google-ads#view_window_default]] |
 
-A shorter window records fewer conversions; it does not make the ads work less well. Choose it from how long your customers take to decide, which the time lag report shows. That report stops at your current window, so a window that is too short hides its own problem, and it covers only ad interactions on google.com, not the Display Network or search partners. Google recommends at least 7 days for clicks. Changes apply only to future conversions.[^3]
+Shortening a window can reduce reported conversions even if buyers behave exactly as before. Choose it from how long your customers take to decide, which the time lag report shows, within the limits below. Google recommends at least 7 days for clicks. Changes apply only to future conversions.[^3]
+
+### Why the time lag report can be misleading
+
+The report stops at your current window,[^3] so a window that is too short hides its own problem. Suppose three customers buy 2, 6 and 12 days after their ad clicks:
+
+| Click window in effect | Purchases inside it | Longest observed delay |
+|---|---:|---:|
+| 7 days | 2 | 6 days |
+| 30 days | 3 | 12 days |
+
+With the 7-day window, seeing nothing after day six is no evidence that buyers decide that fast. Check against the time from inquiry to sale in your own records. The report also covers only ad interactions on google.com, not the Display Network or search partners.[^3]
 
 View-through conversions never enter the **Conversions** column. They appear in their own column and in **All conversions**.[^5]
 

@@ -93,7 +93,11 @@ recheck: 2027-01-01        # optional: a known date when the page goes stale (a 
 - A claim with no source is deleted, not softened. Never cite a page you did not open.
 - If the vendor's page blocks scripts, look for a public copy: its source repository, or web.archive.org. Failing that, cite something else.
 
-`node scripts/docs/verify.mjs <book>` opens the sources and looks for the quotes. It fails on a missing quote, a dead page, or a page scripts cannot read. "Try again" means a timeout or rate limit. PDFs work if `pdftotext` is installed. It proves that the words are there. Whether they support the claim is for a second reader to judge.
+`node scripts/docs/verify.mjs <book>` opens the sources and looks for the quotes. A missing quote, a dead page or an unreadable source fails the check. PDFs need `pdftotext`. A match establishes that the words appear in the source. A second reader should judge whether they support the claim.
+
+- **GONE** means the source returned HTTP 404 or 410. Check for a replacement or archived copy.
+- **UNREADABLE** includes DNS failures, blocked requests and nearly empty pages with missing quotes. Check connectivity and access before replacing the citation.
+- **try again** means the source could not be checked because of a timeout, rate limit or other temporary error. These entries do not fail the command. Rerun them before claiming all quotes matched.
 
 ## Links you do not write
 
@@ -124,5 +128,7 @@ Each needs a `group` from its area's `_book.yaml` (`groups` sets the order), a s
 - Do not copy vendor text. Explain it in our own words and link the source.
 
 ## Checking
+
+For a single proven article, run `node scripts/docs/verify.mjs concepts/tracking/tag-validation`. Use the page ID without a leading slash or file extension. You can mix book names and page IDs in one call. A book name checks every proven page in that book. A direct request for a reviewed page fails so it cannot look like a successful proof.
 
 `node scripts/docs/check.mjs <book>` finds broken links and `#anchors`, missing facts, misplaced pages and passages copied between platforms. It and `verify.mjs` must pass before a page is done.

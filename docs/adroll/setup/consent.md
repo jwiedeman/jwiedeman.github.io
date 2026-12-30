@@ -1,16 +1,25 @@
 ---
 title: Consent
-summary: In Settings → Data Collection → Visitor Consent choose AdRoll's banner, your own banner, or no banner; with no banner AdRoll ignores visitors from the EU, UK, Brazil and Quebec.
-status: reviewed
-checked: 2026-12-22
+summary: Choose the AdRoll banner or connect an existing consent tool. Check the regional rules before selecting No Banner.
+status: proven
+checked: 2026-12-30
 sources:
-  - url: https://web.archive.org/web/20251114021304/https://help.adroll.com/hc/en-us/articles/360007485291-Choose-how-you-gather-Visitor-Consent
+  - url: https://help.adroll.com/hc/en-us/articles/360007485291-Choose-how-you-gather-Visitor-Consent
     quotes:
       - "Navigate to Settings > Data Collection > Visitor Consent."
       - "will appear in the bottom right corner when a visitor lands on your site"
-      - "covers cookies directly related to NextRoll's services"
-      - "we may require a review period and approval before your banner can go live"
-      - "If you are based in EEA country, Brazil or Canada, you cannot choose the No Banner option."
+      - "covers cookies directly related to NextRoll's (AdRoll's parent company) services"
+      - "Selecting Use your existing Consent Banner ensures only your own banner is shown."
+      - "is selected by default"
+      - "Decline All or Allow All"
+      - "visitors will see two banners"
+      - "You target EU, UK, BR, or CAD visitors in your campaigns."
+      - "You accept any EU, UK, BR, or CAD currency on your website."
+      - "we will not track any traffic from EU, UK, BR, or CAD visitors"
+      - "Your business is located in the EU, UK, BR, or CAD."
+      - "Your business is located outside of the EU, UK, BR, or CAD"
+      - "In the EU, UK, BR, or CAD."
+      - "If you are based in EEA country, Brazil, or Quebec, you cannot choose the No Banner option."
       - "We will not track any traffic from EU, UK, BR, and Quebec visitors"
       - "Only visitors with an EU, UK, BR, or Quebec IP address."
       - "All your website traffic, regardless of visitor location, will be presented with the Cookie Consent Banner."
@@ -38,7 +47,7 @@ sources:
       - '"displayName": "AdRoll Smart Pixel - Official"'
       - "adroll.track(\"pageView\");"
       - '"publicId": "access_globals"'
-  - url: https://web.archive.org/web/20250910113544/https://help.adroll.com/hc/en-us/articles/7286000097805-Email-Data-Collection-Opt-in-How-does-AdRoll-collect-emails
+  - url: https://help.adroll.com/hc/en-us/articles/7286000097805-Email-Data-Collection-Opt-in-How-does-AdRoll-collect-emails
     quotes:
       - "Go to Data Collection > Opt-Ins"
       - "Collect email addresses customers enter on your site for forms you approve for collection."
@@ -51,7 +60,7 @@ sources:
       - "Hashed email addresses collected from Customer site visitors are deleted 12 months from the last date the hashed email was collected."
       - "we will automatically treat it as a valid request to opt-out"
       - "this opt-out function is browser-specific and relies on an opt-out cookie"
-  - url: https://web.archive.org/web/20260830020103/https://help.adroll.com/hc/en-us/articles/211846018-What-is-the-AdRoll-Pixel
+  - url: https://help.adroll.com/hc/en-us/articles/211846018-What-is-the-AdRoll-Pixel
     quotes:
       - "If you haven't yet, select a cookie consent banner option and Save."
   - url: https://plugins.svn.wordpress.org/adroll-for-woocommerce-stores-dev/trunk/adroll-for-woocommerce.php
@@ -65,17 +74,17 @@ AdRoll asks for a consent choice before you can copy the pixel code.[^7] It is u
 
 | Option | Effect[^1] |
 |---|---|
-| **NextRoll's banner** (recommended by AdRoll) | A box at the bottom right with **Decline All** and **Allow All**. No code to add. It covers only NextRoll's own cookies, not your other tags |
-| **Custom banner** | Your own consent tool does the asking. AdRoll's guide, in the November 2025 copy we read, says it may review and approve the banner before it goes live |
-| **No banner** | AdRoll does not track visitors from the EU, UK, Brazil or Quebec, and you cannot advertise to them. Not offered to companies based in the EEA, Brazil or Canada |
+| **NextRoll's banner** (default) | A box at the bottom right with **Decline All** and **Allow All**. No code to add. It covers only NextRoll's own cookies, not your other tags |
+| **Custom banner** | Your own consent tool does the asking. The option is called **Use your existing Consent Banner**. Until you choose it, visitors see both banners |
+| **No banner** | AdRoll does not track visitors from the EU, UK, Brazil or Quebec, and you cannot advertise to them. Unavailable to businesses based in the EEA, Brazil or Quebec |
 
-Where your company is located changes who sees the banner. Outside those regions, only visitors with an EU, UK, Brazilian or Quebec IP address are asked. If your company is inside them, every visitor is asked, wherever they are.[^1]
+Where your company is located changes who sees the banner. If it is in the EU, UK, Brazil or Canada, every visitor is asked, wherever they are. If it is elsewhere, only visitors with an EU, UK, Brazilian or Quebec IP address are asked.[^1]
 
-If you already run a consent tool, switch the setting to the custom option. Otherwise visitors can meet two banners.
+AdRoll's page is not consistent about Canada. One passage says that without a banner it ignores all Canadian visitors, and its table says only those in Quebec.[^1] Ask AdRoll if you sell to the rest of Canada.
 
 ## When AdRoll requires a banner
 
-For a company outside those regions, AdRoll requires one if any of these is true:[^1]
+A company in the EU, UK, Brazil or Canada always needs one. For a company elsewhere, AdRoll requires one if any of these is true:[^1]
 
 - 10% or more of the traffic comes from the EU, UK, Brazil or Canada
 - campaigns target visitors there
@@ -104,7 +113,7 @@ Weigh this one carefully. AdRoll says it uses the hashed addresses to improve ta
 
 On WooCommerce, check this even if you never opened that screen. AdRoll's plugin writes the buyer's billing email address, unhashed, into the page the first time the order confirmation is shown, and an MD5 hash of a logged-in user's address on other pages.[^8]
 
-AdRoll's pages disagree on how long the hashes are kept. A help article from 2025 says permanently.[^5] The privacy notice in force since June 2026 says they are deleted 12 months after they were last collected.[^6] Rely on the privacy notice, and ask AdRoll in writing if it matters to you.
+AdRoll's pages disagree on how long the hashes are kept. The email collection guide says permanently.[^5] The privacy notice in force since June 2026 says they are deleted 12 months after they were last collected.[^6] Ask AdRoll to confirm the retention period in writing before describing it to visitors.
 
 ## Visitors who opt out
 

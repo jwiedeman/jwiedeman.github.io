@@ -159,9 +159,24 @@ The app's `purchase` value has item and order discounts taken off and leaves out
 - **US dollars in a store that sells in another currency.** The app sends `USD` when an event has no currency.[^1]
 - **Upsells missing.** With an offer after payment, Shopify's event fires on the first offer page, not on the thank you page.[^8] Anything accepted later is not in it. The founder of Littledata, a competing app, also lists upsells and subscriptions as missing from the app's events.[^13]
 
+### Reconcile one discounted order
+
+Suppose the customer bought two $25 shirts, received $10 off the pair and used a $5 order coupon. Shipping was $6 and tax was $3. Assume all amounts are in USD and the discounts stack.
+
+| Amount | Calculation | Where to compare it |
+|---|---|---|
+| $50 | 2 × $25 | Merchandise before discounts |
+| $40 | $50 less the $10 line discount | [Custom pixel line total](doc:shopify/with/google-tag-manager#check-a-discounted-line) before allocating the order coupon |
+| $35 | $40 less the $5 order coupon | Purchase value expected from the Google & YouTube app[^1] |
+| $44 | $35 plus $6 shipping and $3 tax | Customer's payment |
+
+In this example, a $9 difference between the payment and the app's purchase value is fully explained by shipping and tax. A $5 difference between the item total and purchase value points to the coupon. Check those amounts before investigating a missing event.
+
 ## Order IDs
 
-Google lists `transaction_id` on the purchase but does not say which Shopify number it holds.[^1] Compare one real order before you join GA4 data to an order export. GA4 uses this ID to avoid counting a purchase twice,[^11] so two systems that both report orders must send the same one.
+Google lists `transaction_id` on the purchase but does not say which Shopify number it holds.[^1] Compare one known order before joining GA4 data to an order export. Keep the original strings, including any prefix and leading zeros, until you know which field matches.
+
+If you are replacing a custom pixel with the app, compare the ID format used by each integration. For example, `#1042` and `1042` look related to a person but are different strings. GA4 uses this ID to avoid counting a purchase twice,[^11] so two systems that both report orders must send exactly the same one. Check for [overlapping integrations](#events-counted-twice) before switching.
 
 ## Consent
 

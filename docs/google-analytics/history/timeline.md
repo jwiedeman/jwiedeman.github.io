@@ -56,7 +56,9 @@ sources:
       - "unique transaction IDs reconcile that data with events collected from your website tags or SDKs"
   - url: https://support.google.com/analytics/answer/17016975
     quotes:
+      - "the collection of Google Ads cookies and IDs from the Google Analytics tag and SDK is controlled by both the Google Signals setting in Google Analytics and your Consent Mode Ads settings"
       - "starting June 15, 2026, Google Analytics will transition to using Consent Mode (within Google Ads) as the single control for data"
+      - "will only control the association of your Google Analytics sourced data with signed in user information for behavioral reporting."
   - url: https://support.google.com/tagmanager/answer/4620708
     quotes:
       - "November 17, 2026 Google tag and Google Tag Manager unification"
@@ -87,7 +89,7 @@ GA4 has no version numbers for its reports and settings. Google changes them con
 | December 12, 2025 | Analytics Advisor, a Gemini chat assistant, is added[^5] |
 | May 7, 2026 | The Data Manager API accepts GA4 events[^9] |
 | May 13, 2026 | An **AI Assistant** channel separates visits from ChatGPT, Gemini and similar[^9] |
-| June 15, 2026 | Google signals stops controlling advertising cookies; consent mode takes over[^10] |
+| June 15, 2026 | Consent mode becomes the only control over collecting Google Ads cookies and IDs. Google signals now only ties data to signed-in users for behavioral reporting[^10] |
 | September 9, 2026 | Dashboards[^9] |
 | September 21, 2026 | Hostname filters accept a list of allowed domains[^9] |
 | November 17, 2026 | Each Google tag becomes a Tag Manager container, and new snippets no longer use `gtag('config')`. Unsupported installations follow in January 2027[^11] |
@@ -102,3 +104,9 @@ GA4 has no version numbers for its reports and settings. Google changes them con
 | Conversion event | Key event[^5] |
 | Cost data import | Campaign data import[^5] |
 | GA4 Configuration tag (in Tag Manager) | Google tag[^12] |
+
+## When an old tutorial stops matching your screen
+
+- If a guide says to **mark a conversion**, check what it wants to measure. For a site outcome, follow [key events](doc:google-analytics/setup/key-events). For an action used in Ads bidding, continue to [create a Google Ads conversion](doc:google-analytics/setup/key-events#create-a-google-ads-conversion).
+- If a guide says to edit a **configuration tag**, first identify whether the site uses [Tag Manager](doc:google-tag-manager/setup/google-tag) or a [snippet on the page](doc:google-analytics/setup/install#2-add-the-tag). Check the existing destination before adding another tag.
+- If a guide refers to **cost data**, use [campaign data import](doc:google-analytics/admin/link-products#costs-from-other-ad-platforms) and check the source and medium against the original links.

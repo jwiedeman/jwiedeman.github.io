@@ -51,7 +51,13 @@ People expand "UA" as Urchin Account, Urchin Analytics or Universal Analytics. W
 
 The first Google Analytics tag was Urchin's script with a new name. The copy archived from Google's server in December 2005 has the same variables, the same `urchinTracker()` function and the comment "Urchin On Demand Settings ONLY". On 16 December 2026 Google still served the file, headed "Google Analytics Urchin Module". The properties it reports to no longer exist, so [remove it](doc:universal-analytics/troubleshoot/remove-old-code).
 
-## Odds and ends
+## Does an old campaign link still need Urchin?
+
+Consider a newsletter link ending in `?utm_source=bulletin&utm_medium=email&utm_campaign=spring`. Those values describe the campaign. They tell you nothing about which script runs on the landing page.
+
+When cleaning up a site, check the link and the page separately. Follow the redirect chain and confirm the campaign values reach the destination. Then inspect the page for an obsolete script or a call to `urchinTracker()`. Retiring the script is no reason to strip the campaign values from working links.
+
+## Historical service addresses
 
 - `support.google.com/urchin` is still online, marked as discontinued. It covers versions 4 to 7 and is the best technical record.
 - `urchin.com` redirects to Google Analytics.

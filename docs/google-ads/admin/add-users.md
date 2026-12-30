@@ -23,6 +23,7 @@ sources:
       - "Sensitive actions like adding a new user, removing an existing user, or changing user roles will require approval from a second administrator to complete."
       - "Multi-party approval is only applicable for accounts with more than 3 administrators."
       - "Account administrators have 20 days to approve or reject a request before it expires."
+      - "If the action is still necessary, restart the process to generate a new approval request."
       - "Read-only roles and API users are exempt from this approval process."
       - "In the Pending invitations menu, select Review request."
   - url: https://developers.google.com/ads/blog/posts/2026/06/multi-party-approvals-in-google-ads-api
@@ -56,9 +57,9 @@ Access starts when the person accepts the emailed invitation, not when you send 
 
 ## When a second Admin has to approve
 
-If the account has [[fact:google-ads#mpa_admin_threshold]], another administrator must approve the new user, under **Pending invitations** on the same screen. Google says read-only roles are exempt. A request nobody answers expires after 20 days.[^3]
+If the account has [[fact:google-ads#mpa_admin_threshold]], another administrator must approve the new user, under **Pending invitations** on the same screen. Google says read-only roles are exempt. A request nobody answers expires after 20 days, and you have to start again.[^3]
 
-For invitations made through the API, the email goes out only after that approval.[^4] If someone says they never got the email, look for a pending request first. More in [multi-party approval](doc:google-ads/admin/roles#multi-party-approval).
+For invitations made through the API, the email goes out only after that approval.[^4] If someone says they never got the email, look for a pending or expired request before you invite them again. With exactly three administrators, Google's pages [disagree on whether approval is needed](doc:google-ads/admin/roles#exactly-three-administrators). More in [multi-party approval](doc:google-ads/admin/roles#multi-party-approval).
 
 ## Change someone's access level
 

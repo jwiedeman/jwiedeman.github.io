@@ -73,6 +73,21 @@ function readWithCurl(url, file, timeout) {
 
 /** { status, text } or { status: 0, error }. Failures are never cached. */
 export async function readSource(url, options) {
+  // Read the public article body, without navigation or related articles.
+  // Only substitute the vendor's own canonical page, never an archive snapshot.
+  const match = url.match(/^(https:\/\/(?:help\.(?:adroll\.com|chartbeat\.com|heap\.io|hotjar\.com)|helpcenter(?:-classic)?\.yola\.com))\/hc\/en-us\/articles\/(\d+)(?:-|$)/);
+  if (match) {
+    const [, origin, id] = match;
+    const result = await load(`${origin}/api/v2/help_center/en-us/articles/${id}.json`, options);
+    if (result.text) {
+      try {
+        const { article } = JSON.parse(result.text);
+        if (String(article.id) === id && article.html_url === url && !article.draft && article.body) {
+          return { ...result, text: toText(article.body) };
+        }
+      } catch { /* Some help centers serve an HTML shell here. Read the linked page below. */ }
+    }
+  }
   const r = await load(url, options);
   // Markdown sources can hold notes in HTML comments that no reader of the published page sees. Code blocks show theirs.
   return /\.mdx?([?#]|$)/i.test(url) ? { ...r, text: r.text.split(/(^[ \t]*```[\s\S]*?^[ \t]*```)/m).map((part, i) => (i % 2 ? part : part.replace(/<!--[\s\S]*?-->/g, ' '))).join('') } : r;

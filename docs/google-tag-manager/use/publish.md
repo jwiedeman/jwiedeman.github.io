@@ -61,7 +61,9 @@ Check the live site in a private window afterwards. Browsers may reuse the conta
 
 ## Roll back
 
-If the new version broke something:[^1]
+Before rolling back, compare the proposed version with the live one. For example, if version 42 fixed checkout and version 43 broke signups, publishing version 41 would also undo the checkout fix. Version 42 is the one with both tags working.
+
+To publish a known working version:[^1]
 
 1. Open **Versions**.
 2. Find the last good version. The Published column shows when versions went live.
@@ -70,6 +72,8 @@ If the new version broke something:[^1]
 That changes what visitors get. It does not repair the draft. The version that workspaces are compared with, the "latest" one, is a separate setting,[^3] so the broken change can come back with the next publish. To start again from the good version, choose **Set as Latest Version** from its Actions menu, then make your corrections. This replaces the current draft,[^1] so first save any unfinished work you want to keep as a version.
 
 A rollback changes the container's contents only. User permissions are stored separately from versions,[^4] and data already sent to your tools stays there.
+
+After publishing, repeat the failing action and one unrelated action that worked before the rollback. Record the start and end of the affected period. If the site changed its [data layer](doc:google-tag-manager/setup/data-layer) at the same time, check that the restored tag still receives the fields it expects.
 
 ## Who can do what
 

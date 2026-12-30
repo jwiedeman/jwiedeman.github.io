@@ -10,7 +10,7 @@ sources:
       - "Render-blocking stylesheets and scripts in the <head> are the usual reason it's late"
       - "Main-thread work, usually JavaScript, is what makes it slow"
       - "Loops nested across products, variants, or options grow quadratically with catalog size"
-      - "Move metafield access outside loops"
+      - "Move metafield access outside loops, avoid variant-level metafield checks in loops"
       - "Fade-in and reveal animations delay the LCP event"
       - "Use <img> instead of CSS background images for hero and LCP content"
       - "A for loop's limit reduces the fetch for collection.products and collections. Other arrays need paginate"
@@ -51,7 +51,7 @@ sources:
       - "If scores differ by 20 or more points, then you're likely affected"
   - url: https://shopify.dev/docs/apps/build/marketing/pixels
     quotes:
-      - "loaded in a strict sandbox environment using web workers"
+      - "loaded in a `strict` sandbox environment using [web workers]"
       - "The lax sandbox is an iframe element"
 order: 3
 ---
@@ -108,10 +108,12 @@ Use an image tag, not a CSS background, which the browser finds late, and do not
 If the first reply is slow, look for:[^1]
 
 - Loops inside loops, such as every variant of every product in a collection. The cost grows with the catalog, so a theme that was fast at launch slows down later
-- Metafields read inside a loop. Read them once, before it
+- Metafields read inside a loop. Read one that stays the same for every product, such as a collection's label, once before the loop. A product's own metafield has to stay inside, but avoid reading one for every variant
 - Lists fetched whole. `limit` helps for `collection.products` and `collections`; other lists need `paginate`
 
 The **Shopify Theme Inspector** extension for Chrome shows the time spent in each section and snippet.[^3]
+
+For example, a collection showing 24 products with eight variants each runs the inner loop 192 times if every variant is inspected. A product card that needs only the selected variant may not need that loop. Compare the same collection before and after the change and check the price on more than one card.
 
 ## The order of things in `<head>`
 
