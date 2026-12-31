@@ -838,14 +838,3 @@
     scroll-behavior: auto;
   }
 }
-
-/* Long breadcrumb trails wrap between items instead of running off a phone. */
-@media (max-width: 30rem) {
-  .slug-trail .breadcrumb-list {
-    flex-wrap: wrap;
-  }
-
-  .slug-trail .breadcrumb-item {
-    white-space: nowrap;
-  }
-}

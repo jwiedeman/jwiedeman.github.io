@@ -443,8 +443,9 @@ select:focus-visible {
 
 .slug-trail .breadcrumb-list {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: calc(var(--space-1) * 1.5);
+  gap: 0.25rem calc(var(--space-1) * 1.5);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2154,7 +2155,7 @@ footer .container {
   background: var(--surface-panel);
   border: 1px solid var(--border-faint);
   font-family: var(--font-mono);
-  font-size: var(--text-10);
+  font-size: var(--text-12);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -2922,4 +2923,18 @@ footer .container {
   margin: 0;
   accent-color: var(--color-text);
   transform: translateY(0.1em);
+}
+
+/* Plain content tables scroll inside themselves on phones instead of widening the page. */
+@media (max-width: 48rem) {
+  .heading-tracker__content .container > table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+/* Long unbroken names, such as URLs and event strings, wrap instead of widening the page. */
+:is(.doc-main, .heading-tracker__content) :is(h1, h2, h3, h4, p, li, summary, dt, dd, a),
+:not(pre) > code {
+  overflow-wrap: anywhere;
 }
