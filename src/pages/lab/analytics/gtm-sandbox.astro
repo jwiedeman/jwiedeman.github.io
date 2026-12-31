@@ -1,582 +1,46 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
+import PageHeader from '../../../components/PageHeader.astro';
 import '../../../styles/analytics-sandbox.css';
----
-<Layout title="GTM Sandbox">
-  <div class="analytics-sandbox gtm-sandbox">
-    <header class="sandbox-header hairline-bottom">
-      <p class="supertitle mono">Analytics Lab / Tag management</p>
-      <h1>Google Tag Manager sandbox</h1>
-      <p class="intro">
-        Google Tag Manager reads events from <code>window.dataLayer</code>. Each <code>dataLayer.push()</code> with an
-        <code>event</code> key is evaluated against the container's triggers, and matching tags fire. The controls on
-        this page push events; the console on the right shows each push and the trigger that would match it.
-      </p>
-      <dl class="sandbox-meta">
-        <div>
-          <dt>Container ID</dt>
-          <dd class="mono">GTM-XXXXXXX</dd>
-        </div>
-        <div>
-          <dt>Data layer schema</dt>
-          <dd class="mono">universal-data-layer/v1</dd>
-        </div>
-      </dl>
-    </header>
 
-    <nav class="sandbox-outline" aria-label="On this page">
-      <h2 class="sandbox-outline__title">On this page</h2>
-      <ol class="sandbox-outline__list">
-        <li><a href="#gtm-blueprint-heading">Base data layer</a></li>
-        <li><a href="#gtm-model-heading">Triggers, variables, and tags</a></li>
-        <li><a href="#gtm-interactive-heading">Tracked interactions</a></li>
-        <li><a href="#gtm-checklist-heading">Implementation checklist</a></li>
-        <li><a href="#gtm-console-heading">Data layer console</a></li>
-        <li><a href="#gtm-snippet-heading">Container snippet</a></li>
-      </ol>
-    </nav>
-
-    <div class="sandbox-grid">
-      <section class="sandbox-panel">
-        <section class="sandbox-card gtm-blueprint" aria-labelledby="gtm-blueprint-heading">
-          <h2 id="gtm-blueprint-heading">Base data layer</h2>
-          <p>
-            Push session, user, and page values before the container snippet loads. Data Layer Variables in GTM can
-            then read them on every event without each tag redefining them.
-          </p>
-          <div class="gtm-blueprint__grid">
-            <article class="gtm-blueprint__card">
-              <h3>Session</h3>
-              <p>Created on the first page of a visit and kept in session storage.</p>
-              <pre class="mono">{`
-{
+const context = [
+  {
+    title: 'Session',
+    text: 'Created on the first page of a visit and kept in session storage.',
+    code: `{
   "session": {
     "id": "c2c...",
     "timestamp": "2024-01-01T12:00:00Z",
     "source": "organic"
   }
-}`}</pre>
-            </article>
-            <article class="gtm-blueprint__card">
-              <h3>User</h3>
-              <p>Non-identifying traits. Do not push email addresses or other PII.</p>
-              <pre class="mono">{`
-{
+}`,
+  },
+  {
+    title: 'User',
+    text: 'Non-identifying traits. Do not push email addresses or other PII.',
+    code: `{
   "user": {
     "authState": "anonymous",
     "persona": "marketer",
     "role": null
   }
-}`}</pre>
-            </article>
-            <article class="gtm-blueprint__card">
-              <h3>Page</h3>
-              <p>Describes the current page so reports group it consistently.</p>
-              <pre class="mono">{`
-{
+}`,
+  },
+  {
+    title: 'Page',
+    text: 'Describes the current page so reports group it consistently.',
+    code: `{
   "page": {
     "name": "gtm-sandbox",
     "category": "analytics-lab",
     "language": "en-US"
   }
-}`}</pre>
-            </article>
-          </div>
-          <p>
-            Each event adds an <code>interaction</code> object with the element, module, and any value captured at the
-            time of the interaction. In GTM, read nested keys with a Data Layer Variable using dot notation, for
-            example <code>interaction.element</code>.
-          </p>
-        </section>
+}`,
+  },
+];
 
-        <section class="sandbox-card gtm-model" aria-labelledby="gtm-model-heading">
-          <h2 id="gtm-model-heading">Triggers, variables, and tags</h2>
-          <ol class="gtm-checklist__list">
-            <li><strong>Push.</strong> The page calls <code>dataLayer.push({`{ event: 'cta_click', ... }`})</code>. GTM merges the keys into its data model.</li>
-            <li><strong>Trigger.</strong> A Custom Event trigger matches the <code>event</code> value. Built-in triggers cover Click (All Elements, Just Links), Form Submission, History Change, Element Visibility, Scroll Depth, and Timer.</li>
-            <li><strong>Variable.</strong> Data Layer Variables read pushed keys. Built-in variables expose Click URL, Click Text, Form ID, Page Path, Scroll Depth Threshold, and similar values.</li>
-            <li><strong>Tag.</strong> The tag (for example a GA4 Event tag) fires with parameters filled from variables, subject to consent settings.</li>
-          </ol>
-        </section>
-
-        <section class="sandbox-card gtm-interactive" aria-labelledby="gtm-interactive-heading">
-          <h2 id="gtm-interactive-heading">Tracked interactions</h2>
-          <p>
-            Each control carries <code>data-gtm-*</code> attributes. A small script reads them and pushes an event.
-            Where GA4 has a recommended event name, the example uses it.
-          </p>
-          <div class="gtm-interactive__grid">
-            <article class="gtm-interactive__item">
-              <header>
-                <h3>Primary CTA</h3>
-                <p class="mono">Event: cta_click &middot; Trigger: Custom Event</p>
-              </header>
-              <button
-                type="button"
-                class="sandbox-action gtm-trackable"
-                data-gtm-event="cta_click"
-                data-gtm-element="Request a demo"
-                data-gtm-module="gtm-sandbox.cta"
-                data-gtm-value="primary"
-              >
-                Request a demo
-              </button>
-            </article>
-
-            <article class="gtm-interactive__item">
-              <header>
-                <h3>Help article link</h3>
-                <p class="mono">Event: documentation_open &middot; Trigger: Custom Event</p>
-              </header>
-              <a
-                href="#"
-                class="sandbox-link gtm-trackable"
-                data-gtm-event="documentation_open"
-                data-gtm-element="Help: Installing the tracking snippet"
-                data-gtm-module="gtm-sandbox.navigation"
-                data-gtm-trigger="click"
-              >
-                Read: Installing the tracking snippet
-              </a>
-            </article>
-
-            <article class="gtm-interactive__item">
-              <header>
-                <h3>Demo request form</h3>
-                <p class="mono">Event: generate_lead &middot; Trigger: Custom Event</p>
-              </header>
-              <p>Push the event after the form validates and submits, not on button click.</p>
-              <form
-                class="sandbox-form gtm-trackable"
-                data-gtm-event="generate_lead"
-                data-gtm-element="Demo request form"
-                data-gtm-module="gtm-sandbox.form"
-                data-gtm-method="POST"
-                data-gtm-trigger="submit"
-              >
-                <label for="gtm-company-size">Company size</label>
-                <input id="gtm-company-size" name="company_size" placeholder="50-200 employees" />
-                <button type="submit" class="sandbox-action">Submit request</button>
-              </form>
-            </article>
-
-            <article class="gtm-interactive__item">
-              <header>
-                <h3>Main navigation</h3>
-                <p class="mono">Event: nav_select &middot; Trigger: Custom Event</p>
-              </header>
-              <p>Records which top-level navigation items visitors use.</p>
-              <a
-                href="#"
-                class="sandbox-link gtm-trackable"
-                data-gtm-event="nav_select"
-                data-gtm-element="Navigation: Pricing"
-                data-gtm-module="gtm-sandbox.navigation"
-                data-gtm-trigger="click"
-                data-gtm-value="pricing"
-              >
-                Pricing
-              </a>
-            </article>
-
-            <article class="gtm-interactive__item">
-              <header>
-                <h3>Site search</h3>
-                <p class="mono">Event: search &middot; Trigger: Custom Event</p>
-              </header>
-              <p>
-                Pushes the search term. In GA4, send it as the <code>search_term</code> parameter.
-              </p>
-              <form
-                class="sandbox-form gtm-trackable"
-                data-gtm-event="search"
-                data-gtm-element="Help center search"
-                data-gtm-module="gtm-sandbox.search"
-                data-gtm-trigger="submit"
-              >
-                <label for="gtm-search-query">Search term</label>
-                <input id="gtm-search-query" name="search_term" placeholder="reset password" />
-                <button type="submit" class="sandbox-action">Search</button>
-              </form>
-            </article>
-
-            <article class="gtm-interactive__item">
-              <header>
-                <h3>Video progress</h3>
-                <p class="mono">Event: video_progress &middot; Trigger: Custom Event</p>
-              </header>
-              <p>
-                Progress events at 10, 25, 50, 75, and 90 percent separate partial views from completions. GA4 uses
-                the <code>video_percent</code> parameter.
-              </p>
-              <button
-                type="button"
-                class="sandbox-action gtm-trackable"
-                data-gtm-event="video_progress"
-                data-gtm-element="Product overview video"
-                data-gtm-module="gtm-sandbox.media"
-                data-gtm-value="50"
-              >
-                Log 50% progress
-              </button>
-            </article>
-
-            <article class="gtm-interactive__item">
-              <header>
-                <h3>File download</h3>
-                <p class="mono">Event: file_download &middot; Trigger: Custom Event</p>
-              </header>
-              <p>Without a push, a Click - Just Links trigger filtered on Click URL ending in <code>.pdf</code> does the same job.</p>
-              <a
-                href="#"
-                class="sandbox-link gtm-trackable"
-                data-gtm-event="file_download"
-                data-gtm-element="Pricing sheet PDF"
-                data-gtm-module="gtm-sandbox.documents"
-                data-gtm-value="pricing-2024.pdf"
-              >
-                Download pricing sheet (PDF)
-              </a>
-            </article>
-
-            <article class="gtm-interactive__item">
-              <header>
-                <h3>Consent toggle</h3>
-                <p class="mono">Event: consent_update &middot; Consent Mode v2</p>
-              </header>
-              <p>
-                Changing the toggle pushes a custom event and calls <code>gtag('consent', 'update', ...)</code> with
-                <code>ad_storage</code>, <code>ad_user_data</code>, and <code>ad_personalization</code>.
-              </p>
-              <label class="sandbox-form">
-                <span class="mono">Allow advertising cookies</span>
-                <input
-                  type="checkbox"
-                  class="gtm-trackable"
-                  data-gtm-event="consent_update"
-                  data-gtm-element="Advertising cookies toggle"
-                  data-gtm-module="gtm-sandbox.privacy"
-                  data-gtm-trigger="change"
-                  data-gtm-dynamic="state"
-                  value="advertising"
-                  checked
-                />
-              </label>
-            </article>
-
-            <article class="gtm-interactive__item">
-              <header>
-                <h3>Scroll depth</h3>
-                <p class="mono">Event: scroll &middot; Trigger: Custom Event</p>
-              </header>
-              <p>
-                This marker pushes once when it is fully visible. Without a push, a Scroll Depth trigger set to 90% vertical
-                does the same. GA4 enhanced measurement sends <code>scroll</code> at 90% by default.
-              </p>
-              <div
-                class="gtm-scroll-sentinel"
-                data-gtm-scroll
-                data-gtm-event="scroll"
-                data-gtm-element="Scroll marker"
-                data-gtm-module="gtm-sandbox.scroll"
-                data-gtm-trigger="observe"
-                data-gtm-value="90"
-              >
-                Scroll marker (90%)
-              </div>
-            </article>
-            <article class="gtm-interactive__item">
-              <header>
-                <h3>Modal</h3>
-                <p class="mono">Event: modal_open &middot; Trigger: Custom Event</p>
-              </header>
-              <p>
-                Tracks the modal opening and the button used to close it.
-              </p>
-              <button
-                type="button"
-                id="gtm-modal-open"
-                class="sandbox-action gtm-trackable"
-                data-gtm-event="modal_open"
-                data-gtm-element="Session timeout modal"
-                data-gtm-module="gtm-sandbox.modal"
-                data-gtm-trigger="click"
-                data-gtm-modal-target="gtm-alert-modal"
-                data-gtm-feedback="gtm-modal-status"
-              >
-                Open modal
-              </button>
-              <p id="gtm-modal-status" class="gtm-status">Modal closed.</p>
-            </article>
-
-            <article class="gtm-interactive__item">
-              <header>
-                <h3>FAQ accordion</h3>
-                <p class="mono">Event: accordion_toggle &middot; Trigger: Custom Event</p>
-              </header>
-              <p>
-                Pushes the open or closed state. Use it to see which questions visitors expand.
-              </p>
-              <button
-                type="button"
-                class="sandbox-action gtm-trackable"
-                aria-expanded="false"
-                aria-controls="gtm-accordion-panel"
-                data-gtm-event="accordion_toggle"
-                data-gtm-element="Pricing FAQ"
-                data-gtm-module="gtm-sandbox.content"
-                data-gtm-trigger="click"
-                data-gtm-dynamic="accordion"
-                data-gtm-feedback="gtm-accordion-status"
-              >
-                Toggle pricing FAQ
-              </button>
-              <div id="gtm-accordion-panel" class="gtm-accordion" hidden>
-                <h4>Can I change plans later?</h4>
-                <p>Yes. Upgrades apply immediately. Downgrades apply at the next billing date.</p>
-                <h4>Is there a free trial?</h4>
-                <p>Every plan includes a 14-day trial. No card is required.</p>
-              </div>
-              <p id="gtm-accordion-status" class="gtm-status">Accordion collapsed.</p>
-            </article>
-
-            <article class="gtm-interactive__item">
-              <header>
-                <h3>Inline tooltip</h3>
-                <p class="mono">Event: tooltip_toggle &middot; Trigger: Custom Event</p>
-              </header>
-              <p>
-                Records whether the tooltip is shown or hidden, to measure which help text gets used.
-              </p>
-              <button
-                type="button"
-                class="sandbox-action gtm-trackable"
-                aria-pressed="false"
-                aria-controls="gtm-tooltip-panel"
-                data-gtm-event="tooltip_toggle"
-                data-gtm-element="Billing cycle tooltip"
-                data-gtm-module="gtm-sandbox.content"
-                data-gtm-trigger="click"
-                data-gtm-dynamic="tooltip"
-                data-gtm-feedback="gtm-tooltip-status"
-              >
-                What is annual billing?
-              </button>
-              <div id="gtm-tooltip-panel" class="gtm-tooltip" hidden>
-                <p>Annual billing charges once a year at a 15% discount over monthly billing.</p>
-              </div>
-              <p id="gtm-tooltip-status" class="gtm-status">Tooltip hidden.</p>
-            </article>
-
-            <article class="gtm-interactive__item">
-              <header>
-                <h3>Copy link</h3>
-                <p class="mono">Event: share &middot; Trigger: Custom Event</p>
-              </header>
-              <p>
-                Copying a link sends the GA4 <code>share</code> event with <code>method: 'copy'</code>.
-              </p>
-              <button
-                type="button"
-                class="sandbox-action gtm-trackable"
-                data-gtm-event="share"
-                data-gtm-element="Copy pricing page link"
-                data-gtm-module="gtm-sandbox.sharing"
-                data-gtm-trigger="click"
-                data-gtm-dynamic="copy"
-                data-gtm-copy="https://www.example.com/pricing"
-                data-gtm-feedback="gtm-copy-status"
-              >
-                Copy pricing page link
-              </button>
-              <p id="gtm-copy-status" class="gtm-status">Nothing copied yet.</p>
-            </article>
-
-            <article class="gtm-interactive__item">
-              <header>
-                <h3>Theme preference</h3>
-                <p class="mono">Event: preference_update &middot; Trigger: Custom Event</p>
-              </header>
-              <p>
-                Switches the preview theme and pushes the previous and new values.
-              </p>
-              <div id="gtm-theme-preview" class="gtm-theme" data-theme="light">
-                <p class="gtm-theme__label">Current theme: <span data-theme-label>Light</span></p>
-              </div>
-              <button
-                type="button"
-                class="sandbox-action gtm-trackable"
-                data-gtm-event="preference_update"
-                data-gtm-element="Theme toggle"
-                data-gtm-module="gtm-sandbox.preferences"
-                data-gtm-trigger="click"
-                data-gtm-dynamic="toggle"
-                data-gtm-toggle-target="gtm-theme-preview"
-                data-gtm-feedback="gtm-theme-status"
-              >
-                Switch theme
-              </button>
-              <p id="gtm-theme-status" class="gtm-status">Theme set to light.</p>
-            </article>
-
-            <article class="gtm-interactive__item">
-              <header>
-                <h3>Onboarding steps</h3>
-                <p class="mono">Events: tutorial_begin / tutorial_step / tutorial_complete</p>
-              </header>
-              <p>
-                <code>tutorial_begin</code> and <code>tutorial_complete</code> are GA4 recommended events.
-                <code>tutorial_step</code> is a custom event for the steps between them.
-              </p>
-              <div class="gtm-stepper" data-gtm-stepper data-gtm-total-steps="3">
-                <ol class="gtm-stepper__list" data-gtm-stepper-track>
-                  <li class="gtm-stepper__item" data-step="1">Create workspace</li>
-                  <li class="gtm-stepper__item" data-step="2">Install tracking snippet</li>
-                  <li class="gtm-stepper__item" data-step="3">Verify first event</li>
-                </ol>
-                <div class="gtm-stepper__actions">
-                  <button
-                    type="button"
-                    class="sandbox-action gtm-trackable"
-                    data-gtm-event="tutorial_begin"
-                    data-gtm-element="Onboarding begin"
-                    data-gtm-module="gtm-sandbox.tutorial"
-                    data-gtm-trigger="click"
-                    data-gtm-dynamic="step"
-                    data-gtm-step="1"
-                    data-gtm-step-label="Create workspace"
-                    data-gtm-feedback="gtm-tutorial-status"
-                  >
-                    Start onboarding
-                  </button>
-                  <button
-                    type="button"
-                    class="sandbox-action gtm-trackable"
-                    data-gtm-event="tutorial_step"
-                    data-gtm-element="Onboarding step"
-                    data-gtm-module="gtm-sandbox.tutorial"
-                    data-gtm-trigger="click"
-                    data-gtm-dynamic="step"
-                    data-gtm-step="2"
-                    data-gtm-step-label="Install tracking snippet"
-                    data-gtm-feedback="gtm-tutorial-status"
-                  >
-                    Complete step 2
-                  </button>
-                  <button
-                    type="button"
-                    class="sandbox-action gtm-trackable"
-                    data-gtm-event="tutorial_complete"
-                    data-gtm-element="Onboarding complete"
-                    data-gtm-module="gtm-sandbox.tutorial"
-                    data-gtm-trigger="click"
-                    data-gtm-dynamic="step"
-                    data-gtm-step="3"
-                    data-gtm-step-label="Verify first event"
-                    data-gtm-feedback="gtm-tutorial-status"
-                  >
-                    Finish onboarding
-                  </button>
-                </div>
-              </div>
-              <p id="gtm-tutorial-status" class="gtm-status">No steps logged.</p>
-            </article>
-          </div>
-        </section>
-
-        <div
-          id="gtm-alert-modal"
-          class="gtm-modal"
-          data-gtm-modal
-          data-gtm-modal-feedback="gtm-modal-status"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="gtm-alert-title"
-          aria-describedby="gtm-alert-body"
-          hidden
-          aria-hidden="true"
-        >
-          <div class="gtm-modal__dialog">
-            <header class="gtm-modal__header">
-              <h2 id="gtm-alert-title">Session about to expire</h2>
-            </header>
-            <div class="gtm-modal__body" id="gtm-alert-body">
-              <p>
-                You will be signed out in 2 minutes. Stay signed in to keep your changes.
-              </p>
-            </div>
-            <footer class="gtm-modal__actions">
-              <button
-                type="button"
-                class="sandbox-action gtm-trackable"
-                data-gtm-event="modal_dismiss"
-                data-gtm-element="Dismiss session modal"
-                data-gtm-module="gtm-sandbox.modal"
-                data-gtm-trigger="click"
-                data-gtm-modal-close="true"
-                data-gtm-feedback="gtm-modal-status"
-              >
-                Dismiss
-              </button>
-              <button
-                type="button"
-                class="sandbox-action gtm-trackable"
-                data-gtm-event="modal_confirm"
-                data-gtm-element="Stay signed in"
-                data-gtm-module="gtm-sandbox.modal"
-                data-gtm-trigger="click"
-                data-gtm-modal-close="true"
-                data-gtm-feedback="gtm-modal-status"
-              >
-                Stay signed in
-              </button>
-            </footer>
-          </div>
-        </div>
-
-        <section class="sandbox-card gtm-checklist" aria-labelledby="gtm-checklist-heading">
-          <h2 id="gtm-checklist-heading">Implementation checklist</h2>
-          <ol class="gtm-checklist__list">
-            <li><strong>1.</strong> Write a tracking plan: event names, parameters, and types. Use GA4 recommended names (<code>generate_lead</code>, <code>search</code>, <code>add_to_cart</code>, <code>purchase</code>) where they fit.</li>
-            <li><strong>2.</strong> Set Consent Mode v2 defaults with <code>gtag('consent', 'default', ...)</code> before the container snippet.</li>
-            <li><strong>3.</strong> Push session, user, and page values before the container snippet.</li>
-            <li><strong>4.</strong> Push ecommerce events as <code>{`{ event: 'add_to_cart', ecommerce: { items: [...] } }`}</code>, and push <code>{`{ ecommerce: null }`}</code> first so items from the previous event do not carry over.</li>
-            <li><strong>5.</strong> Create Data Layer Variables, Custom Event triggers, and tags (GA4, ad platforms) in the container.</li>
-            <li><strong>6.</strong> Test in Preview mode and GA4 DebugView, including consent states, before publishing a version.</li>
-          </ol>
-        </section>
-      </section>
-
-      <aside class="sandbox-console" data-console-panel aria-labelledby="gtm-console-heading">
-        <h2 id="gtm-console-heading">Data layer console</h2>
-        <p>
-          Shows each <code>dataLayer.push</code> and the trigger that would match it. Keeps the eight most recent
-          entries.
-        </p>
-        <div class="sandbox-console__toolbar" role="group" aria-label="Console controls">
-          <button type="button" class="console-control" data-console-scroll disabled>Jump to latest</button>
-          <button type="button" class="console-control" data-console-clear disabled>Clear console</button>
-        </div>
-        <div
-          class="console-stream"
-          data-console-stream
-          aria-live="polite"
-          role="log"
-          tabindex="0"
-        >
-          <p class="console-empty" data-console-empty>No events yet. Use a control on the left to push one.</p>
-        </div>
-      </aside>
-    </div>
-
-    <section class="sandbox-snippet" aria-labelledby="gtm-snippet-heading">
-      <h2 id="gtm-snippet-heading">Container snippet</h2>
-      <p>
-        Place the consent defaults and the container script as high in <code>&lt;head&gt;</code> as possible. Place
-        the <code>&lt;noscript&gt;</code> iframe immediately after the opening <code>&lt;body&gt;</code> tag. Replace
-        <code>GTM-XXXXXXX</code> with your container ID.
-      </p>
-      <pre class="mono"><code>{`&lt;script&gt;
+// Kept out of the markup so the tags print as text.
+const containerCode = `<script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   // Consent Mode v2 defaults. Update them when the visitor makes a choice.
@@ -587,8 +51,8 @@ import '../../../styles/analytics-sandbox.css';
     analytics_storage: 'denied',
     wait_for_update: 500
   });
-&lt;/script&gt;
-&lt;script&gt;
+</script>
+<script>
   (function(w,d,s,l,i){
     w[l]=w[l]||[];
     w[l].push({
@@ -597,689 +61,1150 @@ import '../../../styles/analytics-sandbox.css';
     });
     var f=d.getElementsByTagName(s)[0],
       j=d.createElement(s),
-      dl=l!='dataLayer'? '&amp;l='+l : '';
+      dl=l!='dataLayer'? '&l='+l : '';
     j.async=true;
     j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;
     f.parentNode.insertBefore(j,f);
   })(window,document,'script','dataLayer','GTM-XXXXXXX');
-&lt;/script&gt;
-&lt;noscript&gt;
-  &lt;iframe src="https://www.googletagmanager.com/ns.html?id=GTM-XXXXXXX" height="0" width="0" style="display:none;visibility:hidden"&gt;&lt;/iframe&gt;
-&lt;/noscript&gt;`}</code></pre>
-    </section>
+</script>
+<noscript>
+  <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-XXXXXXX" height="0" width="0" style="display:none;visibility:hidden"></iframe>
+</noscript>`;
+---
+<Layout title="GTM Sandbox" headingTracker={false}>
+  <div class="container analytics-sandbox gtm-sandbox">
+    <div class="sbx-layout">
+      <div class="sbx-main">
+        <PageHeader title="GTM Sandbox" dept="Analytics lab" meta={['15 examples', 'No tags fire']} />
+
+        <p class="sbx-lede">
+          Google Tag Manager reads events from <code>window.dataLayer</code>. Use a control to push one. The event
+          log shows the push, the trigger that would match it and the tag that would fire.
+        </p>
+
+        <details class="sbx-more">
+          <summary>How it works and IDs</summary>
+          <p>
+            Each <code>dataLayer.push()</code> with an <code>event</code> key is evaluated against the container's
+            triggers, and matching tags fire. There is no container on this page, so the trigger and tag are what a
+            typical setup would do.
+          </p>
+          <p>
+            Each control carries <code>data-gtm-*</code> attributes. A small script reads them and pushes an event.
+            Where GA4 has a recommended event name, the example uses it.
+          </p>
+          <dl class="sbx-facts">
+            <div><dt>Container ID</dt><dd>GTM-XXXXXXX</dd></div>
+            <div><dt>Data layer schema</dt><dd>universal-data-layer/v1</dd></div>
+          </dl>
+        </details>
+
+        <nav class="sbx-nav" data-sbx-nav aria-label="Sections">
+          <a href="#gtm-model-heading">Chain</a>
+          <a href="#gtm-interactive-heading">Links</a>
+          <a href="#gtm-content">Content</a>
+          <a href="#gtm-interface">Interface</a>
+          <a href="#gtm-blueprint-heading">Base data</a>
+          <a href="#gtm-snippet-heading">Snippet</a>
+          <a href="#gtm-checklist-heading">Checklist</a>
+        </nav>
+
+        <section class="sbx-section" aria-labelledby="gtm-model-heading">
+          <h2 id="gtm-model-heading">From push to tag</h2>
+          <p id="gtm-chain-status" class="sbx-status gtm-chain-status">Example values. Use any control below to replace them.</p>
+          <div class="gtm-chain-wrap">
+            <ol class="gtm-chain">
+              <li>
+                <h3>Push</h3>
+                <p>The page calls <code>dataLayer.push()</code>. GTM merges the keys into its data model.</p>
+                <p class="gtm-chain__value" data-chain="push">event: 'cta_click'</p>
+              </li>
+              <li>
+                <h3>Trigger</h3>
+                <p>A Custom Event trigger matches the <code>event</code> value.</p>
+                <p class="gtm-chain__value" data-chain="trigger">event equals cta_click</p>
+              </li>
+              <li>
+                <h3>Variables</h3>
+                <p>Data Layer Variables read the pushed keys.</p>
+                <p class="gtm-chain__value" data-chain="variables">interaction.&#8203;element = Request a demo</p>
+              </li>
+              <li>
+                <h3>Tag</h3>
+                <p>The tag fires with parameters filled from variables, subject to consent settings.</p>
+                <p class="gtm-chain__value" data-chain="tag">GA4 Event: cta_click</p>
+              </li>
+            </ol>
+          </div>
+          <details class="sbx-more">
+            <summary>Built-in triggers and variables</summary>
+            <p>
+              Built-in triggers cover Click (All Elements, Just Links), Form Submission, History Change, Element
+              Visibility, Scroll Depth, and Timer.
+            </p>
+            <p>
+              Built-in variables expose Click URL, Click Text, Form ID, Page Path, Scroll Depth Threshold, and similar
+              values.
+            </p>
+          </details>
+        </section>
+
+        <section class="sbx-section" aria-labelledby="gtm-interactive-heading">
+          <h2 id="gtm-interactive-heading">Links and forms</h2>
+          <p class="sbx-section__intro">Clicks, navigation, a lead form and site search.</p>
+          <div class="sbx-rows">
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>Primary CTA</h3>
+                <p class="sbx-chips"><code class="sbx-chip">cta_click</code></p>
+                <p>A visitor clicks the main call to action.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  type="button"
+                  class="sbx-button"
+                  data-gtm-event="cta_click"
+                  data-gtm-element="Request a demo"
+                  data-gtm-module="gtm-sandbox.cta"
+                  data-gtm-value="primary"
+                  data-gtm-feedback="gtm-cta-status"
+                >
+                  Request a demo
+                </button>
+                <p id="gtm-cta-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <dl class="sbx-facts">
+                  <div><dt>Trigger</dt><dd>Custom Event, event equals cta_click</dd></div>
+                </dl>
+                <pre class="sbx-code" data-gtm-call>dataLayer.push({'{'} event: 'cta_click' {'}'})</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>Help article link</h3>
+                <p class="sbx-chips"><code class="sbx-chip">documentation_open</code></p>
+                <p>A visitor opens "Installing the tracking snippet".</p>
+              </div>
+              <div class="sbx-row__do">
+                <a
+                  href="#"
+                  class="sbx-button"
+                  data-gtm-event="documentation_open"
+                  data-gtm-element="Help: Installing the tracking snippet"
+                  data-gtm-module="gtm-sandbox.navigation"
+                  data-gtm-trigger="click"
+                  data-gtm-feedback="gtm-help-status"
+                >
+                  Read the article
+                </a>
+                <p id="gtm-help-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <dl class="sbx-facts">
+                  <div><dt>Trigger</dt><dd>Custom Event, event equals documentation_open</dd></div>
+                </dl>
+                <pre class="sbx-code" data-gtm-call>dataLayer.push({'{'} event: 'documentation_open' {'}'})</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>Main navigation</h3>
+                <p class="sbx-chips"><code class="sbx-chip">nav_select</code></p>
+                <p>Records which top-level navigation items visitors use.</p>
+              </div>
+              <div class="sbx-row__do">
+                <a
+                  href="#"
+                  class="sbx-button"
+                  data-gtm-event="nav_select"
+                  data-gtm-element="Navigation: Pricing"
+                  data-gtm-module="gtm-sandbox.navigation"
+                  data-gtm-trigger="click"
+                  data-gtm-value="pricing"
+                  data-gtm-feedback="gtm-nav-status"
+                >
+                  Pricing
+                </a>
+                <p id="gtm-nav-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <dl class="sbx-facts">
+                  <div><dt>Trigger</dt><dd>Custom Event, event equals nav_select</dd></div>
+                </dl>
+                <pre class="sbx-code" data-gtm-call>dataLayer.push({'{'} event: 'nav_select' {'}'})</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row sbx-row--wide">
+              <div class="sbx-row__what">
+                <h3>Demo request form</h3>
+                <p class="sbx-chips"><code class="sbx-chip">generate_lead</code></p>
+                <p>A lead form is submitted.</p>
+              </div>
+              <div class="sbx-row__do">
+                <form
+                  class="sbx-form"
+                  data-gtm-event="generate_lead"
+                  data-gtm-element="Demo request form"
+                  data-gtm-module="gtm-sandbox.form"
+                  data-gtm-method="POST"
+                  data-gtm-trigger="submit"
+                  data-gtm-feedback="gtm-form-status"
+                >
+                  <label>
+                    <span>Company size</span>
+                    <input name="company_size" placeholder="50-200 employees" />
+                  </label>
+                  <button type="submit" class="sbx-button">Submit request</button>
+                </form>
+                <p id="gtm-form-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  Push the event after the form validates and submits, not on button click.
+                </p>
+                <dl class="sbx-facts">
+                  <div><dt>Trigger</dt><dd>Custom Event, event equals generate_lead</dd></div>
+                </dl>
+                <pre class="sbx-code" data-gtm-call>dataLayer.push({'{'} event: 'generate_lead' {'}'})</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row sbx-row--wide">
+              <div class="sbx-row__what">
+                <h3>Site search</h3>
+                <p class="sbx-chips"><code class="sbx-chip">search</code></p>
+                <p>Pushes the search term.</p>
+              </div>
+              <div class="sbx-row__do">
+                <form
+                  class="sbx-form"
+                  data-gtm-event="search"
+                  data-gtm-element="Help center search"
+                  data-gtm-module="gtm-sandbox.search"
+                  data-gtm-trigger="submit"
+                  data-gtm-feedback="gtm-search-status"
+                >
+                  <label>
+                    <span>Search term</span>
+                    <input name="search_term" placeholder="reset password" />
+                  </label>
+                  <button type="submit" class="sbx-button">Search</button>
+                </form>
+                <p id="gtm-search-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  In GA4, send it as the <code>search_term</code> parameter.
+                </p>
+                <dl class="sbx-facts">
+                  <div><dt>Trigger</dt><dd>Custom Event, event equals search</dd></div>
+                </dl>
+                <pre class="sbx-code" data-gtm-call>dataLayer.push({'{'} event: 'search' {'}'})</pre>
+              </details>
+            </article>
+          </div>
+        </section>
+
+        <section class="sbx-section" aria-labelledby="gtm-content">
+          <h2 id="gtm-content">Content and media</h2>
+          <p class="sbx-section__intro">Video, downloads, sharing, scroll depth and onboarding.</p>
+          <div class="sbx-rows">
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>Video progress</h3>
+                <p class="sbx-chips"><code class="sbx-chip">video_progress</code></p>
+                <p>A visitor reaches 50% of a video.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  type="button"
+                  class="sbx-button"
+                  data-gtm-event="video_progress"
+                  data-gtm-element="Product overview video"
+                  data-gtm-module="gtm-sandbox.media"
+                  data-gtm-value="50"
+                  data-gtm-feedback="gtm-video-status"
+                >
+                  Log 50% progress
+                </button>
+                <p id="gtm-video-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  Progress events at 10, 25, 50, 75, and 90 percent separate partial views from completions. GA4 uses
+                  the <code>video_percent</code> parameter.
+                </p>
+                <dl class="sbx-facts">
+                  <div><dt>Trigger</dt><dd>Custom Event, event equals video_progress</dd></div>
+                </dl>
+                <pre class="sbx-code" data-gtm-call>dataLayer.push({'{'} event: 'video_progress' {'}'})</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>File download</h3>
+                <p class="sbx-chips"><code class="sbx-chip">file_download</code></p>
+                <p>A visitor downloads a PDF.</p>
+              </div>
+              <div class="sbx-row__do">
+                <a
+                  href="#"
+                  class="sbx-button"
+                  data-gtm-event="file_download"
+                  data-gtm-element="Pricing sheet PDF"
+                  data-gtm-module="gtm-sandbox.documents"
+                  data-gtm-value="pricing-2024.pdf"
+                  data-gtm-feedback="gtm-file-status"
+                >
+                  Pricing sheet (PDF)
+                </a>
+                <p id="gtm-file-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  Without a push, a Click - Just Links trigger filtered on Click URL ending in <code>.pdf</code> does the
+                  same job.
+                </p>
+                <dl class="sbx-facts">
+                  <div><dt>Trigger</dt><dd>Custom Event, event equals file_download</dd></div>
+                </dl>
+                <pre class="sbx-code" data-gtm-call>dataLayer.push({'{'} event: 'file_download' {'}'})</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>Copy link</h3>
+                <p class="sbx-chips"><code class="sbx-chip">share</code></p>
+                <p>Copies a page link and records a share.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  type="button"
+                  class="sbx-button"
+                  data-gtm-event="share"
+                  data-gtm-element="Copy pricing page link"
+                  data-gtm-module="gtm-sandbox.sharing"
+                  data-gtm-trigger="click"
+                  data-gtm-dynamic="copy"
+                  data-gtm-copy="https://www.example.com/pricing"
+                  data-gtm-feedback="gtm-copy-status"
+                >
+                  Copy pricing link
+                </button>
+                <p id="gtm-copy-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  Copying a link sends the GA4 <code>share</code> event with <code>method: 'copy'</code>.
+                </p>
+                <dl class="sbx-facts">
+                  <div><dt>Trigger</dt><dd>Custom Event, event equals share</dd></div>
+                </dl>
+                <pre class="sbx-code" data-gtm-call>dataLayer.push({'{'} event: 'share' {'}'})</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>Scroll depth</h3>
+                <p class="sbx-chips"><code class="sbx-chip">scroll</code></p>
+                <p>Pushes once when the marker is fully visible.</p>
+              </div>
+              <div class="sbx-row__do">
+                <p
+                  class="sbx-panel gtm-marker"
+                  data-gtm-scroll
+                  data-gtm-event="scroll"
+                  data-gtm-element="Scroll marker"
+                  data-gtm-module="gtm-sandbox.scroll"
+                  data-gtm-trigger="observe"
+                  data-gtm-value="90"
+                  data-gtm-feedback="gtm-scroll-status"
+                >
+                  Scroll marker (90%)
+                </p>
+                <p id="gtm-scroll-status" class="sbx-status">Waiting for scroll.</p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  Without a push, a Scroll Depth trigger set to 90% vertical does the same. GA4 enhanced measurement sends{' '}
+                  <code>scroll</code> at 90% by default.
+                </p>
+                <dl class="sbx-facts">
+                  <div><dt>Trigger</dt><dd>Custom Event, event equals scroll</dd></div>
+                </dl>
+                <pre class="sbx-code" data-gtm-call>dataLayer.push({'{'} event: 'scroll' {'}'})</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row sbx-row--wide">
+              <div class="sbx-row__what">
+                <h3>Onboarding steps</h3>
+                <p class="sbx-chips"><code class="sbx-chip">tutorial_begin</code><code class="sbx-chip">tutorial_step</code><code class="sbx-chip">tutorial_complete</code></p>
+                <p>Three steps, one event each.</p>
+              </div>
+              <div class="sbx-row__do">
+                <div class="gtm-stepper" data-gtm-stepper data-gtm-total-steps="3">
+                  <ol class="gtm-steps">
+                    <li data-step="1">Create workspace</li>
+                    <li data-step="2">Install tracking snippet</li>
+                    <li data-step="3">Verify first event</li>
+                  </ol>
+                  <div class="sbx-buttons">
+                    <button
+                      type="button"
+                      class="sbx-button"
+                      data-gtm-event="tutorial_begin"
+                      data-gtm-element="Onboarding begin"
+                      data-gtm-module="gtm-sandbox.tutorial"
+                      data-gtm-trigger="click"
+                      data-gtm-dynamic="step"
+                      data-gtm-step="1"
+                      data-gtm-step-label="Create workspace"
+                      data-gtm-feedback="gtm-tutorial-status"
+                    >
+                      Start onboarding
+                    </button>
+                    <button
+                      type="button"
+                      class="sbx-button"
+                      data-gtm-event="tutorial_step"
+                      data-gtm-element="Onboarding step"
+                      data-gtm-module="gtm-sandbox.tutorial"
+                      data-gtm-trigger="click"
+                      data-gtm-dynamic="step"
+                      data-gtm-step="2"
+                      data-gtm-step-label="Install tracking snippet"
+                      data-gtm-feedback="gtm-tutorial-status"
+                    >
+                      Complete step 2
+                    </button>
+                    <button
+                      type="button"
+                      class="sbx-button"
+                      data-gtm-event="tutorial_complete"
+                      data-gtm-element="Onboarding complete"
+                      data-gtm-module="gtm-sandbox.tutorial"
+                      data-gtm-trigger="click"
+                      data-gtm-dynamic="step"
+                      data-gtm-step="3"
+                      data-gtm-step-label="Verify first event"
+                      data-gtm-feedback="gtm-tutorial-status"
+                    >
+                      Finish onboarding
+                    </button>
+                  </div>
+                </div>
+                <p id="gtm-tutorial-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  <code>tutorial_begin</code> and <code>tutorial_complete</code> are GA4 recommended events.{' '}
+                  <code>tutorial_step</code> is a custom event for the steps between them.
+                </p>
+                <dl class="sbx-facts">
+                  <div><dt>Trigger</dt><dd>Custom Event, event equals tutorial_begin / tutorial_step / tutorial_complete</dd></div>
+                </dl>
+                <pre class="sbx-code" data-gtm-call>dataLayer.push({'{'} event: 'tutorial_begin' {'}'})</pre>
+              </details>
+            </article>
+          </div>
+        </section>
+
+        <section class="sbx-section" aria-labelledby="gtm-interface">
+          <h2 id="gtm-interface">Consent and interface</h2>
+          <p class="sbx-section__intro">A consent choice, dialogs, inline help and preferences.</p>
+          <div class="sbx-rows">
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>Consent toggle</h3>
+                <p class="sbx-chips"><code class="sbx-chip">consent_update</code></p>
+                <p>A visitor changes a cookie choice. Consent Mode v2.</p>
+              </div>
+              <div class="sbx-row__do">
+                <label class="sbx-check">
+                  <input
+                    type="checkbox"
+                    data-gtm-event="consent_update"
+                    data-gtm-element="Advertising cookies toggle"
+                    data-gtm-module="gtm-sandbox.privacy"
+                    data-gtm-trigger="change"
+                    data-gtm-dynamic="state"
+                    data-gtm-feedback="gtm-consent-status"
+                    value="advertising"
+                    checked
+                  />
+                  <span>Allow advertising cookies</span>
+                </label>
+                <p id="gtm-consent-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  Changing the toggle pushes a custom event and calls <code>gtag('consent', 'update', ...)</code> with{' '}
+                  <code>ad_storage</code>, <code>ad_user_data</code>, and <code>ad_personalization</code>. Here the{' '}
+                  <code>gtag</code> call is only written to the log.
+                </p>
+                <dl class="sbx-facts">
+                  <div><dt>Trigger</dt><dd>Custom Event, event equals consent_update</dd></div>
+                </dl>
+                <pre class="sbx-code" data-gtm-call>dataLayer.push({'{'} event: 'consent_update' {'}'})</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>Modal</h3>
+                <p class="sbx-chips"><code class="sbx-chip">modal_open</code><code class="sbx-chip">modal_dismiss</code><code class="sbx-chip">modal_confirm</code></p>
+                <p>Tracks the modal opening and the button used to close it.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  type="button"
+                  class="sbx-button"
+                  id="gtm-modal-open"
+                  data-gtm-event="modal_open"
+                  data-gtm-element="Session timeout modal"
+                  data-gtm-module="gtm-sandbox.modal"
+                  data-gtm-trigger="click"
+                  data-gtm-modal-target="gtm-alert-modal"
+                  data-gtm-feedback="gtm-modal-status"
+                >
+                  Open modal
+                </button>
+                <p id="gtm-modal-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <dl class="sbx-facts">
+                  <div><dt>Trigger</dt><dd>Custom Event, event equals modal_open / modal_dismiss / modal_confirm</dd></div>
+                </dl>
+                <pre class="sbx-code" data-gtm-call>dataLayer.push({'{'} event: 'modal_open' {'}'})</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>FAQ accordion</h3>
+                <p class="sbx-chips"><code class="sbx-chip">accordion_toggle</code></p>
+                <p>Pushes the open or closed state.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  type="button"
+                  class="sbx-button"
+                  aria-expanded="false"
+                  aria-controls="gtm-accordion-panel"
+                  data-gtm-event="accordion_toggle"
+                  data-gtm-element="Pricing FAQ"
+                  data-gtm-module="gtm-sandbox.content"
+                  data-gtm-trigger="click"
+                  data-gtm-dynamic="accordion"
+                  data-gtm-feedback="gtm-accordion-status"
+                >
+                  Toggle pricing FAQ
+                </button>
+                <div id="gtm-accordion-panel" class="sbx-panel" hidden>
+                  <p><strong>Can I change plans later?</strong></p>
+                  <p>Yes. Upgrades apply immediately. Downgrades apply at the next billing date.</p>
+                  <p><strong>Is there a free trial?</strong></p>
+                  <p>Every plan includes a 14-day trial. No card is required.</p>
+                </div>
+                <p id="gtm-accordion-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  Use it to see which questions visitors expand.
+                </p>
+                <dl class="sbx-facts">
+                  <div><dt>Trigger</dt><dd>Custom Event, event equals accordion_toggle</dd></div>
+                </dl>
+                <pre class="sbx-code" data-gtm-call>dataLayer.push({'{'} event: 'accordion_toggle' {'}'})</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>Inline tooltip</h3>
+                <p class="sbx-chips"><code class="sbx-chip">tooltip_toggle</code></p>
+                <p>Records whether the tooltip is shown or hidden.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  type="button"
+                  class="sbx-button"
+                  aria-expanded="false"
+                  aria-controls="gtm-tooltip-panel"
+                  data-gtm-event="tooltip_toggle"
+                  data-gtm-element="Billing cycle tooltip"
+                  data-gtm-module="gtm-sandbox.content"
+                  data-gtm-trigger="click"
+                  data-gtm-dynamic="tooltip"
+                  data-gtm-feedback="gtm-tooltip-status"
+                >
+                  What is annual billing?
+                </button>
+                <p id="gtm-tooltip-panel" class="sbx-panel" hidden>
+                  Annual billing charges once a year at a 15% discount over monthly billing.
+                </p>
+                <p id="gtm-tooltip-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  Use it to measure which help text gets used.
+                </p>
+                <dl class="sbx-facts">
+                  <div><dt>Trigger</dt><dd>Custom Event, event equals tooltip_toggle</dd></div>
+                </dl>
+                <pre class="sbx-code" data-gtm-call>dataLayer.push({'{'} event: 'tooltip_toggle' {'}'})</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>Theme preference</h3>
+                <p class="sbx-chips"><code class="sbx-chip">preference_update</code></p>
+                <p>Switches the preview theme and pushes the previous and new values.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  type="button"
+                  class="sbx-button"
+                  data-gtm-event="preference_update"
+                  data-gtm-element="Theme toggle"
+                  data-gtm-module="gtm-sandbox.preferences"
+                  data-gtm-trigger="click"
+                  data-gtm-dynamic="toggle"
+                  data-gtm-toggle-target="gtm-theme-preview"
+                  data-gtm-feedback="gtm-theme-status"
+                >
+                  Switch theme
+                </button>
+                <p id="gtm-theme-preview" class="sbx-panel gtm-theme" data-theme="light">Current theme: <span data-theme-label>Light</span></p>
+                <p id="gtm-theme-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <dl class="sbx-facts">
+                  <div><dt>Trigger</dt><dd>Custom Event, event equals preference_update</dd></div>
+                </dl>
+                <pre class="sbx-code" data-gtm-call>dataLayer.push({'{'} event: 'preference_update' {'}'})</pre>
+              </details>
+            </article>
+          </div>
+        </section>
+
+        <section class="sbx-section" aria-labelledby="gtm-blueprint-heading">
+          <h2 id="gtm-blueprint-heading">Base data layer</h2>
+          <p class="sbx-section__intro">
+            Push session, user, and page values before the container snippet loads. Data Layer Variables in GTM can
+            then read them on every event without each tag redefining them.
+          </p>
+          <div class="gtm-context">
+            {context.map((block) => (
+              <article>
+                <h3>{block.title}</h3>
+                <p>{block.text}</p>
+                <pre class="sbx-code">{block.code}</pre>
+              </article>
+            ))}
+          </div>
+          <p class="sbx-section__intro">
+            Each event adds an <code>interaction</code> object with the element, module, and any value captured at the
+            time of the interaction. In GTM, read nested keys with a Data Layer Variable using dot notation, for
+            example <code>interaction.element</code>.
+          </p>
+        </section>
+
+        <section class="sbx-section" aria-labelledby="gtm-snippet-heading">
+          <h2 id="gtm-snippet-heading">Container snippet</h2>
+          <p class="sbx-section__intro">
+            Place the consent defaults and the container script as high in <code>&lt;head&gt;</code> as possible. Place
+            the <code>&lt;noscript&gt;</code> iframe immediately after the opening <code>&lt;body&gt;</code> tag. Replace{' '}
+            <code>GTM-XXXXXXX</code> with your container ID.
+          </p>
+          <pre class="sbx-code gtm-snippet">{containerCode}</pre>
+        </section>
+
+        <section class="sbx-section" aria-labelledby="gtm-checklist-heading">
+          <h2 id="gtm-checklist-heading">Implementation checklist</h2>
+          <ol class="gtm-checklist">
+            <li>Write a tracking plan: event names, parameters, and types. Use GA4 recommended names (<code>generate_lead</code>, <code>search</code>, <code>add_to_cart</code>, <code>purchase</code>) where they fit.</li>
+            <li>Set Consent Mode v2 defaults with <code>gtag('consent', 'default', ...)</code> before the container snippet.</li>
+            <li>Push session, user, and page values before the container snippet.</li>
+            <li>Push ecommerce events as <code>{`{ event: 'add_to_cart', ecommerce: { items: [...] } }`}</code>, and push <code>{`{ ecommerce: null }`}</code> first so items from the previous event do not carry over.</li>
+            <li>Create Data Layer Variables, Custom Event triggers, and tags (GA4, ad platforms) in the container.</li>
+            <li>Test in Preview mode and GA4 DebugView, including consent states, before publishing a version.</li>
+          </ol>
+        </section>
+      </div>
+
+      <aside class="sbx-log" data-sbx-log aria-label="Event log">
+        <p class="sbx-log__note">Newest first. Triggers and tags are simulated.</p>
+      </aside>
+    </div>
+
+    <dialog
+      id="gtm-alert-modal"
+      class="sbx-dialog"
+      data-gtm-modal
+      data-gtm-modal-feedback="gtm-modal-status"
+      aria-labelledby="gtm-alert-title"
+      aria-describedby="gtm-alert-body"
+    >
+      <h2 id="gtm-alert-title">Session about to expire</h2>
+      <p id="gtm-alert-body">You will be signed out in 2 minutes. Stay signed in to keep your changes.</p>
+      <div class="sbx-buttons">
+        <button
+          type="button"
+          class="sbx-button"
+          data-gtm-event="modal_dismiss"
+          data-gtm-element="Dismiss session modal"
+          data-gtm-module="gtm-sandbox.modal"
+          data-gtm-trigger="click"
+          data-gtm-modal-close="true"
+          data-gtm-feedback="gtm-modal-status"
+        >
+          Dismiss
+        </button>
+        <button
+          type="button"
+          class="sbx-button"
+          data-gtm-event="modal_confirm"
+          data-gtm-element="Stay signed in"
+          data-gtm-module="gtm-sandbox.modal"
+          data-gtm-trigger="click"
+          data-gtm-modal-close="true"
+          data-gtm-feedback="gtm-modal-status"
+        >
+          Stay signed in
+        </button>
+      </div>
+    </dialog>
   </div>
 
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const dataLayer = window.dataLayer || [];
-      window.dataLayer = dataLayer;
-      const MAX_ITEMS = 8;
-      // Standard gtag helper: pushes its arguments object onto the dataLayer.
-      function gtag() {
-        dataLayer.push(arguments);
+    import { createSandboxLog, formatJson, initSectionNav, setStatus, timeNow } from '../../../scripts/sandbox-log';
+
+    const dataLayer: any[] = ((window as any).dataLayer = (window as any).dataLayer || []);
+    const log = createSandboxLog();
+    initSectionNav();
+
+    const baseContext = {
+      session: {
+        id: 'session-' + Math.random().toString(36).slice(2, 10),
+        timestamp: new Date().toISOString(),
+        source: 'direct'
+      },
+      user: { authState: 'anonymous', persona: 'visitor', role: null },
+      page: {
+        name: 'gtm-sandbox',
+        category: 'analytics-lab',
+        language: document.documentElement.lang || 'en-US'
+      }
+    };
+
+    type Interaction = {
+      element: string;
+      module: string;
+      value: any;
+      method: string | null;
+      formData: Record<string, unknown> | null;
+    };
+
+    // The keys a Data Layer Variable would read for this event.
+    const readVariables = (interaction: Interaction) => {
+      const lines = [`interaction.element = ${interaction.element}`];
+      const nested = (path: string, value: any) => {
+        if (value === null || value === '') return;
+        if (typeof value === 'object') Object.entries(value).forEach(([key, v]) => nested(`${path}.${key}`, v));
+        else lines.push(`${path} = ${value}`);
+      };
+      nested('interaction.value', interaction.value);
+      nested('interaction.formData', interaction.formData);
+      return lines.join('\n');
+    };
+
+    const setChain = (step: string, text: string) => {
+      const el = document.querySelector(`[data-chain="${step}"]`);
+      // Zero-width spaces let long names wrap after a dot or underscore, not mid-word.
+      if (el) el.textContent = text.replace(/([._])/g, '$1\u200b');
+    };
+
+    const pushEvent = (eventName: string, interaction: Interaction, source: string, row: Element | null) => {
+      const payload = { event: eventName, schema: 'universal-data-layer/v1', ...baseContext, interaction };
+      dataLayer.push(payload);
+
+      if (eventName === 'page_view') {
+        log.add({ name: eventName, source, kind: 'dataLayer.push', row, blocks: [{ label: 'Pushed object', code: payload }] });
+        return;
       }
 
-      let activeModal = null;
+      const variables = readVariables(interaction);
+      const time = log.add({
+        name: eventName,
+        source,
+        kind: 'dataLayer.push',
+        row,
+        blocks: [
+          { label: '1. Push', code: `dataLayer.push({ event: '${eventName}', ... })` },
+          { label: '2. Trigger match: Custom Event', code: `event equals ${eventName}` },
+          { label: '3. Variables', code: variables },
+          { label: '4. Tag: GA4 Event', code: `Event name: ${eventName}` },
+          { label: 'Full pushed object', code: payload }
+        ]
+      });
+      setChain('push', `event: '${eventName}'`);
+      setChain('trigger', `event equals ${eventName}`);
+      setChain('variables', variables);
+      setChain('tag', `GA4 Event: ${eventName}`);
+      setStatus('gtm-chain-status', `${source}, pushed at ${time}`);
+    };
 
-      const formatTimestamp = () => new Date().toLocaleTimeString();
+    const describe = (node: HTMLElement, value: any): Interaction => ({
+      element: node.dataset.gtmElement || node.textContent?.trim() || node.tagName.toLowerCase(),
+      module: node.dataset.gtmModule || 'unspecified',
+      value,
+      method: node.dataset.gtmMethod || node.dataset.gtmTrigger || 'click',
+      formData: node instanceof HTMLFormElement ? Object.fromEntries(new FormData(node)) : null
+    });
 
-      const updateFeedback = (id, message) => {
-        if (!id) {
-          return;
-        }
-        const target = document.getElementById(id);
+    const showCall = (node: HTMLElement, interaction: Interaction) => {
+      const code = document.getElementById(node.dataset.gtmFeedback || '')?.closest('.sbx-row')?.querySelector('[data-gtm-call]');
+      if (!code) return;
+      const call = { event: node.dataset.gtmEvent, interaction };
+      code.textContent = `// session, user and page are added to every push\ndataLayer.push(${formatJson(call)});`;
+    };
+
+    /** Applies the control's own effect and returns the value to push with it. */
+    const readValue = (node: any, source: string, row: Element | null) => {
+      const { gtmDynamic, gtmValue } = node.dataset;
+      const togglePanel = () => {
+        const open = node.getAttribute('aria-expanded') !== 'true';
+        node.setAttribute('aria-expanded', String(open));
+        const panel = document.getElementById(node.getAttribute('aria-controls'));
+        if (panel) panel.hidden = !open;
+        return open;
+      };
+
+      if (gtmDynamic === 'state') {
+        // Consent Mode v2 update, sent before the consent_update event.
+        // Shown in the log only. A real gtag('consent') call here would change the site's own tag.
+        const state = node.checked ? 'granted' : 'denied';
+        const update = { ad_storage: state, ad_user_data: state, ad_personalization: state };
+        log.add({
+          name: 'consent update',
+          source,
+          kind: 'gtag',
+          row,
+          blocks: [{ label: 'Call', code: `gtag('consent', 'update', ${formatJson(update)})` }]
+        });
+        return { preference: node.value || gtmValue || 'unspecified', granted: node.checked };
+      }
+      if (gtmDynamic === 'accordion') return { state: togglePanel() ? 'expanded' : 'collapsed' };
+      if (gtmDynamic === 'tooltip') return { state: togglePanel() ? 'visible' : 'hidden' };
+      if (gtmDynamic === 'toggle') {
+        const target = document.getElementById(node.dataset.gtmToggleTarget);
+        const previous = target?.dataset.theme || 'light';
+        const next = previous === 'dark' ? 'light' : 'dark';
         if (target) {
-          target.textContent = message;
+          target.dataset.theme = next;
+          const label = target.querySelector('[data-theme-label]');
+          if (label) label.textContent = next === 'dark' ? 'Dark' : 'Light';
         }
-      };
-
-      const findModal = (id) => (id ? document.getElementById(id) : null);
-
-      const openModal = (modal, trigger) => {
-        if (!modal) {
-          return;
-        }
-        modal.hidden = false;
-        modal.setAttribute('aria-hidden', 'false');
-        modal.classList.add('gtm-modal--visible');
-        if (trigger && trigger.id) {
-          modal.dataset.returnFocus = trigger.id;
-        }
-        activeModal = modal;
-        const focusTarget = modal.querySelector('[data-gtm-modal-close]') || modal.querySelector('button');
-        if (focusTarget && typeof focusTarget.focus === 'function') {
-          focusTarget.focus();
-        }
-      };
-
-      const closeModal = (modal) => {
-        if (!modal) {
-          return;
-        }
-        modal.hidden = true;
-        modal.setAttribute('aria-hidden', 'true');
-        modal.classList.remove('gtm-modal--visible');
-        if (activeModal === modal) {
-          activeModal = null;
-        }
-        if (modal.dataset.returnFocus) {
-          const returnNode = document.getElementById(modal.dataset.returnFocus);
-          if (returnNode && typeof returnNode.focus === 'function') {
-            returnNode.focus();
-          }
-          delete modal.dataset.returnFocus;
-        }
-      };
-
-      function createSandboxConsole({ limit = MAX_ITEMS } = {}) {
-        const panel = document.querySelector('[data-console-panel]');
-        const stream = panel ? panel.querySelector('[data-console-stream]') : null;
-        const empty = stream ? stream.querySelector('[data-console-empty]') : null;
-        const clearButton = panel ? panel.querySelector('[data-console-clear]') : null;
-        const scrollButton = panel ? panel.querySelector('[data-console-scroll]') : null;
-
-        if (!panel || !stream) {
-          return null;
-        }
-
-        const hideEmpty = () => {
-          if (empty) {
-            empty.hidden = true;
-          }
-        };
-
-        const showEmpty = () => {
-          if (empty) {
-            empty.hidden = false;
-          }
-        };
-
-        const updateControls = () => {
-          const hasEntries = !!stream.querySelector('.console-entry');
-          if (clearButton) {
-            clearButton.disabled = !hasEntries;
-          }
-          if (scrollButton) {
-            scrollButton.disabled = !hasEntries;
-          }
-        };
-
-        const focusPanel = () => {
-          const rect = panel.getBoundingClientRect();
-          const fullyVisible = rect.top >= 0 && rect.bottom <= window.innerHeight;
-          if (!fullyVisible) {
-            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        };
-
-        if (clearButton) {
-          clearButton.addEventListener('click', () => {
-            stream.querySelectorAll('.console-entry').forEach((entry) => entry.remove());
-            showEmpty();
-            updateControls();
-            if (typeof stream.scrollTo === 'function') {
-              stream.scrollTo({ top: 0, behavior: 'smooth' });
-            } else {
-              stream.scrollTop = 0;
-            }
-            if (typeof stream.focus === 'function') {
-              stream.focus();
-            }
-          });
-        }
-
-        if (scrollButton) {
-          scrollButton.addEventListener('click', () => {
-            focusPanel();
-            if (typeof stream.scrollTo === 'function') {
-              stream.scrollTo({ top: 0, behavior: 'smooth' });
-            } else {
-              stream.scrollTop = 0;
-            }
-          });
-        }
-
-        updateControls();
-
-        return {
-          append(entry) {
-            hideEmpty();
-            entry.classList.add('console-entry--recent');
-            entry.addEventListener(
-              'animationend',
-              () => entry.classList.remove('console-entry--recent'),
-              { once: true }
-            );
-            stream.prepend(entry);
-            const entries = Array.from(stream.querySelectorAll('.console-entry'));
-            if (limit && entries.length > limit) {
-              entries.slice(limit).forEach((oldEntry) => oldEntry.remove());
-            }
-            updateControls();
-            if (typeof stream.scrollTo === 'function') {
-              stream.scrollTo({ top: 0, behavior: 'smooth' });
-            } else {
-              stream.scrollTop = 0;
-            }
-            focusPanel();
-          }
-        };
+        return { previous_state: previous, next_state: next };
       }
-
-      const consoleUI = createSandboxConsole({ limit: MAX_ITEMS });
-
-      const baseContext = {
-        session: {
-          id: 'session-' + Math.random().toString(36).slice(2, 10),
-          timestamp: new Date().toISOString(),
-          source: 'direct'
-        },
-        user: {
-          authState: 'anonymous',
-          persona: 'visitor',
-          role: null
-        },
-        page: {
-          name: 'gtm-sandbox',
-          category: 'analytics-lab',
-          language: document.documentElement.lang || 'en-US'
-        }
-      };
-
-      const recordTransmission = (type, label, payload) => {
-        if (!consoleUI) {
-          return;
-        }
-        const article = document.createElement('article');
-        article.className = 'console-entry';
-        article.innerHTML = `
-          <header class="console-entry__meta">
-            <span class="console-entry__method">${type}</span>
-            <span>${label}</span>
-            <span>${new Date().toLocaleTimeString()}</span>
-          </header>
-          <pre class="console-entry__body">${JSON.stringify(payload, null, 2)}</pre>
-        `;
-        consoleUI.append(article);
-      };
-
-      const buildPayload = ({ eventName, element, module, value, method, formData }) => ({
-        event: eventName,
-        schema: 'universal-data-layer/v1',
-        session: baseContext.session,
-        user: baseContext.user,
-        page: baseContext.page,
-        interaction: {
-          element,
-          module,
-          value: value ?? null,
-          method: method ?? null,
-          formData: formData ?? null
-        }
-      });
-
-      const pushEvent = (detail) => {
-        const payload = buildPayload(detail);
-        dataLayer.push(payload);
-        recordTransmission('dataLayer.push', payload.event, payload);
-        if (payload.event !== 'page_view') {
-          recordTransmission('trigger', 'Custom Event trigger match', {
-            trigger_type: 'Custom Event',
-            condition: `event equals ${payload.event}`,
-            tag: 'GA4 Event',
-            ga4_event_name: payload.event
-          });
-        }
-      };
-
-      const attachListeners = () => {
-        const elements = document.querySelectorAll('[data-gtm-event]');
-        elements.forEach((node) => {
-          const eventName = node.dataset.gtmEvent;
-          const fallbackName = node.textContent ? node.textContent.trim() : '';
-          const elementName = node.dataset.gtmElement || fallbackName || node.tagName.toLowerCase();
-          const moduleName = node.dataset.gtmModule || 'unspecified';
-          const value = node.dataset.gtmValue || null;
-          const method = node.dataset.gtmMethod || null;
-          const trigger = node.dataset.gtmTrigger || (node.tagName === 'FORM' ? 'submit' : 'click');
-          const dynamic = node.dataset.gtmDynamic || null;
-          const feedbackId = node.dataset.gtmFeedback || null;
-          const modalTarget = node.dataset.gtmModalTarget || null;
-          const modalClose = node.dataset.gtmModalClose === 'true';
-          const copyValue = node.dataset.gtmCopy || null;
-          const toggleTarget = node.dataset.gtmToggleTarget || null;
-
-          if (trigger === 'observe') {
-            return;
-          }
-
-          const handler = (event) => {
-            if (trigger === 'click' || trigger === 'submit') {
-              event.preventDefault();
-            }
-
-            const formData = node instanceof HTMLFormElement
-              ? Array.from(new FormData(node).entries()).reduce((acc, [key, val]) => {
-                  acc[key] = val;
-                  return acc;
-                }, {})
-              : null;
-
-            let computedValue = value;
-            if (dynamic === 'value') {
-              const rawValue = node instanceof HTMLInputElement || node instanceof HTMLSelectElement || node instanceof HTMLTextAreaElement
-                ? node.value
-                : value;
-              const numeric = Number(rawValue);
-              computedValue = Number.isFinite(numeric) ? numeric : rawValue;
-            } else if (dynamic === 'state') {
-              const preference = node.value || value || 'unspecified';
-              computedValue = { preference, granted: node.checked };
-              // Consent Mode v2 update, sent before the consent_update event.
-              const consentState = node.checked ? 'granted' : 'denied';
-              const consentUpdate = {
-                ad_storage: consentState,
-                ad_user_data: consentState,
-                ad_personalization: consentState
-              };
-              // Shown in the console only. A real gtag('consent') call here would change the site's own tag.
-              recordTransmission('gtag', 'consent update', ['consent', 'update', consentUpdate]);
-            } else if (dynamic === 'accordion') {
-              const expanded = node.getAttribute('aria-expanded') === 'true';
-              const nextExpanded = !expanded;
-              node.setAttribute('aria-expanded', String(nextExpanded));
-              const panel = document.getElementById(node.getAttribute('aria-controls'));
-              if (panel) {
-                panel.hidden = !nextExpanded;
-              }
-              computedValue = { state: nextExpanded ? 'expanded' : 'collapsed' };
-            } else if (dynamic === 'tooltip') {
-              const pressed = node.getAttribute('aria-pressed') === 'true';
-              const nextPressed = !pressed;
-              node.setAttribute('aria-pressed', String(nextPressed));
-              const panel = document.getElementById(node.getAttribute('aria-controls'));
-              if (panel) {
-                panel.hidden = !nextPressed;
-              }
-              computedValue = { state: nextPressed ? 'visible' : 'hidden' };
-            } else if (dynamic === 'toggle') {
-              const target = toggleTarget ? document.getElementById(toggleTarget) : null;
-              let currentState = node.dataset.gtmToggleState || 'light';
-              if (target && target.dataset.theme) {
-                currentState = target.dataset.theme;
-              }
-              const nextState = currentState === 'dark' ? 'light' : 'dark';
-              if (target) {
-                target.dataset.theme = nextState;
-                target.classList.toggle('gtm-theme--dark', nextState === 'dark');
-                const label = target.querySelector('[data-theme-label]');
-                if (label) {
-                  label.textContent = nextState.charAt(0).toUpperCase() + nextState.slice(1);
-                }
-              }
-              node.dataset.gtmToggleState = nextState;
-              computedValue = { previous_state: currentState, next_state: nextState };
-            } else if (dynamic === 'copy') {
-              computedValue = { method: 'copy', url: copyValue };
-            } else if (dynamic === 'step') {
-              const stepper = node.closest('[data-gtm-stepper]');
-              const stepNumber = Number(node.dataset.gtmStep) || 1;
-              const fallbackLabel = node.textContent ? node.textContent.trim() : '';
-              const stepLabel = node.dataset.gtmStepLabel || fallbackLabel || 'Step';
-              const totalSteps = stepper ? Number(stepper.dataset.gtmTotalSteps) || 1 : 1;
-              if (stepper) {
-                const items = stepper.querySelectorAll('[data-step]');
-                items.forEach((item) => {
-                  const itemStep = Number(item.dataset.step);
-                  if (Number.isFinite(itemStep)) {
-                    item.classList.toggle('gtm-stepper__item--complete', itemStep <= stepNumber);
-                  }
-                });
-              }
-              computedValue = { step: stepNumber, step_label: stepLabel, step_count: totalSteps };
-            }
-
-            pushEvent({
-              eventName,
-              element: elementName,
-              module: moduleName,
-              value: computedValue,
-              method: method || trigger,
-              formData
-            });
-
-            if (modalTarget) {
-              const modal = findModal(modalTarget);
-              openModal(modal, node);
-            }
-
-            if (modalClose) {
-              const modal = node.closest('[data-gtm-modal]');
-              closeModal(modal);
-            }
-
-            if (dynamic === 'copy' && copyValue) {
-              if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-                navigator.clipboard.writeText(copyValue).catch(() => {});
-              }
-            }
-
-            const timestamp = formatTimestamp();
-            let feedbackMessage = `Event ${eventName} logged at ${timestamp}.`;
-
-            if (dynamic === 'accordion' && computedValue && computedValue.state) {
-              feedbackMessage = `Accordion ${computedValue.state} at ${timestamp}.`;
-            } else if (dynamic === 'tooltip' && computedValue && computedValue.state) {
-              feedbackMessage = `Tooltip ${computedValue.state} at ${timestamp}.`;
-            } else if (dynamic === 'toggle' && computedValue) {
-              feedbackMessage = `Theme set to ${computedValue.next_state} at ${timestamp}.`;
-            } else if (dynamic === 'copy' && copyValue) {
-              feedbackMessage = `Copied ${copyValue} at ${timestamp}.`;
-            } else if (dynamic === 'step' && computedValue) {
-              feedbackMessage = `${computedValue.step_label} logged (step ${computedValue.step}/${computedValue.step_count}) at ${timestamp}.`;
-            }
-
-            if (modalTarget) {
-              feedbackMessage = `Modal opened at ${timestamp}.`;
-            }
-
-            if (modalClose) {
-              feedbackMessage = `${eventName.replace('modal_', '').replace('_', ' ')} recorded at ${timestamp}.`;
-            }
-
-            if (feedbackId) {
-              updateFeedback(feedbackId, feedbackMessage);
-            }
-
-            if (node instanceof HTMLFormElement && trigger === 'submit') {
-              node.reset();
-            }
-          };
-
-          node.addEventListener(trigger, handler);
+      if (gtmDynamic === 'copy') {
+        navigator.clipboard?.writeText(node.dataset.gtmCopy).catch(() => {});
+        return { method: 'copy', url: node.dataset.gtmCopy };
+      }
+      if (gtmDynamic === 'step') {
+        const stepper = node.closest('[data-gtm-stepper]');
+        const step = Number(node.dataset.gtmStep);
+        stepper.querySelectorAll('[data-step]').forEach((item: HTMLElement) => {
+          item.classList.toggle('is-done', Number(item.dataset.step) <= step);
         });
+        return { step, step_label: node.dataset.gtmStepLabel, step_count: Number(stepper.dataset.gtmTotalSteps) };
+      }
+      return gtmValue || null;
+    };
+
+    const statusText = (node: any, value: any) => {
+      const time = timeNow();
+      const { gtmDynamic, gtmEvent, gtmTrigger, gtmModalTarget, gtmModalClose } = node.dataset;
+      if (gtmTrigger === 'observe') return `Marker seen at ${time}`;
+      if (gtmModalTarget) return `Modal opened at ${time}`;
+      if (gtmModalClose) return `${gtmEvent} pushed at ${time}`;
+      if (gtmDynamic === 'state') return `Consent ${value.granted ? 'granted' : 'denied'} at ${time}`;
+      if (gtmDynamic === 'accordion') return `Accordion ${value.state} at ${time}`;
+      if (gtmDynamic === 'tooltip') return `Tooltip ${value.state} at ${time}`;
+      if (gtmDynamic === 'toggle') return `Set to ${value.next_state} at ${time}`;
+      if (gtmDynamic === 'copy') return `Copied at ${time}`;
+      if (gtmDynamic === 'step') return `Step ${value.step} of ${value.step_count}: ${value.step_label}, ${time}`;
+      return `Pushed at ${time}`;
+    };
+
+    const register = (node: any) => {
+      const trigger = node.dataset.gtmTrigger || 'click';
+
+      const handle = (event: Event | null) => {
+        if (trigger === 'click' || trigger === 'submit') event?.preventDefault();
+
+        const feedback = document.getElementById(node.dataset.gtmFeedback);
+        const row = feedback?.closest('.sbx-row') ?? null;
+        const source = row?.querySelector('h3')?.textContent ?? '';
+        const value = readValue(node, source, row);
+        const interaction = describe(node, value);
+
+        pushEvent(node.dataset.gtmEvent, interaction, source, row);
+        showCall(node, interaction);
+        setStatus(feedback, statusText(node, value));
+
+        if (node.dataset.gtmModalTarget) {
+          (document.getElementById(node.dataset.gtmModalTarget) as HTMLDialogElement | null)?.showModal();
+        }
+        if (node.dataset.gtmModalClose) node.closest('dialog')?.close();
+        if (node instanceof HTMLFormElement) node.reset();
       };
 
-      pushEvent({
-        eventName: 'page_view',
-        element: 'GTM sandbox',
-        module: 'gtm-sandbox.page',
-        value: null,
-        method: 'view',
-        formData: null
-      });
-
-      attachListeners();
-
-      document.querySelectorAll('[data-gtm-modal]').forEach((modal) => {
-        modal.addEventListener('click', (event) => {
-          if (event.target === modal) {
-            closeModal(modal);
-            const feedback = modal.dataset.gtmModalFeedback;
-            if (feedback) {
-              updateFeedback(feedback, `Modal dismissed at ${formatTimestamp()}.`);
-            }
-          }
-        });
-      });
-
-      document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && activeModal) {
-          const modal = activeModal;
-          closeModal(modal);
-          if (modal && modal.dataset.gtmModalFeedback) {
-            updateFeedback(modal.dataset.gtmModalFeedback, `Modal dismissed via Escape at ${formatTimestamp()}.`);
-          }
-        }
-      });
-
-      const scrollSentinel = document.querySelector('[data-gtm-scroll]');
-      if (scrollSentinel) {
-        const sentinelEvent = scrollSentinel.dataset.gtmEvent || 'scroll_depth';
-        const sentinelElement = scrollSentinel.dataset.gtmElement || 'Scroll sentinel';
-        const sentinelModule = scrollSentinel.dataset.gtmModule || 'gtm-sandbox.scroll';
-        const sentinelValue = scrollSentinel.dataset.gtmValue || null;
+      if (trigger === 'observe') {
         const observer = new IntersectionObserver(
           (entries, obs) => {
-            const visible = entries.some((entry) => entry.isIntersecting);
-            if (visible) {
-              pushEvent({
-                eventName: sentinelEvent,
-                element: sentinelElement,
-                module: sentinelModule,
-                value: sentinelValue,
-                method: 'observe',
-                formData: null
-              });
-              obs.unobserve(scrollSentinel);
-              scrollSentinel.classList.add('gtm-scroll-sentinel--armed');
-            }
+            if (!entries.some((entry) => entry.isIntersecting)) return;
+            obs.unobserve(node);
+            node.classList.add('is-seen');
+            handle(null);
           },
           { threshold: 1 }
         );
-
-        observer.observe(scrollSentinel);
+        observer.observe(node);
+        return;
       }
+
+      node.addEventListener(trigger, handle);
+    };
+
+    // Escape and a click on the backdrop close the dialog without pushing an event.
+    document.querySelectorAll<HTMLDialogElement>('[data-gtm-modal]').forEach((modal) => {
+      const feedback = modal.dataset.gtmModalFeedback;
+      modal.addEventListener('cancel', () => setStatus(feedback, 'Closed with Escape, no event pushed', false));
+      modal.addEventListener('click', (event) => {
+        if (event.target !== modal) return;
+        const box = modal.getBoundingClientRect();
+        const inside =
+          event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+        if (inside) return;
+        modal.close();
+        setStatus(feedback, 'Closed, no event pushed', false);
+      });
     });
+
+    const nodes = [...document.querySelectorAll<HTMLElement>('[data-gtm-event]')];
+    // Reversed so a row with several controls starts on the call for its first one.
+    nodes
+      .filter((node) => !node.closest('dialog'))
+      .reverse()
+      .forEach((node) => showCall(node, describe(node, node.dataset.gtmValue || null)));
+
+    pushEvent(
+      'page_view',
+      { element: 'GTM sandbox', module: 'gtm-sandbox.page', value: null, method: 'view', formData: null },
+      'Page load',
+      null
+    );
+
+    // After page_view, so a scroll marker already in view is logged after it.
+    nodes.forEach(register);
   </script>
 
   <style>
-    .gtm-sandbox .gtm-blueprint__grid {
-      display: grid;
-      gap: var(--space-3);
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    .gtm-sandbox .gtm-chain-status {
+      margin-top: var(--space-1);
     }
 
-    .gtm-sandbox .gtm-blueprint__card {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2);
-      border: 1px solid var(--color-rule);
-      border-radius: var(--radius-2);
-      padding: var(--space-2);
-      background: rgba(0, 0, 0, 0.04);
+    .gtm-chain-wrap {
+      container-type: inline-size;
+      margin-top: var(--space-2);
     }
 
-    .gtm-sandbox .gtm-blueprint__card h3 {
-      margin: 0;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-
-    .gtm-sandbox .gtm-blueprint__card pre {
-      margin: 0;
-      padding: var(--space-2);
-      border: 1px solid var(--color-rule);
-      border-radius: var(--radius-2);
-      background: rgba(0, 0, 0, 0.04);
-      overflow-x: auto;
-      font-size: var(--text-12);
-      line-height: 1.4;
-    }
-
-    .gtm-sandbox .gtm-interactive__grid {
-      display: grid;
-      gap: var(--space-3);
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    }
-
-    .gtm-sandbox .gtm-interactive__item {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2);
-      border: 1px solid var(--color-rule);
-      border-radius: var(--radius-2);
-      padding: var(--space-2);
-      background: rgba(0, 0, 0, 0.04);
-    }
-
-    .gtm-sandbox .gtm-interactive__item header h3 {
-      margin: 0;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-
-    .gtm-sandbox .gtm-interactive__item .mono {
-      color: var(--color-muted);
-      font-size: var(--text-12);
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-    }
-
-    .gtm-sandbox .gtm-checklist__list {
-      margin: 0;
-      padding-left: var(--space-3);
-      display: grid;
-      gap: var(--space-1);
-    }
-
-    .gtm-sandbox .gtm-scroll-sentinel {
-      border: 1px dashed var(--color-rule);
-      border-radius: var(--radius-2);
-      padding: var(--space-2);
-      font-family: var(--font-mono);
-      font-size: var(--text-12);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      background: rgba(0, 0, 0, 0.04);
-    }
-
-    .gtm-sandbox .gtm-scroll-sentinel--armed {
-      border-style: solid;
-      background: rgba(187, 133, 55, 0.16);
-    }
-
-    .gtm-sandbox .gtm-checklist__list li {
+    .gtm-chain {
       list-style: none;
-      border-left: 3px solid var(--color-rule);
-      padding-left: var(--space-2);
-    }
-
-    .gtm-sandbox .gtm-checklist__list strong {
-      letter-spacing: 0.08em;
-      margin-right: var(--space-1);
-    }
-
-    .gtm-sandbox .gtm-status {
+      counter-reset: chain;
       margin: 0;
-      font-size: var(--text-12);
-      color: var(--color-muted);
+      padding: 0;
+      border: 1px solid var(--border-medium);
     }
 
-    .gtm-sandbox .gtm-accordion {
-      margin-top: var(--space-2);
-      border: 1px solid var(--color-rule);
-      border-radius: var(--radius-2);
-      padding: var(--space-2);
-      background: rgba(0, 0, 0, 0.03);
-      display: grid;
-      gap: var(--space-1);
-    }
-
-    .gtm-sandbox .gtm-tooltip {
-      margin-top: var(--space-2);
-      border: 1px solid var(--color-rule);
-      border-radius: var(--radius-2);
-      padding: var(--space-2);
-      background: rgba(0, 0, 0, 0.04);
-    }
-
-    .gtm-sandbox .gtm-theme {
-      border: 1px solid var(--color-rule);
-      border-radius: var(--radius-2);
-      padding: var(--space-2);
-      background: rgba(0, 0, 0, 0.04);
-      transition: background 0.2s ease, color 0.2s ease;
-    }
-
-    .gtm-sandbox .gtm-theme--dark {
-      background: var(--surface-panel);
-      color: var(--color-text);
-    }
-
-    .gtm-sandbox .gtm-theme__label {
-      margin: 0;
-      font-family: var(--font-mono);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .gtm-sandbox .gtm-stepper {
-      display: grid;
-      gap: var(--space-2);
-    }
-
-    .gtm-sandbox .gtm-stepper__list {
-      margin: 0;
-      padding-left: var(--space-3);
-      display: grid;
-      gap: var(--space-1);
-    }
-
-    .gtm-sandbox .gtm-stepper__item {
+    .gtm-chain > li {
+      counter-increment: chain;
       position: relative;
-      padding-left: var(--space-2);
-    }
-
-    .gtm-sandbox .gtm-stepper__item::before {
-      content: '○';
-      position: absolute;
-      left: 0;
-      font-family: var(--font-mono);
+      min-width: 0;
+      margin: 0;
+      padding: 0.75rem;
       color: var(--color-muted);
+      font-size: var(--text-14);
     }
 
-    .gtm-sandbox .gtm-stepper__item--complete::before {
-      content: '●';
-      color: var(--color-text);
+    .gtm-chain > li + li {
+      border-top: 1px solid var(--border-medium);
     }
 
-    .gtm-sandbox .gtm-stepper__actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2);
-    }
-
-    .gtm-sandbox .gtm-modal {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.5);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: var(--space-4);
-      z-index: 30;
-    }
-
-    .gtm-sandbox .gtm-modal[hidden] {
-      display: none;
-    }
-
-    .gtm-sandbox .gtm-modal__dialog {
+    /* The arrow sits on the rule between two steps. */
+    .gtm-chain > li + li::before {
+      content: '\2193';
+      position: absolute;
+      top: -0.75em;
+      right: 0.75rem;
+      padding: 0 0.25rem;
       background: var(--color-bg);
       color: var(--color-text);
-      border-radius: var(--radius-2);
-      border: 1px solid var(--color-rule);
-      max-width: 420px;
-      width: 100%;
-      padding: var(--space-3);
+      line-height: 1.5;
+    }
+
+    .gtm-sandbox .gtm-chain h3 {
+      font-family: var(--font-sans);
+      font-size: var(--text-14);
+      font-weight: 700;
+      color: var(--color-text);
+    }
+
+    .gtm-chain h3::before {
+      content: counter(chain) '. ';
+    }
+
+    .gtm-sandbox .gtm-chain__value {
+      margin-top: 0.5rem;
+      color: var(--color-text);
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+
+    @container (min-width: 44rem) {
+      .gtm-chain {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .gtm-chain > li {
+        display: grid;
+        grid-template-rows: subgrid;
+        grid-row: span 3;
+        padding: 0.75rem 1rem;
+      }
+
+      .gtm-chain > li + li {
+        border-top: 0;
+        border-left: 1px solid var(--border-medium);
+      }
+
+      .gtm-chain > li + li::before {
+        content: '\2192';
+        top: 0.65rem;
+        right: auto;
+        left: -0.55em;
+        padding: 0;
+      }
+    }
+
+    .gtm-context {
       display: grid;
-      gap: var(--space-2);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24);
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+      gap: var(--space-3);
+      max-width: 80rem;
+      margin: var(--space-3) 0;
     }
 
-    .gtm-sandbox .gtm-modal__header h2 {
-      margin: 0;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
+    .gtm-context article {
+      display: grid;
+      grid-template-rows: subgrid;
+      grid-row: span 3;
+      gap: 0.5rem;
+      min-width: 0;
+    }
+
+    .gtm-sandbox .gtm-context h3 {
       font-size: var(--text-16);
+      font-weight: 700;
     }
 
-    .gtm-sandbox .gtm-modal__actions {
+    .gtm-context p {
+      color: var(--color-muted);
+    }
+
+    .gtm-sandbox .gtm-snippet {
+      max-width: 60rem;
+      margin-top: var(--space-2);
+    }
+
+    .gtm-checklist {
+      max-width: 72ch;
+      margin: var(--space-2) 0 0;
+      padding-left: 3ch;
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .gtm-marker {
+      border-style: dashed;
+    }
+
+    .gtm-marker.is-seen {
+      border-style: solid;
+    }
+
+    .gtm-theme[data-theme='light'] {
+      background: var(--color-text);
+      color: var(--color-bg);
+    }
+
+    .gtm-stepper {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .gtm-steps {
+      list-style: none;
       display: flex;
-      gap: var(--space-2);
-      justify-content: flex-end;
       flex-wrap: wrap;
+      gap: 0.25rem var(--space-3);
+      margin: 0;
+      padding: 0;
+      font-size: var(--text-14);
+      color: var(--color-muted);
+    }
+
+    .gtm-steps li {
+      margin: 0;
+    }
+
+    .gtm-steps li::before {
+      content: '\25CB\00a0';
+    }
+
+    .gtm-steps li.is-done {
+      color: var(--color-text);
+    }
+
+    .gtm-steps li.is-done::before {
+      content: '\25CF\00a0';
     }
   </style>
 </Layout>

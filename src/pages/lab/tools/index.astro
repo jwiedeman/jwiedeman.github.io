@@ -1,0 +1,12 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import PageHeader from '../../../components/PageHeader.astro';
+import IndexList from '../../../components/IndexList.astro';
+import { labTools } from '../../../data/lab-tools';
+---
+<Layout title="Lab Tools" description="Calculators and utilities that run in the browser." headingTracker={false}>
+  <div class="container">
+    <PageHeader title="Tools" dept="Lab" meta={[`${labTools.length} tools`]} />
+    <IndexList entries={labTools} />
+  </div>
+</Layout>

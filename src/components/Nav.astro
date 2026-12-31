@@ -110,6 +110,14 @@ const greys = ['#3a3a3a', '#4a4a4a', '#5c5c5c', '#707070', '#868686', '#9c9c9c',
     color: var(--color-bg);
   }
 
+  /* Six links have to fit a 320px screen. */
+  @media (max-width: 400px) {
+    .site-header__nav {
+      justify-content: space-between;
+      gap: 0.25rem;
+    }
+  }
+
   @media (max-width: 640px) {
     .swatches span:nth-child(n + 8) {
       display: none;

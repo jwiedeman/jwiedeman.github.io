@@ -1,4 +1,4 @@
-import { createReadStream, existsSync } from 'node:fs';
+import { createReadStream, existsSync, readdirSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { defineConfig } from 'astro/config';
 import discovery from './scripts/discovery.mjs';
@@ -31,6 +31,15 @@ const docsDev = {
   },
 };
 
+/** The Marketing section became the Index: /lab/marketing/... now lives at /lab/index/... */
+const movedIndex = Object.fromEntries([
+  ['/lab/marketing', '/lab/index/'],
+  ...readdirSync('src/pages/lab/index', { recursive: true })
+    .filter((f) => f.endsWith('.md'))
+    .map((f) => f.replaceAll('\\', '/').slice(0, -3))
+    .map((id) => [`/lab/marketing/${id}`, `/lab/index/${id}/`]),
+]);
+
 export default defineConfig({
   site: 'https://jfwiedeman.com',
   prefetch: true,
@@ -38,6 +47,7 @@ export default defineConfig({
   // Renamed pages keep their old URLs working.
   redirects: {
     '/lab/analytics/ga4-sandbox': '/lab/analytics/ga4-spec/',
+    ...movedIndex,
     ...movedDocs(),
   },
   vite: { plugins: [docsDev] }

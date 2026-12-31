@@ -1,0 +1,349 @@
+# Identity, consent and privacy. General definitions, not legal advice.
+
+# Cookies, browsers and identifiers
+- term: First-party cookie
+  field: Privacy
+  def: A cookie that belongs to the site being visited, used for logins, carts and most web analytics. Being first-party does not exempt it from consent rules, and Safari shortens the life of many that are set by script.
+  docs: concepts/tracking/glossary
+  see: [Third-party cookie, Intelligent Tracking Prevention, First-party data]
+- term: Third-party cookie
+  field: Privacy
+  def: A cookie belonging to a different site from the one in the address bar, long used to follow people between sites for advertising. Safari blocks them by default and Firefox keeps a separate set for each site, while Chrome kept them.
+  docs: concepts/tracking/cookie-deprecation
+  see: [First-party cookie, Cross-site tracking, Partitioned cookie]
+- term: Partitioned cookie
+  short: CHIPS
+  aka: [cookies having independent partitioned state]
+  field: Privacy
+  def: A third-party cookie stored separately for each site it is embedded in. A chat widget can remember a visitor on one site but cannot link them to another.
+  docs: concepts/tracking/cookie-deprecation
+  see: [Third-party cookie, Cross-site tracking]
+- term: Client ID
+  aka: [device ID, visitor ID, anonymous ID]
+  field: Privacy
+  def: A random ID given to one browser or app installation and stored there, usually in a first-party cookie. It identifies software, not a person, and is replaced if storage is cleared. It can still be personal data under GDPR.
+  docs: concepts/tracking/glossary
+  see: [User ID]
+- term: User ID
+  aka: [customer ID, login ID]
+  field: Privacy
+  def: An ID you assign to a known person, normally at login, that joins their activity across devices. Use a stable internal ID and not an email address. Shared placeholders such as "null" merge strangers into one person.
+  docs: concepts/tracking/user-id-tracking
+  see: [Client ID, Identity resolution]
+- term: Experience Cloud ID
+  short: ECID
+  aka: [Marketing Cloud ID, MCID]
+  field: Privacy
+  def: Adobe's ID for one browser or device, shared by its analytics, targeting and audience products. It does the same job as Google's client ID and is not a login ID.
+  docs: adobe-analytics/setup/identity
+  see: [Client ID, User ID]
+- term: Mobile advertising ID
+  short: MAID
+  aka: [advertising ID]
+  covers: [IDFA, GAID, AAID]
+  field: Privacy
+  def: A resettable device ID the phone's system provides for advertising, called IDFA on Apple devices and advertising ID on Android. Apple's is available only with permission, and Android users can delete theirs. It covers apps, not mobile websites.
+  see: [App Tracking Transparency]
+- term: Click ID
+  covers: [gclid, fbclid, msclkid]
+  field: Privacy
+  def: A code an ad platform adds to the landing page address to identify one ad click. It lets a later sale be matched to that click, while UTM parameters only label a campaign. Browsers strip some click IDs in some modes.
+  docs: concepts/tracking/glossary
+  see: [UTM parameters, Cross-site tracking]
+- term: Cross-domain tracking
+  aka: [cross-domain measurement, linker]
+  field: Analytics
+  def: Keeping one visitor's ID as they move between different domains you own, such as a store and its separate checkout. Subdomains of one domain normally do not need it, since they can share a cookie. Not the same as cross-site tracking by third parties.
+  docs: concepts/tracking/cross-domain-tracking
+  see: [Client ID, Cross-site tracking, Referral exclusion]
+- term: Cross-site tracking
+  field: Privacy
+  def: Following one person across sites or apps owned by different companies. Browser privacy features aim at this, not at a site measuring its own visitors.
+  docs: concepts/consent-and-privacy/cross-site-tracking
+  see: [Third-party cookie, Cross-domain tracking, Browser fingerprinting]
+- term: Browser fingerprinting
+  aka: [device fingerprinting]
+  field: Privacy
+  def: Recognizing a browser from its settings and hardware traits, such as fonts, screen and graphics, without storing anything. Clearing cookies does not stop it. EU regulators treat much of it as needing the same consent as cookies.
+  docs: concepts/consent-and-privacy/fingerprinting
+  see: [Cross-site tracking, Probabilistic matching]
+- term: Intelligent Tracking Prevention
+  short: ITP
+  field: Privacy
+  def: The tracking protection in Safari's engine, WebKit. It blocks third-party cookies and limits how long script-set cookies and other site storage last, so returning Safari visitors are often counted as new.
+  docs: concepts/tracking/cookie-deprecation
+  see: [First-party cookie, Third-party cookie, CNAME cloaking]
+- term: CNAME cloaking
+  field: Privacy
+  def: Pointing a subdomain of your own site at a tracking company through DNS, so its requests and cookies look first-party. Safari and some blockers detect it, and it can expose your cookies to the vendor.
+  docs: concepts/tracking/glossary
+  see: [Intelligent Tracking Prevention, First-party cookie]
+- term: Ad blocker
+  aka: [content blocker, tracker blocker]
+  field: Privacy
+  def: Software that stops requests to listed ad and tracking addresses. Many also block analytics and tag managers, so those visitors are missing from reports altogether. A blocker is not a consent choice.
+  docs: concepts/tracking/ad-blocker-impact
+  see: [Data discrepancy, Server-side tagging]
+- term: Privacy Sandbox
+  field: Privacy
+  def: Google's program to replace third-party cookies in Chrome with built-in ad features such as Topics and Attribution Reporting. Google dropped most of it and kept third-party cookies. A few parts survive, including partitioned cookies.
+  docs: concepts/tracking/privacy-sandbox
+  see: [Third-party cookie, Partitioned cookie]
+- term: App Tracking Transparency
+  short: ATT
+  field: Privacy
+  def: Apple's rule that an app must ask before tracking a person across other companies' apps and sites or reading the IDFA. A refusal does not stop an app measuring its own use. It is separate from consent under GDPR.
+  see: [Mobile advertising ID, Cross-site tracking]
+
+# Identity and audience data
+- term: First-party data
+  field: Privacy
+  def: Data an organization collects itself from its own visitors and customers, such as orders and site behavior. The label describes who collected it, not whether its use is lawful, so consent may still be needed.
+  docs: concepts/tracking/first-party-data
+  see: [Zero-party data, Second-party data, Third-party data]
+- term: Zero-party data
+  field: Privacy
+  def: Information a person knowingly volunteers, such as preferences in a quiz. Forrester coined the term. Many treat it as a kind of first-party data, and it has no separate legal standing.
+  docs: concepts/tracking/first-party-data
+  see: [First-party data]
+- term: Second-party data
+  field: Privacy
+  def: Another company's first-party data, shared with you by direct agreement, such as a retailer sharing sales with a brand. Both sides need a lawful basis for sharing it.
+  see: [First-party data, Data clean room]
+- term: Third-party data
+  aka: [purchased data, data broker data]
+  field: Privacy
+  def: Data bought from a company with no direct relationship to the people in it, gathered from many sources. Quality is hard to check. Not the same as a third-party cookie, which is one way such data was collected.
+  see: [First-party data, Third-party cookie]
+- term: Identity resolution
+  aka: [ID stitching, identity stitching]
+  field: Privacy
+  def: Linking identifiers such as cookies, emails and device IDs that belong to the same person. Wrong merges are worse than missed ones, because they mix two people's data and are hard to undo.
+  see: [Identity graph, Deterministic matching, Probabilistic matching]
+- term: Identity graph
+  aka: [ID graph, device graph]
+  field: Privacy
+  def: The stored map of which identifiers belong to which person or household. Identity resolution is the process, and the graph is what it produces.
+  see: [Identity resolution]
+- term: Deterministic matching
+  field: Privacy
+  def: Linking records by an exact shared identifier, such as the same login or hashed email. It is accurate but covers only people who gave that identifier.
+  see: [Probabilistic matching, Hashed email]
+- term: Probabilistic matching
+  aka: [modeled matching]
+  field: Privacy
+  def: Linking records that are likely the same person or household from signals such as IP address, location and device type. It reaches further than exact matching but includes wrong matches.
+  see: [Deterministic matching, Browser fingerprinting]
+- term: Hashed email
+  short: HEM
+  aka: [SHA-256 email]
+  field: Privacy
+  def: An email address turned into a fixed code so that two companies can match it without swapping the address. Trim and lowercase it first or the codes will not match. A hash is not anonymous, since anyone with the address can make the same code.
+  docs: concepts/tracking/enhanced-conversions
+  see: [Pseudonymization, Deterministic matching]
+- term: Match rate
+  field: Privacy
+  def: The share of uploaded records a platform could link to its own users. It depends on which identifiers are sent and how clean they are. A high rate means more people were found, not that they are better prospects.
+  formula: records matched / records uploaded
+  see: [Hashed email]
+- term: Data clean room
+  field: Privacy
+  def: A controlled environment where companies combine data and get only approved, aggregated results, without seeing each other's rows. It limits exposure but does not remove the need for a lawful basis or consent.
+  see: [Second-party data]
+
+# Personal data
+- term: Personal data
+  aka: [personal information]
+  field: Privacy
+  def: Under GDPR, any information about an identified or identifiable living person, which can include cookie IDs and IP addresses. US state laws use similar terms with their own limits. It is broader than PII in everyday US use.
+  docs: concepts/compliance/gdpr
+  see: [Personally identifiable information, Special category data]
+- term: Personally identifiable information
+  short: PII
+  field: Privacy
+  def: A mainly US term for data that identifies a person, such as a name, email or phone number. Definitions differ between laws and vendors. Data that is not PII in an ad platform's policy can still be personal data under GDPR.
+  docs: concepts/consent-and-privacy/pii-exposure
+  see: [Personal data]
+- term: Special category data
+  aka: [sensitive personal information]
+  field: Privacy
+  def: Data GDPR gives extra protection, including health, religion, ethnic origin, political views and sexual orientation. US laws list sensitive data differently, and some add precise location. A page address alone can reveal it on a health site.
+  docs: concepts/compliance/gdpr
+  see: [Personal data, Protected health information]
+- term: Protected health information
+  short: PHI
+  covers: [HIPAA]
+  field: Privacy
+  def: Health information tied to a person and held by a US provider, insurer or their contractor covered by HIPAA. Similar data in an ordinary wellness app is usually outside HIPAA, though other laws may apply.
+  docs: concepts/compliance/hipaa
+  see: [Special category data]
+- term: Pseudonymization
+  field: Privacy
+  def: Replacing direct identifiers with a code, while the means to link back is kept apart. Under GDPR the data normally remains personal data for whoever can reverse it. Often wrongly called anonymization.
+  see: [Anonymization, Hashed email]
+- term: Anonymization
+  aka: [anonymous data]
+  field: Privacy
+  def: Changing data so that nobody can reasonably be identified from it, by anyone and for good. Truly anonymous data is outside GDPR, but the bar is high. Removing names is rarely enough.
+  see: [Pseudonymization, K-anonymity]
+- term: K-anonymity
+  field: Privacy
+  def: A test of whether each person in a data set looks the same as at least k minus 1 others on the traits that could identify them. It can still leak a secret if everyone in the group shares it.
+  see: [Differential privacy, Data thresholding]
+- term: Differential privacy
+  field: Privacy
+  def: A mathematical guarantee that results barely change whether or not any one person is included, reached by adding random noise. Less privacy loss means more noise, which hurts small groups most.
+  see: [K-anonymity]
+
+# Consent
+- term: Consent management platform
+  short: CMP
+  aka: [cookie banner tool]
+  field: Privacy
+  def: Software that shows the consent notice, stores each choice and passes it to tags and partners. Installing one does not block anything by itself. The tags must be set to wait for the answer.
+  docs: concepts/consent-and-privacy/cookie-consent
+  see: [Prior consent, Transparency and Consent Framework, Consent mode]
+- term: Prior consent
+  aka: [opt-in consent, prior blocking]
+  field: Privacy
+  def: Permission given before a tag or cookie runs, as EU rules require for storage that is not strictly necessary. GDPR-grade consent must be freely given, specific, informed and unambiguous, so scrolling or a pre-ticked box does not count.
+  docs: concepts/consent-and-privacy/cookie-consent
+  see: [Opt-out, Strictly necessary cookies, ePrivacy Directive]
+- term: Opt-out
+  field: Privacy
+  def: A model where data use may start and people can stop it, common in US state privacy laws for ad targeting and data sales. The EU cookie rules use opt-in, so one banner setting rarely suits both.
+  docs: concepts/compliance/ccpa-cpra
+  see: [Prior consent, Global Privacy Control, Sale or sharing of data]
+- term: Strictly necessary cookies
+  aka: [essential cookies]
+  field: Privacy
+  def: Cookies without which a service the visitor asked for cannot work, such as a cart or login. EU rules exempt them from consent. Usefulness to the business is not the test, so analytics does not generally qualify, though some countries allow narrow exceptions.
+  docs: concepts/compliance/eprivacy-directive
+  see: [Prior consent, ePrivacy Directive]
+- term: Consent mode
+  aka: [Google consent mode]
+  field: Privacy
+  def: Google's method for telling its tags what a visitor agreed to, so they adjust their storage and data use. It is not a banner and does not collect consent. In the advanced setup, tags still send cookieless pings after a refusal, while the basic setup blocks them.
+  docs: concepts/consent-and-privacy/consent-mode-v2
+  see: [Consent management platform, Behavioral modeling]
+- term: Behavioral modeling
+  aka: [modeled data]
+  field: Privacy
+  def: Estimating the activity of people who declined tracking from the behavior of similar people who accepted. It fills in totals but not individual journeys, and is wrong to the extent that the two groups differ.
+  see: [Consent mode, Consent rate]
+- term: Consent rate
+  aka: [opt-in rate]
+  field: Privacy
+  def: The share of people who agree to tracking. State whether people who ignored the banner are in the denominator, since leaving them out can raise the rate a lot. A rise can come from the design of the banner alone.
+  formula: visitors who accept / visitors shown the banner
+  see: [Consent management platform]
+- term: Transparency and Consent Framework
+  short: TCF
+  aka: [TC string, IAB TCF]
+  field: Privacy
+  def: IAB Europe's standard for recording ad consent choices and passing them to vendors as an encoded TC string. It covers the EU and UK. Following it does not guarantee that the consent is lawful.
+  see: [Consent management platform, Global Privacy Platform]
+- term: Global Privacy Platform
+  short: GPP
+  aka: [Global Privacy Protocol, GPP string]
+  field: Privacy
+  def: An IAB Tech Lab format that carries privacy choices for several regions in one string, with a section for each law or framework. It replaced the older US Privacy string. Not the same as Global Privacy Control, which is a browser signal.
+  see: [Transparency and Consent Framework, Global Privacy Control]
+- term: Global Privacy Control
+  short: GPC
+  covers: [Do Not Track]
+  field: Privacy
+  def: A browser signal asking sites not to sell or share the visitor's data. California and several other states require covered businesses to honor it. It succeeded Do Not Track, which most sites ignored.
+  docs: concepts/tracking/glossary
+  see: [Opt-out, Global Privacy Platform, Sale or sharing of data]
+
+# Laws and duties
+- term: General Data Protection Regulation
+  short: GDPR
+  field: Privacy
+  def: The EU law on using personal data. It can apply to companies outside the EU that offer goods to people there or monitor their behavior. The cookie consent rule itself comes from the ePrivacy Directive, with GDPR setting what valid consent means.
+  docs: concepts/compliance/gdpr
+  see: [ePrivacy Directive, Lawful basis, Data controller and processor]
+- term: ePrivacy Directive
+  aka: [cookie law, cookie directive]
+  covers: [PECR]
+  field: Privacy
+  def: The EU rule that needs consent before storing or reading information on a device, whether or not it is personal data, unless strictly necessary. It also covers marketing email. Each country has its own version, and the UK's is PECR.
+  docs: concepts/compliance/eprivacy-directive
+  see: [General Data Protection Regulation, Strictly necessary cookies]
+- term: California Consumer Privacy Act
+  short: CCPA
+  covers: [CPRA, California Privacy Rights Act]
+  field: Privacy
+  def: California's privacy law, later expanded by the CPRA. It lets residents see, delete and correct their data and opt out of its sale or sharing. It applies to businesses over set size or data thresholds, and is based mainly on opt-out.
+  docs: concepts/compliance/ccpa-cpra
+  see: [Sale or sharing of data, Global Privacy Control]
+- term: Sale or sharing of data
+  aka: [do not sell or share]
+  field: Privacy
+  def: In California law, a sale is an exchange of personal information for money or other value, and sharing means passing it on for cross-context behavioral advertising. An ad pixel can count as either, even when no money changes hands.
+  docs: concepts/compliance/ccpa-cpra
+  see: [California Consumer Privacy Act, Opt-out]
+- term: Lawful basis
+  aka: [legal basis]
+  field: Privacy
+  def: The reason GDPR requires for any use of personal data. There are six, including consent, contract and legitimate interests. Legitimate interests cannot replace the consent that cookie rules require.
+  docs: concepts/compliance/gdpr
+  see: [Prior consent, General Data Protection Regulation]
+- term: Data controller and processor
+  field: Privacy
+  def: The controller decides why and how personal data is used. A processor handles it on the controller's instructions, as many analytics vendors do. A vendor that uses the data for its own purposes is acting as a controller, whatever its sales page says.
+  docs: concepts/compliance/gdpr
+  see: [Data processing agreement, General Data Protection Regulation]
+- term: Data processing agreement
+  short: DPA
+  aka: [data processing addendum]
+  field: Privacy
+  def: The contract GDPR requires between a controller and a processor, covering purpose, security, subcontractors and deletion. DPA also stands for data protection authority, the regulator in each country.
+  docs: concepts/compliance/gdpr
+  see: [Data controller and processor]
+- term: Data subject access request
+  short: DSAR
+  aka: [subject access request, SAR, right of access]
+  field: Privacy
+  def: A person's request for a copy of the data held about them. The label is often used loosely for deletion and correction requests too. Identity must be checked in proportion, without collecting more data than needed.
+  see: [Right to erasure, Personal data]
+- term: Right to erasure
+  aka: [right to be forgotten, deletion request]
+  field: Privacy
+  def: The right to have personal data deleted in certain cases, with exceptions such as records kept by law. The request has to reach vendors, exports and the warehouse as well as the main database.
+  docs: concepts/consent-and-privacy/data-retention
+  see: [Data retention, Data subject access request]
+- term: Data retention
+  aka: [retention period]
+  field: Privacy
+  def: How long data is kept before it is deleted. A setting in an analytics tool may cover only detailed data and leave summary reports, and it never reaches your own exports. Not the same as user retention.
+  docs: concepts/consent-and-privacy/data-retention
+  see: [Right to erasure, Data minimization, Retention rate]
+- term: Data minimization
+  field: Privacy
+  def: Collecting only what a stated purpose needs. Its partner rule, purpose limitation, stops data gathered for one reason being reused for an incompatible one.
+  docs: concepts/compliance/gdpr
+  see: [Data retention]
+- term: Data protection impact assessment
+  short: DPIA
+  aka: [privacy impact assessment, PIA]
+  field: Privacy
+  def: A written review of the risks to people, and how to reduce them, done before data use that is likely to be high risk. Large-scale monitoring and sensitive data are common reasons for one.
+  see: [Special category data]
+- term: Cross-border data transfer
+  aka: [international data transfer, restricted transfer]
+  field: Privacy
+  def: Sending personal data out of a region whose law restricts it, or allowing access from outside. Under GDPR this needs an adequacy decision for the destination or a safeguard such as standard contractual clauses. Hosting in the EU may not settle it if staff elsewhere have access.
+  see: [Standard contractual clauses, General Data Protection Regulation]
+- term: Standard contractual clauses
+  short: SCCs
+  field: Privacy
+  def: Contract terms pre-approved by the European Commission that let personal data go to a country without an adequacy decision. Signing them is not enough alone, since the parties must also assess whether local law undermines them.
+  see: [Cross-border data transfer, Data processing agreement]
+- term: Video Privacy Protection Act
+  short: VPPA
+  field: Privacy
+  def: A US law against disclosing what videos an identifiable person watched without their consent. Written for rental stores, it is now used in lawsuits over ad pixels on pages with video.
+  docs: concepts/compliance/vppa
+  see: [Tracking pixel, Personally identifiable information]

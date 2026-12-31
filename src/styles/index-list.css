@@ -1,0 +1,457 @@
+/* /lab/index/. Not scoped by Astro: a scope attribute on every row adds about 300 KB to the page. */
+.ix {
+  & {
+    --ix-gutter: 4rem;
+    --ix-stick: 3.5rem;
+  }
+
+  & [hidden] {
+    display: none !important;
+  }
+
+  & ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  & .ix-intro {
+    font-size: 1rem;
+    margin-bottom: var(--space-3);
+  }
+
+  /* Filter */
+  & .ix-find {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--color-bg);
+    padding-block: 0.25rem;
+  }
+
+  & .ix-find__row {
+    display: flex;
+    gap: var(--space-1);
+  }
+
+  & .ix-find__q {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    border: 1px solid var(--border-medium);
+    padding-left: var(--space-2);
+    color: var(--color-secondary);
+  }
+
+  & .ix-find__q:focus-within {
+    border-color: var(--color-text);
+  }
+
+  & .ix-find__q input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    height: 44px;
+    border: 0;
+    outline: none;
+    padding: 0 var(--space-1) 0 0;
+    font-size: 16px;
+    color: var(--color-text);
+  }
+
+  & .ix-find__q input::placeholder {
+    color: var(--color-secondary);
+  }
+
+  & .ix-find__letters {
+    display: none;
+  }
+
+  & .ix-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    padding-block: 0.25rem var(--space-1);
+  }
+
+  & .ix-kinds {
+    display: flex;
+  }
+
+  & button,
+  & select {
+    min-height: 42px;
+    border: 1px solid var(--border-medium);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-size: var(--text-14);
+    cursor: pointer;
+  }
+
+  & button {
+    padding: 0 var(--space-2);
+  }
+
+  & .ix-kinds button + button {
+    border-left: 0;
+  }
+
+  & button[aria-pressed='true'],
+  & button:hover {
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+
+  & .ix-field {
+    flex: 0 1 18rem;
+    min-width: 0;
+  }
+
+  & .ix-field select {
+    width: 100%;
+  }
+
+  & .ix-status {
+    margin: 0 0 0 auto;
+    font-size: var(--text-14);
+    color: var(--color-secondary);
+  }
+
+  /* Letters */
+  & .ix-letters {
+    display: grid;
+    grid-template-columns: repeat(27, minmax(0, 1fr));
+    position: sticky;
+    top: var(--ix-stick);
+    z-index: 1;
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-text);
+    margin-bottom: var(--space-3);
+    scroll-margin-top: var(--ix-stick);
+  }
+
+  & .ix-letters a {
+    display: grid;
+    place-items: center;
+    min-height: 40px;
+    font-size: 1rem;
+    text-decoration: none;
+  }
+
+  & .ix-letters a[aria-disabled] {
+    color: #7a7a7a;
+    font-weight: 300;
+    background: none;
+  }
+
+  & .ix-none {
+    padding-block: var(--space-3);
+  }
+
+  & .ix-none button {
+    margin-top: var(--space-2);
+  }
+
+  & .ix-full {
+    margin-bottom: var(--space-3);
+    font-size: var(--text-14);
+  }
+
+  & .ix-full a {
+    display: inline-block;
+    padding-block: 0.5rem;
+  }
+
+  /* A to Z */
+  & .ix-letter {
+    display: grid;
+    grid-template-columns: var(--ix-gutter) minmax(0, 1fr);
+    margin-bottom: var(--space-4);
+  }
+
+  & .ix-letter h2 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: var(--text-32);
+    font-weight: 400;
+    line-height: 44px;
+    align-self: start;
+    position: sticky;
+    top: 7rem;
+  }
+
+  & .ix-letter h2,
+  & .ix-list li,
+  & .ix-alias,
+  & .ix-modules h2,
+  & .ix-modules details {
+    scroll-margin-top: 7rem;
+  }
+
+  & .ix-list li {
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  & .ix-list summary,
+  & .ix-tactic,
+  & .ix-modules summary {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0 var(--space-1);
+    min-height: 44px;
+    padding: 0.55rem var(--space-1);
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--color-text);
+    text-decoration: none;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  /* Browsers give the inside of details content-box, which the site's inherit rule then passes on. */
+  & details * {
+    box-sizing: border-box;
+  }
+
+  & summary::-webkit-details-marker {
+    display: none;
+  }
+
+  & summary::before {
+    content: '+';
+    color: var(--color-secondary);
+  }
+
+  & details[open] > summary::before {
+    content: '−';
+  }
+
+  & .ix-tactic::before {
+    content: '→';
+    color: var(--color-secondary);
+  }
+
+  & .ix-name {
+    overflow-wrap: anywhere;
+  }
+
+  & .ix-name abbr {
+    color: var(--color-secondary);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  & .ix-tag {
+    font-family: var(--font-sans);
+    font-size: var(--text-12);
+    color: var(--color-secondary);
+  }
+
+  & summary:hover,
+  & .ix-tactic:hover,
+  & .ix-tactic:focus-visible {
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+
+  & summary:hover::before,
+  & summary:hover :is(h3, abbr, .ix-tag),
+  & .ix-tactic:is(:hover, :focus-visible)::before,
+  & .ix-tactic:is(:hover, :focus-visible) .ix-tag {
+    color: var(--color-bg);
+  }
+
+  & .ix-list li:target > details {
+    outline: 1px solid var(--color-text);
+  }
+
+  & .ix-body {
+    padding: 0.25rem var(--space-1) var(--space-3) calc(1.25rem + 2 * var(--space-1));
+    max-width: 46rem;
+  }
+
+  & .ix-body > p {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+
+  & .ix-body .ix-formula,
+  & .ix-body .ix-meta {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    align-items: baseline;
+    font-size: var(--text-14);
+    overflow-wrap: anywhere;
+  }
+
+  & .ix-body .ix-formula {
+    margin-block: var(--space-2) 0.25rem;
+  }
+
+  & .ix-body > p:first-child + .ix-meta {
+    margin-top: var(--space-1);
+  }
+
+  & .ix-label {
+    font-family: var(--font-sans);
+    font-size: var(--text-12);
+    font-weight: 700;
+    color: var(--color-secondary);
+  }
+
+  & .ix-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+  }
+
+  & .ix-links a {
+    padding-block: 0.25rem;
+  }
+
+  /* Modules */
+  & .ix-modules {
+    margin-top: var(--space-6);
+  }
+
+  & .ix-modules h2 {
+    margin: 0;
+    border-bottom: 1px solid var(--color-text);
+  }
+
+  & .ix-modules details {
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  & .ix-modules h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: inherit;
+  }
+
+  & .ix-modules ul {
+    padding-bottom: var(--space-2);
+  }
+
+  & .ix-modules li a {
+    display: grid;
+    grid-template-columns: 18rem minmax(0, 1fr);
+    gap: 0 var(--space-3);
+    padding: 0.6rem var(--space-1) 0.6rem calc(1.25rem + 2 * var(--space-1));
+    font-size: 1rem;
+    text-decoration: none;
+  }
+
+  & .ix-modules li a span:first-child {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  & .ix-modules li a span:last-child {
+    font-size: var(--text-14);
+    color: var(--color-secondary);
+  }
+
+  & .ix-modules li a:is(:hover, :focus-visible) span {
+    color: var(--color-bg);
+  }
+
+  @media (max-width: 720px) {
+    & {
+      --ix-gutter: 0;
+    }
+
+    /* Phones: only the filter sticks. Its A–Z link goes back to the letters. */
+    & .ix-find__letters {
+      display: grid;
+      place-items: center;
+      padding-inline: var(--space-2);
+      border: 1px solid var(--border-medium);
+      text-decoration: none;
+    }
+
+    & .ix-letters {
+      position: static;
+      grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+      padding-bottom: var(--space-1);
+    }
+
+    & .ix-letters a {
+      min-height: 42px;
+    }
+
+    & .ix-intro a {
+      padding-block: 0.7rem;
+    }
+
+    & .ix-filters {
+      column-gap: var(--space-1);
+    }
+
+    & .ix-field {
+      flex: 1 1 7rem;
+    }
+
+    & .ix-field select {
+      padding-inline: 0.5rem;
+    }
+
+    & .ix-full a {
+      padding-block: 0.7rem;
+    }
+
+    & .ix-status {
+      flex-basis: 100%;
+    }
+
+    & .ix-letter {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    & .ix-letter h2 {
+      position: static;
+    }
+
+    & .ix-letter h2,
+    & .ix-list li,
+    & .ix-alias,
+    & .ix-modules h2,
+    & .ix-modules details {
+      scroll-margin-top: 4rem;
+    }
+
+    & .ix-body {
+      padding-inline: var(--space-1);
+    }
+
+    & .ix-body .ix-formula,
+    & .ix-body .ix-meta {
+      grid-template-columns: minmax(0, 1fr);
+      margin-top: var(--space-1);
+    }
+
+    & .ix-links a {
+      padding-block: 0.7rem;
+    }
+
+    & .ix-modules li a {
+      grid-template-columns: minmax(0, 1fr);
+      padding-inline: calc(1.25rem + 2 * var(--space-1)) var(--space-1);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.ix) {
+    scroll-behavior: auto;
+  }
+}

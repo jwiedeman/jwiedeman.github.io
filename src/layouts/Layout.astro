@@ -64,9 +64,10 @@ const isLabPage = path.startsWith('/lab');
 const isDocs = path === '/docs' || path.startsWith('/docs/');
 const isWide = /^\/lab\/[^/]+\/[^/]+/.test(path);
 
-// Section label used as a Pagefind filter, so search can be scoped (e.g. Marketing only).
+// Section label used as a Pagefind filter, so search can be scoped (e.g. Index only).
 const SECTION_BY_PREFIX: [string, string][] = [
-  ['/lab/marketing', 'Marketing'],
+  ['/lab/index', 'Index'],
+  ['/lab/tools', 'Tools'],
   ['/lab/ai', 'AI'],
   ['/lab/analytics', 'Analytics'],
   ['/lab/ads', 'Advertising'],

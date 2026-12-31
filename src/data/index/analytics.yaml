@@ -1,0 +1,700 @@
+# Web, app, product and video measurement, tag management, experimentation, data engineering.
+
+# Web and app measurement
+- term: Event
+  aka: [custom event, action]
+  field: Analytics
+  def: One recorded action, such as a page view, tap, form submit or purchase, usually with a name, a time and a set of properties. Not every event is a success; the few that matter to the business are marked separately as conversions or key events.
+  docs: concepts/tracking/event-tracking
+  see: [Event parameter, Key event, Hit]
+- term: Event parameter
+  aka: [event property, attribute]
+  field: Analytics
+  def: A named detail sent with an event, such as the product ID on an add-to-cart. Google Analytics says parameter, while most product analytics tools say property. Sending one does not always make it reportable; some tools need it registered first.
+  docs: concepts/tracking/glossary
+  see: [Event, Dimension, User property]
+- term: User property
+  aka: [user attribute, profile property]
+  field: Analytics
+  def: A fact stored about a user rather than about one event, such as plan type or signup month. Tools differ on whether a report uses the value at the time of the event or the latest value, which changes historical results.
+  see: [Event parameter, Slowly changing dimension]
+- term: Key event
+  field: Analytics
+  def: Google Analytics 4's name for an event marked as an important result, formerly called a conversion there. In Google's wording, a conversion is now an action used in Google Ads for reporting and bidding.
+  docs: google-analytics/setup/key-events
+  see: [Event, Conversion rate, Macro and micro conversions]
+- term: Hit
+  aka: [server call, image request]
+  field: Analytics
+  def: A single request sent to an analytics server, such as one page view or one event. It is a unit of data collection, not a visitor or a visit. In web server logs, a hit means any file request, so those counts run far higher than page views.
+  see: [Event, Pageview, Beacon]
+- term: Pageview
+  aka: [page view]
+  covers: [screen view]
+  field: Analytics
+  def: One recorded view of a page, including reloads and repeat views. Apps record screen views instead. In single-page apps the browser does not load a new document, so the view has to be triggered by a route change.
+  docs: concepts/tracking/spa-tracking
+  see: [Session]
+- term: Session
+  aka: [visit]
+  field: Analytics
+  def: A group of actions by one visitor within one period of use, normally ended by a stretch of inactivity. Some tools also start a new one at midnight or when the campaign changes, so session counts rarely match across tools.
+  docs: concepts/tracking/session-stitching
+  see: [Engaged session, Unique visitors]
+- term: Unique visitors
+  aka: [users, unique users, UV]
+  field: Analytics
+  def: The number of distinct identifiers seen in a period. The identifier is usually a cookie or device rather than a person, so one person on two devices counts twice. Uniques cannot be added across days, because the same visitor may appear in each.
+  see: [Client ID, Deduplicated reach, Approximate count distinct]
+- term: Bounce rate
+  field: Analytics
+  def: Traditionally, the share of sessions with only a single interaction. In Google Analytics 4 it is the share of sessions that were not engaged, so a one-page visit with enough time on it is not a bounce. Compare it only within one tool.
+  formula: bounced sessions / all sessions
+  docs: concepts/seo/bounce-rate
+  see: [Engagement rate, Exit rate]
+- term: Exit rate
+  aka: [exit percentage]
+  field: Analytics
+  def: For one page, the share of its views that were the last in a session. Every session ends somewhere, so a high exit rate is normal on a receipt page. Unlike bounce rate, it includes visitors who saw other pages first.
+  formula: exits from the page / views of the page
+  see: [Bounce rate]
+- term: Engaged session
+  field: Analytics
+  def: In Google Analytics 4, a session that lasted past a set time, included a key event, or had at least two page or screen views. Other tools use engaged visit with their own rules.
+  docs: google-analytics/reference/metrics
+  see: [Engagement rate, Key event]
+- term: Engagement rate
+  field: Analytics
+  def: In Google Analytics 4, the share of sessions that were engaged, which makes it the exact opposite of its bounce rate. In social media the same words mean interactions divided by followers, reach or impressions.
+  formula: engaged sessions / all sessions
+  docs: google-analytics/reference/metrics
+  see: [Engaged session, Bounce rate]
+- term: Average engagement time
+  aka: [active time, engaged time]
+  field: Analytics
+  def: Time a page or app was in the foreground, averaged per user or per session. It is a stricter measure than time on page because background tabs do not count.
+  docs: google-analytics/reference/metrics
+  see: [Time on page]
+- term: Time on page
+  aka: [time spent]
+  field: Analytics
+  def: Estimated time on a page, traditionally the gap between one page view and the next. With that method the last page of a visit has no next view to measure against, so its time is zero or left out. Dwell time in search usually means time before returning to the results.
+  see: [Average engagement time]
+- term: Scroll depth
+  field: Analytics
+  def: How far down a page a visitor got, recorded as a percentage or at set points such as 25, 50 and 75%. It shows that content was reached, not that it was read.
+  see: [Heatmap]
+- term: Conversion rate
+  short: CVR
+  aka: [CR]
+  field: Analytics
+  def: The share of visitors, sessions or clicks that completed a goal. Always state the denominator, since the same sales give a lower rate per session than per user.
+  formula: conversions / sessions (or users, or clicks)
+  see: [Key event, Lift, Funnel analysis]
+- term: Macro and micro conversions
+  aka: [primary and secondary conversions]
+  field: Analytics
+  def: A macro conversion is the main goal, such as a purchase. A micro conversion is a smaller step that tends to come before it, such as viewing a size chart or starting checkout. Adding the two together hides which one changed.
+  see: [Key event, Funnel analysis]
+- term: Dimension
+  field: Analytics
+  def: A descriptive value used to group or filter data, such as country, page or device type. In a report the dimension is what each row is about, and the metric is the number beside it.
+  see: [Metric, Cardinality]
+- term: Metric
+  aka: [measure]
+  field: Analytics
+  def: A number that can be counted, summed or averaged, such as sessions or revenue. A metric only becomes a KPI when it is tied to a goal someone is responsible for.
+  see: [Dimension, Key performance indicator, Calculated metric]
+- term: Calculated metric
+  aka: [derived metric, custom formula]
+  field: Analytics
+  def: A metric built from others by formula, such as revenue divided by visits. It should be worked out from the totals. Averaging the rates in each row gives small rows the same weight as large ones.
+  docs: adobe-analytics/use/calculated-metrics
+  see: [Metric, Simpson's paradox]
+- term: Key performance indicator
+  short: KPI
+  field: Analytics
+  def: A metric chosen to show whether a specific objective is being met, with a target and an owner. Most numbers on a dashboard are metrics, not KPIs.
+  see: [Metric, North star metric]
+- term: Segment
+  field: Analytics
+  def: A subset of users, sessions or events that meet set conditions, used to compare groups. The level matters. A user-level segment keeps everything a matching person did, while an event-level segment keeps only the matching events.
+  docs: adobe-analytics/use/segments
+  see: [Cohort analysis]
+- term: Default channel grouping
+  aka: [channel group, marketing channels]
+  field: Analytics
+  def: Rules that sort traffic into channels such as organic search, email and paid social, based on source, medium and click IDs. Links tagged with an unexpected medium end up in the wrong channel or in unassigned.
+  docs: google-analytics/reference/channels
+  see: [UTM parameters, Direct traffic]
+- term: UTM parameters
+  aka: [campaign tags, urchin tracking module, UTM codes]
+  field: Analytics
+  def: Labels added to a link, such as utm_source and utm_medium, that tell analytics where a visit came from. Values are usually case-sensitive. Putting them on links inside your own site overwrites the real source of the visit.
+  docs: google-analytics/use/campaign-links
+  see: [Default channel grouping, Direct traffic]
+- term: Direct traffic
+  field: Analytics
+  def: Visits that arrive with no known source. It covers typed addresses and bookmarks, but also untagged emails, app links, stripped referrers and tracking faults, so it works as an unknown bucket and not as a measure of loyalty.
+  see: [Referrer, UTM parameters]
+- term: Referrer
+  aka: [referer, HTTP referer]
+  field: Analytics
+  def: The address of the page a visitor came from, passed by the browser in the Referer header (the misspelling is in the standard). Browsers now usually send only the domain to other sites, so the full address is often missing.
+  docs: concepts/tracking/glossary
+  see: [Referral exclusion, Direct traffic]
+- term: Referral exclusion
+  aka: [unwanted referrals, internal URL filters]
+  field: Analytics
+  def: A list of domains that should not be credited as a traffic source, such as a payment provider that sends buyers back to the site. Without it, the provider can take credit for the sale.
+  docs: google-analytics/setup/cross-domain
+  see: [Referrer, Cross-domain tracking]
+- term: Bot traffic
+  aka: [spiders, non-human traffic]
+  field: Analytics
+  def: Visits made by software, including search crawlers, uptime monitors, scrapers and AI agents. Known bots are filtered from lists. The rest show up as odd spikes from one network, browser version or location. Called invalid traffic in advertising.
+  docs: concepts/tracking/bot-traffic
+- term: Data sampling
+  field: Analytics
+  def: Estimating a report from part of the data and scaling the result up. Large totals stay close to the truth, while small segments can be well off. Sampling at query time leaves the full data intact, but sampling at collection loses it.
+  docs: concepts/tracking/sampling-issues
+  see: [Data thresholding, Cardinality]
+- term: Data thresholding
+  field: Analytics
+  def: Hiding rows with few users so that nobody can be identified. The totals can then be higher than the rows added up. It is a privacy measure and separate from sampling, though both make a report look incomplete.
+  see: [Data sampling, K-anonymity]
+- term: Cardinality
+  aka: [high cardinality]
+  field: Analytics
+  def: The number of distinct values a dimension has. Fields such as user ID or full URL are high-cardinality, and many tools put values past a limit into a row named "(other)" or "Low Traffic". In databases, it also describes how the rows of two tables match up.
+  see: [Dimension, Data sampling]
+- term: Data freshness
+  aka: [processing latency, data delay]
+  field: Data
+  def: How old the newest complete data is. Real-time views show partial data quickly, while standard reports wait for processing, so today and yesterday may still change.
+  docs: concepts/tracking/data-freshness
+  see: [Late-arriving data]
+
+# Collection and tag management
+- term: Tag management system
+  short: TMS
+  aka: [tag manager, tag container]
+  field: Analytics
+  def: A tool that loads and controls marketing and analytics scripts from one interface, such as Google Tag Manager or Adobe Tags. It decides what fires and when. It does not store or report the data.
+  docs: google-tag-manager/setup/install
+  see: [Tag, Trigger, Data layer]
+- term: Tag
+  aka: [tracking code, pixel]
+  field: Analytics
+  def: A piece of code that sends data to a tool or adds a feature to a page. In a tag manager, it is a configured item that runs when its trigger fires. Not to be confused with HTML tags or content tags.
+  docs: google-tag-manager/use/tags
+  see: [Trigger, Tracking pixel, Tag management system]
+- term: Trigger
+  aka: [rule, load rule, firing rule]
+  field: Analytics
+  def: The condition that tells a tag manager when to fire a tag, such as a page load, a click or a data layer event. Blocking or exception triggers do the reverse and stop a tag.
+  docs: google-tag-manager/use/triggers
+  see: [Tag, Data layer]
+- term: Data layer
+  aka: [dataLayer, digitalData]
+  field: Analytics
+  def: A structured object on the page where the site publishes facts, such as product, price and login state, for tags to read. It keeps tracking working when the page design changes. It is a source for tags, not a database.
+  docs: concepts/tracking/data-layers
+  see: [Tag management system, Race condition, Tracking plan]
+- term: Race condition
+  field: Analytics
+  def: A fault where the result depends on which script finishes first, such as a tag that reads the data layer before the order value is there. The usual sign is data that is missing only some of the time.
+  docs: concepts/tracking/data-layer-issues
+  see: [Data layer]
+- term: Tracking pixel
+  aka: [web beacon, 1x1 pixel]
+  field: Analytics
+  def: Originally a tiny invisible image whose request carries data in its address. The word now also covers full JavaScript tags such as the Meta Pixel. Image pixels are still common in email and as a fallback without JavaScript.
+  docs: concepts/tracking/glossary
+  see: [Tag, Beacon]
+- term: Beacon
+  aka: [sendBeacon, analytics request]
+  field: Analytics
+  def: A small request that sends measurement data and expects no useful reply. The browser's sendBeacon function is built to deliver one even while the page is closing. In shops and venues, a beacon is a Bluetooth transmitter.
+  docs: concepts/tracking/glossary
+  see: [Tracking pixel, Hit]
+- term: Offline event queuing
+  aka: [event batching, store and forward]
+  field: Analytics
+  def: Holding events on a device until there is a connection, then sending them together. Events can arrive hours or days late, so reports need the time an event happened as well as the time it was received.
+  docs: concepts/tracking/offline-tracking
+  see: [Late-arriving data]
+- term: Autocapture
+  aka: [auto-track, codeless tracking]
+  field: Analytics
+  def: Recording clicks, page views and form actions automatically instead of coding each one. Events are often defined later in the tool. It is quick to start, but it breaks when page elements change and it lacks business detail such as order value.
+  docs: concepts/tracking/event-tracking
+  see: [Event, Tracking plan]
+- term: Tracking plan
+  aka: [solution design reference, SDR]
+  field: Analytics
+  def: A document that lists every event and property to collect, with its name, type, trigger and purpose. A measurement plan strictly comes first and links goals to metrics. The tracking plan then turns that into a spec for developers.
+  docs: concepts/tracking/glossary
+  see: [Data layer, Schema validation]
+- term: Server-side tagging
+  aka: [server-side tracking, server container]
+  field: Analytics
+  def: Running tags on a server you control, which receives data from the browser and passes it to vendors. It gives control over what each vendor gets. Sending events straight from your own backend is also called server-side tracking, but it is a different setup.
+  docs: concepts/tracking/server-side-tracking
+  see: [Event deduplication, First-party cookie, Measurement Protocol]
+- term: Measurement Protocol
+  aka: [HTTP tracking API, event ingestion API]
+  field: Analytics
+  def: A way to send events to an analytics tool by plain HTTP request, without its tag or SDK. The name is Google's, and other tools have similar APIs. Requests need the visitor's existing ID, or the events appear as new users.
+  docs: concepts/tracking/measurement-protocol
+  see: [Server-side tagging, Client ID]
+- term: Event deduplication
+  aka: [dedupe, event ID matching]
+  field: Analytics
+  def: Recognizing that two records describe the same action, usually by a shared event or order ID. It is essential when browser and server both send a conversion, or it is counted twice.
+  docs: concepts/tracking/duplicate-events
+  see: [Server-side tagging, Idempotency]
+- term: eVar and prop
+  aka: [conversion variable, traffic variable]
+  field: Analytics
+  def: Two kinds of Adobe Analytics variable. An eVar remembers its value and credits later events to it until it expires. A prop applies only to the hit it was sent with.
+  docs: adobe-analytics/setup/props-and-evars
+  see: [Dimension]
+- term: Classification
+  aka: [SAINT classification]
+  field: Analytics
+  def: Extra attributes attached to a value already collected, such as a campaign name for a tracking code. In Adobe Analytics they apply to past data too. The general idea is a lookup or a join to a dimension table.
+  docs: adobe-analytics/setup/classifications
+  see: [Dimension, Star schema]
+
+# Product analytics
+- term: Active users
+  short: DAU / WAU / MAU
+  covers: [daily active users, weekly active users, monthly active users]
+  field: Analytics
+  def: Distinct users who were active in a day, week or month. The number depends on what counts as active, since opening the app is a much lower bar than using a core feature. Monthly is not the sum of the days.
+  see: [Stickiness, Unique visitors]
+- term: Stickiness
+  aka: [DAU/MAU ratio]
+  field: Analytics
+  def: The share of monthly users active on an average day. A ratio of 20% means a typical monthly user shows up about 6 days in 30. Low values are normal for products used only occasionally, such as tax software.
+  formula: average daily active users / monthly active users
+  see: [Active users, Retention rate]
+- term: Retention rate
+  covers: [Day N retention, D1, D7, D30]
+  field: Analytics
+  def: The share of a starting group still active after a set time. Day-N retention, such as D7, counts people active on that exact day, while rolling or unbounded retention counts that day or any later one, so it reads higher.
+  formula: users still active at the later date / users in the starting group
+  see: [Cohort analysis, Stickiness, Churn rate]
+- term: Cohort analysis
+  field: Analytics
+  def: Tracking groups that share a start point, such as signup week, to see how each behaves as it ages. It separates real improvement from a change in the mix of new and old users. A segment has no such shared start date.
+  see: [Retention rate, Segment]
+- term: Funnel analysis
+  aka: [conversion funnel, fallout report]
+  field: Analytics
+  def: Counting how many people move through a set series of steps and where they stop. Results depend on whether steps must be in strict order, how long people have to finish, and whether users or sessions are counted.
+  see: [Conversion rate, Path analysis, Macro and micro conversions]
+- term: Path analysis
+  aka: [flow report, user flow, journey analysis]
+  field: Analytics
+  def: A view of the routes people actually take before or after a point. A funnel tests a route you chose, while a path report shows the ones you did not expect.
+  see: [Funnel analysis]
+- term: Activation rate
+  field: Analytics
+  def: The share of new users who reach the first moment of real value, such as sending a first invoice. Each product defines its own moment, ideally one shown to predict retention. Not the same as signup.
+  formula: new users who reach the activation step / all new users
+  see: [Retention rate]
+- term: North star metric
+  short: NSM
+  field: Analytics
+  def: One metric a company uses to track the value customers get, such as nights booked. It is meant to lead revenue, not restate it, and works best with a few input metrics that teams can move directly.
+  see: [Key performance indicator, Guardrail metric]
+- term: Session replay
+  aka: [session recording]
+  field: Analytics
+  def: A reconstruction of one visit from recorded page changes, clicks and scrolls, normally not a real video. Form fields and personal details need masking, and recording raises consent and wiretapping questions.
+  see: [Heatmap]
+- term: Heatmap
+  covers: [click map, scroll map]
+  field: Analytics
+  def: A page image shaded by how much people clicked, moved or scrolled in each area. Cursor movement is only a loose stand-in for attention. Eye-tracking heatmaps come from a separate kind of study.
+  see: [Scroll depth, Session replay]
+
+# Video and streaming
+- term: Video start
+  aka: [play, media start, view]
+  field: Analytics
+  def: A playback that began. Some tools count the press of play and others the first frame of content, so a pre-roll ad can cause a gap between them. Social platforms set their own rules for a view, which makes cross-platform totals misleading.
+  docs: adobe-analytics/setup/streaming-media
+  see: [Exits before video start, Video completion rate]
+- term: Video completion rate
+  short: VCR
+  aka: [view-through rate, completion rate]
+  field: Analytics
+  def: The share of started videos or video ads that played to the end. Unskippable ads score high regardless of interest. Do not confuse it with view-through conversions, which are sales after an ad was seen but not clicked.
+  formula: completed plays / started plays
+  see: [Quartile events, Video start]
+- term: Quartile events
+  aka: [video milestones, progress markers]
+  field: Analytics
+  def: Events sent when 25, 50, 75 and 100% of a video or video ad has played. They show where viewers leave. Decide whether a viewer who skips ahead past a marker should count.
+  see: [Video completion rate]
+- term: Media heartbeat
+  aka: [ping, video heartbeat]
+  field: Analytics
+  def: A small signal a player sends at regular intervals during playback so time watched can be measured even if the viewer closes the app. Heartbeat was also the name of Adobe's streaming media tracking product.
+  docs: adobe-analytics/setup/streaming-media
+  see: [Average minute audience, Concurrent viewers]
+- term: Watch time
+  aka: [time spent viewing, content time spent, hours viewed]
+  field: Analytics
+  def: Total time spent playing video, across all viewers. Check whether ads, pauses and buffering are included, and whether faster playback counts as clock time or content time.
+  see: [Average minute audience]
+- term: Average minute audience
+  short: AMA
+  aka: [average audience]
+  field: Analytics
+  def: The average number of people watching in any given minute of a program. If viewers watch 900,000 minutes of a 90-minute match, the AMA is 10,000. It allows streams to be compared with TV ratings, unlike a count of starts.
+  formula: total minutes watched / length of the program in minutes
+  see: [Concurrent viewers]
+- term: Concurrent viewers
+  short: CCV
+  aka: [concurrent streams]
+  covers: [peak concurrents]
+  field: Analytics
+  def: How many people or streams are playing at the same moment. Peak concurrents is the highest such moment, always at least as high as the average and usually far below the total number who tuned in.
+  see: [Average minute audience]
+- term: Reach
+  aka: [cumulative audience, cume]
+  field: Analytics
+  def: The number or share of different people exposed at least once in a period. A minimum viewing time usually applies and varies by measurer. Impressions count every exposure, so they are equal or higher.
+  see: [Deduplicated reach, Average minute audience]
+- term: Deduplicated reach
+  aka: [unduplicated reach, cross-platform reach]
+  field: Analytics
+  def: Reach across several channels with each person counted once. It cannot be found by adding the channels together. It needs a shared ID, a panel or a statistical model.
+  see: [Panel measurement]
+- term: Panel measurement
+  aka: [audience panel, ratings panel]
+  field: Analytics
+  def: Estimating an audience from a recruited group whose viewing or browsing is recorded and weighted to match the population. It knows who was watching, which device data does not, but it is weak for small audiences. Census measurement counts every device or stream.
+  see: [Automatic content recognition, Deduplicated reach]
+- term: Automatic content recognition
+  short: ACR
+  field: Analytics
+  def: Technology, often built into smart TVs, that identifies what is on screen by matching short picture or sound samples to a library. It sees content from any input, but it identifies the TV and not who is watching.
+  see: [Panel measurement]
+- term: Quality of experience
+  short: QoE
+  field: Analytics
+  def: How well playback worked for the viewer, measured by startup time, stalls, picture quality and failures. Quality of service covers the network and servers, which can look healthy while viewers still have trouble.
+  see: [Rebuffering ratio, Video startup time, Video start failure, Average bitrate]
+- term: Rebuffering ratio
+  aka: [buffer ratio, stall rate]
+  field: Analytics
+  def: The share of viewing time spent stalled while the player waits for data. The first load and pauses from seeking are normally left out. Read it with the number of stalls, since one long stall and many short ones can give the same ratio.
+  formula: stalled time / (stalled time + playing time)
+  see: [Quality of experience, Video startup time]
+- term: Video startup time
+  short: VST
+  aka: [time to first frame, join time]
+  field: Analytics
+  def: The wait between pressing play and seeing the first frame. Vendors differ on whether pre-roll ads are included, so check before comparing.
+  see: [Exits before video start, Quality of experience]
+- term: Exits before video start
+  short: EBVS
+  field: Analytics
+  def: Attempts to play where the viewer left before the first frame and no error was reported. It often reflects slow starts, though some people simply change their mind.
+  formula: attempts abandoned before the first frame / all play attempts
+  see: [Video start failure, Video startup time]
+- term: Video start failure
+  short: VSF
+  field: Analytics
+  def: A play attempt that ended with an error before the first frame, caused for example by a rights check or a missing file. Exits before video start are the attempts that end without an error.
+  formula: attempts failed before the first frame / all play attempts
+  see: [Exits before video start]
+- term: Average bitrate
+  field: Analytics
+  def: The average data rate of the video played, weighted by how long each quality level was on screen. Higher usually looks better, but newer codecs give the same picture at a lower rate, so compare like with like.
+  see: [Quality of experience]
+
+# Experimentation and statistics
+- term: A/B test
+  aka: [split test, randomized controlled experiment]
+  field: Analytics
+  def: An experiment that randomly assigns people to two versions and compares the results. Random assignment is what allows a claim of cause. A before-and-after comparison is not an A/B test.
+  docs: concepts/tracking/a-b-testing-setup
+  see: [Statistical significance, Minimum detectable effect, Sample ratio mismatch, A/A test]
+- term: A/A test
+  field: Analytics
+  def: A test that gives both groups the same experience, to check assignment and tracking. Over many runs at a 5% significance level, about 1 in 20 should still show a significant difference by chance.
+  see: [A/B test, Sample ratio mismatch]
+- term: Multivariate test
+  short: MVT
+  field: Analytics
+  def: A test of several page elements at once, in combinations, to learn which matter and how they interact. Two headlines and three images make six versions, so it needs far more traffic than an A/B test. A test with three whole versions is an A/B/n test.
+  see: [A/B test]
+- term: Multi-armed bandit
+  field: Analytics
+  def: A test that sends more traffic to the better version while it is still running. It reduces the cost of showing a weak version, but gives a less certain measure of the difference than a fixed split.
+  see: [A/B test]
+- term: Statistical significance
+  aka: [stat sig]
+  field: Analytics
+  def: A result that would be unlikely if there were no real difference, judged against a threshold set beforehand. It does not mean the effect is large or worth having.
+  see: [P-value, Confidence interval, Statistical power]
+- term: P-value
+  field: Analytics
+  def: The probability of a result at least as extreme as the one seen, assuming there is no real difference. It is not the probability that the result is due to chance, and 1 minus p is not the chance that the variant is better.
+  see: [Statistical significance, Bayesian A/B testing]
+- term: Confidence interval
+  short: CI
+  field: Analytics
+  def: A range of plausible values for the true effect. With a 95% method, about 95% of the intervals made by repeating the study would contain the true value. A wide interval means the test cannot say much yet.
+  formula: estimate ± 1.96 × standard error (for 95%, large samples)
+  see: [Standard error, Statistical significance]
+- term: Standard error
+  short: SE
+  field: Analytics
+  def: How much an estimate would vary from sample to sample. It shrinks as the sample grows, so halving it takes four times the traffic. The standard deviation describes the spread of the data itself and does not shrink this way.
+  formula: √(p × (1 - p) / n), for a conversion rate p over n users
+  see: [Confidence interval]
+- term: Statistical power
+  field: Analytics
+  def: The chance that a test detects a real effect of a given size. At 80% power, one real effect in five of that size is missed. Low power also makes the wins that do appear look bigger than they are.
+  formula: 1 - false negative rate
+  see: [Minimum detectable effect, Type I and type II errors]
+- term: Minimum detectable effect
+  short: MDE
+  field: Analytics
+  def: The smallest true effect a test is designed to pick up at its chosen power and significance level. Halving it needs about four times the sample. State whether it is relative or absolute, because 10% relative on a 5% rate is 0.5 points.
+  docs: concepts/tracking/a-b-testing-setup
+  see: [Statistical power, Sample size]
+- term: Sample size
+  field: Analytics
+  def: The number of users or other units in each group. Set it before the test from the baseline, the minimum detectable effect, power and significance level. The formula is a common shortcut for 80% power and 5% two-sided significance.
+  formula: 16 × variance / (absolute effect)², per group
+  docs: concepts/tracking/a-b-testing-setup
+  see: [Minimum detectable effect, Peeking]
+- term: Type I and type II errors
+  aka: [false positive, false negative, alpha and beta]
+  field: Analytics
+  def: A type I error finds an effect that is not there. A type II error misses one that is. The significance level sets the first rate, and power controls the second.
+  see: [Statistical power, Statistical significance]
+- term: Peeking
+  aka: [optional stopping]
+  field: Analytics
+  def: Checking a fixed-length test repeatedly and stopping as soon as it looks significant. This raises the false positive rate well above the stated level. Sequential testing methods are designed to allow it.
+  see: [Sequential testing, Sample size]
+- term: Sequential testing
+  aka: [always-valid inference, group sequential design]
+  field: Analytics
+  def: Test methods that keep error rates under control while results are checked along the way. The price is somewhat wider intervals or a larger maximum sample than a test read only once.
+  see: [Peeking]
+- term: Bayesian A/B testing
+  field: Analytics
+  def: Analysis that combines a prior belief with the data to give statements such as "a 93% chance B is better". That is the reading people often wrongly give to a p-value. The answer depends on the prior, and early stopping still carries risk.
+  see: [P-value, Confidence interval]
+- term: Multiple comparisons problem
+  aka: [multiple testing]
+  field: Analytics
+  def: The more metrics, segments or variants tested, the more likely one looks significant by luck. Twenty independent tests at 5% have about a 64% chance of at least one false positive. The Bonferroni correction divides the threshold by the number of tests.
+  formula: 1 - (1 - significance level) ^ number of tests
+  see: [Type I and type II errors]
+- term: Sample ratio mismatch
+  short: SRM
+  field: Analytics
+  def: When group sizes differ from the planned split by more than chance explains, checked with a chi-square test. It points to a fault in assignment, redirects or logging, so the result should not be trusted until it is found.
+  docs: concepts/tracking/a-b-testing-setup
+  see: [A/A test, A/B test]
+- term: Randomization unit
+  aka: [unit of assignment, unit of diversion]
+  field: Analytics
+  def: What gets assigned to a group, such as a user, device, session or store. If results are analyzed at a finer level than the assignment, for example sessions when users were assigned, simple formulas understate the uncertainty.
+  see: [A/B test, Exposure event]
+- term: Exposure event
+  aka: [experiment viewed]
+  field: Analytics
+  def: The record that a person actually reached the point where the versions differ. Counting everyone assigned instead of everyone exposed dilutes the effect with people who never saw a change.
+  docs: concepts/tracking/a-b-testing-setup
+  see: [Randomization unit]
+- term: Lift
+  aka: [uplift, relative change]
+  field: Analytics
+  def: The change in a metric against the control, usually relative. Going from 4% to 5% is a 25% relative lift and a 1 percentage point absolute lift, so say which is meant.
+  formula: (variant rate - control rate) / control rate
+  see: [Confidence interval, Holdout group]
+- term: Holdout group
+  aka: [control holdout, universal holdout]
+  field: Analytics
+  def: People deliberately kept from a campaign or a set of changes so that the total effect can be measured. It often runs longer than one test, to check that individual wins add up.
+  see: [Lift, A/B test]
+- term: Guardrail metric
+  field: Analytics
+  def: A metric that must not get worse while a test tries to improve another, such as page speed, refunds or unsubscribes. It can stop a launch even if the main metric wins.
+  see: [Overall evaluation criterion]
+- term: Overall evaluation criterion
+  short: OEC
+  aka: [primary metric]
+  field: Analytics
+  def: The measure, chosen before the test, that decides the outcome. It may be one metric or a weighted combination, and should move in the short run while predicting long-term value.
+  see: [Guardrail metric, North star metric]
+- term: CUPED
+  aka: [controlled-experiment using pre-experiment data]
+  covers: [variance reduction]
+  field: Analytics
+  def: A method that uses each user's behavior before the test to remove predictable noise from the result, giving a more precise answer from the same traffic. A correlation of 0.7 with earlier behavior removes about half the variance. It helps little with new users.
+  formula: adjusted value = value - θ × (prior value - average prior value), where θ = covariance / variance of the prior value
+  see: [Standard error, Sample size]
+- term: Novelty effect
+  field: Analytics
+  def: A temporary jump because a change is new, which fades as people get used to it. The primacy effect is the opposite, a dip while regular users relearn. Plotting the effect by days since first exposure helps to show either.
+  see: [A/B test, Holdout group]
+- term: Regression to the mean
+  field: Analytics
+  def: The tendency of an extreme result to be followed by a more ordinary one. Pages picked for a fix because they had their worst week often recover on their own, which makes the fix look good.
+  see: [A/B test]
+- term: Simpson's paradox
+  field: Analytics
+  def: When a trend within every group disappears or reverses once the groups are combined, because their sizes or mix differ. Conversion can rise on both mobile and desktop yet fall overall if traffic shifts to mobile.
+  see: [Segment, Calculated metric]
+- term: Selection bias
+  aka: [self-selection bias]
+  field: Analytics
+  def: Error from comparing groups that were different to begin with. People who use a feature may stay longer because they were already keen. Survivorship bias is one form, where those who left are missing from the data.
+  see: [A/B test]
+- term: Difference-in-differences
+  short: DiD
+  field: Analytics
+  def: A way to estimate an effect without random assignment, by comparing the change in a treated group with the change in an untreated one. It relies on both groups having moved in parallel otherwise.
+  formula: (treated after - treated before) - (control after - control before)
+  see: [Holdout group, A/B test]
+
+# Data engineering
+- term: Data warehouse
+  aka: [cloud warehouse]
+  field: Data
+  def: A central database built for analysis across many sources, such as BigQuery, Snowflake or Redshift. A data lake holds raw files of any type, and a lakehouse adds warehouse-style tables on top of one. Data Warehouse is also the name of an Adobe Analytics export feature.
+  docs: concepts/tracking/data-pipeline
+  see: [ETL and ELT, Star schema]
+- term: ETL and ELT
+  aka: ["extract, transform, load", "extract, load, transform"]
+  field: Data
+  def: Two orders for moving data into a warehouse. ETL reshapes it before loading. ELT loads the raw data first and reshapes it there. ELT keeps the raw copy, so a mistake in the logic can be fixed by running it again.
+  docs: concepts/tracking/data-pipeline
+  see: [Data warehouse, Data pipeline, Data transformation model]
+- term: Data transformation model
+  aka: [dbt model, SQL model]
+  field: Data
+  def: A saved query that turns raw tables into clean ones, kept in version control and run in order. dbt made the term common. It is unrelated to statistical and machine learning models.
+  see: [ETL and ELT]
+- term: Data pipeline
+  field: Data
+  def: The scheduled steps that move data from its sources to where it is used. The dangerous failure is the silent one, where a job succeeds but loads too little, so check row counts as well as job status.
+  docs: concepts/tracking/data-pipeline
+  see: [ETL and ELT, Idempotency, Backfill]
+- term: Reverse ETL
+  aka: [data activation, warehouse sync]
+  field: Data
+  def: Sending finished data out of the warehouse into tools such as a CRM, email platform or ad account. It overlaps with a customer data platform, but the warehouse stays the source of truth.
+  see: [Customer data platform, Data warehouse]
+- term: Customer data platform
+  short: CDP
+  field: Data
+  def: Software that joins customer data from many sources into lasting profiles and makes them available to other tools. A CRM holds records of known contacts and sales activity, and a DMP mainly held anonymous ad audiences. Products sold as CDPs vary a great deal.
+  see: [Reverse ETL, Identity resolution, Data management platform]
+- term: Data management platform
+  short: DMP
+  field: Data
+  def: Software that builds advertising audiences, mostly from anonymous cookies and third-party data. Its value fell as browsers blocked third-party cookies. A CDP keeps longer-lived profiles of known customers.
+  see: [Customer data platform, Third-party cookie]
+- term: Event-level data
+  aka: [raw data, hit-level data, data feed]
+  field: Data
+  def: One row per event, before any summary, as in an export to a warehouse. It allows any question to be asked, but its totals often differ from the vendor's interface, which applies filters, modeling and estimates.
+  docs: google-analytics/setup/bigquery-export
+  see: [Data warehouse, Data discrepancy]
+- term: Star schema
+  aka: [dimensional model, fact and dimension tables]
+  field: Data
+  def: A table layout with a central fact table of events or sales, linked to dimension tables that describe products, dates or customers. It makes reports simpler to write and faster to run.
+  see: [Grain, Slowly changing dimension]
+- term: Grain
+  aka: [granularity, level of detail]
+  field: Data
+  def: What one row in a table stands for, such as one order or one item in an order. Joining tables of different grain without care repeats rows and inflates totals.
+  see: [Star schema, Fan-out]
+- term: Fan-out
+  aka: [join duplication, row explosion]
+  field: Data
+  def: When a join matches one row to several, so its values repeat and sums come out too high. Joining orders to order lines and then adding up the order total is the classic case. In messaging systems, fan-out means sending one message to many receivers.
+  see: [Grain]
+- term: Slowly changing dimension
+  short: SCD
+  field: Data
+  def: A descriptive value that changes now and then, such as a customer's region, and the method for storing it. Type 1 overwrites the old value. Type 2 adds a dated row, so past sales keep the region they had.
+  see: [Star schema, User property]
+- term: Approximate count distinct
+  covers: [HyperLogLog, HLL]
+  field: Data
+  def: A fast estimate of how many different values there are, used for user counts in large data. Repeat queries and exact counts may differ slightly. HyperLogLog sketches can be merged across days, which plain unique counts cannot.
+  see: [Unique visitors]
+- term: Idempotency
+  aka: [idempotent job, idempotency key]
+  field: Data
+  def: The property that running something twice gives the same result as running it once. In a pipeline it means a retry does not load the same day twice. In an API, a unique key lets the server ignore a repeat.
+  docs: concepts/tracking/data-pipeline
+  see: [Event deduplication, Backfill]
+- term: Backfill
+  field: Data
+  def: Loading or recalculating data for past dates, after a fix, a new source or an outage. It only works if the source still holds the history, and changes that were never recorded cannot be recovered.
+  see: [Idempotency, Late-arriving data]
+- term: Late-arriving data
+  aka: [late events]
+  field: Data
+  def: Records that turn up after their period has been processed, such as events queued on an offline phone. Jobs usually handle this by reprocessing the last few days.
+  docs: concepts/tracking/data-pipeline
+  see: [Data freshness, Offline event queuing]
+- term: Webhook
+  field: Data
+  def: A message one system sends to another by HTTP when something happens, such as a paid order. It saves asking an API again and again. Delivery can fail, repeat or come out of order, so the receiver must cope with all three.
+  docs: concepts/tracking/webhook-failures
+  see: [Idempotency]
+- term: Schema validation
+  aka: [JSON Schema validation, event validation]
+  field: Data
+  def: Checking data against a written definition of its fields and types. Bad events can be blocked, set aside or only flagged. A data contract goes further and adds ownership and promises about changes.
+  docs: concepts/tracking/schema-validation
+  see: [Tracking plan]
+- term: Semantic layer
+  aka: [metrics layer]
+  field: Data
+  def: A shared place where business metrics are defined once, so every dashboard works out revenue the same way. It sits between the warehouse and the reporting tools. Not related to semantic HTML or semantic search.
+  see: [Metric, Data warehouse]
+- term: Data discrepancy
+  aka: [data variance, reconciliation gap]
+  field: Data
+  def: A gap between two systems that should agree, such as analytics and the order database. Some gap is normal because of blockers, consent, time zones and different definitions. A sudden change in its size matters more than the gap itself.
+  docs: concepts/tracking/data-discrepancies
+  see: [Event-level data, Ad blocker]
+# Attribution
+- term: Attribution model
+  aka: [attribution]
+  covers: [first click, last click, data-driven attribution]
+  field: Analytics
+  def: The rule that shares out credit for a conversion among the ads and visits before it. Last click gives it all to the final one, first click to the first, and data-driven models estimate shares from past paths. It divides credit and does not prove what caused the sale.
+  docs: concepts/tracking/attribution-issues
+  see: [Multi-touch attribution, Lookback window, Incrementality]
+- term: Multi-touch attribution
+  short: MTA
+  covers: [linear attribution, position-based attribution, time decay]
+  field: Analytics
+  def: Attribution that splits credit across several touches on one person's path instead of giving it all to one. It depends on recognizing the same person each time, so consent refusals, blocked cookies and device changes leave gaps in the path.
+  see: [Attribution model, Marketing mix modeling]
+- term: Marketing mix modeling
+  short: MMM
+  aka: [media mix modeling]
+  field: Analytics
+  def: A statistical model that estimates each channel's effect on sales from totals over time, allowing for price, season and other factors. It needs no user tracking and can include TV and print. The results depend on its assumptions, so check them against experiments.
+  see: [Multi-touch attribution, Geo experiment, Marginal ROAS]

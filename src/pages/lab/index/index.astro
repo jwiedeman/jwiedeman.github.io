@@ -1,0 +1,625 @@
+---
+import '../../../styles/index-list.css';
+import Layout from '../../../layouts/Layout.astro';
+import PageHeader from '../../../components/PageHeader.astro';
+import { FIELDS, loadTerms, readTerms } from '../../../lib/index-terms.mjs';
+
+// Curated module and tactic order; titles and descriptions come from each page's frontmatter.
+const modules = [
+  {
+    dir: "strategy-and-objectives",
+    name: "Strategy & Objectives",
+    slugs: [
+      "north-star-metric",
+      "jobs-to-be-done-map",
+      "category-design-reframe",
+      "strategic-narrative",
+      "moat-defensibility-story",
+      "rice-ice-prioritization"
+    ]
+  },
+  {
+    dir: "market-research-and-segmentation",
+    name: "Market Research & Segmentation",
+    slugs: [
+      "qual-interviews-5-whys",
+      "conjoint-feature-trade-offs",
+      "rfm-behavioral-segments",
+      "intent-mining-search-forums",
+      "tam-sam-som-sizing",
+      "journey-stage-mapping"
+    ]
+  },
+  {
+    dir: "positioning-and-brand",
+    name: "Positioning & Brand",
+    slugs: [
+      "positioning-a-b-tests",
+      "value-prop-hierarchy",
+      "category-entry-points",
+      "brand-archetypes",
+      "distinctive-brand-assets",
+      "naming-tagline-tests",
+      "visual-identity-guardrails",
+      "brand-mascot-character"
+    ]
+  },
+  {
+    dir: "product-and-packaging",
+    name: "Product & Packaging",
+    slugs: [
+      "freemium-tiering",
+      "bundle-unbundle",
+      "feature-gating",
+      "limited-drops-editions",
+      "starter-kits-samples",
+      "packaging-as-media-qr"
+    ]
+  },
+  {
+    dir: "pricing-and-offers",
+    name: "Pricing & Offers",
+    slugs: [
+      "anchoring-decoy-price",
+      "charm-pricing-99-97",
+      "good-better-best-tiers",
+      "dynamic-demand-pricing",
+      "geo-pricing",
+      "bundled-discounts",
+      "subscribe-and-save",
+      "free-shipping-threshold",
+      "risk-reversal-guarantee",
+      "buy-now-pay-later"
+    ]
+  },
+  {
+    dir: "paid-media",
+    name: "Paid Media",
+    slugs: [
+      "tofu-mofu-bofu-structure",
+      "creative-matrix-testing",
+      "broad-plus-algo-bidding",
+      "lookalikes",
+      "sequential-remarketing",
+      "whitelisted-ugc-ads",
+      "lead-magnet-to-tripwire",
+      "seasonal-event-hijacks",
+      "geo-bid-mods",
+      "dayparting",
+      "holdout-incrementality",
+      "cross-channel-sequencing",
+      "native-lead-forms",
+      "programmatic-native"
+    ]
+  },
+  {
+    dir: "seo-and-content",
+    name: "SEO & Content",
+    slugs: [
+      "topic-clusters-pillars",
+      "programmatic-seo",
+      "internal-linking-entity",
+      "schema-rich-results",
+      "content-refresh-cycles",
+      "pain-claim-gain-posts",
+      "pov-thought-leadership",
+      "data-studies-for-links",
+      "glossary-academy-builds",
+      "ugc-q-and-a-harvesting",
+      "e-e-a-t-signals",
+      "video-seo-chapters"
+    ]
+  },
+  {
+    dir: "social-and-community",
+    name: "Social & Community",
+    slugs: [
+      "repurposing-flywheel",
+      "trend-jacking-rules",
+      "duets-remixes",
+      "localized-memes",
+      "challenge-formats",
+      "live-plus-timed-offers",
+      "proof-carousels",
+      "employee-advocacy",
+      "amas",
+      "reddit-discord-presence",
+      "social-listening-loops",
+      "dm-funnel-scripts"
+    ]
+  },
+  {
+    dir: "influencer-and-partnerships",
+    name: "Influencer & Partnerships",
+    slugs: [
+      "product-seeding",
+      "affiliate-codes-utms",
+      "whitelisting-licensing",
+      "co-branded-drops",
+      "expert-kol-endorsements",
+      "marketplace-bundles",
+      "joint-webinars-lives",
+      "brand-swaps"
+    ]
+  },
+  {
+    dir: "virality-and-referrals",
+    name: "Virality & Referrals",
+    slugs: [
+      "double-sided-rewards",
+      "milestone-waitlists",
+      "feature-unlock-invites",
+      "social-unlock-walls",
+      "leaderboards-streaks",
+      "gifting-features",
+      "shareable-templates",
+      "powered-by-watermark"
+    ]
+  },
+  {
+    dir: "conversion-and-ux-cro",
+    name: "Conversion & UX/CRO",
+    slugs: [
+      "message-market-match",
+      "above-fold-clarity",
+      "one-tap-autofill",
+      "honest-urgency-stock",
+      "trust-badges-density",
+      "exit-intent-offers",
+      "multi-step-forms",
+      "quiz-funnels",
+      "advertorial-pre-sells",
+      "checkout-cross-upsells",
+      "post-purchase-upsells",
+      "onsite-personalization",
+      "ugc-review-widgets",
+      "sticky-ctas-bars",
+      "speed-core-web-vitals",
+      "accessibility-fixes"
+    ]
+  },
+  {
+    dir: "lifecycle-and-retention-email-sms-app",
+    name: "Lifecycle & Retention (Email/SMS/App)",
+    slugs: [
+      "welcome-series",
+      "cart-browse-abandonment",
+      "post-purchase-education",
+      "replenishment-reminders",
+      "churn-reason-win-backs",
+      "pillar-newsletter",
+      "vip-loyalty-tiers",
+      "preference-center",
+      "usage-milestone-nudges",
+      "in-app-messaging",
+      "re-activation-offers",
+      "nps-timed-referral-asks",
+      "review-ugc-requests",
+      "renewal-dunning-ops"
+    ]
+  },
+  {
+    dir: "sales-led-and-b2b-abm",
+    name: "Sales-Led & B2B ABM",
+    slugs: [
+      "icp-scoring-model",
+      "tiered-account-lists",
+      "intent-triggered-outreach",
+      "multithreading-sequences",
+      "abm-landing-pages",
+      "executive-gifting-mailers",
+      "c-suite-roundtables",
+      "verticalized-case-studies"
+    ]
+  },
+  {
+    dir: "events-pr-and-offline",
+    name: "Events, PR & Offline",
+    slugs: [
+      "pitch-angles-calendar",
+      "speaking-slots",
+      "guerrilla-activations",
+      "booth-theater",
+      "experiential-pop-ups",
+      "sponsorship-plus-stage",
+      "rapid-newsjacking",
+      "prable-data-reports"
+    ]
+  },
+  {
+    dir: "local-and-field-marketing",
+    name: "Local & Field Marketing",
+    slugs: [
+      "google-biz-profile-ops",
+      "local-citations-reviews",
+      "flyers-door-hangers-plus-qr",
+      "community-sponsorships",
+      "street-teams-sampling",
+      "nextdoor-ads"
+    ]
+  },
+  {
+    dir: "ecommerce-and-checkout",
+    name: "Ecommerce & Checkout",
+    slugs: [
+      "one-click-checkout",
+      "free-returns-exchanges",
+      "size-fit-calculators",
+      "build-your-own-bundles",
+      "skip-pause-subscriptions",
+      "pre-order-back-in-stock",
+      "gift-with-purchase-tiers",
+      "shop-the-look-modules",
+      "buy-the-set-collections",
+      "tracking-page-upsells"
+    ]
+  },
+  {
+    dir: "mobile-app-growth",
+    name: "Mobile/App Growth",
+    slugs: [
+      "aso-metadata-tests",
+      "aha-moment-onboarding",
+      "push-cadences",
+      "feature-flag-experiments",
+      "rating-prompts-post-win",
+      "deep-linking"
+    ]
+  },
+  {
+    dir: "data-experimentation-and-analytics",
+    name: "Data, Experimentation & Analytics",
+    slugs: [
+      "north-star-dashboard",
+      "mmm-vs-mta-triangulation",
+      "geo-holdouts",
+      "synthetic-controls",
+      "cohort-rfm-tracking",
+      "platform-lift-studies",
+      "creative-taxonomy",
+      "survey-based-lift",
+      "diff-in-diff-analysis",
+      "server-side-conversions"
+    ]
+  },
+  {
+    dir: "behavioral-psychology-and-messaging",
+    name: "Behavioral Psychology & Messaging",
+    slugs: [
+      "reciprocity",
+      "social-proof",
+      "scarcity",
+      "authority",
+      "consistency",
+      "liking",
+      "unity-identity",
+      "loss-aversion",
+      "anchoring",
+      "framing",
+      "decoy-effect",
+      "endowment",
+      "zeigarnik",
+      "goal-gradient",
+      "peak-end-rule",
+      "hyperbolic-discounting",
+      "choice-reduction",
+      "temporal-reframing",
+      "narrative-hero-framing",
+      "metaphor-led-copy"
+    ]
+  },
+  {
+    dir: "platform-specific-micro-plays",
+    name: "Platform-Specific Micro-plays",
+    slugs: [
+      "meta-advantage-plus-shopping",
+      "meta-conversions-api",
+      "meta-thumb-stop-testing",
+      "google-performance-max",
+      "google-dsa-coverage",
+      "google-shopping-feed-ops",
+      "tiktok-spark-ads",
+      "tiktok-sound-on-hooks",
+      "linkedin-conversation-ads",
+      "youtube-6-sec-bumpers",
+      "amazon-subscribe-and-save",
+      "product-hunt-launch-orchestration"
+    ]
+  }
+];
+
+// Modules that belong to a term field show up under that field in the filter too.
+const FIELD_OF_MODULE: Record<string, string> = {
+  'paid-media': 'Advertising',
+  'platform-specific-micro-plays': 'Advertising',
+  'data-experimentation-and-analytics': 'Analytics',
+  'seo-and-content': 'SEO',
+  'conversion-and-ux-cro': 'Web',
+  'ecommerce-and-checkout': 'Ecommerce',
+  'lifecycle-and-retention-email-sms-app': 'Email',
+  'positioning-and-brand': 'Brand',
+  'mobile-app-growth': 'Mobile',
+  'sales-led-and-b2b-abm': 'Sales',
+};
+
+const pages = import.meta.glob<{ frontmatter: { title: string; description: string } }>('./*/*.md', { eager: true });
+const sections = modules.map((mod) => ({
+  ...mod,
+  tactics: mod.slugs.map((slug) => {
+    const page = pages[`./${mod.dir}/${slug}.md`];
+    if (!page) throw new Error(`Missing tactic page: ${mod.dir}/${slug}`);
+    return { title: page.frontmatter.title, description: page.frontmatter.description, href: `/lab/index/${mod.dir}/${slug}/`, dir: mod.dir };
+  }),
+}));
+
+// A build stops on a bad term. In dev the page stays up and prints the problem.
+let terms;
+if (import.meta.env.PROD) terms = loadTerms();
+else {
+  const read = readTerms();
+  if (read.errors.length) console.warn(`Index terms:\n  ${read.errors.join('\n  ')}`);
+  terms = read.terms;
+}
+
+const tactics = sections.flatMap((s) => s.tactics);
+const rows = [...terms.map((term) => ({ name: term.term, term, tactic: null })), ...tactics.map((tactic) => ({ name: tactic.title, term: null, tactic }))].sort(
+  (a, b) => a.name.localeCompare(b.name, 'en', { numeric: true, ignorePunctuation: true }) || (a.term ? -1 : 1),
+);
+const letterOf = (name: string) => {
+  const c = name.normalize('NFD').replace(/[^a-z0-9]/gi, '')[0]?.toUpperCase() ?? '#';
+  return /[A-Z]/.test(c) ? c : '#';
+};
+const letters = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((letter) => ({
+  letter,
+  id: letter === '#' ? 'letter-0' : `letter-${letter.toLowerCase()}`,
+  label: letter === '#' ? 'Numbers' : letter,
+  rows: rows.filter((r) => letterOf(r.name) === letter),
+}));
+const usedFields = FIELDS.filter((f) => terms.some((t) => t.field === f) || Object.values(FIELD_OF_MODULE).includes(f));
+
+const description = `Industry terms and marketing tactics from A to Z: ${terms.length} terms defined in plain words and ${tactics.length} tactics with how-to pages.`;
+const pageUrl = new URL('/lab/index/', Astro.site).href;
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'DefinedTermSet',
+  '@id': pageUrl,
+  url: pageUrl,
+  name: 'Index of analytics, advertising and marketing terms',
+  hasDefinedTerm: terms.map((t) => ({ '@type': 'DefinedTerm', name: t.term, ...(t.short && { termCode: t.short }), url: `${pageUrl}#${t.slug}` })),
+};
+---
+<Layout title="Index" description={description} headingTracker={false} structuredData={structuredData}>
+  <div class="container ix">
+    <PageHeader title="Index" dept="Lab" meta={[`${terms.length} terms`, `${tactics.length} tactics`]} />
+
+    <p class="ix-intro">Terms open in place. Tactics (→) go to their own page. You can also <a href="#modules">browse tactics by module</a>.</p>
+
+    <div class="ix-find" role="search" aria-label="Filter the index" data-ix-find data-pagefind-ignore hidden>
+      <div class="ix-find__row">
+        <label class="ix-find__q">
+          <span class="sr-only">Filter by term, abbreviation or other name</span>
+          <span aria-hidden="true">/</span>
+          <input type="search" placeholder="Find a term" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-ix-q />
+        </label>
+        <a class="ix-find__letters" href="#letters">A–Z</a>
+      </div>
+    </div>
+
+    <div class="ix-filters" data-ix-filters data-pagefind-ignore hidden>
+      <div class="ix-kinds" role="group" aria-label="Kind">
+        <button type="button" data-kind="" aria-pressed="true">All</button>
+        <button type="button" data-kind="term" aria-pressed="false">Terms</button>
+        <button type="button" data-kind="tactic" aria-pressed="false">Tactics</button>
+      </div>
+      <label class="ix-field">
+        <span class="sr-only">Field or module</span>
+        <select data-ix-field>
+          <option value="">All fields</option>
+          <optgroup label="Field">
+            {usedFields.map((f) => <option value={f}>{f}</option>)}
+          </optgroup>
+          <optgroup label="Tactic module">
+            {sections.map((s) => <option value={s.dir}>{s.name}</option>)}
+          </optgroup>
+        </select>
+      </label>
+      <p class="ix-status" role="status" data-ix-status></p>
+    </div>
+
+    <nav class="ix-letters" id="letters" aria-label="Jump to letter" data-pagefind-ignore>
+      {letters.map((l) => (
+        <a href={l.rows.length ? `#${l.id}` : undefined} data-letter={l.id} aria-label={l.label} aria-disabled={l.rows.length ? undefined : 'true'}>{l.letter}</a>
+      ))}
+    </nav>
+
+    <div class="ix-none" data-ix-none hidden>
+      <p>Nothing here matches that.</p>
+      <button type="button" data-ix-clear>Clear filters</button>
+    </div>
+    <p class="ix-full" data-ix-full data-pagefind-ignore hidden><a href="/search/">Search the full text of every page</a></p>
+
+    <div class="ix-list">
+      {letters.filter((l) => l.rows.length).map((l) => (
+        <section class="ix-letter" aria-labelledby={l.id}>
+          <h2 id={l.id}><span aria-hidden="true">{l.letter}</span><span class="sr-only">{l.label}</span></h2>
+          <ul>
+            {l.rows.map(({ term, tactic }) => term ? (
+              <li id={term.slug} data-kind="term" data-field={term.field}>
+                {term.alias && <span id={term.alias} class="ix-alias"></span>}
+                <details>
+                  <summary><span class="ix-name">{term.term}{term.short && <>{' '}<abbr>{term.short}</abbr></>}</span><span class="ix-tag">{term.field}</span></summary>
+                  <div class="ix-body">
+                    <p>{term.def}</p>
+                    {term.formula && <p class="ix-formula"><span class="ix-label">Formula</span><span>{term.formula}</span></p>}
+                    {term.aka.length > 0 && <p class="ix-meta"><span class="ix-label">Also called</span><span data-aka>{term.aka.join(', ')}</span></p>}
+                    {term.covers.length > 0 && <p class="ix-meta"><span class="ix-label">Also covers</span><span data-aka>{term.covers.join(', ')}</span></p>}
+                    {term.related.length > 0 && (
+                      <p class="ix-meta"><span class="ix-label">Related</span><span class="ix-links">{term.related.map((r) => <a href={`#${r.slug}`}>{r.term}</a>)}</span></p>
+                    )}
+                    {term.docsUrl && <p class="ix-meta"><span class="ix-label">Docs</span><span class="ix-links"><a href={term.docsUrl}>{term.docsTitle}</a></span></p>}
+                    <p class="ix-meta" data-pagefind-ignore><span class="ix-label">Link</span><span class="ix-links"><a href={`#${term.slug}`} aria-label={`Link to ${term.term}`}>#{term.slug}</a></span></p>
+                  </div>
+                </details>
+              </li>
+            ) : (
+              <li data-kind="tactic" data-field={FIELD_OF_MODULE[tactic.dir]} data-module={tactic.dir}>
+                <a class="ix-tactic" href={tactic.href}><span class="ix-name">{tactic.title}</span><span class="ix-tag">Tactic</span></a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+
+    <section class="ix-modules" aria-labelledby="modules" data-ix-modules data-pagefind-ignore>
+      <h2 id="modules">Tactics by module</h2>
+      {sections.map((s) => (
+        <details id={s.dir}>
+          <summary><h3>{s.name}</h3><span class="ix-tag">{s.tactics.length}</span></summary>
+          <ul>
+            {s.tactics.map((t) => <li><a href={t.href}><span>{t.title}</span><span>{t.description}</span></a></li>)}
+          </ul>
+        </details>
+      ))}
+    </section>
+  </div>
+</Layout>
+
+<script>
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const root = $('.ix');
+  const input = $<HTMLInputElement>('[data-ix-q]');
+  const field = $<HTMLSelectElement>('[data-ix-field]');
+  const kinds = [...root.querySelectorAll<HTMLButtonElement>('.ix-kinds button')];
+  const status = $('[data-ix-status]');
+  const none = $('[data-ix-none]');
+  const full = $('[data-ix-full]');
+  const modules = $('[data-ix-modules]');
+  let kind = '';
+
+  const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f'’.]/g, '').toLowerCase();
+  const words = (s: string) => plain(s).split(/[^a-z0-9]+/).filter(Boolean);
+  // Every typed word must start a word, so "ctr" does not match "electronic".
+  // Joined spellings are added too: "e-commerce" is found by "ecommerce", "A/B" by "ab".
+  const haystack = (s: string) => ` ${[...words(s), ...plain(s).split(/\s+/).map((w) => w.replace(/[^a-z0-9]/g, ''))].join(' ')}`;
+
+  const groups = [...root.querySelectorAll<HTMLElement>('.ix-letter')].map((el) => {
+    const id = el.querySelector('h2')!.id;
+    return {
+      el,
+      jump: root.querySelector<HTMLAnchorElement>(`[data-letter="${id}"]`)!,
+      href: `#${id}`,
+      rows: [...el.querySelectorAll<HTMLElement>('ul > li')].map((li) => ({
+        li,
+        kind: li.dataset.kind,
+        field: li.dataset.field,
+        module: li.dataset.module,
+        text: haystack(`${li.querySelector('.ix-name')!.textContent} ${[...li.querySelectorAll('[data-aka]')].map((e) => e.textContent).join(' ')}`),
+      })),
+    };
+  });
+  const total = groups.reduce((n, g) => n + g.rows.length, 0);
+
+  function apply() {
+    // Each typed chunk matches by its parts or joined, so "e-commerce" and "ecommerce" find the same rows.
+    const tokens = plain(input.value).split(/\s+/).map((c) => ({ parts: words(c), joined: words(c).join('') })).filter((c) => c.joined);
+    const starts = (text: string, w: string) => text.includes(` ${w}`);
+    const f = field.value;
+    let shown = 0;
+    for (const g of groups) {
+      let here = 0;
+      for (const r of g.rows) {
+        const ok = (!kind || r.kind === kind) && (!f || r.field === f || r.module === f) && tokens.every((t) => starts(r.text, t.joined) || t.parts.every((w) => starts(r.text, w)));
+        r.li.hidden = !ok;
+        if (ok) here++;
+      }
+      g.el.hidden = !here;
+      if (here) {
+        g.jump.setAttribute('href', g.href);
+        g.jump.removeAttribute('aria-disabled');
+      } else {
+        g.jump.removeAttribute('href');
+        g.jump.setAttribute('aria-disabled', 'true');
+      }
+      shown += here;
+    }
+    const q = input.value.trim();
+    const active = Boolean(q || kind || f);
+    kinds.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
+    modules.hidden = active;
+    none.hidden = shown > 0;
+    full.hidden = !q;
+    full.querySelector('a')!.href = `/search/?q=${encodeURIComponent(q)}`;
+    status.textContent = active ? `${shown} of ${total}` : `${total} entries`;
+
+    const url = new URL(location.href);
+    for (const [k, v] of [['q', q], ['kind', kind], ['field', f]]) v ? url.searchParams.set(k, v) : url.searchParams.delete(k);
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
+  }
+
+  function clear() {
+    input.value = '';
+    field.value = '';
+    kind = '';
+    apply();
+  }
+
+  /** Open the term or module a hash points at. Abbreviations work: #roas opens Return on ad spend. */
+  function reveal(hash: string) {
+    let id = '';
+    try {
+      id = decodeURIComponent(hash.slice(1));
+    } catch {}
+    const target = id && (document.getElementById(id) ?? document.getElementById(id.toLowerCase()));
+    if (!target || !root.contains(target)) return null;
+    const row = target.closest<HTMLElement>('.ix-list li') ?? target;
+    if (row.closest('[hidden]')) clear();
+    const details = row.matches('details') ? row : row.querySelector(':scope > details');
+    if (details) (details as HTMLDetailsElement).open = true;
+    return row;
+  }
+
+  function openHash() {
+    const row = reveal(location.hash);
+    if (!row) return;
+    // Settle on the full-name anchor, which also marks the row as :target.
+    if (row.id !== location.hash.slice(1)) location.replace(`#${row.id}`);
+    else row.scrollIntoView();
+  }
+
+  const params = new URLSearchParams(location.search);
+  input.value = params.get('q') ?? '';
+  field.value = params.get('field') ?? '';
+  if (field.selectedIndex < 0) field.value = '';
+  kind = kinds.find((b) => b.dataset.kind === params.get('kind'))?.dataset.kind ?? '';
+
+  $('[data-ix-find]').hidden = false;
+  $('[data-ix-filters]').hidden = false;
+  apply();
+  openHash();
+
+  /** The sticky filter can be used from far down the page, where a shorter list would end above the view. */
+  function filter() {
+    apply();
+    const list = root.querySelector('.ix-list')!;
+    if (list.getBoundingClientRect().top < 0) $('.ix-intro').scrollIntoView({ behavior: 'instant' });
+  }
+
+  input.addEventListener('input', filter);
+  field.addEventListener('change', filter);
+  kinds.forEach((b) => b.addEventListener('click', () => ((kind = b.dataset.kind!), filter())));
+  $('[data-ix-clear]').addEventListener('click', () => (clear(), input.focus()));
+  addEventListener('hashchange', openHash);
+  // Runs before the browser scrolls, so the target is open and visible by then.
+  root.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
+    if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) reveal(a.hash);
+  });
+  // "/" focuses the filter, as the site search does elsewhere.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) return;
+    e.preventDefault();
+    input.focus();
+  });
+</script>
