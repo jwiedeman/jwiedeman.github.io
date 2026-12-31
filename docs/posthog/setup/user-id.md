@@ -58,6 +58,8 @@ sources:
 order: 4
 ---
 
+Call `posthog.identify("USER_ID")` when someone signs up or logs in, and `posthog.reset()` when they log out.[^1]
+
 Every event has a `distinct_id`. Before log-in the SDK makes up an anonymous one and keeps it in the browser. `identify()` tells PostHog which real user that browser belongs to, and joins the two IDs.[^1]
 
 ## The calls

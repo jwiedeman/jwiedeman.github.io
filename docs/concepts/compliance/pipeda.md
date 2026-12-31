@@ -3,13 +3,28 @@ title: "PIPEDA (Canada)"
 group: "Privacy: rest of the world"
 order: 2
 terms: ["PIPEDA"]
-summary: "Which Canadian and foreign sites the federal privacy law covers, when opt-out consent is enough for tracking, and the bill that would replace it."
+summary: "What Canada's federal privacy law requires of a website, which sites it covers, when opt-out consent is enough for tracking, how high the fines go, and the bill that would replace it."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 recheck: 2027-02-15
 sources:
   - url: https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/acts/P-8.6.xml
     quotes:
+      - "AMENDMENTS NOT IN FORCE"
+      - "if both organizations are subject to a data mobility framework"
+      - "shall designate an individual or individuals who are accountable"
+      - "shall be identified by the organization at or before the time the information is collected"
+      - "shall be limited to that which is necessary for the purposes identified by the organization"
+      - "shall not be used or disclosed for purposes other than those for which it was collected, except with the consent of the individual or as required by law"
+      - "as accurate, complete, and up-to-date as is necessary for the purposes for which it is to be used"
+      - "shall make readily available to individuals specific information about its policies and practices"
+      - "Personal information shall be retained only as long as necessary for the fulfilment of those purposes"
+      - "shall be protected by security safeguards appropriate to the sensitivity of the information"
+      - "shall be given access to that information"
+      - "shall be able to address a challenge concerning compliance"
+      - "liable to a fine not exceeding $10,000"
+      - "shall retain the information for as long as is necessary to allow the individual to exhaust any recourse"
+      - "No employer shall dismiss, suspend, demote, discipline, harass or otherwise disadvantage an employee"
       - "collects, uses or discloses in the course of commercial activities"
       - "means information about an identifiable individual"
       - "only for purposes that a reasonable person would consider are appropriate in the circumstances"
@@ -67,13 +82,30 @@ sources:
       - "Individuals are able to easily opt-out of the practice"
 ---
 
-The Personal Information Protection and Electronic Documents Act covers personal information an organization handles in the course of commercial activity (section 4).[^1] It is looser than the [GDPR](doc:concepts/compliance/gdpr) on consent and much weaker on penalties, and a bill to replace it is before Parliament.
+PIPEDA, the Personal Information Protection and Electronic Documents Act, is Canada's federal privacy law for personal information that an organization handles in the course of commercial activity (section 4). It generally requires consent, along with a stated purpose, collection limited to that purpose, suitable security, and access for the person concerned.[^1] It is looser than the [GDPR](doc:concepts/compliance/gdpr) on consent and much weaker on penalties, and a bill to replace it is before Parliament.
 
 ## Which law applies where
 
 Quebec, Alberta and British Columbia have their own private-sector laws. An organization covered by one is exempt from PIPEDA for what it does within Quebec,[^2] Alberta[^3] or British Columbia.[^4] Federally regulated businesses do not get the exemption.[^2] The exemption also stops at the provincial border, and a national site will usually answer to more than one law. Read the Quebec act separately, because meeting PIPEDA does not show that you meet it.
 
 A foreign site can be covered too. In 2017 the Federal Court applied PIPEDA to a Romanian website that republished Canadian court decisions, holding that the location of the operator and server does not decide the matter. What counted was Canadian content, targeting of Canadians and effects felt in Canada. The operator was ordered to pay CA$5,000 in damages.[^5]
+
+## What PIPEDA requires
+
+The core of the law is ten principles in Schedule 1.[^1] The right-hand column is our own reading for a website.
+
+| Principle | What it asks for | On a website |
+|---|---|---|
+| 1. Accountability | A named person answers for compliance | Give a privacy contact in the policy |
+| 2. Identifying purposes | State the purpose at or before collection | Say what a form or tag is for where it collects |
+| 3. Consent | Knowledge and consent, except where inappropriate | See the next section |
+| 4. Limiting collection | Only what the purpose needs | Drop form fields and tags nobody uses |
+| 5. Limiting use, disclosure and retention | No new use without consent unless the law requires it, and no keeping data longer than needed | Set a retention period in each tool |
+| 6. Accuracy | As accurate as the purpose needs | Let people correct their account |
+| 7. Safeguards | Security that fits the sensitivity | Limit who can export customer data |
+| 8. Openness | Policies that are easy to get | Link the privacy policy from every page |
+| 9. Individual access | People can see their data and have it corrected | Have a way to find one person's data in every vendor |
+| 10. Challenging compliance | People can complain to the named person | Answer complaints, and keep a record |
 
 ## Tracking can run on opt-out consent, within limits
 
@@ -94,9 +126,19 @@ So a banner that loads advertising tags first and offers an opt-out can be lawfu
 
 Answer an access request within 30 days (section 8). Report a breach to the Commissioner, and tell the people affected, as soon as feasible if it creates a real risk of significant harm (section 10.1).[^1] Keep a record of every breach for 24 months, including the ones you did not have to report.[^7]
 
-## Enforcement is slow, for now
+## Fines stop at CA$100,000, for now
 
-Fines of up to CA$100,000 exist only for specific offenses, such as knowingly failing to report a breach or obstructing an investigation (section 28). For anything else a complainant has to go to the Federal Court, which can order changes and award damages (section 16).[^1]
+The highest fine under PIPEDA is CA$100,000, or CA$10,000 on summary conviction. It applies only to a few offenses (section 28): obstructing the Commissioner, or knowingly
+
+- failing to report a breach, to tell the people affected, or to keep records of breaches
+- destroying information that someone has asked to see
+- punishing an employee who reports a violation
+
+For anything else a complainant has to go to the Federal Court, which can order changes and award damages (section 16).[^1]
+
+## A data transfer right is waiting
+
+An amendment passed in 2026 adds a right to have an organization send your data to another one you name. It works only if both belong to a "data mobility framework" set up by regulation. The federal text of March 2026 still lists it as not in force.[^1]
 
 ## Bill C-36 would replace it
 

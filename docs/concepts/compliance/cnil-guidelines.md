@@ -5,7 +5,7 @@ order: 4
 terms: ["CNIL"]
 summary: "The French regulator's rules for cookie banners, consent-free analytics and email tracking pixels, and what it fines."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.cnil.fr/en/cookies-and-other-tracking-devices-cnil-publishes-new-guidelines
     quotes:
@@ -78,9 +78,16 @@ sources:
     quotes:
       - "83 sanctions were issued by the CNIL, for a total amount of €486,839,500"
       - "Twenty-one entities were sanctioned by the restricted committee or under the simplified sanction procedure for various breaches of the rules on trackers"
+  - url: https://www.cnil.fr/en/cnils-missions
+    quotes:
+      - "CNIL's guidelines and recommendations (in French)"
+      - "million visits on CNIL's websites (cnil.fr and linc.cnil.fr)"
+      - "Commission Nationale de l’Informatique et des Libertés"
 ---
 
-The CNIL is France's data protection regulator. It enforces the [GDPR](doc:concepts/compliance/gdpr) and Article 82 of the French data protection act, which is France's version of the [ePrivacy cookie rule](doc:concepts/compliance/eprivacy-directive).[^1] It is worth reading even if France is only one of your markets, because it publishes unusually exact instructions and fines sites that ignore them.
+The CNIL (Commission Nationale de l'Informatique et des Libertés) is France's data protection regulator. Its cookie guidelines say that refusing must be as easy as accepting,[^2] and that some analytics can run without consent.[^4] It enforces the [GDPR](doc:concepts/compliance/gdpr) and Article 82 of the French data protection act, which is France's version of the [ePrivacy cookie rule](doc:concepts/compliance/eprivacy-directive).[^1] It is worth reading even if France is only one of your markets, because it publishes unusually exact instructions and fines sites that ignore them.
+
+Its official website is [cnil.fr](https://www.cnil.fr/en). The English version covers the main topics, but the menu there sends you to the guidelines and recommendations in French.[^12] Where this page cites a French text, the French wording decides.
 
 Its recommendations are not law in themselves; the CNIL describes the one on email pixels as neither regulatory nor exhaustive.[^5] The law behind them is binding, and they show how the CNIL reads it.
 

@@ -1,5 +1,5 @@
 ---
-title: "Track events"
+title: "Track custom events"
 summary: "Send events with track(), describe people with identify(), record money with the Revenue class, and tie users to companies with setGroup(). Covers campaigns and page views in single-page apps."
 status: proven
 checked: 2026-12-22
@@ -46,6 +46,8 @@ sources:
       - "Plugins added before init() install before the built-in autocapture plugins, so they run first."
 order: 3
 ---
+
+To send a custom event to Amplitude, call `amplitude.track()` with an event name and an object of properties.[^1]
 
 ## Send an event
 

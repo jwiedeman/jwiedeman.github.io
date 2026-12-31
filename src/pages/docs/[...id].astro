@@ -4,6 +4,7 @@ import SiteSearch from '../../components/SiteSearch.astro';
 import BuilderPicker from '../../components/docs/BuilderPicker.astro';
 import '../../styles/docs.css';
 import { getDocs, renderDoc, shelvesOf, lineage, neighbors, elsewhere, docUrl, CATEGORIES } from '../../lib/docs.mjs';
+import { AUTHOR, author } from '../../lib/author.mjs';
 
 export function getStaticPaths() {
   const { books, pages } = getDocs();
@@ -49,6 +50,7 @@ const metadata = {
   '@type': page ? 'WebPage' : 'CollectionPage',
   url, name: headline, description: summary, inLanguage: 'en',
   lastReviewed: checked ?? undefined,
+  author: author(Astro.site),
   breadcrumb: {
     '@type': 'BreadcrumbList',
     itemListElement: crumbs.map(({ label, href }, i) => ({
@@ -56,7 +58,9 @@ const metadata = {
     })),
   },
   mainEntity: page ? {
-    '@type': 'TechArticle', headline, description: summary, mainEntityOfPage: url,
+    '@type': 'TechArticle', headline, description: summary, mainEntityOfPage: url, inLanguage: 'en',
+    author: author(Astro.site),
+    dateModified: checked ?? undefined,
     citation: sources.map(s => s.url),
   } : undefined,
 };
@@ -90,9 +94,11 @@ const metadata = {
           <p class="doc-head__meta" data-pagefind-ignore>
             {isIndex && <span>{[CATEGORIES[book.category], years, book.owner, book.status !== 'active' && book.status.toUpperCase()].filter(Boolean).join(' / ')}</span>}
             {!isIndex && book.status !== 'active' && <span>{book.name} {book.ended ? `ended ${book.ended}` : book.status === 'dead' ? 'is retired' : 'is being phased out'}</span>}
-            {checked && <span>Reviewed <time datetime={checked}>{checked}</time>{sources.length > 0 && <> · <a href="#sources">{sources.length} {sources.length === 1 ? 'source' : 'sources'}</a></>}</span>}
+            <span>By <a rel="author" href="/about/">{AUTHOR}</a></span>
+            {checked && <span>{page?.status === 'proven' ? 'Proven, sources checked' : 'Reviewed'} <time datetime={checked}>{checked}</time>{sources.length > 0 && <> · <a href="#sources">{sources.length} {sources.length === 1 ? 'source' : 'sources'}</a></>}</span>}
             {page?.status === 'reviewed' && <span>Some claims still need individual citations.</span>}
             {page && !checked && <span class="doc-head__unchecked">Not rechecked yet. Carried over from older docs, so details may be wrong or out of date.</span>}
+            <span><a href="/docs/how-we-verify/">How we verify</a></span>
             {page?.applies_to && <span>Applies to {page.applies_to}</span>}
           </p>
         </header>

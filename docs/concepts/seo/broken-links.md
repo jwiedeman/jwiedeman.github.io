@@ -4,7 +4,7 @@ group: "Links"
 order: 4
 summary: "Whether broken links hurt search rankings, which ones to fix first, and when to redirect, restore or leave a 404."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://developers.google.com/search/docs/crawling-indexing/troubleshoot-crawling-errors
     quotes:
@@ -32,6 +32,9 @@ sources:
   - url: https://developers.google.com/search/blog/2011/05/do-404s-hurt-my-site
     quotes:
       - "Instead of returning a 404, you could 301 redirect the misspelled URL to the correct URL and capture the intended traffic from that link."
+  - url: https://developers.google.com/search/blog/2015/05/announcing-google-search-console-new
+    quotes:
+      - "Announcing Google Search Console - the new Webmaster Tools"
 ---
 
 A 404 for a page that no longer exists is normal. Google says that it does not harm the site's overall indexing or ranking, and that known 404 URLs do not meaningfully use up crawl budget.[^1] Broken links are worth fixing because people hit them, and because a link to a dead page no longer supports the page it was meant for.
@@ -62,7 +65,7 @@ A 404 does not say whether the page may come back; 410 means that it is probably
 
 ## Find them
 
-Two sources answer different questions. A crawl of your own site finds the broken links that you publish. The Page indexing report in Search Console shows the dead addresses that Google has found, and your server logs show the ones that visitors and bots request.
+To find the broken links that you publish, crawl your own site. Google Search Console, once called Webmaster Tools,[^6] does not do that job: its Page indexing report shows the dead addresses that Google has found. Your server logs show the ones that visitors and bots request.
 
 For a static site or a documentation repository, check links on each change. The open-source checker lychee reads local files and websites, and has a GitHub Action.[^3] Expect false alarms: some sites refuse automated requests, so open a "broken" external link in a browser before you remove it.
 

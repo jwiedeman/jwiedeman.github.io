@@ -30,7 +30,7 @@ sources:
 order: 5
 ---
 
-The session ID is a hash of the website ID, IP address, user agent and salt.[^1] The domain is not in it. So two domains share visitors when they share a website ID, and never otherwise.
+To track several domains as one in Umami, use the same website ID on all of them. The session ID is a hash of the website ID, IP address, user agent and salt.[^1] The domain is not in it. So two domains share visitors when they share a website ID, and never otherwise.
 
 | You want | Do this |
 |---|---|

@@ -1,6 +1,6 @@
 ---
 title: Roles and permissions
-summary: Choose among five default Heap roles, from Read-Only to Admin. Use teams to group people by the projects they need.
+summary: "Heap has five default roles: Read-Only, Consumer, Analyst, Architect and Admin. Start with the smallest that fits, and use teams to group people by the projects they need."
 status: proven
 checked: 2026-12-30
 sources:
@@ -30,11 +30,13 @@ sources:
 order: 3
 ---
 
+Heap has five default roles: Read-Only, Consumer, Analyst, Architect and Admin. Each adds rights to the one before.[^1]
+
 Start with the smallest role that covers the person's daily work. Check the invitation permission in particular. Heap includes it in Consumer.[^1]
 
 ## Default roles
 
-Each role can do everything the roles above it can. These are examples of what it adds.[^1]
+These are examples of what each role adds.[^1]
 
 | Role | Example tasks |
 |---|---|

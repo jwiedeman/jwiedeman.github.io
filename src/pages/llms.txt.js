@@ -7,6 +7,8 @@ export function GET({ site }) {
     '',
     '> Independent documentation for analytics, advertising and website platforms. Each guide lists its sources and review date when available.',
     '',
+    `Every page has a plain Markdown copy: add index.md to its URL. How the docs are checked: ${new URL('/docs/how-we-verify/', site)}`,
+    '',
     '## Site',
     '',
     ...['Work', 'Lab', 'Docs', 'Blog', 'About'].map(name => `- [${name}](${new URL('/' + name.toLowerCase() + '/', site)})`),

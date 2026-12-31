@@ -31,6 +31,8 @@ sources:
 order: 5
 ---
 
+To remove someone from Amplitude, select them in **Members & Groups** and click **Remove**, and transfer their content in the same dialog.[^1]
+
 You need to be an Admin or Manager of the organization.[^1]
 
 1. Open [[fact:amplitude#members_path]].

@@ -70,7 +70,7 @@ sources:
       - "Event mutability is available on the Growth and Enterprise plans."
 ---
 
-Amplitude is an event-based analytics tool.[^1] It answers questions such as which features new users adopt, where they leave a flow and how many come back. Amplitude, Inc. (Nasdaq: AMPL) delivers it over the internet as a subscription.[^2] You choose the US or the EU as the home of your data when you create the organization, and cannot change it later.[^3]
+Amplitude is a product analytics tool built on events, the actions people take in a site or app.[^1] It answers questions such as which features new users adopt, where they leave a flow and how many come back. Amplitude, Inc. (Nasdaq: AMPL) delivers it over the internet as a subscription.[^2] You choose the US or the EU as the home of your data when you create the organization, and cannot change it later.[^3]
 
 The same platform sells session replay, feature and web experiments, audience activation, and in-app guides and surveys.[^2]
 

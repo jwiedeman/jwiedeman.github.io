@@ -78,6 +78,8 @@ sources:
       - "MIT License Copyright (c) 2022 Umami Software, Inc."
 ---
 
+Umami 1.0 came out in October 2020,[^2] and Umami has been on version 3 since November 2025.[^7]
+
 | Date | Event |
 |---|---|
 | October 22, 2020 | Version 1.0.0[^2] |

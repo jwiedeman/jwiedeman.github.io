@@ -68,7 +68,7 @@ sources:
 order: 6
 ---
 
-Your plan sets how long data is kept: [[fact:amplitude#retention_by_plan]].[^1] If you need it longer, export it before it ages out.
+Amplitude keeps data for 1 year on the Free plan, 2 years on Plus and 7 years on Growth and Enterprise.[^1] If you need it longer, export it before it ages out.
 
 User properties have a clock of their own. Amplitude deletes them for anyone who has sent no event for 14 months.[^9]
 

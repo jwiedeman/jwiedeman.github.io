@@ -1,5 +1,5 @@
 ---
-title: Timeline
+title: "History and timeline"
 summary: Heap was founded in 2013, bought the session replay company Auryc in 2022, became part of Contentsquare in December 2023, and released its current web SDK, heap.js 5, in June 2024.
 status: proven
 checked: 2026-12-22

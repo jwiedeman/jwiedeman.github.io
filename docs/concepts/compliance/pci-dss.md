@@ -3,9 +3,9 @@ title: "PCI DSS"
 group: "Security"
 order: 1
 terms: ["PCI DSS"]
-summary: "What the payment card security standard asks of an online store, and how your checkout design and marketing tags change the answer."
+summary: "What the payment card security standard asks of an online store, what card data you may keep, and how your checkout design and marketing tags change the work."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.pcisecuritystandards.org/standards/pci-dss/
     quotes:
@@ -70,6 +70,25 @@ sources:
   - url: https://www.pcisecuritystandards.org/faqs/1331/
     quotes:
       - "SAQs should not be used as a \"guide\" for determining the applicability of PCI DSS requirements unless explicitly reviewed, discussed and agreed upon"
+  - url: https://www.pcisecuritystandards.org/glossary/
+    quotes:
+      - "Cardholder data may also appear in the form of the full PAN plus any of the following: cardholder name, expiration date and/or service code."
+      - "card verification codes, full track data (from magnetic stripe or equivalent on a chip), PINs, and PIN blocks"
+  - url: https://www.pcisecuritystandards.org/faqs/1280/
+    quotes:
+      - "It is not permitted to retain card verification codes once the specific purchase or transaction for which it was collected has been authorized."
+      - "The requirement that prohibits retaining sensitive authentication data after authorization applies even if that data is encrypted."
+      - "Card verification codes are not needed for card-on-file or recurring transactions"
+      - "A customer's request or approval for an entity to retain a card verification code has no validity for PCI DSS"
+  - url: https://www.pcisecuritystandards.org/faqs/1491/
+    quotes:
+      - "PCI DSS does not consider SSL or early TLS to be strong cryptography"
+      - "This includes, at a minimum, TLS versions 1.0 and 1.1. All versions of SSL also do not meet the PCI DSS definition of strong cryptography."
+      - "every TLS implementation, irrespective of the protocol version, must apply strong cryptography"
+  - url: https://listings.pcisecuritystandards.org/pdfs/pci_fs_data_storage.pdf
+    quotes:
+      - "Only the PAN, expiration date, service code, or cardholder name may be stored, and merchants must use technical precautions for safe storage"
+      - "Do not store cardholder data unless there is a legitimate business need"
 ---
 
 PCI DSS is the security standard for payment card data. It applies to anyone who stores, processes or transmits that data, or who could affect its security.[^1] The last part matters to web teams: a store that never sees a card number still controls the page around the payment form, and every script on it.
@@ -90,6 +109,19 @@ SAQ A is the self-assessment questionnaire for merchants whose handling of card 
 Redirecting costs some control over the look of the checkout and saves the most work. SAQ A does not end your duties in either case: it includes external scans of your site by an approved scanning vendor, even when you only redirect.[^7]
 
 Ask your acquirer which questionnaire it will accept before you build. Its answer is the one that counts.
+
+## What you may store
+
+| Data | After the payment is authorized |
+|---|---|
+| Card number, cardholder name, expiry date, service code (cardholder data[^14]) | May be kept if the business needs it and it is protected[^17] |
+| CVV, CVC or CID code, full magnetic stripe or chip data, PIN and PIN block (sensitive authentication data[^14]) | Must not be kept by a merchant, even encrypted[^15] |
+
+Recurring payments and saved cards are no exception for the CVV: they do not need it, and the customer's permission does not help.[^15] Look for codes in places nobody planned, such as form logs, support emails, call recordings and session replays.
+
+## SSL and early TLS do not pass
+
+PCI DSS names no required TLS version, but no version of SSL counts as strong cryptography, and neither do TLS 1.0 and 1.1.[^16] Turn them off on the server, and allow only strong cipher suites on what remains.
 
 ## Marketing tags on the payment page
 

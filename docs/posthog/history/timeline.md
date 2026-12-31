@@ -1,6 +1,6 @@
 ---
-title: Timeline
-summary: PostHog started in January 2020 as open-source product analytics, dropped paid self-hosting in 2023, and has grown into a suite of products.
+title: "History and timeline"
+summary: "PostHog was founded on January 23, 2020 by James Hawkins and Tim Glaser. It dropped paid self-hosting in 2023 and was valued at about $1.4 billion in October 2025."
 status: proven
 checked: 2026-12-22
 sources:
@@ -52,7 +52,7 @@ sources:
 order: 1
 ---
 
-PostHog was founded by James Hawkins and Tim Glaser, who still run it as co-CEOs. The company says it has "zero intention" of selling.[^2] Unless marked otherwise, the dates below are from PostHog's own history.[^1]
+PostHog was founded on January 23, 2020[^1] by James Hawkins and Tim Glaser, who still run it as co-CEOs.[^2] The company says it has "zero intention" of selling.[^2] Unless marked otherwise, the dates below are from PostHog's own history.[^1]
 
 | Date | What happened |
 |---|---|

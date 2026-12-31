@@ -4,7 +4,7 @@ group: "Privacy: rest of the world"
 order: 7
 summary: "Who must follow Australia's Privacy Act, what the 2026 tracking pixel decisions require, and the new rules on automated decisions and children."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 recheck: 2027-02-15
 sources:
   - url: https://www.legislation.gov.au/C2004A03712/2026-12-10/2026-12-10/text/original/epub/OEBPS/document_1/document_1.html
@@ -73,7 +73,7 @@ sources:
       - "The absence of change to the small business exemption means"
 ---
 
-The Privacy Act 1988 sets 13 Australian Privacy Principles (APPs) for handling personal information. It has no cookie banner rule, but decisions in 2026 applied it squarely to advertising pixels. Section numbers here follow the compilation of 10 December 2026.[^1]
+Australia's national data protection law is the Privacy Act 1988. It sets 13 Australian Privacy Principles (APPs) for handling personal information. It has no cookie banner rule, but decisions in 2026 applied it squarely to advertising pixels. Section numbers here follow the compilation of 10 December 2026.[^1]
 
 ## Who is covered
 

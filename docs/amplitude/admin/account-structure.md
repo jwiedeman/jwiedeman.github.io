@@ -68,6 +68,8 @@ sources:
 order: 2
 ---
 
+In Amplitude, an organization holds your people, billing and data region, and each project inside it holds one set of data with its own API key.[^1][^2]
+
 | Level | What it is |
 |---|---|
 | **Organization** | People, billing and the data region. The region (US or EU) is fixed when you create it[^1] |

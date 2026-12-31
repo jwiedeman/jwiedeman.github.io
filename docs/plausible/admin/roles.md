@@ -6,6 +6,7 @@ checked: 2026-12-22
 sources:
   - url: https://plausible.io/docs/users-roles
     quotes:
+      - "you can choose between five different roles"
       - "Owner can manage the team, sites, their own API keys, 2FA enforcement, SSO and the subscription. An owner can also delete the team"
       - "Admin can manage team members, sites and their own API keys"
       - "Editor can view all stats dashboards, change site settings and manage their own API keys"
@@ -30,7 +31,7 @@ sources:
 order: 2
 ---
 
-Access comes in two shapes. **Team members** get a role across every site the team owns. **Guests** get access to one site.[^1]
+Plausible gives permissions through seven roles, five for a team and two for guests.[^1] Access comes in two shapes. **Team members** get a role across every site the team owns. **Guests** get access to one site.[^1]
 
 | Role | Can[^1] | Give it to |
 |---|---|---|

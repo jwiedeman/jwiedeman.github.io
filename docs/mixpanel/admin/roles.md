@@ -1,5 +1,5 @@
 ---
-title: Roles
+title: "Roles and permissions"
 summary: Mixpanel has four organization roles and four project roles; of the project roles only Owner can block data, edit alerts or delete the project, and no standard role sees classified data.
 status: proven
 checked: 2026-12-22
@@ -41,6 +41,8 @@ sources:
       - 'Users on a Growth plan or above can access the Data View and Data Classification features.'
 order: 3
 ---
+
+Mixpanel has four organization roles (Owner, Admin, Billing Admin, Member) and four project roles (Owner, Admin, Analyst, Consumer). On the Free plan the organization has only Owner and Billing Admin.[^1]
 
 Access has two layers. The organization role covers users, billing and projects. The project role covers the data in one project. A person must be in the organization, but need not be in every project.[^1]
 

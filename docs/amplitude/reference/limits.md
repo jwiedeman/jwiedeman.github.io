@@ -1,11 +1,21 @@
 ---
-title: "Limits"
-summary: "Amplitude's limits on event types, properties, string length, ID length, request sizes, upload rates and charts, and what happens at each."
+title: "Limits and quotas"
+summary: "By default an Amplitude project holds 2,000 event types, 2,000 event properties and 1,000 user properties. The Free plan includes 2 million events a month. Also covers string length, IDs, request sizes, upload rates and charts."
 status: proven
 checked: 2026-12-22
 sources:
   - url: https://amplitude.com/docs/data/limits-and-quotas
     quotes:
+      - "you can find it in Settings > Organization Settings > Plans & Billing"
+      - "Your plan or signed agreement sets it"
+      - "resets the count to zero on the first of each month"
+      - "Amplitude alerts admins by email and in-product when a paid account reaches 80%, 90%, 100%, and 110% of its limit."
+      - "If you're a non-paying customer and you exceed your monthly limit three times, Amplitude blocks your account."
+      - "View current usage at Settings > Organization settings > Projects, then select a project."
+      - "The CSV download limit for Download users from the microscope is 1 million rows."
+      - "These limits apply to Metric Explorer and Event Segmentation charts."
+      - "Hourly 7 days"
+      - "Weekly 52 weeks Monthly 36 months Quarterly 12 quarters"
       - "Event types: 2,000. Event properties: 2,000. User properties: 1,000."
       - "These are defaults rather than hard ceilings."
       - "Data that Amplitude ingested while you were over the limit stays unqueryable."
@@ -58,8 +68,24 @@ sources:
   - url: https://amplitude.com/docs/admin/billing-use/plans-and-billing
     quotes:
       - "Free 1 year Plus 2 years Growth 7 years Enterprise 7 years"
+  - url: https://amplitude.com/pricing
+    quotes:
+      - "The Free plan includes 2 million events and 10,000 session replays per month, unlimited seats, and unlimited feature flags."
+      - "Up to 700K MTU / 70M EV"
 order: 2
 ---
+
+By default an Amplitude project can hold 2,000 event types, 2,000 event properties and 1,000 user properties.[^1] The number of events a month depends on the plan: [[fact:amplitude#free_events]] on Free, up to 70 million on Plus.[^8]
+
+## Monthly event quota
+
+| Plan | Events a month |
+|---|---|
+| Free | [[fact:amplitude#free_events]][^8] |
+| Plus | Up to 70 million, or 700,000 tracked users[^8] |
+| Growth, Enterprise | Set in your agreement[^1] |
+
+The count returns to zero on the first of each month. Admins get warnings from 80% of the limit. A Free account that goes over three times is blocked.[^1] Your own quota is shown in [[fact:amplitude#billing_path]].[^1] [Plans](doc:amplitude/admin/plans#when-you-go-over) covers the cost of going over and which events count.
 
 ## In a project
 
@@ -74,7 +100,7 @@ order: 2
 | Active keys | 50[^6] | |
 | History | [[fact:amplitude#retention_by_plan]][^7] | |
 
-The first three are defaults, and support can raise them. A warning bar appears within 10% of a limit. If you delete event types to get back under it, new ones take about a day to appear, and whatever arrived while you were over stays out of reach in charts. It can still be exported.[^1]
+The first three are defaults, and support can raise them. To see how close a project is, open [[fact:amplitude#projects_path]] and select it.[^1] A warning bar appears within 10% of a limit. If you delete event types to get back under it, new ones take about a day to appear, and whatever arrived while you were over stays out of reach in charts. It can still be exported.[^1]
 
 The usual cause is a value inside the name, such as `Viewed Product 1842`. Put the value in a property.
 
@@ -110,4 +136,4 @@ On both, a user or device can send at most 500,000 events in any 24 hours.[^4] A
 
 ## Charts
 
-A chart takes 10 user segments, and a daily chart covers at most 365 days. The table under a chart lists the top 100 values. A CSV export holds 10,000 groups from an event segmentation chart, but only 300 from a funnel or retention chart. Menus for derived, lookup and channel properties offer 1,000 values.[^1]
+An Event Segmentation or Metric Explorer chart takes 10 user segments. An hourly chart covers at most 7 days, a daily one 365 days, a weekly one 52 weeks, a monthly one 36 months and a quarterly one 12 quarters. The table under a chart lists the top 100 values. A CSV export holds 10,000 groups from an event segmentation chart, but only 300 from a funnel or retention chart. A list of users downloaded from the microscope holds 1 million rows. Menus for derived, lookup and channel properties offer 1,000 values.[^1]

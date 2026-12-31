@@ -1,8 +1,8 @@
 ---
 title: Craft CMS
-summary: "A PHP content management system from Pixel & Tonic. You define the content fields and write the Twig templates, so it needs a developer."
+summary: "Craft CMS is a PHP content management system for custom websites. What it costs, how a site is built, which versions are supported, and when not to use it."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://craftcms.com/docs/5.x/
     quotes:
@@ -56,9 +56,16 @@ sources:
   - url: https://craftcms.com/docs/5.x/extend/module-guide.html
     quotes:
       - "best suited for project-specific extensions or customizations as opposed to public, distributable packages"
+  - url: https://craftcms.com/demo
+    quotes:
+      - "Explore what it’s like to manage a website with Craft CMS."
+      - "Fill out the form below to access to your selected demo site."
+      - "A marketing website with repeatable Matrix fields"
 ---
 
-Craft gives authors a control panel and gives developers an empty canvas. It makes no assumptions about your content or how it is delivered.[^1] That suits a custom site with a developer on hand. It is a poor choice if you want to pick a theme and publish the same day, or if nobody will be around to install updates.
+Craft CMS is a self-hosted PHP content management system for custom-built websites: you define the content fields, and a developer writes the front end in Twig templates.[^1] It costs nothing for one user account and $279 or $399 per project for more.[^2]
+
+It makes no assumptions about your content or how it is delivered.[^1] That suits a custom site with a developer on hand. It is a poor choice if you want to pick a theme and publish the same day, or if nobody will be around to install updates.
 
 ## How a site is built
 
@@ -82,7 +89,20 @@ Licenses are per project. Team and Pro include one year of updates, then cost $9
 
 Craft Cloud, the vendor's own hosting, costs $120 a month for a Team project and $240 for Pro when paid by the year. Paying month by month adds $10 and $20. The license is included.[^3]
 
+To sell products, compare [Craft Commerce and the Shopify plugin](doc:craft-cms/use/commerce). [Support and maintenance](doc:craft-cms/admin/support) covers updates and finding a developer.
+
 The user limit is usually what decides the edition. [How access works](doc:craft-cms/admin/access-overview) covers what each one can do with accounts.
+
+## How development works
+
+A developer usually goes through these steps:
+
+1. Install Craft on a local machine, and plan the entry types and sections with the people who will write the content.
+2. Build the fields in the control panel. Craft records them as YAML files.[^9]
+3. Write the Twig templates, starting from the site's own HTML and CSS. There is no theme to begin with.
+4. Commit the code and the YAML files, and deploy both to the live server, where the same fields appear.[^9]
+
+Agree on step 1 early. Changing a content structure after editors have filled it is the expensive part. To see what editors get, Craft has [demo sites](https://craftcms.com/demo) for a marketing website and a shop, which you request through a form.[^11]
 
 ## Versions and hosting
 

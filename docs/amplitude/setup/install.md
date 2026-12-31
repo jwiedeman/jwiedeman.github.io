@@ -1,5 +1,5 @@
 ---
-title: "Install"
+title: "Install and set up"
 summary: "Create a project, copy its API key, and add Browser SDK 2 with the script loader or npm. Set serverZone to EU for EU organizations, and check whether the snippet you copied also records sessions."
 status: proven
 checked: 2026-12-22
@@ -59,6 +59,8 @@ sources:
       - "Remote configuration can turn on a feature even when you set autocapture: false."
 order: 2
 ---
+
+To set up Amplitude on a website, create a project, copy its API key, and add Browser SDK 2 with the script loader or npm.[^4] If you still have to choose events and owners, start with [the implementation plan](doc:amplitude/setup/plan).
 
 ## 1. Create projects
 

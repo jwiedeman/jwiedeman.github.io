@@ -5,8 +5,19 @@ import IndexList from '../../../../components/IndexList.astro';
 import { tools } from '../../../../data/analytics-lab';
 ---
 <Layout title="Analytics Tools" description="Open tools for building and testing analytics implementations." headingTracker={false}>
-  <div class="container">
+  <div class="container analytics-tools">
     <PageHeader title="Tools" dept="Lab · Analytics" meta={[`${tools.length} ${tools.length === 1 ? 'tool' : 'tools'}`]} />
     <IndexList entries={tools} />
   </div>
 </Layout>
+
+<style>
+  /* Nothing on this page is set below 12px. */
+  .analytics-tools :global(:is(.index-row__id, .index-row__kind)) {
+    font-size: var(--text-12);
+  }
+
+  .analytics-tools :global(.index-row__desc) {
+    font-size: var(--text-14);
+  }
+</style>

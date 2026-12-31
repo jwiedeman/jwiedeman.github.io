@@ -1,17 +1,28 @@
 ---
 import Layout from './Layout.astro';
-const { title, pubDate, updatedDate, tags = [] } = Astro.props;
-const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+import { AUTHOR, author } from '../lib/author.mjs';
+const { title, description, pubDate, updatedDate, tags = [] } = Astro.props;
+const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+const day = (d?: Date) => d?.toISOString().slice(0, 10);
+const url = new URL(Astro.url.pathname.replace(/\/?$/, '/'), Astro.site).href;
+const metadata = {
+  '@context': 'https://schema.org', '@type': 'WebPage', url, name: title, description, inLanguage: 'en',
+  mainEntity: {
+    '@type': 'BlogPosting', headline: title, description, mainEntityOfPage: url, inLanguage: 'en',
+    author: author(Astro.site), datePublished: day(pubDate), dateModified: day(updatedDate),
+    keywords: tags.length ? tags : undefined,
+  },
+};
 ---
-<Layout title={title} headingTracker={{ containerClass: 'container', minHeadings: 1 }}>
+<Layout title={title} description={description} structuredData={metadata} headingTracker={{ containerClass: 'container', minHeadings: 1 }}>
   <article>
     <h1>{title}</h1>
     <p class="post-meta">
-      {fmt(pubDate)}
-      {updatedDate && ` — updated ${fmt(updatedDate)}`}
+      By <a rel="author" href="/about/">{AUTHOR}</a>{' — '}<time datetime={day(pubDate)}>{fmt(pubDate)}</time>
+      {updatedDate && <> — updated <time datetime={day(updatedDate)}>{fmt(updatedDate)}</time></>}
       {tags.length > 0 && ` — ${tags.join(', ')}`}
     </p>
     <slot />
-    <p><a href="/blog">&larr; Blog</a></p>
+    <nav aria-label="Blog"><a href="/blog/">&larr; Blog</a></nav>
   </article>
 </Layout>

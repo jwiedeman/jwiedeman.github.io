@@ -15,6 +15,7 @@ import {
   allEvents,
   type ParamValue,
   type EventType,
+  type Platform,
 } from '../../../data/ga4-spec';
 
 const MEASUREMENT_ID = 'G-DEMO12345';
@@ -31,6 +32,25 @@ for (const entry of SPEC)
       paramIndex.get(p)!.add(ev.name);
     }
   }
+/** One-letter mark for each event type. Shown in rows, filters, and badges so the type never depends on colour. */
+const MARK: Record<EventType, string> = { automatic: 'A', enhanced: 'E', recommended: 'R', custom: 'C', command: '>' };
+const typeCount = (t: EventType) => SPEC.filter((e) => e.events.some((ev) => ev.type === t)).length;
+const keyCount = SPEC.filter((e) => e.events.some((ev) => ev.key)).length;
+const PLATFORMS: Platform[] = ['web', 'app', 'tv'];
+const ROW_LIMIT = 3;
+const idByComponent = new Map(SPEC.map((e) => [e.component, e.id]));
+/** Events for a closed row: each name once, with every type it is listed under. */
+const rowEvents = (events: (typeof SPEC)[number]['events']) => {
+  const map = new Map<string, { name: string; types: EventType[]; key: boolean }>();
+  for (const ev of events) {
+    const row = map.get(ev.name) ?? { name: ev.name, types: [], key: false };
+    if (!row.types.includes(ev.type)) row.types.push(ev.type);
+    row.key ||= !!ev.key;
+    map.set(ev.name, row);
+  }
+  return [...map.values()];
+};
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const params = [...paramIndex.entries()].sort(([a], [b]) => a.localeCompare(b));
 
 function show(v: ParamValue): string {
@@ -82,13 +102,13 @@ function show(v: ParamValue): string {
 
     <div class="ga4spec__layout">
       <div class="ga4spec__main">
-        <nav class="ga4spec__index" aria-label="Spec contents" data-pagefind-ignore>
+        <nav class="ga4spec__index" aria-label="On this page" data-pagefind-ignore>
           <a href="#basics">Basics</a>
+          <a href="#components">Components</a>
+          <a href="#builder">Event builder</a>
           <a href="#rules">Rules</a>
           <a href="#setup">Setup</a>
-          {groups.map((g) => <a href={`#cat-${g.id}`}>{g.title} <span>{g.entries.length}</span></a>)}
           <a href="#avoid">Do not track</a>
-          <a href="#builder">Event builder</a>
           <a href="#reference">Event reference</a>
           <a href="#params">Parameters</a>
         </nav>
@@ -97,25 +117,411 @@ function show(v: ParamValue): string {
           <h2>Basics</h2>
           <p>
             GA4 records everything as an <strong>event</strong> with up to 25 <strong>parameters</strong>. Sessions, users, and
-            conversions are built from events during processing. Choose events in this order:
+            conversions are built from events during processing. Choose events in this order; the letters mark each type
+            in the list below:
           </p>
           <ol class="ga4spec__order">
             {types.map((t) => (
               <li>
-                <span class={`ga4spec__type ga4spec__type--${t}`}>{TYPE_LABEL[t]}</span>
+                <span class={`ga4type ga4type--${t}`}><b>{MARK[t]}</b>{TYPE_LABEL[t]}</span>
                 <span>{TYPE_HELP[t]}</span>
               </li>
             ))}
           </ol>
           <p>
-            A <span class="ga4spec__key">Key event</span> marker means the event is a business outcome you should mark as a key event
+            A <span class="ga4type ga4type--key"><b>K</b>Key event</span> marker means the event is a business outcome you should mark as a key event
             (formerly "conversion") in Admin. Use the same event names and parameters on web, app, and TV, so one report covers every
             platform.
           </p>
         </section>
 
-        <section id="rules" class="ga4spec__section">
-          <h2>Rules</h2>
+        <section id="components" class="ga4spec__section">
+          <h2>Components</h2>
+          <p>Find a component, then open it for a working example, its events, and their parameters.</p>
+
+          <form class="ga4find" data-find role="search" aria-label="Find a component" data-pagefind-ignore>
+            <label class="ga4find__q">
+              <span>Search</span>
+              <input type="search" data-find-q placeholder="Component, event, or parameter" autocomplete="off" spellcheck="false" />
+            </label>
+            <label>
+              <span>Group</span>
+              <select data-find-group>
+                <option value="">All groups</option>
+                {groups.map((g) => <option value={g.id}>{g.title} ({g.entries.length})</option>)}
+              </select>
+            </label>
+            <label>
+              <span>Platform</span>
+              <select data-find-platform>
+                <option value="">All platforms</option>
+                {PLATFORMS.map((p) => <option value={p}>{PLATFORM_LABEL[p]}</option>)}
+              </select>
+            </label>
+            <div class="ga4find__types" role="group" aria-label="Event type">
+              {types.map((t) => (
+                <button type="button" class={`ga4type ga4type--${t}`} data-find-type={t} aria-pressed="false">
+                  <b>{MARK[t]}</b>{TYPE_LABEL[t]} <span class="ga4find__n">{typeCount(t)}</span>
+                </button>
+              ))}
+              <button type="button" class="ga4type ga4type--key" data-find-key aria-pressed="false">
+                <b>K</b>Key event <span class="ga4find__n">{keyCount}</span>
+              </button>
+            </div>
+            <div class="ga4find__status">
+              <span data-find-count role="status">{plural(SPEC.length, 'component')}</span>
+              <button type="button" class="ga4link" data-find-clear hidden>Clear filters</button>
+              <button type="button" class="ga4link" data-find-all>Open all</button>
+            </div>
+          </form>
+          <noscript set:html={'<style>.ga4find, .ga4console, .ga4ev__code { display: none !important; }</style>'} />
+
+          {groups.map((g) => (
+            <section id={`cat-${g.id}`} class="ga4group" data-group={g.id}>
+              <h3>{g.title}</h3>
+              {g.entries.map((entry) => {
+                const row = rowEvents(entry.events);
+                return (
+                <details class="ga4item" id={entry.id} data-entry={entry.id}>
+                  <summary class="ga4item__row">
+                    <h4 data-title>{entry.component}</h4>
+                    <span class="ga4item__events" data-pagefind-ignore>
+                      {row.map((ev, i) => (
+                        <span class="ga4item__ev" data-row-ev={ev.name} hidden={i >= ROW_LIMIT}>
+                          {ev.types.map((t) => <b class={`ga4mark ga4mark--${t}`} title={TYPE_LABEL[t]}><span aria-hidden="true">{MARK[t]}</span><span class="sr-only">{TYPE_LABEL[t]}: </span></b>)}
+                          <code>{ev.name}</code>
+                          {ev.key && <b class="ga4mark ga4mark--key" title="Key event"><span aria-hidden="true">K</span><span class="sr-only"> (key event)</span></b>}
+                        </span>
+                      ))}
+                      <span class="ga4item__more" data-row-more hidden={row.length <= ROW_LIMIT}>+{Math.max(0, row.length - ROW_LIMIT)} more</span>
+                    </span>
+                    <span class="ga4item__platforms">
+                      {PLATFORMS.map((p) => <span class={entry.platforms.includes(p) ? '' : 'is-off'}>{p === 'tv' ? 'TV' : PLATFORM_LABEL[p]}</span>)}
+                    </span>
+                  </summary>
+
+                  <div class="ga4item__open">
+                    <p class="ga4item__summary">{entry.summary} <a href={`#${entry.id}`} data-pagefind-ignore>Link to this<span class="sr-only"> component: {entry.component}</span></a></p>
+                    <div class="ga4item__body">
+                  <div class="ga4item__demo" data-ui={entry.ui}>
+                    <h5 class="ga4item__label">Try it</h5>
+
+                    {entry.ui === 'buttons' && (
+                      <div class="ga4demo__buttons">
+                        {entry.buttons!.map((b) => (
+                          <button type="button" class="ga4btn" data-fire={b.event} data-params={JSON.stringify(b.params ?? {})}>
+                            {b.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {entry.ui === 'spa' && (
+                      <div class="ga4demo__buttons">
+                        <button type="button" class="ga4btn" data-fire="page_view" data-params={JSON.stringify({ page_location: '{origin}/pricing', page_title: 'Pricing', page_referrer: '{location}' })}>Go to /pricing</button>
+                        <button type="button" class="ga4btn" data-fire="page_view" data-params={JSON.stringify({ page_location: '{origin}/docs/setup', page_title: 'Setup guide', page_referrer: '{origin}/pricing' })}>Go to /docs/setup</button>
+                      </div>
+                    )}
+
+                    {entry.ui === 'scroll' && (
+                      <div class="ga4demo__scroll" tabindex="0" role="region" aria-label="Scrollable article">
+                        <div class="ga4demo__scroll-inner">
+                          {[25, 50, 75, 90].map((n) => <span class="ga4demo__mark" style={`top:${n}%`} data-mark={n}>{n}%</span>)}
+                          <p>Scroll this box. Thresholds fire once each as they pass the bottom of the box.</p>
+                        </div>
+                      </div>
+                    )}
+
+                    {entry.ui === 'nav' && (
+                      <div class="ga4demo__nav">
+                        <nav aria-label="Example header menu">
+                          <a href="#" data-nav="header" data-url="/pricing">Pricing</a>
+                          <a href="#" data-nav="header" data-url="/docs">Docs</a>
+                          <a href="#" data-nav="header" data-url="/blog">Blog</a>
+                        </nav>
+                        <nav aria-label="Example breadcrumb" class="ga4demo__crumbs">
+                          <a href="#" data-nav="breadcrumb" data-url="/">Home</a> › <a href="#" data-nav="breadcrumb" data-url="/docs">Docs</a> › <span>GA4</span>
+                        </nav>
+                        <nav aria-label="Example footer menu" class="ga4demo__foot">
+                          <a href="#" data-nav="footer" data-url="/privacy">Privacy</a>
+                          <a href="#" data-nav="footer" data-url="/careers">Careers</a>
+                        </nav>
+                      </div>
+                    )}
+
+                    {entry.ui === 'outbound' && (
+                      <p><a href="https://developers.google.com/analytics" class="docs-link" data-outbound>Google Analytics developer docs ↗</a></p>
+                    )}
+
+                    {entry.ui === 'tabs' && (
+                      <div class="ga4demo__tabs">
+                        <div role="tablist" aria-label="Product information">
+                          <button type="button" role="tab" aria-selected="true" data-tab="overview">Overview</button>
+                          <button type="button" role="tab" aria-selected="false" data-tab="specifications">Specifications</button>
+                          <button type="button" role="tab" aria-selected="false" data-tab="reviews">Reviews</button>
+                        </div>
+                        <p class="ga4demo__panel" data-panel>Overview panel (shown by default, not tracked).</p>
+                      </div>
+                    )}
+
+                    {entry.ui === 'accordion' && (
+                      <div class="ga4demo__accordion">
+                        <details data-faq="return_policy"><summary>What is the return policy?</summary><p>Returns are accepted within 30 days.</p></details>
+                        <details data-faq="shipping_times"><summary>How long does shipping take?</summary><p>Two to five business days.</p></details>
+                        <details data-faq="warranty"><summary>Is there a warranty?</summary><p>One year on all footwear.</p></details>
+                      </div>
+                    )}
+
+                    {entry.ui === 'carousel' && (
+                      <div class="ga4demo__carousel" data-carousel>
+                        <div class="ga4demo__slide" data-slide-label>Slide 1 of 3: New arrivals</div>
+                        <div class="ga4demo__carousel-ctl">
+                          <button type="button" class="ga4btn" data-dir="-1" aria-label="Previous slide">←</button>
+                          <span data-dots>{[0, 1, 2].map((i) => <button type="button" class="ga4demo__dot" data-dot={i} aria-label={`Slide ${i + 1}`}></button>)}</span>
+                          <button type="button" class="ga4btn" data-dir="1" aria-label="Next slide">→</button>
+                        </div>
+                        <p class="ga4demo__hint">Autoplay advances every 6 s and is not tracked. It is off when your system asks for reduced motion.</p>
+                      </div>
+                    )}
+
+                    {entry.ui === 'search' && (
+                      <form class="ga4demo__search" role="search">
+                        <label for="ga4-search-input" class="sr-only">Search</label>
+                        <input id="ga4-search-input" type="search" placeholder="Search products" value="Trail Shoes " />
+                        <button type="submit" class="ga4btn">Search</button>
+                      </form>
+                    )}
+
+                    {entry.ui === 'filters' && (
+                      <div class="ga4demo__filters">
+                        <label>Size <select data-filter="size"><option value="">Any</option><option>9</option><option>10</option><option>11</option></select></label>
+                        <label><input type="checkbox" data-filter="in_stock" value="true" /> In stock</label>
+                        <label>Sort <select data-sort><option value="relevance">Relevance</option><option value="price_low_high">Price: low to high</option><option value="newest">Newest</option></select></label>
+                      </div>
+                    )}
+
+                    {entry.ui === 'form' && (
+                      <form class="ga4demo__form" id="contact" name="Contact sales" action="https://example.com/api/contact" novalidate>
+                        <label>Company size
+                          <select name="size"><option>1–50</option><option>51–500</option><option>500+</option></select>
+                        </label>
+                        <label>Work email
+                          <input name="email" type="email" placeholder="you@company.com" autocomplete="off" />
+                        </label>
+                        <button type="submit" class="ga4btn">Send</button>
+                        <p class="ga4demo__hint" data-form-status>Leave the email empty or invalid to see form_error. The address is never sent.</p>
+                      </form>
+                    )}
+
+                    {entry.ui === 'login' && (
+                      <div class="ga4demo__buttons">
+                        <button type="button" class="ga4btn" data-login="google">Sign in with Google</button>
+                        <button type="button" class="ga4btn" data-login="email">Sign in with email</button>
+                        <button type="button" class="ga4btn" data-logout>Sign out</button>
+                        <p class="ga4demo__hint" data-login-status>Signed out. user_id is not set.</p>
+                      </div>
+                    )}
+
+                    {entry.ui === 'upload' && (
+                      <label class="ga4demo__upload">Attach a file
+                        <input type="file" data-upload />
+                        <span class="ga4demo__hint">Only the extension and size are sent; the file stays in your browser.</span>
+                      </label>
+                    )}
+
+                    {entry.ui === 'promo' && (
+                      <div class="ga4demo__promo" data-promo tabindex="0" role="link">
+                        <strong>Spring sale: 25% off running gear</strong>
+                        <span>Use code SPRING25 · Shop now →</span>
+                      </div>
+                    )}
+
+                    {entry.ui === 'dialog' && (
+                      <div>
+                        <button type="button" class="ga4btn" data-open-dialog>Show offer dialog</button>
+                        <dialog class="ga4demo__dialog" data-dialog>
+                          <form method="dialog">
+                            <h6>Before you go</h6>
+                            <p>Get 10% off your first order.</p>
+                            <div class="ga4demo__buttons">
+                              <button type="submit" class="ga4btn" value="action">Claim offer</button>
+                              <button type="submit" class="ga4btn" value="button">No thanks</button>
+                            </div>
+                            <p class="ga4demo__hint">Esc and clicking outside also close it.</p>
+                          </form>
+                        </dialog>
+                      </div>
+                    )}
+
+                    {entry.ui === 'consent' && (
+                      <div class="ga4demo__consent">
+                        <p>We use cookies to measure site usage and to personalize ads.</p>
+                        <div class="ga4demo__buttons">
+                          <button type="button" class="ga4btn" data-consent="all">Accept all</button>
+                          <button type="button" class="ga4btn" data-consent="analytics">Analytics only</button>
+                          <button type="button" class="ga4btn" data-consent="none">Reject all</button>
+                        </div>
+                        <p class="ga4demo__hint" data-consent-status>Default: everything denied.</p>
+                      </div>
+                    )}
+
+                    {entry.ui === 'download' && (
+                      <p><a href="#download" data-download="/files/ga4-tracking-spec.pdf">Download the spec (PDF)</a></p>
+                    )}
+
+                    {entry.ui === 'reactions' && (
+                      <div class="ga4demo__reactions">
+                        <div class="ga4demo__stars" role="group" aria-label="Rate this article">
+                          {[1, 2, 3, 4, 5].map((n) => <button type="button" data-rate={n} aria-pressed="false" aria-label={`${n} star${n > 1 ? 's' : ''}`}>☆</button>)}
+                        </div>
+                        <div class="ga4demo__buttons">
+                          <button type="button" class="ga4btn" data-like aria-pressed="false">Like</button>
+                          <button type="button" class="ga4btn" data-fire="content_save" data-params="{}">Save</button>
+                          <button type="button" class="ga4btn" data-fire="join_group" data-params="{}">Follow topic</button>
+                        </div>
+                      </div>
+                    )}
+
+                    {entry.ui === 'video' && (
+                      <div class="ga4demo__video" data-video>
+                        <div class="ga4demo__screen"><span data-video-state>Product tour · 2:00</span></div>
+                        <div class="ga4demo__video-ctl">
+                          <button type="button" class="ga4btn" data-video-play>Play</button>
+                          <input type="range" min="0" max="120" step="1" value="0" aria-label="Seek" data-video-seek />
+                          <span class="ga4demo__time" data-video-time>0:00</span>
+                          <button type="button" class="ga4btn" data-video-error>Fail</button>
+                        </div>
+                        <p class="ga4demo__hint">Plays at 10× speed for the demo.</p>
+                      </div>
+                    )}
+
+                    {entry.ui === 'store' && (
+                      <div class="ga4demo__store" data-store>
+                        <p class="ga4demo__hint">The list sends view_item_list when it scrolls into view.</p>
+                        <ul class="ga4demo__products" data-product-list>
+                          {ITEMS.map((it, i) => (
+                            <li><button type="button" data-product={i}><strong>{it.item_name}</strong><span>${it.price}</span></button></li>
+                          ))}
+                        </ul>
+                        <div class="ga4demo__detail" data-detail hidden>
+                          <strong data-detail-name></strong>
+                          <div class="ga4demo__buttons">
+                            <button type="button" class="ga4btn" data-store-action="wishlist">Add to wishlist</button>
+                            <button type="button" class="ga4btn" data-store-action="cart">Add to cart</button>
+                          </div>
+                        </div>
+                        <div class="ga4demo__cart">
+                          <div class="ga4demo__cart-head"><strong>Cart</strong> <span data-cart-total>$0</span></div>
+                          <ul data-cart></ul>
+                          <div class="ga4demo__buttons">
+                            <button type="button" class="ga4btn" data-store-action="view_cart">View cart</button>
+                            <button type="button" class="ga4btn" data-store-action="checkout">Checkout</button>
+                            <button type="button" class="ga4btn" data-store-action="shipping">Ground shipping</button>
+                            <button type="button" class="ga4btn" data-store-action="payment">Pay by card</button>
+                            <button type="button" class="ga4btn" data-store-action="purchase">Place order</button>
+                            <button type="button" class="ga4btn" data-store-action="refund">Refund last order</button>
+                          </div>
+                          <p class="ga4demo__hint" data-store-status>Select a product to begin.</p>
+                        </div>
+                      </div>
+                    )}
+
+                    {entry.ui === 'tv' && (
+                      <div class="ga4demo__tv" data-tv tabindex="0" role="group" aria-label="TV home rows. Use arrow keys to move and Enter to select.">
+                        {['Continue watching', 'Trending'].map((row, r) => (
+                          <div class="ga4demo__row">
+                            <span>{row}</span>
+                            <div>
+                              {[1, 2, 3, 4].map((n, c) => (
+                                <button type="button" tabindex="-1" class={r === 0 && c === 0 ? 'is-focus' : ''} data-tile={`${r}:${c}`} data-row={row} data-content={r === 0 ? `show_42_s1e${n}` : `movie_${100 + n}`}>
+                                  {r === 0 ? `S1 · E${n}` : `Film ${n}`}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                        <p class="ga4demo__hint">Click here, then use arrow keys and Enter. Focus moves not sent: <strong data-tv-focus>0</strong></p>
+                      </div>
+                    )}
+
+                    {entry.ui === 'vitals' && (
+                      <div class="ga4demo__buttons">
+                        <button type="button" class="ga4btn" data-vitals>Report this page's LCP</button>
+                        <p class="ga4demo__hint" data-vitals-status>Uses the browser's own Largest Contentful Paint measurement.</p>
+                      </div>
+                    )}
+                  </div>
+                      <div class="ga4item__spec">
+                        <h5 class="ga4item__label">{plural(entry.events.length, 'event')}</h5>
+                        {entry.events.map((ev, i) => {
+                          const list = Object.entries(ev.params);
+                          return (
+                          <div class="ga4ev">
+                            <div class="ga4ev__head">
+                              <code class="ga4ev__name">{ev.name}</code>
+                              <span class={`ga4type ga4type--${ev.type}`}><b>{MARK[ev.type]}</b>{TYPE_LABEL[ev.type]}</span>
+                              {ev.key && <span class="ga4type ga4type--key"><b>K</b>Key event</span>}
+                              <button type="button" class="ga4link ga4ev__code" data-spec={`${entry.id}:${i}`}>Show code<span class="sr-only"> for {ev.name}</span></button>
+                            </div>
+                            <p class="ga4ev__when">{ev.when}</p>
+                            {list.length > 0 && (
+                              <details class="ga4ev__params" open={entry.events.length <= 3}>
+                                <summary>{plural(list.length, 'parameter')}</summary>
+                                <dl>
+                                  {list.map(([k, v]) => <div><dt>{k}</dt><dd>{show(v)}</dd></div>)}
+                                </dl>
+                              </details>
+                            )}
+                          </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    {entry.notes && (
+                      <div class="ga4item__notes">
+                        <h5 class="ga4item__label">Notes</h5>
+                        <ul>
+                          {entry.notes.map((n) => <li>{n}</li>)}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                </details>
+                );
+              })}
+            </section>
+          ))}
+          <p class="ga4find__empty" data-find-empty hidden>No component matches. Try fewer words, or <button type="button" class="ga4link" data-find-clear>clear the filters</button>.</p>
+        </section>
+
+      </div>
+
+      <div class="ga4spec__ref">
+        <details id="builder" class="ga4fold">
+          <summary class="ga4fold__head"><h2>Event builder</h2><span class="ga4fold__desc">Check an event of your own.</span></summary>
+          <div class="ga4fold__body">
+          <p>Write an event for something this spec does not cover. It is checked against the same rules and converted for every platform.</p>
+          <div class="ga4builder">
+            <label>Event name <input type="text" data-b-name value="checklist_complete" spellcheck="false" autocomplete="off" /></label>
+            <label>Parameters (JSON)
+              <textarea rows="6" data-b-params spellcheck="false">{`{
+  "checklist_id": "onboarding_v3",
+  "items_completed": 5,
+  "duration_sec": 312
+}`}</textarea>
+            </label>
+            <div class="ga4demo__buttons">
+              <button type="button" class="ga4btn" data-b-check>Check and show code</button>
+              <button type="button" class="ga4btn" data-b-send>Send to log</button>
+            </div>
+            <ul class="ga4findings" data-b-findings></ul>
+          </div>
+          </div>
+        </details>
+
+        <details id="rules" class="ga4fold">
+          <summary class="ga4fold__head"><h2>Rules</h2><span class="ga4fold__desc">Names, limits, consent, and personal data.</span></summary>
+          <div class="ga4fold__body">
           <dl class="ga4spec__rules">
             <div><dt>Names</dt><dd>snake_case, start with a letter, letters, numbers, and underscores only, 40 characters or fewer. Names are case-sensitive: <code>Sign_Up</code> and <code>sign_up</code> are two events.</dd></div>
             <div><dt>Reserved</dt><dd>Do not start event or parameter names with <code>_</code>, <code>firebase_</code>, <code>ga_</code>, <code>google_</code>, or <code>gtag.</code>, and do not send automatically collected names such as <code>first_open</code> or <code>session_start</code>.</dd></div>
@@ -127,10 +533,12 @@ function show(v: ParamValue): string {
             <div><dt>Personal data</dt><dd>Never send names, emails, phone numbers, or addresses, including inside URLs. <code>user_id</code> must be an internal ID.</dd></div>
             <div><dt>Consent</dt><dd>Set Consent Mode defaults before any tag runs and update them when the user chooses. With analytics_storage denied, gtag.js sends cookieless pings.</dd></div>
           </dl>
-        </section>
+          </div>
+        </details>
 
-        <section id="setup" class="ga4spec__section">
-          <h2>Setup</h2>
+        <details id="setup" class="ga4fold">
+          <summary class="ga4fold__head"><h2>Setup</h2><span class="ga4fold__desc">Install code for web, Android, iOS, and TV.</span></summary>
+          <div class="ga4fold__body">
           <p>Install once per platform. Everything else in this spec builds on these calls.</p>
           <div class="ga4spec__setup">
             <figure>
@@ -209,386 +617,95 @@ Analytics.setConsent([
             a secret shipped inside a TV app can be extracted. Validate payloads against <code>/debug/mp/collect</code>, which returns
             errors instead of the silent 204 of the real endpoint.
           </p>
-        </section>
+          </div>
+        </details>
 
-        {groups.map((g) => (
-          <section id={`cat-${g.id}`} class="ga4spec__section">
-            <h2>{g.title}</h2>
-            {g.entries.map((entry) => (
-              <article class="ga4card" id={entry.id} data-entry={entry.id}>
-                <header class="ga4card__head">
-                  <h3>{entry.component}</h3>
-                  <ul class="ga4card__platforms" aria-label="Platforms">
-                    {(['web', 'app', 'tv'] as const).map((p) => (
-                      <li class={entry.platforms.includes(p) ? 'is-on' : ''}>{PLATFORM_LABEL[p]}</li>
-                    ))}
-                  </ul>
-                </header>
-                <p class="ga4card__summary">{entry.summary}</p>
-                <div class="ga4card__body">
-                  <div class="ga4card__demo" data-ui={entry.ui}>
-                    <span class="ga4card__label">Try it</span>
-
-                    {entry.ui === 'buttons' && (
-                      <div class="ga4demo__buttons">
-                        {entry.buttons!.map((b) => (
-                          <button type="button" class="ga4btn" data-fire={b.event} data-params={JSON.stringify(b.params ?? {})}>
-                            {b.label}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    {entry.ui === 'spa' && (
-                      <div class="ga4demo__buttons">
-                        <button type="button" class="ga4btn" data-fire="page_view" data-params={JSON.stringify({ page_location: '{origin}/pricing', page_title: 'Pricing', page_referrer: '{location}' })}>Go to /pricing</button>
-                        <button type="button" class="ga4btn" data-fire="page_view" data-params={JSON.stringify({ page_location: '{origin}/docs/setup', page_title: 'Setup guide', page_referrer: '{origin}/pricing' })}>Go to /docs/setup</button>
-                      </div>
-                    )}
-
-                    {entry.ui === 'scroll' && (
-                      <div class="ga4demo__scroll" tabindex="0" aria-label="Scrollable article">
-                        <div class="ga4demo__scroll-inner">
-                          {[25, 50, 75, 90].map((n) => <span class="ga4demo__mark" style={`top:${n}%`} data-mark={n}>{n}%</span>)}
-                          <p>Scroll this box. Thresholds fire once each as they pass the bottom of the box.</p>
-                        </div>
-                      </div>
-                    )}
-
-                    {entry.ui === 'nav' && (
-                      <div class="ga4demo__nav">
-                        <nav aria-label="Example header menu">
-                          <a href="#" data-nav="header" data-url="/pricing">Pricing</a>
-                          <a href="#" data-nav="header" data-url="/docs">Docs</a>
-                          <a href="#" data-nav="header" data-url="/blog">Blog</a>
-                        </nav>
-                        <nav aria-label="Example breadcrumb" class="ga4demo__crumbs">
-                          <a href="#" data-nav="breadcrumb" data-url="/">Home</a> › <a href="#" data-nav="breadcrumb" data-url="/docs">Docs</a> › <span>GA4</span>
-                        </nav>
-                        <nav aria-label="Example footer menu" class="ga4demo__foot">
-                          <a href="#" data-nav="footer" data-url="/privacy">Privacy</a>
-                          <a href="#" data-nav="footer" data-url="/careers">Careers</a>
-                        </nav>
-                      </div>
-                    )}
-
-                    {entry.ui === 'outbound' && (
-                      <p><a href="https://developers.google.com/analytics" class="docs-link" data-outbound>Google Analytics developer docs ↗</a></p>
-                    )}
-
-                    {entry.ui === 'tabs' && (
-                      <div class="ga4demo__tabs">
-                        <div role="tablist" aria-label="Product information">
-                          <button type="button" role="tab" aria-selected="true" data-tab="overview">Overview</button>
-                          <button type="button" role="tab" aria-selected="false" data-tab="specifications">Specifications</button>
-                          <button type="button" role="tab" aria-selected="false" data-tab="reviews">Reviews</button>
-                        </div>
-                        <p class="ga4demo__panel" data-panel>Overview panel (shown by default, not tracked).</p>
-                      </div>
-                    )}
-
-                    {entry.ui === 'accordion' && (
-                      <div class="ga4demo__accordion">
-                        <details data-faq="return_policy"><summary>What is the return policy?</summary><p>Returns are accepted within 30 days.</p></details>
-                        <details data-faq="shipping_times"><summary>How long does shipping take?</summary><p>Two to five business days.</p></details>
-                        <details data-faq="warranty"><summary>Is there a warranty?</summary><p>One year on all footwear.</p></details>
-                      </div>
-                    )}
-
-                    {entry.ui === 'carousel' && (
-                      <div class="ga4demo__carousel" data-carousel>
-                        <div class="ga4demo__slide" data-slide-label>Slide 1 of 3: New arrivals</div>
-                        <div class="ga4demo__carousel-ctl">
-                          <button type="button" class="ga4btn" data-dir="-1" aria-label="Previous slide">←</button>
-                          <span data-dots>{[0, 1, 2].map((i) => <button type="button" class="ga4demo__dot" data-dot={i} aria-label={`Slide ${i + 1}`}></button>)}</span>
-                          <button type="button" class="ga4btn" data-dir="1" aria-label="Next slide">→</button>
-                        </div>
-                        <p class="ga4demo__hint">Autoplay advances every 6 s and is not tracked.</p>
-                      </div>
-                    )}
-
-                    {entry.ui === 'search' && (
-                      <form class="ga4demo__search" role="search">
-                        <label for="ga4-search-input" class="visually-hidden">Search</label>
-                        <input id="ga4-search-input" type="search" placeholder="Search products" value="Trail Shoes " />
-                        <button type="submit" class="ga4btn">Search</button>
-                      </form>
-                    )}
-
-                    {entry.ui === 'filters' && (
-                      <div class="ga4demo__filters">
-                        <label>Size <select data-filter="size"><option value="">Any</option><option>9</option><option>10</option><option>11</option></select></label>
-                        <label><input type="checkbox" data-filter="in_stock" value="true" /> In stock</label>
-                        <label>Sort <select data-sort><option value="relevance">Relevance</option><option value="price_low_high">Price: low to high</option><option value="newest">Newest</option></select></label>
-                      </div>
-                    )}
-
-                    {entry.ui === 'form' && (
-                      <form class="ga4demo__form" id="contact" name="Contact sales" action="https://example.com/api/contact" novalidate>
-                        <label>Company size
-                          <select name="size"><option>1–50</option><option>51–500</option><option>500+</option></select>
-                        </label>
-                        <label>Work email
-                          <input name="email" type="email" placeholder="you@company.com" autocomplete="off" />
-                        </label>
-                        <button type="submit" class="ga4btn">Send</button>
-                        <p class="ga4demo__hint" data-form-status>Leave the email empty or invalid to see form_error. The address is never sent.</p>
-                      </form>
-                    )}
-
-                    {entry.ui === 'login' && (
-                      <div class="ga4demo__buttons">
-                        <button type="button" class="ga4btn" data-login="google">Sign in with Google</button>
-                        <button type="button" class="ga4btn" data-login="email">Sign in with email</button>
-                        <button type="button" class="ga4btn" data-logout>Sign out</button>
-                        <p class="ga4demo__hint" data-login-status>Signed out. user_id is not set.</p>
-                      </div>
-                    )}
-
-                    {entry.ui === 'upload' && (
-                      <label class="ga4demo__upload">Attach a file
-                        <input type="file" data-upload />
-                        <span class="ga4demo__hint">Only the extension and size are sent; the file stays in your browser.</span>
-                      </label>
-                    )}
-
-                    {entry.ui === 'promo' && (
-                      <div class="ga4demo__promo" data-promo tabindex="0" role="link">
-                        <strong>Spring sale: 25% off running gear</strong>
-                        <span>Use code SPRING25 · Shop now →</span>
-                      </div>
-                    )}
-
-                    {entry.ui === 'dialog' && (
-                      <div>
-                        <button type="button" class="ga4btn" data-open-dialog>Show offer dialog</button>
-                        <dialog class="ga4demo__dialog" data-dialog>
-                          <form method="dialog">
-                            <h4>Before you go</h4>
-                            <p>Get 10% off your first order.</p>
-                            <div class="ga4demo__buttons">
-                              <button type="submit" class="ga4btn" value="action">Claim offer</button>
-                              <button type="submit" class="ga4btn" value="button">No thanks</button>
-                            </div>
-                            <p class="ga4demo__hint">Esc and clicking outside also close it.</p>
-                          </form>
-                        </dialog>
-                      </div>
-                    )}
-
-                    {entry.ui === 'consent' && (
-                      <div class="ga4demo__consent">
-                        <p>We use cookies to measure site usage and to personalize ads.</p>
-                        <div class="ga4demo__buttons">
-                          <button type="button" class="ga4btn" data-consent="all">Accept all</button>
-                          <button type="button" class="ga4btn" data-consent="analytics">Analytics only</button>
-                          <button type="button" class="ga4btn" data-consent="none">Reject all</button>
-                        </div>
-                        <p class="ga4demo__hint" data-consent-status>Default: everything denied.</p>
-                      </div>
-                    )}
-
-                    {entry.ui === 'download' && (
-                      <p><a href="#download" data-download="/files/ga4-tracking-spec.pdf">Download the spec (PDF)</a></p>
-                    )}
-
-                    {entry.ui === 'reactions' && (
-                      <div class="ga4demo__reactions">
-                        <div class="ga4demo__stars" role="group" aria-label="Rate this article">
-                          {[1, 2, 3, 4, 5].map((n) => <button type="button" data-rate={n} aria-label={`${n} star${n > 1 ? 's' : ''}`}>★</button>)}
-                        </div>
-                        <div class="ga4demo__buttons">
-                          <button type="button" class="ga4btn" data-like aria-pressed="false">Like</button>
-                          <button type="button" class="ga4btn" data-fire="content_save" data-params="{}">Save</button>
-                          <button type="button" class="ga4btn" data-fire="join_group" data-params="{}">Follow topic</button>
-                        </div>
-                      </div>
-                    )}
-
-                    {entry.ui === 'video' && (
-                      <div class="ga4demo__video" data-video>
-                        <div class="ga4demo__screen"><span data-video-state>Product tour · 2:00</span></div>
-                        <div class="ga4demo__video-ctl">
-                          <button type="button" class="ga4btn" data-video-play>Play</button>
-                          <input type="range" min="0" max="120" step="1" value="0" aria-label="Seek" data-video-seek />
-                          <span class="ga4demo__time" data-video-time>0:00</span>
-                          <button type="button" class="ga4btn" data-video-error>Fail</button>
-                        </div>
-                        <p class="ga4demo__hint">Plays at 10× speed for the demo.</p>
-                      </div>
-                    )}
-
-                    {entry.ui === 'store' && (
-                      <div class="ga4demo__store" data-store>
-                        <p class="ga4demo__hint">The list sends view_item_list when it scrolls into view.</p>
-                        <ul class="ga4demo__products" data-product-list>
-                          {ITEMS.map((it, i) => (
-                            <li><button type="button" data-product={i}><strong>{it.item_name}</strong><span>${it.price}</span></button></li>
-                          ))}
-                        </ul>
-                        <div class="ga4demo__detail" data-detail hidden>
-                          <strong data-detail-name></strong>
-                          <div class="ga4demo__buttons">
-                            <button type="button" class="ga4btn" data-store-action="wishlist">Add to wishlist</button>
-                            <button type="button" class="ga4btn" data-store-action="cart">Add to cart</button>
-                          </div>
-                        </div>
-                        <div class="ga4demo__cart">
-                          <div class="ga4demo__cart-head"><strong>Cart</strong> <span data-cart-total>$0</span></div>
-                          <ul data-cart></ul>
-                          <div class="ga4demo__buttons">
-                            <button type="button" class="ga4btn" data-store-action="view_cart">View cart</button>
-                            <button type="button" class="ga4btn" data-store-action="checkout">Checkout</button>
-                            <button type="button" class="ga4btn" data-store-action="shipping">Ground shipping</button>
-                            <button type="button" class="ga4btn" data-store-action="payment">Pay by card</button>
-                            <button type="button" class="ga4btn" data-store-action="purchase">Place order</button>
-                            <button type="button" class="ga4btn" data-store-action="refund">Refund last order</button>
-                          </div>
-                          <p class="ga4demo__hint" data-store-status>Select a product to begin.</p>
-                        </div>
-                      </div>
-                    )}
-
-                    {entry.ui === 'tv' && (
-                      <div class="ga4demo__tv" data-tv tabindex="0" aria-label="TV home rows. Use arrow keys to move and Enter to select.">
-                        {['Continue watching', 'Trending'].map((row, r) => (
-                          <div class="ga4demo__row">
-                            <span>{row}</span>
-                            <div>
-                              {[1, 2, 3, 4].map((n, c) => (
-                                <button type="button" tabindex="-1" class={r === 0 && c === 0 ? 'is-focus' : ''} data-tile={`${r}:${c}`} data-row={row} data-content={r === 0 ? `show_42_s1e${n}` : `movie_${100 + n}`}>
-                                  {r === 0 ? `S1 · E${n}` : `Film ${n}`}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        ))}
-                        <p class="ga4demo__hint">Click here, then use arrow keys and Enter. Focus moves not sent: <strong data-tv-focus>0</strong></p>
-                      </div>
-                    )}
-
-                    {entry.ui === 'vitals' && (
-                      <div class="ga4demo__buttons">
-                        <button type="button" class="ga4btn" data-vitals>Report this page's LCP</button>
-                        <p class="ga4demo__hint" data-vitals-status>Uses the browser's own Largest Contentful Paint measurement.</p>
-                      </div>
-                    )}
-                  </div>
-
-                  <div class="ga4card__events">
-                    {entry.events.map((ev, i) => (
-                      <button type="button" class="ga4ev" data-spec={`${entry.id}:${i}`} title="Show the code for this event">
-                        <span class="ga4ev__head">
-                          <code class="ga4ev__name">{ev.name}</code>
-                          <span class={`ga4spec__type ga4spec__type--${ev.type}`}>{TYPE_LABEL[ev.type]}</span>
-                          {ev.key && <span class="ga4spec__key">Key event</span>}
-                        </span>
-                        <span class="ga4ev__when">{ev.when}</span>
-                        {Object.keys(ev.params).length > 0 && (
-                          <span class="ga4ev__params">
-                            {Object.entries(ev.params).map(([k, v]) => (
-                              <span><b>{k}</b> {show(v)}</span>
-                            ))}
-                          </span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                {entry.notes && (
-                  <ul class="ga4card__notes">
-                    {entry.notes.map((n) => <li>{n}</li>)}
-                  </ul>
-                )}
-              </article>
-            ))}
-          </section>
-        ))}
-
-        <section id="avoid" class="ga4spec__section">
-          <h2>Do not track</h2>
+        <details id="avoid" class="ga4fold">
+          <summary class="ga4fold__head"><h2>Do not track</h2><span class="ga4fold__desc">What to leave out, and why.</span></summary>
+          <div class="ga4fold__body">
           <dl class="ga4spec__rules">
             {DO_NOT_TRACK.map(([t, d]) => <div><dt>{t}</dt><dd>{d}</dd></div>)}
           </dl>
-        </section>
-
-        <section id="builder" class="ga4spec__section">
-          <h2>Event builder</h2>
-          <p>Write an event for something this spec does not cover. It is checked against the same rules and converted for every platform.</p>
-          <div class="ga4builder">
-            <label>Event name <input type="text" data-b-name value="checklist_complete" spellcheck="false" autocomplete="off" /></label>
-            <label>Parameters (JSON)
-              <textarea rows="6" data-b-params spellcheck="false">{`{
-  "checklist_id": "onboarding_v3",
-  "items_completed": 5,
-  "duration_sec": 312
-}`}</textarea>
-            </label>
-            <div class="ga4demo__buttons">
-              <button type="button" class="ga4btn" data-b-check>Check and show code</button>
-              <button type="button" class="ga4btn" data-b-send>Send to log</button>
-            </div>
-            <ul class="ga4findings" data-b-findings></ul>
           </div>
-        </section>
+        </details>
 
-        <section id="reference" class="ga4spec__section">
-          <h2>Event reference</h2>
+        <details id="reference" class="ga4fold">
+          <summary class="ga4fold__head"><h2>Event reference</h2><span class="ga4fold__desc">All {events.length} events, A to Z.</span></summary>
+          <div class="ga4fold__body">
           <div class="ga4spec__table-wrap">
-            <table class="ga4spec__table">
-              <thead><tr><th>Event</th><th>Type</th><th>Parameters</th><th>Used for</th></tr></thead>
-              <tbody>
+            <table role="table" class="ga4spec__table">
+              <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Event</th><th role="columnheader" scope="col">Type</th><th role="columnheader" scope="col">Parameters</th><th role="columnheader" scope="col">Used for</th></tr></thead>
+              <tbody role="rowgroup">
                 {events.map((e) => (
-                  <tr>
-                    <td><code>{e.name}</code>{e.key && <span class="ga4spec__key">Key</span>}</td>
-                    <td><span class={`ga4spec__type ga4spec__type--${e.type}`}>{TYPE_LABEL[e.type]}</span></td>
-                    <td class="ga4spec__mono">{[...e.params].join(', ') || '—'}</td>
-                    <td>{e.components.join('; ')}</td>
+                  <tr role="row">
+                    <td role="cell"><code>{e.name}</code>{e.key && <span class="ga4type ga4type--key"><b>K</b>Key event</span>}</td>
+                    <td role="cell"><span class={`ga4type ga4type--${e.type}`}><b>{MARK[e.type]}</b>{TYPE_LABEL[e.type]}</span></td>
+                    <td role="cell" class="ga4spec__mono" data-label="Parameters">{[...e.params].join(', ') || '—'}</td>
+                    <td role="cell" data-label="Used for">{e.components.map((c, i) => <>{i > 0 && '; '}<a href={`#${idByComponent.get(c)}`}>{c}</a></>)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </section>
+          </div>
+        </details>
 
-        <section id="params" class="ga4spec__section">
-          <h2>Parameters</h2>
+        <details id="params" class="ga4fold">
+          <summary class="ga4fold__head"><h2>Parameters</h2><span class="ga4fold__desc">All {params.length} parameters and what they mean.</span></summary>
+          <div class="ga4fold__body">
           <div class="ga4spec__table-wrap">
-            <table class="ga4spec__table">
-              <thead><tr><th>Parameter</th><th>Meaning</th><th>Events</th></tr></thead>
-              <tbody>
+            <table role="table" class="ga4spec__table">
+              <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Parameter</th><th role="columnheader" scope="col">Meaning</th><th role="columnheader" scope="col">Events</th></tr></thead>
+              <tbody role="rowgroup">
                 {params.map(([p, evs]) => (
-                  <tr>
-                    <td><code>{p}</code></td>
-                    <td>{PARAM_DOCS[p] ?? ''}</td>
-                    <td class="ga4spec__mono">{[...evs].join(', ')}</td>
+                  <tr role="row">
+                    <td role="cell"><code>{p}</code></td>
+                    <td role="cell">{PARAM_DOCS[p] ?? ''}</td>
+                    <td role="cell" class="ga4spec__mono" data-label="Events">{[...evs].join(', ')}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </section>
+          </div>
+        </details>
       </div>
 
-      <aside class="ga4console" aria-label="Event log" data-pagefind-ignore data-console>
+      <aside class="ga4console" aria-label="Event log" data-pagefind-ignore data-console data-view="list">
         <div class="ga4console__head">
-          <button type="button" class="ga4console__toggle" data-console-toggle aria-expanded="false">Event log <span data-log-count>0</span></button>
-          <button type="button" class="ga4btn" data-console-clear>Clear</button>
+          <h2 class="ga4console__h">Event log <span data-log-count>0</span></h2>
+          <button type="button" class="ga4console__toggle" data-console-toggle aria-expanded="false" aria-controls="ga4-console-body">
+            <span class="ga4console__h">Event log <span data-log-count>0</span></span>
+            <span class="ga4console__last" data-log-last></span>
+            <span class="ga4console__state" data-console-state>Open</span>
+          </button>
         </div>
-        <dl class="ga4console__id" data-identity></dl>
-        <ol class="ga4console__list" data-log></ol>
-        <div class="ga4console__detail" data-detail-pane>
-          <div class="ga4console__title"><code data-d-name>Select an event</code> <span data-d-type></span></div>
-          <ul class="ga4findings" data-d-findings></ul>
-          <div class="ga4console__tabs" role="tablist" aria-label="Code format">
-            <button type="button" role="tab" aria-selected="true" data-code="web">Web</button>
-            <button type="button" role="tab" aria-selected="false" data-code="android">Android</button>
-            <button type="button" role="tab" aria-selected="false" data-code="ios">iOS</button>
-            <button type="button" role="tab" aria-selected="false" data-code="mp">TV / server</button>
-            <button type="button" role="tab" aria-selected="false" data-code="request">Request</button>
+        <p class="sr-only" role="status" data-log-live></p>
+        <div class="ga4console__body" id="ga4-console-body">
+          <div class="ga4console__log">
+            <div class="ga4console__bar">
+              <details class="ga4console__idbox">
+                <summary>Consent: <span data-id-summary></span></summary>
+                <dl class="ga4console__id" data-identity></dl>
+              </details>
+              <button type="button" class="ga4link" data-console-clear>Clear log</button>
+            </div>
+            <ol class="ga4console__list" data-log></ol>
           </div>
-          <pre class="ga4console__code"><code data-d-code>Trigger any example, or click an event in a card to see its code.</code></pre>
-          <button type="button" class="ga4btn" data-copy>Copy</button>
+          <div class="ga4console__detail" data-detail-pane>
+            <button type="button" class="ga4link ga4console__back" data-console-back>← Back to log</button>
+            <div class="ga4console__title"><code data-d-name>Select an event</code> <span data-d-type></span></div>
+            <ul class="ga4findings" data-d-findings></ul>
+            <div class="ga4console__tabs" role="tablist" aria-label="Code format">
+              <button type="button" role="tab" aria-selected="true" aria-controls="ga4-code" data-code="web">Web</button>
+              <button type="button" role="tab" aria-selected="false" aria-controls="ga4-code" data-code="android">Android</button>
+              <button type="button" role="tab" aria-selected="false" aria-controls="ga4-code" data-code="ios">iOS</button>
+              <button type="button" role="tab" aria-selected="false" aria-controls="ga4-code" data-code="mp">TV / server</button>
+              <button type="button" role="tab" aria-selected="false" aria-controls="ga4-code" data-code="request">Request</button>
+            </div>
+            <pre class="ga4console__code" id="ga4-code" role="tabpanel" aria-label="Generated code" tabindex="0"><code data-d-code>Trigger any example, or press Show code on an event.</code></pre>
+            <button type="button" class="ga4btn" data-copy>Copy code</button>
+          </div>
         </div>
       </aside>
     </div>

@@ -1,6 +1,6 @@
 ---
 title: Customer Journey Analytics
-summary: How Customer Journey Analytics, Adobe's separate analytics product on Experience Platform, differs from Adobe Analytics and what carries over if you move.
+summary: Adobe Customer Journey Analytics (CJA) reports on data from any channel in Experience Platform. How it differs from Adobe Analytics, what you lose, and what carries over in a move.
 status: proven
 checked: 2026-12-22
 sources:
@@ -11,6 +11,7 @@ sources:
       - "it is possible to see a [!UICONTROL Uniques Exceeded] label"
       - "these transformations apply retroactively to all reporting"
       - "Customer Journey Analytics relies exclusively on report time processing."
+      - "Customer Journey Analytics is combined with Experience Platform's ability to hold all kinds of data schemas and types"
       - "Dimensions set within Data Views are limited to a 90-day max persistence and do not support unlimited persistence."
       - "In Adobe Analytics, this capability is limited to a single report suite and the use of a device graph."
       - "Using the Data Distiller option"
@@ -64,7 +65,9 @@ sources:
 order: 6
 ---
 
-Customer Journey Analytics (CJA) is a separate Adobe product, not a new version of Adobe Analytics. Adobe sells both and prices them separately.[^2] The [implementation choices](doc:adobe-analytics/setup/install) you make now decide how hard a move would be.
+Adobe Customer Journey Analytics (CJA) is an analytics product that reports on any kind of data held in Adobe Experience Platform, not only web and app data.[^1] It is a separate product, not a new version of Adobe Analytics. Adobe sells both and prices them separately.[^2] The [implementation choices](doc:adobe-analytics/setup/install) you make now decide how hard a move would be.
+
+CJA uses the same style of reporting, Analysis Workspace, on a different foundation: nothing is fixed when data arrives, and every setting applies when a report runs. Adobe lists what changed in its [release notes](https://experienceleague.adobe.com/en/docs/analytics-platform/using/releases/latest).
 
 ## The main differences
 

@@ -44,7 +44,7 @@ sources:
 order: 1
 ---
 
-This is Lucky Orange's own permission table, condensed.[^1]
+Lucky Orange has four roles: Account Owner, Admin, Creator and Member. This is its own permission table, condensed.[^1]
 
 | Can do | Owner | Admin | Creator | Member |
 |---|---|---|---|---|

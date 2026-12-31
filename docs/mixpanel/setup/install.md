@@ -1,5 +1,5 @@
 ---
-title: Install
+title: "Install and set up"
 summary: Create a project, copy its token, add the JavaScript snippet or the mixpanel-browser package, and set the API host if the project is in the EU or India.
 status: proven
 checked: 2026-12-22
@@ -67,6 +67,8 @@ sources:
       - '"string"===typeof MIXPANEL_CUSTOM_LIB_URL?MIXPANEL_CUSTOM_LIB_URL'
 order: 2
 ---
+
+To set up Mixpanel on a website, create a project, copy its token, add the JavaScript SDK and call `mixpanel.init()` with that token.[^1] If you have not chosen your events yet, start with [the plan](doc:mixpanel/setup/plan).
 
 ## 1. Create projects and copy the token
 

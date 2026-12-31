@@ -1,6 +1,6 @@
 ---
 title: Common problems
-summary: "The Meta Pixel and Conversions API faults people meet most, with the cause and fix for each: no events, double counting, low match quality, rejected server events and numbers that do not match."
+summary: "Fixes for common Meta Pixel, Conversions API and lead ad faults: no events, double counting, rejected server events, low match quality and lead ads terms of service not accepted."
 status: proven
 checked: 2026-12-22
 sources:
@@ -59,6 +59,19 @@ sources:
     quotes:
       - "the token cannot be used again after the revocation"
       - "An expiring system user token is valid for 60 days"
+  - url: https://leadsync.me/blog/facebook-lead-ads-errors/
+    quotes:
+      - 'the Facebook Page running the ad has never accepted Meta''s Lead Generation Terms. The ad account, billing and form are fine'
+      - 'it is the partner''s Page that has to accept'
+      - 'For partnership ads, you can''t run lead ads until the promoted Facebook Page accepts Facebook''s Lead Generation Terms of Service." (#1892291)'
+      - '(#1815089, also seen as #1892181)'
+      - 'Lead Ad Terms of Service." (#1892234)'
+      - 'a Page admin accepts the terms once for that Page, then you republish'
+  - url: https://help.plai.io/article/error-cant-run-leads-ads
+    quotes:
+      - 'Go to facebook.com/ads/leadgen/tos'
+      - 'Select the correct facebook page from the dropdown at the top of the page'
+      - 'the terms must be accepted per page, not per user'
 order: 1
 ---
 
@@ -93,6 +106,16 @@ Start with Meta Ads Data Advisor in Chrome or Edge[^1] for browser events and **
 | Authentication or permission error | Token revoked, or a 60-day token that ran out;[^14] or its system user has no access to this dataset[^13] | Generate a new one from the right dataset, at [[fact:meta-ads#capi_token_path]] |
 
 Remove `test_event_code` before going live, as Meta asks. Events sent with it are not dropped,[^2] so test purchases can end up in your reports.
+
+## "Lead ads terms of service not accepted"
+
+The Facebook Page that runs the lead ad has not accepted Meta's Lead Generation Terms. The ad account, billing and form are not the cause.[^15] We found no Meta page that explains this error, so the fix comes from two companies that build ad tools, LeadSync[^15] and Plai:[^16]
+
+1. Sign in to Facebook as an admin of the Page.[^15]
+2. Open `facebook.com/ads/leadgen/tos`, choose the Page and accept.[^16]
+3. Publish the ad again.[^15]
+
+Repeat it for each Page. Plai's article also says once that the terms are accepted per ad account, which contradicts its own steps and LeadSync. For a partnership ad, the partner's Page must accept, not yours.[^15] The message comes with reference numbers such as #1815089, #1892181 and #1892234, or #1892291 for partnership ads.[^15] If the error stays, check that you accepted for the Page selected in the ad, which may not be the first one in the list.
 
 ## Low Event Match Quality
 

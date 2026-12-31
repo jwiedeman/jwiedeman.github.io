@@ -29,7 +29,7 @@ sources:
 order: 4
 ---
 
-You cannot delete a single recording, and to delete one user's data you must delete the entire project.[^1] Otherwise data expires on its own: recordings after [[fact:microsoft-clarity#playback_retention]], heatmap and dashboard data after [[fact:microsoft-clarity#long_retention]].[^2] Some recordings last longer; see [retention](doc:microsoft-clarity/reference/limits#retention).
+In Microsoft Clarity you cannot delete a single recording, and to delete one user's data you must delete the entire project.[^1] Otherwise data expires on its own: recordings after [[fact:microsoft-clarity#playback_retention]], heatmap and dashboard data after [[fact:microsoft-clarity#long_retention]].[^2] Some recordings last longer; see [retention](doc:microsoft-clarity/reference/limits#retention).
 
 Plan for this before you record anything sensitive. [Masking](doc:microsoft-clarity/setup/masking) works only on new recordings,[^4] so what has already reached Clarity stays there until it expires.
 

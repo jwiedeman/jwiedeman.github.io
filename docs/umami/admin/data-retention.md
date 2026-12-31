@@ -64,6 +64,8 @@ sources:
 order: 5
 ---
 
+Self-hosted Umami keeps data indefinitely, until you delete it.[^1] Umami Cloud keeps it for 6 months on Hobby, 2 years on Pro and 5 years on Business.[^2]
+
 | Where | Analytics data | Session replays |
 |---|---|---|
 | Self-hosted | Until you delete it[^1] | Until you delete them[^3] |

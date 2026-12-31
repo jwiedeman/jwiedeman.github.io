@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/PageHeader.astro';
+import { author } from '../lib/author.mjs';
 
 const capabilities = [
   { id: 'CAP-001', name: 'Adobe Analytics & GA4 Architecture' },
@@ -17,8 +18,22 @@ const interests = [
   'Cultural Studies',
   'Abstract Systems',
 ];
+
+// Only facts printed on this page and /work/, and the one profile linked from the footer.
+const person = {
+  ...author(Astro.site),
+  jobTitle: 'Senior Manager, Data Strategy & Analytics',
+  worksFor: { '@type': 'Organization', name: 'Fox Corporation' },
+  knowsAbout: ['Adobe Analytics', 'Google Tag Manager', 'Google Analytics 4', 'Data layer architecture', 'Server-side tracking', 'Analytics QA'],
+  sameAs: ['https://github.com/jwiedeman'],
+};
+const metadata = {
+  '@context': 'https://schema.org',
+  '@graph': [{ '@type': 'ProfilePage', url: person.url, name: `About ${person.name}`, inLanguage: 'en', mainEntity: { '@id': person['@id'] } }, person],
+};
+const description = 'Joshua Franklin Wiedeman is Senior Manager, Data Strategy and Analytics at Fox. Background in Adobe Analytics, GA4, Google Tag Manager and data layers.';
 ---
-<Layout title="About">
+<Layout title="About" description={description} structuredData={metadata}>
   <div class="about-page">
     <PageHeader title="About" dept="Joshua Franklin Wiedeman" meta={['Senior Manager, Data Strategy & Analytics', 'Fox Corporation', 'Hillsboro, OR']} />
 

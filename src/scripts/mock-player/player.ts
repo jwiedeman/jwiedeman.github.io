@@ -128,7 +128,7 @@ export class MockPlayer {
   /** Called every tick while content (not an ad) is playing. */
   tickHooks: ((position: number, dt: number) => void)[] = [];
   /** Extra settings-menu groups (chapters, audio tracks). */
-  menuGroups: { label: string; items: () => MenuItem[] }[] = [];
+  menuGroups: { label: string; items: () => MenuItem[]; className?: string }[] = [];
   /** Content positions (s) drawn as chapter ticks on the seek bar. */
   chapterMarks: number[] = [];
   /** When true, ending content hands off to onFinished instead of the built-in up-next. */
@@ -1499,7 +1499,7 @@ export class MockPlayer {
       const items = group.items();
       if (!items.length) continue;
       const g = document.createElement('div');
-      g.className = 'mp__menu-group';
+      g.className = `mp__menu-group ${group.className ?? ''}`.trim();
       const label = document.createElement('span');
       label.textContent = group.label;
       g.append(label);

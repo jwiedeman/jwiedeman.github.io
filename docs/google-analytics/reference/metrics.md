@@ -1,6 +1,6 @@
 ---
 title: Metrics
-summary: What GA4 means by users, sessions, engagement and bounce rate. Several differ from what the same words meant in other tools.
+summary: A metric in Google Analytics is a number, such as users or sessions. How GA4 defines each main metric, which ones measure engagement, and how they differ from Universal Analytics.
 status: proven
 checked: 2026-12-23
 sources:
@@ -55,8 +55,28 @@ sources:
     quotes:
       - "a person views your website on three different web browsers, then Google Analytics attributes that activity to three different users"
       - "Ensure that your calculations use the correct user, session, item, or event level scope."
+  - url: https://developers.google.com/analytics/devguides/reporting/data/v1/basics
+    quotes:
+      - 'Metrics are the quantitative measurements of your'
+      - 'Dimensions are qualitative attributes you can use'
+  - url: https://support.google.com/analytics/answer/10075209
+    quotes:
+      - 'custom metrics (for numerical data)'
+      - 'enable you to combine one or more existing metrics and/or custom metrics'
+      - 'Calculated metrics 5 50'
+      - 'Custom metrics 50 125'
 order: 3
 ---
+
+A **metric** in Google Analytics is a measurement: a number such as active users, sessions or revenue. A **dimension** is an attribute that describes the data, such as country or page.[^10] In a report, dimensions are the rows and metrics are the columns.
+
+| Question | Metric to use |
+|---|---|
+| How many people came? | Active users |
+| How many visits were there? | Sessions |
+| Did they pay attention? | Engagement rate, average engagement time |
+| Did they do what we wanted? | Key events, session key event rate |
+| What did it earn? | Purchase revenue |
 
 ## Users
 
@@ -80,7 +100,7 @@ A session starts when someone opens a page and has none active.[^2] It ends afte
 
 ## Engagement
 
-The first three definitions come from one help page:[^4]
+The main engagement metrics in Google Analytics are four: engaged sessions, engagement rate, bounce rate and average engagement time. The first three definitions come from one help page:[^4]
 
 | Metric | Definition |
 |---|---|
@@ -121,6 +141,10 @@ Assume `purchase` is the only key event, [counted once per event](doc:google-ana
 The **session key event rate** is 2 out of 5, or 40%. The **user key event rate** is 2 out of 3, about 66.7%. Shopper A bought twice in one session, so there are three purchases but only two sessions with a purchase.[^6]
 
 Dividing three purchases by five sessions gives 0.6 purchases per session. Label that number as an average. Reporting it as a 60% session key event rate would overstate how many sessions produced a sale.
+
+## Metrics of your own
+
+If the number you need is not here, there are two ways to add it. A **custom metric** collects a new number that your site sends, such as minutes watched. A **calculated metric** is a formula over metrics you already have, such as revenue divided by active users.[^11] A standard property can hold [[fact:google-analytics#calculated_metrics]] calculated metrics and [[fact:google-analytics#custom_metrics]] custom ones.[^11] [Custom dimensions and metrics](doc:google-analytics/setup/custom-dimensions) shows how to register them.
 
 ## Scope
 

@@ -54,7 +54,7 @@ sources:
 order: 3
 ---
 
-People see someone else's websites through a team, so the website has to be in one. To move it, click **Edit** on the website and use **Transfer website**.[^8]
+To add a user to a self-hosted Umami, an Admin clicks **Create user** under **Admin → Users**.[^3][^10] On Umami Cloud, which has teams from the Pro plan up, open the team, go to **Members** and click **Invite user**.[^7] Creating the account is not enough on its own: people see someone else's websites through a team, so the website has to be in one. To move it, click **Edit** on the website and use **Transfer website**.[^8]
 
 ## Self-hosted
 

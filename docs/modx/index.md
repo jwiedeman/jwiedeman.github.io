@@ -1,8 +1,8 @@
 ---
 title: 'MODX'
-summary: 'A free, self-hosted PHP content management system that leaves the HTML to you and builds pages from templates, chunks and snippets.'
+summary: 'MODX is a free, self-hosted PHP content management system for developers who want full control of the HTML. How pages are built, and which versions are safe.'
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 applies_to: MODX Revolution 3
 sources:
   - url: https://github.com/modxorg/Docs/blob/3.x/en/getting-started/what-is-modx.md
@@ -49,7 +49,7 @@ sources:
       - 'Plugins are PHP that runs at a system event rather than on page view.'
 ---
 
-MODX gives you an editing screen and a set of tags, and no front-end theme. It generates no HTML of its own,[^1] so the page is exactly what you write. It is open source under the GPL,[^8] and you host it yourself on PHP with, in most cases, MySQL.[^4]
+MODX is a free, open-source content management system in PHP that you host yourself.[^4][^8] It generates no HTML of its own,[^1] so a developer writes every line of the page and editors fill in the content. There is no front-end theme to start from. The database is usually MySQL.[^4]
 
 Choose it when a developer builds the site and wants full control of the markup, with editors who only fill in fields. Choose something else if nobody on the project writes HTML, or if you want to pick a finished theme.
 
@@ -67,7 +67,7 @@ A page is called a resource. Each one uses a template, and the template pulls in
 
 An exclamation mark after the opening brackets, as in `[[!mySnippet]]`, runs the tag on every request and keeps it out of the cache.[^3] Much of what goes wrong on a MODX site, from stale values to slow pages, comes down to that one character.
 
-Plugins are PHP too, but they run on an event, such as a page about to be sent, and not where a tag stands.[^10] [Add scripts and tags](doc:modx/setup/add-scripts) uses both methods. One installation can run several sites or languages through contexts, each with its own settings.[^9]
+Plugins are PHP too, but they run on an event, such as a page about to be sent, and not where a tag stands.[^10] [Add scripts and tags](doc:modx/setup/add-scripts) uses both methods. Data that does not fit pages can go in [custom tables with an xPDO schema](doc:modx/setup/custom-tables). One installation can run several sites or languages through contexts, each with its own settings.[^9]
 
 Add-ons are called Extras. Many support only MySQL, which makes it the safe choice of database.[^4]
 

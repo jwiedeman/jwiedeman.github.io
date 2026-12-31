@@ -84,7 +84,7 @@ These are the ones worth knowing:[^3]
 | `data-performance="true"` | Collect Core Web Vitals |
 | `data-errors="true"` | Collect uncaught JavaScript errors |
 
-If you only want to control page views yourself, use `data-auto-pageview`, not `data-auto-track`. The second one also turns off click tracking.[^3] The attributes about identity and personal data are on [Privacy, consent and identity](doc:umami/setup/consent).
+If you only want to control page views yourself, use `data-auto-pageview`, not `data-auto-track`. The second one also turns off click tracking.[^3] The attributes about identity and personal data are on [GDPR, consent and visitor IDs](doc:umami/setup/consent).
 
 Google Tag Manager strips `data-` attributes from script tags,[^8] and a bundle can leave the tracker unable to read its own tag. In both cases set `window.umamiConfig` with `websiteId` and `hostUrl` before the script loads.[^3]
 

@@ -1,8 +1,8 @@
 ---
 title: Debugging
-summary: Find the request (/b/ss/ for AppMeasurement, /ee/ for the Web SDK), read its parameters, then use Edge Trace or Assurance to see what Analytics did with it.
+summary: Debug Adobe Analytics with the free Adobe Experience Platform Debugger for Chrome or the network panel. Find the /b/ss/ or /ee/ request, read its parameters, then check processing.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/validate/debugging.md
     quotes:
@@ -63,10 +63,52 @@ sources:
       - "`s.eVar1 = 'Value'` is valid, while `s.evar1 = 'Value'` is not"
       - "If you define a variable more than once in your implementation, only the latest value is used"
       - "Make sure that variable values do not contain whitespace before or after the desired value"
+  - url: https://github.com/AdobeDocs/experience-platform.en/blob/main/help/debugger/home.md
+    quotes:
+      - 'The Adobe Experience Platform Debugger extension for [Chrome]'
+      - 'examines your web pages and helps you find problems'
+  - url: https://github.com/AdobeDocs/experience-platform.en/blob/main/help/debugger/solutions/overview.md
+    quotes:
+      - 'When you are signed in, the Debugger loads report suite details and the configured names of your eVars, props, and list variables'
+      - 'provides a list of **Solutions** in the left navigation'
+      - 'This toggle requires a valid sign-in session and consent to personal data collection'
+  - url: https://github.com/AdobeDocs/experience-platform.en/blob/main/help/debugger/release-notes.md
+    quotes:
+      - '## Version 1.8.0 - October 29, 2026'
+      - 'did not load after the retirement of Analytics API 1.4. The Debugger now uses Analytics API 2.0'
+      - 'Intended to replace the Experience Cloud Debugger'
+      - '## Version 1.0.0 May 5, 2021'
+  - url: https://blog.adobe.com/en/publish/2010/11/17/meet-the-new-digitalpulse-debugger
+    quotes:
+      - 'the latest version of this nifty little utility: the DigitalPulse Debugger'
+      - 'one of the first basic tools I got to know was the JavaScript Debugger'
+      - 'You should see a small pop-up window'
+      - 'https://www.adobetag.com/d1/digitalpulsedebugger/live/DPD.js'
 order: 1
 ---
 
-You need the browser's network panel and, for a decoded view, the **Adobe Experience Platform Debugger** extension. For Web SDK traffic use its **Edge Trace**, and for apps use **Assurance**.
+To debug Adobe Analytics, open the browser's network panel and filter for `/b/ss/` (AppMeasurement)[^1] or `/ee/` (Web SDK),[^5] or install the **Adobe Experience Platform Debugger** extension, which decodes the requests for you.[^1] For Web SDK traffic use its **Edge Trace**, and for apps use **Assurance**.
+
+## Use the Adobe Analytics debugger
+
+The current tool is the [Adobe Experience Platform Debugger](https://chromewebstore.google.com/detail/adobe-experience-platform/bfnnokhpnncpkdmbokanobigaccjkpob), a Chrome extension.[^10]
+
+1. Install it, open your site, and click its icon.
+2. Choose **Analytics** in the left menu and reload the page. Each request appears with its variables decoded.[^11]
+3. Sign in to see your own names for eVars and props beside their numbers.[^11]
+4. Turn on **Show post processed hits** to see values after Adobe's processing. It needs a valid sign-in and your consent to personal data collection.[^11]
+
+**Report suite names do not load?** Update to version 1.8.0, released October 29, 2026. Older versions relied on Analytics API 1.4, which Adobe has retired.[^12]
+
+You may find older names for this tool in guides:
+
+| Name | What it was |
+|---|---|
+| JavaScript Debugger | The older Omniture bookmarklet[^13] |
+| DigitalPulse Debugger | Its 2010 replacement, also a bookmarklet, which opened a pop-up with the decoded request[^13] |
+| Experience Cloud Debugger | The tool that the Platform Debugger was made to replace, in May 2021[^12] |
+
+Delete the old bookmarklets. They load a script from an old Adobe address[^13] and were written years before the Web SDK existed.
 
 ## AppMeasurement and the Analytics extension
 

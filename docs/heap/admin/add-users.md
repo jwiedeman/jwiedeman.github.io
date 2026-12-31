@@ -26,6 +26,8 @@ sources:
 order: 4
 ---
 
+To add someone to Heap, open [[fact:heap#teammates_path]], click **Add Teammates**, enter their email address and choose a role. If your account uses SCIM, add them in your identity provider instead.[^1]
+
 Every default [role](doc:heap/admin/roles) except Read-Only can invite teammates.[^1] Check the role you intend to grant. Unless you have **Change User Permissions**, you cannot invite someone to a role that includes a permission you lack.[^1]
 
 ## Send an invitation

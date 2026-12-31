@@ -1,8 +1,8 @@
 ---
 title: Cosmic
-summary: A hosted headless CMS with a simple object model and a free plan. It returns content by REST API, and the website is a separate project.
+summary: "Cosmic (formerly Cosmic JS) is a hosted headless CMS with a REST API and a JavaScript SDK. How content is organized, and what the free and paid plans allow."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.cosmicjs.com/docs
     quotes:
@@ -54,7 +54,7 @@ sources:
       - "Convert any Object in your Cosmic Project into a page with a single click, no coding required."
 ---
 
-Cosmic, which launched in 2016 as Cosmic JS,[^6] stores content and media and returns them as JSON over a REST API. There is an official JavaScript SDK, `@cosmicjs/sdk`.[^1] The pages visitors see come from a separate site, which you build in any framework or have Cosmic's AI builder make for you.[^4]
+Cosmic, formerly Cosmic JS, is a hosted headless CMS: it stores your content and media and returns them over a REST API.[^1] It launched in 2016 as Cosmic JS.[^6] The official JavaScript SDK is `@cosmicjs/sdk`.[^1] The pages visitors see come from a separate site, which you build in any framework or have Cosmic's AI builder make for you.[^4]
 
 It suits a small team that has a developer and wants a plain API with little setup. It is a poor fit if nobody on the team can look after the site's code. It is also ruled out if you must run the CMS on your own servers, because Cosmic is hosted only.[^3]
 

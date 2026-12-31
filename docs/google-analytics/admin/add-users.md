@@ -1,6 +1,6 @@
 ---
 title: Add a user
-summary: In Admin, open Access management, click +, choose Add users, enter a Google account email, pick a role and click Add. You must be an Administrator.
+summary: To add someone to Google Analytics, open Admin, choose Property access management, click +, then Add users. Enter their Google Account email, pick a role and click Add.
 status: proven
 checked: 2026-12-23
 sources:
@@ -38,6 +38,8 @@ sources:
 order: 3
 ---
 
+To add someone to Google Analytics 4, go to **Admin → Property access management**, click **+**, choose **Add users**, enter their Google Account email and pick a role.[^1][^2] You must be an Administrator.[^1]
+
 1. Open [[fact:google-analytics#access_path]].[^2] Choose **Property** unless the person needs every property in the account.[^1]
 2. Click **+**, then **Add users**.[^1]
 3. Enter the email address. It must belong to a Google Account.[^1]
@@ -46,6 +48,13 @@ order: 3
 6. Click **Add**.
 
 The person signs in at [analytics.google.com](https://analytics.google.com) with that address and its password. There is no limit on the number of users.[^1]
+
+## Account or property access
+
+| Choose | When | They can open |
+|---|---|---|
+| **Property access management** | An agency, a contractor, one team | That property only[^1] |
+| **Account access management** | Your own analytics lead, a second Administrator | Every property in the account[^1] |
 
 ## If it does not work
 

@@ -34,6 +34,8 @@ sources:
 order: 4
 ---
 
+To add someone to Mixpanel, invite them from the organization's **Users & Teams** page and give them a role in the organization and in each project.[^1]
+
 You need the Owner or Admin role in the organization. Then:[^1]
 
 1. Open [[fact:mixpanel#org_users_path]].

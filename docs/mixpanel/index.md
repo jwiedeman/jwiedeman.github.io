@@ -56,7 +56,7 @@ sources:
       - 'We recommend tracking everything you possibly can via your servers, and only supplementing that with client-side tracking when necessary.'
 ---
 
-Mixpanel answers questions about what people do inside a product: which features they use, where they drop out of a sign-up flow, and whether they come back next week. Mixpanel hosts it, in the US, the EU or India.[^2][^3] There is a free plan, and the paid plans are priced by the number of events.[^4]
+Mixpanel is a hosted product analytics tool. It answers questions about what people do inside a product: which features they use, where they drop out of a sign-up flow, and whether they come back next week. Mixpanel hosts it, in the US, the EU or India.[^2][^3] There is a free plan, and the paid plans are priced by the number of events.[^4]
 
 ## How it works
 

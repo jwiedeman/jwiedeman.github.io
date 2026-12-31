@@ -1,5 +1,5 @@
 ---
-title: "Roles"
+title: "Roles and permissions"
 summary: "Amplitude has four default roles, Viewer, Member, Manager and Admin, set for the whole organization or per project on Growth and Enterprise. Invited users start as Viewer."
 status: proven
 checked: 2026-12-22
@@ -42,7 +42,7 @@ sources:
 order: 3
 ---
 
-Each role includes everything in the one above it.[^1]
+Amplitude has four default roles: Viewer, Member, Manager and Admin. Each includes everything in the one above it in this table.[^1]
 
 | Role | Adds | Give it to |
 |---|---|---|

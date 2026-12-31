@@ -50,6 +50,8 @@ sources:
 order: 1
 ---
 
+Without extra code, Amplitude's Browser SDK 2 records page views, sessions, campaign attribution, form starts and submits, and file downloads. Clicks are off until you turn them on.[^1]
+
 ## Automatic events in Browser SDK 2
 
 | Event | `autocapture` option | On by default |

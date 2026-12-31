@@ -59,6 +59,8 @@ sources:
 order: 2
 ---
 
+Microsoft Clarity has a JavaScript API in the browser and a Data Export API for dashboard numbers, limited to 10 requests per project a day.[^1][^5]
+
 ## Browser commands
 
 All are called as `window.clarity(command, ...)`. No key is needed beyond the project ID in the tag.[^1] Calls made after the tag's snippet but before the library has loaded are queued and processed later.[^3]

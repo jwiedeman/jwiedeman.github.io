@@ -61,6 +61,8 @@ sources:
 order: 2
 ---
 
+To install PostHog on a website, add its HTML snippet to the `<head>` or the `posthog-js` package to your app, then call `posthog.init()` with your project token[^1] and the US or EU host.[^2]
+
 ## 1. Get the token and host
 
 Sign up for US or EU Cloud. [Moving later](doc:posthog/admin/account-structure#move-or-delete) needs PostHog's engineers, so choose now. A new organization starts with a project called "Default Project".[^3] Copy the **project token** from its settings.[^1] The token can only write, so it is safe in page source. Regenerating it revokes the old one at once.[^3]

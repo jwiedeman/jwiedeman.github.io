@@ -1,5 +1,5 @@
 ---
-title: Limits
+title: "Limits and quotas"
 summary: Size, naming and rate limits for sending events to Mixpanel and reading them back, and what happens when you pass each one.
 status: proven
 checked: 2026-12-22
@@ -49,6 +49,8 @@ sources:
       - 'Getting a 429 response code from our API means that you have reached our rate-limit.'
 order: 2
 ---
+
+Mixpanel accepts events of up to 1 MB with [[fact:mixpanel#properties_per_event]] properties.[^1] The server endpoint `/import` takes [[fact:mixpanel#import_batch]].[^2]
 
 ## Sending events
 

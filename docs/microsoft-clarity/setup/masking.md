@@ -58,7 +58,7 @@ sources:
 order: 3
 ---
 
-Masked content is never sent to Clarity. A change applies only to new recordings and can take up to an hour, and nothing recorded earlier can be masked afterwards. Only project Admins can change masking.[^1]
+By default, Microsoft Clarity masks form fields, drop-downs, and numbers and email addresses in page text. It does not mask names, other ordinary text or amounts with a currency symbol.[^1][^5] Masked content is never sent to Clarity. A change applies only to new recordings and can take up to an hour, and nothing recorded earlier can be masked afterwards. Only project Admins can change masking.[^1]
 
 ## Always masked
 

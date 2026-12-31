@@ -1,8 +1,8 @@
 ---
 title: Add a user
-summary: In Adobe Admin Console, click Assign Users on the Adobe Analytics product, enter the person's email, choose a product profile and save.
+summary: Adobe Analytics users are added in Adobe Admin Console, not in Analytics. Open Products, click Assign Users under Adobe Analytics, enter the email, pick a product profile and save.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://github.com/AdobeDocs/analytics.en/blob/main/help/admin/admin-console/admin-roles-in-analytics.md
     quotes:
@@ -35,10 +35,15 @@ sources:
     quotes:
       - "Grants access to Admin > All admin > Company settings > Hide Report Suites."
       - "Grants the ability to hide any report suite in the organization, regardless of their report suite access."
+  - url: https://github.com/AdobeDocs/analytics.en/blob/main/help/admin/admin-console/first-admin-guide.md
+    quotes:
+      - 'The first admin receives an email with login credentials before the contract''s start date'
+      - 'Before any users can be assigned roles in Adobe Analytics, a user must be assigned as a first admin'
+      - 'accurate before the contract is signed is highly recommended'
 order: 3
 ---
 
-You need to be a system admin, an Analytics product admin, or an admin of the product profile you are adding to.[^3]
+To add a user to Adobe Analytics, go to Adobe Admin Console, click **Assign Users** under **Adobe Analytics**, enter the person's email and choose a product profile.[^1] You need to be a system admin, an Analytics product admin, or an admin of the product profile you are adding to.[^3]
 
 1. Go to [[fact:adobe-analytics#admin_console]] and sign in.[^2]
 2. Click the **Products** tab. Under the **Adobe Analytics** tile, click **Assign Users**.[^1]
@@ -51,6 +56,19 @@ Adobe emails the person when they are given a profile. The general **Users → A
 ## Change what someone can do
 
 Add them to another profile, or [remove them from one](doc:adobe-analytics/admin/remove-users). People get the combined rights of all their profiles,[^4] so taking one away does not remove a right that another still grants. To change what a whole team can do, edit the profile instead of each user.
+
+## Find the right screen
+
+User management is split between two places with similar names:
+
+| To do this | Go to |
+|---|---|
+| Add or remove people, edit product profiles | **Admin Console**, [[fact:adobe-analytics#admin_console]][^2] |
+| Create report suites, name eVars and events, hide a report suite | The **Admin** menu inside Analytics[^7] |
+
+## The first account in a new company
+
+Accounts come with a contract. Once it is signed, Adobe creates the account and emails login details to the **first admin** your company named, before the start date.[^8] That person then adds everyone else. Check the name and address you gave Adobe before you sign, and appoint a second admin as soon as you can log in.
 
 ## If it does not work
 

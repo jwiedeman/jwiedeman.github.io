@@ -1,5 +1,5 @@
 ---
-title: Plans
+title: "Plans and pricing"
 summary: Four plans (Essentials, Plus, Premium, Enterprise) differ by how many performance suites they include; prices are by quote, based on pageviews, and invoiced a year in advance.
 status: proven
 checked: 2026-12-22
@@ -40,7 +40,7 @@ sources:
 order: 1
 ---
 
-Chartbeat publishes no prices. It quotes according to your website and app pageviews.[^2]
+Chartbeat has four plans, Essentials, Plus, Premium and Enterprise,[^1] and publishes no prices. It quotes according to your website and app pageviews.[^2]
 
 | Plan | Includes[^1] |
 |---|---|

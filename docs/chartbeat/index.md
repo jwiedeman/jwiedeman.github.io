@@ -38,9 +38,14 @@ sources:
     quotes:
       - "function vc(a){var b=a.X,b=b?Math.min(b*2,16):1;a.X=b}"
       - "this.sa<this.X&&!a?this.sa++"
+  - url: https://www.prnewswire.com/news-releases/cuadrilla-capital-acquires-chartbeat-301592140.html
+    quotes:
+      - "today announced that it has acquired Chartbeat, Inc."
 ---
 
-Chartbeat is analytics built for newsrooms. It shows editors which pages are being read at this moment, where readers came from, how far they scroll and whether they go on to another page.[^1] Beside pageviews it reports **engaged time**: how long readers are scrolling or clicking, not how long a tab was open.[^2]
+Chartbeat is real-time website analytics built for newsrooms. It shows editors which pages are being read at this moment, where readers came from, how far they scroll and whether they go on to another page.[^1] Beside pageviews it reports **engaged time**: how long readers are scrolling or clicking, not how long a tab was open.[^2]
+
+The company behind it is Chartbeat, Inc., which the investment firm Cuadrilla Capital bought in [2022](doc:chartbeat/history/timeline).[^9]
 
 Editors see it on the Real-Time dashboard, on large newsroom screens (the Big Board)[^2] and as an overlay on their own pages[^6] (the Heads Up Display), which shows which stories do better or worse than expected for their position.[^1]
 

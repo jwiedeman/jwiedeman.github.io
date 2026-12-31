@@ -1,6 +1,6 @@
 ---
 title: Meta Ads
-summary: Meta's auction-based advertising across Facebook, Instagram, Messenger, Threads and the Audience Network, measured with the Meta Pixel in the browser and the Conversions API from your server.
+summary: Meta Ads documentation in plain words. How ads on Facebook, Instagram, Messenger and Threads work, how the Meta Pixel and Conversions API measure them, and where Meta's own docs are.
 status: proven
 checked: 2026-12-22
 sources:
@@ -102,5 +102,17 @@ For a website, the work is measurement. Meta uses the goal you optimize for to d
 - **You cannot share visitor data with Meta.** The pixel sends page addresses, IP addresses, button clicks and cookies.[^15] If policy or law rules that out, you can still advertise, but without website conversions to optimize for.
 - **You are in health, finance or another sensitive category.** Meta's policy lets it restrict the mid- and lower-funnel events such advertisers share, according to Marketing Brew.[^16] See [consent and restricted data](doc:meta-ads/setup/consent).
 - **You need numbers that match your books.** Meta counts within its own [attribution windows](doc:meta-ads/use/attribution) and may fill gaps with statistical modeling.[^17] It will not match your shop or your analytics tool.
+
+## Meta's own documentation
+
+| You want | Go to |
+|---|---|
+| Pixel code, events and parameters | [Meta Pixel for developers](https://developers.facebook.com/docs/meta-pixel/) |
+| Server events | [Conversions API](https://developers.facebook.com/docs/marketing-api/conversions-api/) |
+| Create and report on ads by API | [Marketing API](https://developers.facebook.com/docs/marketing-api/) |
+| What changed in each API version, and when old ones stop | [Changelog](https://developers.facebook.com/docs/graph-api/changelog/) |
+| Ads Manager screens, billing and policies | [Meta Business Help Center](https://www.facebook.com/business/help) |
+
+The help center needs JavaScript, so many AI tools and scripts cannot read it. The developer pages are readable as plain text.
 
 Start with [a plan](doc:meta-ads/setup/plan), then [install the pixel](doc:meta-ads/setup/install).

@@ -1,5 +1,5 @@
 ---
-title: Timeline
+title: "History and timeline"
 summary: Mixpanel was founded in 2009 and changed how it joins users in 2020 and 2023, and how it bills and how long it keeps events in 2025; project API secrets stop working in March 2027.
 status: proven
 checked: 2026-12-22
@@ -91,7 +91,7 @@ sources:
 recheck: 2027-03-03
 ---
 
-Mixpanel is based in San Francisco.[^1]
+Mixpanel was founded in 2009 by Suhail Doshi and Tim Trefren.[^2] It is based in San Francisco.[^1]
 
 ## The company
 
@@ -135,5 +135,5 @@ Mixpanel is based in San Francisco.[^1]
 | Live View | Events, under Data[^17] |
 | Data Inspector | Mixpanel browser extension[^18] |
 | API secret | Service accounts[^8] |
-| JQL | In maintenance mode; do not build on it[^19] |
+| JQL | In maintenance mode; do not build on it.[^19] See [JQL and what replaces it](doc:mixpanel/reference/jql) |
 | MTU pricing | Priced by events; an MTU plan is still sold to Enterprise customers[^20] |

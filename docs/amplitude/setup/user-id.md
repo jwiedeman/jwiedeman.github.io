@@ -59,6 +59,8 @@ sources:
 order: 4
 ---
 
+To identify a user in Amplitude, call `setUserId()` with your own permanent ID when they log in, and `reset()` when they log out.[^2]
+
 Amplitude counts people by **Amplitude ID**. It works that out from the **device ID**, which the SDK creates for each browser, and the **user ID**, which you set.[^1]
 
 ```javascript

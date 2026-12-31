@@ -77,7 +77,7 @@ order: 6
 
 ## Send data
 
-Post to `/api/send` on your own server, or to `https://gateway.umami.is/api/send` for Cloud. No token is needed.[^1]
+To send data to Umami from a server, post to `/api/send` on your own instance, or to `https://gateway.umami.is/api/send` for Cloud. No token is needed.[^1]
 
 ```json
 {

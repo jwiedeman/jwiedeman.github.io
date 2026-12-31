@@ -5,7 +5,7 @@ order: 8
 terms: ["EU AI Act"]
 summary: "What the EU AI Act asks of a website that runs a chatbot, publishes AI content or personalizes with AI, and the dates after the 2026 amendment."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 recheck: 2027-03-31
 sources:
   - url: https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-113
@@ -23,6 +23,10 @@ sources:
       - "Regulation (EU) 2026/1744"
   - url: https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-2
     quotes:
+      - "this Regulation shall not affect Regulation (EU) 2016/679"
+      - "Without prejudice to Articles 4a and 59 of this Regulation"
+      - "Union law on the protection of personal data, privacy and the confidentiality of communications applies to personal data processed"
+      - "or Directive 2002/58/EC"
       - "irrespective of whether those providers are established"
       - "deployers of AI systems that have their place of establishment or are located within the Union"
       - "where the output produced by the AI system is used in the Union"
@@ -83,7 +87,7 @@ sources:
       - "The Code of Practice on Marking and Labelling of AI-generated Content is a voluntary tool"
 ---
 
-Regulation (EU) 2024/1689 sorts AI uses by risk. For most websites one article matters, Article 50 on transparency, and it has applied since 2 August 2026.[^1] It comes down to telling people when they are talking to a machine or looking at a deepfake.
+The EU AI Act, Regulation (EU) 2024/1689, sorts AI uses by risk. For most websites compliance comes down to one article, Article 50 on transparency, which has applied since 2 August 2026.[^1] It means telling people when they are talking to a machine or looking at a deepfake.
 
 The act reaches anyone who puts an AI system on the EU market, businesses in the EU that use AI, and businesses elsewhere if the output is used in the EU.[^3]
 
@@ -140,4 +144,6 @@ The Digital Omnibus on AI, Regulation (EU) 2026/1744, took effect on 27 July 202
 
 Banned uses can cost up to €35 million or 7% of worldwide annual turnover, whichever is higher. Breaking Article 50 or the high-risk duties can cost up to €15 million or 3%. For small and medium-sized companies the cap is whichever figure is lower, not higher.[^12] National authorities and the Commission's AI Office enforce the act.[^13]
 
-The act does not replace the [GDPR](doc:concepts/compliance/gdpr). A chatbot that collects names and questions still needs a legal basis, a notice and a processor contract.
+## The AI Act and the GDPR
+
+Both apply. The act says that it does not affect the [GDPR](doc:concepts/compliance/gdpr) or the ePrivacy Directive, and that data protection law still covers personal data used in AI (Article 2(7)).[^3] The one reservation is for the act's own rules on personal data in Articles 4a and 59.[^3] A chatbot that collects names and questions still needs a legal basis, a notice and a processor contract.

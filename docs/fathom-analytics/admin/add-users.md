@@ -36,9 +36,9 @@ sources:
 order: 3
 ---
 
-The Owner can invite anyone. An Admin can invite Viewers and Editors, but not other Admins.[^1]
+Invite people to Fathom Analytics under [[fact:fathom-analytics#team_path]]. The Owner can invite anyone. An Admin can invite Viewers and Editors, but not other Admins.[^1]
 
-1. Open [[fact:fathom-analytics#team_path]]. The first time, give the team a name (your company's) and click **Save team name**; invitations show it.[^1]
+1. Open that page. The first time, give the team a name (your company's) and click **Save team name**; invitations show it.[^1]
 2. Click **Invite** next to **Members**.[^1]
 3. Enter the email address and choose a [role](doc:fathom-analytics/admin/roles).[^1]
 4. For a Viewer or Editor, choose **All sites**, which includes sites added later, or **Specific sites** and tick them.[^1]

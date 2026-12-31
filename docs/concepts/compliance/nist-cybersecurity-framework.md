@@ -2,12 +2,17 @@
 title: "NIST Cybersecurity Framework"
 group: "Security"
 order: 4
-summary: "What version 2.0 of the NIST framework contains, who has to use it, and how to apply it to a website without turning it into a checklist."
+summary: "What version 2.0 of the NIST framework contains, who has to use it, how to put it into practice in five steps, and which parts fit a website."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf
     quotes:
+      - "The CSF Core components are a hierarchy of Functions, Categories, and Subcategories"
+      - "An organization can have as many Organizational Profiles as desired, each with a different scope."
+      - "Gather the information needed to prepare the Organizational Profile."
+      - "Analyze the gaps between the Current and Target Profiles, and create an action plan."
+      - "Implement the action plan, and update the Organizational Profile."
       - "NIST CSWP 29 February 26, 2024"
       - "organizations of all sizes and sectors"
       - "GOVERN, IDENTIFY, PROTECT, DETECT, RESPOND, and RECOVER — organize cybersecurity outcomes at their highest level"
@@ -46,7 +51,7 @@ sources:
       - "December 08, 2026"
 ---
 
-The NIST Cybersecurity Framework is a list of security results that an organization can aim for, published by the US standards institute for organizations of any size or sector. It says what good looks like, not how to get there.[^1] The current version is 2.0, dated February 26, 2024.[^1]
+The NIST Cybersecurity Framework is a list of security results that an organization can aim for, published by the US standards institute for organizations of any size or sector. It says what good looks like, not how to get there. The current version is 2.0, dated February 26, 2024. It has three components: the Core, which is the list of results under six functions; Profiles, which record where you are and where you want to be; and Tiers, which describe how rigorous your risk management is.[^1]
 
 ## Who has to use it
 
@@ -87,6 +92,14 @@ The pages on [vulnerable dependencies](doc:concepts/security/dependency-vulnerab
 ## Profiles and tiers
 
 A profile describes your security in the framework's terms, as it is now, as you want it, or both.[^1] The gap between the two is your plan. This is the most useful part for a small team, and one page is enough.
+
+NIST describes putting the framework to work as five steps:[^1]
+
+1. Set the scope of the profile. One site or one service is a valid scope.
+2. Gather what you need, such as policies, priorities and known risks.
+3. Write the profile for the results you selected, as it is now and as you want it.
+4. Compare the two and make a prioritized action plan.
+5. Carry out the plan and update the profile.
 
 Tiers describe how rigorous your risk management is: Partial, Risk Informed, Repeatable and Adaptive, numbered 1 to 4. They support a risk method and do not replace one.[^1] Tier 4 is not the goal for everyone. Choose the tier your risks justify, because each step up costs time and money.
 

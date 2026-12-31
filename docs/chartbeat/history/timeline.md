@@ -1,5 +1,5 @@
 ---
-title: Timeline
+title: "History and timeline"
 summary: Chartbeat launched in April 2009 inside the New York studio Betaworks, became independent in 2010, was bought by Cuadrilla Capital in 2022, and has since bought Tubular Labs, Lineup Systems and FatTail.
 status: proven
 checked: 2026-12-22
@@ -36,6 +36,8 @@ sources:
     quotes:
       - "Chartbeat is part of Chartbeat, Inc., an AI-powered platform that combines the power of FatTail, Lineup, Tubular, and Chartbeat."
 ---
+
+Chartbeat launched in April 2009 inside the New York studio Betaworks and became a separate company in 2010.[^1][^2] Cuadrilla Capital has owned it since July 2022.[^3]
 
 | Date | Event |
 |---|---|

@@ -48,7 +48,7 @@ order: 5
 
 ## How long stats are kept
 
-On Cloud there is no retention limit while the subscription is active.[^1] When a trial ends unpaid or a subscription lapses, the team's stats are "eventually" deleted. The terms give no number of days, only a promise of notice first. Backup copies go within 30 days of a deletion.[^2]
+On Cloud there is no retention limit while the subscription is active.[^1] When a trial ends unpaid or a [subscription is cancelled](doc:plausible/admin/billing#cancel) or lapses, the team's stats are "eventually" deleted. The terms give no number of days, only a promise of notice first. Backup copies go within 30 days of a deletion.[^2]
 
 What is kept is a record of each event and visit, without the raw IP address or user agent.[^1]
 

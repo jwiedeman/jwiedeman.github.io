@@ -54,6 +54,8 @@ sources:
 order: 4
 ---
 
+To add someone to PostHog, an existing member invites them by email in the organization's settings.[^1] The steps:
+
 1. Open [[fact:posthog#members_path]].[^1]
 2. Click **Invite team member** and enter the email address.[^3] You can only invite at your own level or below.[^2]
 3. Send it. PostHog Cloud emails the invite. A self-hosted instance without email gives you a link to pass on.[^1]

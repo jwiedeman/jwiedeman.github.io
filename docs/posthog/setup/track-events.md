@@ -1,5 +1,5 @@
 ---
-title: Track events
+title: "Track custom events"
 summary: Send your own events with posthog.capture(), decide what autocapture records, add properties to every event, and tie events to companies with group analytics.
 status: proven
 checked: 2026-12-22
@@ -65,6 +65,8 @@ sources:
       - "compStyles.getPropertyValue('cursor') === 'pointer' && event.type === 'click'"
 order: 3
 ---
+
+To send a custom event to PostHog, call `posthog.capture()` with an event name and an object of properties.[^1] Page views and clicks on the web arrive without it.[^3]
 
 ## Send an event
 

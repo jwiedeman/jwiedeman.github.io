@@ -1,6 +1,6 @@
 ---
-title: Plans and billing
-summary: Mixpanel bills by events per month across the whole organization; Free covers 1 million, Growth includes 2 million and then charges by volume, and Enterprise is quoted.
+title: "Plans and pricing"
+summary: "Mixpanel is free for 1 million events a month. Growth includes 2 million, then costs $94 a month for 3 million and $720 for 10 million, about 20% less if billed yearly. Enterprise is quoted."
 status: proven
 checked: 2026-12-22
 sources:
@@ -25,6 +25,19 @@ sources:
       - 'creating a monthly Insights report querying "All Events" with a breakdown by "Event Name"'
   - url: https://mixpanel.com/pricing/
     quotes:
+      - "2.5M events/month on monthly billing: $50/month, $600/year total (30M events/year). Annual billing is not available at this volume."
+      - "3M events/month on monthly billing: $94/month"
+      - "5M events/month on monthly billing: $281/month"
+      - "10M events/month on monthly billing: $720/month"
+      - "20M events/month on monthly billing: $1,575/month"
+      - "50M events/month on monthly billing: $3,892/month"
+      - "70M events/month on monthly billing: $4,620/month"
+      - "5M events/month: $225/month"
+      - "20M events/month: $1,260/month"
+      - "50M events/month: $3,114/month"
+      - "70M events/month: $3,696/month"
+      - "2M events/month: $0/month, $0/year (24M events/year)"
+      - "Early-stage companies that were founded less than 5 years ago, with up to $8M in total funding, and haven't redeemed any other offers receive their first year free on the Startup Plan."
       - 'Seats: Free – Unlimited; Growth – Unlimited; Enterprise – Unlimited.'
       - 'Saved reports: Free – Unlimited; Growth – Unlimited; Enterprise – Unlimited.'
       - 'Monthly events: Free – Up to 1M; Growth – First 2M free, up to 70M; Enterprise – Customizable.'
@@ -47,7 +60,9 @@ sources:
 order: 1
 ---
 
-Mixpanel charges by events per month, added up across all projects in the organization.[^1] Seats and saved reports are unlimited on every plan.[^2]
+Mixpanel is free for 1 million events a month. The paid Growth plan includes 2 million, then costs $94 a month for 3 million events, or $75 with annual billing.[^2]
+
+Events are added up across all projects in the organization.[^1] Seats and saved reports are unlimited on every plan.[^2]
 
 | Plan | Price | Events[^2] |
 |---|---|---|
@@ -55,7 +70,24 @@ Mixpanel charges by events per month, added up across all projects in the organi
 | **Growth** | $0 up to the included events, then by volume | [[fact:mixpanel#growth_included_events]] included, up to 70 million |
 | **Enterprise** | Quoted | Agreed in the contract |
 
-On December 22, 2026, Growth with annual billing cost $75 a month for 3 million events and $576 a month for 10 million. Above 70 million you need a quote.[^2] Prices change, so check [Mixpanel's pricing page](https://mixpanel.com/pricing/).
+## What Growth costs by volume
+
+List prices on [Mixpanel's pricing page](https://mixpanel.com/pricing/), read on December 30, 2026:[^2]
+
+| Events a month | Billed monthly | Billed yearly, per month |
+|---|---|---|
+| 2 million | $0 | $0 |
+| 2.5 million | $50 | Not offered |
+| 3 million | $94 | $75 |
+| 5 million | $281 | $225 |
+| 10 million | $720 | $576 |
+| 20 million | $1,575 | $1,260 |
+| 50 million | $3,892 | $3,114 |
+| 70 million | $4,620 | $3,696 |
+
+Above 70 million you need a quote.[^2] Annual billing saves about 20%. A company founded less than five years ago, with at most $8 million in funding and no other Mixpanel offer used, can have its first year free.[^2] For the same volumes in PostHog, see its [cost table](doc:posthog/admin/plans#monthly-cost-by-volume).
+
+## Add-ons
 
 Group Analytics and Data Pipelines (scheduled export to a warehouse) cost extra on Growth and Enterprise.[^2] Mixpanel also sells an Enterprise plan billed by monthly tracked users instead of events.[^1]
 

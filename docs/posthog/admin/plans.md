@@ -1,6 +1,6 @@
 ---
 title: Plans and pricing
-summary: Each product has a free monthly allowance (1 million analytics events), then prices that fall with volume. Identified events and group analytics cost extra, and Boost, Scale and Enterprise add security and longer history.
+summary: "PostHog is free up to 1 million analytics events a month, then charges from $0.00005 an event, falling with volume. Identified events cost extra, and Boost, Scale and Enterprise start at $250 a month."
 status: proven
 checked: 2026-12-22
 sources:
@@ -47,10 +47,31 @@ sources:
   - url: https://posthog.com/handbook/story
     quotes:
       - "We cut pricing by up to 80% for our two most popular products"
+  - url: https://mixpanel.com/pricing/
+    quotes:
+      - "Monthly events: Free – Up to 1M; Growth – First 2M free, up to 70M; Enterprise – Customizable."
+      - "Session replays: Free – 10K monthly sessions"
+      - "3M events/month on monthly billing: $94/month"
+      - "5M events/month on monthly billing: $281/month"
+      - "10M events/month on monthly billing: $720/month"
+      - "20M events/month on monthly billing: $1,575/month"
+  - url: https://docs.mixpanel.com/docs/privacy/gdpr-compliance
+    quotes:
+      - "As of September 1, 2025, Mixpanel's event retention period is 2 years."
+  - url: https://amplitude.com/pricing
+    quotes:
+      - "The Free plan includes 2 million events and 10,000 session replays per month, unlimited seats, and unlimited feature flags. No credit card is required"
+      - "Data access 1 year 2 years Unlimited Unlimited"
+  - url: https://www.heap.io/pricing
+    quotes:
+      - "Up to 10k monthly sessions"
+      - "6 months data history"
 order: 1
 ---
 
-PostHog bills each product by its own usage. Allowances reset monthly and are shared by all projects in the organization, and there is no charge per seat.[^1]
+PostHog is free for the first [[fact:posthog#free_events]]. On the paid plan, analytics then starts at $0.00005 an event, and the price falls as volume grows.[^1]
+
+Each product is billed by its own usage. Allowances reset monthly and are shared by all projects in the organization, and there is no charge per seat.[^1]
 
 | Product | Free each month | First price after that[^1] |
 |---|---|---|
@@ -77,6 +98,30 @@ Prices per event by monthly volume, as published in December 2026:[^1]
 An identified event pays both columns, so the penalty is largest at low volume: nearly five times the anonymous price between 1 and 2 million events. PostHog's own example: 10 million events a month cost $324 if all are anonymous and $1,080 if all are identified.[^1] Which one you send is decided by your [identify settings](doc:posthog/setup/user-id#anonymous-and-identified-events), not by the plan.
 
 **Group analytics** is a third charge, from $0.000071 an event.[^1] Once you subscribe, it applies to *every* identified event in the project, not only those that carry a group.[^2]
+
+### Monthly cost by volume
+
+The first two columns are our own sums from the price table, except the 10 million row, which PostHog publishes itself.[^1] The last is Mixpanel's list price for the Growth plan billed monthly.[^7] All were read in December 2026, and none includes group analytics.
+
+| Events a month | PostHog, all anonymous | PostHog, all identified | Mixpanel Growth |
+|---|---|---|---|
+| 3 million | $84 | $352 | $94 |
+| 5 million | $153 | $560 | $281 |
+| 10 million | $324 | $1,080 | $720 |
+| 20 million | $643 | $1,928 | $1,575 |
+
+Most sites fall between the two PostHog columns, because only events from visitors with a profile cost the higher rate. The same site can also produce a different number of events in each tool, above all with autocapture on, so compare with your own counts.
+
+## The free tier against the alternatives
+
+| Free plan | Each month | Event history |
+|---|---|---|
+| PostHog | [[fact:posthog#free_events]][^1] | [[fact:posthog#retention_free]][^1] |
+| Mixpanel | [[fact:mixpanel#free_events]][^7] | 2 years for new projects[^8] |
+| Amplitude | [[fact:amplitude#free_events]][^9] | 1 year[^9] |
+| Heap | [[fact:heap#free_sessions]][^10] | 6 months[^10] |
+
+Of the three that count events, Amplitude gives the most. Amplitude and Mixpanel also include 10,000 session replays a month,[^7][^9] against PostHog's 5,000. PostHog adds free allowances for error tracking and surveys.[^1] What PostHog does when you reach the limit is below.
 
 ## Plans and packages
 

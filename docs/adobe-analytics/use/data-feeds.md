@@ -1,8 +1,8 @@
 ---
 title: Data feeds
-summary: Data feeds deliver hit-level data with raw and processed columns to your cloud storage each hour or day, and need filtering before their totals match Workspace.
+summary: An Adobe Analytics data feed is the raw clickstream export, one row per hit, sent hourly or daily to Amazon S3, Google Cloud or Azure. How to set one up, load it and match Workspace totals.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 recheck: 2027-03-31
 sources:
   - url: https://github.com/AdobeDocs/analytics.en/blob/main/help/export/analytics-data-feed/data-feed-overview.md
@@ -42,6 +42,7 @@ sources:
       - "For backfills older than 10 days, Adobe strongly recommends using daily granularity"
       - "most variables are considered as case-insensitive for reporting purposes"
       - "Case sensitivity is preserved in data feeds."
+      - "Analytics automatically adds the bucket owner to the `BucketOwnerFullControl` ACL with each feed upload"
   - url: https://github.com/AdobeDocs/analytics.en/blob/main/help/export/analytics-data-feed/c-df-contents/datafeeds-calculate.md
     quotes:
       - "Hits normally excluded from Analysis Workspace are included in data feeds."
@@ -60,10 +61,14 @@ sources:
     quotes:
       - "Beginning March 31, 2027, the following data feed columns are populated only for organizations that have a direct licensing agreement with Nielsen"
       - "DMA data in these tools isn't affected."
+  - url: https://github.com/AdobeDocs/analytics.en/blob/main/help/export/data-warehouse/create-request/dw-request-report-destinations.md
+    quotes:
+      - 'When using Amazon S3 with Data Feeds, Data Warehouse, and Classifications, only SSE-S3 encryption is supported'
+      - 'You must provide a Role ARN (Amazon Resource Name) that Adobe can use'
 order: 4
 ---
 
-A data feed is Adobe Analytics' raw export: one row per server call,[^3] delivered to storage you own. It is the way to put Analytics data in a warehouse, join it to other data, or keep it longer than your [retention period](doc:adobe-analytics/admin/data-retention).
+A data feed is the raw clickstream export of Adobe Analytics: one row per server call,[^3] delivered every hour or day to an Amazon S3, Google Cloud or Azure bucket you own.[^1] It is the way to put Analytics data in a warehouse, join it to other data, or keep it longer than your [retention period](doc:adobe-analytics/admin/data-retention). If you only need a large finished report, [Data Warehouse](doc:adobe-analytics/use/data-warehouse#data-warehouse-data-feeds-or-workspace) is less work.
 
 ## Set one up
 
@@ -80,6 +85,10 @@ A data feed is Adobe Analytics' raw export: one row per server call,[^3] deliver
 
 FTP and SFTP still work but are not recommended.[^2] For backfills older than 10 days, choose daily: Adobe merges old hourly files, so hourly output is unpredictable.[^5]
 
+### Amazon S3 settings
+
+Adobe signs in to your bucket through an IAM role: you create the role and enter its **Role ARN** in the feed's destination. Only SSE-S3 encryption is supported,[^9] so a bucket that enforces KMS keys will not work. Adobe adds the `BucketOwnerFullControl` setting to each file, which gives the bucket's owner full rights to files that Adobe's account wrote.[^5]
+
 ## Load a delivery
 
 - **Wait for the manifest.** If you asked for one, this `.txt` file is always delivered last. It lists the files, sizes and record counts. The column names come separately, with the lookup files.[^3]
@@ -90,7 +99,7 @@ FTP and SFTP still work but are not recommended.[^2] For backfills older than 10
 
 ## Read the columns
 
-Many variables come twice. The plain column (`evar1`) is what was sent. The `post_` column (`post_evar1`) is the value after processing rules, VISTA rules and persistence. Adobe recommends the `post_` version; use the plain one to debug collection.[^5]
+Many variables come twice. The plain column (`evar1`) is what was sent. The `post_` column (`post_evar1`) is the value after processing rules, VISTA rules and persistence. Adobe recommends the `post_` version; use the plain one to debug collection.[^5] [Data feed columns](doc:adobe-analytics/reference/data-feed-columns) lists them with their types and codes.
 
 | To count | Use[^6] |
 |---|---|
@@ -103,6 +112,27 @@ Many variables come twice. The plain column (`evar1`) is what was sent. The `pos
 | Time spent | Sort each visit by `visit_page_num`, then subtract each `post_cust_hit_time` from the next |
 
 Text keeps its original case here, while reports treat most values as the same regardless of case.[^5] Lowercase before you group.
+
+### An example query
+
+Page views, visits and orders by day, in BigQuery-style SQL. It assumes you loaded the feed into a table called `hits` with the ID columns as text, and it was not run against a real feed.
+
+```sql
+SELECT
+  DATE(date_time) AS day,
+  COUNTIF(post_page_event = 0) AS page_views,
+  COUNT(DISTINCT CONCAT(post_visid_high, '-', post_visid_low, '-', visit_num, '-', visit_start_time_gmt)) AS visits,
+  COUNTIF(duplicate_purchase = 0
+    AND CONCAT(',', post_event_list, ',') LIKE '%,1,%') AS orders
+FROM hits
+WHERE exclude_hit = 0
+  AND customer_perspective = 0
+  AND hit_source NOT IN (5, 7, 8, 9)
+GROUP BY day
+ORDER BY day;
+```
+
+The commas around `post_event_list` matter. Without them, a search for event `1` also finds 10, 201 and every other number with a 1 in it. The page view line counts [hits of type 0](doc:adobe-analytics/reference/data-feed-columns#page_event-codes), which should agree with Adobe's method in the table; compare the two on one day of your own data.
 
 ## Rows Workspace leaves out
 

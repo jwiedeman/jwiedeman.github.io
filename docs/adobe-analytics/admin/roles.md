@@ -1,8 +1,8 @@
 ---
-title: Roles and permissions
-summary: Access comes from Admin Console product profiles that list report suites, dimensions, metrics and tools, and every user needs at least one report suite plus Workspace Project Access.
+title: User permissions and admin roles
+summary: Adobe Analytics user permissions come from product profiles in Adobe Admin Console. What each admin role can do, what goes in a profile, and the minimum a user needs to log in.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://github.com/AdobeDocs/analytics.en/blob/main/help/admin/admin-console/permissions/product-profile.md
     quotes:
@@ -50,7 +50,7 @@ sources:
 order: 2
 ---
 
-Adobe Analytics has no Viewer or Editor role to pick from. Access comes from **product profiles** in Adobe Admin Console ([[fact:adobe-analytics#admin_console]]). A profile is a preset bundle of permission items,[^1] and people get the combined rights of every profile they are in.[^6]
+Adobe Analytics user permissions are set with **product profiles** in Adobe Admin Console ([[fact:adobe-analytics#admin_console]]). There is no Viewer or Editor role to pick from. A profile is a preset bundle of permission items,[^1] and people get the combined rights of every profile they are in.[^6]
 
 ## Admin types
 

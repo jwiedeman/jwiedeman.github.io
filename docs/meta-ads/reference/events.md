@@ -1,6 +1,6 @@
 ---
-title: Events and parameters
-summary: All 17 Meta standard events with their parameters, the parameter definitions, and the action_source values for the Conversions API.
+title: Standard events and parameters
+summary: The 17 Meta Pixel standard events, from AddPaymentInfo to ViewContent, with when to send each, its parameters, and the action_source values for the Conversions API.
 status: proven
 checked: 2026-12-22
 sources:
@@ -62,7 +62,9 @@ sources:
 order: 1
 ---
 
-Send these with `fbq('track', ...)` in the browser or as `event_name` in the [Conversions API](doc:meta-ads/setup/server-side). `PageView` is sent by the base code[^3] and is not in Meta's table[^1] of 17.[^2] Anything else is a custom event; see [Track events](doc:meta-ads/setup/track-events#custom-events).
+The Meta Pixel has 17 standard events,[^2] such as `Purchase`, `Lead` and `AddToCart`. Only `Purchase` has parameters that are always required: `currency` and `value`.[^1] Catalog ads need [more](#standard-events).
+
+Send them with `fbq('track', ...)` in the browser or as `event_name` in the [Conversions API](doc:meta-ads/setup/server-side). `PageView` is sent by the base code[^3] and is not in Meta's table[^1] of 17.[^2] Anything else is a custom event; see [Track events](doc:meta-ads/setup/track-events#custom-events).
 
 ## Standard events
 

@@ -42,6 +42,8 @@ sources:
 order: 4
 ---
 
+To add someone to Amplitude, a Manager or Admin sends an invitation from **Members & Groups** in the organization settings.[^1]
+
 1. Open [[fact:amplitude#members_path]].
 2. Click **Invite New Users**.[^1]
 3. Type the email address and press Enter. Repeat for more people.

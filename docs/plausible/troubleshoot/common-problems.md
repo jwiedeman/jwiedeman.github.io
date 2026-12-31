@@ -64,7 +64,7 @@ order: 1
 
 ## Find out where it stops
 
-Data has no processing delay,[^1] so waiting does not help. Open your site with the browser's **Network** tab showing and reload:
+When Plausible shows no data, waiting does not help, because it processes data without delay.[^1] Open your site with the browser's **Network** tab showing and reload:
 
 | You see | Meaning |
 |---|---|

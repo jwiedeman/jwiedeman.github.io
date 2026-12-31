@@ -1,6 +1,6 @@
 ---
-title: Roles
-summary: Organization members are Member, Admin or Owner on every plan. Rules for single people need at least Boost, and custom roles only take effect on Enterprise.
+title: "Roles and permissions"
+summary: "PostHog has three organization roles, Member, Admin and Owner, on every plan. Rules for single people need at least Boost, and custom roles only take effect on Enterprise."
 status: proven
 checked: 2026-12-22
 sources:
@@ -33,6 +33,8 @@ sources:
       - "It requires the Enterprise plan."
 order: 3
 ---
+
+PostHog has three organization roles on every plan: Member, Admin and Owner.[^1] Control over single projects and resources needs a paid package: people from Boost up, roles only on Enterprise.[^1]
 
 ## Organization levels
 

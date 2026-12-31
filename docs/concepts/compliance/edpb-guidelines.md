@@ -3,9 +3,9 @@ title: "EDPB guidelines"
 group: "Privacy: Europe and UK"
 order: 3
 terms: ["European Data Protection Board"]
-summary: "What the European Data Protection Board's guidelines are worth, and which ones decide questions about consent, tracking and analytics."
+summary: "What the European Data Protection Board's guidelines are, whether they bind you, which ones decide questions about consent, tracking and analytics, and which are still drafts."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 recheck: 2027-03-31
 sources:
   - url: https://gdpr-info.eu/art-70-gdpr/
@@ -57,6 +57,9 @@ sources:
       - "Three are new: on anonymisation (Guidelines 02/2026)"
   - url: https://www.edpb.europa.eu/our-work-tools/general-guidance/guidelines-recommendations-best-practices_en
     quotes:
+      - "Guidelines 03/2026 on web scraping in the context of generative AI"
+      - "- 30 October 2026"
+      - "- 12 February 2026"
       - "Guidelines 02/2026 on Anonymisation"
       - "Consultations closed for feedback"
   - url: https://cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/FAQ
@@ -66,9 +69,16 @@ sources:
     quotes:
       - "17 January 2025"
       - "Guidelines 01/2025 v1"
+  - url: https://www.edpb.europa.eu/system/files/2025-12/edpb-recommendations-202502-mandatory-user-accounts_en.pdf
+    quotes:
+      - "Version 1.0 Adopted on 03 December 2025"
+      - "Adopted - version for public consultation"
+      - "Company A cannot impose the creation of an account because the personal data necessary for the execution of the sales contract can be collected without requiring an account"
+      - "Company A can provide a guest mode option"
+      - "can be justified only for a very limited - though non-exhaustive - set of purposes, such as offering a subscription service"
 ---
 
-The European Data Protection Board is the body that keeps the EU's national regulators applying the [GDPR](doc:concepts/compliance/gdpr) the same way. Its guidelines are its published reading of the law.[^1] They are not legislation, and a court can disagree with them. They matter because the regulators who would investigate you wrote them.
+EDPB guidelines are the European Data Protection Board's published reading of the [GDPR](doc:concepts/compliance/gdpr), issued so that national regulators apply it the same way.[^1] They are not legislation, and a court can disagree with them. They matter because the regulators who would investigate you wrote them.
 
 The Board also issues binding decisions, but those settle disputes between regulators over particular cases.[^2] Its predecessor was the Article 29 Working Party,[^3] so papers numbered "WP" are the same line of guidance in older form.
 
@@ -93,6 +103,8 @@ State of the relevant drafts when this page was checked:
 - **Anonymisation (02/2026).** The consultation has closed.[^12] As summarized by the law firm Stibbe, data is safely anonymous if no one can isolate a record, link it or infer from it. Failing one of the three calls for further analysis, not an automatic no.[^11] That matters for any vendor who calls its data anonymous.
 - **Digital Markets Act and GDPR, joint with the Commission.** The Board's page offers only version 1.[^10] It bears on how [gatekeepers](doc:concepts/compliance/dma-digital-markets-act) ask for consent.
 - **Pseudonymisation (01/2025).** Dated January 2025. The Board's page offers only version 1.[^14]
+- **Web scraping for generative AI (03/2026).** Consultation closed on 30 October 2026.[^12]
+- **Forced customer accounts (Recommendations 2/2025).** The draft says that, as a rule, a shop cannot make people create an account for a one-time purchase, because the order needs no account. It suggests a guest checkout, and accepts forced accounts only for a few purposes, such as subscriptions.[^15] Consultation closed on 12 February 2026,[^12] and we found no final version.
 
 The guidelines on the [Digital Services Act](doc:concepts/compliance/dsa-digital-services-act) and the GDPR became final on 17 September 2026, according to Stibbe.[^11]
 

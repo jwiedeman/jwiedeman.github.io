@@ -21,7 +21,7 @@ sources:
 order: 2
 ---
 
-Only an Admin can do this.[^1]
+To add someone to a Microsoft Clarity project, an Admin sends an email invitation from the project's settings. Members are per project, so repeat it for each one.[^1]
 
 1. Open the project and go to [[fact:microsoft-clarity#team_path]].
 2. Select **Add team member**.
