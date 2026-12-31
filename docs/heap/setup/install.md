@@ -1,5 +1,5 @@
 ---
-title: Install
+title: "Install and set up"
 summary: Copy the environment ID, paste the heap.js 5 snippet before the closing head tag, allow Heap's hosts in your Content Security Policy, and check the version in the console.
 status: proven
 checked: 2026-12-22
@@ -48,8 +48,13 @@ sources:
   - url: https://developers.heap.io/docs/api-reference
     quotes:
       - "This api is typically used with the disablePageviewAutocapture configuration."
+  - url: https://www.heap.io/blog/how-autocapture-actually-works
+    quotes:
+      - "the Virtual Event that you create is retroactive to the moment you installed Heap"
 order: 2
 ---
+
+To install Heap, paste its web snippet before `</head>` on every page, with the ID of the environment that should receive the data.[^1] Events you define later reach back only to the day you installed it,[^7] so do not wait until the reports are planned.
 
 ## 1. Find the right ID
 

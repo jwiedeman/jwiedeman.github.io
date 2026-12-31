@@ -1,6 +1,6 @@
 ---
 title: Install the pixel
-summary: Create a dataset in Events Manager, put the pixel base code in the head of every page once, and confirm the PageView in Events Manager or with the Meta Ads Data Advisor extension.
+summary: To install the Meta Pixel (Facebook Pixel), create a dataset in Events Manager, put its base code in the head of every page once, and confirm that a PageView arrives.
 status: proven
 checked: 2026-12-22
 sources:
@@ -70,6 +70,8 @@ sources:
       - "Measurement starting November 12, 2026."
 order: 2
 ---
+
+To install the Meta Pixel, still often called the Facebook Pixel, create a dataset in Events Manager and put its base code inside `<head>` on every page.[^3] If your site builder or shop has a Meta setting, enter the dataset ID there instead and add no code.
 
 ## 1. Create the dataset
 

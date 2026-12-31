@@ -33,6 +33,7 @@ sources:
       - "'pong.chartbeat.net'"
   - url: https://chartbeat.com/privacy
     quotes:
+      - "please see the Privacy Notice posted on the website you visited"
       - "The customer whose digital property you access is the controller of any personal data that we process"
       - "The Services are hosted and operated in the United States (U.S.)"
       - "comply with the EU-U.S. Data Privacy Framework"
@@ -45,7 +46,9 @@ sources:
 order: 4
 ---
 
-You are the data controller and Chartbeat the processor,[^6] and its terms make you responsible for the cookies its script places.[^7]
+To run Chartbeat without cookies until a visitor consents, set `noCookies = true` in the snippet before `chartbeat.js` loads.[^1]
+
+You are the data controller and Chartbeat the processor,[^6] and its terms make you responsible for the cookies its script places.[^7] Its privacy policy sends readers back to your own notice to learn what a Chartbeat cookie collects on your site,[^6] so that notice has to say it.
 
 ## Run without cookies until the visitor agrees
 

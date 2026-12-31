@@ -118,7 +118,7 @@ It already reads the usual headers, including Cloudflare's `CF-Connecting-IP`, `
 | `BASE_PATH` | Run under a subdirectory.[^4] Read only at build time,[^4] so the prebuilt image ignores it |
 | `TWO_FACTOR_ENCRYPTION_KEY` | Needed for two-factor login.[^4] The Compose file has only a placeholder[^2] |
 
-Session ID rotation is on [Privacy, consent and identity](doc:umami/setup/consent#how-long-one-browser-keeps-the-same-id), and renaming the script to get past block lists is on [Install](doc:umami/setup/install#ad-blockers).
+Session ID rotation is on [GDPR, consent and visitor IDs](doc:umami/setup/consent#how-long-one-browser-keeps-the-same-id), and renaming the script to get past block lists is on [Install](doc:umami/setup/install#ad-blockers).
 
 ## Updates
 

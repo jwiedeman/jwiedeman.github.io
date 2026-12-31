@@ -41,6 +41,8 @@ sources:
 order: 6
 ---
 
+To identify a user in Microsoft Clarity, call `clarity('identify', 'USER_ID')` on every page.[^1][^3] If you are looking for the project ID that goes in the tag, it is under [Create a project](doc:microsoft-clarity/setup/install#1-create-a-project).
+
 Clarity's own visitor ID is per browser, so one person on a phone and a laptop counts as two users. Sending your ID lets you see the journey across both.[^1]
 
 ```js

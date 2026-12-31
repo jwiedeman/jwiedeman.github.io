@@ -1,8 +1,8 @@
 ---
 title: Cookies
-summary: The cookies Adobe Analytics, the Experience Cloud ID service and the Web SDK set, how long each lasts, and what it holds.
+summary: Every cookie Adobe Analytics can set, including s_ecid, s_vi, AMCV, kndctr and demdex, with its lifetime, its domain, whether it is first-party, and what it holds.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://github.com/AdobeDocs/analytics.en/blob/main/help/technotes/cookies/cookies.md
     quotes:
@@ -63,8 +63,27 @@ sources:
   - url: https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/id/overview.md
     quotes:
       - "Profiles are deleted after at least 13 months of inactivity regardless of any visitor ID cookie expiration"
+  - url: https://github.com/AdobeDocs/core-services.en/blob/main/help/interface/data-collection/cookies/overview.md
+    quotes:
+      - 'The Visitor ID Service always sets first-party cookies'
+      - 'If your data collection server matches your site''s domain, cookies are first-party'
+      - 'Adobe sets a fallback cookie (`s_fid`) instead of the usual one'
+      - 'cookies set using CNAME expire just as quickly as cookies set with JavaScript'
+  - url: https://github.com/AdobeDocs/experience-platform.en/blob/main/help/collection/identity/overview.md
+    quotes:
+      - 'as first-party cookies on your domain, regardless of which endpoint receives the data collection request'
+  - url: https://github.com/AdobeDocs/core-services.en/blob/main/help/interface/data-collection/cookies/audience-manager.md
+    quotes:
+      - 'sets this cookie to assign a unique ID to a site visitor'
+      - 'cookie has a time-to-live (TTL) interval of 180-days. The TTL is reset to 180-days upon each user interaction'
+      - 'sets this cookie to record the last time it made a data synchronization call'
+      - 'sets this cookie when there''s an error sending data to a'
+      - 'In this case, the cookie TTL is set as 10 years'
+      - 'reads this value and immediately removes the cookie'
 order: 4
 ---
+
+Adobe Analytics identifies a browser with a cookie that holds the visitor ID: `AMCV_<org ID>@AdobeOrg` with the ID service,[^8] `kndctr_<orgId>_identity` with the Web SDK,[^9] or `s_vi` on older sites.[^2] The first two are always [first-party](#first-party-or-third-party); `s_vi` may not be. Most of the others are backups and helpers. To see which setup a site has, look for `AMCV_` or `kndctr_` in the browser's cookie list.
 
 Lifetimes below are the ones Adobe sets. Safari, and every browser on iOS and iPadOS, caps Adobe's first-party cookies at seven days, or 24 hours after some ad clicks.[^1] See [visitor identity](doc:adobe-analytics/setup/identity).
 
@@ -105,6 +124,29 @@ Plugins add cookies of their own, and sites often rename them. The defaults incl
 | `com.adobe.alloy.getTld` | Deleted at once | Helper to find the top-level domain |
 
 `getTld` is written when the library loads, before consent is checked, so a cookie scanner may report it as set before consent. It holds only its own name. If you use Adobe Target, expect `kndctr_<orgId>_personalization` (395 days), and `mbox` (2 years) while `targetMigrationEnabled` is on. The Adobe Advertising component adds `kndctr_<orgId>_advertising` (366 days).[^9] The Web SDK has no setting for cookie lifetimes.[^4]
+
+## First-party or third-party
+
+| Cookie | First-party when | Otherwise |
+|---|---|---|
+| `AMCV_`, `kndctr_` | Always. They are set on your site's domain[^11][^12] | |
+| `s_vi` | Your collection domain matches your site's domain | Third-party. If the browser blocks it, `s_fid` is used instead[^11] |
+| `demdex` | Never. It belongs to `demdex.net`[^8] | Always third-party |
+
+Pointing a subdomain at Adobe by CNAME makes `s_vi` first-party, but no longer makes any cookie last longer in Safari: since November 2020 Apple limits those cookies as strictly as ones set by JavaScript.[^11]
+
+## Audience Manager
+
+These live on `demdex.net` and appear on sites that use Adobe Audience Manager:[^13]
+
+| Cookie | Lifetime | Holds |
+|---|---|---|
+| `demdex` | 180 days, renewed at each interaction | Audience Manager's visitor ID, used for ID syncing and segments |
+| `dextp` | 180 days | The time of the last sync call to each data provider |
+| `dst` | 180 days | Destinations that data could not be sent to |
+| `_dp` | Removed at once | Test of whether third-party cookies can be set |
+
+When a visitor opts out, Audience Manager overwrites `demdex` with an opt-out string that lasts 10 years.[^13]
 
 ## Server-side profile
 

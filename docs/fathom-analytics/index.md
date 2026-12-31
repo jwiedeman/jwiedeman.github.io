@@ -50,9 +50,13 @@ sources:
   - url: https://usefathom.com/docs/troubleshooting/features
     quotes:
       - "If you're looking for a feature and it's not on our website or in this support section, it's because it's doesn't exist."
+  - url: https://fathom.ai
+    quotes:
+      - "Fathom AI Notetaker - Never Take Notes Again"
+      - "FATHOM IS NOW PART OF SUPERHUMAN."
 ---
 
-Fathom is a paid web analytics service that sets no cookies.[^2] One script feeds one live dashboard of traffic, campaigns, conversions and revenue.[^2] It is run from Canada by Jack Ellis, who [bought out his co-founder](doc:fathom-analytics/history/timeline) in 2024.[^1] There is no free plan. Prices start at [[fact:fathom-analytics#plans_from]], and every plan has every feature.[^2]
+Fathom Analytics is a paid web analytics service that sets no cookies.[^2] Do not confuse it with [Fathom](https://fathom.ai), the AI notetaker for meetings, which is part of Superhuman.[^11] One script feeds one live dashboard of traffic, campaigns, conversions and revenue.[^2] It is run from Canada by Jack Ellis, who [bought out his co-founder](doc:fathom-analytics/history/timeline) in 2024.[^1] There is no free plan. Prices start at [[fact:fathom-analytics#plans_from]], and every plan has every feature.[^2]
 
 ## How it counts people
 
@@ -64,7 +68,7 @@ Within those limits the counts are exact, not estimated.[^4]
 
 ## Data location
 
-Visitors from the EU, the UK, Iceland, Liechtenstein, Norway and Switzerland are processed on servers in Falkenstein, Helsinki and Nuremberg, and everyone else in the US.[^6] That covers the step where the IP address is hashed. The resulting records of all visitors, Europeans included, are stored on servers in the US.[^5] If your policy requires that analytics data stay in the EU, or that the vendor be European, Fathom, a Canadian company, does not meet it.[^5] [Privacy and consent](doc:fathom-analytics/setup/consent) covers what this means for your notice.
+Visitors from the EU, the UK, Iceland, Liechtenstein, Norway and Switzerland are processed on servers in Falkenstein, Helsinki and Nuremberg, and everyone else in the US.[^6] That covers the step where the IP address is hashed. The resulting records of all visitors, Europeans included, are stored on servers in the US.[^5] If your policy requires that analytics data stay in the EU, or that the vendor be European, Fathom, a Canadian company, does not meet it.[^5] [Privacy, GDPR and consent](doc:fathom-analytics/setup/consent) covers what this means for your notice.
 
 ## When it fits
 

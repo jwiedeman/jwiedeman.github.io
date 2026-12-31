@@ -1,8 +1,8 @@
 ---
 title: Sanity
-summary: "Sanity is a hosted headless CMS: content lives in its cloud and your own front end displays it."
+summary: "Sanity is a hosted headless CMS: content lives in its cloud and your own front end displays it. The parts, the free and $15-a-seat plans, and the limits."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.sanity.io/docs/studio/deployment
     quotes:
@@ -47,9 +47,9 @@ sources:
       - "Assets stored in a dataset are public on the asset CDN, even when the dataset is private."
 ---
 
-Sanity stores your content in a hosted database called the Content Lake. Editors work in Sanity Studio, an open-source React app that your developers configure.[^1] Your own site or app fetches the content through an API and displays it.[^2]
+Sanity is a headless CMS that stores your content in a hosted database, the Content Lake. Editors work in Sanity Studio, an open-source React app that your developers configure.[^1] Your own site or app fetches the content through an API and displays it.[^2]
 
-It suits teams with front-end developers, above all when several sites or apps share content. Choose something else if you want a finished website without building one.
+It suits teams with front-end developers, above all when several sites or apps share content. Choose something else if you want a finished website without building one. To weigh it against similar products, see [DatoCMS, Sanity or Hygraph](doc:datocms#datocms-sanity-or-hygraph).
 
 ## The parts
 
@@ -74,7 +74,7 @@ Because the Studio is code in your repository, a new content type is a developer
 | API CDN requests a month | 1 million | 1 million | Custom |
 | Custom roles, SAML sign-in | No | No | Yes |
 
-These are the list prices and included amounts on December 22, 2026.[^4]
+These are the list prices and included amounts on December 30, 2026.[^4]
 
 Two limits catch people out:
 

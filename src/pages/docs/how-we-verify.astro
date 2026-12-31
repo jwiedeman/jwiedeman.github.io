@@ -1,0 +1,77 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import '../../styles/docs.css';
+import { getDocs } from '../../lib/docs.mjs';
+import { AUTHOR, author } from '../../lib/author.mjs';
+
+const { books, pages } = getDocs();
+// This address would hide a book of the same name.
+if (books.has('how-we-verify')) throw new Error('docs/how-we-verify collides with src/pages/docs/how-we-verify.astro');
+
+const all = [...pages.values()];
+const n = (value: number) => value.toLocaleString('en-US');
+const proven = all.filter((p) => p.status === 'proven' && p.checked);
+const reviewed = all.filter((p) => p.status !== 'proven' && p.checked);
+const unchecked = all.filter((p) => !p.checked);
+const quotes = proven.reduce((sum, p) => sum + p.sources.reduce((t, s) => t + s.quotes.length, 0), 0);
+const sources = new Set(proven.flatMap((p) => p.sources.map((s) => s.url))).size;
+const dates = all.filter((p) => p.checked).map((p) => new Date(p.checked!).toISOString().slice(0, 10)).sort();
+
+const title = 'How we verify these docs';
+const description = 'What proven, reviewed and not rechecked mean on these documentation pages, what is checked by script and by AI, what is not, and how to report an error.';
+const url = new URL('/docs/how-we-verify/', Astro.site).href;
+const crumbs = [{ label: 'Docs', href: '/docs/' }, { label: 'How we verify', href: '/docs/how-we-verify/' }];
+const metadata = {
+  '@context': 'https://schema.org', '@type': 'WebPage', url, name: title, description, inLanguage: 'en',
+  author: author(Astro.site),
+  breadcrumb: {
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map(({ label, href }, i) => ({ '@type': 'ListItem', position: i + 1, name: label, item: new URL(href, Astro.site).href })),
+  },
+};
+---
+<Layout title={title} description={description} structuredData={metadata} headingTracker={false} breadcrumbs={crumbs}>
+  <div class="container">
+    <article class="doc-main">
+      <header class="doc-head">
+        <h1>{title}</h1>
+        <p class="doc-head__summary">AI tools draft these pages from public sources. A script checks that every quote on a proven page exists in its source. A separate AI pass checks that the quotes support the claims. A person has not reviewed every page.</p>
+        <p class="doc-head__meta" data-pagefind-ignore><span>By <a rel="author" href="/about/">{AUTHOR}</a></span></p>
+      </header>
+      <div class="doc-body">
+        <h2 id="labels">What the labels mean</h2>
+        <div class="doc-table"><table>
+          <thead><tr><th>Label</th><th>Meaning</th><th>Pages now</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Proven</strong></td><td>Checkable claims carry a numbered marker. It points to a source at the foot of the page and the exact words we rely on.</td><td data-count="proven">{n(proven.length)}</td></tr>
+            <tr><td><strong>Reviewed</strong></td><td>Written from the listed sources, but some claims still lack their own citation.</td><td data-count="reviewed">{n(reviewed.length)}</td></tr>
+            <tr><td><strong>Not rechecked</strong></td><td>Carried over from older docs. Details may be wrong or out of date.</td><td data-count="unchecked">{n(unchecked.length)}</td></tr>
+          </tbody>
+        </table></div>
+        <p>The proven pages hold <span data-count="quotes">{n(quotes)}</span> quotes from <span data-count="sources">{n(sources)}</span> sources. {dates.length > 0 && <>Page dates run from {dates[0]} to {dates[dates.length - 1]}. </>}These numbers are counted each time the site is built.</p>
+
+        <h2 id="checks">What gets checked</h2>
+        <ol>
+          <li><strong>Sources.</strong> Vendor documentation, changelogs, source code, laws and filings come first. Where a vendor documents nothing, a page may cite a third party and should say so.</li>
+          <li><strong>Quotes, by script.</strong> The script opens each source of every proven page and looks for each quote. A missing quote, a dead page or a source it cannot read counts as a failure to fix. A source that is only busy or slow is tried again later.</li>
+          <li><strong>Claims, by AI.</strong> A script cannot tell whether a quote supports a sentence. A separate AI pass compares the two and corrects claims that go too far. Pages carry no separate label for this step.</li>
+        </ol>
+        <p>The date on a page is the day its sources were read for that page.</p>
+
+        <h2 id="limits">What this does not prove</h2>
+        <ul>
+          <li>A quote can be real and the page can still misread it. The AI pass can miss that too.</li>
+          <li>Vendors change prices, menus and limits without notice. A page can be out of date the day after its check.</li>
+          <li>Where we tested code samples, it was mostly with mock data, not on live accounts. Test them on your own site before you publish.</li>
+          <li>Advice and reasoning are ours. They usually carry no marker.</li>
+        </ul>
+
+        <h2 id="report">Report an error</h2>
+        <p>Use the address on the <a href="/contact/">contact page</a>. Send the page's URL, the sentence that is wrong and, if you have one, a source that shows the right answer.</p>
+
+        <h2 id="cite">Cite a page</h2>
+        <p>Link to the page's own URL and give the date shown under its title. For the original evidence, follow the numbered source. Every page also has a plain Markdown copy, with its sources and quotes: add <code>index.md</code> to the end of the URL.</p>
+      </div>
+    </article>
+  </div>
+</Layout>

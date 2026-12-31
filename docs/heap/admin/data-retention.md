@@ -1,5 +1,5 @@
 ---
-title: Data history and deletion
+title: "Data retention and deletion"
 summary: The Heap app shows 6 months to 3 years of history depending on plan; delete a person's data with the User Deletion API, which searches every environment in the account.
 status: proven
 checked: 2026-12-22
@@ -29,6 +29,8 @@ sources:
       - "you will receive a table with 6 months worth of data the next time a sync happens"
 order: 6
 ---
+
+Heap lets you analyze 6 months of history on Free, 12 months on Growth, and 1 year on Pro and Premier, which an add-on extends to 3 years.[^1] To erase one person, use the [User Deletion API](#delete-one-person), which clears every environment in the account.[^2]
 
 ## How much history you can analyze
 

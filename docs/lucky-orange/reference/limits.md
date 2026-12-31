@@ -59,6 +59,8 @@ sources:
 order: 1
 ---
 
+Lucky Orange limits each plan by sessions in a 30-day cycle, from [[fact:lucky-orange#free_sessions]] on Free,[^4] and keeps data for 60 days, or 30 on Free and Launch. Every plan except Free can buy longer storage.[^1]
+
 ## Sessions
 
 A session is one visitor's journey. It ends when they close the browser, leave the site, clear their cache or stay idle for [[fact:lucky-orange#session_timeout]].[^1] A tool with a longer timeout will count fewer sessions for the same traffic.

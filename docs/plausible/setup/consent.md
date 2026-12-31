@@ -1,6 +1,6 @@
 ---
-title: Consent and privacy
-summary: Plausible sets no cookies and keeps no IP addresses, so its vendor says it can run outside your consent banner; the work is making sure your banner does not block it, excluding your own traffic, and keeping personal data out of URLs and properties.
+title: GDPR, consent and privacy
+summary: Plausible sets no cookies and stores no IP addresses, and says it complies with the GDPR and needs no cookie banner. EU guidance is less clear-cut, and what you put in URLs and properties is your responsibility.
 status: proven
 checked: 2026-12-22
 sources:
@@ -10,6 +10,7 @@ sources:
       - "We do not store raw User-Agent strings or IP addresses."
       - "For page URLs, we store the hostname and path. Query parameters are discarded except for supported campaign and referral parameters."
       - "The salt is rotated and deleted every 24 hours."
+      - "GDPR, CCPA and PECR compliant web analytics"
       - "Our script stores nothing on the visitor’s device."
       - "Our script only reads it, never writes it, and doesn’t send it to us."
       - "All visitor data is securely processed and stored in the EU on infrastructure owned by European companies."
@@ -60,9 +61,11 @@ sources:
 order: 3
 ---
 
+Plausible Analytics sets no cookies, stores no IP addresses and describes itself as compliant with the GDPR, CCPA and PECR.[^1] By its own account it can therefore run without consent,[^2] but that is the vendor's reading, not a regulator's ruling. [Does it need consent?](#does-it-need-consent) gives the other side.
+
 ## What Plausible collects
 
-Plausible reads the IP address and user agent of each request, uses them to build a daily visitor hash and to work out location, browser, operating system and device type, and does not store either. It keeps the page's hostname and path, the referrer and campaign tags, scroll depth and engagement time, plus any events, properties and revenue you send. Other query parameters are discarded. The hash's salt is deleted every 24 hours.[^1]
+Plausible reads the IP address and user agent of each request, uses them to build a daily visitor hash and to work out location, browser, operating system and device type, and does not store either. It keeps the page's hostname and path, the referrer and campaign tags, scroll depth and engagement time, plus any events, properties and revenue you send. Other query parameters are discarded. The hash's salt, a random value mixed into it, is deleted every 24 hours.[^1] [How it counts people](doc:plausible#how-it-counts-people) shows the formula.
 
 ## Does it need consent?
 

@@ -48,11 +48,17 @@ sources:
       - "Business /year /month $19 /month"
 ---
 
-Plausible is a small, deliberately limited alternative to Google Analytics. A script on your pages sends page views and events to servers in the EU,[^1] and one dashboard shows visitors, sources, pages, locations, devices and goals. It is run by Plausible Insights OÜ, an Estonian company,[^5] and costs from [[fact:plausible#plans_from]].[^7]
+Plausible Analytics is a paid, cookieless web analytics service, a small and deliberately limited alternative to Google Analytics. A script on your pages sends page views and events to servers in the EU,[^1] and one dashboard shows visitors, sources, pages, locations, devices and goals. It is run by Plausible Insights OÜ, an Estonian company,[^5] and costs from [[fact:plausible#plans_from]].[^7]
 
 ## How it counts people
 
-Each request carries the visitor's IP address and user agent. Plausible combines them with your site's domain and a random salt, hashes the result and never stores the originals. The salt is deleted every 24 hours, so the same person gets a new hash the next day.[^1]
+Plausible recognizes a visitor by a hash, not a cookie. The formula it publishes is:[^1]
+
+```text
+hash(daily_salt + website_domain + ip_address + user_agent)
+```
+
+The IP address and user agent come with every request and are never stored. The salt is a random value that is deleted every 24 hours, so the same person gets a new hash the next day.[^1]
 
 The consequences are the whole trade-off of the product:
 
@@ -87,4 +93,4 @@ The self-hosted version is free but is not the same product:[^4]
 | Bot filtering | User agents, spam referrers, data-center IP ranges, traffic patterns | User agents and spam referrers only |
 | Support | From the team | Community only |
 
-See [plans](doc:plausible/admin/plans) and [self-hosting](doc:plausible/setup/self-host). Start with [installing the script](doc:plausible/setup/install).
+See [plans, with prices next to Fathom and Umami](doc:plausible/admin/plans#compared-with-fathom-and-umami), and [self-hosting](doc:plausible/setup/self-host). Start with [installing the script](doc:plausible/setup/install).

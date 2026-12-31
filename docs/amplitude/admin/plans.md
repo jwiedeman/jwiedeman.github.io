@@ -1,6 +1,6 @@
 ---
 title: "Plans and pricing"
-summary: "Free includes 2 million events a month and one year of data. Plus adds pay-as-you-go volume and custom cohorts. Growth and Enterprise are quoted. Seats are unlimited on every plan."
+summary: "Amplitude is free for 2 million events a month with one year of data. Plus starts at $0 and charges by volume above that; Growth and Enterprise are quoted. Seats are unlimited on every plan."
 status: proven
 checked: 2026-12-22
 sources:
@@ -52,6 +52,8 @@ sources:
       - "Amplitude upsamples metrics to provide highly accurate estimates on every chart and analysis"
 order: 1
 ---
+
+Amplitude is free for [[fact:amplitude#free_events]], with no credit card. Plus also starts at $0 and charges by volume above that. Growth and Enterprise are quoted.[^1]
 
 | | Free | Plus | Growth | Enterprise |
 |---|---|---|---|---|

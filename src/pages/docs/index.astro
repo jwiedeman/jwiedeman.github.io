@@ -4,19 +4,27 @@ import PageHeader from '../../components/PageHeader.astro';
 import SiteSearch from '../../components/SiteSearch.astro';
 import '../../styles/docs.css';
 import { getDocs, docUrl, CATEGORIES } from '../../lib/docs.mjs';
+import { AUTHOR, author } from '../../lib/author.mjs';
 
 const { books, pages } = getDocs();
 const all = [...books.values()].sort((a, b) => a.name.localeCompare(b.name));
 const groups = Object.entries(CATEGORIES)
   .map(([id, label]) => ({ id, label, books: all.filter((b) => b.category === id) }))
   .filter((g) => g.books.length > 0);
+const description = 'Find setup instructions, troubleshooting guides and references for analytics tools, ad platforms and website builders, including retired products.';
+const metadata = {
+  '@context': 'https://schema.org', '@type': 'CollectionPage',
+  url: new URL('/docs/', Astro.site).href, name: 'Analytics, advertising and website documentation', description, inLanguage: 'en',
+  author: author(Astro.site),
+};
 const gone = all.filter((b) => b.status !== 'active').length;
 ---
-<Layout title="Analytics, advertising and website documentation" description="Find setup instructions, troubleshooting guides and references for analytics tools, ad platforms and website builders, including retired products." headingTracker={false}>
+<Layout title="Analytics, advertising and website documentation" description={description} structuredData={metadata} headingTracker={false}>
   <div class="container">
     <PageHeader title="Docs" dept="Platform documentation" meta={[`${all.length} platforms and topics`, `${pages.size} pages`, ...(gone ? [`${gone} retired`] : [])]} />
     <SiteSearch section="Docs" placeholder="Search all documentation" hideWhileSearching=".docs-home" syncUrl />
     <div class="docs-home">
+      <p class="docs-home__by">By <a rel="author" href="/about/">{AUTHOR}</a>. Pages list their sources and the date they were checked. <a href="/docs/how-we-verify/">How we verify</a></p>
       <nav aria-label="Documentation categories" data-pagefind-ignore>
         {groups.map(g => <a href={`#${g.id}`}>{g.label} ({g.books.length})</a>)}
       </nav>
@@ -35,6 +43,7 @@ const gone = all.filter((b) => b.status !== 'active').length;
 </Layout>
 
 <style>
+  .docs-home__by { margin: 1.5rem 0 0; color: var(--color-secondary); font-size: var(--text-14); }
   .docs-home nav { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin: 1.5rem 0; font-size: var(--text-14); }
   .docs-home section { display: grid; grid-template-columns: 14rem 1fr; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--color-rule); }
   .docs-home h2 { font-size: var(--text-16); margin: 0; padding: 0; border: 0; }

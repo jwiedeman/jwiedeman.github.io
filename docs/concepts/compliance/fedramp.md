@@ -3,9 +3,9 @@ title: "FedRAMP"
 group: "Security"
 order: 6
 terms: ["FedRAMP"]
-summary: "How a cloud service becomes certified for US federal agencies under the 2026 rules, which dates matter, and which web tools fall outside the program."
+summary: "How a cloud or SaaS product becomes certified for US federal agencies under the 2026 rules, how FedRAMP differs from FISMA, which dates matter, and which web tools need no certification."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 recheck: 2027-01-01
 sources:
   - url: https://www.fedramp.gov/2026/authority/law/gsa/index.md
@@ -64,6 +64,7 @@ sources:
       - "the repeal of this section is effective on the date that is 5 years after Dec. 23, 2022"
   - url: https://www.fedramp.gov/2026/authority/law/agencies/index.md
     quotes:
+      - "the responsibility of any agency to ensure compliance with subchapter II of chapter 35 for any cloud computing product or service used by the agency"
       - "shall be presumed adequate for use in an agency authorization to operate cloud computing products and services"
       - "there is a demonstrable need for additional security requirements"
   - url: https://justice.gov/opa/pr/defense-and-aerospace-contractors-ilc-dover-and-ilc-astrospace-agree-pay-13m-resolve
@@ -75,11 +76,34 @@ sources:
   - url: https://www.fedramp.gov/2026/providers/start/path/index.md
     quotes:
       - "| **20x** | Class D | Coming In 2027 | Unavailable |"
+  - url: https://www.fedramp.gov/rfcs/markdown/RFC-0037.md
+    quotes:
+      - "startDate: 2026-12-01 closeDate: 2027-01-12"
+      - "can continue to operate under legacy Li-SaaS rules until December 31, 2027"
+      - "must complete a transition to a full CR26 or CR27 FedRAMP 20x or Rev5 Certification"
+      - "will be to migrate to a FedRAMP 20x Class B Certification"
+      - "Providers who do not wish to have an independent assessment can migrate to a FedRAMP 20x Class A Certification instead."
+      - "FedRAMP RFCs only propose plans, they do not establish them"
+  - url: https://www.law.cornell.edu/uscode/text/44/3554
+    quotes:
+      - "information systems used or operated by an agency or by a contractor of an agency or other organization on behalf of an agency"
+      - "Each agency shall develop, document, and implement an agency-wide information security program"
 ---
 
 FedRAMP is the US government's shared security review for cloud services that handle agencies' unclassified information.[^1] One certification can be reused by many agencies, so a vendor does not start over with each. It matters to you if you sell a cloud product to federal agencies, or build a site for one.
 
 Most older guides are out of date. The rules were rewritten in 2026: an "authorization" is now called a certification, and the Low, Moderate and High levels became classes A to D.[^2]
+
+## FISMA and FedRAMP
+
+[FISMA](doc:concepts/compliance/fisma) is the law that makes each agency run a security program for its information systems.[^14] FedRAMP is the shared review of cloud services that agencies use to do that. The statute behind FedRAMP says that it does not take away an agency's own responsibility under FISMA for a cloud service it uses.[^10]
+
+| | FISMA | FedRAMP |
+|---|---|---|
+| Applies to | Federal agencies, and contractors that run systems for them[^14] | Cloud services that agencies use for unclassified information[^1] |
+| Result | A security program at each agency[^14] | A certification that other agencies can reuse[^1] |
+
+If you run a system on an agency's behalf, start with FISMA. If you sell agencies a cloud service, FedRAMP applies as well, and FISMA still governs the agency that uses it.
 
 ## Two routes, one of them closing
 
@@ -104,6 +128,10 @@ A class describes how much proof the provider gives agencies, not how secure the
 FedRAMP tells agencies not to treat the classes as new names for the old levels.[^5] An agency still rates its own system under [FISMA](doc:concepts/compliance/fisma) and decides whether the service fits.
 
 FedRAMP recommends that newcomers start with class A, and avoid starting at C or D without an agency contract that calls for it.[^7] Class A builds on an assessment completed in the past 12 months, and only three kinds count: [SOC 2](doc:concepts/compliance/soc-2) type 2, GovRAMP and FedRAMP Rev5. An ISO 27001 certificate is not on the list.[^6]
+
+### Low-impact SaaS is losing its own track
+
+FedRAMP Tailored Li-SaaS was a lighter version for low-impact software services. In December 2026 FedRAMP proposed to end it: existing certifications would run until December 31, 2027, and holders would then need a full 20x or Rev5 certification. It names 20x class B as the simplest move for most, and class A for those who do not want an independent assessment. This is a proposal, open for comment until January 12, 2027, not a deadline.[^13]
 
 ## Dates that matter
 

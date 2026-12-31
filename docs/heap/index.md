@@ -51,7 +51,7 @@ sources:
       - "view page, click, submit, change"
 ---
 
-Heap records what people do on a site or app from the moment its snippet is installed: page views, clicks, field changes and form submits.[^10] Nobody has to tag a button first. You later **define** an event, such as "Click Sign up", and the definition covers everything recorded since installation, within the history your plan keeps. Only defined events appear in reports; the raw data stays in the background.[^1]
+Heap is a product analytics tool that records what people do on a site or app from the moment its snippet is installed: page views, clicks, field changes and form submits.[^10] It belongs to Contentsquare.[^2] Nobody has to tag a button first. You later **define** an event, such as "Click Sign up", and the definition covers everything recorded since installation, within the history your plan keeps. Only defined events appear in reports; the raw data stays in the background.[^1]
 
 ## How it works
 

@@ -71,7 +71,7 @@ sources:
       - "EU (Frankfurt)"
 ---
 
-PostHog records what people do in a website or app and answers product questions: which features are used, where sign-ups stall, who comes back. Around analytics it adds session replay, feature flags, experiments, surveys, error tracking and a data warehouse. Each is billed by its own usage, and most have a monthly free allowance.[^1] PostHog runs it as a cloud service in the US or the EU.[^15] The code is public and MIT-licensed, except for the `ee/` folder, which has its own license.[^2]
+PostHog is an open-source product analytics platform. It records what people do in a website or app and answers product questions: which features are used, where sign-ups stall, who comes back. Around analytics it adds session replay, feature flags, experiments, surveys, error tracking and a data warehouse. Each is billed by its own usage, and most have a monthly free allowance.[^1] PostHog runs it as a cloud service in the US or the EU.[^15] The code is public and MIT-licensed, except for the `ee/` folder, which has its own license.[^2]
 
 ## How it works
 

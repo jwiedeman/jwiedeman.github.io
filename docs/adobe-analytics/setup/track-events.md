@@ -1,8 +1,8 @@
 ---
 title: Track success events
-summary: Configure each custom event as counter, numeric or currency in report suite settings, send it in s.events or its XDM field, and serialize the ones that must not double count.
+summary: To set up an event in Adobe Analytics, configure each custom event as counter, numeric or currency in report suite settings, send it in s.events or its XDM field, and serialize the ones that must not double count.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://github.com/AdobeDocs/analytics.en/blob/main/help/implement/vars/page-vars/events/events-overview.md
     quotes:
@@ -57,7 +57,7 @@ sources:
 order: 5
 ---
 
-In Adobe Analytics a metric you define is a **success event**: `event1` to `event1000`, as many as your contract allows,[^1] plus the built-in commerce events in [the events reference](doc:adobe-analytics/reference/events). Configure each event before you send it.[^1]
+To track an event in Adobe Analytics, name it in the report suite, then send its number in `s.events` or the matching XDM field on a page view or link hit. These are **success events**: `event1` to `event1000`, as many as your contract allows,[^1] plus the built-in commerce events in [the events reference](doc:adobe-analytics/reference/events). Configure each event before you send it.[^1]
 
 ## 1. Configure the event
 
@@ -96,12 +96,7 @@ On a link-tracking hit (`s.tl()`), AppMeasurement can filter events out. If both
 
 ## Stop double counting
 
-A refresh of a confirmation page counts the event again. Two settings prevent it, under **Unique Event Recording**:
-
-- **Record Once Per Visit**: later copies in the same visit are ignored. No code change.[^3]
-- **Use Event ID**: send `event7:ID`. Adobe ignores every later hit with the same event and ID, from any visitor, forever. IDs are letters and numbers, up to 20 bytes. Longer ones are cut to 20, so two IDs that share their first 20 bytes count as one. An event without an ID is always counted.[^2]
-
-Deduplication is per event: `event1:ABC` and `event2:ABC` both count. Data Sources uploads ignore serialization. For orders, use `purchaseID` instead;[^2] see [ecommerce](doc:adobe-analytics/setup/ecommerce).
+A refresh of a confirmation page counts the event again. Set **Unique Event Recording** to **Record Once Per Visit**, which needs no code, or to **Use Event ID**,[^3] and send `event7:ID`. [Event serialization](doc:adobe-analytics/setup/event-serialization) covers the choice, the rules for IDs and the Web SDK field. For orders, use `purchaseID` instead;[^2] see [ecommerce](doc:adobe-analytics/setup/ecommerce).
 
 ## Participation
 

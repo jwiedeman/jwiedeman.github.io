@@ -17,6 +17,7 @@ sources:
   - url: https://learn.microsoft.com/en-us/clarity/faq
     quotes:
       - "Clarity uses IP address-based geolocation to determine user location."
+      - "Clarity is designed to be GDPR ready and operates as a data controller"
       - "Your location is not relevant. The impact depends on where your users originate."
       - "Support for Google Consent Mode (GCM) is coming soon."
       - "No update is needed. Consent handling is integrated into the UET tag."
@@ -98,7 +99,7 @@ sources:
 order: 4
 ---
 
-Since [[fact:microsoft-clarity#consent_enforced]], Clarity waits for a consent signal before setting cookies for visitors in [[fact:microsoft-clarity#consent_regions]].[^1] It places visitors by IP address, and it is their location that counts, not yours.[^2] Without a signal the tag still runs and still collects data, but without cookies,[^1] and your numbers change shape.
+Microsoft calls Clarity "GDPR ready",[^2] but that does not remove the need for consent. Since [[fact:microsoft-clarity#consent_enforced]], Clarity waits for a consent signal before setting cookies for visitors in [[fact:microsoft-clarity#consent_regions]].[^1] It places visitors by IP address, and it is their location that counts, not yours.[^2] Without a signal the tag still runs and still collects data, but without cookies,[^1] and your numbers change shape.
 
 ## What happens without consent
 

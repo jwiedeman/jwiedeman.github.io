@@ -1,8 +1,8 @@
 ---
 title: Hygraph
-summary: Hosted headless CMS built around one GraphQL API, which can also pull in data from other systems; called GraphCMS until 2022.
+summary: "Hygraph, called GraphCMS until 2022, is a hosted headless CMS with one GraphQL API. How it works, what Hobby and Growth cost, and where the limits are."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://hygraph.com/about
     quotes:
@@ -40,6 +40,13 @@ sources:
       - "From $ 199 per month"
       - "# of Entries 1,000 10,000 1,000,000+"
       - "Seats 3 10 200"
+      - "# of Models 20 40 Up to 500"
+      - "# of Locales 2 3 Up to 80"
+      - "# of Environments 1 2 Up to 10"
+      - "Version retention period - 14 days Up to 365 days"
+      - "Custom Roles & Permissions 0 0 Up to 30"
+      - "Scheduled Publishing - -"
+      - "SSO - - Multi tenancy"
       - "Remote Sources 0 1 Up to 10"
       - "500,000 (Hard limit)"
       - "1,000,000 (With overages)"
@@ -63,9 +70,9 @@ sources:
       - "Hygraph Rich Text React renderer"
 ---
 
-Hygraph began in Gießen, Germany, in 2017 as GraphCMS.[^1] It announced its present name on July 12, 2022.[^2] The product stayed the same, and the company is now based in Berlin.[^1] Some of its packages, such as `@graphcms/rich-text-react-renderer`, still carry the first name.[^12]
+Hygraph is a hosted headless CMS that delivers content through a single GraphQL API, and can include data from other systems in the same query.[^4] It was called GraphCMS until 2022.[^1] You build and host the website yourself.[^3]
 
-Hygraph supplies content through an API. You build and host the website yourself.[^3]
+The company began in Gießen, Germany, in 2017.[^1] The present name was announced on July 12, 2022.[^2] The product stayed the same, and the company is now based in Berlin.[^1] Some of its packages, such as `@graphcms/rich-text-react-renderer`, still carry the first name.[^12]
 
 ## How it works
 
@@ -87,14 +94,20 @@ The two plans you can buy without talking to sales:[^9]
 | Entries | 1,000 | 10,000 |
 | Seats | 3 | 10 |
 | Remote sources | None | 1 |
+| Models | 20 | 40 |
+| Languages | 2 | 3 |
+| Environments | 1 | 2 |
+| Older versions kept | None | 14 days |
 
-Enterprise prices are not published. On Growth, extra use costs $0.20 per 10,000 calls and $0.20 per GB.[^9]
+Neither plan has custom roles, single sign-on or scheduled publishing.[^9] Those need Enterprise, whose prices are not published. On Growth, extra use costs $0.20 per 10,000 calls and $0.20 per GB.[^9]
 
 Do not run a business site on Hobby. Over the monthly call limit, every content request from your site fails with error 402 until the next billing period or an upgrade. Over the traffic limit, images and other files fail in the same way. An expired trial also stops the API.[^10]
 
 Hygraph contradicts itself on whether images use up the entry limit. The pricing page says they do.[^9] The documentation says they do not.[^10] Ask before you plan a large image library around it.
 
 ## When to choose something else
+
+A table sets [DatoCMS, Sanity and Hygraph](doc:datocms#datocms-sanity-or-hygraph) side by side. Hygraph is the wrong choice in these cases:
 
 - You must host the CMS yourself. Hygraph has no such option.[^11]
 - Your developers do not want to work with GraphQL.

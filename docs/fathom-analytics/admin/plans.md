@@ -1,8 +1,8 @@
 ---
 title: Plans and pricing
-summary: One feature set at every price, billed by monthly pageviews plus events and API calls across all sites, from $15 a month for 100,000; at least 50 sites and a 7-day trial with a card.
+summary: Fathom Analytics costs $15 a month for up to 100,000 pageviews and $60 for a million. Every plan has every feature and at least 50 sites. There is no free plan, only a 7-day trial that needs a card.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://usefathom.com/pricing
     quotes:
@@ -11,6 +11,7 @@ sources:
       - "Prices are in USD and renew automatically unless cancelled. Yearly plans cost 10 times the monthly price."
       - "Every plan includes every feature, unlimited team members, and a 7-day free trial."
       - "Yearly invoicing and purchase orders are part of our custom plans"
+      - "Do you offer a free plan? Nope"
   - url: https://usefathom.com/pricing
     quotes:
       - "Pageviews and custom events share your allowance across all sites"
@@ -54,22 +55,22 @@ sources:
 order: 1
 ---
 
-Every plan has every feature; the price depends on volume. These are the monthly prices in US dollars. Paying yearly costs ten times the monthly price.[^1]
+Fathom Analytics costs from [[fact:fathom-analytics#plans_from]]. There is no free plan. Every plan has every feature, so the price depends only on volume. Prices are in US dollars, and paying yearly costs ten times the monthly price.[^1]
 
-| Pageviews a month | Price |
-|---|---|
-| 100,000 | $15 |
-| 200,000 | $25 |
-| 500,000 | $45 |
-| 1,000,000 | $60 |
-| 2,000,000 | $100 |
-| 5,000,000 | $140 |
-| 10,000,000 | $200 |
-| 15,000,000 | $290 |
-| 20,000,000 | $380 |
-| 25,000,000 | $470 |
+| Pageviews, up to | A month | A year |
+|---|---|---|
+| 100,000 | $15 | $150 |
+| 200,000 | $25 | $250 |
+| 500,000 | $45 | $450 |
+| 1,000,000 | $60 | $600 |
+| 2,000,000 | $100 | $1,000 |
+| 5,000,000 | $140 | $1,400 |
+| 10,000,000 | $200 | $2,000 |
+| 15,000,000 | $290 | $2,900 |
+| 20,000,000 | $380 | $3,800 |
+| 25,000,000 | $470 | $4,700 |
 
-Above that, and for purchase orders or yearly invoicing, there are custom plans.[^1]
+Above that, and for purchase orders or yearly invoicing, there are custom plans.[^1] For the same volumes at other vendors, see [Plausible, Fathom and Umami compared](doc:plausible/admin/plans#compared-with-fathom-and-umami).
 
 ## What counts
 

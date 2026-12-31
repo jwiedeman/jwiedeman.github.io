@@ -1,5 +1,5 @@
 ---
-title: Server-side collection
+title: "Server-side tracking"
 summary: Send events from your servers with a Mixpanel library or the /import API, with a unique $insert_id on each event so retries are not counted twice.
 status: proven
 checked: 2026-12-22
@@ -65,6 +65,8 @@ sources:
       - 'A first-party domain does not serve Mixpanel''s CDN assets from cdn.mxpnl.com.'
 order: 6
 ---
+
+To track events in Mixpanel from a server, send them to the `/import` endpoint, with a unique `$insert_id` on each event,[^1] or use one of its server libraries.
 
 Mixpanel advises sending as much as you can from your servers, because browsers lose events to ad blockers. Its own pages give different figures: one says 15% to 30% of events,[^8] another says events for 30% to 50% of users.[^9] Treat both as a vendor's estimate.
 

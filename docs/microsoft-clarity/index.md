@@ -67,7 +67,7 @@ sources:
       - "Code of conduct Contributing MIT license"
 ---
 
-Clarity records what visitors do on a website or in an app. It shows this as session recordings, as heatmaps of clicks and scrolling, and as a dashboard of signals such as rage clicks, dead clicks and quick backs. It is free, with no paid version and no traffic limit.[^1]
+Microsoft Clarity records what visitors do on a website or in an app. It shows this as session recordings, as heatmaps of clicks and scrolling, and as a dashboard of signals such as rage clicks, dead clicks and quick backs. It is free, with no paid version and no traffic limit.[^1]
 
 ## How it works
 

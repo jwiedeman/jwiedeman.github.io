@@ -1,0 +1,163 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import PageHeader from '../../../components/PageHeader.astro';
+import study from '../../../data/infrasight-study.json';
+
+const TOOL = 'https://bluefroganalytics.com/tools/infrasight/';
+const [first, second, third] = study.platforms;
+---
+<Layout
+  title="Infrasight: see what a website is built with"
+  description="Look up the CMS, analytics, hosting and other technologies a website runs, and read studies made from the Infrasight index."
+  headingTracker={false}
+  breadcrumbs={[{ label: 'Lab', href: '/lab/' }, { label: 'Infrasight', href: '/lab/tools/infrasight/' }]}
+>
+  <div class="container infrasight">
+    <PageHeader title="Infrasight" dept="Technology lookup" meta={['Free', 'No sign-in']} />
+
+    <p>Infrasight is my website technology scanner. Give it a site and it lists what that site runs: the CMS or shop platform, analytics, hosting and more.</p>
+
+    <form id="lookup" action={TOOL} method="get">
+      <label for="site">Website address</label>
+      <div class="infrasight__row">
+        <input id="site" name="url" type="text" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="example.com" required aria-describedby="site-note" />
+        <button type="submit" class="button-solid">Look up</button>
+      </div>
+      <p id="site-note" class="infrasight__note">The address goes to bluefroganalytics.com, which loads that page and may keep the result.</p>
+    </form>
+
+    <p id="status" role="status"></p>
+    <div id="result" data-pagefind-ignore></div>
+
+    <h2>What it can miss</h2>
+    <p>The lookup reads the page a server sends. It does not run the page like a browser, so tools that load later, for example through a tag manager, may not appear. A missing name does not prove the site does not use it.</p>
+
+    <h2>Studies</h2>
+    <ul>
+      <li><a href="/blog/cms-share-32-million-domains/">CMS share in a 32-million-domain scan</a>. {first.platform} {Math.round(first.share_pct)}%, {second.platform} {Math.round(second.share_pct)}%, {third.platform} {Math.round(third.share_pct)}% of domains with one of six platforms, checked against live pages.</li>
+    </ul>
+
+    <h2>Full version</h2>
+    <p><a href={TOOL}>Open Infrasight on bluefroganalytics.com</a> for the complete report.</p>
+  </div>
+</Layout>
+
+<script>
+  const API = 'https://bluefroganalytics.com/api/tools/infrasight?url=';
+  const form = document.querySelector<HTMLFormElement>('#lookup')!;
+  const status = document.querySelector<HTMLElement>('#status')!;
+  const result = document.querySelector<HTMLElement>('#result')!;
+  const button = form.querySelector('button')!;
+
+  // Results come from another site's markup, so everything is written as text.
+  const add = (parent: Element, tag: string, text = '') => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    parent.append(node);
+    return node;
+  };
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const site = new FormData(form).get('url')!.toString().trim();
+    if (!site) return;
+    status.textContent = `Looking up ${site}.`;
+    result.replaceChildren();
+    button.disabled = true;
+    try {
+      const response = await fetch(API + encodeURIComponent(site), { signal: AbortSignal.timeout(45000) });
+      if (!response.ok) throw new Error(String(response.status));
+      const { data, final_url } = await response.json();
+      const groups = Object.entries<string[]>(data.by_category ?? {}).sort(([a], [b]) => a.localeCompare(b));
+      status.textContent = groups.length ? `Found on ${final_url}:` : `Nothing recognised on ${final_url}.`;
+      if (groups.length) {
+        const list = add(result, 'dl');
+        for (const [category, names] of groups) {
+          const row = add(list, 'div');
+          add(row, 'dt', category);
+          add(row, 'dd', names.join(', '));
+        }
+      }
+    } catch {
+      status.textContent = 'The lookup did not work from this page.';
+      const link = add(add(result, 'p'), 'a', `Look up ${site} on bluefroganalytics.com`) as HTMLAnchorElement;
+      link.href = `${form.action}?url=${encodeURIComponent(site)}`;
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
+
+<style>
+  .infrasight > p,
+  .infrasight > ul,
+  .infrasight__note {
+    max-width: 70ch;
+  }
+
+  .infrasight form {
+    margin-block: var(--space-4) var(--space-2);
+  }
+
+  .infrasight label {
+    display: block;
+    margin-bottom: var(--space-1);
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: var(--text-14);
+  }
+
+  .infrasight__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .infrasight__row input {
+    flex: 1 1 14rem;
+    min-width: 0;
+    max-width: 26rem;
+  }
+
+  .infrasight button:disabled {
+    opacity: 0.5;
+  }
+
+  .infrasight__note {
+    margin-top: var(--space-1);
+    font-size: var(--text-12);
+    color: var(--color-muted);
+  }
+
+  .infrasight h2 {
+    margin-top: var(--space-5);
+  }
+
+  #result :global(dl) {
+    margin: var(--space-2) 0 0;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  #result :global(dl > div) {
+    display: grid;
+    grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+    gap: 0 var(--space-2);
+    padding: var(--space-1) 0;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  #result :global(dt) {
+    color: var(--color-muted);
+  }
+
+  #result :global(dd) {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 480px) {
+    #result :global(dl > div) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

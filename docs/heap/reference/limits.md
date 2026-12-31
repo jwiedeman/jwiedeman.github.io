@@ -1,5 +1,5 @@
 ---
-title: Limits
+title: "Limits and quotas"
 summary: Heap's documented limits on names, property sizes, identities, server request rates, batches, sessions, history and cookies.
 status: proven
 checked: 2026-12-22
@@ -63,6 +63,8 @@ sources:
       - "Requests are limited to 30 requests per 30 seconds per identity per app_id"
 order: 2
 ---
+
+Heap allows 255 characters for an event name in the browser,[^1] 30 server Track requests per 30 seconds for one identity,[^2] and 1,000 events in a bulk request.[^3]
 
 ## Names and values
 

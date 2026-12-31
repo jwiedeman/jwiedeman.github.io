@@ -72,7 +72,7 @@ sources:
       - "Grow $89 / month or $854.40/year and save 20% Features 10,000 sessions/month"
 ---
 
-Lucky Orange shows what visitors do on a website. Alongside session recordings it has dynamic heatmaps, form analytics, conversion funnels, page insights, live chat, surveys and announcements.[^1][^6][^10] An AI assistant called Discovery is a paid add-on.[^2][^6] There is also a Shopify app.[^9]
+Lucky Orange is a website tool that records visitor sessions and shows them as replays and heatmaps. It also has form analytics, conversion funnels, page insights, live chat, surveys and announcements.[^1][^6][^10] An AI assistant called Discovery is a paid add-on.[^2][^6] There is also a Shopify app.[^9]
 
 Two products share the name. This book covers the current one, with the `lo.js` script and the `LO` JavaScript object.[^7] Its predecessor has [a page of its own](doc:lucky-orange/history/timeline), Lucky Orange Classic.
 

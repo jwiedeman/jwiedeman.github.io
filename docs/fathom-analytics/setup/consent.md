@@ -1,8 +1,8 @@
 ---
-title: Privacy and consent
-summary: Fathom sets no cookies but processes IP addresses and user agents and stores its records in the US; what that means for your banner, contract and privacy notice, and how to exclude your own visits.
+title: Privacy, GDPR and consent
+summary: Fathom Analytics sets no cookies, but it processes IP addresses and stores its records in the US, and its own guide says this is not a universal exemption from consent. What to check for your banner, contract and privacy notice.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://usefathom.com/docs/troubleshooting/cookies
     quotes:
@@ -78,13 +78,15 @@ sources:
 order: 3
 ---
 
+Fathom Analytics sets no cookies. It does process each visitor's IP address and user agent, which it calls personal data,[^1] and it keeps the resulting records in the US.[^6] If the GDPR applies to your site, you are still generally the controller,[^4] so you need a contract with Fathom, a privacy notice and a decision about consent.
+
 ## Do you need consent?
 
 Fathom sets no cookies and says it uses nothing similar.[^1] Its site menu sums that up as "no consent banner".[^1] Its own ePrivacy guide, revised in September 2026, is more careful: the design "is not a universal exemption from consent", and taking information from a request rather than a cookie does not settle the matter.[^2] The [EU regulators' guidelines](doc:concepts/compliance/eprivacy-directive#it-covers-more-than-cookies) say the same. The answer depends on the countries you serve, since some have an [exemption for audience measurement](doc:concepts/compliance/eprivacy-directive#what-is-exempt).
 
 Two facts for whoever decides:
 
-- Fathom processes the IP address and user agent, which it calls personal data, on your behalf.[^1] It describes the stored visitor hash as anonymized,[^5] while its GDPR guide says that hashing alone does not prove data anonymous.[^4]
+- Fathom processes the IP address and user agent on your behalf.[^1] It describes the stored visitor hash as anonymized,[^5] while its GDPR guide says that hashing alone does not prove data anonymous.[^4]
 - Before each hit the script looks in local storage for one entry, `blockFathomTracking`, to see whether this browser has opted out.[^3] It writes nothing unless someone opts out, but a privacy scan may list the read.
 
 If you decide that consent is needed, load the script only after it is given. None of the script's documented options is about consent,[^12] so [hold the tag back](doc:concepts/consent-and-privacy/tracking-without-consent#hold-a-tag-back) in the page or tag manager.

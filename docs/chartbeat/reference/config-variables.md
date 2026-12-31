@@ -50,7 +50,7 @@ sources:
       - '"pingServer","ping.chartbeat.net"'
 ---
 
-Set these on `_sf_async_config` before `chartbeat.js` loads.[^1]
+Chartbeat's web snippet is configured with variables on the `_sf_async_config` object. Set them before `chartbeat.js` loads. Only `uid` and `domain` are required.[^1]
 
 | Variable | Type | Default | Limit | Purpose |
 |---|---|---|---|---|

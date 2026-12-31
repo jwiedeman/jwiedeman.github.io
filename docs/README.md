@@ -132,3 +132,11 @@ Each needs a `group` from its area's `_book.yaml` (`groups` sets the order), a s
 For a single proven article, run `node scripts/docs/verify.mjs concepts/tracking/tag-validation`. Use the page ID without a leading slash or file extension. You can mix book names and page IDs in one call. A book name checks every proven page in that book. A direct request for a reviewed page fails so it cannot look like a successful proof.
 
 `node scripts/docs/check.mjs <book>` finds broken links and `#anchors`, missing facts, misplaced pages and passages copied between platforms. It and `verify.mjs` must pass before a page is done.
+
+## What the build adds to each page
+
+- `index.md` beside every `index.html`: a Markdown copy for AI readers, with the body, sources and quotes. `scripts/twins.mjs` writes it from the source file during `astro build`. `npm run twins` redoes it on a finished `dist`.
+- A byline, author data, and `checked` as the page's modified date and sitemap `lastmod`. So change `checked` only when you have read the sources again.
+- A link to [/docs/how-we-verify/](../src/pages/docs/how-we-verify.astro), which explains the statuses to readers. Update that page when the process here changes. Do not name a book `how-we-verify`.
+
+`npm run test:discovery` checks all of this on `dist`. Pass a folder to check another build: `node scripts/check-discovery.mjs <folder>`.

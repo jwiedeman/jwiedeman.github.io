@@ -60,6 +60,7 @@ sources:
       - "UTM parameters are only attributed to the first pageview of a new session."
   - url: https://plausible.io/docs/subscription-plans
     quotes:
+      - "A single month over your limit requires no action."
       - "Starter: one site, solo use, no team or sharing needed"
       - "Business includes up to 10 sites."
       - "Business includes up to 10 team members."
@@ -72,6 +73,8 @@ sources:
       - "You need 2 to 8 steps."
 order: 1
 ---
+
+Plausible accepts up to 30 custom properties per event, with values of up to 2,000 characters.[^8] Monthly page views are limited by the [tier you pay for](doc:plausible/admin/plans#price-by-traffic), and one month over it [costs nothing extra](doc:plausible/admin/plans#going-over).[^12]
 
 ## Events the script sends itself
 

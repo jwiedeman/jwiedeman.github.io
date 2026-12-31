@@ -223,14 +223,20 @@ const FACT = /\[\[fact:([a-z0-9/_.-]+#[a-z0-9_]+)\]\]/gi;
 export const CITE = /\[\^(\d+)\]/g;
 const DOC_LINK = /href="doc:([^"]+)"/g;
 
+/** A page's Markdown with its facts filled in. */
+export function docSource(page) {
+  const where = `docs/${page.book}/${page.rel}.md`;
+  const { body } = parseDoc(readFileSync(page.path, 'utf8'), where);
+  return body.replace(FACT, (_, ref) => resolveFact(ref, where));
+}
+
 export function renderDoc(page) {
   const where = `docs/${page.book}/${page.rel}.md`;
   const problem = page.error ?? getDocs().books.get(page.book).error;
   if (problem) throw new Error(problem);
-  const { body } = parseDoc(readFileSync(page.path, 'utf8'), where);
   const slugger = new Slugger();
   const headings = [];
-  const { html } = markdownToHtml(body.replace(FACT, (_, ref) => resolveFact(ref, where)), {
+  const { html } = markdownToHtml(docSource(page), {
     features: { smartPunctuation: false },
     hastPlugins: [
       {

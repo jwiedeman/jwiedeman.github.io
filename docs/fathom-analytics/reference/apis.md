@@ -67,7 +67,7 @@ sources:
 order: 1
 ---
 
-The base address is `https://api.usefathom.com/v1`.[^1] Send the key as a bearer token, and ask for JSON or errors may come back as a web page.[^2]
+Fathom Analytics has a REST API for managing sites and reading reports. Its base address is `https://api.usefathom.com/v1`.[^1] Send the key as a bearer token, and ask for JSON or errors may come back as a web page.[^2]
 
 ```bash
 curl "https://api.usefathom.com/v1/sites" \

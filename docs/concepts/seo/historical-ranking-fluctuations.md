@@ -1,14 +1,24 @@
 ---
-title: "Ranking drops"
+title: "Ranking fluctuations and drops"
 group: "Measuring"
 order: 5
-summary: "Work out whether a fall in search traffic is a reporting fault, an algorithm update, a technical problem or lower demand, in the order that rules things out fastest."
+summary: "Why Google rankings fluctuate, how to tell normal movement from a real drop, and the order in which to check the report, updates, technical faults and demand."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 recheck: 2027-01-15
 sources:
   - url: https://developers.google.com/search/docs/monitor-debug/debugging-search-traffic-drops
     quotes:
+      - "Google is always improving how it assesses content and updating its search ranking and serving algorithms accordingly"
+      - "positions aren't static or fixed in place"
+      - "Impressions and clicks are ultimately the measure of success for your site."
+      - "without a big change in impressions"
+      - "the open web itself is constantly changing with new and updated content"
+      - "without you needing to do anything"
+      - "you shouldn't focus too much on your absolute position"
+      - "self-assess your whole website overall (not just individual pages)"
+      - "some changes can take effect in a few days, while others could take several months"
+      - "there's no guarantee that changes you make to your website will result in"
       - "The drop might be related to a change in the data processing or a logging error."
       - "Small fluctuations in position can happen at any time"
       - "we recommend avoiding making radical changes if your page is already performing well"
@@ -51,7 +61,21 @@ sources:
       - "A logging error caused a decrease in impressions on the Generative AI performance report in Search for data from November 9 - November 11, 2026."
 ---
 
-Small shifts in ranking can happen at any time, and Google advises against radical changes to a page that is doing well because of a small slip.[^1] A fall worth your time is large, lasts for weeks, and shows in **clicks**. Work through the causes in this order, because the first ones take minutes to rule out.
+Google rankings fluctuate because the web keeps changing: pages are added and updated all the time, and Google keeps updating its ranking systems.[^1] A move of a place or two is normal and needs no action. A fall worth your time is large, lasts for weeks, and shows in **clicks**.
+
+## Tell a real drop from normal movement
+
+Open the Performance report in Search Console, turn on **Average position**, and compare the period with a similar one before it. Then filter to one important query at a time.[^1]
+
+| What you see | What it is | What to do |
+|---|---|---|
+| A few places, such as 2 to 4. Impressions hold, though clicks can fall noticeably | Small drop[^1] | Wait. Google advises against radical changes to a page that already does well, and it can move back by itself[^1] |
+| Out of the top 10, such as to 29, across many terms | Large drop[^1] | Go through the causes below, then take an honest look at the whole site, not only the pages that fell[^1] |
+| Position changes, clicks do not | Possibly the report, not the ranking | Start with step 1 |
+
+Average position moves for reasons other than rank, because it is an average over whichever searches showed you. Google itself says not to focus too much on absolute position, and to judge by impressions and clicks.[^1]
+
+Work through the causes in this order, because the first ones take minutes to rule out.
 
 ## 1. Is it the report?
 
@@ -76,7 +100,7 @@ Google lists its ranking updates, with start dates and durations, on the [Search
 | November 2026 core update | 10 November | 13 days, 20 hours |
 | December 2026 core update | 24 November | 23 days, 19 hours |
 | December 2026 spam update | 8 December | 1 day, 4 hours |
-| January 2027 core update | 16 December | Still running on 22 December |
+| January 2027 core update | 16 December | Still running on 30 December |
 
 Google recommends waiting a full week after a core update ends, then comparing that week with the week before it began.[^4] With updates back to back, there is no clean week between them. Compare with early November instead, and be honest that you cannot say which update did it.
 
@@ -99,6 +123,6 @@ If impressions hold and only clicks fall, go to [click-through rate](doc:concept
 
 ## If none of these fit
 
-A small slip, from position 2 to 4, calls for patience. A fall from the top 10 to position 29 across many terms calls for an honest look at the whole site, not only the pages that fell.[^1] Slow declines over many months are covered under [content decay](doc:concepts/seo/content-decay-monitoring).
+After a large drop, improve the site as a whole and give it time. Google says some changes take effect in a few days and others in several months, and that nothing guarantees a recovery.[^1] Slow declines over many months are covered under [content decay](doc:concepts/seo/content-decay-monitoring).
 
 Search Console keeps only 16 months. To compare further back, export the data now, through the API or the bulk export.[^1] Keep a dated list of releases, migrations and tracking changes beside it. Without that list, every update looks guilty.

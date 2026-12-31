@@ -1,5 +1,5 @@
 ---
-title: Privacy, consent and identity
+title: GDPR, consent and visitor IDs
 summary: Umami's tracker sets no cookies but hashes IP and user agent into a session ID that lasts a calendar month by default. Distinct IDs and session data link visits to your users and make the data personal.
 status: proven
 checked: 2026-12-22
@@ -63,7 +63,7 @@ sources:
 order: 4
 ---
 
-The tracker sets no cookies.[^1] Whether you still need consent is not something Umami can settle for you, and its own pages disagree. The pricing page calls it fully GDPR compliant and usable without a banner.[^9] The documentation says compliance depends on how you configure it, and that a notice depends on your other services and the rules that apply to you.[^1] Rely on the second.
+Umami's tracker sets no cookies, and whether using it complies with the GDPR depends on how you configure and use it, according to its documentation.[^1] Whether you still need consent is not something Umami can settle for you, and its own pages disagree. The pricing page calls it fully GDPR compliant and usable without a banner.[^9] The documentation adds that a notice depends on your other services and the rules that apply to you.[^1] Rely on the second.
 
 What it does do is turn the website ID, IP address, user agent and a salt into a session ID. The IP address is used for that and for location, but not stored in the analytics records. On Cloud it may still appear in operational logs. Umami calls the result "not a guarantee of absolute anonymity".[^2] For how regulators look at identifiers built from the device, read [fingerprinting](doc:concepts/consent-and-privacy/fingerprinting).
 

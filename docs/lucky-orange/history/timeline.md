@@ -1,6 +1,6 @@
 ---
-title: Lucky Orange and Lucky Orange Classic
-summary: Lucky Orange dates from about 2010; the current product replaced Lucky Orange Classic with a new script and the LO API; Classic accounts still exist, and vendor documents disagree on whether old _loq code keeps working.
+title: "Lucky Orange Classic and the current version"
+summary: "Lucky Orange Classic is the older version of Lucky Orange, replaced by a rebuilt product with a new script and API. How to tell which one you have, what changed, and what to rewrite when you move."
 status: proven
 checked: 2026-12-22
 sources:
@@ -16,8 +16,12 @@ sources:
       - "that custom data will now automatically be used to identify the active visitor profile"
   - url: https://help-preview.luckyorange.com/article/463-moving-from-classic-what-s-new-in-lucky-orange
     quotes:
+      - "is only available in the current version of Lucky Orange"
+      - "Events (formerly Behavior Tags)"
       - "What you knew as Polls in Lucky Orange Classic can now be found as Surveys in Lucky Orange."
       - "Lucky Orange now combines Live Visitors and Recordings into one view in the Visitors section."
+      - "Lucky Orange has a new feature that offers page-level analytics: Page Insights."
+      - "A new accompaniment to Surveys in Lucky Orange is Announcements."
       - "Visitor Profiles are a new feature in Lucky Orange that isn't available in Lucky Orange Classic."
   - url: https://help.luckyorange.com/article/126-tagging-with-javascript
     quotes:
@@ -45,6 +49,7 @@ sources:
       - '"created":"2021-03-19T14:33:18.696Z"'
   - url: https://developers.luckyorange.com/libraries/browser
     quotes:
+      - "https://tools.luckyorange.com/core/lo.js?site-id=YOUR-SITE-ID"
       - "window.LOQ = window.LOQ || []"
       - "LO.events.track('Account Created', { acceptedTerms: true })"
       - "LO.visitor.identify('test-user-123'"
@@ -59,11 +64,33 @@ sources:
   - url: https://apps.shopify.com/lucky-orange
     quotes:
       - "Launched July 8, 2014"
+  - url: https://help-preview.luckyorange.com/article/333-need-help-in-the-app-use-the-life-raft
+    quotes:
+      - "Revert to Lucky Orange Classic"
+      - "Last updated on November 5, 2021"
+  - url: https://help-preview.luckyorange.com/article/437-data-storage-retention-faq
+    quotes:
+      - "Lucky Orange Classic plans have different storage tiers than customers on the current version of Lucky Orange."
+      - "Select Subscriptions and Payments to see storage tiers"
 ---
 
-Lucky Orange is a rebuilt product with a new API.[^1] The older one is now called **Lucky Orange Classic**. Classic accounts still exist and have their own prices.[^9]
+Lucky Orange Classic is the older version of Lucky Orange. The current product is a rebuild with a new API,[^1] and Classic accounts keep their own prices and storage tiers.[^9][^16]
 
-Brian Gruber started Lucky Orange around 2010, according to a November 2012 profile in The Pitch, a Kansas City newspaper.[^13] The Shopify app dates from July 8, 2014.[^14] We found no launch date for the rebuilt product. Its server package was first published on March 19, 2021.[^10]
+The help center still answers questions about Classic accounts, and we found no closing date there. If you are starting now, use the [current product](doc:lucky-orange).
+
+## Which one do you have
+
+| Look at | Classic | Current |
+|---|---|---|
+| Code on your site | `_loq` calls[^4] | The `lo.js` script from `tools.luckyorange.com`, `LOQ` calls[^11] |
+| Billing page | Your name → **Subscriptions and Payments**[^16] | [[fact:lucky-orange#billing_path]] |
+| Menu | Polls, behavior tags | Surveys, events[^3] |
+
+A site can have both, because the two scripts run side by side.[^2] `_loq` calls alone do not prove Classic: they may be left over from before a move, so look for `lo.js` first. In November 2021 the new app's help menu, a life raft icon, offered **Revert to Lucky Orange Classic**.[^15] The article still says so, but we have not checked whether the option is still in the app.
+
+## Where they come from
+
+Brian Gruber started Lucky Orange around 2010, according to a November 2012 profile in The Pitch, a Kansas City newspaper.[^13] The Shopify app dates from July 8, 2014.[^14] We found no launch date for the rebuilt product. Its server package was first published on March 19, 2021,[^10] and by November 2021 the help center described the new app.[^15]
 
 The two have separate help centers with similar addresses, which is an easy way to follow the wrong instructions. Articles at help.luckyorange.com describe Classic;[^4] those at help-preview.luckyorange.com describe the current product.[^3]
 
@@ -82,6 +109,8 @@ The two have separate help centers with similar addresses, which is an easy way 
 Classic can also turn off dynamic recording for one page with `window.__lo_disable_dynamic_mode = true`.[^6] We found no equivalent in the current documentation.
 
 The class name matters most. A page that hides content with the underscore version, `lo_sensitive`, needs the hyphenated one added, because the current documentation does not list the old name. Do that before you switch scripts.
+
+Some parts are new in the current product: visitor profiles, which gather every session of one visitor, the Discovery AI assistant, announcements, and Page Insights, which gives figures for a single page.[^3]
 
 ## Moving old code
 

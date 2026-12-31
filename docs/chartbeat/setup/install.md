@@ -1,5 +1,5 @@
 ---
-title: Install
+title: "Install and set up"
 summary: Put Chartbeat's snippet, with your numeric uid and your site ID as domain, in the head of every page after the canonical link; it loads chartbeat.js asynchronously and starts pinging.
 status: proven
 checked: 2026-12-22
@@ -44,6 +44,8 @@ sources:
       - "JSON-LD (recommended)"
 order: 1
 ---
+
+To install Chartbeat, put its snippet in the head of every page, with your account ID as `uid` and your site ID as `domain`.[^1]
 
 ## Get two values from Chartbeat
 

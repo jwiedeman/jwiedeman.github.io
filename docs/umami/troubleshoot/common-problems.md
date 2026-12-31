@@ -43,9 +43,11 @@ sources:
 order: 1
 ---
 
+When Umami shows no data, the usual causes are a missing or blocked script, a hostname that `data-domains` does not list, and a wrong website ID.[^1][^2][^5] The browser's Network tab tells you which.
+
 ## No data
 
-Open your site with the browser's Network tab showing.[^1] What you see there tells you where to look.
+Open your site with the Network tab showing.[^1]
 
 | You see | Cause and fix |
 |---|---|

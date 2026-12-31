@@ -2,7 +2,7 @@
 title: Roles and permissions
 summary: Sanity has five built-in project roles, but the Free plan has only Administrator and Viewer. Custom roles need Enterprise, and permissions only ever add up.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.sanity.io/docs/user-guides/roles
     quotes:
@@ -50,6 +50,8 @@ sources:
       - "Project roles do not grant billing access."
 order: 3
 ---
+
+Sanity has five project roles: Administrator, Developer, Editor, Contributor and Viewer. The Free plan has only Administrator and Viewer, Growth has all five, and custom roles need Enterprise.[^1]
 
 Roles are assigned per project, and each member can have several.[^2] The plans in this table come from Sanity's roles guide[^1] and the abilities from its permissions reference.[^2]
 

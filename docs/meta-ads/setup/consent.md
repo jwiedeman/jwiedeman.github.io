@@ -1,6 +1,6 @@
 ---
-title: Consent and restricted data
-summary: Hold the pixel with fbq('consent', 'revoke') until a visitor agrees, flag US state privacy requests with Limited Data Use, and expect Meta to restrict some data from health and finance advertisers.
+title: Consent and Limited Data Use
+summary: Hold the Meta Pixel with fbq('consent', 'revoke') until a visitor agrees. How to set Meta's LDU (Limited Data Use) flag, with codes for 14 US states, and the limits on health and finance data.
 status: proven
 checked: 2026-12-22
 sources:
@@ -52,7 +52,7 @@ sources:
 order: 8
 ---
 
-Meta leaves the consent banner and compliance to you.[^1] You supply the banner and tell the pixel and your server what the visitor chose.
+The Meta Pixel does not ask for consent. You supply the banner, call `fbq('consent', 'revoke')` on every page until the visitor accepts, and then call `grant`.[^1] For US state privacy laws there is a separate flag, [Limited Data Use](#limited-data-use-us-states). Compliance stays your responsibility.[^1]
 
 ## Hold the pixel until consent
 
@@ -77,7 +77,7 @@ Meta lists HTTP headers (which can include IP address, browser, page address and
 
 ## Limited Data Use (US states)
 
-Limited Data Use tells Meta to act as a service provider or processor for an event. It is off unless you turn it on, and it limits retargeting and measurement. It works for people in 14 states:[^3]
+Limited Data Use (LDU) tells Meta to act as a service provider or processor for an event. It is off unless you turn it on, and it limits retargeting and measurement. It works for people in 14 states:[^3]
 
 | State | Code | State | Code |
 |---|---|---|---|
@@ -98,6 +98,8 @@ fbq('dataProcessingOptions', ['LDU'], 0, 0);      // Meta geolocates the visitor
 fbq('dataProcessingOptions', ['LDU'], 1, 1000);   // United States, California
 fbq('dataProcessingOptions', []);                 // explicitly off
 ```
+
+Avoid two mistakes. If you set LDU for every visitor, retargeting and measurement are limited for everyone in the 14 states,[^3] including people who never opted out. If you set it only in the browser, the server copy of the same event goes without the flag.
 
 If you send a country without a state, Meta geolocates the visitor anyway.[^3]
 

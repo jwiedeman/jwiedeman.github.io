@@ -1,5 +1,5 @@
 ---
-title: "Timeline"
+title: "History and timeline"
 summary: "Amplitude began inside Sonalight, a voice-app company from 2011, took its present name in 2014, listed on Nasdaq in 2021, and has since bought Command AI and taken over Statsig's platform."
 status: proven
 checked: 2026-12-22
@@ -55,6 +55,8 @@ sources:
     quotes:
       - "The HTTP V2 API replaces the deprecated HTTP API."
 ---
+
+Amplitude was incorporated in November 2011 as Sonalight, took its present name in December 2014, and has been listed on Nasdaq as AMPL since September 28, 2021.[^1]
 
 | Date | What happened |
 |---|---|

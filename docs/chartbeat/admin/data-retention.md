@@ -31,6 +31,8 @@ sources:
       - "we will take reasonable steps to return or irretrievably delete all personal data processed on behalf of our customers when it is no longer required"
 ---
 
+Chartbeat keeps [[fact:chartbeat#history_kept]] of history on every plan.[^1] Data Lab goes back up to 24 months.[^2]
+
 | Data | Kept |
 |---|---|
 | Historical data, all plans | [[fact:chartbeat#history_kept]][^1] |

@@ -8,6 +8,7 @@ sources:
     quotes:
       - 'As of September 1, 2025, Mixpanel''s event retention period is 2 years.'
       - 'If your project was created prior to September 1, 2025 the retention period is 5 years'
+      - 'your project retention period will be reduced to 2 years in the event that you modify your plan'
       - 'The start of the retention period is the date that is transferred to Mixpanel with an Event'
       - 'User data is retained for the duration of an active Subscription Plan.'
       - 'The data in the deleted or reset project will remain stored in Mixpanel for 60-90 days'
@@ -52,6 +53,8 @@ sources:
       - 'A few projects on older Free plans don''t include the Raw Event Export API.'
 order: 6
 ---
+
+Mixpanel keeps events for 2 years, counted from the event's own date. Projects created before September 1, 2025 keep them for 5 years, until you change the plan.[^1] User profiles last as long as the subscription.[^1]
 
 ## How long data is kept
 

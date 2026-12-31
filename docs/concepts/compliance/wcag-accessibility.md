@@ -1,11 +1,11 @@
 ---
-title: "WCAG"
+title: "WCAG versions and levels"
 group: "Accessibility"
 order: 2
 terms: ["WCAG"]
-summary: "Which version and level of the web accessibility standard to meet, what counts as conforming, and what WCAG 2.2 added."
+summary: "Which version and level of WCAG to meet, which one the rules in the US, EU, UK and Canada require, what counts as conforming, and what WCAG 2.2 added."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 recheck: 2027-01-22
 sources:
   - url: https://www.w3.org/WAI/standards-guidelines/wcag/
@@ -62,19 +62,46 @@ sources:
   - url: https://www.deque.com/blog/en-301-549-v4-1-1-is-final-what-changed-what-it-means-and-what-you-should-do/
     quotes:
       - "this date has been changed to January 22, 2027"
+  - url: https://www.gov.uk/guidance/accessibility-requirements-for-public-sector-websites-and-apps
+    quotes:
+      - "meet the Web Content Accessibility Guidelines (WCAG) 2.2 AA accessibility standard"
+  - url: https://gazette.gc.ca/rp-pr/p2/2025/2025-12-17/html/sor-dors255-eng.html
+    quotes:
+      - "SOR/2025-255 December 5, 2025"
+      - "come into force on the second anniversary of the day on which they are registered"
+      - "must ensure that each of its web pages that is not employee-facing and that is created or updated on or after the day on which this section first applies"
+      - "ASC adopted the European Harmonized Standard EN 301 549 (v.3.2.1)"
+      - "in its entirety and without modification as a National Standard of Canada"
+      - "conforms, to the extent feasible, to the applicable requirements set out in clauses 4 to 7 and 9 of the ICT Standard"
+      - "come into force on the third anniversary of the day on which these Regulations are registered"
+      - "that had an average of 100 or more employees during the preceding three-year period"
+      - "do not apply to the public or consumer-facing digital technologies of Transportation Service Providers (TSPs) and Broadcasting or Telecommunications Organizations (BTOs)"
+  - url: https://www.ontario.ca/page/how-make-websites-accessible
+    quotes:
+      - "a designated public sector organization"
+      - "a business or non-profit organization with 50 or more employees"
+      - "must meet the WCAG 2.0 Level AA success criteria, except for"
+      - "1.2.5 (pre-recorded audio descriptions)"
 ---
 
 The Web Content Accessibility Guidelines are the W3C's standard for making web content usable by people with disabilities. Aim for WCAG 2.2 at Level AA. The newest version came out in October 2023 with an update in December 2024, and a page that meets 2.2 also meets 2.1 and 2.0.[^1]
 
-WCAG is not a law. Laws point to it, and often to an older version, which stays valid because newer versions do not replace older ones.[^1]
+## Which version each country's rules require
+
+WCAG is not a law. Laws point to it, and often to an older version, which stays valid because newer versions do not replace older ones.[^1] This table covers the rules we checked, not every country. Canada's rule leaves out the public pages of broadcasters, telecom companies and transport providers.[^11]
 
 | Rule | Version required |
 |---|---|
 | [Section 508](doc:concepts/compliance/section-508), US federal agencies | 2.0 AA[^2] |
 | [ADA](doc:concepts/compliance/ada) Title II, US state and local government | 2.1 AA, from April 26, 2027 for populations of 50,000 or more, and April 26, 2028 for smaller ones and special districts[^3] |
 | [EN 301 549](doc:concepts/compliance/en-301-549-accessibility), the European standard | 2.2 AA in the 2026 edition,[^1] 2.1 AA in the one before[^8] |
+| UK public sector websites and apps | 2.2 AA[^10] |
+| Canada, federal public bodies, and federally regulated businesses with 100 or more employees | New and updated pages must follow the Canadian edition of EN 301 549 as far as feasible, from December 5, 2027 for public bodies and a year later for businesses.[^11] That edition copies the version with 2.1 AA[^8][^11] |
+| Ontario, public sector bodies and organizations with 50 or more employees | 2.0 AA, except live captions and recorded audio descriptions[^12] |
 
-The 2026 edition does not yet count as proof of compliance with EU law. That starts when the Official Journal cites it, according to the law firm Davis Wright Tremaine;[^8] the accessibility vendor Deque gives January 22, 2027 as the expected date.[^9]
+WCAG and EN 301 549 are not rivals. EN 301 549 uses WCAG for web pages[^1] and [adds rules](doc:concepts/compliance/en-301-549-accessibility#where-it-goes-beyond-wcag) for documents, apps, video and support.
+
+The 2026 edition of EN 301 549 does not yet count as proof of compliance with EU law. That starts when the Official Journal cites it, according to the law firm Davis Wright Tremaine;[^8] the accessibility vendor Deque gives January 22, 2027 as the expected date.[^9]
 
 ## What counts as conforming
 

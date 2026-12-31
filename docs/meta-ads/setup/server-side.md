@@ -1,6 +1,6 @@
 ---
-title: Conversions API
-summary: Turn it on in one click from Events Manager, use a platform integration, or send events from your server with a POST to graph.facebook.com/{version}/{dataset_id}/events, alongside the pixel and with matching event IDs.
+title: Conversions API (CAPI)
+summary: Meta CAPI sends events from your server, alongside the pixel. Turn it on in one click in Events Manager, use a platform integration, or POST to graph.facebook.com with matching event IDs.
 status: proven
 checked: 2026-12-22
 sources:
@@ -71,7 +71,7 @@ sources:
 order: 4
 ---
 
-The Conversions API receives events from your server instead of the visitor's browser,[^1] so ad blockers and closed tabs do not stop it. It can also send events the browser never sees, such as a phone sale.[^1] Meta recommends it alongside the pixel, with the same events sent by both.[^1]
+Meta's Conversions API, or CAPI, receives events from your server instead of the visitor's browser,[^1] so ad blockers and closed tabs do not stop it. It can also send events the browser never sees, such as a phone sale.[^1] Meta recommends it alongside the pixel, with the same events sent by both.[^1]
 
 ## Choose how to connect
 

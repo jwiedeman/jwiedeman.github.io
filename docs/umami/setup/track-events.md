@@ -45,7 +45,7 @@ sources:
 order: 3
 ---
 
-There is nothing to register first. An event appears on the website's **Events** page once it arrives, and its data under the **Properties** tab.[^1]
+To track an event in Umami, add `data-umami-event="Name"` to the element people click, or call `umami.track('Name')` in JavaScript. There is nothing to register first. An event appears on the website's **Events** page once it arrives, and its data under the **Properties** tab.[^1]
 
 ## Without code
 

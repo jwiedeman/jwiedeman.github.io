@@ -1,10 +1,10 @@
 ---
-title: "State laws compared"
+title: "US state privacy laws compared"
 group: "Privacy: United States"
 order: 1
-summary: "Which of the 19 state privacy laws in force reach your site, which make you honor browser opt-out signals, and which four states come next."
+summary: "A state-by-state table of the 19 US privacy laws in force: who is covered, which require you to honor browser opt-out signals, and which four states come next."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 recheck: 2027-01-01
 sources:
   - url: https://fpf.org/wp-content/uploads/2025/07/FPF-Effective-Dates-Chart-v1.7.pdf
@@ -80,7 +80,7 @@ sources:
       - "data of 25,000 or more consumers, while deriving 25 percent or more of the"
 ---
 
-Nineteen states have a broad consumer privacy law in force, and four more have passed one.[^1] They share a pattern: people can opt out of targeted advertising and of the sale of their data, and sites over a size limit must make that work. They differ most on who is covered, whether a browser signal counts as an opt-out, and whether you get a chance to fix a mistake before a penalty.
+Nineteen US states have a broad consumer privacy law in force, and four more have passed one.[^1] They share a pattern: people can opt out of targeted advertising and of the sale of their data, and sites over a size limit must make that work. They differ most on who is covered, whether a browser signal counts as an opt-out, and whether you get a chance to fix a mistake before a penalty.
 
 ## Which laws reach you
 

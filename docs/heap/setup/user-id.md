@@ -47,6 +47,8 @@ sources:
 order: 4
 ---
 
+To identify a user in Heap, call `heap.identify("USER_ID")` with your own permanent ID once they log in. Heap then joins their earlier anonymous activity to that identity.[^1]
+
 Heap gives every browser a random **user ID** in a cookie. The same person on a phone and a laptop is two users until you identify both.[^1]
 
 ## The calls

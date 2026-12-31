@@ -50,6 +50,8 @@ sources:
 order: 3
 ---
 
+To track an event in Mixpanel, call `mixpanel.track()` with a name and an object of properties.[^1]
+
 ## Send an event
 
 ```javascript

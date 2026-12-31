@@ -53,6 +53,8 @@ sources:
 order: 4
 ---
 
+To identify a user in Mixpanel, call `mixpanel.identify("USER_ID")` at sign-up and log-in, and `mixpanel.reset()` at log-out.[^2]
+
 Mixpanel counts people by `distinct_id`. Two events with the same value are one person; two different values are two people,[^1] even if they are the same human on a laptop and a phone. ID merge is how Mixpanel joins them.
 
 ## The three steps

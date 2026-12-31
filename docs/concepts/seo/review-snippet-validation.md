@@ -2,12 +2,17 @@
 title: "Review markup"
 group: "Structured data"
 order: 4
-summary: "When star ratings can appear in Google results, why reviews of your own business never qualify, and the rules on fake and paid reviews."
+summary: "When review stars can appear in Google results, how to write and test the markup, why reviews of your own business never qualify, and the rules on fake and paid reviews."
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://developers.google.com/search/docs/appearance/structured-data/review-snippet
     quotes:
+      - "not blocked by a robots.txt file, the noindex tag, or login requirements"
+      - "we may show a rich snippet that includes stars"
+      - "use the URL Inspection tool to test how Google sees the page"
+      - "may take several days after publishing a page for Google to find and crawl it"
+      - "the Rich Results Test won't be able to"
       - "structured data are ineligible for star review feature"
       - "embedded third-party widget (for example, Google Business reviews or Facebook reviews widget)"
       - "sites that capture reviews about other local businesses; see the guidelines about self-serving reviews"
@@ -42,7 +47,7 @@ sources:
       - "But remember that failing to disclose incentives could be a violation of the FTC Act."
 ---
 
-Stars can appear in Google results for reviews of a book, course, event, movie, product, recipe, software app and a few other types. Reviews of a local business or an organization count only on a site that reviews other companies.[^1]
+Review markup is structured data (`Review` or `AggregateRating`) that lets Google show stars under a search result. It works for reviews of a book, course, event, movie, product, recipe, software app and a few other types. Reviews of a local business or an organization count only on a site that reviews other companies.[^1]
 
 ## Stars for your own business will not show
 
@@ -84,6 +89,15 @@ This passes the review rules. The [product requirements](doc:concepts/seo/produc
 - If you mark up several single reviews, include the aggregate as well.
 
 State the reviewed item once. Either nest the review inside the product, as above, or use `itemReviewed`. Google asks sites not to do both.[^3]
+
+## Test the markup
+
+1. Paste the page's address or code into the [Rich Results Test](https://search.google.com/test/rich-results) and fix the critical errors.[^1]
+2. Publish a few pages, then run one through the URL Inspection tool in Search Console to see what Google sees. The page must not be blocked by robots.txt, a `noindex` or a login.[^1]
+3. Wait. Google may take several days to find and crawl the page.[^1]
+4. Watch the rich result report in Search Console, above all after a template change.[^1]
+
+A pass covers syntax only. The test cannot tell that a rating is about your own business, is missing from the visible page or is fake, so check the rules below by hand.
 
 ## What costs you the stars
 

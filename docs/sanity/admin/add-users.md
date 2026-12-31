@@ -1,12 +1,13 @@
 ---
 title: Add and remove users
-summary: Invite people from Members in your project. An account belongs to a sign-in method, not an email address, which is why some members seem to lose access.
+summary: To invite someone to Sanity, open your project at sanity.io/manage, go to Members and send an invitation. Also covers seats, lost access and removal.
 status: proven
-checked: 2026-12-22
+checked: 2026-12-30
 sources:
   - url: https://www.sanity.io/docs/user-guides/roles
     quotes:
       - "To assign roles to users, open your project and select Members in the sidebar."
+      - "or through the project settings available at"
       - "The login info shows which sign-in method each member's account uses."
       - "a member who signs in with a different method than the one they were invited under arrives as a separate account with no membership and no roles"
       - "Users with the Viewer role are free and don't count toward a plan's available seats."
@@ -59,6 +60,8 @@ sources:
       - "Under Danger zone, click Leave project."
 order: 2
 ---
+
+To invite someone to Sanity, open your project at `sanity.io/manage`,[^1] select **Members** and send an invitation to their email address.[^2] Sanity emails them a link to accept.[^5]
 
 ## Invite someone
 

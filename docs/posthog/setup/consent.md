@@ -64,6 +64,8 @@ sources:
 order: 5
 ---
 
+To stop PostHog capturing events until a visitor consents, start it with `opt_out_capturing_by_default` and `opt_out_persistence_by_default`, then call `posthog.opt_in_capturing()` when the visitor accepts.[^1][^2] To count visitors who refuse, use [cookieless mode](#option-2-count-without-cookies) instead.
+
 PostHog says to use a cookie banner if it sets cookies on your site.[^8] The banner is yours to supply. What it must do is on the [cookie banner page](doc:concepts/consent-and-privacy/cookie-consent). This page covers how to pass the answer to PostHog.
 
 ## Option 1: track nothing until consent

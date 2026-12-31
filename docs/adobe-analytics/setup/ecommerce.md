@@ -1,6 +1,6 @@
 ---
-title: Ecommerce and the products string
-summary: Send products in s.products as category;product;quantity;price;events;eVars, mark orders with the purchase event and a purchaseID, and bind values to products with merchandising eVars.
+title: Purchase event and products string
+summary: Track orders in Adobe Analytics with the purchase event, a purchaseID and s.products written as category;product;quantity;price;events;eVars. Includes merchandising eVars.
 status: proven
 checked: 2026-12-22
 sources:
@@ -65,7 +65,7 @@ sources:
 order: 6
 ---
 
-Adobe Analytics records products through one string variable, `s.products`, and a handful of built-in events. A misplaced semicolon or comma in that string shifts values into the wrong field, and nothing warns you.
+To record an order in Adobe Analytics, send the `purchase` event with the items in `s.products` and the order number in `s.purchaseID`. The event adds one order; the products string supplies units and revenue.[^2] Products go through that one string variable at every step, from product view to checkout. A misplaced semicolon or comma in that string shifts values into the wrong field, and nothing warns you.
 
 ## The products string
 

@@ -28,6 +28,8 @@ sources:
 order: 7
 ---
 
+One Microsoft Clarity project can cover all the subdomains of a site. Separate domains can share a project too, but Microsoft recommends one project for each.[^1]
+
 ## Subdomains
 
 Add the same project's tag to every subdomain and page you want recorded.[^1] If a subdomain shows no data, the tag is probably missing from it.[^5]
@@ -36,6 +38,6 @@ You do not have to configure anything to keep a session together. Clarity's libr
 
 ## Separate domains
 
-A project can collect from several domains if they all carry its tag. Microsoft still recommends one project per domain, and consent must be handled on each domain separately.[^1]
+A project can collect from several domains if they all carry its tag. Consent must be handled on each domain separately.[^1]
 
 Clarity recognizes a visitor by a first-party cookie,[^1] which belongs to one domain. We found no cross-domain linking in Microsoft's documentation, so expect a visitor moving from `example.com` to `example.org` to become two users with two sessions. If both sites know who the visitor is and share a project, send the same ID with [identify](doc:microsoft-clarity/setup/user-id) on both. Filtering by that ID then finds both sessions.[^4]

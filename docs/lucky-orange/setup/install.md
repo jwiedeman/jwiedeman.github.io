@@ -1,5 +1,5 @@
 ---
-title: Install
+title: "Install and set up"
 summary: Add the one-line lo.js script with your site ID just before the closing head tag on every page, or use the official Tag Manager template; allow it in your Content Security Policy and run Check Tracking Code Status.
 status: proven
 checked: 2026-12-22
@@ -74,6 +74,8 @@ sources:
       - "Look at the second column for Site ID."
 order: 1
 ---
+
+To install Lucky Orange, paste its one-line `lo.js` script, with your site ID, just before `</head>` on every page.[^2]
 
 ## 1. Get the code
 

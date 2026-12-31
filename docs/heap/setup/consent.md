@@ -1,6 +1,6 @@
 ---
 title: Consent and privacy
-summary: Load the snippet only after consent, because Heap's web SDK documents no opt-out call; then redact page text, which Heap records by default, and check where an EU account's files come from.
+summary: "Heap's web SDK has no documented opt-out call, so load its snippet only after the visitor consents. Then redact page text, which Heap records by default, and check where an EU account's files come from."
 status: proven
 checked: 2026-12-22
 sources:
@@ -54,9 +54,11 @@ sources:
 order: 5
 ---
 
+To use Heap with a consent banner, do not load its snippet until the visitor agrees. Heap's current web SDK documents no opt-in or opt-out call,[^2] so your banner or tag manager has to do the holding back.
+
 ## Load Heap only after consent
 
-heap.js 5's API reference describes no opt-in or opt-out call.[^2] The install snippet does reserve the names `startTracking` and `stopTracking`,[^1] but with no documentation of what they clear or keep, do not build a consent flow on them. Not loading the snippet is the reliable way to respect a refusal: without it, no Heap script runs.
+The install snippet does reserve the names `startTracking` and `stopTracking`,[^1] but with no documentation of what they clear or keep, do not build a consent flow on them. Not loading the snippet is the reliable way to respect a refusal: without it, no Heap script runs.
 
 Run the snippet from your consent tool's "accepted" callback, or from a tag manager trigger that requires analytics consent. If someone withdraws consent, stop loading the snippet, reload the page so that the running copy ends, and delete the cookies `_hp5_meta.<ENV_ID>`, `_hp5_let.<ENV_ID>` and `_hp5_event_props.<ENV_ID>`; otherwise they stay for 13 months minus a day.[^3] Clear Heap's entries in `localStorage` too: heap.js 5 queues events there and retries failed ones on later page loads.[^1]
 

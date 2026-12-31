@@ -1,5 +1,5 @@
 ---
-title: Automatic events and properties
+title: "Automatic and default events"
 summary: The $-prefixed events that PostHog's web SDK sends, what triggers each, which are off by default, and the default properties attached to them.
 status: proven
 checked: 2026-12-22
@@ -71,6 +71,8 @@ sources:
       - "this query selects pageviews from one week with a token in the URL"
 order: 1
 ---
+
+PostHog's web SDK sends `$pageview`, `$pageleave`, `$autocapture` and `$rageclick` with no extra code.[^2] Everything else on this page has to be switched on or called.
 
 Event and property names that start with `$` belong to PostHog. Names starting `$ai_` are AI observability events, stored and billed differently.[^1]
 

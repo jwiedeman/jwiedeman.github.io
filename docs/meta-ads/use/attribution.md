@@ -62,7 +62,7 @@ sources:
 order: 1
 ---
 
-Meta counts a conversion for an ad when the person who converted had clicked, engaged with or viewed that ad within a set time before. The **attribution setting** fixes those windows, and each ad set has its own.[^1] It decides which conversions Meta optimizes toward.[^3]
+Meta Ads attribution counts a conversion for an ad when the person who converted had clicked, engaged with or viewed that ad within a set time before. The default is [[fact:meta-ads#default_attribution]], according to the agency Sociallyin.[^10] The **attribution setting** fixes those windows, and each ad set has its own.[^1] It decides which conversions Meta optimizes toward.[^3]
 
 ## The windows
 
@@ -72,7 +72,7 @@ Meta counts a conversion for an ad when the person who converted had clicked, en
 | Engage-through | 1 day[^10] | Conversions after another action, such as a like, share or save, or after 5 seconds of a video ad[^9] |
 | View-through | None, 1 day[^2] | Conversions after seeing the ad without clicking or engaging |
 
-Meta's help pages need a browser to render, so the definitions come from PPC Land's report of Meta's announcement,[^9] and the default from the agency Sociallyin: [[fact:meta-ads#default_attribution]].[^10] In the Ads Insights API, the `default` window option means only 7-day click and 1-day view.[^1]
+Meta's help pages need a browser to render, so the definitions come from PPC Land's report of Meta's announcement,[^9] and the default from the agency Sociallyin.[^10] In the Ads Insights API, the `default` window option means only 7-day click and 1-day view.[^1]
 
 Not every ad set can use every window. Meta's API reference still uses the old name, engaged-view, and does not list it for website conversions: there it gives a 1-day or 7-day click, alone or with a 1-day view. Campaigns optimized for app installs use a 1-day click, alone or with a 1-day view, a 1-day engaged view or both. Many other goals allow only a 1-day click.[^2] In the API the setting is the ad set's `attribution_spec`, with event types `CLICK_THROUGH`, `VIEW_THROUGH` and `ENGAGED_VIDEO_VIEW`.[^3]
 

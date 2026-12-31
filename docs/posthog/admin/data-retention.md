@@ -1,6 +1,6 @@
 ---
 title: Data retention and deletion
-summary: Events are kept 1 year on Free and 2 years by default on paid plans. Shortening the window applies to old events too. For privacy requests delete the person, and check the copies that deletion does not reach.
+summary: "PostHog keeps events 1 year on Free and 2 years by default on paid plans, up to 7 with Enterprise. Shortening the window also deletes old events. For a privacy request, delete the person and check the copies that stay."
 status: proven
 checked: 2026-12-22
 sources:
@@ -49,6 +49,8 @@ sources:
       - "The new retention period only affects recordings captured from that point forward"
 order: 6
 ---
+
+PostHog keeps events for 1 year on the Free plan and 2 years on pay-as-you-go. The Boost, Scale and Enterprise packages let you raise that to 3, 5 and 7 years. Organizations that were already paying before November 5, 2026 keep events for 7 years while they stay on their plan.[^1]
 
 ## How long data is kept
 

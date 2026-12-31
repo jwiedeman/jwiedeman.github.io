@@ -60,11 +60,11 @@ sources:
 order: 1
 ---
 
-Clarity does not limit traffic.[^3] The limits are on what it keeps and for how long.
+Microsoft Clarity does not limit traffic.[^3] The limit on recordings is [[fact:microsoft-clarity#recordings_per_day]],[^1] and most are kept for [[fact:microsoft-clarity#playback_retention]].[^2]
 
 ## Recording and sampling
 
-The limit on recordings is [[fact:microsoft-clarity#recordings_per_day]]. Above that Clarity samples, so at 200,000 sessions a day it keeps every other recording.[^1] Use [`clarity('upgrade', ...)`](doc:microsoft-clarity/setup/track-events#keep-a-sessions-recording) to favor sessions you care about.
+Above the daily limit Clarity samples, so at 200,000 sessions a day it keeps every other recording.[^1] Use [`clarity('upgrade', ...)`](doc:microsoft-clarity/setup/track-events#keep-a-sessions-recording) to favor sessions you care about.
 
 Clarity also says that it tracks every session but that some may have no recording.[^3] A session missing from **Recordings** is not proof that the tag failed.
 

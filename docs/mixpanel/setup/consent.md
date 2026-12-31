@@ -66,6 +66,8 @@ sources:
 order: 5
 ---
 
+To hold Mixpanel back until a visitor consents, set `consent_mode: "require_consent"` in `mixpanel.init()` and call `mixpanel.opt_in_tracking()` when they accept.[^1]
+
 The JavaScript SDK tracks from the first page load unless you tell it not to.[^4] You connect it to your consent banner yourself, with one option and two calls.
 
 ## Wait for consent

@@ -7,6 +7,7 @@ sources:
   - url: https://umami.is/pricing
     quotes:
       - "Hobby $0/ month"
+      - "You can also self-host Umami for free."
       - "Pro Most popular $20/ month"
       - "Business $200/ month"
       - "Events (included) 100K 1 million 10 million Custom"
@@ -56,7 +57,7 @@ sources:
 order: 1
 ---
 
-Umami Cloud's prices per month:[^1]
+Umami is free if you host it yourself. Umami Cloud has a free plan for up to 100,000 events a month, and paid plans at $20 and $200 a month:[^1]
 
 | Plan | Price | Events a month | Extra events | Websites | Members per team | Data kept |
 |---|---|---|---|---|---|---|

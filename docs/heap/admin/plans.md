@@ -1,6 +1,6 @@
 ---
 title: Plans and pricing
-summary: Heap charges by monthly sessions. Free covers 10,000 sessions with six months of history; Growth is estimated after you install, and Pro and Premier are quoted by sales.
+summary: "Heap is free up to 10,000 sessions a month with six months of history. Growth is estimated after you install, and Pro and Premier are quoted by sales; no paid plan has a published price."
 status: proven
 checked: 2026-12-22
 sources:
@@ -41,7 +41,9 @@ sources:
 order: 1
 ---
 
-Heap charges by **sessions** per month. The number of events does not matter, so [autocapture](doc:heap/setup/track-events) does not raise the bill; traffic does. No plan shows a price in dollars.[^1]
+Heap is free up to [[fact:heap#free_sessions]]. It publishes no dollar price for its paid plans, Growth, Pro and Premier.[^1]
+
+The charge depends on **sessions** per month. The number of events does not matter, so [autocapture](doc:heap/setup/track-events) does not raise the bill; traffic does.[^1]
 
 | Plan | Sessions | History | Projects | Worth knowing |
 |---|---|---|---|---|
@@ -53,6 +55,12 @@ Heap charges by **sessions** per month. The number of events does not matter, so
 Single sign-on is included on every plan, Free too.[^2] So is the [User Deletion API](doc:heap/admin/data-retention#delete-one-person), which the pricing table calls the User Privacy API.[^1]
 
 Heap's pricing page contradicts itself on Pro: the comparison table gives three "Projects & Environments", while the "Projects" add-on says two environments are included.[^1] Get the number in writing.
+
+## Get a price
+
+For Growth, sign up and install the free snippet to get an estimate.[^1] For Pro and Premier, you ask sales. Before the call, count your monthly sessions with the [30-minute rule below](#what-counts-as-a-session), because another analytics tool may define a session differently. Then ask for three figures in writing: the price at your current volume, the price at double, and the cost of each add-on you need.
+
+If you want a published price per unit, [PostHog](doc:posthog/admin/plans) and [Mixpanel](doc:mixpanel/admin/plans) both print theirs, but they charge by event, not by session.
 
 ## What costs extra
 
