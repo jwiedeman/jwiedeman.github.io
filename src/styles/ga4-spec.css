@@ -1,60 +1,121 @@
-/* GA4 tracking spec page. Scoped to .ga4spec / .ga4console. */
+/*
+  GA4 tracking spec page. Scoped to .ga4spec.
+  Root font size is 15px: --g4-xs 12.2px, --g4-sm 13px, --g4-md 14px, --g4-lg 15px.
+  Nothing on the page is set smaller than --g4-xs.
+*/
 
 .ga4spec {
   --g4-rule: var(--color-rule);
-  --g4-dim: var(--color-muted);
-  --g4-pad: var(--space-2);
+  --g4-dim: #a0a0a0;
+  --g4-xs: 0.8125rem;
+  --g4-sm: 0.875rem;
+  --g4-md: 0.9334rem;
+  --g4-lg: 1rem;
+  --g4-tap: 2.25rem;
+}
+
+@media (max-width: 1099px), (pointer: coarse) {
+  .ga4spec {
+    --g4-tap: 2.75rem;
+  }
+}
+
+/* box-sizing is inherited site-wide, and the content box of <details> breaks that chain. */
+.ga4spec * {
+  box-sizing: border-box;
+}
+
+.ga4spec [hidden] {
+  display: none !important;
 }
 
 .ga4spec__lede {
-  max-width: 62rem;
-  font-size: var(--text-16);
-  line-height: 1.55;
+  max-width: 72ch;
+  font-size: var(--g4-lg);
+  line-height: 1.6;
   margin: 0 0 var(--space-3);
 }
 
+/* The global .container heading rules add margins and a rule under every h2. */
+.ga4spec :is(.ga4fold__head h2, .ga4console__h, .ga4item__row h4, .ga4demo__dialog h6) {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  text-transform: none;
+}
+
+/* ------------------------------------------------------------ page layout */
 .ga4spec__layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
+  gap: 0 var(--space-4);
   margin-top: var(--space-4);
+}
+
+.ga4spec__main,
+.ga4spec__ref {
+  container: g4 / inline-size;
+  min-width: 0;
 }
 
 @media (min-width: 1100px) {
   .ga4spec__layout {
-    grid-template-columns: minmax(0, 1fr) 440px;
+    grid-template-columns: minmax(0, 1fr) clamp(23rem, 31%, 34rem);
+    grid-template-rows: auto 1fr;
+    max-width: 128rem;
     align-items: start;
+  }
+
+  .ga4spec__main,
+  .ga4spec__ref {
+    grid-column: 1;
+  }
+
+  .ga4console {
+    grid-column: 2;
+    grid-row: 1 / 3;
   }
 }
 
-/* ------------------------------------------------------------ index */
+/* Very wide: components, then the log next to them, then the reference. */
+@media (min-width: 2200px) {
+  .ga4spec__layout {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr) minmax(0, 4fr);
+    grid-template-rows: auto;
+    gap: 0 var(--space-5);
+    max-width: none;
+  }
+
+  .ga4spec__ref {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .ga4console {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+/* ------------------------------------------------------------ contents */
 .ga4spec__index {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 0 var(--space-3);
   margin-bottom: var(--space-4);
-  font-size: var(--text-11);
+  font-size: var(--g4-md);
 }
 
 .ga4spec__index a {
-  border: 1px solid var(--g4-rule);
-  padding: 4px 8px;
-  text-decoration: none;
-}
-
-.ga4spec__index a:hover {
-  background: var(--color-text);
-  color: var(--color-bg);
-}
-
-.ga4spec__index span {
-  color: var(--g4-dim);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--g4-tap);
 }
 
 /* ------------------------------------------------------------ sections */
 .ga4spec__section {
-  margin-bottom: var(--space-6);
-  scroll-margin-top: var(--space-3);
+  margin-bottom: var(--space-5);
+  scroll-margin-top: var(--space-2);
 }
 
 .ga4spec__section > h2 {
@@ -65,14 +126,20 @@
   border-bottom: 1px solid var(--color-text);
 }
 
-.ga4spec__section > p {
-  max-width: 62rem;
-  line-height: 1.55;
+.ga4spec__section > p,
+.ga4fold__body > p {
+  max-width: 72ch;
+  font-size: var(--g4-lg);
+  line-height: 1.6;
 }
 
-.ga4spec__small {
-  font-size: var(--text-12);
+.ga4fold__body > .ga4spec__small {
+  font-size: var(--g4-md);
   color: var(--g4-dim);
+}
+
+.ga4spec :is(p, dd, li, td) > code {
+  overflow-wrap: anywhere;
 }
 
 .ga4spec__order {
@@ -80,413 +147,608 @@
   padding: 0;
   margin: var(--space-2) 0;
   display: grid;
-  gap: 8px;
+  gap: var(--space-2) var(--space-3);
 }
 
 .ga4spec__order li {
   display: grid;
-  grid-template-columns: 13rem 1fr;
-  gap: var(--space-2);
-  align-items: baseline;
-  font-size: var(--text-14);
-}
-
-@media (max-width: 640px) {
-  .ga4spec__order li {
-    grid-template-columns: 1fr;
-    gap: 4px;
-  }
-}
-
-.ga4spec__rules {
-  margin: 0;
-  display: grid;
-  border-top: 1px solid var(--g4-rule);
-}
-
-.ga4spec__rules > div {
-  display: grid;
-  grid-template-columns: 11rem 1fr;
-  gap: var(--space-2);
-  padding: 10px 0;
-  border-bottom: 1px solid var(--g4-rule);
-  font-size: var(--text-14);
+  gap: 6px;
+  align-content: start;
+  justify-items: start;
+  font-size: var(--g4-md);
   line-height: 1.5;
 }
 
-@media (max-width: 640px) {
-  .ga4spec__rules > div {
-    grid-template-columns: 1fr;
-    gap: 2px;
+@container g4 (min-width: 620px) {
+  .ga4spec__order {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
-.ga4spec__rules dt {
-  font-weight: 700;
-  font-family: var(--font-sans);
-}
-
-.ga4spec__rules dd {
-  margin: 0;
-}
-
-/* type badges */
-.ga4spec__type,
-.ga4spec__key {
-  display: inline-block;
-  font-family: var(--font-sans);
-  font-size: var(--text-10);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 1px 6px;
+/* ------------------------------------------------------------ event type marks
+   Letter first, then border and fill. Yellow only repeats what the K says. */
+.ga4mark,
+.ga4type > b {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.55em;
+  height: 1.55em;
   border: 1px solid var(--color-text);
-  white-space: nowrap;
-  line-height: 1.5;
+  font-family: var(--font-sans);
+  font-size: var(--g4-xs);
+  font-weight: 700;
+  line-height: 1;
 }
 
-.ga4spec__type--automatic {
-  border-color: var(--g4-dim);
-  color: var(--g4-dim);
+.ga4mark--automatic,
+.ga4type--automatic > b {
+  border-style: dotted;
 }
 
-.ga4spec__type--enhanced {
+.ga4mark--enhanced,
+.ga4type--enhanced > b {
   border-style: dashed;
 }
 
-.ga4spec__type--recommended {
+.ga4mark--recommended,
+.ga4type--recommended > b {
   background: var(--color-text);
   color: var(--color-bg);
 }
 
-.ga4spec__type--custom {
-  border-color: #555;
-  color: var(--color-text);
-}
-
-.ga4spec__type--command {
-  border-color: var(--g4-dim);
-  color: var(--g4-dim);
-  border-style: dotted;
-}
-
-.ga4spec__key {
+.ga4mark--key,
+.ga4type--key > b {
   border-color: var(--swatch-5);
   color: var(--swatch-5);
-  margin-left: 6px;
 }
 
-/* setup */
-.ga4spec__setup {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
-  gap: var(--space-2);
-  margin: var(--space-2) 0;
-}
-
-.ga4spec__setup figure {
-  margin: 0;
-  border: 1px solid var(--g4-rule);
-  min-width: 0;
-}
-
-.ga4spec__setup figcaption {
-  font-size: var(--text-11);
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--g4-rule);
-  color: var(--g4-dim);
-}
-
-.ga4spec pre,
-.ga4console pre {
-  margin: 0;
-  padding: 10px;
-  overflow-x: auto;
-  font-size: var(--text-11);
-  line-height: 1.5;
-  background: #050505;
-  border: 0;
-}
-
-/* ------------------------------------------------------------ cards */
-.ga4card {
-  border: 1px solid var(--g4-rule);
-  margin-bottom: var(--space-3);
-  scroll-margin-top: var(--space-3);
-}
-
-.ga4card__head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  padding: 12px var(--g4-pad) 0;
-}
-
-.ga4card__head h3 {
-  font-size: var(--text-18);
-  font-weight: 400;
-  margin: 0;
-}
-
-.ga4card__platforms {
-  list-style: none;
-  display: flex;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  font-size: var(--text-10);
-}
-
-.ga4card__platforms li {
-  padding: 1px 6px;
-  border: 1px solid var(--g4-rule);
-  color: #4a4a4a;
-  text-decoration: line-through;
-}
-
-.ga4card__platforms li.is-on {
-  color: var(--color-text);
-  border-color: var(--g4-dim);
-  text-decoration: none;
-}
-
-.ga4card__summary {
-  margin: 6px var(--g4-pad) 12px;
-  font-size: var(--text-14);
-  color: var(--g4-dim);
-}
-
-.ga4card__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  border-top: 1px solid var(--g4-rule);
-}
-
-@media (min-width: 760px) {
-  .ga4card__body {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  }
-
-  .ga4card__demo {
-    border-right: 1px solid var(--g4-rule);
-  }
-}
-
-.ga4card__demo {
-  padding: 12px var(--g4-pad);
-  min-width: 0;
-  font-size: var(--text-13);
-}
-
-.ga4card__label {
-  display: block;
+.ga4type {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
   font-family: var(--font-sans);
-  font-size: var(--text-10);
+  font-size: var(--g4-sm);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--g4-dim);
-  margin-bottom: 8px;
+  line-height: 1.3;
+  white-space: nowrap;
+  vertical-align: middle;
 }
 
-.ga4card__events {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.ga4ev {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  text-align: left;
-  padding: 10px var(--g4-pad);
+/* ------------------------------------------------------------ small controls */
+.ga4btn,
+.ga4link {
+  font-family: var(--font-mono);
+  font-size: var(--g4-sm);
+  min-height: var(--g4-tap);
   background: transparent;
-  border: 0;
-  border-bottom: 1px solid var(--g4-rule);
   color: var(--color-text);
-  font: inherit;
   cursor: pointer;
 }
 
-.ga4ev:last-child {
-  border-bottom: 0;
+.ga4btn {
+  padding: 0 12px;
+  border: 1px solid #6a6a6a;
 }
 
-.ga4ev:hover,
-.ga4ev:focus-visible {
+.ga4link {
+  padding: 0;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.ga4btn:hover,
+.ga4link:hover,
+.ga4btn[aria-pressed='true'] {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.ga4spec :is(input:not([type='checkbox'], [type='range']), select, textarea) {
+  font: inherit;
+  font-size: var(--g4-md);
+  min-height: var(--g4-tap);
+  width: 100%;
+  min-width: 0;
+  padding: 6px 10px;
+  background: #000;
+  color: var(--color-text);
+  border: 1px solid #6a6a6a;
+  border-radius: 0;
+}
+
+/* iOS zooms the page when a focused field is under 16px. */
+@media (pointer: coarse) {
+  .ga4spec :is(input:not([type='checkbox'], [type='range']), select, textarea) {
+    font-size: 16px;
+  }
+}
+
+.ga4spec .ga4find input::placeholder {
+  color: var(--g4-dim);
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------ find */
+.ga4find {
+  display: grid;
+  gap: 12px;
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.ga4find label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ga4find label > span,
+.ga4item__label {
+  font-family: var(--font-sans);
+  font-size: var(--g4-sm);
+  font-weight: 700;
+  color: var(--g4-dim);
+}
+
+.ga4find__types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ga4find__types .ga4type {
+  min-height: var(--g4-tap);
+  padding: 0 10px 0 8px;
+  background: transparent;
+  color: var(--color-text);
+  border: 1px solid var(--border-medium);
+  cursor: pointer;
+}
+
+.ga4find__types .ga4type:hover {
+  border-color: var(--color-text);
+}
+
+.ga4find__types .ga4type[aria-pressed='true'] {
+  background: var(--color-text);
+  color: var(--color-bg);
+  border-color: var(--color-text);
+}
+
+.ga4find__types .ga4type[aria-pressed='true'] > b {
+  border-color: var(--color-bg);
+  color: var(--color-bg);
+}
+
+.ga4find__types .ga4type--recommended[aria-pressed='true'] > b {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.ga4find__n {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+.ga4find__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  font-size: var(--g4-md);
+}
+
+.ga4find__status > [data-find-all] {
+  margin-left: auto;
+}
+
+@container g4 (min-width: 480px) {
+  .ga4find {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ga4find__q,
+  .ga4find__types,
+  .ga4find__status {
+    grid-column: 1 / -1;
+  }
+}
+
+@container g4 (min-width: 760px) {
+  .ga4find {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+
+  .ga4find__q {
+    grid-column: auto;
+  }
+}
+
+/* ------------------------------------------------------------ component list */
+.ga4group {
+  margin-bottom: var(--space-3);
+  scroll-margin-top: var(--space-2);
+}
+
+.ga4spec .ga4group > h3 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--g4-lg);
+  font-weight: 700;
+  padding: 10px 0;
+  border-bottom: 1px solid #6a6a6a;
+}
+
+.ga4item {
+  border-bottom: 1px solid var(--g4-rule);
+  scroll-margin-top: var(--space-2);
+}
+
+.ga4item[open] {
+  border-bottom-color: #6a6a6a;
+}
+
+.ga4item__row {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  gap: 6px 8px;
+  align-items: start;
+  padding: 12px 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ga4item__row::-webkit-details-marker,
+.ga4fold__head::-webkit-details-marker {
+  display: none;
+}
+
+.ga4item__row::before,
+.ga4fold__head::before {
+  content: '+';
+  font-size: var(--g4-lg);
+  line-height: 1.45;
+}
+
+.ga4item[open] > .ga4item__row::before,
+.ga4fold[open] > .ga4fold__head::before {
+  content: '\2212';
+}
+
+.ga4item__row:hover,
+.ga4item[open] > .ga4item__row {
   background: var(--surface-tint);
+}
+
+.ga4item__row h4 {
+  font-size: var(--g4-lg);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0;
+  overflow-wrap: break-word;
+}
+
+.ga4item__events {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  min-width: 0;
+  font-size: var(--g4-sm);
+  line-height: 1.5;
+}
+
+.ga4item__ev {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ga4spec .ga4item__ev code,
+.ga4spec .ga4ev__name,
+.ga4spec .ga4console code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: inherit;
+  overflow-wrap: anywhere;
+}
+
+.ga4item__more {
+  color: var(--g4-dim);
+}
+
+.ga4item__platforms {
+  display: flex;
+  gap: 8px;
+  font-size: var(--g4-sm);
+  line-height: 1.7;
+  color: var(--g4-dim);
+}
+
+.ga4item__platforms .is-off {
+  display: none;
+}
+
+@container g4 (min-width: 720px) {
+  .ga4item__row {
+    grid-template-columns: 1.25rem minmax(0, 4fr) minmax(0, 6fr) 7.5rem;
+    column-gap: 12px;
+  }
+
+  .ga4item__events {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .ga4item__platforms {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .ga4item__platforms .is-off {
+    display: block;
+    visibility: hidden;
+  }
+}
+
+.ga4item__open {
+  padding: var(--space-2) 0 var(--space-3);
+}
+
+@container g4 (min-width: 720px) {
+  .ga4item__open {
+    padding-left: calc(1.25rem + 12px);
+  }
+}
+
+.ga4item__summary {
+  max-width: 72ch;
+  font-size: var(--g4-lg);
+  margin-bottom: var(--space-2);
+}
+
+.ga4item__summary a {
+  font-size: var(--g4-sm);
+  color: var(--g4-dim);
+  white-space: nowrap;
+  padding-block: 0.7em;
+}
+
+.ga4item__summary a:is(:hover, :focus-visible) {
+  color: var(--color-bg);
+}
+
+.ga4item__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+@container g4 (min-width: 720px) {
+  .ga4item__body {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: start;
+  }
+}
+
+.ga4spec .ga4item__label {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  text-transform: none;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.ga4item__demo {
+  container: g4demo / inline-size;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border-medium);
+  font-size: var(--g4-md);
+}
+
+.ga4item__notes {
+  margin-top: var(--space-3);
+  max-width: 76ch;
+  font-size: var(--g4-md);
+}
+
+.ga4item__notes ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.ga4item__notes li + li {
+  margin-top: 6px;
+}
+
+/* one event */
+.ga4ev {
+  padding: 12px 0;
+  border-top: 1px solid var(--g4-rule);
 }
 
 .ga4ev__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px 12px;
 }
 
-.ga4ev__name {
-  font-size: var(--text-14);
-  margin-right: 4px;
+.ga4spec .ga4ev__name {
+  font-size: var(--g4-lg);
+}
+
+.ga4ev__code {
+  margin-left: auto;
 }
 
 .ga4ev__when {
-  font-size: var(--text-12);
-  color: var(--g4-dim);
-}
-
-.ga4ev__params {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-  font-family: var(--font-mono);
-  font-size: var(--text-11);
-  color: #b5b5b5;
-}
-
-.ga4ev__params b {
-  font-weight: 400;
-  color: var(--color-text);
-}
-
-.ga4card__notes {
-  margin: 0;
-  padding: 10px var(--g4-pad) 12px calc(var(--g4-pad) + 1rem);
-  border-top: 1px solid var(--g4-rule);
-  font-size: var(--text-12);
-  color: var(--g4-dim);
+  margin: 2px 0 6px;
+  font-size: var(--g4-md);
   line-height: 1.5;
+  color: var(--g4-dim);
 }
 
-/* ------------------------------------------------------------ demo controls */
-.ga4btn {
-  font-family: var(--font-mono);
-  font-size: var(--text-11);
-  padding: 5px 9px;
-  background: transparent;
-  color: var(--color-text);
-  border: 1px solid var(--border-medium);
+.ga4ev__params > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--g4-tap);
+  font-size: var(--g4-sm);
   cursor: pointer;
 }
 
-.ga4btn:hover,
-.ga4btn[aria-pressed='true'] {
-  background: var(--color-text);
-  color: var(--color-bg);
+.ga4ev__params > summary::before {
+  content: '+';
 }
 
+.ga4ev__params[open] > summary::before {
+  content: '\2212';
+}
+
+.ga4ev__params > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ga4ev__params dl {
+  margin: 0;
+  font-size: var(--g4-sm);
+  line-height: 1.5;
+}
+
+.ga4ev__params dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.ga4ev__params dt,
+.ga4ev__params dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ga4ev__params dd {
+  color: var(--g4-dim);
+}
+
+@container g4 (max-width: 440px) {
+  .ga4ev__params dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
+/* ------------------------------------------------------------ live examples */
 .ga4demo__buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   align-items: center;
 }
 
 .ga4demo__hint {
   margin: 8px 0 0;
-  font-size: var(--text-11);
+  font-size: var(--g4-sm);
+  line-height: 1.5;
   color: var(--g4-dim);
   flex-basis: 100%;
 }
 
-.ga4card__demo input,
-.ga4card__demo select,
-.ga4builder input,
-.ga4builder textarea {
-  font: inherit;
-  font-size: var(--text-12);
-  background: #000;
-  color: var(--color-text);
-  border: 1px solid var(--border-medium);
-  padding: 5px 7px;
-  min-width: 0;
-}
-
 .ga4demo__scroll {
-  height: 9rem;
+  height: 10rem;
   overflow-y: auto;
-  border: 1px solid var(--g4-rule);
+  border: 1px solid var(--border-medium);
 }
 
 .ga4demo__scroll-inner {
   position: relative;
   height: 40rem;
-  padding: 8px;
+  padding: 10px;
 }
 
 .ga4demo__mark {
   position: absolute;
-  right: 8px;
-  font-size: var(--text-10);
+  right: 10px;
+  font-size: var(--g4-sm);
   color: var(--g4-dim);
-  border-top: 1px dashed var(--g4-rule);
+  border-top: 1px dashed #6a6a6a;
   width: 50%;
   text-align: right;
 }
 
 .ga4demo__mark.is-hit {
   color: var(--color-text);
-  border-top-color: var(--color-text);
+  border-top: 1px solid var(--color-text);
 }
 
 .ga4demo__nav nav {
   display: flex;
-  gap: 12px;
+  align-items: center;
+  gap: 0 16px;
   flex-wrap: wrap;
-  padding: 6px 0;
   border-bottom: 1px solid var(--g4-rule);
 }
 
-.ga4demo__crumbs,
-.ga4demo__foot {
-  font-size: var(--text-11);
+.ga4demo__nav a,
+.ga4item__demo > p > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--g4-tap);
 }
 
 .ga4demo__tabs [role='tablist'] {
   display: flex;
+  flex-wrap: wrap;
   border-bottom: 1px solid var(--g4-rule);
 }
 
-.ga4demo__tabs [role='tab'] {
+.ga4spec [role='tab'] {
   font: inherit;
-  font-size: var(--text-12);
+  font-size: var(--g4-sm);
+  min-height: var(--g4-tap);
+  padding: 0 10px;
   background: transparent;
   color: var(--g4-dim);
   border: 0;
   border-bottom: 2px solid transparent;
-  padding: 6px 10px;
   cursor: pointer;
 }
 
-.ga4demo__tabs [role='tab'][aria-selected='true'] {
+.ga4spec [role='tab'][aria-selected='true'] {
   color: var(--color-text);
   border-bottom-color: var(--color-text);
 }
 
 .ga4demo__panel {
-  margin: 8px 0 0;
-  color: var(--g4-dim);
+  margin: 10px 0 0;
 }
 
 .ga4demo__accordion details {
   border-bottom: 1px solid var(--g4-rule);
-  padding: 6px 0;
 }
 
 .ga4demo__accordion summary {
+  padding: 10px 0;
   cursor: pointer;
 }
 
 .ga4demo__accordion p {
-  margin: 6px 0 0;
-  color: var(--g4-dim);
+  margin: 0 0 10px;
 }
 
 .ga4demo__slide {
   border: 1px solid var(--g4-rule);
-  padding: 18px 12px;
+  padding: 20px 12px;
   text-align: center;
 }
 
@@ -494,51 +756,66 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .ga4demo__dot {
-  width: 10px;
-  height: 10px;
-  margin: 0 3px;
+  width: 40px;
+  height: 40px;
   padding: 0;
-  border: 1px solid var(--color-text);
+  border: 0;
   background: transparent;
   cursor: pointer;
 }
 
-.ga4demo__dot[aria-current='true'] {
+.ga4demo__dot::before {
+  content: '';
+  display: block;
+  width: 12px;
+  height: 12px;
+  margin: auto;
+  border: 1px solid var(--color-text);
+}
+
+.ga4demo__dot[aria-current='true']::before {
   background: var(--color-text);
 }
 
 .ga4demo__search {
   display: flex;
-  gap: 6px;
+  gap: 8px;
 }
 
 .ga4demo__search input {
   flex: 1;
 }
 
-.ga4demo__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  align-items: center;
+.ga4demo__filters,
+.ga4demo__form,
+.ga4demo__upload {
+  display: grid;
+  gap: 12px;
 }
 
-.ga4demo__form {
-  display: grid;
-  gap: 8px;
+.ga4demo__filters label:has([type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--g4-tap);
+}
+
+.ga4demo__filters [type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
 }
 
 .ga4demo__form label,
-.ga4builder label,
-.ga4demo__upload {
+.ga4builder label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 4px;
-  font-size: var(--text-11);
-  color: var(--g4-dim);
 }
 
 .ga4demo__form .ga4btn {
@@ -554,57 +831,55 @@
 }
 
 .ga4demo__promo span {
-  font-size: var(--text-11);
+  font-size: var(--g4-sm);
   color: var(--g4-dim);
 }
 
 .ga4demo__promo.is-seen {
-  border-color: var(--swatch-5);
+  border-width: 3px;
+  padding: 12px;
 }
 
 .ga4demo__dialog {
   background: #000;
   color: var(--color-text);
   border: 1px solid var(--color-text);
-  padding: var(--space-2);
-  max-width: 22rem;
+  padding: var(--space-3);
+  max-width: min(24rem, calc(100vw - 2rem));
 }
 
 .ga4demo__dialog::backdrop {
-  background: rgba(0, 0, 0, 0.7);
+  background: rgba(0, 0, 0, 0.75);
 }
 
-.ga4demo__dialog h4 {
-  margin: 0 0 6px;
-  font-weight: 400;
+.ga4demo__dialog h6 {
+  font-size: var(--text-18);
+  font-weight: 500;
 }
 
-.ga4demo__consent {
-  border: 1px solid var(--g4-rule);
-  padding: 10px;
+.ga4demo__dialog p {
+  margin: 8px 0 12px;
 }
 
 .ga4demo__consent p:first-child {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
 }
 
 .ga4demo__stars {
   display: flex;
-  gap: 2px;
-  margin-bottom: 8px;
+  margin: 0 0 8px -8px;
 }
 
 .ga4demo__stars button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
   background: transparent;
   border: 0;
-  color: #444;
-  font-size: 1.3rem;
+  color: var(--color-text);
+  font-size: 1.5rem;
+  line-height: 1;
   cursor: pointer;
-  padding: 0 2px;
-}
-
-.ga4demo__stars button.is-on {
-  color: var(--swatch-5);
 }
 
 .ga4demo__screen {
@@ -612,286 +887,458 @@
   border: 1px solid var(--g4-rule);
   display: grid;
   place-items: center;
-  color: var(--g4-dim);
-  background: #050505;
+  padding: 8px;
+  text-align: center;
 }
 
 .ga4demo__video-ctl {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-top: 6px;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .ga4demo__video-ctl input {
-  flex: 1;
-  padding: 0;
+  flex: 1 1 5rem;
+  min-width: 0;
+  height: var(--g4-tap);
+  margin: 0;
   accent-color: var(--color-text);
 }
 
 .ga4demo__time {
-  font-size: var(--text-11);
-  min-width: 2.6rem;
-  text-align: right;
+  font-size: var(--g4-sm);
   font-variant-numeric: tabular-nums;
 }
 
 .ga4demo__products {
   list-style: none;
   padding: 0;
-  margin: 0 0 8px;
+  margin: 10px 0 12px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
+}
+
+@container g4demo (min-width: 420px) {
+  .ga4demo__products {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .ga4demo__products button {
   width: 100%;
-  display: grid;
-  gap: 2px;
+  height: 100%;
+  min-height: var(--g4-tap);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-content: space-between;
+  gap: 4px 12px;
   text-align: left;
   font: inherit;
-  font-size: var(--text-11);
-  padding: 8px;
+  font-size: var(--g4-sm);
+  padding: 10px;
   background: transparent;
   color: var(--color-text);
-  border: 1px solid var(--g4-rule);
+  border: 1px solid #6a6a6a;
   cursor: pointer;
 }
 
 .ga4demo__products button:hover {
   border-color: var(--color-text);
+  background: var(--surface-tint);
 }
 
-.ga4demo__products span {
-  color: var(--g4-dim);
+.ga4demo__products strong {
+  font-weight: 500;
 }
 
 .ga4demo__detail {
   display: grid;
-  gap: 6px;
-  padding: 8px 0;
+  gap: 8px;
+  padding: 12px 0;
   border-top: 1px solid var(--g4-rule);
 }
 
 .ga4demo__cart {
   border-top: 1px solid var(--g4-rule);
-  padding-top: 8px;
+  padding-top: 12px;
 }
 
-.ga4demo__cart-head {
+.ga4demo__cart-head,
+.ga4demo__cart li {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 8px;
 }
 
 .ga4demo__cart ul {
   list-style: none;
   padding: 0;
-  margin: 6px 0;
-  font-size: var(--text-11);
+  margin: 8px 0;
 }
 
 .ga4demo__cart li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
   padding: 3px 0;
 }
 
 .ga4demo__tv {
-  outline: 1px solid var(--g4-rule);
-  padding: 8px;
-}
-
-.ga4demo__tv:focus-visible {
-  outline-color: var(--color-text);
+  border: 1px solid var(--border-medium);
+  padding: 10px;
 }
 
 .ga4demo__row {
-  margin-bottom: 8px;
-  font-size: var(--text-11);
-  color: var(--g4-dim);
+  margin-bottom: 12px;
+  font-size: var(--g4-sm);
 }
 
 .ga4demo__row > div {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
   margin-top: 4px;
 }
 
 .ga4demo__row button {
   font: inherit;
-  font-size: var(--text-11);
-  padding: 12px 4px;
-  background: #0d0d0d;
+  font-size: var(--g4-xs);
+  line-height: 1.3;
+  min-height: 3.25rem;
+  padding: 4px 2px;
+  background: transparent;
   color: var(--color-text);
-  border: 1px solid var(--g4-rule);
+  border: 1px solid var(--border-medium);
   cursor: pointer;
 }
 
 .ga4demo__row button.is-focus {
-  border: 2px solid var(--color-text);
-  transform: scale(1.04);
+  background: var(--color-text);
+  color: var(--color-bg);
 }
 
-/* ------------------------------------------------------------ builder, tables */
+/* ------------------------------------------------------------ reference sections */
+.ga4spec__ref {
+  border-top: 1px solid var(--color-text);
+  margin-bottom: var(--space-5);
+}
+
+.ga4fold {
+  border-bottom: 1px solid #6a6a6a;
+  scroll-margin-top: var(--space-2);
+}
+
+.ga4fold__head {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: 2px 8px;
+  padding: 14px 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ga4fold__head:hover {
+  background: var(--surface-tint);
+}
+
+.ga4fold__head h2 {
+  font-size: var(--text-20);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.ga4fold__desc {
+  grid-column: 2;
+  font-size: var(--g4-md);
+  color: var(--g4-dim);
+}
+
+.ga4fold__body {
+  padding: var(--space-1) 0 var(--space-4);
+}
+
+.ga4spec__rules {
+  margin: 0;
+}
+
+.ga4spec__rules > div {
+  display: grid;
+  gap: 2px var(--space-2);
+  padding: 12px 0;
+  border-top: 1px solid var(--g4-rule);
+  font-size: var(--g4-md);
+  line-height: 1.55;
+}
+
+@container g4 (min-width: 640px) {
+  .ga4spec__rules > div {
+    grid-template-columns: 11rem minmax(0, 72ch);
+  }
+
+  .ga4fold__head {
+    grid-template-columns: 1.25rem 15rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+
+  .ga4fold__desc {
+    grid-column: 3;
+  }
+}
+
+.ga4spec__rules dt {
+  font-weight: 700;
+  font-family: var(--font-sans);
+}
+
+.ga4spec__rules dd {
+  margin: 0;
+}
+
+.ga4spec__setup {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
+}
+
+.ga4spec__setup figure {
+  margin: 0;
+  min-width: 0;
+}
+
+.ga4spec__setup figcaption {
+  font-family: var(--font-sans);
+  font-size: var(--g4-md);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+/* Code wraps instead of scrolling sideways. */
+.ga4spec pre {
+  margin: 0;
+  padding: 12px;
+  font-size: var(--g4-sm);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--g4-rule);
+}
+
+.ga4spec pre code {
+  font-size: inherit;
+  white-space: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
 .ga4builder {
   display: grid;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
   max-width: 44rem;
+  margin-top: var(--space-2);
+  font-size: var(--g4-md);
 }
 
 .ga4builder textarea {
-  font-family: var(--font-mono);
   resize: vertical;
+  line-height: 1.5;
 }
 
 .ga4findings {
   list-style: none;
   padding: 0;
   margin: 0;
-  font-size: var(--text-12);
   display: grid;
-  gap: 3px;
+  gap: 4px;
+  font-size: var(--g4-sm);
+  line-height: 1.5;
+}
+
+.ga4findings li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  overflow-wrap: anywhere;
 }
 
 .ga4findings li::before {
-  display: inline-block;
-  width: 1.4em;
+  font-family: var(--font-sans);
+  font-weight: 700;
 }
 
 .ga4findings .is-ok::before {
-  content: '✓';
+  content: 'OK';
 }
 
 .ga4findings .is-warn::before {
-  content: '!';
+  content: 'Warning';
   color: var(--swatch-5);
 }
 
 .ga4findings .is-error::before {
-  content: '✕';
-  color: var(--swatch-1);
+  content: 'Error';
+  text-decoration: underline;
+  text-decoration-color: var(--swatch-1);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 3px;
 }
 
-.ga4spec__table-wrap {
-  overflow-x: auto;
-}
-
-.ga4spec__table {
+/* tables: rows on wide columns, stacked blocks on narrow ones */
+.ga4spec .ga4spec__table {
+  margin: 0;
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-12);
+  font-size: var(--g4-sm);
+  line-height: 1.5;
 }
 
-.ga4spec__table th,
-.ga4spec__table td {
+.ga4spec .ga4spec__table :is(th, td) {
+  border: 0;
   text-align: left;
   vertical-align: top;
-  padding: 7px 10px 7px 0;
+  padding: 10px 16px 10px 0;
   border-bottom: 1px solid var(--g4-rule);
 }
 
-.ga4spec__table th {
+.ga4spec .ga4spec__table th {
+  font-size: var(--g4-sm);
+  letter-spacing: 0;
+  text-transform: none;
   font-family: var(--font-sans);
-  font-size: var(--text-10);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--g4-dim);
 }
 
-.ga4spec__mono {
-  font-family: var(--font-mono);
-  color: #b5b5b5;
+.ga4spec .ga4spec__table td code {
+  font-size: inherit;
+  background: none;
+  padding: 0;
+  white-space: nowrap;
 }
 
-/* ------------------------------------------------------------ console */
+.ga4spec__table td > .ga4type--key {
+  display: flex;
+  margin-top: 6px;
+}
+
+.ga4spec__mono {
+  color: var(--g4-dim);
+}
+
+@container g4 (max-width: 759px) {
+  .ga4spec__table,
+  .ga4spec__table :is(tbody, tr, td) {
+    display: block;
+  }
+
+  .ga4spec__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ga4spec__table tr {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--g4-rule);
+  }
+
+  .ga4spec .ga4spec__table td {
+    padding: 0 0 6px;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ga4spec__table td:first-child {
+    font-size: var(--g4-lg);
+  }
+
+  .ga4spec__table [data-label]::before {
+    content: attr(data-label) ': ';
+    font-family: var(--font-sans);
+    font-weight: 700;
+    color: var(--color-text);
+  }
+
+  .ga4spec__table td a {
+    display: inline-block;
+    padding-block: 10px;
+  }
+}
+
+/* ------------------------------------------------------------ event log */
 .ga4console {
   border: 1px solid var(--color-text);
   background: var(--color-bg);
   display: flex;
   flex-direction: column;
-  font-size: var(--text-12);
+  font-size: var(--g4-sm);
   min-width: 0;
 }
 
-@media (min-width: 1100px) {
-  .ga4console {
-    position: sticky;
-    top: var(--space-2);
-    height: calc(100vh - var(--space-4));
-  }
-
-  .ga4console__toggle {
-    pointer-events: none;
-  }
+.ga4console__h {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: var(--g4-lg);
+  letter-spacing: 0;
+  white-space: nowrap;
 }
 
-@media (max-width: 1099px) {
-  .ga4console {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 20;
-    max-height: 3rem;
-    overflow: hidden;
-    border-width: 1px 0 0;
-  }
-
-  .ga4console.is-open {
-    max-height: 75vh;
-    height: 75vh;
-  }
-
-  .ga4spec {
-    padding-bottom: 4rem;
-  }
-}
-
-.ga4console__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--g4-rule);
-  min-height: 3rem;
-  box-sizing: border-box;
+.ga4console__h > span {
+  margin-left: 4px;
+  font-family: var(--font-mono);
+  font-weight: 400;
 }
 
 .ga4console__toggle {
-  font: inherit;
-  font-family: var(--font-sans);
-  font-weight: 700;
-  font-size: var(--text-11);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  background: transparent;
-  color: var(--color-text);
-  border: 0;
-  padding: 0;
+  display: none;
+}
+
+.ga4console__body,
+.ga4console__log,
+.ga4console__detail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.ga4console__bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--g4-rule);
+}
+
+.ga4console__bar .ga4link {
+  white-space: nowrap;
+}
+
+.ga4console__idbox {
+  min-width: 0;
+  flex: 1;
+}
+
+.ga4console__idbox summary {
+  padding: 8px 0;
   cursor: pointer;
 }
 
-.ga4console__toggle span {
-  margin-left: 6px;
-  font-family: var(--font-mono);
-  color: var(--g4-dim);
-}
-
 .ga4console__id {
-  margin: 0;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--g4-rule);
+  margin: 0 0 8px;
   display: grid;
-  gap: 1px;
-  font-size: var(--text-11);
+  gap: 4px;
 }
 
 .ga4console__id div {
   display: grid;
-  grid-template-columns: 6rem 1fr;
+  grid-template-columns: 6rem minmax(0, 1fr);
 }
 
 .ga4console__id dt {
@@ -907,73 +1354,96 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  flex: 0 0 auto;
-  max-height: 28%;
-  min-height: 5rem;
   overflow-y: auto;
-  border-bottom: 1px solid var(--g4-rule);
+  min-height: 0;
+}
+
+.ga4console__list:empty::before {
+  content: 'No events yet. Trigger any example.';
+  display: block;
+  padding: 12px;
+  color: var(--g4-dim);
+}
+
+.ga4console__row + .ga4console__row {
+  border-top: 1px solid var(--g4-rule);
 }
 
 .ga4console__row button {
   display: grid;
-  grid-template-columns: 4.6rem minmax(0, auto) minmax(0, 1fr);
-  gap: 8px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  align-items: center;
   width: 100%;
+  min-height: 2.75rem;
+  padding: 7px 12px;
   text-align: left;
   font: inherit;
-  font-size: var(--text-11);
-  padding: 4px 10px 4px 8px;
+  line-height: 1.4;
   background: transparent;
   color: var(--color-text);
   border: 0;
-  border-left: 2px solid transparent;
+  border-left: 3px solid transparent;
   cursor: pointer;
 }
 
-.ga4console__row.is-warn button {
-  border-left-color: var(--swatch-5);
+.ga4console__row code {
+  font-size: var(--g4-md) !important;
 }
 
-.ga4console__row.is-error button {
-  border-left-color: var(--swatch-1);
+.ga4console__src {
+  grid-column: 2;
 }
 
-.ga4console__row.is-selected button,
+.ga4console__time,
+.ga4console__src,
+.ga4console__verdict {
+  color: var(--g4-dim);
+  font-size: var(--g4-xs);
+}
+
+.ga4console__time,
+.ga4console__verdict {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ga4console__row:is(.is-warn, .is-error) .ga4console__verdict {
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-decoration-color: var(--swatch-5);
+  text-underline-offset: 2px;
+}
+
+.ga4console__row.is-error .ga4console__verdict {
+  text-decoration-color: var(--swatch-1);
+}
+
 .ga4console__row button:hover {
   background: var(--surface-tint);
 }
 
-.ga4console__time {
-  color: var(--g4-dim);
-  font-variant-numeric: tabular-nums;
-}
-
-.ga4console__src {
-  color: var(--g4-dim);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: right;
+.ga4console__row.is-selected button {
+  background: var(--surface-tint);
+  border-left-color: var(--color-text);
 }
 
 .ga4console__detail {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 8px 10px 10px;
-  gap: 8px;
+  padding: 12px;
+  gap: 10px;
 }
 
 .ga4console__title {
   display: flex;
-  gap: 8px;
+  gap: 4px 12px;
   align-items: center;
   flex-wrap: wrap;
 }
 
-.ga4console__title code {
-  font-size: var(--text-14);
+.ga4spec .ga4console__title code {
+  font-size: var(--text-18);
 }
 
 .ga4console__tabs {
@@ -982,29 +1452,156 @@
   border-bottom: 1px solid var(--g4-rule);
 }
 
-.ga4console__tabs button {
-  font: inherit;
-  font-size: var(--text-11);
-  background: transparent;
-  color: var(--g4-dim);
-  border: 0;
-  border-bottom: 2px solid transparent;
-  padding: 5px 8px;
-  cursor: pointer;
-}
-
-.ga4console__tabs button[aria-selected='true'] {
-  color: var(--color-text);
-  border-bottom-color: var(--color-text);
-}
-
 .ga4console__code {
   flex: 1;
   min-height: 6rem;
-  overflow: auto;
-  border: 1px solid var(--g4-rule);
+  overflow-y: auto;
 }
 
-.ga4console .ga4btn {
+.ga4console .ga4btn,
+.ga4console__back {
   align-self: flex-start;
+}
+
+@media (min-width: 1100px) {
+  .ga4console {
+    position: sticky;
+    top: var(--space-2);
+    height: calc(100vh - 2 * var(--space-2));
+    max-height: 64rem;
+  }
+
+  .ga4console__head {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--g4-rule);
+  }
+
+  .ga4console__body {
+    flex: 1;
+  }
+
+  .ga4console__log {
+    flex: 0 1 40%;
+    border-bottom: 1px solid var(--color-text);
+  }
+
+  .ga4console__detail {
+    flex: 1 1 60%;
+  }
+
+  .ga4console__back {
+    display: none;
+  }
+}
+
+/* Phones and tablets: a bar at the bottom that opens to the list or to one event. */
+@media (max-width: 1099px) {
+  .ga4console {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    border-width: 1px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .ga4console.is-open {
+    height: 80vh;
+    height: 80dvh;
+  }
+
+  .ga4console__head > h2 {
+    display: none;
+  }
+
+  .ga4console__toggle {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 3.2rem;
+    padding: 0 var(--page-inline);
+    background: transparent;
+    color: var(--color-text);
+    border: 0;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .ga4console__toggle:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .ga4console__last {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--g4-sm);
+    color: var(--g4-dim);
+  }
+
+  .is-open .ga4console__last {
+    visibility: hidden;
+  }
+
+  .ga4console__state {
+    font-size: var(--g4-sm);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .ga4console__body {
+    display: none;
+  }
+
+  .is-open .ga4console__body {
+    display: block;
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-top: 1px solid var(--g4-rule);
+  }
+
+  .ga4console[data-view='list'] .ga4console__detail,
+  .ga4console[data-view='detail'] .ga4console__log {
+    display: none;
+  }
+
+  .ga4console__bar {
+    align-items: center;
+    padding-inline: var(--page-inline);
+  }
+
+  .ga4console__idbox summary {
+    padding: 11px 0;
+  }
+
+  .ga4console__row button {
+    padding: 10px var(--page-inline) 10px calc(var(--page-inline) - 3px);
+  }
+
+  .ga4console__detail {
+    padding: 4px var(--page-inline) var(--space-2);
+  }
+
+  .ga4console__code {
+    flex: none;
+    overflow: visible;
+  }
+
+  /* Keep the footer and focused elements clear of the bar. */
+  body:has(.ga4console) {
+    padding-bottom: 4rem;
+  }
+
+  html:has(.ga4console) {
+    scroll-padding-bottom: 5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.ga4spec) {
+    scroll-behavior: auto;
+  }
 }

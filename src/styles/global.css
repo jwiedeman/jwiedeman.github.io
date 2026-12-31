@@ -839,7 +839,7 @@ select:focus-visible {
   font-family: var(--font-mono);
   letter-spacing: 0.15em;
   text-transform: uppercase;
-  font-size: var(--text-9);
+  font-size: var(--text-12);
   font-weight: 500;
   color: var(--color-accent);
   margin: 0;
@@ -885,9 +885,9 @@ select:focus-visible {
 .heading-tracker__link::before {
   content: counter(heading-tracker, decimal-leading-zero);
   font-family: var(--font-mono);
-  font-size: var(--text-9);
+  font-size: var(--text-12);
   letter-spacing: 0.05em;
-  color: var(--color-rule);
+  color: var(--color-muted);
 }
 
 .heading-tracker__link[aria-current='true'] {
@@ -958,7 +958,7 @@ select:focus-visible {
     border: 1px solid var(--border-medium);
     cursor: pointer;
     font-family: var(--font-mono);
-    font-size: var(--text-10);
+    font-size: var(--text-12);
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--color-muted);

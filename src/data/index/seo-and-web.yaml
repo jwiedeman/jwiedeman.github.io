@@ -1,0 +1,569 @@
+# SEO and content
+
+- term: Search engine optimization
+  short: SEO
+  covers: [organic search, natural search]
+  field: SEO
+  def: The work of helping pages get crawled, indexed and shown in unpaid search results. Paid search placements are bought in an auction and are a separate discipline, although both appear on the same results page.
+  docs: concepts/seo/seo-best-practices
+  see: [Search engine results page, Crawling, Indexing]
+
+- term: Crawling
+  aka: [spidering]
+  covers: [Googlebot]
+  field: SEO
+  def: A search engine's bot requesting URLs and following the links it finds. Crawling is only the fetch, so a crawled page can still be left out of the index.
+  docs: concepts/seo/crawlability-indexability
+  see: [Indexing, Crawl budget, Robots.txt]
+
+- term: Indexing
+  aka: [indexation, indexability]
+  field: SEO
+  def: Analyzing a crawled page and storing it so it can be returned in search. Being indexed makes a page eligible to appear, and says nothing about how high it ranks.
+  docs: concepts/seo/crawlability-indexability
+  see: [Crawling, Noindex, Index bloat]
+
+- term: Crawl budget
+  field: SEO
+  def: The set of URLs a search engine can and wants to crawl on a site, shaped by how much load the server handles and how much demand there is for the content. It is mainly a concern for very large or fast-changing sites.
+  see: [Crawling, Log file analysis, Faceted navigation]
+
+- term: Crawl depth
+  aka: [click depth, page depth]
+  field: SEO
+  def: The number of clicks it takes to reach a page from the home page by the shortest path. It is about links, not how many folders appear in the URL.
+  docs: concepts/seo/crawl-depth
+  see: [Internal link, Orphan page]
+
+- term: Index bloat
+  field: SEO
+  def: A search index holding many low-value URLs from one site, such as filter combinations, tag pages or internal search results. It makes reporting noisy and can draw crawling away from pages that matter.
+  docs: concepts/seo/index-bloat
+  see: [Faceted navigation, Noindex, Thin content]
+
+- term: Noindex
+  covers: [meta robots, X-Robots-Tag]
+  field: SEO
+  def: A directive in a page's meta robots tag or HTTP header that asks search engines to keep the page out of results. The crawler has to fetch the page to see it, so blocking the same URL in robots.txt stops it from working.
+  docs: concepts/seo/crawlability-indexability
+  see: [Robots.txt, Canonical URL]
+
+- term: Robots.txt
+  aka: [robots exclusion protocol]
+  field: SEO
+  def: A text file at the root of a host that tells crawlers which paths they may request. It controls crawling, not indexing, so a blocked URL can still be listed if other pages link to it. It is a request to well-behaved bots, not access control.
+  docs: concepts/seo/robots-txt
+  see: [Noindex, Crawling]
+
+- term: XML sitemap
+  aka: [sitemap.xml]
+  field: SEO
+  def: A machine-readable list of the URLs a site wants search engines to know about, optionally with last-modified dates. It helps discovery but does not guarantee crawling or indexing.
+  docs: concepts/seo/sitemap-issues
+  see: [Crawling, Canonical URL]
+
+- term: Canonical URL
+  aka: [rel=canonical, canonical tag]
+  field: SEO
+  def: The URL a search engine picks to represent a set of duplicate or near-duplicate pages. A rel=canonical tag states the site's preference. Google treats it as a strong signal and can choose a different URL.
+  docs: concepts/seo/canonical-issues
+  see: [Duplicate content, 301 redirect]
+
+- term: Duplicate content
+  field: SEO
+  def: The same or nearly the same content reachable at more than one URL. Ordinary duplication usually leads a search engine to filter to one version rather than penalize the site.
+  docs: concepts/seo/duplicate-content
+  see: [Canonical URL, Thin content]
+
+- term: Hreflang
+  field: SEO
+  def: An annotation that lists the language and regional versions of a page so searchers can be sent to the right one. Each version must reference the others and itself. It selects between versions and does not translate or raise rankings.
+  docs: concepts/seo/hreflang-issues
+  see: [Canonical URL]
+
+- term: 301 redirect
+  aka: [permanent redirect]
+  covers: [302 redirect]
+  field: SEO
+  def: An HTTP response saying a URL has moved permanently to another address. Search engines take it as a strong signal to show the new URL. A 302 says the move is temporary, which is a weaker signal that the target should replace the original.
+  docs: concepts/seo/http-status-codes
+  see: [Redirect chain, Canonical URL]
+
+- term: Redirect chain
+  field: SEO
+  def: A redirect that leads to another redirect before reaching the final page. Each hop adds delay for visitors and crawlers, and the fix is to point the first URL straight at the last. A chain that never ends is a redirect loop.
+  docs: concepts/seo/redirect-chains
+  see: [301 redirect]
+
+- term: Soft 404
+  field: SEO
+  def: A page that tells people nothing was found, or is effectively empty, while returning a success status code. Search engines may drop it as an error. Missing pages should return a real 404 or 410.
+  docs: concepts/seo/http-status-codes
+  see: [Indexing, Thin content]
+
+- term: Orphan page
+  field: SEO
+  def: A live page that no other page on the same site links to. Crawlers may find it only through a sitemap or an outside link, and visitors cannot browse to it.
+  docs: concepts/seo/orphan-pages
+  see: [Internal link, Crawl depth]
+
+- term: Internal link
+  aka: [internal linking]
+  field: SEO
+  def: A link from one page to another on the same site. Internal links let crawlers discover pages, show which pages matter, and describe the target through their anchor text.
+  docs: concepts/seo/internal-linking
+  see: [Anchor text, Orphan page, Backlink]
+
+- term: Anchor text
+  aka: [link text]
+  field: SEO
+  def: The visible, clickable words of a link. It tells readers and search engines what the target is about. Descriptive text beats "click here", while the same keyword forced into many links looks manipulative.
+  see: [Internal link, Backlink]
+
+- term: Backlink
+  aka: [inbound link]
+  field: SEO
+  def: A link to your site from a different site. Search engines use links to find pages and judge relevance. The number of referring domains is often more telling than the raw link count, since one site can link thousands of times.
+  docs: concepts/seo/backlinks-analysis
+  see: [Domain authority, Nofollow link, Disavow file]
+
+- term: Nofollow link
+  aka: [rel=nofollow]
+  covers: [rel=sponsored, rel=ugc]
+  field: SEO
+  def: A link marked so that search engines need not treat it as an endorsement. Related values label paid links as sponsored and user-posted links as ugc. Google treats all three as hints, not strict commands.
+  see: [Backlink]
+
+- term: Disavow file
+  covers: [toxic links]
+  field: SEO
+  def: A list of linking pages or domains that a site owner asks a search engine to ignore. It is meant for manipulative links that caused, or are likely to cause, a manual action, not for routine cleanup of links a tool calls toxic.
+  docs: concepts/seo/toxic-links-disavow
+  see: [Backlink]
+
+- term: Domain authority
+  short: DA
+  covers: [domain rating, authority score]
+  field: SEO
+  def: A score from an SEO tool that estimates how strong a site's link profile is. Domain Authority is Moz's name, and other vendors have their own versions, so scores cannot be compared between tools. Google does not use these scores.
+  see: [Backlink, Topical authority]
+
+- term: Log file analysis
+  aka: [server log analysis]
+  field: SEO
+  def: Reading web server or CDN logs to see which URLs crawlers actually requested, how often, and with what response. Bot names can be faked, so verify the crawler's identity by DNS lookup or published IP ranges.
+  see: [Crawl budget, Crawling]
+
+- term: Search engine results page
+  short: SERP
+  field: SEO
+  def: The page a search engine returns for a query, combining unpaid listings with ads and features such as maps, videos, answers and shopping results. A SERP feature is any element beyond the plain links.
+  see: [Featured snippet, Rich result, Local pack]
+
+- term: Featured snippet
+  aka: [position zero, answer box]
+  field: SEO
+  def: A passage quoted from a ranking web page and shown in a highlighted box above or among the results, with a link to its source. An AI Overview is different because it is generated text that can draw on several sources.
+  see: [AI Overview, Rich result, Zero-click search]
+
+- term: Rich result
+  aka: [rich snippet]
+  field: SEO
+  def: A search listing with extra detail such as ratings, price or event dates, usually taken from structured data on the page. Valid markup makes a page eligible but never guarantees the display.
+  docs: concepts/seo/structured-data
+  see: [Structured data, Featured snippet]
+
+- term: Structured data
+  aka: [schema markup]
+  covers: [schema.org, JSON-LD]
+  field: SEO
+  def: Machine-readable labels in a page that state what its content is, such as a product, recipe or event. Schema.org is the shared vocabulary, and JSON-LD is one of the formats for writing it.
+  docs: concepts/seo/structured-data
+  see: [Rich result, Entity]
+
+- term: Entity
+  covers: [Knowledge Graph]
+  field: SEO
+  def: A distinct person, place, organization, product or idea that a search engine recognizes as a thing rather than a string of letters. Google stores entities and their relationships in its Knowledge Graph.
+  docs: concepts/seo/entities-nlp-analysis
+  see: [Structured data]
+
+- term: Search intent
+  aka: [user intent, keyword intent]
+  field: SEO
+  def: What the person behind a query is trying to do. SEO tools commonly sort it into informational, navigational, commercial and transactional. A page that answers a different intent rarely ranks well, however good it is.
+  docs: concepts/seo/search-intent-matching
+  see: [Long-tail keyword, Keyword cannibalization]
+
+- term: Long-tail keyword
+  field: SEO
+  def: A search query with low individual volume, often longer and more specific than a popular head term. The name comes from the tail of the demand curve, so low volume is what defines it, not word count.
+  see: [Search intent, Keyword difficulty]
+
+- term: Keyword difficulty
+  short: KD
+  field: SEO
+  def: An SEO tool's estimate of how hard it is to rank in the top unpaid results for a query, often based on the links of the pages already there. Each vendor calculates it differently. It is separate from the competition figure in Google Ads, which describes advertisers.
+  see: [Long-tail keyword, Domain authority]
+
+- term: Keyword cannibalization
+  field: SEO
+  def: Several pages on one site competing for the same query and intent, so none does as well as a single combined page might. Two pages ranking for one query is not a problem by itself when they serve different needs.
+  docs: concepts/seo/keyword-cannibalization
+  see: [Search intent, Canonical URL]
+
+- term: Content decay
+  field: SEO
+  def: A gradual loss of search traffic to a page as it ages, competitors improve or demand shifts. Check impressions and position first, because falling demand and falling rank need different fixes.
+  docs: concepts/seo/content-decay-monitoring
+  see: [Average position]
+
+- term: Topic cluster
+  aka: [hub and spoke]
+  covers: [pillar page]
+  field: SEO
+  def: A group of related pages in which a broad pillar page links to detailed pages on each subtopic and they link back. It is a way to organize content and internal links, not a ranking feature in itself.
+  see: [Topical authority, Internal link]
+
+- term: Topical authority
+  field: SEO
+  def: The idea that a site known for covering a subject well has an advantage on that subject. Google describes a topic authority system for news, but the general scores sold by SEO tools are vendor estimates.
+  docs: concepts/seo/topical-authority-analysis
+  see: [Topic cluster, Domain authority]
+
+- term: Thin content
+  field: SEO
+  def: Pages that offer little of value, such as copied, mass-produced or near-empty pages. It is about usefulness, not length, so a short page that fully answers a question is not thin.
+  docs: concepts/seo/thin-content
+  see: [Programmatic SEO, Index bloat]
+
+- term: Programmatic SEO
+  field: SEO
+  def: Building many search landing pages from a template and a dataset, such as one page per city or product pairing. It works when each page holds distinct, useful data, and becomes scaled content abuse when the pages exist only to rank.
+  see: [Thin content, Long-tail keyword]
+
+- term: Experience, expertise, authoritativeness and trust
+  short: E-E-A-T
+  aka: [EEAT, E-A-T]
+  field: SEO
+  def: The qualities Google's human raters look for when judging search results, with trust as the most important. Raters' scores do not directly change a page's rank, and there is no E-E-A-T score to raise.
+  docs: concepts/seo/e-e-a-t
+  see: [Your money or your life]
+
+- term: Your money or your life
+  short: YMYL
+  field: SEO
+  def: Google's label for topics that could significantly affect someone's health, finances, safety or the wellbeing of society. Its systems give more weight to signs of trust on these topics.
+  see: ["Experience, expertise, authoritativeness and trust"]
+
+- term: Faceted navigation
+  aka: [filtered navigation]
+  field: SEO
+  def: Filters that let shoppers narrow a list by attributes such as size, color and price. When each combination creates a crawlable URL, a small catalog can produce an almost endless number of near-duplicate pages.
+  docs: concepts/seo/faceted-navigation-seo
+  see: [Crawl budget, Index bloat, Canonical URL]
+
+- term: Local pack
+  aka: [map pack, 3-pack]
+  field: SEO
+  def: The block of nearby businesses with a map that appears for searches with local intent. Its listings come from business profiles, so it is worked on separately from the ordinary web results below it.
+  docs: concepts/seo/local-seo-gmb-optimization
+  see: [NAP consistency, Search engine results page]
+
+- term: NAP consistency
+  aka: [name address phone]
+  covers: [local citations]
+  field: SEO
+  def: Keeping a business's name, address and phone number the same on its site, business profiles and directories. Mismatches confuse customers and make it harder to tell that the listings describe one business.
+  docs: concepts/seo/business-nap-consistency
+  see: [Local pack]
+
+- term: Average position
+  aka: [average ranking]
+  field: SEO
+  def: In Google Search Console, the mean of your site's topmost position across the impressions it received. Lower is better. It can get worse as a site grows, because new low-ranking queries add impressions that pull the average down.
+  see: [Search engine results page, Content decay]
+
+- term: Zero-click search
+  field: SEO
+  def: A search that ends without a click to another site, often because the results page answered it. Studies differ on whether clicks to the search engine's own properties and follow-up searches count.
+  see: [Featured snippet, AI Overview]
+
+- term: AI Overview
+  short: AIO
+  field: SEO
+  def: A generated summary that Google shows with some search results, with links to supporting pages. Unlike a featured snippet, it is newly written text rather than a passage quoted from one page.
+  see: [Featured snippet, Generative engine optimization]
+
+- term: Generative engine optimization
+  short: GEO
+  aka: [answer engine optimization, AEO, LLM SEO]
+  field: SEO
+  def: Work aimed at getting a brand or page mentioned or cited in AI-generated answers. The name is not settled and results are hard to measure, because answers vary between runs. It overlaps heavily with SEO, and GEO also commonly means geographic targeting.
+  see: [AI Overview, Search engine optimization]
+
+- term: Cloaking
+  field: SEO
+  def: Showing search engines different content from what people see in order to manipulate rankings. It violates search spam policies. Serving a crawler a prerendered version of the same content is not cloaking.
+  see: [Server-side rendering]
+
+- term: Site reputation abuse
+  aka: [parasite SEO]
+  field: SEO
+  def: Publishing third-party content on an established site mainly to benefit from that site's ranking signals, such as coupon pages on a news domain. Google treats it as spam. Hosting third-party content is not a violation in itself.
+  see: [Thin content]
+
+# Web performance and platform
+
+- term: Core Web Vitals
+  short: CWV
+  field: Web
+  def: Google's three measures of page experience, covering loading (LCP), responsiveness (INP) and visual stability (CLS). A page is judged at the 75th percentile of real visits, not by a Lighthouse score.
+  docs: concepts/web-performance/core-web-vitals
+  see: [Largest Contentful Paint, Interaction to Next Paint, Cumulative Layout Shift, Field data]
+
+- term: Largest Contentful Paint
+  short: LCP
+  field: Web
+  def: The time from the start of navigation until the largest image or text block in the viewport is drawn. It stands in for when the main content appears, and includes the server's response time.
+  docs: concepts/web-performance/lcp
+  see: [Core Web Vitals, First Contentful Paint, Time to First Byte]
+
+- term: Interaction to Next Paint
+  short: INP
+  covers: [First Input Delay, FID]
+  field: Web
+  def: How long a page takes to show a visual response after a click, tap or key press, reported as one of the slowest interactions of the visit. It replaced First Input Delay, which measured only the wait before the first interaction was handled.
+  docs: concepts/web-performance/inp
+  see: [Core Web Vitals, Long task, Total Blocking Time]
+
+- term: Cumulative Layout Shift
+  short: CLS
+  field: Web
+  def: A score for how much visible content moves unexpectedly, taken from the worst burst of shifts during a visit. It has no unit. Movement shortly after a visitor's click, tap or key press is excluded.
+  docs: concepts/web-performance/cls
+  see: [Core Web Vitals, Web font swap]
+
+- term: First Contentful Paint
+  short: FCP
+  field: Web
+  def: The time from the start of navigation until the browser draws the first text or image. It marks the end of the blank screen, while LCP marks when the main content is likely visible.
+  docs: concepts/web-performance/fcp
+  see: [Largest Contentful Paint, Render-blocking resource]
+
+- term: Time to First Byte
+  short: TTFB
+  field: Web
+  def: The time from starting a request until the first byte of the response arrives. For a page load it includes redirects, DNS and connection setup, so a high value is not always a slow server.
+  docs: concepts/web-performance/ttfb
+  see: [Content delivery network, Largest Contentful Paint]
+
+- term: Total Blocking Time
+  short: TBT
+  field: Web
+  def: A lab measure of how long the main thread was too busy to respond while the page loaded. Only the part of each long task beyond 50 ms counts, so tasks of 120 ms and 70 ms add up to 90 ms. It is a rough lab stand-in for INP.
+  formula: sum of (long task duration - 50 ms)
+  docs: concepts/web-performance/tbt
+  see: [Long task, Interaction to Next Paint, Lab data]
+
+- term: Long task
+  field: Web
+  def: Any piece of work that occupies the browser's main thread for more than 50 ms. While it runs the page cannot respond to clicks or typing. Heavy scripts are the usual cause.
+  docs: concepts/web-performance/long-tasks
+  see: [Total Blocking Time, Interaction to Next Paint, Code splitting]
+
+- term: Field data
+  aka: [real user monitoring, RUM]
+  covers: [CrUX]
+  field: Web
+  def: Performance measured from real visits on real devices and networks. The Chrome User Experience Report (CrUX) is Google's public set, and real user monitoring (RUM) is the same idea run on your own site.
+  docs: concepts/web-performance/core-web-vitals
+  see: [Lab data, Core Web Vitals]
+
+- term: Lab data
+  aka: [synthetic testing]
+  covers: [Lighthouse]
+  field: Web
+  def: Performance measured by loading a page in a controlled setup with a fixed device and network, as Lighthouse does. It is repeatable and good for debugging, but it does not show what real visitors experienced.
+  docs: concepts/web-performance/lighthouse-performance
+  see: [Field data, Total Blocking Time]
+
+- term: Performance budget
+  field: Web
+  def: A limit a team agrees on for page weight, script size or timing, usually checked automatically before release. It turns slow growth in page size into a visible failure.
+  docs: concepts/web-performance/web-vitals-budget
+  see: [Lab data]
+
+- term: Render-blocking resource
+  field: Web
+  def: A stylesheet or script the browser must fetch and process before it can draw the page. Scripts marked async or defer do not block while downloading, although an async script still interrupts when it runs.
+  docs: concepts/web-performance/render-blocking-resources
+  see: [First Contentful Paint, Critical CSS]
+
+- term: Critical CSS
+  field: Web
+  def: The styles needed for the part of the page visible first, placed inside the HTML so drawing can start before the full stylesheet arrives.
+  docs: concepts/web-performance/css-optimization
+  see: [Render-blocking resource, Above the fold]
+
+- term: Lazy loading
+  field: Web
+  def: Waiting to load an image, video or frame until it is near the viewport. It saves data on content further down the page, but lazy loading the main image at the top delays LCP.
+  docs: concepts/web-performance/lazy-loading
+  see: [Largest Contentful Paint]
+
+- term: Resource hint
+  covers: [preconnect, dns-prefetch, preload, prefetch]
+  field: Web
+  def: Markup that tells the browser about work it will need soon. Preconnect opens a connection early, preload fetches a file for the current page, and prefetch fetches one for a likely next page.
+  docs: concepts/web-performance/resource-hints
+  see: [Largest Contentful Paint]
+
+- term: Web font swap
+  short: FOUT
+  aka: [flash of unstyled text]
+  covers: [flash of invisible text, FOIT, font-display]
+  field: Web
+  def: Text appearing in a fallback font and then changing when the web font loads (FOUT). The alternative is invisible text until the font arrives (FOIT). The CSS font-display property controls which happens.
+  docs: concepts/web-performance/font-loading
+  see: [Cumulative Layout Shift]
+
+- term: Back/forward cache
+  short: bfcache
+  field: Web
+  def: A browser feature that keeps a whole page in memory so the back and forward buttons restore it almost instantly. Scripts resume rather than reload, so analytics that only counts page loads can miss the view.
+  see: [HTTP caching]
+
+- term: Content delivery network
+  short: CDN
+  field: Web
+  def: A network of servers in many places that delivers files from a location near the visitor. It shortens the network trip and takes load off the origin server, but a page it does not cache still waits on the origin.
+  docs: concepts/infrastructure/cdn-configuration
+  see: [HTTP caching, Time to First Byte]
+
+- term: HTTP caching
+  aka: [browser cache]
+  covers: [Cache-Control]
+  field: Web
+  def: Storing a response so it can be reused without a full new request, following the Cache-Control header. The value no-cache means check with the server before reusing. To forbid storing it at all, use no-store.
+  docs: concepts/web-performance/caching
+  see: [Content delivery network, Back/forward cache]
+
+- term: Client-side rendering
+  short: CSR
+  field: Web
+  def: Building the page's HTML in the browser with JavaScript after a nearly empty document arrives. Crawlers that do not run JavaScript may see no content, and the first view can be slow.
+  docs: concepts/seo/javascript-seo
+  see: [Server-side rendering, Single-page application, Hydration]
+
+- term: Server-side rendering
+  short: SSR
+  covers: [static site generation, SSG]
+  field: Web
+  def: Producing a page's HTML on the server for each request, so content arrives ready to display. Static site generation does the same work once, at build time, and serves the saved files.
+  see: [Client-side rendering, Hydration]
+
+- term: Hydration
+  field: Web
+  def: Attaching JavaScript behavior to HTML that was already rendered on a server or at build time. Until it finishes a page can look ready but ignore clicks. A hydration error means the browser's version did not match the server's HTML.
+  see: [Server-side rendering, Total Blocking Time]
+
+- term: Single-page application
+  short: SPA
+  field: Web
+  def: A site that loads one document and swaps content with JavaScript instead of loading a new page. Analytics tools need route changes sent or detected as page views, since the browser does not reload.
+  docs: concepts/tracking/spa-tracking
+  see: [Client-side rendering]
+
+- term: Code splitting
+  field: Web
+  def: Breaking a JavaScript bundle into parts that load only when needed. Tree shaking is the companion step that removes code nothing uses.
+  docs: concepts/web-performance/javascript-execution
+  see: [Long task]
+
+- term: Service worker
+  field: Web
+  def: A script the browser runs separately from the page that can intercept its network requests, cache files and receive push messages. It has no direct access to the page's DOM.
+  docs: concepts/mobile/service-worker
+  see: [Progressive web app, Push notification]
+
+- term: Progressive web app
+  short: PWA
+  field: Web
+  def: A website built so it can be installed and opened like an app, using a web app manifest and often a service worker for offline use. It runs on the browser engine and needs no app store.
+  docs: concepts/mobile/manifest
+  see: [Service worker]
+
+- term: Content Security Policy
+  short: CSP
+  field: Web
+  def: An HTTP header or meta tag listing where a page may load scripts, images and other resources from. It limits the damage from injected code. It is also a frequent reason a new marketing tag silently fails.
+  docs: concepts/security/csp-violations
+  see: [Cross-origin resource sharing]
+
+- term: Cross-origin resource sharing
+  short: CORS
+  field: Web
+  def: The HTTP headers a server sends to let scripts on another origin read its responses. Browsers enforce it, so the same request can work from a server or command line and fail in a page. The fix belongs on the server being called.
+  docs: concepts/security/cors-issues
+  see: [Content Security Policy]
+
+- term: Open Graph tags
+  aka: [og tags, social cards, link preview]
+  field: Web
+  def: Meta tags that set the title, description and image shown when a page is shared on social and chat apps. They control the preview, not search rankings, and platforms cache them, so edits may not show right away.
+  docs: concepts/social-sharing/open-graph
+  see: [Structured data]
+
+- term: Web Content Accessibility Guidelines
+  short: WCAG
+  field: Web
+  def: The W3C standard for making web content usable by people with disabilities, with testable criteria at levels A, AA and AAA. AA is the usual target in laws and contracts. Automated tools can check only some of the criteria.
+  docs: concepts/compliance/wcag-accessibility
+  see: [Usability testing]
+
+- term: Headless CMS
+  field: Web
+  def: A content system that stores content and delivers it through an API, with no built-in public site. A separate front end handles display, so previews and SEO controls have to be built or added.
+  see: [Headless commerce]
+
+# CRO and UX
+
+- term: Conversion rate optimization
+  short: CRO
+  field: Web
+  def: Raising the share of visitors who complete a goal by finding what stops them and testing changes. Watch revenue or lead quality too, because a higher conversion rate can come from discounts or weaker leads.
+  see: [Friction]
+
+- term: Flicker effect
+  aka: [flash of original content, FOOC, anti-flicker snippet]
+  field: Web
+  def: The original page showing briefly before a client-side test tool swaps in the variant. It can bias the result. Hiding the page until the tool loads prevents the flash but slows the first view for everyone.
+  see: [First Contentful Paint]
+
+- term: Friction
+  field: Web
+  def: Anything that makes a task slower, harder or less certain, such as extra form fields, surprise costs or forced account creation. Some friction is useful, for example a confirmation before deleting data.
+  see: [Rage click, Dark pattern, Conversion rate optimization]
+
+- term: Above the fold
+  field: Web
+  def: The part of a page visible before scrolling. The line falls in a different place on every screen, so it is a range, not a fixed pixel height.
+  see: [Critical CSS, Largest Contentful Paint]
+
+- term: Rage click
+  field: Web
+  def: Several quick clicks in the same spot, taken as a sign of frustration with something slow or broken. Tools set their own thresholds, and normal repeated clicking, such as on a carousel arrow, can trigger it.
+  see: [Friction]
+
+- term: Usability testing
+  aka: [user testing]
+  field: Web
+  def: Watching people from the intended audience attempt real tasks with a product and noting where they struggle. It explains why something fails with a few participants, while an A/B test measures how much a change matters with many.
+  see: [Friction]
+
+- term: Dark pattern
+  aka: [deceptive design]
+  field: Web
+  def: An interface designed to push people into a choice they would not otherwise make, such as hidden fees, hard cancellation or a disguised decline button. Some privacy and consumer laws restrict specific forms of it.
+  see: [Friction]

@@ -35,7 +35,7 @@ const metadata = {
     <article class="doc-main">
       <header class="doc-head">
         <h1>{title}</h1>
-        <p class="doc-head__summary">AI tools draft these pages from public sources. A script checks that every quote on a proven page exists in its source. A separate AI pass checks that the quotes support the claims. A person has not reviewed every page.</p>
+        <p class="doc-head__summary">AI tools draft these pages from public sources. A script checks that every quote on a proven page exists in its source. A separate AI pass compares quotes with claims, though not every older page has had one. A person has not reviewed every page.</p>
         <p class="doc-head__meta" data-pagefind-ignore><span>By <a rel="author" href="/about/">{AUTHOR}</a></span></p>
       </header>
       <div class="doc-body">
@@ -54,7 +54,7 @@ const metadata = {
         <ol>
           <li><strong>Sources.</strong> Vendor documentation, changelogs, source code, laws and filings come first. Where a vendor documents nothing, a page may cite a third party and should say so.</li>
           <li><strong>Quotes, by script.</strong> The script opens each source of every proven page and looks for each quote. A missing quote, a dead page or a source it cannot read counts as a failure to fix. A source that is only busy or slow is tried again later.</li>
-          <li><strong>Claims, by AI.</strong> A script cannot tell whether a quote supports a sentence. A separate AI pass compares the two and corrects claims that go too far. Pages carry no separate label for this step.</li>
+          <li><strong>Claims, by AI.</strong> A script cannot tell whether a quote supports a sentence. A separate AI pass compares the two and corrects claims that go too far. New and changed text gets this pass; some older pages may not have had it. Pages carry no separate label for this step.</li>
         </ol>
         <p>The date on a page is the day its sources were read for that page.</p>
 

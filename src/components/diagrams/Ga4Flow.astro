@@ -1,20 +1,20 @@
 ---
 /**
- * Animated GA4 data flow, from every kind of source to every destination.
+ * How one GA4 hit travels from its source to a report.
  *
- * Sources: web (page → dataLayer → gtag.js / GTM), apps (Firebase SDK), and
- * TV / OTT / servers (Measurement Protocol), with optional server-side GTM.
- * Then collection → property processing (each step clickable) → reporting,
- * ad platforms, BigQuery export → warehouses, plus data import flowing in.
+ * Pick a source (web, app, TV / server) and step or play through its path:
+ * Sources, Collection, Property, Destinations. The layout is HTML and CSS grid
+ * with three modes (narrow, mid, wide; see --mode in the styles). The script
+ * measures the boxes and draws the connectors to suit whichever mode is active.
  *
- * Web packets are real: every gtag() call on the page dispatches `ga4:hit`.
- * App and TV traffic is simulated. Downstream stages batch on a compressed
- * clock (1 s ≈ 1 h).
+ * Real gtag() calls on the page dispatch `ga4:hit` and drive the web path.
+ * Every box opens its text from `stages`. App, TV and daily batch traffic is
+ * simulated in the "Traffic simulator" disclosure (1 s = 1 h).
  */
 interface Props {
   /** Global array of gtag() calls made before the diagram loaded (replayed as hits). */
   queue?: string;
-  /** Global gtag-style function the "Web hit" button calls. Without it, the hit is only animated. */
+  /** Global gtag-style function the "Send a test hit" button calls. Without it, the hit is only animated. */
   send?: string;
 }
 const { queue, send } = Astro.props;
@@ -42,7 +42,7 @@ const stages = {
   },
   sgtm: {
     title: 'Server-side GTM (optional)',
-    body: 'A tagging server you run on your own subdomain (for example on Cloud Run). The browser sends GA4 requests to it in the same /g/collect format; it can drop or hash personal data, add server-only data, set first-party cookies, and forward the hit to GA4 and to other vendors. Toggle "via sGTM" to route web hits through it.',
+    body: 'A tagging server you run on your own subdomain (for example on Cloud Run). The browser sends GA4 requests to it in the same /g/collect format; it can drop or hash personal data, add server-only data, set first-party cookies, and forward the hit to GA4 and to other vendors. Turn on "Use server-side GTM" to route web hits through it.',
   },
   collect: {
     title: 'Collection endpoints',
@@ -110,778 +110,1472 @@ const stages = {
   },
 };
 
-const procSteps = [
-  ['p-identity', 'identity: user_id › device'],
-  ['p-session', 'sessions (30 min timeout)'],
-  ['p-attribution', 'attribution + channels'],
-  ['p-key', 'key events'],
-  ['p-audiences', 'audiences'],
-  ['p-enrich', 'geo + device'],
-  ['p-filters', 'filters: bots, internal, dev'],
-  ['p-consent', 'consent modeling'],
-  ['p-thresholds', 'custom definitions, thresholds'],
+// Processing steps, grouped by the question they answer.
+const groups = [
+  { title: 'Who', steps: [['p-identity', 'Identity'], ['p-consent', 'Consent modeling']] },
+  { title: 'Where from', steps: [['p-attribution', 'Attribution'], ['p-enrich', 'Geo and device']] },
+  { title: 'What counts', steps: [['p-session', 'Sessions'], ['p-key', 'Key events'], ['p-audiences', 'Audiences']] },
+  { title: 'Clean-up', steps: [['p-filters', 'Filters'], ['p-thresholds', 'Custom definitions and thresholds']] },
+];
+
+const sources = [
+  { id: 'web', label: 'Website' },
+  { id: 'app', label: 'Mobile app' },
+  { id: 'mp', label: 'TV or server' },
+];
+
+const counters = [
+  ['ui', 'Page events'],
+  ['datalayer', 'dataLayer pushes'],
+  ['sdk', 'gtag.js / GTM'],
+  ['sgtm', 'Server-side GTM'],
+  ['app', 'App events'],
+  ['appq', 'Stored on device'],
+  ['mp', 'TV / server hits'],
+  ['collect', 'Collected'],
+  ['realtime', 'Seen in Realtime'],
+  ['queue', 'Waiting for processing'],
+  ['reporting', 'In standard reports'],
+  ['ads', 'Ad platform syncs'],
+  ['intraday', 'BigQuery intraday rows'],
+  ['bigquery', 'BigQuery daily rows'],
+  ['warehouse', 'Warehouse rows'],
+  ['import', 'Data imports'],
 ];
 ---
-<figure class="ga4flow" data-ga4flow data-queue={queue} data-send={send} aria-labelledby="ga4flow-caption">
-  <div class="ga4flow__bar">
-    <span class="ga4flow__kicker">How GA4 data travels</span>
-    <span class="ga4flow__clock" data-clock>day 1 · 00:00</span>
-    <span class="ga4flow__spacer"></span>
-    <button type="button" class="ga4flow__btn" data-action="web">Web hit</button>
-    <button type="button" class="ga4flow__btn" data-action="app">App batch</button>
-    <button type="button" class="ga4flow__btn" data-action="mp">TV / server hit</button>
-    <button type="button" class="ga4flow__btn" data-action="sgtm" aria-pressed="false">via sGTM</button>
-    <button type="button" class="ga4flow__btn" data-action="auto" aria-pressed="true">Auto traffic</button>
-    <button type="button" class="ga4flow__btn" data-action="pause" aria-pressed="false">Pause</button>
+<figure class="g4f" data-ga4flow data-queue={queue} data-send={send} aria-labelledby="g4f-title" aria-describedby="g4f-desc">
+  <h2 class="g4f__title" id="g4f-title">How GA4 data travels</h2>
+  <p class="sr-only" id="g4f-desc">Three kinds of sources send events to Google Analytics 4: websites through the dataLayer and gtag.js or Google Tag Manager, mobile apps through the Firebase SDK, and TVs, OTT devices, and servers through the Measurement Protocol. Web hits can pass through an optional server-side GTM container. All arrive at collection endpoints, then the GA4 property processes them. Processed data feeds reporting, ad platforms, and the BigQuery export, which loads onward to warehouses and BI tools. A realtime path goes from collection straight to reporting, and data import flows into processing.</p>
+
+  <fieldset class="g4f__pick">
+    <legend>Follow one hit from</legend>
+    <div class="g4f__pick-row">
+      {sources.map((s, i) => (
+        <label class="g4f__source">
+          <input type="radio" name="g4f-source" value={s.id} checked={i === 0} />
+          <span>{s.label}</span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
+
+  <div class="g4f__now">
+    <div class="g4f__say" data-say aria-live="polite">
+      <p class="g4f__where" data-where>One hit, four stages</p>
+      <p class="g4f__line" data-line>Press Play to follow a hit from its source to a report, or Next to go one step at a time.</p>
+    </div>
+    <div class="g4f__ctl" role="group" aria-label="Playback">
+      <button type="button" class="g4f__btn" data-do="back" aria-disabled="true">Back</button>
+      <button type="button" class="g4f__btn" data-do="next">Next</button>
+      <button type="button" class="g4f__btn g4f__btn--main" data-do="play">Play</button>
+    </div>
   </div>
 
-  <div class="ga4flow__scroll">
-  <svg class="ga4flow__svg" viewBox="0 0 1200 600" role="img" aria-labelledby="ga4flow-title ga4flow-desc">
-    <title id="ga4flow-title">GA4 data flow</title>
-    <desc id="ga4flow-desc">Three kinds of sources send events to Google Analytics 4: websites through the dataLayer and gtag.js or Google Tag Manager, mobile apps through the Firebase SDK, and TVs, OTT devices, and servers through the Measurement Protocol. Web hits can pass through an optional server-side GTM container. All arrive at collection endpoints, then the GA4 property processes them: identity, sessions, attribution, key events, audiences, geo and device, filters, consent modeling, and custom definitions. Processed data feeds reporting, ad platforms, and the BigQuery export, which loads onward to warehouses and BI tools. A realtime path goes from collection straight to reporting, and data import flows into processing.</desc>
-    <defs>
-      <marker id="ga4flow-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-        <path d="M0 0 L8 4 L0 8 z" class="ga4flow__arrowhead" />
-      </marker>
-    </defs>
+  <div class="g4f__map" data-map data-source="web">
+    <svg class="g4f__wires" data-wires aria-hidden="true"></svg>
 
-    <!-- column headings -->
-    <text x="16" y="16" class="ga4flow__col">1 · SOURCES</text>
-    <text x="350" y="16" class="ga4flow__col">2 · COLLECTION</text>
-    <text x="590" y="16" class="ga4flow__col">3 · GA4 PROPERTY</text>
-    <text x="880" y="16" class="ga4flow__col">4 · DESTINATIONS</text>
+    <section class="g4f__stage g4f__stage--1" aria-label="Stage 1, sources">
+      <p class="g4f__head"><span>1</span> Source</p>
+      <div class="g4f__nodes">
+        <button type="button" class="g4f__node" data-stage="ui" data-for="web">
+          <span class="g4f__name">Page and UI</span><span class="g4f__sub">click, view, scroll, submit</span>
+        </button>
+        <button type="button" class="g4f__node" data-stage="datalayer" data-for="web">
+          <span class="g4f__name">dataLayer</span><span class="g4f__sub">queue in the browser</span>
+        </button>
+        <button type="button" class="g4f__node" data-stage="sdk" data-for="web">
+          <span class="g4f__name">gtag.js or GTM</span><span class="g4f__sub">adds IDs and consent, sends</span>
+        </button>
+        <button type="button" class="g4f__node" data-stage="app" data-for="app" hidden>
+          <span class="g4f__name">Firebase SDK</span><span class="g4f__sub">stores events on the device, uploads about hourly</span>
+        </button>
+        <button type="button" class="g4f__node" data-stage="mp" data-for="mp" hidden>
+          <span class="g4f__name">Measurement Protocol</span><span class="g4f__sub">JSON sent by a TV app, console, kiosk or back end</span>
+        </button>
+      </div>
+    </section>
 
-    <!-- source frames -->
-    <rect x="16" y="28" width="284" height="262" class="ga4flow__frame" />
-    <text x="28" y="46" class="ga4flow__label">WEB · BROWSER</text>
-    <text x="28" y="280" class="ga4flow__note">cookies: _ga (client id) · _ga_&lt;ID&gt; (session)</text>
-    <rect x="16" y="302" width="284" height="138" class="ga4flow__frame" />
-    <text x="28" y="320" class="ga4flow__label">APP · iOS / ANDROID</text>
-    <rect x="16" y="452" width="284" height="138" class="ga4flow__frame" />
-    <text x="28" y="470" class="ga4flow__label">TV · OTT · SERVER</text>
+    <section class="g4f__stage g4f__stage--2" aria-label="Stage 2, collection">
+      <p class="g4f__head"><span>2</span> Collection</p>
+      <div class="g4f__nodes">
+        <div class="g4f__branch" data-for="web">
+          <label class="g4f__switch"><input type="checkbox" data-sgtm /> <span>Use server-side GTM</span></label>
+          <button type="button" class="g4f__node" data-stage="sgtm">
+            <span class="g4f__name">Server-side GTM</span><span class="g4f__sub">optional, on your own domain</span>
+          </button>
+        </div>
+        <button type="button" class="g4f__node g4f__node--collect" data-stage="collect">
+          <span class="g4f__name">Google endpoint</span>
+          <span class="g4f__ep" data-ep="web"><b>Web</b> /g/collect</span>
+          <span class="g4f__ep" data-ep="app"><b>App</b> app-measurement<wbr />.com/a</span>
+          <span class="g4f__ep" data-ep="mp"><b>TV</b> /mp/collect</span>
+        </button>
+      </div>
+    </section>
 
-    <!-- links (under nodes) -->
-    <path id="ga4p-ui-dl" d="M158 100 L158 124" class="ga4flow__link" marker-end="url(#ga4flow-arrow)" />
-    <path id="ga4p-dl-sdk" d="M158 168 L158 192" class="ga4flow__link" marker-end="url(#ga4flow-arrow)" />
-    <path id="ga4p-sdk-collect" d="M284 230 C 318 230, 318 290, 350 290" class="ga4flow__link" marker-end="url(#ga4flow-arrow)" />
-    <path id="ga4p-sdk-sgtm" d="M284 210 C 318 210, 318 168, 350 168" class="ga4flow__link ga4flow__link--dashed" marker-end="url(#ga4flow-arrow)" />
-    <path id="ga4p-sgtm-collect" d="M430 206 L430 250" class="ga4flow__link ga4flow__link--dashed" marker-end="url(#ga4flow-arrow)" />
-    <path id="ga4p-app-collect" d="M284 384 C 318 384, 318 360, 350 360" class="ga4flow__link" marker-end="url(#ga4flow-arrow)" />
-    <path id="ga4p-mp-collect" d="M284 534 C 318 534, 318 430, 350 430" class="ga4flow__link" marker-end="url(#ga4flow-arrow)" />
-    <path id="ga4p-collect-proc" d="M540 340 L590 340" class="ga4flow__link" marker-end="url(#ga4flow-arrow)" />
-    <path id="ga4p-realtime" d="M530 250 C 530 60, 700 50, 880 74" class="ga4flow__link ga4flow__link--dashed" marker-end="url(#ga4flow-arrow)" />
-    <path id="ga4p-import-proc" d="M710 534 L710 504" class="ga4flow__link" marker-end="url(#ga4flow-arrow)" />
-    <path id="ga4p-proc-report" d="M830 150 C 856 150, 856 110, 880 110" class="ga4flow__link" marker-end="url(#ga4flow-arrow)" />
-    <path id="ga4p-proc-ads" d="M830 250 C 856 250, 856 214, 880 214" class="ga4flow__link" marker-end="url(#ga4flow-arrow)" />
-    <path id="ga4p-proc-bq" d="M830 360 C 856 360, 856 318, 880 318" class="ga4flow__link" marker-end="url(#ga4flow-arrow)" />
-    <path id="ga4p-bq-wh" d="M1032 366 L1032 404" class="ga4flow__link" marker-end="url(#ga4flow-arrow)" />
-    <text x="600" y="62" class="ga4flow__note">realtime · DebugView · seconds</text>
-    <text x="304" y="262" class="ga4flow__note">HTTPS</text>
+    <section class="g4f__stage g4f__stage--3" aria-label="Stage 3, GA4 property">
+      <p class="g4f__head"><span>3</span> GA4 property</p>
+      <p class="g4f__lane" data-lane>Fast path: seconds</p>
+      <div class="g4f__prop" data-box="processing">
+        <button type="button" class="g4f__node g4f__node--prop" data-stage="processing">
+          <span class="g4f__name">Processing</span><span class="g4f__sub">one property, all your web and app streams</span>
+        </button>
+        <div class="g4f__groups">
+          {groups.map((g) => (
+            <div class="g4f__group" role="group" aria-label={g.title}>
+              <p>{g.title}</p>
+              <div>
+                {g.steps.map(([key, label]) => <button type="button" class="g4f__step" data-stage={key}>{label}</button>)}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div class="g4f__group g4f__group--in" role="group" aria-label="Also flows in">
+          <p>Also flows in</p>
+          <div><button type="button" class="g4f__step" data-stage="import">Data import and product links</button></div>
+        </div>
+      </div>
+    </section>
 
-    <!-- web -->
-    <g class="ga4flow__node" data-stage="ui" tabindex="0" role="button" aria-label="Page and UI">
-      <rect x="32" y="56" width="252" height="44" />
-      <text x="44" y="76" class="ga4flow__name">Page / UI</text>
-      <text x="44" y="92" class="ga4flow__sub">click, view, scroll, submit</text>
-      <text x="272" y="76" class="ga4flow__count" text-anchor="end" data-count="ui">0</text>
-    </g>
-    <g class="ga4flow__node" data-stage="datalayer" tabindex="0" role="button" aria-label="dataLayer">
-      <rect x="32" y="124" width="252" height="44" />
-      <text x="44" y="144" class="ga4flow__name">dataLayer</text>
-      <text x="44" y="160" class="ga4flow__sub">gtag() / GTM queue</text>
-      <text x="272" y="144" class="ga4flow__count" text-anchor="end" data-count="datalayer">0</text>
-    </g>
-    <g class="ga4flow__node" data-stage="sdk" tabindex="0" role="button" aria-label="gtag.js or Google Tag Manager">
-      <rect x="32" y="192" width="252" height="62" />
-      <text x="44" y="212" class="ga4flow__name">gtag.js · GTM</text>
-      <text x="44" y="228" class="ga4flow__sub">ids, session, consent</text>
-      <text x="44" y="244" class="ga4flow__sub">batch · sendBeacon / fetch</text>
-      <text x="272" y="212" class="ga4flow__count" text-anchor="end" data-count="sdk">0</text>
-    </g>
-
-    <!-- app -->
-    <g class="ga4flow__node" data-stage="app" tabindex="0" role="button" aria-label="Firebase SDK">
-      <rect x="32" y="330" width="252" height="96" />
-      <text x="44" y="350" class="ga4flow__name">Firebase SDK</text>
-      <text x="44" y="368" class="ga4flow__sub">app_instance_id · auto events</text>
-      <text x="44" y="384" class="ga4flow__sub">stores events on device</text>
-      <text x="44" y="400" class="ga4flow__sub">uploads ~hourly or on background</text>
-      <text x="44" y="416" class="ga4flow__sub">stored <tspan class="ga4flow__count" data-count="appq">0</tspan></text>
-      <text x="272" y="350" class="ga4flow__count" text-anchor="end" data-count="app">0</text>
-    </g>
-
-    <!-- tv / server -->
-    <g class="ga4flow__node" data-stage="mp" tabindex="0" role="button" aria-label="Measurement Protocol">
-      <rect x="32" y="480" width="252" height="96" />
-      <text x="44" y="500" class="ga4flow__name">Measurement Protocol</text>
-      <text x="44" y="518" class="ga4flow__sub">Roku, smart TV, console, kiosk</text>
-      <text x="44" y="534" class="ga4flow__sub">backend: refunds, renewals</text>
-      <text x="44" y="550" class="ga4flow__sub">JSON POST + api_secret</text>
-      <text x="44" y="566" class="ga4flow__sub">you supply client_id / user_id</text>
-      <text x="272" y="500" class="ga4flow__count" text-anchor="end" data-count="mp">0</text>
-    </g>
-
-    <!-- collection -->
-    <g class="ga4flow__node ga4flow__node--optional" data-stage="sgtm" tabindex="0" role="button" aria-label="Server-side GTM, optional">
-      <rect x="350" y="140" width="170" height="66" />
-      <text x="362" y="160" class="ga4flow__name">Server-side GTM</text>
-      <text x="362" y="176" class="ga4flow__sub">optional · own domain</text>
-      <text x="362" y="192" class="ga4flow__sub">edit + forward hits</text>
-      <text x="510" y="192" class="ga4flow__count" text-anchor="end" data-count="sgtm">0</text>
-    </g>
-    <g class="ga4flow__node" data-stage="collect" tabindex="0" role="button" aria-label="Collection endpoints">
-      <rect x="350" y="250" width="190" height="210" />
-      <text x="362" y="270" class="ga4flow__name">Collection</text>
-      <text x="528" y="270" class="ga4flow__count" text-anchor="end" data-count="collect">0</text>
-      <text x="362" y="294" class="ga4flow__sub">web  /g/collect</text>
-      <text x="362" y="364" class="ga4flow__sub">app  app-measurement.com/a</text>
-      <text x="362" y="434" class="ga4flow__sub">mp   /mp/collect</text>
-      <text x="362" y="318" class="ga4flow__note">nearest Google edge</text>
-      <text x="362" y="388" class="ga4flow__note">204, no validation</text>
-      <text x="362" y="450" class="ga4flow__note">debug: /debug/mp/collect</text>
-    </g>
-
-    <!-- property -->
-    <g class="ga4flow__node" data-stage="processing" tabindex="0" role="button" aria-label="GA4 property processing">
-      <rect x="590" y="110" width="240" height="394" />
-      <text x="602" y="132" class="ga4flow__name">Processing</text>
-      <text x="602" y="148" class="ga4flow__sub">1 property · web + app streams</text>
-      <text x="602" y="440" class="ga4flow__sub">queued</text>
-      <text x="818" y="440" class="ga4flow__count" text-anchor="end" data-count="queue">0</text>
-      <rect x="602" y="452" width="216" height="6" class="ga4flow__meter" />
-      <rect x="602" y="452" width="0" height="6" class="ga4flow__meter-fill" data-meter />
-      <text x="602" y="480" class="ga4flow__note">standard reports: within 24–48 h</text>
-      <text x="602" y="494" class="ga4flow__note">click a step for detail</text>
-    </g>
-    {procSteps.map(([key, label], i) => (
-      <g class="ga4flow__step" data-stage={key} data-step={i} tabindex="0" role="button" aria-label={label}>
-        <rect x="598" y={164 + i * 28} width="224" height="24" />
-        <text x="608" y={180 + i * 28} class="ga4flow__step-text">{label}</text>
-      </g>
-    ))}
-    <g class="ga4flow__node" data-stage="import" tabindex="0" role="button" aria-label="Data import and product links">
-      <rect x="590" y="534" width="240" height="56" />
-      <text x="602" y="554" class="ga4flow__name">Data import · links</text>
-      <text x="602" y="570" class="ga4flow__sub">cost, CRM, offline events</text>
-      <text x="602" y="584" class="ga4flow__sub">Google Ads, Search Console</text>
-      <text x="818" y="554" class="ga4flow__count" text-anchor="end" data-count="import">0</text>
-    </g>
-
-    <!-- destinations -->
-    <g class="ga4flow__node" data-stage="reporting" tabindex="0" role="button" aria-label="Reporting">
-      <rect x="880" y="40" width="304" height="96" />
-      <text x="892" y="60" class="ga4flow__name">Reporting</text>
-      <text x="892" y="78" class="ga4flow__sub">standard reports · Explorations</text>
-      <text x="892" y="94" class="ga4flow__sub">Data API · Looker Studio</text>
-      <text x="892" y="110" class="ga4flow__sub">Realtime (30 min) · DebugView</text>
-      <text x="892" y="128" class="ga4flow__note">events reported <tspan class="ga4flow__count" data-count="reporting">0</tspan>  ·  realtime <tspan class="ga4flow__count" data-count="realtime">0</tspan></text>
-    </g>
-    <g class="ga4flow__node" data-stage="ads" tabindex="0" role="button" aria-label="Ad platforms">
-      <rect x="880" y="170" width="304" height="76" />
-      <text x="892" y="190" class="ga4flow__name">Ad platforms</text>
-      <text x="892" y="208" class="ga4flow__sub">Google Ads · DV360 · SA360</text>
-      <text x="892" y="224" class="ga4flow__sub">audiences + key events as conversions</text>
-      <text x="1172" y="190" class="ga4flow__count" text-anchor="end" data-count="ads">0</text>
-    </g>
-    <g class="ga4flow__node" data-stage="bigquery" tabindex="0" role="button" aria-label="BigQuery export">
-      <rect x="880" y="276" width="304" height="90" />
-      <text x="892" y="296" class="ga4flow__name">BigQuery export</text>
-      <text x="892" y="314" class="ga4flow__sub">events_intraday_ · streaming</text>
-      <text x="892" y="330" class="ga4flow__sub">events_YYYYMMDD · daily</text>
-      <text x="892" y="346" class="ga4flow__sub">pseudonymous_users_ · users_</text>
-      <text x="1172" y="296" class="ga4flow__count" text-anchor="end" data-count="bigquery">0</text>
-    </g>
-    <g class="ga4flow__node" data-stage="warehouse" tabindex="0" role="button" aria-label="Warehouses and BI">
-      <rect x="880" y="404" width="304" height="76" />
-      <text x="892" y="424" class="ga4flow__name">Warehouses · BI</text>
-      <text x="892" y="442" class="ga4flow__sub">Snowflake · Databricks · Redshift</text>
-      <text x="892" y="458" class="ga4flow__sub">reverse ETL → CRM, ads</text>
-      <text x="1172" y="424" class="ga4flow__count" text-anchor="end" data-count="warehouse">0</text>
-    </g>
-
-    <g data-packets></g>
-  </svg>
+    <section class="g4f__stage g4f__stage--4" aria-label="Stage 4, destinations">
+      <p class="g4f__head"><span>4</span> Destinations</p>
+      <div class="g4f__nodes">
+        <button type="button" class="g4f__node" data-stage="reporting">
+          <span class="g4f__name">Reporting</span>
+          <span class="g4f__sub">Realtime: seconds</span>
+          <span class="g4f__sub">Reports: 24 to 48 h</span>
+        </button>
+        <button type="button" class="g4f__node" data-stage="ads">
+          <span class="g4f__name">Ad platforms</span><span class="g4f__sub">audiences and key events</span>
+        </button>
+        <button type="button" class="g4f__node" data-stage="bigquery">
+          <span class="g4f__name">BigQuery export</span>
+          <span class="g4f__sub">Intraday: minutes</span>
+          <span class="g4f__sub">Full table: daily</span>
+        </button>
+        <button type="button" class="g4f__node" data-stage="warehouse">
+          <span class="g4f__name">Warehouses and BI</span><span class="g4f__sub">scheduled loads from BigQuery</span>
+        </button>
+      </div>
+    </section>
   </div>
 
-  <div class="ga4flow__explain" aria-live="polite">
-    <strong data-explain-title>Click any box or processing step</strong>
-    <p data-explain-body>Round dots are real gtag() calls from this page; squares are app batches and diamonds are TV or server hits (simulated). Follow one from its source to the warehouse. On a narrow screen, swipe the diagram sideways.</p>
+  <div class="g4f__detail" id="g4f-detail" data-info role="region" aria-label="Detail" hidden>
+    <p class="g4f__detail-title" data-info-title></p>
+    <p class="g4f__detail-body" data-info-body></p>
+    <button type="button" class="g4f__btn" data-do="close">Close</button>
   </div>
 
-  <figcaption id="ga4flow-caption" class="ga4flow__legend">
-    <span><i class="ga4flow__shape"></i> web hit</span>
-    <span><i class="ga4flow__shape ga4flow__shape--sq"></i> app batch</span>
-    <span><i class="ga4flow__shape ga4flow__shape--dia"></i> TV / server hit</span>
-    <span><i class="ga4flow__shape ga4flow__shape--batch"></i> processed batch / export</span>
-    <span><i class="ga4flow__dash"></i> realtime or optional path</span>
-    <span>clock compressed: 1 s ≈ 1 h; a day closes every 24 s</span>
+  <figcaption class="g4f__key">
+    <span><i class="g4f__sw g4f__sw--now"></i>where the hit is now</span>
+    <span><i class="g4f__sw g4f__sw--done"></i>where it has been</span>
+    <span><i class="g4f__sw g4f__sw--dash"></i>fast path to Realtime</span>
+    <span>Select any box for detail.</span>
   </figcaption>
+
+  <div class="g4f__live">
+    <p data-live>Real gtag() calls on this page also run through the web path.</p>
+    <button type="button" class="g4f__btn" data-do="hit">Send a test hit</button>
+  </div>
+
+  <details class="g4f__more" data-sim>
+    <summary>Traffic simulator: a day of hits in 24 seconds</summary>
+    <div class="g4f__more-body">
+      <p>One second is about one hour. Hits are collected all day; reports, ad platforms and the daily BigQuery table catch up when the day closes. App and TV traffic is simulated. Web hits are the real calls from this page.</p>
+      <div class="g4f__simbar">
+        <p class="g4f__clock"><span data-clock>day 1 · 00:00</span><span class="g4f__meter" aria-hidden="true"><i data-meter></i></span></p>
+        <button type="button" class="g4f__btn" data-do="app">Send app batch</button>
+        <button type="button" class="g4f__btn" data-do="mp">Send TV / server hit</button>
+        <button type="button" class="g4f__btn" data-do="auto" aria-pressed="true">Auto traffic</button>
+        <button type="button" class="g4f__btn" data-do="pause">Pause clock</button>
+      </div>
+      <dl class="g4f__counts">
+        {counters.map(([key, label]) => <div><dt>{label}</dt><dd data-count={key}>0</dd></div>)}
+      </dl>
+    </div>
+  </details>
+
+  <details class="g4f__more">
+    <summary>Every stage as text</summary>
+    <dl class="g4f__all">
+      {Object.entries(stages).map(([key, s]) => <div data-text={key}><dt>{s.title}</dt><dd>{s.body}</dd></div>)}
+    </dl>
+  </details>
 </figure>
 
-<script define:vars={{ stages }}>
-  window.__ga4FlowStages = stages;
-</script>
-
 <script>
-  type Stage = { title: string; body: string };
-  type Shape = 'circle' | 'square' | 'diamond' | 'batch';
+  type Source = 'web' | 'app' | 'mp';
+  type Step = { nodes: string[]; links: string[]; where: string; text: string };
 
   const SVGNS = 'http://www.w3.org/2000/svg';
-  const SHAPES: Record<Shape, string> = {
-    circle: 'M-4.5 0 a4.5 4.5 0 1 0 9 0 a4.5 4.5 0 1 0 -9 0',
-    square: 'M-5 -5 h10 v10 h-10 z',
-    diamond: 'M0 -6 L6 0 L0 6 L-6 0 z',
-    batch: 'M-7 0 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0',
-  };
   const MP_EVENTS = ['video_start', 'video_progress', 'video_complete', 'subscription_renewal', 'refund', 'channel_change'];
+  const DWELL = 2600; // ms on each step while playing
+  const TRAVEL = 650; // ms for the marker to cross a connector
+  const DEFAULT_EVENT: Record<Source, string> = { web: 'page_view', app: 'screen_view', mp: 'video_start' };
+
+  /** The steps a hit goes through, in order. */
+  function buildSteps(source: Source, viaSgtm: boolean, event: string): Step[] {
+    const steps: Step[] = [];
+    const add = (nodes: string, links: string, where: string, text: string) =>
+      steps.push({ nodes: nodes.split(' '), links: links ? links.split(' ') : [], where, text });
+
+    if (source === 'web') {
+      add('ui', '', 'Source', event === 'page_view'
+        ? 'A visitor opens the page. The tag records a page_view event.'
+        : `Something happens on the page, so it calls gtag('event', '${event}').`);
+      add('datalayer', 'ui>datalayer', 'Source', 'The call waits in window.dataLayer, a queue in the browser.');
+      add('sdk', 'datalayer>sdk', 'Source', 'gtag.js or GTM adds the client ID, session and consent state, then sends the hit.');
+      if (viaSgtm) add('sgtm', 'sdk>sgtm', 'Collection', 'Your own tagging server gets the hit first. It can edit it, then forwards it to Google.');
+      add('collect', viaSgtm ? 'sgtm>collect' : 'sdk>collect', 'Collection', 'The nearest Google server accepts the hit at /g/collect. It does not check it for mistakes.');
+    } else if (source === 'app') {
+      add('app', '', 'Source', `The app logs ${event}. The Firebase SDK stores it on the device.`);
+      add('collect', 'app>collect', 'Collection', 'Stored events upload together, about once an hour or when the app goes to the background.');
+    } else {
+      add('mp', '', 'Source', `A TV app or server builds ${event} as JSON. You supply the IDs yourself.`);
+      add('collect', 'mp>collect', 'Collection', 'It is posted to /mp/collect with an api_secret. Google does not check it for mistakes.');
+    }
+    add('reporting', 'collect>reporting', 'Fast path', 'Within seconds of collection, the event shows in Realtime and DebugView.');
+    add('processing', 'collect>processing', 'GA4 property', 'GA4 works out who it was, where they came from and what counts, then cleans up.');
+    add('reporting ads bigquery', 'processing>reporting processing>ads processing>bigquery', 'Destinations',
+      'Standard reports catch up in 24 to 48 hours. Ad platforms get audiences and key events. BigQuery gets the raw rows.');
+    add('warehouse', 'bigquery>warehouse', 'Destinations', 'Scheduled loads can copy the BigQuery tables on to your own warehouse and BI tools.');
+    return steps;
+  }
 
   function init(root: HTMLElement) {
-    const stages = (window as unknown as { __ga4FlowStages: Record<string, Stage> }).__ga4FlowStages;
-    const svg = root.querySelector<SVGSVGElement>('svg')!;
-    const layer = root.querySelector<SVGGElement>('[data-packets]')!;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const path = (id: string) => svg.querySelector<SVGPathElement>(`#${id}`)!;
-    const counts: Record<string, number> = {};
-    const PULSE_OF: Record<string, string> = { realtime: 'reporting', appq: 'app', queue: 'processing' };
+    const $ = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const act = (name: string) => $<HTMLButtonElement>(`[data-do="${name}"]`);
+    const map = $('[data-map]');
+    const wires = $<SVGSVGElement>('[data-wires]');
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const node = (k: string) => map.querySelector<HTMLElement>(`[data-stage="${k}"]`)!;
+    const box = (k: string) => map.querySelector<HTMLElement>(`[data-box="${k}"]`) ?? node(k);
+    const mode = () => getComputedStyle(map).getPropertyValue('--mode').trim() as 'narrow' | 'mid' | 'wide';
 
-    const setCount = (k: string, v: number) => {
-      counts[k] = v;
-      const el = root.querySelector(`[data-count="${k}"]`);
-      if (el) el.textContent = String(v);
-    };
-    const pulse = (stage: string) => {
-      const node = root.querySelector(`[data-stage="${stage}"]`);
-      if (!node || reduce) return;
-      node.classList.remove('is-pulse');
-      void (node as SVGGElement).getBBox();
-      node.classList.add('is-pulse');
-    };
-    const bump = (k: string, by = 1) => {
-      setCount(k, (counts[k] ?? 0) + by);
-      pulse(PULSE_OF[k] ?? k);
-    };
-
-    let paused = false;
+    let source: Source = 'web';
     let viaSgtm = false;
-    let auto = true;
-    let queue = 0; // processed, not yet in standard reports
-    let streamPending = 0; // waiting for the intraday export
-    let appStored = 0; // events waiting on the device
+    let event = DEFAULT_EVENT.web;
+    let steps = buildSteps(source, viaSgtm, event);
+    let idx = -1; // -1 = overview, nothing highlighted
+    let playing = false;
+    let manual = false; // the visitor is stepping; real hits must not interrupt
+    let visible = false;
+    let pending: string | null = null; // latest real event waiting for its turn
+    let timer = 0;
+    let frame = 0;
 
-    /** Move a shape along one or more paths; resolves at the end. */
-    function travel(ids: string[], opts: { label?: string; shape?: Shape; speed?: number } = {}) {
-      return new Promise<void>((resolve) => {
-        if (reduce) return resolve();
-        const g = document.createElementNS(SVGNS, 'g');
-        const shape = opts.shape ?? 'circle';
-        const mark = document.createElementNS(SVGNS, 'path');
-        mark.setAttribute('d', SHAPES[shape]);
-        mark.setAttribute('class', shape === 'batch' ? 'ga4flow__packet ga4flow__packet--batch' : 'ga4flow__packet');
-        g.append(mark);
-        if (opts.label) {
-          const text = document.createElementNS(SVGNS, 'text');
-          text.setAttribute('class', 'ga4flow__packet-label');
-          text.setAttribute('x', '9');
-          text.setAttribute('y', '-8');
-          text.textContent = opts.label.length > 24 ? `${opts.label.slice(0, 23)}…` : opts.label;
-          g.append(text);
+    // ---------------------------------------------------------- connectors
+    type Rect = { l: number; r: number; t: number; b: number; cx: number; cy: number };
+    type Pt = [number, number];
+
+    function route(id: string, m: string, rect: (k: string) => Rect, width: number): Pt[] {
+      const [from, to] = id.split('>');
+      const a = rect(from);
+      const b = rect(to);
+      if (id === 'collect>reporting') {
+        if (m === 'wide') {
+          const p = rect('processing');
+          const lane = Math.min(p.t - 12, b.b - 10);
+          const y = lane > a.t + 8 && lane < a.b - 8 ? lane : a.t + 18; // straight when it can be
+          const x = a.r + (p.l - a.r) * 0.4;
+          return [[a.r, y], [x, y], [x, lane], [b.l, lane]];
         }
-        layer.append(g);
-        const segments = ids.map(path);
-        const lengths = segments.map((p) => p.getTotalLength());
-        const total = lengths.reduce((a, b) => a + b, 0);
-        const speed = opts.speed ?? 0.3; // svg units per ms
-        let travelled = 0;
-        let last = performance.now();
-        const step = (now: number) => {
-          if (!paused) travelled += (now - last) * speed;
-          last = now;
-          let d = Math.min(travelled, total);
-          let i = 0;
-          while (i < segments.length - 1 && d > lengths[i]) d -= lengths[i++];
-          const pt = segments[i].getPointAtLength(Math.min(d, lengths[i]));
-          g.setAttribute('transform', `translate(${pt.x} ${pt.y})`);
-          if (travelled < total) requestAnimationFrame(step);
-          else {
-            g.remove();
-            resolve();
-          }
-        };
-        requestAnimationFrame(step);
-      });
-    }
-
-    /** setTimeout that respects Pause. */
-    const wait = (ms: number) =>
-      new Promise<void>((r) => {
-        let acc = 0;
-        let last = performance.now();
-        const iv = window.setInterval(() => {
-          const now = performance.now();
-          if (!paused) acc += now - last;
-          last = now;
-          if (acc >= ms) {
-            window.clearInterval(iv);
-            r();
-          }
-        }, 50);
-      });
-
-    /** Collection → processing, plus the realtime / DebugView fast path. */
-    async function arrive(n: number, label: string, shape: Shape) {
-      bump('collect', n);
-      travel(['ga4p-realtime'], { speed: 0.6, shape }).then(() => bump('realtime', n));
-      await travel(['ga4p-collect-proc'], { shape, label });
-      queue += n;
-      streamPending += n;
-      setCount('queue', queue);
-    }
-
-    /** A real gtag() call from the page. */
-    async function webHit(name: string, command: string) {
-      if (command === 'event') {
-        bump('ui');
-        await travel(['ga4p-ui-dl'], { label: name });
+        if (m === 'mid') return [[a.l, a.cy], [a.l - 14, a.cy], [a.l - 14, b.cy], [b.l, b.cy]];
+        return [[a.r, a.b - 18], [width - 4, a.b - 18], [width - 4, b.cy], [b.r, b.cy]];
       }
+      if (m === 'narrow') {
+        if (id === 'sdk>collect') return [[a.r, a.cy], [width - 4, a.cy], [width - 4, b.t + 18], [b.r, b.t + 18]];
+        if (from === 'processing') return [[a.l + 7, a.b], [a.l + 7, b.cy], [b.l, b.cy]];
+        const x = a.l + (a.r - a.l) * 0.78;
+        return [[x, a.b], [x, b.t]];
+      }
+      const top = Math.max(a.t, b.t);
+      const bottom = Math.min(a.b, b.b);
+      const apart = b.l >= a.r || b.r <= a.l;
+      if (apart && (bottom - top > 16 || m === 'wide')) {
+        const right = b.l >= a.r;
+        const x1 = right ? a.r : a.l;
+        const x2 = right ? b.l : b.r;
+        if (bottom - top > 16) {
+          // Leave the upper part of Reporting to the fast path.
+          const y = id === 'processing>reporting' ? bottom - 14 : (top + bottom) / 2;
+          return [[x1, y], [x2, y]];
+        }
+        const mid = (x1 + x2) / 2;
+        return [[x1, a.cy], [mid, a.cy], [mid, b.cy], [x2, b.cy]];
+      }
+      const l = Math.max(a.l, b.l);
+      const r = Math.min(a.r, b.r);
+      if (r - l > 16) return [[(l + r) / 2, a.b], [(l + r) / 2, b.t]];
+      const y = b.t - 14;
+      return [[a.cx, a.b], [a.cx, y], [b.cx, y], [b.cx, b.t]];
+    }
+
+    /** Every connector the current source uses, drawn dim until the hit passes. */
+    function draw() {
+      const m = mode();
+      const o = map.getBoundingClientRect();
+      if (!o.width) return;
+      const rect = (k: string): Rect => {
+        const r = box(k).getBoundingClientRect();
+        const [l, t] = [r.left - o.left, r.top - o.top];
+        return { l, t, r: l + r.width, b: t + r.height, cx: l + r.width / 2, cy: t + r.height / 2 };
+      };
+      wires.setAttribute('viewBox', `0 0 ${o.width} ${o.height}`);
+      wires.replaceChildren();
+      for (const id of new Set(steps.flatMap((s) => s.links))) {
+        const pts = route(id, m, rect, o.width).map(([x, y]) => [Math.round(x) + 0.5, Math.round(y) + 0.5] as Pt);
+        const [x, y] = pts[pts.length - 1];
+        const [px, py] = pts[pts.length - 2];
+        const [dx, dy] = [Math.sign(x - px), Math.sign(y - py)];
+        const g = document.createElementNS(SVGNS, 'g');
+        g.dataset.link = id;
+        const line = document.createElementNS(SVGNS, 'path');
+        line.setAttribute('d', `M${pts.map((p) => p.join(' ')).join('L')}`);
+        const head = document.createElementNS(SVGNS, 'path');
+        head.setAttribute('class', 'g4f__tip');
+        head.setAttribute('d', `M${x} ${y}L${x - dx * 7 + dy * 4} ${y - dy * 7 + dx * 4}L${x - dx * 7 - dy * 4} ${y - dy * 7 - dx * 4}z`);
+        g.append(line, head);
+        wires.append(g);
+      }
+      paintWires();
+    }
+
+    function paintWires() {
+      wires.querySelectorAll<SVGGElement>('[data-link]').forEach((g) => {
+        const at = steps.findIndex((s) => s.links.includes(g.dataset.link!));
+        g.classList.toggle('is-now', idx >= 0 && at === idx);
+        g.classList.toggle('is-done', at < idx);
+      });
+      // The live and walked lines sit on top where lines share a run.
+      wires.querySelectorAll('.is-done').forEach((g) => wires.append(g));
+      wires.querySelectorAll('.is-now').forEach((g) => wires.append(g));
+    }
+
+    /** Move one square marker along each connector of the current step. */
+    function moveMarkers() {
+      cancelAnimationFrame(frame);
+      wires.querySelectorAll('.g4f__dot').forEach((d) => d.remove());
+      if (motion.matches || idx < 0) return;
+      const runs = steps[idx].links.flatMap((id) => {
+        const line = wires.querySelector<SVGPathElement>(`[data-link="${id}"] path`);
+        if (!line) return [];
+        const dot = document.createElementNS(SVGNS, 'rect');
+        dot.setAttribute('class', 'g4f__dot');
+        dot.setAttribute('width', '9');
+        dot.setAttribute('height', '9');
+        wires.append(dot);
+        return [{ line, dot, length: line.getTotalLength() }];
+      });
+      const start = performance.now();
+      const tick = (now: number) => {
+        const p = Math.min(1, Math.max(0, now - start) / TRAVEL);
+        for (const { line, dot, length } of runs) {
+          const pt = line.getPointAtLength(length * p);
+          dot.setAttribute('x', String(pt.x - 4.5));
+          dot.setAttribute('y', String(pt.y - 4.5));
+        }
+        if (p < 1) frame = requestAnimationFrame(tick);
+        else runs.forEach((r) => r.dot.remove());
+      };
+      if (runs.length) frame = requestAnimationFrame(tick);
+    }
+
+    // ---------------------------------------------------------- stepping
+    function render() {
+      const step = steps[idx];
+      map.classList.toggle('is-running', idx >= 0);
+      map.querySelectorAll<HTMLElement>('[data-stage]').forEach((n) => {
+        const k = n.dataset.stage!;
+        const now = !!step?.nodes.includes(k);
+        const target = box(k);
+        target.classList.toggle('is-now', now);
+        target.classList.toggle('is-done', !now && steps.slice(0, Math.max(idx, 0)).some((s) => s.nodes.includes(k)));
+        if (now) n.setAttribute('aria-current', 'step');
+        else n.removeAttribute('aria-current');
+      });
+      $('[data-say]').setAttribute('aria-live', playing ? 'off' : 'polite');
+      $('[data-where]').textContent = step ? `Step ${idx + 1} of ${steps.length} · ${step.where}` : 'One hit, four stages';
+      $('[data-line]').textContent = step
+        ? step.text
+        : 'Press Play to follow a hit from its source to a report, or Next to go one step at a time.';
+      act('back').setAttribute('aria-disabled', String(idx <= 0));
+      act('next').setAttribute('aria-disabled', String(idx >= steps.length - 1));
+      act('play').textContent = playing ? 'Pause' : idx >= steps.length - 1 ? 'Replay' : 'Play';
+      paintWires();
+    }
+
+    function go(i: number, follow = false) {
+      idx = Math.max(-1, Math.min(i, steps.length - 1));
+      render();
+      moveMarkers();
+      if (follow && step()) reveal(node(step()!.nodes[0]));
+    }
+    const step = (): Step | undefined => steps[idx];
+
+    /** On stacked layouts, keep the current box in view below the sticky bar. */
+    function reveal(el: HTMLElement) {
+      if (mode() === 'wide') return;
+      const r = el.getBoundingClientRect();
+      const bar = $('.g4f__now').getBoundingClientRect().bottom;
+      if (r.top > bar + 8 && r.bottom < window.innerHeight - 8) return;
+      el.scrollIntoView({ block: 'center', behavior: motion.matches ? 'auto' : 'smooth' });
+    }
+
+    function stop() {
+      playing = false;
+      window.clearTimeout(timer);
+    }
+    function play(from: number, follow = false) {
+      stop();
+      playing = true;
+      const advance = (i: number) => {
+        if (i >= steps.length - 1) playing = false;
+        go(i, follow);
+        timer = window.setTimeout(() => {
+          if (playing) advance(i + 1);
+          else if (!manual) playPending();
+        }, DWELL);
+      };
+      advance(from);
+    }
+
+    /** Run the newest real hit, if the web path is free and on screen. */
+    function playPending() {
+      if (pending === null || playing || manual || !visible || source !== 'web' || motion.matches) return;
+      event = pending;
+      pending = null;
+      steps = buildSteps(source, viaSgtm, event);
+      play(0);
+    }
+
+    act('back').onclick = () => {
+      if (idx <= 0) return;
+      stop();
+      manual = true;
+      go(idx - 1, true);
+    };
+    act('next').onclick = () => {
+      if (idx >= steps.length - 1) return;
+      stop();
+      manual = true;
+      go(idx + 1, true);
+    };
+    act('play').onclick = () => {
+      if (playing) {
+        stop();
+        manual = true;
+        render();
+        return;
+      }
+      manual = false;
+      play(idx >= steps.length - 1 ? 0 : idx + 1, true);
+    };
+
+    function setSource(next: Source) {
+      stop();
+      source = next;
+      event = DEFAULT_EVENT[source];
+      closeDetail();
+      map.dataset.source = source;
+      map.querySelectorAll<HTMLElement>('[data-for]').forEach((n) => (n.hidden = n.dataset.for !== source));
+      steps = buildSteps(source, viaSgtm, event);
+      idx = -1;
+      draw();
+      manual = motion.matches;
+      if (motion.matches) go(0);
+      else play(0);
+    }
+    root.querySelectorAll<HTMLInputElement>('input[name="g4f-source"]').forEach((input) => {
+      input.addEventListener('change', () => input.checked && setSource(input.value as Source));
+    });
+
+    $<HTMLInputElement>('[data-sgtm]').addEventListener('change', (e) => {
+      stop();
+      viaSgtm = (e.target as HTMLInputElement).checked;
+      map.classList.toggle('is-sgtm', viaSgtm);
+      steps = buildSteps(source, viaSgtm, event);
+      draw();
+      // Show the changed part of the path straight away.
+      manual = true;
+      go(steps.findIndex((s) => s.nodes.includes(viaSgtm ? 'sgtm' : 'collect')));
+    });
+
+    // ---------------------------------------------------------- detail
+    const detail = $('[data-info]');
+    const home = document.createComment('detail');
+    detail.before(home);
+    let open: HTMLElement | null = null;
+
+    /** Wide: below the diagram. Mid: below the row. Narrow: right after the box. */
+    function placeDetail() {
+      if (!open) return;
+      const m = mode();
+      const near = open.closest('.g4f__group') ?? open.closest('.g4f__branch') ?? open;
+      const anchor = m === 'narrow' ? near : m === 'mid' ? (open.closest('.g4f__prop') ?? open.closest('.g4f__nodes'))! : null;
+      const target: ChildNode = anchor ?? home;
+      if (target.nextSibling !== detail) target.after(detail);
+    }
+    function closeDetail(refocus = false) {
+      if (!open) return;
+      open.setAttribute('aria-expanded', 'false');
+      if (refocus) open.focus();
+      open = null;
+      detail.hidden = true;
+      home.after(detail);
+    }
+    map.querySelectorAll<HTMLElement>('[data-stage]').forEach((n) => {
+      n.setAttribute('aria-expanded', 'false');
+      n.setAttribute('aria-controls', 'g4f-detail');
+      n.addEventListener('click', () => {
+        const same = open === n;
+        closeDetail();
+        if (same) return;
+        if (playing) {
+          stop();
+          manual = true;
+          render();
+        }
+        open = n;
+        n.setAttribute('aria-expanded', 'true');
+        const text = root.querySelector(`[data-text="${n.dataset.stage}"]`)!;
+        $('[data-info-title]').textContent = text.querySelector('dt')!.textContent;
+        $('[data-info-body]').textContent = text.querySelector('dd')!.textContent;
+        detail.hidden = false;
+        placeDetail();
+        detail.scrollIntoView({ block: 'nearest', behavior: motion.matches ? 'auto' : 'smooth' });
+      });
+    });
+    act('close').onclick = () => closeDetail(true);
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && open) closeDetail(true);
+    });
+
+    // ---------------------------------------------------------- traffic
+    const counts: Record<string, number> = {};
+    const bump = (k: string, by = 1) => {
+      counts[k] = (counts[k] ?? 0) + by;
+      const el = root.querySelector(`[data-count="${k}"]`);
+      if (el) el.textContent = String(counts[k]);
+    };
+    const reset = (k: string) => {
+      const n = counts[k] ?? 0;
+      bump(k, -n);
+      return n;
+    };
+    let streamPending = 0; // waiting for the intraday export
+    const arrive = (n: number) => {
+      bump('collect', n);
+      bump('realtime', n);
+      bump('queue', n);
+      streamPending += n;
+    };
+
+    let calls = 0;
+    /** A real gtag() call from the page. */
+    function webHit(name: string, command: string) {
+      calls += 1;
+      $('[data-live]').textContent = `Live: ${calls} real gtag() call${calls === 1 ? '' : 's'} on this page. Latest: ${name}.`;
+      if (command === 'event') bump('ui');
       bump('datalayer');
       if (command !== 'event' && command !== 'config') return; // js / consent commands stay in the browser
-      await travel(['ga4p-dl-sdk'], { label: name });
       bump('sdk');
-      await wait(120); // gtag.js batches briefly before sending
-      if (viaSgtm) {
-        await travel(['ga4p-sdk-sgtm'], { label: name });
-        bump('sgtm');
-        await wait(150);
-        await travel(['ga4p-sgtm-collect'], { label: name });
-      } else {
-        await travel(['ga4p-sdk-collect'], { label: name });
-      }
-      await arrive(1, name, 'circle');
+      if (viaSgtm) bump('sgtm');
+      arrive(1);
+      pending = command === 'event' ? name : DEFAULT_EVENT.web; // config sends page_view
+      playPending();
     }
-
-    /** App events pile up on the device, then upload together. */
-    function appEvent() {
-      appStored += 1;
-      bump('app');
-      setCount('appq', appStored);
-    }
-    async function appUpload() {
-      if (appStored === 0) appEvent();
-      const n = appStored;
-      appStored = 0;
-      setCount('appq', 0);
-      const label = `batch · ${n} event${n === 1 ? '' : 's'}`;
-      await travel(['ga4p-app-collect'], { shape: 'square', label });
-      await arrive(n, label, 'square');
-    }
-
-    async function mpHit(name = MP_EVENTS[Math.floor(Math.random() * MP_EVENTS.length)]) {
-      bump('mp');
-      await travel(['ga4p-mp-collect'], { shape: 'diamond', label: name });
-      await arrive(1, name, 'diamond');
-    }
-
-    /** Light up each processing step in turn. */
-    async function runSteps() {
-      const steps = [...root.querySelectorAll<SVGGElement>('.ga4flow__step')];
-      for (const s of steps) {
-        s.classList.add('is-active');
-        await wait(110);
-        s.classList.remove('is-active');
-      }
-    }
-
-    // Compressed clock: 1 s ≈ 1 h.
-    let hours = 0;
-    let day = 1;
-    const clock = root.querySelector<HTMLElement>('[data-clock]')!;
-    const meter = root.querySelector<SVGRectElement>('[data-meter]')!;
-    let busy = false;
-    window.setInterval(async () => {
-      if (paused || busy) return;
-      hours += 1;
-      const h = hours % 24;
-      meter.setAttribute('width', String((216 * h) / 24));
-      clock.textContent = `day ${day} · ${String(h).padStart(2, '0')}:00`;
-
-      if (auto) {
-        if (Math.random() < 0.55) appEvent();
-        if (h % 5 === 2) appUpload();
-        if (h % 4 === 1) mpHit();
-      }
-      if (h === 6) {
-        // Daily cost / CRM import lands in the property.
-        travel(['ga4p-import-proc'], { shape: 'batch', label: 'cost + CRM import' }).then(() => bump('import'));
-      }
-      if (h % 3 === 0 && h !== 0 && streamPending > 0) {
-        const n = streamPending;
-        streamPending = 0;
-        travel(['ga4p-proc-bq'], { label: `intraday +${n}`, speed: 0.4 });
-      }
-      if (h === 0) {
-        day += 1;
-        clock.textContent = `day ${day} · 00:00`;
-        if (queue === 0) return;
-        busy = true;
-        const n = queue;
-        queue = 0;
-        setCount('queue', 0);
-        streamPending = 0;
-        await runSteps();
-        await Promise.all([
-          travel(['ga4p-proc-report'], { shape: 'batch', label: `${n} events · day ${day - 1}` }).then(() => bump('reporting', n)),
-          travel(['ga4p-proc-ads'], { shape: 'batch', label: 'audiences · key events' }).then(() => bump('ads')),
-          travel(['ga4p-proc-bq'], { shape: 'batch', label: `events_day${day - 1}` }).then(() => bump('bigquery', n)),
-        ]);
-        await travel(['ga4p-bq-wh'], { shape: 'batch', label: `load ${n} rows` });
-        bump('warehouse', n);
-        busy = false;
-      }
-    }, 1000);
-
-    // Real hits from the page, plus anything gtag() queued before this script ran.
     window.addEventListener('ga4:hit', (e) => {
       const d = (e as CustomEvent<{ command: string; name: string }>).detail;
       webHit(d.name, d.command);
     });
-    const globals = window as unknown as Record<string, unknown>;
-    const early = (root.dataset.queue ? (globals[root.dataset.queue] as unknown[] | undefined) : undefined) ?? [];
-    early.forEach((args, i) => {
-      const a = Array.from(args as ArrayLike<unknown>);
-      const command = String(a[0] ?? '');
-      window.setTimeout(() => webHit(command === 'event' ? String(a[1]) : command, command), 400 + i * 450);
-    });
 
-    // Controls.
-    const btn = (action: string) => root.querySelector<HTMLButtonElement>(`[data-action="${action}"]`)!;
-    btn('web').onclick = () => {
+    const globals = window as unknown as Record<string, unknown>;
+    act('hit').onclick = () => {
+      // The visitor asked for this hit, so it takes over the diagram.
+      if (source !== 'web') {
+        $<HTMLInputElement>('input[value="web"]').checked = true;
+        setSource('web');
+      }
+      stop();
+      manual = false;
       const gtag = root.dataset.send ? (globals[root.dataset.send] as ((...a: unknown[]) => void) | undefined) : undefined;
       if (gtag) gtag('event', 'diagram_test_hit', { source: 'data_flow_diagram' });
-      else webHit('diagram_test_hit', 'event');
+      if (!gtag) webHit('diagram_test_hit', 'event');
+      if (motion.matches) {
+        event = 'diagram_test_hit';
+        pending = null;
+        steps = buildSteps(source, viaSgtm, event);
+        manual = true;
+        go(0);
+      }
     };
-    btn('app').onclick = () => {
-      const n = 2 + Math.floor(Math.random() * 4);
-      for (let i = 0; i < n; i++) appEvent();
-      appUpload();
-    };
-    btn('mp').onclick = () => mpHit();
-    const toggle = (action: string, set: (on: boolean) => void, labels?: [string, string]) => {
-      const b = btn(action);
-      b.onclick = () => {
-        const on = b.getAttribute('aria-pressed') !== 'true';
-        b.setAttribute('aria-pressed', String(on));
-        if (labels) b.textContent = on ? labels[1] : labels[0];
-        set(on);
-      };
-    };
-    toggle('sgtm', (on) => {
-      viaSgtm = on;
-      root.classList.toggle('is-sgtm', on);
-    });
-    toggle('auto', (on) => (auto = on));
-    toggle('pause', (on) => (paused = on), ['Pause', 'Resume']);
 
-    // Explanations.
-    const title = root.querySelector<HTMLElement>('[data-explain-title]')!;
-    const body = root.querySelector<HTMLElement>('[data-explain-body]')!;
-    root.querySelectorAll<SVGGElement>('[data-stage]').forEach((node) => {
-      const show = (e: Event) => {
-        e.stopPropagation();
-        const s = stages[node.dataset.stage!];
-        if (!s) return;
-        root.querySelectorAll('.is-selected').forEach((n) => n.classList.remove('is-selected'));
-        node.classList.add('is-selected');
-        title.textContent = s.title;
-        body.textContent = s.body;
-      };
-      node.addEventListener('click', show);
-      node.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          show(e);
+    // Compressed clock: 1 s = 1 h. Runs only while the simulator is open.
+    const sim = $<HTMLDetailsElement>('[data-sim]');
+    let auto = true;
+    let paused = motion.matches;
+    let hours = 0;
+    const appUpload = () => {
+      if (!counts.appq) {
+        bump('app');
+        bump('appq');
+      }
+      arrive(reset('appq'));
+    };
+    const mpHit = () => {
+      bump('mp');
+      arrive(1);
+    };
+    const paintClock = (last = '') => {
+      const h = hours % 24;
+      $('[data-clock]').textContent = `day ${Math.floor(hours / 24) + 1} · ${String(h).padStart(2, '0')}:00${last}`;
+      $('[data-meter]').style.width = `${(h / 24) * 100}%`;
+    };
+    window.setInterval(() => {
+      if (paused || !sim.open) return;
+      hours += 1;
+      const h = hours % 24;
+      paintClock();
+      if (auto) {
+        if (Math.random() < 0.55) {
+          bump('app');
+          bump('appq');
         }
-      });
+        if (h % 5 === 2) appUpload();
+        if (h % 4 === 1) mpHit();
+      }
+      if (h === 6) bump('import'); // daily cost / CRM file
+      if (h % 3 === 0 && streamPending) {
+        bump('intraday', streamPending);
+        streamPending = 0;
+      }
+      if (h === 0 && counts.queue) {
+        const n = reset('queue');
+        bump('reporting', n);
+        bump('ads');
+        bump('bigquery', n);
+        bump('warehouse', n);
+      }
+    }, 1000);
+    act('app').onclick = () => {
+      const n = 2 + Math.floor(Math.random() * 4);
+      bump('app', n);
+      bump('appq', n);
+      appUpload();
+      $('[data-live]').textContent = `Simulated: an app batch of ${n} event${n === 1 ? '' : 's'} was collected.`;
+    };
+    act('mp').onclick = () => {
+      mpHit();
+      $('[data-live]').textContent = `Simulated: ${MP_EVENTS[Math.floor(Math.random() * MP_EVENTS.length)]} was collected.`;
+    };
+    act('auto').onclick = () => {
+      auto = !auto;
+      act('auto').setAttribute('aria-pressed', String(auto));
+    };
+    const paintPause = () => (act('pause').textContent = paused ? 'Start clock' : 'Pause clock');
+    act('pause').onclick = () => {
+      paused = !paused;
+      paintPause();
+    };
+    paintPause();
+
+    // ---------------------------------------------------------- start
+    new ResizeObserver(() => {
+      placeDetail();
+      draw();
+    }).observe(map);
+    document.fonts?.ready.then(draw);
+    render();
+
+    // Calls gtag() queued before this script ran, then one calm run when first seen.
+    const early = (root.dataset.queue ? (globals[root.dataset.queue] as unknown[] | undefined) : undefined) ?? [];
+    Array.from(early).forEach((args) => {
+      const a = Array.from(args as ArrayLike<unknown>);
+      const command = String(a[0] ?? '');
+      webHit(command === 'event' ? String(a[1]) : command, command);
     });
+    pending ??= event;
+    new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        if (visible) playPending();
+      },
+      { rootMargin: '0px 0px -35% 0px' },
+    ).observe(map);
   }
 
   document.querySelectorAll<HTMLElement>('[data-ga4flow]').forEach(init);
 </script>
 
-<style>
-  .ga4flow {
+<style is:global>
+  .g4f {
+    --g4f-hot: var(--swatch-5);
+    --g4f-dim: #a0a0a0;
+    --g4f-line: #6a6a6a;
+    container: g4f / inline-size;
+    max-width: 100rem;
     margin: var(--space-4) 0 0;
-    border: 1px solid var(--color-rule);
-    padding: var(--space-2);
-    background: #050505;
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--color-text);
   }
 
-  .ga4flow__bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 8px;
-    margin-bottom: var(--space-1);
+  .g4f [hidden] {
+    display: none;
   }
 
-  .ga4flow__kicker {
-    font-size: var(--text-10);
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: var(--color-muted);
+  .g4f p {
+    margin: 0;
+    max-width: none;
   }
 
-  .ga4flow__clock {
-    font-size: var(--text-11);
-    font-variant-numeric: tabular-nums;
-    margin-left: 6px;
-  }
-
-  .ga4flow__spacer {
-    flex: 1;
-  }
-
-  .ga4flow__btn {
+  .g4f button {
     font-family: var(--font-mono);
-    font-size: var(--text-10);
-    padding: 4px 8px;
-    background: transparent;
-    border: 1px solid var(--border-medium);
-    color: var(--color-text);
+    border-radius: 0;
     cursor: pointer;
   }
 
-  .ga4flow__btn:hover,
-  .ga4flow__btn[aria-pressed='true'] {
+  .g4f .g4f__title {
+    margin: 0 0 var(--space-2);
+    padding: 0;
+    border: 0;
+    font-size: var(--text-24);
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
+
+  /* ---------------------------------------------------------- controls */
+  .g4f__pick {
+    margin: 0 0 var(--space-2);
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+
+  .g4f__pick legend {
+    padding: 0;
+    margin-bottom: 6px;
+    font: 700 13px/1.4 var(--font-sans);
+  }
+
+  .g4f__pick-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 36rem;
+    border: 1px solid var(--color-text);
+  }
+
+  .g4f__source {
+    position: relative;
+    display: flex;
+    cursor: pointer;
+  }
+
+  .g4f__source + .g4f__source {
+    border-left: 1px solid var(--color-text);
+  }
+
+  .g4f__source input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .g4f__source span {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 4px 6px;
+    font-size: 14px;
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  .g4f__source input:hover + span {
+    background: #1c1c1c;
+  }
+
+  .g4f__source input:checked + span {
     background: var(--color-text);
     color: var(--color-bg);
   }
 
-  .ga4flow__scroll {
-    overflow-x: auto;
+  .g4f__source input:focus-visible + span {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
   }
 
-  .ga4flow__svg {
-    display: block;
+  .g4f__btn {
+    min-height: 40px;
+    padding: 6px 14px;
+    background: var(--color-bg);
+    border: 1px solid var(--g4f-line);
+    color: var(--color-text);
+    font-size: 14px;
+    line-height: 1.3;
+  }
+
+  .g4f__btn:hover,
+  .g4f__btn--main,
+  .g4f__btn[aria-pressed='true'] {
+    background: var(--color-text);
+    border-color: var(--color-text);
+    color: var(--color-bg);
+  }
+
+  .g4f__btn--main:hover {
+    background: var(--color-bg);
+    color: var(--color-text);
+  }
+
+  .g4f__btn[aria-disabled='true'] {
+    background: var(--color-bg);
+    border-color: var(--color-rule);
+    color: #8a8a8a;
+    cursor: default;
+  }
+
+  .g4f__now {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: grid;
+    gap: 10px;
+    padding: 12px 0;
+    background: var(--color-bg);
+    border-top: 1px solid var(--color-rule);
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .g4f__say {
+    min-height: 7.6rem;
+  }
+
+  .g4f__where {
+    font: 700 13px/1.4 var(--font-sans);
+    color: var(--g4f-hot);
+  }
+
+  .g4f .g4f__line {
+    margin-top: 4px;
+    font-size: 15px;
+    line-height: 1.5;
+    max-width: 46rem;
+  }
+
+  .g4f__ctl {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.3fr;
+    gap: 8px;
+  }
+
+  /* ---------------------------------------------------------- map, narrow first */
+  .g4f__map {
+    --mode: narrow;
+    position: relative;
+    display: grid;
+    gap: 34px;
+    padding: var(--space-3) 20px var(--space-3) 0; /* right gutter carries the bypass lines */
+  }
+
+  .g4f__wires {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    height: auto;
-    font-family: var(--font-mono);
-  }
-
-  @media (max-width: 900px) {
-    .ga4flow__svg {
-      width: 900px;
-    }
-  }
-
-  .ga4flow__col {
-    font-size: 11px;
-    letter-spacing: 0.15em;
-    fill: var(--color-text);
-  }
-
-  .ga4flow__frame {
-    fill: none;
-    stroke: var(--border-medium);
-    stroke-dasharray: 3 4;
-  }
-
-  .ga4flow__label {
-    font-size: 10px;
-    letter-spacing: 0.15em;
-    fill: var(--color-muted);
-  }
-
-  .ga4flow__note {
-    font-size: 10px;
-    fill: var(--color-muted);
-  }
-
-  .ga4flow__link {
-    fill: none;
-    stroke: #6a6a6a;
-    stroke-width: 1.2;
-  }
-
-  .ga4flow__link--dashed {
-    stroke-dasharray: 4 4;
-  }
-
-  .ga4flow__arrowhead {
-    fill: #6a6a6a;
-  }
-
-  .ga4flow__node,
-  .ga4flow__step {
-    cursor: pointer;
-    outline: none;
-  }
-
-  .ga4flow__node > rect:first-child {
-    fill: #000;
-    stroke: var(--color-text);
-    stroke-width: 1;
-  }
-
-  .ga4flow__node--optional > rect:first-child {
-    stroke-dasharray: 4 3;
-    stroke: #8a8a8a;
-  }
-
-  .is-sgtm .ga4flow__node--optional > rect:first-child {
-    stroke: var(--color-text);
-    stroke-dasharray: none;
-  }
-
-  .ga4flow__node:hover > rect:first-child,
-  .ga4flow__node:focus-visible > rect:first-child {
-    fill: #161616;
-  }
-
-  .ga4flow__node.is-selected > rect:first-child {
-    stroke-width: 2.5;
-  }
-
-  .ga4flow__node.is-pulse > rect:first-child {
-    animation: ga4flow-pulse 0.6s ease-out;
-  }
-
-  @keyframes ga4flow-pulse {
-    from {
-      fill: #3a3a3a;
-    }
-    to {
-      fill: #000;
-    }
-  }
-
-  .ga4flow__step rect {
-    fill: transparent;
-    stroke: #2a2a2a;
-  }
-
-  .ga4flow__step:hover rect,
-  .ga4flow__step:focus-visible rect {
-    stroke: var(--color-text);
-  }
-
-  .ga4flow__step.is-selected rect {
-    stroke: var(--color-text);
-    stroke-width: 2;
-  }
-
-  .ga4flow__step.is-active rect {
-    fill: var(--color-text);
-  }
-
-  .ga4flow__step-text {
-    font-size: 11.5px;
-    fill: var(--color-text);
+    height: 100%;
+    overflow: visible;
     pointer-events: none;
   }
 
-  .ga4flow__step.is-active .ga4flow__step-text {
-    fill: #000;
+  .g4f__wires path {
+    fill: none;
+    stroke: #5a5a5a;
+    stroke-width: 1;
   }
 
-  .ga4flow__name {
-    font-size: 14px;
+  .g4f__wires .g4f__tip {
+    fill: #5a5a5a;
+    stroke: none;
+  }
+
+  .g4f__wires [data-link='collect>reporting'] path:first-child {
+    stroke-dasharray: 5 4;
+  }
+
+  .g4f__wires .is-done path {
+    stroke: var(--color-text);
+  }
+
+  .g4f__wires .is-done .g4f__tip {
     fill: var(--color-text);
+    stroke: none;
   }
 
-  .ga4flow__sub {
-    font-size: 11px;
-    fill: #9a9a9a;
+  .g4f__wires .is-now path {
+    stroke: var(--g4f-hot);
+    stroke-width: 2;
   }
 
-  .ga4flow__count {
-    font-size: 12px;
-    fill: var(--color-text);
-    font-variant-numeric: tabular-nums;
+  .g4f__wires .is-now .g4f__tip {
+    fill: var(--g4f-hot);
+    stroke: none;
   }
 
-  .ga4flow__meter {
-    fill: #1c1c1c;
+  .g4f__dot {
+    fill: var(--g4f-hot);
   }
 
-  .ga4flow__meter-fill {
-    fill: #6a6a6a;
+  .g4f__stage {
+    min-width: 0;
   }
 
-  .ga4flow__packet {
-    fill: #fff;
+  .g4f__head {
+    font: 700 14px/1.4 var(--font-sans);
   }
 
-  .ga4flow__packet--batch {
-    fill: #f2d230;
+  .g4f .g4f__head {
+    margin-bottom: 10px;
   }
 
-  .ga4flow__packet-label {
-    font-size: 10px;
-    fill: #fff;
-    paint-order: stroke;
-    stroke: #000;
-    stroke-width: 3px;
+  .g4f__head span {
+    margin-right: 4px;
+    color: var(--g4f-dim);
   }
 
-  .ga4flow__explain {
-    border-top: 1px solid var(--color-rule);
-    margin-top: var(--space-1);
-    padding-top: var(--space-1);
-    font-size: var(--text-12);
-    min-height: 5.5em;
+  .g4f__nodes {
+    display: grid;
+    gap: 26px;
   }
 
-  .ga4flow__explain p {
-    margin: 2px 0 0;
-    color: var(--color-muted);
-    max-width: 75rem;
+  .g4f__stage--4 .g4f__nodes,
+  .g4f__stage--4 .g4f__head {
+    padding-left: 24px; /* left gutter carries the lines out of the property */
   }
 
-  .ga4flow__legend {
+  .g4f__stage--4 .g4f__nodes {
+    gap: 22px;
+  }
+
+  .g4f__node {
+    position: relative;
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
-    margin-top: var(--space-1);
-    font-size: var(--text-10);
-    color: var(--color-muted);
+    flex-direction: column;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 12px;
+    background: var(--color-bg);
+    border: 1px solid var(--g4f-line);
+    color: var(--color-text);
+    text-align: left;
   }
 
-  .ga4flow__legend span {
-    display: inline-flex;
+  .g4f__name,
+  .g4f__sub,
+  .g4f__ep {
+    display: block;
+  }
+
+  .g4f__name {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  .g4f__sub,
+  .g4f__ep {
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--g4f-dim);
+  }
+
+  .g4f__ep b {
+    display: inline-block;
+    min-width: 2.6em;
+    font: 700 12px/1.4 var(--font-sans);
+  }
+
+  .g4f__map[data-source='web'] [data-ep='web'],
+  .g4f__map[data-source='app'] [data-ep='app'],
+  .g4f__map[data-source='mp'] [data-ep='mp'] {
+    color: var(--color-text);
+  }
+
+  .g4f__node:hover,
+  .g4f__step:hover {
+    background: #1c1c1c;
+  }
+
+  .g4f__node[aria-expanded='true'],
+  .g4f__step[aria-expanded='true'] {
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+
+  .g4f__node[aria-expanded='true'] :is(.g4f__sub, .g4f__ep) {
+    color: #333;
+  }
+
+  .g4f__node.is-done,
+  .g4f__prop.is-done {
+    border-color: var(--color-text);
+  }
+
+  .g4f__node.is-now,
+  .g4f__prop.is-now {
+    border-color: var(--g4f-hot);
+    outline: 1px solid var(--g4f-hot);
+    outline-offset: 0;
+  }
+
+  .g4f__node.is-now:not([aria-expanded='true']) .g4f__name,
+  .g4f__prop.is-now .g4f__node:not([aria-expanded='true']) .g4f__name {
+    color: var(--g4f-hot);
+  }
+
+  .g4f__node:focus-visible,
+  .g4f__step:focus-visible {
+    z-index: 1;
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .g4f__branch {
+    position: relative;
+  }
+
+  .g4f__switch {
+    display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 10px;
+    min-height: 40px;
+    font-size: 14px;
+    cursor: pointer;
   }
 
-  .ga4flow__shape {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #fff;
-    display: inline-block;
+  .g4f__switch input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    flex: none;
   }
 
-  .ga4flow__shape--sq {
-    border-radius: 0;
+  .g4f__branch .g4f__node {
+    border-style: dashed;
   }
 
-  .ga4flow__shape--dia {
-    border-radius: 0;
-    transform: rotate(45deg) scale(0.85);
+  .g4f__map:not(.is-sgtm) .g4f__branch .g4f__node:not([aria-expanded='true']) .g4f__name {
+    color: var(--g4f-dim);
   }
 
-  .ga4flow__shape--batch {
-    background: #f2d230;
+  .is-sgtm .g4f__branch .g4f__node {
+    border-style: solid;
   }
 
-  .ga4flow__dash {
-    width: 16px;
-    border-top: 1px dashed #8a8a8a;
-    display: inline-block;
+  .g4f .g4f__lane {
+    display: none;
+  }
+
+  .g4f__prop {
+    position: relative;
+    background: var(--color-bg);
+    border: 1px solid var(--g4f-line);
+  }
+
+  .g4f__node--prop {
+    border: 0;
+  }
+
+  .g4f__group {
+    padding: 8px 12px 10px;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .g4f__group p {
+    margin-bottom: 6px;
+    font: 700 13px/1.4 var(--font-sans);
+    color: var(--g4f-dim);
+  }
+
+  /* While the hit is being processed, the four questions light up in turn. */
+  .g4f__prop.is-now .g4f__groups p {
+    animation: g4f-lit 1ms linear both;
+  }
+
+  .g4f__prop.is-now .g4f__group:nth-child(1) p {
+    animation-delay: 0.5s;
+  }
+
+  .g4f__prop.is-now .g4f__group:nth-child(2) p {
+    animation-delay: 1s;
+  }
+
+  .g4f__prop.is-now .g4f__group:nth-child(3) p {
+    animation-delay: 1.5s;
+  }
+
+  .g4f__prop.is-now .g4f__group:nth-child(4) p {
+    animation-delay: 2s;
+  }
+
+  @keyframes g4f-lit {
+    to {
+      color: var(--g4f-hot);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ga4flow__node.is-pulse > rect:first-child {
+    .g4f__prop.is-now .g4f__groups p {
       animation: none;
+      color: var(--g4f-hot);
+    }
+  }
+
+  /* Too little height to give the step bar a permanent place. */
+  @media (max-height: 540px) {
+    .g4f__now {
+      position: static;
+    }
+  }
+
+  .g4f__group > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .g4f__step {
+    position: relative;
+    min-height: 40px;
+    padding: 5px 10px;
+    background: var(--color-bg);
+    border: 1px solid #4a4a4a;
+    color: var(--color-text);
+    font-size: 13px;
+    line-height: 1.35;
+    text-align: left;
+  }
+
+  .g4f__group--in {
+    border-top-style: dashed;
+    border-top-color: var(--g4f-line);
+  }
+
+  /* ---------------------------------------------------------- detail */
+  .g4f__detail {
+    position: relative;
+    z-index: 1;
+    padding: 14px;
+    background: #141414;
+    border: 1px solid var(--color-text);
+    scroll-margin: 200px 0 72px;
+  }
+
+  .g4f__detail-title {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  .g4f .g4f__detail-body {
+    margin: 6px 0 12px;
+    max-width: 46rem;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #c4c4c4;
+  }
+
+  .g4f__prop .g4f__detail {
+    border-width: 1px 0;
+  }
+
+  /* ---------------------------------------------------------- footer */
+  .g4f__key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    padding: 12px 0;
+    border-top: 1px solid var(--color-rule);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--g4f-dim);
+  }
+
+  .g4f__key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .g4f__sw {
+    width: 18px;
+    border-top: 2px solid var(--g4f-hot);
+  }
+
+  .g4f__sw--done {
+    border-top: 1px solid var(--color-text);
+  }
+
+  .g4f__sw--dash {
+    border-top: 1px dashed var(--g4f-dim);
+  }
+
+  .g4f__live {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 20px;
+    padding: 12px 0;
+    border-top: 1px solid var(--color-rule);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .g4f__live p {
+    overflow-wrap: anywhere;
+  }
+
+  .g4f .g4f__more {
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--color-rule);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .g4f__more:last-child {
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .g4f__more summary {
+    margin: 0;
+    padding: 10px 0;
+    min-height: 40px;
+    cursor: pointer;
+  }
+
+  .g4f__more-body {
+    padding-bottom: var(--space-2);
+  }
+
+  .g4f .g4f__more-body > p {
+    max-width: 46rem;
+    color: #c4c4c4;
+  }
+
+  .g4f__simbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 14px 0;
+  }
+
+  .g4f__clock {
+    flex: 1 1 12rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .g4f__meter {
+    display: block;
+    height: 4px;
+    margin-top: 4px;
+    background: #2e2e2e;
+  }
+
+  .g4f__meter i {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: var(--color-text);
+  }
+
+  .g4f__counts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    column-gap: 28px;
+    margin: 0;
+  }
+
+  .g4f__counts > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 0;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .g4f__counts dt {
+    margin: 0;
+    font-weight: 400;
+    color: var(--g4f-dim);
+  }
+
+  .g4f__counts dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .g4f__all {
+    display: grid;
+    gap: 18px 40px;
+    margin: 6px 0 var(--space-3);
+  }
+
+  .g4f__all dt {
+    margin: 0;
+    font-weight: 400;
+    color: var(--color-text);
+  }
+
+  .g4f__all dd {
+    margin: 2px 0 0;
+    color: var(--g4f-dim);
+  }
+
+  /* ---------------------------------------------------------- mid: stages are rows */
+  @container g4f (min-width: 600px) {
+    .g4f__now {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .g4f__say {
+      min-height: 6rem;
+    }
+
+    .g4f__ctl {
+      grid-template-columns: auto auto 6.4rem;
+    }
+
+    .g4f__map {
+      --mode: mid;
+      gap: 38px;
+      padding-right: 0;
+    }
+
+    .g4f__stage {
+      display: grid;
+      grid-template-columns: 7.2rem minmax(0, 1fr);
+      column-gap: 22px;
+    }
+
+    .g4f__stage > :not(.g4f__head) {
+      grid-column: 2;
+    }
+
+    .g4f .g4f__head {
+      margin: 9px 0 0;
+    }
+
+    .g4f__nodes {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 26px;
+    }
+
+    .g4f__stage--4 .g4f__nodes,
+    .g4f__stage--4 .g4f__head {
+      padding-left: 0;
+    }
+
+    .g4f__stage--4 .g4f__nodes {
+      gap: 22px;
+    }
+
+    .g4f__stage > .g4f__detail {
+      margin-top: 14px;
+    }
+
+    /* Collection first, so the fast path leaves on its free side. */
+    .g4f__branch {
+      order: 2;
+      display: flex;
+      flex-direction: column-reverse;
+      justify-content: flex-end;
+    }
+
+    .g4f__groups {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .g4f__group:nth-child(even) {
+      border-left: 1px solid var(--color-rule);
+    }
+
+    .g4f__all {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* ---------------------------------------------------------- wide: stages are columns */
+  @container g4f (min-width: 1000px) {
+    .g4f__say {
+      min-height: 4.9rem;
+    }
+
+    .g4f__now {
+      position: static;
+    }
+
+    .g4f__map {
+      --mode: wide;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 1.15fr);
+      gap: clamp(36px, 4cqi, 72px);
+      align-items: stretch;
+    }
+
+    .g4f__stage {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .g4f .g4f__head {
+      margin: 0 0 10px;
+    }
+
+    .g4f__nodes {
+      grid-auto-flow: row;
+      gap: 26px;
+      align-content: start;
+    }
+
+    .g4f__stage--4 .g4f__nodes {
+      gap: 26px;
+    }
+
+    .g4f__branch {
+      order: 0;
+      display: block;
+    }
+
+    .g4f__step {
+      min-height: 34px;
+    }
+
+    .g4f .g4f__lane {
+      display: block;
+      height: 46px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--g4f-dim);
+    }
+
+    .g4f__detail {
+      margin-bottom: var(--space-2);
+      scroll-margin-top: 16px;
+    }
+
+    .g4f__all {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 </style>

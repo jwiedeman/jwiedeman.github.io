@@ -1,0 +1,630 @@
+# Media buying, auctions, measurement as buyers use it, and creative.
+
+# Pricing and return
+- term: Cost per mille
+  short: CPM
+  aka: [cost per thousand impressions]
+  field: Advertising
+  def: The price of 1,000 ad impressions. It compares the cost of media across channels, but says nothing about whether anyone noticed or acted.
+  formula: ad cost / impressions x 1,000
+  see: [Effective CPM]
+
+- term: Effective CPM
+  short: eCPM
+  field: Advertising
+  def: What 1,000 impressions really cost or earned, worked out after the fact for ads priced another way, such as per click. Publishers use it to compare revenue across buyers. CPM alone usually means the agreed price.
+  formula: total cost or revenue / impressions x 1,000
+  see: [Cost per mille]
+
+- term: Cost per click
+  short: CPC
+  aka: [pay per click, PPC]
+  field: Advertising
+  def: The price paid when someone clicks an ad. Average CPC is what clicks cost in practice. Maximum CPC is the most you agreed to bid, and the two are often different.
+  formula: ad cost / clicks
+
+- term: Cost per acquisition
+  short: CPA
+  aka: [cost per action, cost per conversion]
+  field: Advertising
+  def: Ad cost divided by the conversions credited to the ads. The conversion can be any action, such as a sign-up or a repeat order, so it is not the same as customer acquisition cost, which counts only new customers and usually more than media cost.
+  formula: ad cost / conversions
+  see: [Incremental cost per acquisition, Customer acquisition cost]
+
+- term: Cost per view
+  short: CPV
+  field: Advertising
+  def: The price of one video ad view. Each platform decides what counts as a view, by seconds watched, a click or both, so CPVs from two platforms are rarely comparable.
+  formula: ad cost / video views
+  see: [Cost per completed view]
+
+- term: Cost per completed view
+  short: CPCV
+  field: Advertising
+  def: The price of one video ad played to the end. Common in streaming TV and online video, where a plain view can mean a few seconds.
+  formula: ad cost / completed views
+  see: [Cost per view]
+
+- term: Click-through rate
+  short: CTR
+  field: Advertising
+  def: The share of impressions that led to a click. It measures how well an ad earns a click from its audience and placement, not whether the click was worth anything. Some platforms count all clicks on the ad and others only clicks to the site.
+  formula: clicks / impressions x 100
+
+- term: Return on ad spend
+  short: ROAS
+  field: Advertising
+  def: Revenue credited to ads divided by what the ads cost. A ROAS of 4 means $4 of revenue per $1 spent. It is not ROI, which subtracts costs and measures profit.
+  formula: revenue credited to ads / ad cost
+  see: [Break-even ROAS, Incremental ROAS, Marketing efficiency ratio]
+
+- term: Break-even ROAS
+  field: Advertising
+  def: The ROAS at which gross profit from the credited sales just covers the ad cost. With a 25% margin it is 4. Use the margin after all costs that rise with each sale, not only product cost.
+  formula: 1 / contribution margin before ad cost, as a decimal
+  see: [Return on ad spend]
+
+- term: Incremental ROAS
+  short: iROAS
+  field: Advertising
+  def: Revenue the ads caused, divided by their cost. It comes from an experiment or a model that estimates what would have sold anyway. Platform ROAS counts credited sales, including ones that would have happened without the ad.
+  formula: incremental revenue / ad cost
+  see: [Incrementality, Return on ad spend]
+
+- term: Incremental cost per acquisition
+  short: iCPA
+  field: Advertising
+  def: Ad cost divided by the conversions the ads caused, usually measured against a holdout group. If ads costing $1,000 were credited with 100 conversions but caused 40, the CPA is $10 and the iCPA is $25.
+  formula: ad cost / incremental conversions
+  see: [Incrementality, Cost per acquisition]
+
+- term: Marginal ROAS
+  short: mROAS
+  field: Advertising
+  def: The return on the next dollar of ad spend, not the average of all dollars so far. It falls as a channel saturates, so a campaign with a high average ROAS can still be a poor place to add budget.
+  formula: change in revenue / change in ad cost
+  see: [Return on ad spend]
+
+- term: Marketing efficiency ratio
+  short: MER
+  aka: [blended ROAS]
+  field: Advertising
+  def: All revenue divided by all ad or marketing spend, with no attempt to credit channels. It avoids attribution disputes but includes sales no ad caused. Teams differ on whether agency fees and tools count as spend.
+  formula: total revenue / total marketing spend
+  see: [Return on ad spend]
+
+# Search
+- term: Ad Rank
+  field: Advertising
+  def: The value Google Ads uses to decide whether a search ad shows and where. It combines the bid with ad and landing page quality, the context of the search and other factors, so the highest bid does not always win.
+  see: [Quality Score]
+
+- term: Quality Score
+  field: Advertising
+  def: A 1 to 10 diagnostic for a keyword in Google Ads, based on expected click-through rate, ad relevance and landing page experience. It is a report on past performance and is not itself used in the auction, which measures quality fresh each time.
+  see: [Ad Rank]
+
+- term: Impression share
+  short: IS
+  field: Advertising
+  def: Impressions received as a share of those the ads were eligible for. The rest was lost to budget or to rank, and the two have different fixes. It covers only auctions your targeting could enter, not the whole market.
+  formula: impressions / eligible impressions x 100
+  see: [Share of voice]
+
+- term: Broad match
+  field: Advertising
+  def: A keyword setting that lets an ad show on searches related to the keyword's meaning, including ones that do not contain its words. It reaches furthest and leans most on automated bidding and negative keywords for control.
+  see: [Phrase match, Exact match, Negative keyword]
+
+- term: Phrase match
+  field: Advertising
+  def: A keyword setting that shows ads on searches that include the meaning of the keyword. Despite the name, the search does not need to contain the exact phrase.
+  see: [Broad match, Exact match]
+
+- term: Exact match
+  field: Advertising
+  def: A keyword setting that shows ads on searches with the same meaning or intent as the keyword. It is the tightest option but no longer literal, since platforms also match close variants such as plurals and rewordings.
+  see: [Broad match, Phrase match]
+
+- term: Negative keyword
+  field: Advertising
+  def: A word or phrase that stops an ad from showing on searches that match it. Negative match types work more literally than ordinary ones, so synonyms and other variants often have to be added separately.
+  see: [Search terms report]
+
+- term: Search terms report
+  aka: [search query report, SQR]
+  field: Advertising
+  def: The list of real searches that triggered your ads. A keyword is what you bid on and a search term is what the person typed. Platforms leave some low-volume searches out.
+  see: [Negative keyword]
+
+- term: Brand bidding
+  aka: [branded search ads]
+  field: Advertising
+  def: Buying search ads on your own brand name, or a competitor's. Ads on your own name usually report a very high ROAS, but many of those people would have arrived anyway, so incrementality is the question to test.
+  docs: concepts/seo/brand-vs-nonbrand-traffic
+  see: [Incrementality]
+
+- term: Shopping ad
+  aka: [product listing ad, PLA]
+  field: Advertising
+  def: A search ad with a product image, price and store name, built from a product feed. There are no keywords to choose in the usual sense, so the titles and attributes in the feed do much of the targeting.
+  see: [Product feed]
+
+- term: Product feed
+  aka: [product catalog, data feed]
+  field: Advertising
+  def: A structured file or connection that lists products with fields such as ID, title, price, stock and image. Shopping and dynamic ads are built from it. Its IDs must match the ones the site's tags send.
+  see: [Shopping ad, Dynamic product ad]
+
+- term: Performance Max
+  short: PMax
+  field: Advertising
+  def: A Google Ads campaign type that runs across Google's channels from one budget and one set of assets, with automated bidding and placement. It is not a bidding strategy, and it gives less placement detail and control than single-channel campaigns.
+
+# Bidding and delivery
+- term: Automated bidding
+  aka: [auto-bidding]
+  covers: [Smart Bidding]
+  field: Advertising
+  def: Letting the ad platform set bids to meet a goal, such as the most conversions within a budget. Smart Bidding is Google's name for the strategies that optimize for conversions in every auction. The result is only as good as the conversion data it learns from.
+  see: [Target CPA, Target ROAS]
+
+- term: Target CPA
+  short: tCPA
+  field: Advertising
+  def: An automated bidding setting that aims for an average cost per conversion. It is a target for the average, not a cap, so single conversions can cost much more. A target set too low cuts volume.
+  see: [Cost per acquisition, Bid cap, Automated bidding]
+
+- term: Target ROAS
+  short: tROAS
+  field: Advertising
+  def: An automated bidding setting that aims for an average conversion value per unit of ad cost. It needs a value on each conversion. A higher target means stricter bidding and usually less spend.
+  see: [Return on ad spend, Automated bidding]
+
+- term: Bid cap
+  field: Advertising
+  def: The most a platform may bid in any one auction. A cost cap instead limits the average cost per result, so single bids can go above it.
+  see: [Target CPA]
+
+- term: Budget pacing
+  aka: [pacing]
+  field: Advertising
+  def: How evenly a budget is spent over its period. Underpacing means spend is behind plan and overpacing means it will run out early. Even pacing is only right when demand is even.
+  formula: actual spend / planned spend to date x 100
+  see: [Flighting]
+
+- term: Dayparting
+  aka: [ad scheduling]
+  field: Advertising
+  def: Running ads, or changing bids, by time of day or day of week. In TV, a daypart is a standard block of hours, such as prime time, with its own price. Check which time zone the schedule uses.
+
+- term: Offline conversion import
+  short: OCI
+  field: Advertising
+  def: Sending sales that closed away from the website back to the ad platform, matched by a click ID or customer details. It lets bidding learn from real deals instead of form fills.
+  docs: concepts/tracking/offline-tracking
+  see: [Automated bidding]
+
+# Reach and audiences
+- term: Impression
+  field: Advertising
+  def: One count of an ad being served or shown. Definitions vary on whether it must have loaded or begun to appear, and an impression does not mean a person saw it. That is what viewability tries to add.
+  see: [Viewability]
+
+- term: Frequency
+  field: Advertising
+  def: The average number of times each reached person was shown the ad. An average can mislead, since a few people may see it 20 times while most see it once.
+  formula: impressions / reach
+  see: [Frequency capping]
+
+- term: Frequency capping
+  aka: [frequency cap]
+  field: Advertising
+  def: A limit on how often one person sees an ad in a given period. It works only where the platform can recognize the person, so caps leak across devices, browsers and separate buying platforms.
+  docs: concepts/tracking/cookie-deprecation
+  see: [Frequency, Ad fatigue]
+
+- term: Retargeting
+  aka: [remarketing]
+  field: Advertising
+  def: Showing ads to people who already visited a site, used an app or are on a customer list. It tends to report strong results because these people were already interested, so test it against a holdout.
+  see: [Custom audience]
+
+- term: Custom audience
+  aka: [customer match, matched audience, list upload]
+  field: Advertising
+  def: An ad audience built from data the advertiser holds, such as a customer list matched to platform users by hashed email. Names and rules differ by platform. Hashing hides the address in transit but does not make it anonymous.
+  see: [Lookalike audience]
+
+- term: Lookalike audience
+  aka: [similar audience, LAL]
+  field: Advertising
+  def: People a platform picks because they resemble a source list, such as your best customers. The source sets the quality, since a list of all leads finds more leads, not more buyers.
+  see: [Custom audience]
+
+- term: Contextual targeting
+  field: Advertising
+  def: Choosing ad placements by the content of the page, video or app instead of the person's past behavior. It needs no user profile, so it still works where cookies and device IDs are missing.
+
+# Programmatic
+- term: Real-time bidding
+  short: RTB
+  field: Advertising
+  def: Auctioning each impression in the moment a page, app or stream requests an ad. Buyers get a bid request, decide whether to bid, and the winner's ad is served.
+  see: [Bid request]
+
+- term: Bid request
+  field: Advertising
+  def: The message that offers an impression to buyers, describing the placement, the site or app, the device and any permitted user data. The bidder's answer is the bid response. OpenRTB is the common format for both.
+  see: [Real-time bidding, Supply chain object]
+
+- term: Demand-side platform
+  short: DSP
+  field: Advertising
+  def: Software that advertisers and agencies use to buy impressions from many exchanges in one place, with shared targeting, budgets and caps. Its counterpart for publishers is the supply-side platform.
+  docs: display-video-360
+  see: [Supply-side platform, Ad exchange]
+
+- term: Supply-side platform
+  short: SSP
+  aka: [sell-side platform]
+  field: Advertising
+  def: Software that publishers use to offer ad space to many buyers and manage price floors and deals. Many now run their own auctions, so the line between SSP and ad exchange has blurred.
+  see: [Demand-side platform, Ad exchange, Bid floor]
+
+- term: Ad exchange
+  field: Advertising
+  def: A marketplace where impressions are auctioned between buyers and sellers. An ad network, by contrast, gathers ad space and resells it as a package, usually at its own markup.
+  see: [Demand-side platform, Supply-side platform]
+
+- term: Ad server
+  field: Advertising
+  def: The system that stores ads, decides which one to deliver and counts what happened. Advertisers use one to serve and measure across publishers, and publishers use one to run their own space. It does not buy media, which is the DSP's job.
+  see: [Demand-side platform]
+
+- term: First-price auction
+  field: Advertising
+  def: An auction where the winner pays exactly what it bid. It is the norm in open programmatic buying. Bidding your full value there means overpaying, which is why bid shading exists.
+  see: [Second-price auction, Bid shading]
+
+- term: Second-price auction
+  field: Advertising
+  def: An auction where the highest bidder wins but pays the second-highest bid, or just above it. With bids of $5 and $3, the winner pays about $3. In theory it rewards bidding what the impression is really worth.
+  see: [First-price auction]
+
+- term: Bid shading
+  field: Advertising
+  def: Lowering a bid in a first-price auction to an estimate of the least that will still win. Buying platforms do it automatically, and the saving depends on how good the estimate is.
+  see: [First-price auction]
+
+- term: Bid floor
+  aka: [reserve price, price floor]
+  field: Advertising
+  def: The lowest price a seller will accept for an impression. Bids below it lose even when no one else bids. Dynamic floors change by impression.
+
+- term: Header bidding
+  aka: [pre-bid auction, advance bidding]
+  field: Advertising
+  def: A publisher setup that asks several exchanges for bids at once before the ad server decides, instead of offering the impression to one after another. It can run in the browser or on a server.
+  see: [Supply path optimization]
+
+- term: Private marketplace
+  short: PMP
+  aka: [private auction]
+  field: Advertising
+  def: An invitation-only auction where a publisher offers space to chosen buyers, normally above an agreed floor. Volume is not guaranteed and buyers still compete, unlike in a preferred deal.
+  see: [Preferred deal, Programmatic guaranteed, Deal ID]
+
+- term: Preferred deal
+  field: Advertising
+  def: A fixed-price offer to one buyer before the space goes to auction. The buyer may decline any impression and the publisher does not promise volume.
+  see: [Private marketplace, Programmatic guaranteed]
+
+- term: Programmatic guaranteed
+  short: PG
+  aka: [automated guaranteed]
+  field: Advertising
+  def: A direct deal at a fixed price for a reserved number of impressions, delivered through programmatic systems. The buyer commits to buy and the publisher to deliver. Programmatic direct sometimes means this alone and sometimes also covers preferred deals.
+  see: [Preferred deal, Private marketplace]
+
+- term: Deal ID
+  field: Advertising
+  def: The code that identifies a negotiated programmatic deal in the bid request, so that the buying platform can apply the agreed terms. Many deals that do not spend come down to a wrong ID or targeting stacked on top.
+  see: [Private marketplace]
+
+- term: Sell-side curation
+  aka: [curation, curated deals]
+  field: Advertising
+  def: Packaging selected ad space, often with audience or context data, on the sell side and offering it to buyers as a deal. The definition is unsettled and the curator's fee may sit inside the price, so ask what is included.
+  see: [Deal ID, Supply path optimization]
+
+- term: Supply path optimization
+  short: SPO
+  field: Advertising
+  def: Choosing the fewest and best routes to the same ad space, to cut fees, duplicate auctions and unauthorized resellers. It is about how an impression is bought, not which site it is on.
+  see: [Supply chain object, Header bidding]
+
+- term: Authorized digital sellers
+  short: ads.txt
+  covers: [app-ads.txt]
+  field: Advertising
+  def: A public text file in which a publisher lists the companies allowed to sell its ad space. Buyers check it to avoid spoofed sites. It shows who is authorized, not whether the site is any good.
+  docs: display-video-360/use/authorized-sellers
+  see: [Sellers.json, Domain spoofing]
+
+- term: Sellers.json
+  field: Advertising
+  def: A public file in which an exchange or SSP lists the sellers it represents and whether each owns the space or resells it. The publisher's ads.txt says who may sell, and this file says who the seller is.
+  see: [Authorized digital sellers, Supply chain object]
+
+- term: Supply chain object
+  short: schain
+  field: Advertising
+  def: The part of a bid request that lists each party in the payment path for an impression. Buyers check its seller IDs against sellers.json and ads.txt.
+  see: [Sellers.json, Supply path optimization]
+
+# TV and streaming
+- term: Connected TV
+  short: CTV
+  field: Advertising
+  def: A television that streams video over the internet, by itself or through a stick, box or console. It names the screen, while OTT names the delivery method, which also reaches phones and laptops.
+  see: [Over-the-top]
+
+- term: Over-the-top
+  short: OTT
+  field: Advertising
+  def: Video delivered over the internet instead of through a cable, satellite or broadcast service, on any device. Often used loosely to mean CTV, which covers only the television screen.
+  see: [Connected TV]
+
+- term: Addressable TV
+  field: Advertising
+  def: Showing different ads to different households watching the same program. It usually refers to cable, satellite or smart TV systems that swap the ad, though some sellers also count streaming.
+  see: [Connected TV]
+
+- term: Free ad-supported streaming TV
+  short: FAST
+  field: Advertising
+  def: Free streaming channels that play on a schedule and are paid for by ads. AVOD is also funded by ads, but the viewer picks the title on demand and may pay a reduced subscription.
+  see: [Connected TV]
+
+- term: Gross rating point
+  short: GRP
+  field: Advertising
+  def: A measure of total ad weight, where one point equals impressions worth 1% of the population. Reaching 50% of people 3 times on average gives 150 GRPs. Because it counts repeats, it can pass 100.
+  formula: reach % x average frequency
+  see: [Target rating point]
+
+- term: Target rating point
+  short: TRP
+  field: Advertising
+  def: A gross rating point counted only within the target audience, such as adults 25 to 54. Some markets and platforms use GRP for this too, so check which population is the base.
+  formula: reach % of target x average frequency
+  see: [Gross rating point]
+
+- term: TV upfront
+  aka: [upfronts]
+  field: Advertising
+  def: The yearly sales season when TV and streaming sellers take large commitments before the programs air. Space sold later, closer to air date, is the scatter market, where prices follow demand.
+
+- term: Make-good
+  field: Advertising
+  def: Free or replacement ad space given when a buy runs wrongly or delivers less audience than was guaranteed. It is normally more ad time, not a cash refund.
+
+- term: Ad pod
+  field: Advertising
+  def: A group of ads played back to back in one break in a video or stream. Buyers ask for competitive separation so that a rival does not appear in the same pod.
+  see: [Server-side ad insertion]
+
+- term: Server-side ad insertion
+  short: SSAI
+  aka: [ad stitching]
+  field: Advertising
+  def: Joining ads into a video stream on a server before it reaches the player, so that playback is smooth and harder to block. Requests can then come from the server and not the viewer's device, which complicates measurement and fraud checks.
+  see: [Video ad serving template, Ad pod]
+
+- term: Instream video ad
+  covers: [pre-roll, mid-roll, post-roll, outstream]
+  field: Advertising
+  def: A video ad played before, during or after video the viewer chose to watch. An outstream ad runs without that, for example inside an article. Under current IAB Tech Lab definitions, a player that merely accompanies an article is not instream.
+
+- term: Video ad serving template
+  short: VAST
+  field: Advertising
+  def: The IAB Tech Lab format an ad server uses to tell a video player which ad to play and which events to report. It delivers the ad. The older VPAID format, for interactive ads, is deprecated in favor of SIMID and Open Measurement.
+  see: [Open Measurement]
+
+# Quality and fraud
+- term: Viewability
+  aka: [viewable impression, viewable rate]
+  field: Advertising
+  def: Whether an ad had the chance to be seen. The common Media Rating Council standard for display is half the pixels in view for one continuous second, and for video two seconds. It does not show that anyone looked.
+  formula: viewable impressions / measured impressions x 100
+  see: [Attention metrics]
+
+- term: Attention metrics
+  field: Advertising
+  def: Estimates of how much notice an ad got, built from eye-tracking panels, time in view, screen share, sound or interaction. Vendors use different methods and scores, so figures from two of them cannot be compared.
+  see: [Viewability]
+
+- term: Open Measurement
+  short: OM SDK
+  covers: [OMID]
+  field: Advertising
+  def: An IAB Tech Lab standard that lets several verification companies measure viewability through one shared kit in an app or player, instead of each adding its own code. OMID is the interface inside it.
+  see: [Ad verification, Viewability]
+
+- term: Ad verification
+  field: Advertising
+  def: Independent checking that ads ran where agreed, in view, in the right place, beside suitable content and to real people. Pre-bid tools avoid bad impressions, and post-bid tools report or block after the purchase.
+  see: [Brand suitability, Invalid traffic]
+
+- term: Invalid traffic
+  short: IVT
+  field: Advertising
+  def: Ad impressions or clicks that do not come from a person with real interest, whether or not fraud is intended. General invalid traffic, such as known crawlers, is caught by lists and routine checks. Sophisticated invalid traffic imitates people and needs deeper analysis.
+  docs: concepts/tracking/bot-traffic
+  see: [Ad verification, Domain spoofing]
+
+- term: Domain spoofing
+  field: Advertising
+  def: Passing off poor or fake ad space as a respected site or app in the bid request. Ads.txt and sellers.json were created to expose it. The same term is used for forged email senders.
+  docs: concepts/security/domain-spoofing
+  see: [Authorized digital sellers]
+
+- term: Made for advertising
+  short: MFA
+  aka: [made for arbitrage]
+  field: Advertising
+  def: A site built mainly to profit from the gap between cheap bought traffic and the ads it shows, with many ads and thin content. Its visitors can be real and its viewability high, so fraud filters may pass it. There is no exact cutoff.
+  see: [Invalid traffic]
+
+- term: Brand safety
+  field: Advertising
+  def: Keeping ads away from content that is harmful for any advertiser, such as illegal or hateful material. Choices that depend on the brand belong to brand suitability.
+  see: [Brand suitability]
+
+- term: Brand suitability
+  field: Advertising
+  def: Choosing which acceptable content fits a particular brand. An airline may avoid crash reports that suit a news publisher well. Broad keyword blocklists are a blunt way to do it and can cut off quality news.
+  see: [Brand safety, Ad verification]
+
+# Measurement as buyers use it
+- term: View-through conversion
+  short: VTC
+  aka: [post-view conversion, post-impression conversion]
+  field: Advertising
+  def: A conversion credited to an ad that was shown but not clicked, within a set time. It captures some real influence and also people who would have bought anyway. Report it apart from click-through conversions.
+  docs: concepts/tracking/attribution-windows
+  see: [Incrementality]
+
+- term: Lookback window
+  aka: [conversion window]
+  field: Advertising
+  def: How long after an ad click or view a conversion can still be credited to it. Platforms use different defaults, so the same campaign can show different results without either report being wrong.
+  docs: concepts/tracking/attribution-windows
+  see: [View-through conversion]
+
+- term: Floodlight
+  field: Advertising
+  def: The conversion tag system in Google Marketing Platform, used by Campaign Manager 360, Display & Video 360 and Search Ads 360. It is separate from the Google Ads conversion tag and from Analytics key events.
+  docs: display-video-360/reference/events
+
+- term: Walled garden
+  field: Advertising
+  def: A platform that sells its own ad space, holds its own user data and lets little of either out. The advertiser relies largely on the platform's reporting and cannot join its data freely with that of rivals.
+  see: [Self-attributing network]
+
+- term: Self-attributing network
+  short: SAN
+  field: Advertising
+  def: An ad platform that decides for itself which conversions its ads earned and reports them, instead of passing raw clicks and views to a neutral party. The term is most used in app marketing.
+  see: [Walled garden]
+
+- term: Incrementality
+  aka: [incremental lift, causal lift]
+  field: Advertising
+  def: The part of a result that would not have happened without the ads. Attribution divides credit for conversions that took place, while incrementality asks how many the ads caused, normally with an experiment.
+  formula: test group conversion rate - control group conversion rate
+  see: [Geo experiment, Conversion lift study]
+
+- term: Conversion lift study
+  aka: [lift test]
+  field: Advertising
+  def: An experiment, usually run by the ad platform, that withholds ads from a random group and compares conversions. A brand lift study has a similar design but compares survey answers, such as ad recall.
+  formula: (test rate - control rate) / control rate x 100
+  see: [Incrementality, Brand lift study]
+
+- term: Brand lift study
+  field: Advertising
+  def: A survey that compares people who saw an ad with similar people who did not, on measures such as recall, awareness or purchase intent. It shows changes in what people say, not in sales.
+  see: [Conversion lift study, Aided awareness]
+
+- term: Geo experiment
+  aka: [geo lift, matched market test]
+  field: Advertising
+  def: A test that changes ad spend in some regions and compares sales with similar regions left alone. It needs no user tracking and can include store sales, but small effects are hard to see through regional noise.
+  see: [Incrementality]
+
+# Retail media
+- term: Retail media network
+  short: RMN
+  field: Advertising
+  def: An advertising business run by a retailer, selling space on its site, app, stores or outside sites using its shopper data. Its draw is linking ads to purchases, though each network sets its own attribution rules.
+  docs: amazon-ads
+  see: [New-to-brand]
+
+- term: Advertising cost of sales
+  short: ACOS
+  field: Advertising
+  def: Ad spend as a share of the sales credited to ads. It is ROAS turned upside down, so an ACOS of 25% equals a ROAS of 4 and lower is better.
+  formula: ad cost / sales credited to ads x 100
+  see: [Total advertising cost of sales, Return on ad spend]
+
+- term: Total advertising cost of sales
+  short: TACOS
+  field: Advertising
+  def: Ad spend as a share of all sales, including those with no ad involved. A falling figure at steady spend suggests unpaid sales are growing. ACOS counts only the sales credited to ads.
+  formula: ad cost / total sales x 100
+  see: [Advertising cost of sales]
+
+- term: New-to-brand
+  short: NTB
+  field: Advertising
+  def: A retail media measure of buyers or orders from people who had not bought the brand at that retailer within a set period. They may well have bought it in another store.
+  see: [Retail media network]
+
+- term: Halo sales
+  aka: [halo effect]
+  field: Advertising
+  def: Sales credited to an ad for products other than the one advertised, often from the same brand. Retailers draw the line differently, so check whether halo is included before comparing ROAS.
+  see: [Return on ad spend]
+
+# Creative and planning
+- term: Dynamic creative optimization
+  short: DCO
+  field: Advertising
+  def: Assembling an ad from parts, such as image, headline and offer, to suit the viewer or context, and favoring combinations that perform. It differs from an A/B test, which compares fixed versions under controlled conditions.
+  see: [Dynamic product ad]
+
+- term: Dynamic product ad
+  short: DPA
+  aka: [catalog ad, dynamic retargeting]
+  field: Advertising
+  def: An ad filled automatically with items from a product feed, often ones the person viewed. It fails quietly when the product IDs in the site's tags do not match the feed.
+  see: [Product feed, Retargeting]
+
+- term: Ad fatigue
+  aka: [creative fatigue]
+  field: Advertising
+  def: A decline in results as the same people see the same ad too often. Rising frequency with falling click-through rate is the usual sign, but rule out seasonality and auction changes first.
+  see: [Frequency]
+
+- term: Hook rate
+  aka: [thumbstop rate]
+  field: Advertising
+  def: The share of video ad impressions that got past the first few seconds, commonly three. It judges the opening, not the whole ad. Platforms count early views differently, so compare within one platform.
+  formula: 3-second views / impressions x 100
+  see: [Hold rate]
+
+- term: Hold rate
+  field: Advertising
+  def: The share of early viewers who kept watching a video ad to a later point. There is no agreed formula. Some use 15-second views, some completed views, and some divide by impressions, so state yours.
+  formula: later-point views / 3-second views x 100
+  see: [Hook rate]
+
+- term: Partnership ad
+  aka: [creator whitelisting, creator licensing]
+  covers: [Spark Ads]
+  field: Advertising
+  def: An ad run by a brand from, or alongside, a creator's own account, with permission. An ordinary sponsored post is published by the creator and not boosted. Usage rights, length and access should be agreed in writing.
+
+- term: Insertion order
+  short: IO
+  field: Advertising
+  def: The signed agreement for an ad buy, setting out placements, dates, price and volume. In buying platforms such as Display & Video 360, the same name means a level that groups line items under one budget.
+  docs: display-video-360/admin/account-structure
+
+- term: Flighting
+  field: Advertising
+  def: Running ads in bursts with gaps between them, instead of all the time. Continuous advertising is called always-on, and pulsing keeps a low level with peaks.
+  see: [Budget pacing]

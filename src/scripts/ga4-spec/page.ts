@@ -6,6 +6,7 @@
 import { SPEC, ITEMS, TYPE_LABEL, type EventType } from '../../data/ga4-spec';
 import { gtagCode, kotlinCode, swiftCode, mpCode, collectUrl, type Identity, type Params } from './codegen';
 import { validate, type Finding } from './validate';
+import { initBrowse } from './browse';
 
 type Gtag = (...args: unknown[]) => void;
 interface LogEntry {
@@ -19,6 +20,8 @@ interface LogEntry {
 }
 
 const MEASUREMENT_ID = 'G-DEMO12345';
+/** One-letter marks, the same as in the component list. */
+const MARK: Record<string, string> = { automatic: 'A', enhanced: 'E', recommended: 'R', custom: 'C', command: '>', unknown: '?' };
 const SPEC_TYPES = new Map<string, EventType>();
 for (const e of SPEC) for (const ev of e.events) if (!SPEC_TYPES.has(ev.name) || ev.type !== 'custom') SPEC_TYPES.set(ev.name, ev.type);
 
@@ -39,6 +42,7 @@ export function initSpecPage() {
     adsGranted: false,
   };
   const idPane = $('[data-identity]');
+  const idSummary = $('[data-id-summary]');
   const renderIdentity = () => {
     const rows: [string, string][] = [
       ['client_id', id.analyticsGranted ? id.clientId : 'not stored (consent denied)'],
@@ -47,13 +51,17 @@ export function initSpecPage() {
       ['consent', `analytics ${id.analyticsGranted ? 'granted' : 'denied'} · ads ${id.adsGranted ? 'granted' : 'denied'}`],
     ];
     idPane.innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+    idSummary.textContent = rows[3][1];
   };
   renderIdentity();
 
   /* ---------------------------------------------------------------- log */
   const log: LogEntry[] = [];
   const list = $('[data-log]');
-  const count = $('[data-log-count]');
+  const counts = $$('[data-log-count]');
+  const setCount = (n: number) => counts.forEach((c) => (c.textContent = String(n)));
+  const last = $('[data-log-last]');
+  const live = $('[data-log-live]');
   let selected: { name: string; params: Params; command: boolean; findings: Finding[]; type: string } | null = null;
   let codeTab = 'web';
 
@@ -64,7 +72,7 @@ export function initSpecPage() {
     if (!selected) return;
     const { name, params, command } = selected;
     $('[data-d-name]').textContent = command ? `gtag('${name.replace(' ', "', '")}')` : name;
-    $('[data-d-type]').innerHTML = selected.type ? `<span class="ga4spec__type ga4spec__type--${selected.type}">${TYPE_LABEL[selected.type as EventType] ?? 'Not in spec'}</span>` : '';
+    $('[data-d-type]').innerHTML = selected.type ? `<span class="ga4type ga4type--${selected.type}"><b>${MARK[selected.type] ?? '?'}</b>${TYPE_LABEL[selected.type as EventType] ?? 'Not in spec'}</span>` : '';
     $('[data-d-findings]').innerHTML = selected.findings.map((f) => `<li class="is-${f.level}">${esc(f.text)}</li>`).join('');
     let code = '';
     const auto = selected.type === 'automatic';
@@ -73,7 +81,7 @@ export function initSpecPage() {
         codeTab === 'web'
           ? gtagCode(name, params, true)
           : codeTab === 'android' || codeTab === 'ios'
-            ? '// Apps use setConsent(); see Setup above.'
+            ? '// Apps use setConsent(); see Setup on this page.'
             : codeTab === 'mp'
               ? '// The Measurement Protocol carries consent per request:\n"consent": { "ad_user_data": "GRANTED", "ad_personalization": "GRANTED" }'
               : '// Commands change settings; no request is sent.\n// Later requests carry the new state in gcs=G1' + (id.adsGranted ? 1 : 0) + (id.analyticsGranted ? 1 : 0);
@@ -97,14 +105,23 @@ export function initSpecPage() {
 
   function addLog(e: LogEntry) {
     log.unshift(e);
-    count.textContent = String(log.length);
+    setCount(log.length);
     const li = document.createElement('li');
     li.className = `ga4console__row is-${worst(e.findings)}`;
-    li.innerHTML = `<button type="button"><span class="ga4console__time">${e.time}</span><code>${esc(e.command ? e.name : e.name)}</code><span class="ga4console__src">${esc(e.source)}</span></button>`;
+const level = worst(e.findings);
+    const bad = e.findings.filter((f) => f.level === level).length;
+    const verdict = level === 'ok' ? 'OK' : `${bad} ${level === 'warn' ? 'warning' : 'error'}${bad === 1 ? '' : 's'}`;
+    li.innerHTML =
+      `<button type="button"><b class="ga4mark ga4mark--${e.type}" title="${TYPE_LABEL[e.type as EventType] ?? 'Not in spec'}">${MARK[e.type]}</b>` +
+      `<code>${esc(e.name)}</code><span class="ga4console__time">${e.time}</span>` +
+      `<span class="ga4console__src">${esc(e.source)}</span><span class="ga4console__verdict">${verdict}</span></button>`;
+    last.textContent = e.name;
+    live.textContent = `${e.name} logged. ${verdict}.`;
     li.querySelector('button')!.addEventListener('click', () => {
       $$('.ga4console__row.is-selected', list).forEach((r) => r.classList.remove('is-selected'));
       li.classList.add('is-selected');
       select(e);
+      showView('detail');
     });
     list.prepend(li);
     while (list.children.length > 60) list.lastElementChild!.remove();
@@ -176,7 +193,7 @@ export function initSpecPage() {
     // Missing parameters come from the spec example, unless the card computes the full set (the store).
     const specEvent = entryEl && useExample ? SPEC.find((e) => e.id === (entryEl as HTMLElement).dataset.entry)?.events.find((ev) => ev.name === name) : undefined;
     const merged = Object.fromEntries(Object.entries({ ...(specEvent?.params ?? {}), ...params }).map(([k, v]) => [k, fill(v)]));
-    currentSource = entryEl ? (entryEl.querySelector('h3')?.textContent ?? 'page') : 'page';
+    currentSource = entryEl ? (entryEl.querySelector('[data-title]')?.textContent ?? 'page') : 'page';
     gtag('event', name, merged);
     currentSource = 'page';
   }
@@ -189,7 +206,7 @@ export function initSpecPage() {
       const ev = SPEC.find((e) => e.id === entryId)!.events[Number(idx)];
       const command = ev.type === 'command';
       select({ name: ev.name, params: ev.params as Params, command, findings: command ? [{ level: 'ok', text: 'Consent Mode v2 command.' }] : validate(ev.name, ev.params as Params), type: ev.type });
-      openConsole();
+      openConsole('detail');
     }),
   );
 
@@ -262,7 +279,10 @@ export function initSpecPage() {
     go(0, null);
     $$<HTMLButtonElement>('[data-dir]', root).forEach((b) => b.addEventListener('click', () => go(i + Number(b.dataset.dir), 'arrow')));
     dots.forEach((d) => d.addEventListener('click', () => go(Number(d.dataset.dot), 'dot')));
-    window.setInterval(() => go(i + 1, null), 6000);
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    window.setInterval(() => {
+      if (!still.matches && !root.matches(':hover, :focus-within')) go(i + 1, null);
+    }, 6000);
   });
 
   /* search */
@@ -422,7 +442,12 @@ export function initSpecPage() {
     $$<HTMLButtonElement>('[data-rate]', root).forEach((b) =>
       b.addEventListener('click', () => {
         const n = Number(b.dataset.rate);
-        $$<HTMLButtonElement>('[data-rate]', root).forEach((s) => s.classList.toggle('is-on', Number(s.dataset.rate) <= n));
+        $$<HTMLButtonElement>('[data-rate]', root).forEach((s) => {
+          const on = Number(s.dataset.rate) <= n;
+          s.classList.toggle('is-on', on);
+          s.textContent = on ? '★' : '☆';
+          s.setAttribute('aria-pressed', String(Number(s.dataset.rate) === n));
+        });
         fire(entryOf(root), 'content_rate', { rating: n });
       }),
     );
@@ -698,7 +723,7 @@ export function initSpecPage() {
     const b = readBuilder();
     bFindings.innerHTML = b.findings.map((f) => `<li class="is-${f.level}">${esc(f.text)}</li>`).join('');
     select({ ...b, command: false, type: SPEC_TYPES.get(b.name) ?? 'custom' });
-    openConsole();
+    openConsole('detail');
   });
   $('[data-b-send]').addEventListener('click', () => {
     const b = readBuilder();
@@ -707,25 +732,53 @@ export function initSpecPage() {
     currentSource = 'Event builder';
     gtag('event', b.name, b.params);
     currentSource = 'page';
-    openConsole();
+    openConsole('detail');
   });
 
   /* ---------------------------------------------------------------- console chrome */
   const consoleEl = $('[data-console]');
   const toggle = $<HTMLButtonElement>('[data-console-toggle]');
-  function openConsole() {
-    consoleEl.classList.add('is-open');
-    toggle.setAttribute('aria-expanded', 'true');
+const stateText = $('[data-console-state]');
+  // Below 1100px the log is a sheet that shows either the list or one event.
+  const isSheet = window.matchMedia('(max-width: 1099px)');
+  function showView(view: 'list' | 'detail') {
+    const had = consoleEl.contains(document.activeElement);
+    consoleEl.dataset.view = view;
+    if (!isSheet.matches || !had) return;
+    if (view === 'detail') $('[data-console-back]').focus();
+    else (list.querySelector<HTMLElement>('.is-selected button') ?? toggle).focus();
   }
-  toggle.addEventListener('click', () => {
-    const open = !consoleEl.classList.contains('is-open');
+  function setOpen(open: boolean) {
     consoleEl.classList.toggle('is-open', open);
     toggle.setAttribute('aria-expanded', String(open));
+    stateText.textContent = open ? 'Close' : 'Open';
+  }
+  let returnTo: HTMLElement | null = null;
+  function openConsole(view: 'list' | 'detail') {
+    if (isSheet.matches && !consoleEl.contains(document.activeElement)) returnTo = document.activeElement as HTMLElement | null;
+    setOpen(true);
+    consoleEl.dataset.view = view;
+    if (isSheet.matches) $('[data-console-back]').focus();
+  }
+  function closeConsole() {
+    setOpen(false);
+    (returnTo?.isConnected ? returnTo : toggle).focus();
+    returnTo = null;
+  }
+  toggle.addEventListener('click', () => {
+    if (consoleEl.classList.contains('is-open')) return closeConsole();
+    consoleEl.dataset.view = 'list';
+    setOpen(true);
+  });
+  $('[data-console-back]').addEventListener('click', () => showView('list'));
+  consoleEl.addEventListener('keydown', (e) => {
+    if ((e as KeyboardEvent).key === 'Escape' && isSheet.matches && consoleEl.classList.contains('is-open')) closeConsole();
   });
   $('[data-console-clear]').addEventListener('click', () => {
     log.length = 0;
     list.innerHTML = '';
-    count.textContent = '0';
+    setCount(0);
+    last.textContent = '';
   });
   $$<HTMLButtonElement>('[data-code]').forEach((tab) =>
     tab.addEventListener('click', () => {
@@ -742,8 +795,23 @@ export function initSpecPage() {
     } catch {
       btn.textContent = 'Copy failed';
     }
-    window.setTimeout(() => (btn.textContent = 'Copy'), 1200);
+    window.setTimeout(() => (btn.textContent = 'Copy code'), 1200);
   });
+
+  /* arrow keys move between tabs, in the example and in the code panel */
+  $$('.ga4spec [role="tablist"]').forEach((bar) =>
+    bar.addEventListener('keydown', (e) => {
+      const step = ({ ArrowRight: 1, ArrowLeft: -1 } as Record<string, number>)[(e as KeyboardEvent).key];
+      if (!step) return;
+      const tabs = $$<HTMLButtonElement>('[role="tab"]', bar);
+      const next = tabs[(tabs.indexOf(document.activeElement as HTMLButtonElement) + step + tabs.length) % tabs.length];
+      e.preventDefault();
+      next.focus();
+      next.click();
+    }),
+  );
+
+  initBrowse();
 
   // Expose for scripted demos and tests.
   (window as unknown as { ga4Spec: unknown }).ga4Spec = { log, identity: id };

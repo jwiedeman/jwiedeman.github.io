@@ -1,0 +1,505 @@
+# Ecommerce and payments
+
+- term: Average order value
+  short: AOV
+  aka: [average basket value]
+  field: Ecommerce
+  def: The average revenue per order in a period. Revenue of $10,000 from 200 orders is an AOV of $50. State whether tax, shipping, discounts and refunds are included, because platforms differ.
+  formula: revenue / number of orders
+  see: [Revenue per visitor, Upsell and cross-sell]
+
+- term: Revenue per visitor
+  short: RPV
+  field: Ecommerce
+  def: Revenue divided by the people who visited. It equals conversion rate times average order value when all three use visitors as the base, so it catches a test that lifts orders while shrinking them. Some tools divide by sessions instead.
+  formula: revenue / visitors
+  see: [Average order value]
+
+- term: Gross merchandise value
+  short: GMV
+  aka: [gross merchandise volume]
+  field: Ecommerce
+  def: The total value of goods sold through a store or marketplace in a period. It is not the same as revenue, since a marketplace keeps only its fees. Definitions differ on cancellations, returns, tax and shipping.
+  see: [Take rate]
+
+- term: Take rate
+  field: Ecommerce
+  def: The share of transaction value a marketplace or payment company keeps as revenue. Keeping $12 on $100 of sales is a take rate of 12 percent. Check whether ads and shipping fees are counted.
+  formula: platform revenue / gross merchandise value
+  see: [Gross merchandise value]
+
+- term: Contribution margin
+  field: Ecommerce
+  def: What is left from a sale after the costs that vary with it, such as product, shipping, payment fees and often advertising. Gross margin normally subtracts only the cost of goods sold, so it looks higher.
+  formula: revenue - variable costs
+  see: [Average order value, Landed cost]
+
+- term: Cart abandonment rate
+  field: Ecommerce
+  def: The share of shopping carts created that do not end in a purchase. If 1,000 carts lead to 300 orders, the rate is 70 percent. Checkout abandonment starts counting later, from people who began checkout.
+  formula: 1 - (completed purchases / carts created)
+  docs: concepts/ecommerce-tracking/cart-abandonment-tracking
+  see: [Express checkout]
+
+- term: Repeat purchase rate
+  aka: [repeat customer rate]
+  field: Ecommerce
+  def: The share of customers in a period who have bought more than once. It depends heavily on the time window and on how old the customer base is, so compare groups of customers acquired at the same time.
+  formula: customers with 2 or more orders / all customers
+  see: [Average order value]
+
+- term: Return rate
+  covers: [refund rate]
+  field: Ecommerce
+  def: The share of units or orders sold that customers send back. A refund rate counts money returned, which can happen without a returned item. Returns arrive after the sale, so recent periods look better than they are.
+  formula: units returned / units sold
+  docs: concepts/ecommerce-tracking/refund-tracking
+  see: [Chargeback]
+
+- term: Upsell and cross-sell
+  field: Ecommerce
+  def: An upsell offers a better or larger version of what the shopper is considering. A cross-sell offers something to go with it. A phone with more storage is an upsell, and a case for it is a cross-sell.
+  see: [Average order value]
+
+- term: Stock keeping unit
+  short: SKU
+  field: Ecommerce
+  def: A seller's own code for one exact sellable item, so each size and color has its own. It is internal to the seller. A GTIN identifies the same item across every seller.
+  see: [Global trade item number]
+
+- term: Global trade item number
+  short: GTIN
+  aka: [barcode number]
+  covers: [UPC, EAN, ISBN]
+  field: Ecommerce
+  def: The GS1 standard number that identifies a product across all sellers, usually printed as its barcode. UPC, EAN and ISBN numbers are forms of it. Shopping platforms use it to match offers for the same product.
+  see: [Stock keeping unit]
+
+- term: Buy Box
+  aka: [Featured Offer]
+  field: Ecommerce
+  def: The main purchase option on a marketplace product page when several sellers list the same item. Amazon calls it the Featured Offer. Shoppers who use the main button buy from the chosen seller, and the lowest price does not always win it.
+  see: [Minimum advertised price]
+
+- term: Minimum advertised price
+  short: MAP
+  field: Ecommerce
+  def: The lowest price a brand lets resellers advertise for a product. It covers advertising, not the final selling price, which would be resale price maintenance. Its legality depends on the country.
+  see: [Buy Box]
+
+- term: Direct to consumer
+  short: DTC
+  aka: [D2C]
+  field: Ecommerce
+  def: A brand selling to end customers through its own channels instead of through retailers. The brand keeps the customer data and more of the margin, and takes on acquisition, shipping and service costs.
+  see: [Third-party logistics, Contribution margin]
+
+- term: Third-party logistics
+  short: 3PL
+  field: Ecommerce
+  def: An outside company that stores a merchant's stock and picks, packs and ships its orders. In dropshipping, by contrast, the merchant never holds the stock and the supplier ships it.
+  see: [Direct to consumer, Landed cost]
+
+- term: Landed cost
+  field: Ecommerce
+  def: The full cost of getting a product to its destination, including the item, freight, insurance, duties and taxes. At checkout it means the total an international buyer pays with import charges shown up front.
+  see: [Contribution margin]
+
+- term: Buy online, pick up in store
+  short: BOPIS
+  aka: [click and collect]
+  field: Ecommerce
+  def: An order placed online and collected at a shop. It needs accurate store-level stock, and reporting should settle early whether the sale belongs to the online channel or the store.
+  see: [Stock keeping unit]
+
+- term: Headless commerce
+  field: Ecommerce
+  def: A store whose front end is built separately from the commerce system and talks to it through APIs. It gives full control of the storefront, but platform apps and tags that expect the standard theme may not work.
+  see: [Express checkout]
+
+- term: Express checkout
+  aka: [one-click checkout]
+  covers: [digital wallet, Apple Pay, Google Pay, Shop Pay]
+  field: Ecommerce
+  def: A button that completes a purchase with payment and address details already saved in a wallet. It can skip the cart and checkout pages, so funnel reports may show orders without the earlier steps.
+  docs: concepts/ecommerce-tracking/checkout-funnel
+  see: [Payment tokenization, Cart abandonment rate]
+
+- term: Buy now, pay later
+  short: BNPL
+  field: Ecommerce
+  def: Short-term credit at checkout that splits a purchase into installments. The provider usually pays the merchant up front, less a fee, and collects from the shopper.
+  see: [Payment service provider]
+
+- term: Payment service provider
+  short: PSP
+  aka: [payment processor]
+  covers: [payment gateway, acquirer]
+  field: Ecommerce
+  def: A company that lets a merchant accept many payment methods through one integration. A gateway passes payment details securely, and an acquirer is the bank side that holds the merchant account. A PSP often bundles both.
+  see: [Merchant of record, Interchange fee]
+
+- term: Merchant of record
+  short: MoR
+  field: Ecommerce
+  def: The business that is legally the seller to the customer, and so handles payment, sales tax, refunds and disputes. A software company can use an outside one to take on those duties, while a plain payment processor leaves them with the seller.
+  see: [Payment service provider, Chargeback]
+
+- term: Interchange fee
+  field: Ecommerce
+  def: The part of a card payment's cost that goes to the bank that issued the shopper's card. The merchant's total cost also includes card network fees and the processor's markup.
+  see: [Payment service provider]
+
+- term: Authorization rate
+  aka: [approval rate, acceptance rate]
+  field: Ecommerce
+  def: The share of attempted payments the card issuer approves. Decide whether retries count as new attempts, because that changes the figure. Approval only reserves the money, and capture is the later step that collects it.
+  formula: approved payments / attempted payments
+  see: [Dunning, Strong customer authentication]
+
+- term: Chargeback
+  aka: [payment dispute]
+  field: Ecommerce
+  def: A card payment reversed through the shopper's bank after a dispute. A refund is given by the merchant, but a chargeback is forced and usually adds a fee. Card networks monitor merchants whose rates are high.
+  see: [Friendly fraud, Return rate]
+
+- term: Friendly fraud
+  aka: [first-party fraud, chargeback fraud]
+  field: Ecommerce
+  def: A cardholder disputing a charge that they or their household actually made, by mistake or on purpose. Third-party fraud is different because a stolen card or account was used.
+  see: [Chargeback]
+
+- term: Strong customer authentication
+  short: SCA
+  covers: [3-D Secure, 3DS]
+  field: Ecommerce
+  def: A European rule requiring two independent proofs of identity for many electronic payments. 3-D Secure is the card network protocol commonly used to meet it online. Exemptions exist for some payments.
+  see: [Authorization rate]
+
+- term: Payment tokenization
+  field: Ecommerce
+  def: Replacing a card number with a stand-in value that is useless if stolen outside its intended system. It lets a merchant store a card for later without holding the number. Encryption differs because it can be reversed with a key.
+  see: [Payment Card Industry Data Security Standard]
+
+- term: Payment Card Industry Data Security Standard
+  short: PCI DSS
+  field: Ecommerce
+  def: The card industry's security requirements for any business that stores, processes or transmits card data. It is enforced through contracts, not a government law. A hosted payment form reduces what a merchant must cover but does not remove the duty.
+  docs: concepts/compliance/pci-dss
+  see: [Payment tokenization]
+
+- term: Dunning
+  aka: [failed payment recovery]
+  covers: [involuntary churn]
+  field: Ecommerce
+  def: The process of recovering failed recurring payments through retries and messages asking for a new card. It reduces involuntary churn, meaning customers lost to payment failure and not by choice.
+  see: [Authorization rate]
+
+# Email
+
+- term: Email deliverability
+  field: Email
+  def: How well email reaches the inbox and stays out of spam. It is not the delivery rate, which counts every message the receiving server accepted, including those it then filed as spam.
+  see: [Inbox placement rate, Sender reputation]
+
+- term: Inbox placement rate
+  short: IPR
+  field: Email
+  def: The estimated share of mail that lands in the inbox, not the spam folder. Senders cannot see folders directly, so tools estimate it from seed addresses or panels. Vendors divide by either sent or delivered mail.
+  see: [Email deliverability, Seed list]
+
+- term: Sender reputation
+  aka: [domain reputation, IP reputation]
+  field: Email
+  def: A mailbox provider's judgment of a sending domain or IP address, built from complaints, bounces, spam trap hits and engagement. Each provider keeps its own, so there is no single universal score.
+  see: [IP warming, Spam complaint rate, Spam trap]
+
+- term: Sender Policy Framework
+  short: SPF
+  field: Email
+  def: A DNS record listing the servers allowed to send mail for a domain. It checks the hidden return-path domain and not the From address people see, so it needs DMARC to stop visible spoofing. It often breaks when mail is forwarded.
+  see: [DomainKeys Identified Mail, "Domain-based Message Authentication, Reporting and Conformance", Return-path]
+
+- term: DomainKeys Identified Mail
+  short: DKIM
+  field: Email
+  def: A cryptographic signature added to an email and checked against a public key in the signing domain's DNS. It shows that the domain signed the message and the signed parts were not altered. It does not encrypt anything.
+  see: [Sender Policy Framework, "Domain-based Message Authentication, Reporting and Conformance"]
+
+- term: Domain-based Message Authentication, Reporting and Conformance
+  short: DMARC
+  field: Email
+  def: A DNS policy telling receivers what to do with mail that fails authentication for your visible From domain, and where to send reports. A message passes if SPF or DKIM passes with a matching domain. A policy of none only monitors.
+  docs: concepts/security/domain-spoofing
+  see: [DMARC alignment, Sender Policy Framework, DomainKeys Identified Mail]
+
+- term: DMARC alignment
+  aka: [identifier alignment]
+  field: Email
+  def: The requirement that the domain passing SPF or DKIM matches the domain in the visible From address. Relaxed mode accepts the same organizational domain, and strict mode needs an exact match. Mail can pass SPF and still fail DMARC because of it.
+  see: ["Domain-based Message Authentication, Reporting and Conformance", Return-path]
+
+- term: Brand Indicators for Message Identification
+  short: BIMI
+  field: Email
+  def: A DNS record that lets supporting mailbox providers show a brand's logo beside its email. It needs a DMARC policy of quarantine or reject, and some providers also require a certificate for the logo. It is a display feature, not authentication.
+  see: ["Domain-based Message Authentication, Reporting and Conformance"]
+
+- term: Return-path
+  aka: [envelope sender, MAIL FROM, bounce address]
+  field: Email
+  def: The address that receives bounce notices, set during delivery and usually hidden from the reader. It can differ from both the From address and the reply-to address. SPF checks its domain.
+  see: [Sender Policy Framework, Hard bounce]
+
+- term: Email service provider
+  short: ESP
+  field: Email
+  def: A platform for sending marketing or automated email at scale. The mailbox provider, such as Gmail or Outlook, is the receiving side, though some writers use ESP for both.
+  see: [Sender reputation, Transactional email]
+
+- term: Hard bounce
+  field: Email
+  def: An email rejected for a permanent reason, such as an address that does not exist. Stop sending to it at once. This is unrelated to website bounce rate.
+  see: [Soft bounce, Email suppression list]
+
+- term: Soft bounce
+  field: Email
+  def: An email rejected for a temporary reason, such as a full mailbox or a server limiting the sender. Platforms retry, and many treat an address as bad after repeated soft bounces. Rules differ between platforms.
+  see: [Hard bounce]
+
+- term: Email suppression list
+  field: Email
+  def: Addresses a sender must not mail, such as unsubscribes, complaints and hard bounces. Keep it when changing platforms. Deleting those contacts instead risks importing and mailing them again.
+  see: [Hard bounce, Feedback loop]
+
+- term: Spam complaint rate
+  field: Email
+  def: The share of messages that recipients mark as spam. The base varies, and Google's figure uses mail delivered to the inbox of engaged users, so it can be higher than your platform's number for the same send.
+  formula: spam complaints / messages delivered
+  see: [Feedback loop, Sender reputation]
+
+- term: Feedback loop
+  short: FBL
+  field: Email
+  def: A service in which a mailbox provider tells the sender when a recipient marks a message as spam, so that person can be removed. Coverage varies, and Gmail reports only grouped data without naming recipients.
+  see: [Spam complaint rate, Email suppression list]
+
+- term: Spam trap
+  aka: [honeypot address]
+  field: Email
+  def: An address used to catch senders with poor list practices. Pristine traps were never given to anyone, so hitting one suggests a scraped or bought list. Recycled traps are abandoned addresses and point to old, uncleaned contacts.
+  see: [Sunset policy, Double opt-in]
+
+- term: IP warming
+  aka: [warm-up]
+  covers: [domain warming]
+  field: Email
+  def: Raising volume gradually from a new sending IP address or domain so mailbox providers can build a history for it. Start with the most engaged recipients. A shared IP usually already has a history, but a new domain still needs care.
+  see: [Sender reputation]
+
+- term: Double opt-in
+  short: DOI
+  aka: [confirmed opt-in]
+  field: Email
+  def: A signup that counts only after the person clicks a confirmation link sent to them. It filters out typos and fake addresses and gives evidence of consent, at the cost of some signups that never confirm.
+  see: [Spam trap]
+
+- term: List-unsubscribe header
+  aka: [one-click unsubscribe]
+  field: Email
+  def: A hidden email header that lets the mail app show its own unsubscribe button. The one-click version sends a request that removes the person without opening a page. It is separate from the unsubscribe link in the body.
+  see: [Email suppression list, Spam complaint rate]
+
+- term: Email open rate
+  field: Email
+  def: The share of delivered emails recorded as opened, based on a tiny image loading. Apple Mail Privacy Protection loads that image without a real open, and blocked images hide real ones, so treat it as a rough signal.
+  formula: unique opens / emails delivered
+  see: [Mail Privacy Protection, Click-to-open rate]
+
+- term: Mail Privacy Protection
+  short: MPP
+  field: Email
+  def: An Apple Mail setting that hides the reader's IP address and loads remote images in the background whether or not the message is read. It inflates open rates and makes open time and location unreliable. It applies to the Mail app, whatever the mailbox provider.
+  see: [Email open rate]
+
+- term: Click-to-open rate
+  short: CTOR
+  field: Email
+  def: Unique clicks divided by unique opens, used to judge the content apart from the subject line. Email click-through rate divides by delivered messages instead. False opens make CTOR look lower than it is.
+  formula: unique clicks / unique opens
+  see: [Email open rate, Mail Privacy Protection]
+
+- term: Seed list
+  field: Email
+  def: A set of test addresses at many mailbox providers, included in a send to see where the message lands. Seed accounts do not behave like real subscribers, so the result is an indication only.
+  see: [Inbox placement rate]
+
+- term: Transactional email
+  field: Email
+  def: A message triggered by a person's own action or account, such as a receipt or password reset. It often follows different consent rules from marketing email, but adding promotion can change its legal status. Many senders keep the two on separate subdomains.
+  docs: concepts/compliance/can-spam
+  see: [Lifecycle email]
+
+- term: Lifecycle email
+  aka: [automated flow]
+  covers: [drip campaign]
+  field: Email
+  def: Automated messages sent according to where someone is in their relationship with a business, such as welcome, abandoned cart and win-back. A drip campaign sends on a fixed schedule, while a behavioral flow reacts to what the person does.
+  see: [Transactional email, Sunset policy]
+
+- term: Sunset policy
+  field: Email
+  def: A rule for reducing and then stopping mail to subscribers who no longer engage. It protects sender reputation. Because opens are unreliable, base it on clicks, purchases and site visits as well.
+  see: [Sender reputation, Spam trap]
+
+# SMS
+
+- term: Application-to-person messaging
+  short: A2P
+  field: Mobile
+  def: Text messages sent by software to people, such as alerts, codes and promotions. Carriers treat them differently from person-to-person (P2P) texts and may filter business traffic sent as if it were personal.
+  see: [10-digit long code, Short code]
+
+- term: 10-digit long code
+  short: 10DLC
+  field: Mobile
+  def: An ordinary-looking US local phone number approved for business texting. The sender registers its brand and each campaign's purpose, and unregistered traffic is likely to be blocked or charged more.
+  see: [Application-to-person messaging, Short code]
+
+- term: Short code
+  field: Mobile
+  def: A five- or six-digit number, as used in the US, for sending texts at high volume. It is approved by carriers in advance and costs more than a long code. Lengths and rules vary by country.
+  see: [10-digit long code]
+
+- term: SMS segment
+  aka: [message part]
+  field: Mobile
+  def: The unit in which texts are sent and usually billed. One segment holds 160 characters in the basic GSM-7 alphabet, or 70 if any character needs Unicode, such as an emoji. Longer messages split into slightly smaller parts of 153 or 67.
+  see: [Application-to-person messaging]
+
+- term: SMS delivery receipt
+  short: DLR
+  field: Mobile
+  def: A status report a carrier sends back about a text message. Its detail and reliability vary by carrier and country, and it can confirm only a handoff to the network. It never shows that the message was read.
+  see: [Rich Communication Services]
+
+- term: Rich Communication Services
+  short: RCS
+  field: Mobile
+  def: A carrier messaging standard that adds images, buttons, typing indicators and verified business senders to texting. It needs support from the phone, app and carrier, so senders commonly fall back to SMS.
+  see: [SMS delivery receipt, Application-to-person messaging]
+
+- term: SMS opt-out keyword
+  aka: [STOP keyword]
+  field: Mobile
+  def: A word such as STOP that a recipient texts back to end messages. Many platforms handle it automatically at the number level, so the opt-out also has to be copied to the CRM and any other sending tools.
+  docs: concepts/compliance/tcpa-telemarketing
+  see: [Email suppression list]
+
+# Mobile apps
+
+- term: App store optimization
+  short: ASO
+  field: Mobile
+  def: Improving how often an app is found in a store and how many viewers install it, through its name, keywords, icon, screenshots and ratings. Apple and Google index different fields, so one listing should not simply be copied to the other.
+  see: [App store conversion rate, Custom product page]
+
+- term: App store conversion rate
+  field: Mobile
+  def: The share of people who see an app in a store and then get it. Apple's main figure starts from unique impressions, which include search results, while Google Play's store listing rate starts from listing visitors. The two are not comparable.
+  formula: downloads / unique store impressions or visitors
+  see: [App store optimization]
+
+- term: Custom product page
+  short: CPP
+  field: Mobile
+  def: An extra version of an App Store page with its own screenshots, text and link, used to match a particular ad or audience. Google Play's equivalent is a custom store listing. Apple's A/B testing tool, product page optimization, is separate.
+  see: [App store conversion rate]
+
+- term: Mobile measurement partner
+  short: MMP
+  field: Mobile
+  def: An outside company that credits app installs and in-app events to ad networks, using its SDK and data from the networks. It gives one count across networks that would each claim the same install.
+  see: [Attribution postback, SKAdNetwork, Software development kit]
+
+- term: SKAdNetwork
+  short: SKAN
+  field: Mobile
+  def: Apple's system for crediting app installs to ads without identifying the user or device. Postbacks are delayed and carry less detail when few people are involved, so totals will not match device-level reports.
+  see: [AdAttributionKit, SKAN conversion value, Attribution postback]
+
+- term: AdAttributionKit
+  short: AAK
+  field: Mobile
+  def: Apple's newer ad attribution framework, which builds on SKAdNetwork and also covers alternative app marketplaces. The two can run side by side, and only one impression between them wins a conversion.
+  docs: apple-ads/setup/adattributionkit
+  see: [SKAdNetwork]
+
+- term: SKAN conversion value
+  covers: [fine value, coarse value]
+  field: Mobile
+  def: A small code an app sets to describe what a new user did after installing. The fine version is a number from 0 to 63 and the coarse version is low, medium or high. It is not money, so the advertiser decides what each value means.
+  see: [SKAdNetwork]
+
+- term: Attribution postback
+  field: Mobile
+  def: A server-to-server message telling an ad network or advertiser that an install or in-app event was credited to an ad. It reports the credit decision, while a tracking pixel or SDK event reports the action itself.
+  see: [Mobile measurement partner, SKAdNetwork]
+
+- term: Install referrer
+  field: Mobile
+  def: Data Google Play passes to a newly installed Android app about the link that led to the store page, including campaign parameters. It ties an install to a click without an advertising ID. Apple has no direct equivalent.
+  see: [Deferred deep link]
+
+- term: Deep link
+  covers: [Universal Links, Android App Links, URL scheme]
+  field: Mobile
+  def: A link that opens a specific screen inside an app. Apple's Universal Links and Android's App Links use normal web addresses that the site verifies, and fall back to the web page. Custom URL schemes have no such check or fallback.
+  see: [Deferred deep link]
+
+- term: Deferred deep link
+  field: Mobile
+  def: A deep link that still works when the app is not installed yet. The person goes to the store, installs, and lands on the intended screen at first open. It needs a way to match the install to the click, usually from an outside service.
+  see: [Deep link, Install referrer]
+
+- term: Software development kit
+  short: SDK
+  field: Mobile
+  def: Packaged code an app includes to add a service such as analytics, ads or payments. Unlike a web tag it ships inside the app, so changing it usually needs a release, and old versions keep running until people update.
+  see: [Mobile measurement partner]
+
+- term: Average revenue per daily active user
+  short: ARPDAU
+  field: Mobile
+  def: One day's app revenue divided by that day's active users. $500 from 10,000 users is $0.05. It reacts quickly to pricing or ad changes, but it is not lifetime value because it ignores how long people stay.
+  formula: daily revenue / daily active users
+
+- term: Push notification
+  field: Mobile
+  def: A message sent through the operating system or browser that appears even when the app or site is closed. It needs the person's permission on most platforms. An in-app message appears only while the app is open and needs none.
+  docs: concepts/mobile/push-notifications
+  see: [Silent push]
+
+- term: Silent push
+  aka: [background push]
+  field: Mobile
+  def: A push that wakes an app without showing anything, normally to refresh its content. The operating system can delay or drop it. Some tools also use silent pushes to estimate uninstalls when a device can no longer be reached.
+  see: [Push notification]
+
+- term: Crash-free users
+  field: Mobile
+  def: The share of active users who had no crash in a period. If 50 of 10,000 users crash, the figure is 99.5 percent. Crash-free sessions uses sessions as the base and is normally higher.
+  formula: 1 - (users with a crash / active users)
+  see: [Application not responding]
+
+- term: Application not responding
+  short: ANR
+  field: Mobile
+  def: An Android error raised when an app's main thread is blocked too long to handle input or other required work. The person may be offered the choice to close the app. A crash is different because the app stops by itself.
+  see: [Crash-free users]
+
+- term: Phased release
+  aka: [staged rollout]
+  field: Mobile
+  def: Sending an app update to a growing share of users so problems surface before everyone has it. It can be paused, but people who already updated keep the new version. A feature flag differs by switching a feature on or off without an update.
+  see: [Crash-free users, Software development kit]

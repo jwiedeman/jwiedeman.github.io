@@ -1,959 +1,10 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
+import PageHeader from '../../../components/PageHeader.astro';
 import '../../../styles/analytics-sandbox.css';
----
-<Layout title="Meta Pixel Sandbox">
-  <div class="analytics-sandbox meta-sandbox">
-    <header class="sandbox-header hairline-bottom">
-      <p class="supertitle mono">Analytics Lab / Instrumentation</p>
-      <h1>Meta Pixel Sandbox</h1>
-      <p class="intro">
-        Example Meta Pixel calls attached to common page elements. Each interaction runs a local
-        <code>fbq</code> stub and prints the event in the Conversions API request format. No data is sent.
-      </p>
-      <dl class="sandbox-meta">
-        <div>
-          <dt>Pixel ID</dt>
-          <dd class="mono">META-PIXEL-ID</dd>
-        </div>
-        <div>
-          <dt>Test event code</dt>
-          <dd class="mono">META-SANDBOX</dd>
-        </div>
-        <div>
-          <dt>Browser endpoint</dt>
-          <dd class="mono">https://www.facebook.com/tr</dd>
-        </div>
-        <div>
-          <dt>Conversions API endpoint</dt>
-          <dd class="mono">https://graph.facebook.com/v18.0/&lt;pixel-id&gt;/events</dd>
-        </div>
-      </dl>
-    </header>
 
-    <nav class="sandbox-outline" aria-label="Interaction index">
-      <h2 class="sandbox-outline__title">Interaction index</h2>
-      <ol class="sandbox-outline__list">
-        <li><a href="#meta-interface-heading">Tracked elements</a></li>
-        <li><a href="#meta-lead-conversions">Lead and sign-up events</a></li>
-        <li><a href="#meta-content-engagement">Content engagement</a></li>
-        <li><a href="#meta-commerce-lifecycle">Commerce</a></li>
-        <li><a href="#meta-retention-support">Support</a></li>
-        <li><a href="#meta-experience-instrumentation">Interface events</a></li>
-        <li><a href="#meta-sharing">Sharing and page events</a></li>
-        <li><a href="#meta-console-heading">Event console</a></li>
-        <li><a href="#meta-snippet-heading">Base code</a></li>
-      </ol>
-    </nav>
-
-    <div class="sandbox-grid">
-      <section class="sandbox-panel meta-panel" aria-labelledby="meta-interface-heading">
-        <h2 id="meta-interface-heading">Tracked elements</h2>
-        <p>
-          Each element declares its <code>fbq</code> command, event name and parameters in
-          <code>data-meta-*</code> attributes. Standard events use <code>fbq('track')</code>. Anything else uses
-          <code>fbq('trackCustom')</code> so it does not mix with standard event reporting.
-        </p>
-
-        <div class="meta-section">
-          <h3 class="meta-section__title" id="meta-lead-conversions">Lead and sign-up events</h3>
-          <p class="meta-section__intro">
-            Trial starts, demo bookings and lead forms. These are the events most often used as campaign
-            optimization goals.
-          </p>
-          <div class="meta-grid">
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('track', 'StartTrial')</p>
-                <h3>Start free trial</h3>
-              </header>
-              <p>
-                Standard <code>StartTrial</code> event. Send <code>value</code>, <code>currency</code> and
-                optionally <code>predicted_ltv</code> so the trial can be valued in reporting.
-              </p>
-              <dl class="sandbox-card__meta">
-                <div>
-                  <dt>Event</dt>
-                  <dd class="mono">StartTrial</dd>
-                </div>
-                <div>
-                  <dt>Interaction</dt>
-                  <dd class="mono">click</dd>
-                </div>
-                <div>
-                  <dt>Action source</dt>
-                  <dd class="mono">website</dd>
-                </div>
-              </dl>
-              <button
-                class="sandbox-action meta-action"
-                data-meta-event="StartTrial"
-                data-meta-interaction="click"
-                data-meta-payload='{"content_name":"Pro plan trial","value":0,"currency":"USD","predicted_ltv":540}'
-                data-meta-feedback="cta-status"
-                type="button"
-              >
-                Start free trial
-              </button>
-              <p id="cta-status" class="meta-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('track', 'Schedule')</p>
-                <h3>Book a demo</h3>
-              </header>
-              <p>
-                Standard <code>Schedule</code> event, fired when a visitor books a meeting. Fire it on the
-                booking confirmation, not on the button that opens the calendar.
-              </p>
-              <dl class="sandbox-card__meta">
-                <div>
-                  <dt>Event</dt>
-                  <dd class="mono">Schedule</dd>
-                </div>
-                <div>
-                  <dt>Interaction</dt>
-                  <dd class="mono">click</dd>
-                </div>
-                <div>
-                  <dt>Action source</dt>
-                  <dd class="mono">website</dd>
-                </div>
-              </dl>
-              <button
-                class="sandbox-action meta-action"
-                data-meta-event="Schedule"
-                data-meta-interaction="click"
-                data-meta-payload='{"content_name":"Product demo","content_category":"sales","value":0,"currency":"USD"}'
-                data-meta-feedback="schedule-status"
-                type="button"
-              >
-                Book a demo
-              </button>
-              <p id="schedule-status" class="meta-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('track', 'Lead')</p>
-                <h3>Demo request form</h3>
-              </header>
-              <p>
-                Standard <code>Lead</code> event on form submit. Do not put personal data in event parameters.
-                Pass hashed identifiers through advanced matching in <code>fbq('init')</code> instead.
-              </p>
-              <dl class="sandbox-card__meta">
-                <div>
-                  <dt>Event</dt>
-                  <dd class="mono">Lead</dd>
-                </div>
-                <div>
-                  <dt>Interaction</dt>
-                  <dd class="mono">submit</dd>
-                </div>
-                <div>
-                  <dt>Matching</dt>
-                  <dd class="mono">em, external_id via init</dd>
-                </div>
-              </dl>
-              <form
-                class="sandbox-form meta-form meta-action"
-                data-meta-event="Lead"
-                data-meta-interaction="submit"
-                data-meta-prevent-default="true"
-                data-meta-payload='{"content_name":"demo_request","content_category":"enterprise","value":0,"currency":"USD"}'
-                data-meta-feedback="form-status"
-              >
-                <label>
-                  Company size
-                  <select name="company_size">
-                    <option value="1-50">1-50 employees</option>
-                    <option value="51-500">51-500 employees</option>
-                    <option value="500+">500+ employees</option>
-                  </select>
-                </label>
-                <label>
-                  Role
-                  <select name="role">
-                    <option value="marketing">Marketing</option>
-                    <option value="engineering">Engineering</option>
-                    <option value="other">Other</option>
-                  </select>
-                </label>
-                <button type="submit" class="sandbox-action">Request demo</button>
-              </form>
-              <p id="form-status" class="meta-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-          </div>
-        </div>
-
-        <div class="meta-section">
-          <h3 class="meta-section__title" id="meta-content-engagement">Content engagement</h3>
-          <p class="meta-section__intro">
-            Downloads, video progress and newsletter sign-ups. These are typically used for retargeting
-            audiences rather than as optimization goals.
-          </p>
-          <div class="meta-grid">
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('trackCustom', 'file_download')</p>
-                <h3>File download link</h3>
-              </header>
-              <p>
-                Meta has no standard download event, so this is a custom event. The parameters record the file
-                and where the link sits on the page.
-              </p>
-              <dl class="sandbox-card__meta">
-                <div>
-                  <dt>Event</dt>
-                  <dd class="mono">file_download</dd>
-                </div>
-                <div>
-                  <dt>Interaction</dt>
-                  <dd class="mono">click</dd>
-                </div>
-                <div>
-                  <dt>Prevent default</dt>
-                  <dd class="mono">true (demo only)</dd>
-                </div>
-              </dl>
-              <a
-                href="#"
-                class="sandbox-link meta-action meta-action--link"
-                data-meta-command="trackCustom"
-                data-meta-event="file_download"
-                data-meta-interaction="click"
-                data-meta-prevent-default="true"
-                data-meta-payload='{"file_name":"pricing-guide.pdf","file_extension":"pdf","content_category":"pricing","link_position":2}'
-                data-meta-feedback="link-status"
-              >
-                Download pricing guide (PDF)
-              </a>
-              <p id="link-status" class="meta-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('trackCustom', 'video_start')</p>
-                <h3>Video progress</h3>
-              </header>
-              <p>
-                Start, 50% and complete for a product video. Meta has no standard video events, so all three
-                use <code>trackCustom</code>.
-              </p>
-              <div class="meta-milestones">
-                <button
-                  class="sandbox-action meta-action"
-                  type="button"
-                  data-meta-command="trackCustom"
-                  data-meta-event="video_start"
-                  data-meta-payload='{"content_type":"video","content_name":"Product overview","video_duration":185}'
-                  data-meta-feedback="video-status"
-                >
-                  Start video
-                </button>
-                <button
-                  class="sandbox-action meta-action"
-                  type="button"
-                  data-meta-command="trackCustom"
-                  data-meta-event="video_progress"
-                  data-meta-payload='{"content_type":"video","content_name":"Product overview","video_percent":50}'
-                  data-meta-feedback="video-status"
-                >
-                  Reach 50%
-                </button>
-                <button
-                  class="sandbox-action meta-action"
-                  type="button"
-                  data-meta-command="trackCustom"
-                  data-meta-event="video_complete"
-                  data-meta-payload='{"content_type":"video","content_name":"Product overview","video_duration":185}'
-                  data-meta-feedback="video-status"
-                >
-                  Complete video
-                </button>
-              </div>
-              <p id="video-status" class="meta-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('track', 'CompleteRegistration')</p>
-                <h3>Newsletter sign-up</h3>
-              </header>
-              <p>
-                A free newsletter sign-up maps to <code>CompleteRegistration</code> (or <code>Lead</code>).
-                Meta's <code>Subscribe</code> event is meant for paid subscriptions.
-              </p>
-              <form
-                class="sandbox-form meta-form meta-action"
-                data-meta-event="CompleteRegistration"
-                data-meta-interaction="submit"
-                data-meta-prevent-default="true"
-                data-meta-payload='{"content_name":"newsletter","status":true,"value":0,"currency":"USD"}'
-                data-meta-feedback="subscribe-status"
-              >
-                <label>
-                  Topic
-                  <select name="topic">
-                    <option value="product-updates">Product updates</option>
-                    <option value="analytics-tips">Analytics tips</option>
-                  </select>
-                </label>
-                <label>
-                  Frequency
-                  <select name="cadence">
-                    <option value="weekly">Weekly</option>
-                    <option value="monthly">Monthly</option>
-                  </select>
-                </label>
-                <button type="submit" class="sandbox-action">Sign up</button>
-              </form>
-              <p id="subscribe-status" class="meta-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-          </div>
-        </div>
-
-        <div class="meta-section">
-          <h3 class="meta-section__title" id="meta-commerce-lifecycle">Commerce</h3>
-          <p class="meta-section__intro">
-            Standard commerce events. <code>content_ids</code> must match the IDs in your product catalog for
-            dynamic ads. <code>value</code> and <code>currency</code> are required on <code>Purchase</code>.
-          </p>
-          <div class="meta-grid">
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('track', 'AddToCart')</p>
-                <h3>Add to cart</h3>
-              </header>
-              <p>
-                Fired when a product is added to the cart. <code>contents</code> lists each item with its
-                quantity and price.
-              </p>
-              <button
-                class="sandbox-action meta-action"
-                type="button"
-                data-meta-event="AddToCart"
-                data-meta-payload='{"content_type":"product","content_ids":["SKU-1042"],"contents":[{"id":"SKU-1042","quantity":1,"item_price":129}],"content_name":"Trail running shoe","value":129,"currency":"USD"}'
-                data-meta-feedback="cart-status"
-              >
-                Add running shoe
-              </button>
-              <p id="cart-status" class="meta-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('track', 'InitiateCheckout')</p>
-                <h3>Begin checkout</h3>
-              </header>
-              <p>
-                Fired when the visitor starts checkout. Send the cart contents, item count and cart value.
-              </p>
-              <button
-                class="sandbox-action meta-action"
-                type="button"
-                data-meta-event="InitiateCheckout"
-                data-meta-payload='{"content_type":"product","content_ids":["SKU-1042"],"contents":[{"id":"SKU-1042","quantity":1,"item_price":129}],"num_items":1,"value":129,"currency":"USD"}'
-                data-meta-feedback="checkout-status"
-              >
-                Begin checkout
-              </button>
-              <p id="checkout-status" class="meta-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('track', 'Purchase')</p>
-                <h3>Purchase</h3>
-              </header>
-              <p>
-                Fired on the order confirmation page. If the same order is also sent through the Conversions
-                API, pass a shared ID as <code>{'{'} eventID {'}'}</code> in the fourth argument so Meta can
-                deduplicate.
-              </p>
-              <button
-                class="sandbox-action meta-action"
-                type="button"
-                data-meta-event="Purchase"
-                data-meta-payload='{"content_type":"product","content_ids":["SKU-1042"],"contents":[{"id":"SKU-1042","quantity":1,"item_price":129}],"num_items":1,"value":129,"currency":"USD","order_id":"ORDER-10023"}'
-                data-meta-feedback="purchase-status"
-              >
-                Complete purchase
-              </button>
-              <p id="purchase-status" class="meta-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-          </div>
-        </div>
-
-        <div class="meta-section">
-          <h3 class="meta-section__title" id="meta-retention-support">Support</h3>
-          <p class="meta-section__intro">
-            Post-purchase support interactions. Chat uses the standard <code>Contact</code> event. Case
-            resolution and surveys are custom events.
-          </p>
-          <div class="meta-grid">
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('track', 'Contact')</p>
-                <h3>Open support chat</h3>
-              </header>
-              <p>
-                Standard <code>Contact</code> event for chat, phone, email or SMS contact. The parameters record
-                the channel and topic.
-              </p>
-              <button
-                class="sandbox-action meta-action"
-                type="button"
-                data-meta-event="Contact"
-                data-meta-payload='{"contact_channel":"chat","content_category":"billing"}'
-                data-meta-feedback="meta-chat-status"
-              >
-                Open chat
-              </button>
-              <p id="meta-chat-status" class="meta-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('trackCustom', 'support_case_resolved')</p>
-                <h3>Support case resolved</h3>
-              </header>
-              <p>
-                Records a closed support ticket. In production this is usually sent server-side through the
-                Conversions API, since the browser is rarely open when the case closes.
-              </p>
-              <button
-                class="sandbox-action meta-action"
-                type="button"
-                data-meta-command="trackCustom"
-                data-meta-event="support_case_resolved"
-                data-meta-payload='{"case_id":"CASE-4421","resolution_minutes":37,"first_contact_resolution":true}'
-                data-meta-feedback="meta-case-status"
-              >
-                Resolve case
-              </button>
-              <p id="meta-case-status" class="meta-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('trackCustom', 'survey_submit')</p>
-                <h3>Satisfaction survey</h3>
-              </header>
-              <p>
-                Records a satisfaction score and comment. Do not send free-text comments if they may contain
-                personal data.
-              </p>
-              <form
-                class="sandbox-form meta-form meta-action"
-                data-meta-command="trackCustom"
-                data-meta-event="survey_submit"
-                data-meta-interaction="submit"
-                data-meta-prevent-default="true"
-                data-meta-payload='{"survey_id":"csat-2026-q3","rating":5}'
-                data-meta-feedback="meta-survey-status"
-              >
-                <label>
-                  Rating (1-5)
-                  <select name="rating">
-                    <option value="5">5 - Excellent</option>
-                    <option value="4">4 - Good</option>
-                    <option value="3">3 - Neutral</option>
-                    <option value="2">2 - Fair</option>
-                    <option value="1">1 - Poor</option>
-                  </select>
-                </label>
-                <label>
-                  Comment
-                  <input type="text" name="comment" placeholder="Resolved quickly" />
-                </label>
-                <button type="submit" class="sandbox-action">Submit survey</button>
-              </form>
-              <p id="meta-survey-status" class="meta-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-          </div>
-        </div>
-
-        <div class="meta-section">
-          <h3 class="meta-section__title" id="meta-experience-instrumentation">Interface events</h3>
-          <p class="meta-section__intro">
-            Preferences, consent, dialogs and inline help. These are custom events and are mainly useful for
-            product analysis, not ad optimization.
-          </p>
-          <div class="meta-grid">
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('trackCustom', 'theme_change')</p>
-                <h3>Theme toggle</h3>
-              </header>
-              <p>
-                Records a switch between light and dark themes. The parameters include the previous and new
-                value.
-              </p>
-              <dl class="sandbox-card__meta">
-                <div>
-                  <dt>Interaction</dt>
-                  <dd class="mono">click</dd>
-                </div>
-                <div>
-                  <dt>Dynamic</dt>
-                  <dd class="mono">toggle state + parameters</dd>
-                </div>
-              </dl>
-              <div id="meta-theme-preview" class="meta-theme" data-theme="light">
-                <p class="meta-theme__label">Current theme: <span data-theme-label>Light</span></p>
-              </div>
-              <button
-                class="sandbox-action meta-action"
-                type="button"
-                data-meta-command="trackCustom"
-                data-meta-event="theme_change"
-                data-meta-payload='{"preference":"interface_theme","previous_state":"light","next_state":"dark"}'
-                data-meta-dynamic="toggle"
-                data-meta-toggle-target="meta-theme-preview"
-                data-meta-feedback="meta-theme-status"
-              >
-                Toggle theme
-              </button>
-              <p id="meta-theme-status" class="meta-status">Theme set to light.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('trackCustom', 'consent_update')</p>
-                <h3>Marketing email consent</h3>
-              </header>
-              <p>
-                Records a change to an email preference. This is separate from pixel consent, which is set with
-                <code>fbq('consent', 'grant')</code> or <code>fbq('consent', 'revoke')</code>.
-              </p>
-              <dl class="sandbox-card__meta">
-                <div>
-                  <dt>Interaction</dt>
-                  <dd class="mono">change</dd>
-                </div>
-                <div>
-                  <dt>Fields</dt>
-                  <dd class="mono">preference + consent</dd>
-                </div>
-              </dl>
-              <label class="sandbox-form meta-consent">
-                <span>Email me product updates</span>
-                <input
-                  type="checkbox"
-                  class="meta-action"
-                  value="product-updates"
-                  checked
-                  data-meta-command="trackCustom"
-                  data-meta-event="consent_update"
-                  data-meta-interaction="change"
-                  data-meta-dynamic="consent"
-                  data-meta-payload='{"preference":"product-updates","consent":"granted"}'
-                  data-meta-feedback="meta-consent-status"
-                />
-              </label>
-              <p id="meta-consent-status" class="meta-status">Consent granted.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('trackCustom', 'modal_open')</p>
-                <h3>Upgrade dialog</h3>
-              </header>
-              <p>
-                Opening the dialog fires <code>modal_open</code>. The two buttons inside fire
-                <code>modal_dismiss</code> and <code>modal_accept</code>.
-              </p>
-              <dl class="sandbox-card__meta">
-                <div>
-                  <dt>Interaction</dt>
-                  <dd class="mono">click</dd>
-                </div>
-                <div>
-                  <dt>Actions</dt>
-                  <dd class="mono">open / dismiss / accept</dd>
-                </div>
-              </dl>
-              <button
-                class="sandbox-action meta-action"
-                type="button"
-                data-meta-command="trackCustom"
-                data-meta-event="modal_open"
-                data-meta-payload='{"modal_id":"plan-upgrade","interaction":"open"}'
-                data-meta-modal-target="meta-alert-modal"
-                data-meta-feedback="meta-modal-status"
-              >
-                Open upgrade dialog
-              </button>
-              <p id="meta-modal-status" class="meta-status">Dialog closed.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('trackCustom', 'tooltip_toggle')</p>
-                <h3>Inline help tooltip</h3>
-              </header>
-              <p>
-                Records when a help tooltip is shown or hidden, and which help article it references.
-              </p>
-              <dl class="sandbox-card__meta">
-                <div>
-                  <dt>Interaction</dt>
-                  <dd class="mono">click</dd>
-                </div>
-                <div>
-                  <dt>Dynamic</dt>
-                  <dd class="mono">visible / hidden</dd>
-                </div>
-              </dl>
-              <button
-                class="sandbox-action meta-action"
-                type="button"
-                aria-pressed="false"
-                data-meta-command="trackCustom"
-                data-meta-event="tooltip_toggle"
-                data-meta-payload='{"component":"tooltip","content_id":"billing-cycle-help","visibility":"hidden"}'
-                data-meta-dynamic="tooltip"
-                data-meta-tooltip-target="meta-tooltip-panel"
-                data-meta-feedback="meta-tooltip-status"
-              >
-                Show billing help
-              </button>
-              <div id="meta-tooltip-panel" class="meta-tooltip" hidden>
-                <p>Annual plans are billed once a year. Monthly plans renew on the same date each month.</p>
-              </div>
-              <p id="meta-tooltip-status" class="meta-status">Tooltip hidden.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('trackCustom', 'feedback_score')</p>
-                <h3>Article feedback slider</h3>
-              </header>
-              <p>
-                Records a 1 to 5 rating for a help-center article. The parameters include the score and the
-                scale maximum.
-              </p>
-              <dl class="sandbox-card__meta">
-                <div>
-                  <dt>Interaction</dt>
-                  <dd class="mono">change</dd>
-                </div>
-                <div>
-                  <dt>Scale</dt>
-                  <dd class="mono">1&ndash;5</dd>
-                </div>
-              </dl>
-              <label class="sandbox-form meta-rating">
-                <span>Was this article helpful?</span>
-                <input
-                  type="range"
-                  min="1"
-                  max="5"
-                  step="1"
-                  value="3"
-                  data-meta-command="trackCustom"
-                  data-meta-event="feedback_score"
-                  data-meta-interaction="change"
-                  data-meta-dynamic="range"
-                  data-meta-payload='{"component":"help_article","content_id":"reset-password","scale_max":5,"rating":3}'
-                  data-meta-feedback="meta-rating-status"
-                />
-              </label>
-              <p id="meta-rating-status" class="meta-status">No rating yet.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-          </div>
-        </div>
-
-        <div class="meta-section">
-          <h3 class="meta-section__title" id="meta-sharing">Sharing and page events</h3>
-          <p class="meta-section__intro">
-            Sharing, printing, scroll depth and client-side errors. All are custom events.
-          </p>
-          <div class="meta-grid">
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('trackCustom', 'share')</p>
-                <h3>Copy link</h3>
-              </header>
-              <p>
-                Copies the page URL to the clipboard and records a share with method <code>copy</code>.
-              </p>
-              <button
-                class="sandbox-action meta-action"
-                type="button"
-                data-meta-command="trackCustom"
-                data-meta-event="share"
-                data-meta-payload='{"share_method":"copy","content_id":"pricing-page","content_url":"https://www.example.com/pricing"}'
-                data-meta-dynamic="copy"
-                data-meta-copy-text="https://www.example.com/pricing"
-                data-meta-feedback="meta-copy-status"
-              >
-                Copy pricing page URL
-              </button>
-              <p id="meta-copy-status" class="meta-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('trackCustom', 'share')</p>
-                <h3>Share to X</h3>
-              </header>
-              <p>
-                The same <code>share</code> event with method <code>social</code> and the destination network.
-              </p>
-              <button
-                class="sandbox-action meta-action"
-                type="button"
-                data-meta-command="trackCustom"
-                data-meta-event="share"
-                data-meta-payload='{"share_method":"social","channel":"x","content_id":"pricing-page"}'
-                data-meta-feedback="meta-social-status"
-              >
-                Share to X
-              </button>
-              <p id="meta-social-status" class="meta-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('trackCustom', 'page_print')</p>
-                <h3>Print page</h3>
-              </header>
-              <p>
-                Records a print action. In production, attach it to the print button or the
-                <code>beforeprint</code> window event.
-              </p>
-              <button
-                class="sandbox-action meta-action"
-                type="button"
-                data-meta-command="trackCustom"
-                data-meta-event="page_print"
-                data-meta-payload='{"content_id":"pricing-page"}'
-                data-meta-feedback="meta-print-status"
-              >
-                Print page
-              </button>
-              <p id="meta-print-status" class="meta-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('trackCustom', 'scroll_depth')</p>
-                <h3>Scroll depth</h3>
-              </header>
-              <p>
-                An Intersection Observer fires once when the marker below is fully visible. In production the
-                marker sits at 90% of the page height.
-              </p>
-              <div class="meta-scroll" role="status">
-                <div
-                  class="meta-scroll__sentinel"
-                  data-meta-command="trackCustom"
-                  data-meta-event="scroll_depth"
-                  data-meta-trigger="observe"
-                  data-meta-payload='{"percent_scrolled":90}'
-                  data-meta-feedback="meta-scroll-status"
-                >
-                  Scroll marker (fires once)
-                </div>
-              </div>
-              <p id="meta-scroll-status" class="meta-status">Waiting for scroll.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card meta-card" data-meta-card>
-              <header>
-                <p class="sandbox-card__tag mono" data-meta-call>fbq('trackCustom', 'client_error')</p>
-                <h3>Client error</h3>
-              </header>
-              <p>
-                Records a non-fatal error, such as a failed API call during checkout. Keep error messages free of
-                personal data.
-              </p>
-              <button
-                class="sandbox-action meta-action"
-                type="button"
-                data-meta-command="trackCustom"
-                data-meta-event="client_error"
-                data-meta-payload='{"error_code":"request_timeout","severity":"warning","component":"checkout_form"}'
-                data-meta-feedback="meta-error-status"
-              >
-                Log error
-              </button>
-              <p id="meta-error-status" class="meta-status">No errors logged.</p>
-              <details>
-                <summary class="mono">Parameters</summary>
-                <pre class="meta-pre" data-meta-payload-preview></pre>
-              </details>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <div
-        id="meta-alert-modal"
-        class="meta-modal"
-        data-meta-modal
-        data-meta-modal-feedback="meta-modal-status"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="meta-alert-title"
-        aria-describedby="meta-alert-body"
-        hidden
-        aria-hidden="true"
-      >
-        <div class="meta-modal__dialog">
-          <header class="meta-modal__header">
-            <h2 id="meta-alert-title">Upgrade your plan</h2>
-          </header>
-          <div class="meta-modal__body" id="meta-alert-body">
-            <p>
-              You have used 90% of this month's included seats. Upgrade to add more users.
-            </p>
-          </div>
-          <footer class="meta-modal__actions">
-            <button
-              class="sandbox-action meta-action"
-              type="button"
-              data-meta-command="trackCustom"
-              data-meta-event="modal_dismiss"
-              data-meta-payload='{"modal_id":"plan-upgrade","interaction":"dismiss"}'
-              data-meta-modal-close="true"
-              data-meta-feedback="meta-modal-status"
-            >
-              Not now
-            </button>
-            <button
-              class="sandbox-action meta-action"
-              type="button"
-              data-meta-command="trackCustom"
-              data-meta-event="modal_accept"
-              data-meta-payload='{"modal_id":"plan-upgrade","interaction":"accept"}'
-              data-meta-modal-close="true"
-              data-meta-feedback="meta-modal-status"
-            >
-              View plans
-            </button>
-          </footer>
-        </div>
-      </div>
-
-      <aside class="sandbox-console meta-console" data-console-panel aria-labelledby="meta-console-heading">
-        <h2 id="meta-console-heading">Event console</h2>
-        <p>
-          Shows each event in the Conversions API request format. The browser pixel itself sends these as
-          query parameters to <code>facebook.com/tr</code>. Nothing leaves this page.
-        </p>
-        <div class="sandbox-console__toolbar" role="group" aria-label="Meta console controls">
-          <button type="button" class="console-control" data-console-scroll disabled>Jump to latest</button>
-          <button type="button" class="console-control" data-console-clear disabled>Clear console</button>
-        </div>
-        <div
-          class="console-stream"
-          data-console-stream
-          aria-live="polite"
-          role="log"
-          tabindex="0"
-        >
-          <p class="console-empty" data-console-empty>No events yet. Interact with any element to log one.</p>
-        </div>
-      </aside>
-    </div>
-
-    <section class="sandbox-snippet" aria-labelledby="meta-snippet-heading">
-      <h2 id="meta-snippet-heading">Meta Pixel base code</h2>
-      <p>
-        Place the base code in the document head. Replace <code>META-PIXEL-ID</code> with your pixel ID. Pass
-        advanced matching fields (for example <code>em</code>, <code>external_id</code>) as the third argument
-        to <code>fbq('init')</code>.
-      </p>
-      <pre class="mono"><code>{`&lt;script&gt;
+// Kept out of the markup so the <script> tags print as text.
+const baseCode = `<script>
   !function(f,b,e,v,n,t,s){
     if(f.fbq) return;
     n=f.fbq=function(){ n.callMethod ?
@@ -967,184 +18,905 @@ import '../../../styles/analytics-sandbox.css';
   }(window, document,'script','https://connect.facebook.net/en_US/fbevents.js');
   fbq('init', 'META-PIXEL-ID');
   fbq('track', 'PageView');
-&lt;/script&gt;`}</code></pre>
-    </section>
+</script>`;
+---
+<Layout title="Meta Pixel Sandbox" headingTracker={false}>
+  <div class="container analytics-sandbox meta-sandbox">
+    <div class="sbx-layout">
+      <div class="sbx-main">
+        <PageHeader title="Meta Pixel Sandbox" dept="Analytics lab" meta={['22 examples', 'No data is sent']} />
+
+        <p class="sbx-lede">
+          Example Meta Pixel calls attached to common page elements. Use a control and the event log shows
+          what was sent.
+        </p>
+
+        <details class="sbx-more">
+          <summary>How it works, IDs and endpoints</summary>
+          <p>
+            Each interaction runs a local <code>fbq</code> stub and prints the event in the Conversions API
+            request format. The browser pixel itself sends these as query parameters to{' '}
+            <code>facebook.com/tr</code>.
+          </p>
+          <p>
+            Each element declares its <code>fbq</code> command, event name and parameters in{' '}
+            <code>data-meta-*</code> attributes. Standard events use <code>fbq('track')</code>. Anything else
+            uses <code>fbq('trackCustom')</code> so it does not mix with standard event reporting.
+          </p>
+          <dl class="sbx-facts">
+            <div><dt>Pixel ID</dt><dd>META-PIXEL-ID</dd></div>
+            <div><dt>Test event code</dt><dd>META-SANDBOX</dd></div>
+            <div><dt>Browser endpoint</dt><dd>https://www.facebook.com/tr</dd></div>
+            <div><dt>Conversions API endpoint</dt><dd>https://graph.facebook.com/v18.0/&lt;pixel-id&gt;/events</dd></div>
+          </dl>
+        </details>
+
+        <p class="meta-key">
+          <span><code class="sbx-chip">Name</code> standard event</span>
+          <span><code class="sbx-chip sbx-chip--custom">name</code> custom event</span>
+        </p>
+
+        <nav class="sbx-nav" data-sbx-nav aria-label="Sections">
+          <a href="#meta-lead-conversions">Leads</a>
+          <a href="#meta-content-engagement">Content</a>
+          <a href="#meta-commerce-lifecycle">Commerce</a>
+          <a href="#meta-retention-support">Support</a>
+          <a href="#meta-experience-instrumentation">Interface</a>
+          <a href="#meta-sharing">Sharing</a>
+          <a href="#meta-snippet-heading">Base code</a>
+        </nav>
+
+        <section class="sbx-section" aria-labelledby="meta-lead-conversions">
+          <h2 id="meta-lead-conversions">Lead and sign-up events</h2>
+          <p class="sbx-section__intro">
+            Trial starts, demo bookings and lead forms. These are the events most often used as campaign
+            optimization goals.
+          </p>
+          <div class="sbx-rows">
+            <article class="sbx-row" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Start free trial</h3>
+                <p class="sbx-chips"><code class="sbx-chip">StartTrial</code></p>
+                <p>A visitor starts a trial.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  class="sbx-button"
+                  type="button"
+                  data-meta-event="StartTrial"
+                  data-meta-payload='{"content_name":"Pro plan trial","value":0,"currency":"USD","predicted_ltv":540}'
+                  data-meta-feedback="cta-status"
+                  data-meta-interaction="click"
+                >
+                  Start free trial
+                </button>
+                <p id="cta-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  Standard <code>StartTrial</code> event. Send <code>value</code>, <code>currency</code> and
+                  optionally <code>predicted_ltv</code> so the trial can be valued in reporting.
+                </p>
+                <dl class="sbx-facts">
+                  <div><dt>Interaction</dt><dd>click</dd></div>
+                  <div><dt>Action source</dt><dd>website</dd></div>
+                </dl>
+                <pre class="sbx-code" data-meta-call>fbq('track', 'StartTrial')</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Book a demo</h3>
+                <p class="sbx-chips"><code class="sbx-chip">Schedule</code></p>
+                <p>A visitor books a meeting.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  class="sbx-button"
+                  type="button"
+                  data-meta-event="Schedule"
+                  data-meta-payload='{"content_name":"Product demo","content_category":"sales","value":0,"currency":"USD"}'
+                  data-meta-feedback="schedule-status"
+                  data-meta-interaction="click"
+                >
+                  Book a demo
+                </button>
+                <p id="schedule-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  Standard <code>Schedule</code> event. Fire it on the booking confirmation, not on the button that
+                  opens the calendar.
+                </p>
+                <dl class="sbx-facts">
+                  <div><dt>Interaction</dt><dd>click</dd></div>
+                  <div><dt>Action source</dt><dd>website</dd></div>
+                </dl>
+                <pre class="sbx-code" data-meta-call>fbq('track', 'Schedule')</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row sbx-row--wide" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Demo request form</h3>
+                <p class="sbx-chips"><code class="sbx-chip">Lead</code></p>
+                <p>A lead form is submitted.</p>
+              </div>
+              <div class="sbx-row__do">
+                <form
+                  class="sbx-form"
+                  data-meta-event="Lead"
+                  data-meta-interaction="submit"
+                  data-meta-prevent-default="true"
+                  data-meta-payload='{"content_name":"demo_request","content_category":"enterprise","value":0,"currency":"USD"}'
+                  data-meta-feedback="form-status"
+                >
+                  <label>
+                    <span>Company size</span>
+                    <select name="company_size">
+                      <option value="1-50">1-50 employees</option>
+                      <option value="51-500">51-500 employees</option>
+                      <option value="500+">500+ employees</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Role</span>
+                    <select name="role">
+                      <option value="marketing">Marketing</option>
+                      <option value="engineering">Engineering</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </label>
+                  <button type="submit" class="sbx-button">Request demo</button>
+                </form>
+                <p id="form-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  Standard <code>Lead</code> event on form submit. Do not put personal data in event parameters. Pass
+                  hashed identifiers through advanced matching in <code>fbq('init')</code> instead.
+                </p>
+                <dl class="sbx-facts">
+                  <div><dt>Interaction</dt><dd>submit</dd></div>
+                  <div><dt>Matching</dt><dd>em, external_id via init</dd></div>
+                </dl>
+                <pre class="sbx-code" data-meta-call>fbq('track', 'Lead')</pre>
+              </details>
+            </article>
+          </div>
+        </section>
+
+        <section class="sbx-section" aria-labelledby="meta-content-engagement">
+          <h2 id="meta-content-engagement">Content engagement</h2>
+          <p class="sbx-section__intro">
+            Downloads, video progress and newsletter sign-ups. These are typically used for retargeting
+            audiences rather than as optimization goals.
+          </p>
+          <div class="sbx-rows">
+            <article class="sbx-row" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>File download link</h3>
+                <p class="sbx-chips"><code class="sbx-chip sbx-chip--custom">file_download</code></p>
+                <p>A visitor downloads a file.</p>
+              </div>
+              <div class="sbx-row__do">
+                <a
+                  class="sbx-button"
+                  href="#"
+                  data-meta-command="trackCustom"
+                  data-meta-event="file_download"
+                  data-meta-payload='{"file_name":"pricing-guide.pdf","file_extension":"pdf","content_category":"pricing","link_position":2}'
+                  data-meta-feedback="link-status"
+                  data-meta-interaction="click"
+                  data-meta-prevent-default="true"
+                >
+                  Download pricing guide (PDF)
+                </a>
+                <p id="link-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  Meta has no standard download event, so this is a custom event. The parameters record the file and
+                  where the link sits on the page.
+                </p>
+                <dl class="sbx-facts">
+                  <div><dt>Interaction</dt><dd>click</dd></div>
+                  <div><dt>Prevent default</dt><dd>true (demo only)</dd></div>
+                </dl>
+                <pre class="sbx-code" data-meta-call>fbq('trackCustom', 'file_download')</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row sbx-row--wide" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Video progress</h3>
+                <p class="sbx-chips"><code class="sbx-chip sbx-chip--custom">video_start</code><code class="sbx-chip sbx-chip--custom">video_progress</code><code class="sbx-chip sbx-chip--custom">video_complete</code></p>
+                <p>Start, 50% and complete for a product video.</p>
+              </div>
+              <div class="sbx-row__do">
+                <div class="sbx-buttons">
+                  <button
+                    class="sbx-button"
+                    type="button"
+                    data-meta-command="trackCustom"
+                    data-meta-event="video_start"
+                    data-meta-payload='{"content_type":"video","content_name":"Product overview","video_duration":185}'
+                    data-meta-feedback="video-status"
+                  >
+                    Start
+                  </button>
+                  <button
+                    class="sbx-button"
+                    type="button"
+                    data-meta-command="trackCustom"
+                    data-meta-event="video_progress"
+                    data-meta-payload='{"content_type":"video","content_name":"Product overview","video_percent":50}'
+                    data-meta-feedback="video-status"
+                  >
+                    Reach 50%
+                  </button>
+                  <button
+                    class="sbx-button"
+                    type="button"
+                    data-meta-command="trackCustom"
+                    data-meta-event="video_complete"
+                    data-meta-payload='{"content_type":"video","content_name":"Product overview","video_duration":185}'
+                    data-meta-feedback="video-status"
+                  >
+                    Complete
+                  </button>
+                </div>
+                <p id="video-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>Meta has no standard video events, so all three use <code>trackCustom</code>.</p>
+                <pre class="sbx-code" data-meta-call>fbq('trackCustom', 'video_start')</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row sbx-row--wide" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Newsletter sign-up</h3>
+                <p class="sbx-chips"><code class="sbx-chip">CompleteRegistration</code></p>
+                <p>A visitor signs up for a free newsletter.</p>
+              </div>
+              <div class="sbx-row__do">
+                <form
+                  class="sbx-form"
+                  data-meta-event="CompleteRegistration"
+                  data-meta-interaction="submit"
+                  data-meta-prevent-default="true"
+                  data-meta-payload='{"content_name":"newsletter","status":true,"value":0,"currency":"USD"}'
+                  data-meta-feedback="subscribe-status"
+                >
+                  <label>
+                    <span>Topic</span>
+                    <select name="topic">
+                      <option value="product-updates">Product updates</option>
+                      <option value="analytics-tips">Analytics tips</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Frequency</span>
+                    <select name="cadence">
+                      <option value="weekly">Weekly</option>
+                      <option value="monthly">Monthly</option>
+                    </select>
+                  </label>
+                  <button type="submit" class="sbx-button">Sign up</button>
+                </form>
+                <p id="subscribe-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  A free newsletter sign-up maps to <code>CompleteRegistration</code> (or <code>Lead</code>). Meta's{' '}
+                  <code>Subscribe</code> event is meant for paid subscriptions.
+                </p>
+                <pre class="sbx-code" data-meta-call>fbq('track', 'CompleteRegistration')</pre>
+              </details>
+            </article>
+          </div>
+        </section>
+
+        <section class="sbx-section" aria-labelledby="meta-commerce-lifecycle">
+          <h2 id="meta-commerce-lifecycle">Commerce</h2>
+          <p class="sbx-section__intro">
+            Standard commerce events. <code>content_ids</code> must match the IDs in your product catalog for
+            dynamic ads. <code>value</code> and <code>currency</code> are required on <code>Purchase</code>.
+          </p>
+          <div class="sbx-rows">
+            <article class="sbx-row" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Add to cart</h3>
+                <p class="sbx-chips"><code class="sbx-chip">AddToCart</code></p>
+                <p>A product is added to the cart.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  class="sbx-button"
+                  type="button"
+                  data-meta-event="AddToCart"
+                  data-meta-payload='{"content_type":"product","content_ids":["SKU-1042"],"contents":[{"id":"SKU-1042","quantity":1,"item_price":129}],"content_name":"Trail running shoe","value":129,"currency":"USD"}'
+                  data-meta-feedback="cart-status"
+                >
+                  Add running shoe
+                </button>
+                <p id="cart-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p><code>contents</code> lists each item with its quantity and price.</p>
+                <pre class="sbx-code" data-meta-call>fbq('track', 'AddToCart')</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Begin checkout</h3>
+                <p class="sbx-chips"><code class="sbx-chip">InitiateCheckout</code></p>
+                <p>The visitor starts checkout.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  class="sbx-button"
+                  type="button"
+                  data-meta-event="InitiateCheckout"
+                  data-meta-payload='{"content_type":"product","content_ids":["SKU-1042"],"contents":[{"id":"SKU-1042","quantity":1,"item_price":129}],"num_items":1,"value":129,"currency":"USD"}'
+                  data-meta-feedback="checkout-status"
+                >
+                  Begin checkout
+                </button>
+                <p id="checkout-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>Send the cart contents, item count and cart value.</p>
+                <pre class="sbx-code" data-meta-call>fbq('track', 'InitiateCheckout')</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Purchase</h3>
+                <p class="sbx-chips"><code class="sbx-chip">Purchase</code></p>
+                <p>Fired on the order confirmation page.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  class="sbx-button"
+                  type="button"
+                  data-meta-event="Purchase"
+                  data-meta-payload='{"content_type":"product","content_ids":["SKU-1042"],"contents":[{"id":"SKU-1042","quantity":1,"item_price":129}],"num_items":1,"value":129,"currency":"USD","order_id":"ORDER-10023"}'
+                  data-meta-feedback="purchase-status"
+                >
+                  Complete purchase
+                </button>
+                <p id="purchase-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  If the same order is also sent through the Conversions API, pass a shared ID as{' '}
+                  <code>{'{'} eventID {'}'}</code> in the fourth argument so Meta can deduplicate.
+                </p>
+                <pre class="sbx-code" data-meta-call>fbq('track', 'Purchase')</pre>
+              </details>
+            </article>
+          </div>
+        </section>
+
+        <section class="sbx-section" aria-labelledby="meta-retention-support">
+          <h2 id="meta-retention-support">Support</h2>
+          <p class="sbx-section__intro">
+            Post-purchase support interactions. Chat uses the standard <code>Contact</code> event. Case
+            resolution and surveys are custom events.
+          </p>
+          <div class="sbx-rows">
+            <article class="sbx-row" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Open support chat</h3>
+                <p class="sbx-chips"><code class="sbx-chip">Contact</code></p>
+                <p>A customer opens a chat.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  class="sbx-button"
+                  type="button"
+                  data-meta-event="Contact"
+                  data-meta-payload='{"contact_channel":"chat","content_category":"billing"}'
+                  data-meta-feedback="meta-chat-status"
+                >
+                  Open chat
+                </button>
+                <p id="meta-chat-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  Standard <code>Contact</code> event for chat, phone, email or SMS contact. The parameters record the
+                  channel and topic.
+                </p>
+                <pre class="sbx-code" data-meta-call>fbq('track', 'Contact')</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Support case resolved</h3>
+                <p class="sbx-chips"><code class="sbx-chip sbx-chip--custom">support_case_resolved</code></p>
+                <p>A support ticket is closed.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  class="sbx-button"
+                  type="button"
+                  data-meta-command="trackCustom"
+                  data-meta-event="support_case_resolved"
+                  data-meta-payload='{"case_id":"CASE-4421","resolution_minutes":37,"first_contact_resolution":true}'
+                  data-meta-feedback="meta-case-status"
+                >
+                  Resolve case
+                </button>
+                <p id="meta-case-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  In production this is usually sent server-side through the Conversions API, since the browser is
+                  rarely open when the case closes.
+                </p>
+                <pre class="sbx-code" data-meta-call>fbq('trackCustom', 'support_case_resolved')</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row sbx-row--wide" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Satisfaction survey</h3>
+                <p class="sbx-chips"><code class="sbx-chip sbx-chip--custom">survey_submit</code></p>
+                <p>A satisfaction score and comment.</p>
+              </div>
+              <div class="sbx-row__do">
+                <form
+                  class="sbx-form"
+                  data-meta-command="trackCustom"
+                  data-meta-event="survey_submit"
+                  data-meta-interaction="submit"
+                  data-meta-prevent-default="true"
+                  data-meta-payload='{"survey_id":"csat-2026-q3","rating":5}'
+                  data-meta-feedback="meta-survey-status"
+                >
+                  <label>
+                    <span>Rating (1-5)</span>
+                    <select name="rating">
+                      <option value="5">5 - Excellent</option>
+                      <option value="4">4 - Good</option>
+                      <option value="3">3 - Neutral</option>
+                      <option value="2">2 - Fair</option>
+                      <option value="1">1 - Poor</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Comment</span>
+                    <input type="text" name="comment" placeholder="Resolved quickly" />
+                  </label>
+                  <button type="submit" class="sbx-button">Submit survey</button>
+                </form>
+                <p id="meta-survey-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>Do not send free-text comments if they may contain personal data.</p>
+                <pre class="sbx-code" data-meta-call>fbq('trackCustom', 'survey_submit')</pre>
+              </details>
+            </article>
+          </div>
+        </section>
+
+        <section class="sbx-section" aria-labelledby="meta-experience-instrumentation">
+          <h2 id="meta-experience-instrumentation">Interface events</h2>
+          <p class="sbx-section__intro">
+            Preferences, consent, dialogs and inline help. These are custom events and are mainly useful for
+            product analysis, not ad optimization.
+          </p>
+          <div class="sbx-rows">
+            <article class="sbx-row" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Theme toggle</h3>
+                <p class="sbx-chips"><code class="sbx-chip sbx-chip--custom">theme_change</code></p>
+                <p>A switch between light and dark themes.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  class="sbx-button"
+                  type="button"
+                  data-meta-command="trackCustom"
+                  data-meta-event="theme_change"
+                  data-meta-payload='{"preference":"interface_theme","previous_state":"light","next_state":"dark"}'
+                  data-meta-feedback="meta-theme-status"
+                  data-meta-dynamic="toggle"
+                  data-meta-toggle-target="meta-theme-preview"
+                >
+                  Toggle theme
+                </button>
+                <p id="meta-theme-preview" class="sbx-panel meta-theme" data-theme="light">Current theme: <span data-theme-label>Light</span></p>
+                <p id="meta-theme-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>The parameters include the previous and new value.</p>
+                <dl class="sbx-facts">
+                  <div><dt>Interaction</dt><dd>click</dd></div>
+                  <div><dt>Dynamic</dt><dd>toggle state + parameters</dd></div>
+                </dl>
+                <pre class="sbx-code" data-meta-call>fbq('trackCustom', 'theme_change')</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Marketing email consent</h3>
+                <p class="sbx-chips"><code class="sbx-chip sbx-chip--custom">consent_update</code></p>
+                <p>A change to an email preference.</p>
+              </div>
+              <div class="sbx-row__do">
+                <label class="sbx-check">
+                  <input
+                    type="checkbox"
+                    value="product-updates"
+                    checked
+                    data-meta-command="trackCustom"
+                    data-meta-event="consent_update"
+                    data-meta-interaction="change"
+                    data-meta-dynamic="consent"
+                    data-meta-payload='{"preference":"product-updates","consent":"granted"}'
+                    data-meta-feedback="meta-consent-status"
+                  />
+                  <span>Email me product updates</span>
+                </label>
+                <p id="meta-consent-status" class="sbx-status">Consent granted.</p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  This is separate from pixel consent, which is set with <code>fbq('consent', 'grant')</code> or{' '}
+                  <code>fbq('consent', 'revoke')</code>.
+                </p>
+                <dl class="sbx-facts">
+                  <div><dt>Interaction</dt><dd>change</dd></div>
+                  <div><dt>Fields</dt><dd>preference + consent</dd></div>
+                </dl>
+                <pre class="sbx-code" data-meta-call>fbq('trackCustom', 'consent_update')</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Upgrade dialog</h3>
+                <p class="sbx-chips"><code class="sbx-chip sbx-chip--custom">modal_open</code><code class="sbx-chip sbx-chip--custom">modal_dismiss</code><code class="sbx-chip sbx-chip--custom">modal_accept</code></p>
+                <p>Opening the dialog and each button inside it.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  class="sbx-button"
+                  type="button"
+                  data-meta-command="trackCustom"
+                  data-meta-event="modal_open"
+                  data-meta-payload='{"modal_id":"plan-upgrade","interaction":"open"}'
+                  data-meta-feedback="meta-modal-status"
+                  data-meta-modal-target="meta-alert-modal"
+                >
+                  Open upgrade dialog
+                </button>
+                <p id="meta-modal-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  Opening the dialog fires <code>modal_open</code>. The two buttons inside fire{' '}
+                  <code>modal_dismiss</code> and <code>modal_accept</code>.
+                </p>
+                <dl class="sbx-facts">
+                  <div><dt>Interaction</dt><dd>click</dd></div>
+                  <div><dt>Actions</dt><dd>open / dismiss / accept</dd></div>
+                </dl>
+                <pre class="sbx-code" data-meta-call>fbq('trackCustom', 'modal_open')</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Inline help tooltip</h3>
+                <p class="sbx-chips"><code class="sbx-chip sbx-chip--custom">tooltip_toggle</code></p>
+                <p>A help tooltip is shown or hidden.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  class="sbx-button"
+                  type="button"
+                  data-meta-command="trackCustom"
+                  data-meta-event="tooltip_toggle"
+                  data-meta-payload='{"component":"tooltip","content_id":"billing-cycle-help","visibility":"hidden"}'
+                  data-meta-feedback="meta-tooltip-status"
+                  data-meta-dynamic="tooltip"
+                  data-meta-tooltip-target="meta-tooltip-panel"
+                  aria-expanded="false"
+                  aria-controls="meta-tooltip-panel"
+                >
+                  Show billing help
+                </button>
+                <p id="meta-tooltip-panel" class="sbx-panel" hidden>
+                  Annual plans are billed once a year. Monthly plans renew on the same date each month.
+                </p>
+                <p id="meta-tooltip-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>The parameters record which help article it references.</p>
+                <dl class="sbx-facts">
+                  <div><dt>Interaction</dt><dd>click</dd></div>
+                  <div><dt>Dynamic</dt><dd>visible / hidden</dd></div>
+                </dl>
+                <pre class="sbx-code" data-meta-call>fbq('trackCustom', 'tooltip_toggle')</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Article feedback slider</h3>
+                <p class="sbx-chips"><code class="sbx-chip sbx-chip--custom">feedback_score</code></p>
+                <p>A 1 to 5 rating for a help-center article.</p>
+              </div>
+              <div class="sbx-row__do">
+                <label class="sbx-range">
+                  <span>Was this article helpful?</span>
+                  <input
+                    type="range"
+                    min="1"
+                    max="5"
+                    step="1"
+                    value="3"
+                    data-meta-command="trackCustom"
+                    data-meta-event="feedback_score"
+                    data-meta-interaction="change"
+                    data-meta-dynamic="range"
+                    data-meta-payload='{"component":"help_article","content_id":"reset-password","scale_max":5,"rating":3}'
+                    data-meta-feedback="meta-rating-status"
+                  />
+                </label>
+                <p id="meta-rating-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>The parameters include the score and the scale maximum.</p>
+                <dl class="sbx-facts">
+                  <div><dt>Interaction</dt><dd>change</dd></div>
+                  <div><dt>Scale</dt><dd>1&ndash;5</dd></div>
+                </dl>
+                <pre class="sbx-code" data-meta-call>fbq('trackCustom', 'feedback_score')</pre>
+              </details>
+            </article>
+          </div>
+        </section>
+
+        <section class="sbx-section" aria-labelledby="meta-sharing">
+          <h2 id="meta-sharing">Sharing and page events</h2>
+          <p class="sbx-section__intro">
+            Sharing, printing, scroll depth and client-side errors. All are custom events.
+          </p>
+          <div class="sbx-rows">
+            <article class="sbx-row" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Copy link</h3>
+                <p class="sbx-chips"><code class="sbx-chip sbx-chip--custom">share</code></p>
+                <p>Copies the page URL and records a share.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  class="sbx-button"
+                  type="button"
+                  data-meta-command="trackCustom"
+                  data-meta-event="share"
+                  data-meta-payload='{"share_method":"copy","content_id":"pricing-page","content_url":"https://www.example.com/pricing"}'
+                  data-meta-feedback="meta-copy-status"
+                  data-meta-dynamic="copy"
+                  data-meta-copy-text="https://www.example.com/pricing"
+                >
+                  Copy pricing page URL
+                </button>
+                <p id="meta-copy-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>The share method is <code>copy</code>.</p>
+                <pre class="sbx-code" data-meta-call>fbq('trackCustom', 'share')</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Share to X</h3>
+                <p class="sbx-chips"><code class="sbx-chip sbx-chip--custom">share</code></p>
+                <p>The same event for a social share.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  class="sbx-button"
+                  type="button"
+                  data-meta-command="trackCustom"
+                  data-meta-event="share"
+                  data-meta-payload='{"share_method":"social","channel":"x","content_id":"pricing-page"}'
+                  data-meta-feedback="meta-social-status"
+                >
+                  Share to X
+                </button>
+                <p id="meta-social-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>The same <code>share</code> event with method <code>social</code> and the destination network.</p>
+                <pre class="sbx-code" data-meta-call>fbq('trackCustom', 'share')</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Print page</h3>
+                <p class="sbx-chips"><code class="sbx-chip sbx-chip--custom">page_print</code></p>
+                <p>A visitor prints the page.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  class="sbx-button"
+                  type="button"
+                  data-meta-command="trackCustom"
+                  data-meta-event="page_print"
+                  data-meta-payload='{"content_id":"pricing-page"}'
+                  data-meta-feedback="meta-print-status"
+                >
+                  Print page
+                </button>
+                <p id="meta-print-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>
+                  In production, attach it to the print button or the <code>beforeprint</code> window event.
+                </p>
+                <pre class="sbx-code" data-meta-call>fbq('trackCustom', 'page_print')</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Scroll depth</h3>
+                <p class="sbx-chips"><code class="sbx-chip sbx-chip--custom">scroll_depth</code></p>
+                <p>Fires once when the marker is fully visible.</p>
+              </div>
+              <div class="sbx-row__do">
+                <p
+                  class="sbx-panel meta-marker"
+                  data-meta-command="trackCustom"
+                  data-meta-event="scroll_depth"
+                  data-meta-trigger="observe"
+                  data-meta-payload='{"percent_scrolled":90}'
+                  data-meta-feedback="meta-scroll-status"
+                >
+                  Scroll marker (fires once)
+                </p>
+                <p id="meta-scroll-status" class="sbx-status">Waiting for scroll.</p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>Uses an Intersection Observer. In production the marker sits at 90% of the page height.</p>
+                <pre class="sbx-code" data-meta-call>fbq('trackCustom', 'scroll_depth')</pre>
+              </details>
+            </article>
+
+            <article class="sbx-row" data-meta-card>
+              <div class="sbx-row__what">
+                <h3>Client error</h3>
+                <p class="sbx-chips"><code class="sbx-chip sbx-chip--custom">client_error</code></p>
+                <p>A non-fatal error, such as a failed API call during checkout.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  class="sbx-button"
+                  type="button"
+                  data-meta-command="trackCustom"
+                  data-meta-event="client_error"
+                  data-meta-payload='{"error_code":"request_timeout","severity":"warning","component":"checkout_form"}'
+                  data-meta-feedback="meta-error-status"
+                >
+                  Log error
+                </button>
+                <p id="meta-error-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <p>Keep error messages free of personal data.</p>
+                <pre class="sbx-code" data-meta-call>fbq('trackCustom', 'client_error')</pre>
+              </details>
+            </article>
+          </div>
+        </section>
+
+        <section class="sbx-section" aria-labelledby="meta-snippet-heading">
+          <h2 id="meta-snippet-heading">Meta Pixel base code</h2>
+          <p class="sbx-section__intro">
+            Place the base code in the document head. Replace <code>META-PIXEL-ID</code> with your pixel ID. Pass
+            advanced matching fields (for example <code>em</code>, <code>external_id</code>) as the third
+            argument to <code>fbq('init')</code>.
+          </p>
+          <pre class="sbx-code meta-base">{baseCode}</pre>
+        </section>
+      </div>
+
+      <aside class="sbx-log" data-sbx-log aria-label="Event log">
+        <p class="sbx-log__note">Newest first. Nothing leaves this page.</p>
+      </aside>
+    </div>
+
+    <dialog
+      id="meta-alert-modal"
+      class="sbx-dialog"
+      data-meta-modal
+      data-meta-modal-feedback="meta-modal-status"
+      aria-labelledby="meta-alert-title"
+      aria-describedby="meta-alert-body"
+    >
+      <h2 id="meta-alert-title">Upgrade your plan</h2>
+      <p id="meta-alert-body">You have used 90% of this month's included seats. Upgrade to add more users.</p>
+      <div class="sbx-buttons">
+        <button
+          class="sbx-button"
+          type="button"
+          data-meta-command="trackCustom"
+          data-meta-event="modal_dismiss"
+          data-meta-payload='{"modal_id":"plan-upgrade","interaction":"dismiss"}'
+          data-meta-feedback="meta-modal-status"
+          data-meta-modal-close="true"
+        >
+          Not now
+        </button>
+        <button
+          class="sbx-button"
+          type="button"
+          data-meta-command="trackCustom"
+          data-meta-event="modal_accept"
+          data-meta-payload='{"modal_id":"plan-upgrade","interaction":"accept"}'
+          data-meta-feedback="meta-modal-status"
+          data-meta-modal-close="true"
+        >
+          View plans
+        </button>
+      </div>
+    </dialog>
   </div>
 
   <script>
+    import { createSandboxLog, formatJson, initSectionNav, setStatus, timeNow } from '../../../scripts/sandbox-log';
+
     const metaPixelId = 'META-PIXEL-ID';
     const metaEndpoint = `https://graph.facebook.com/v18.0/${metaPixelId}/events`;
     const testEventCode = 'META-SANDBOX';
 
-    function createSandboxConsole({ limit = 8 } = {}) {
-      const panel = document.querySelector('[data-console-panel]');
-      const stream = panel ? panel.querySelector('[data-console-stream]') : null;
-      const empty = stream ? stream.querySelector('[data-console-empty]') : null;
-      const clearButton = panel ? panel.querySelector('[data-console-clear]') : null;
-      const scrollButton = panel ? panel.querySelector('[data-console-scroll]') : null;
+    const log = createSandboxLog();
+    initSectionNav();
 
-      if (!panel || !stream) {
-        return null;
-      }
+    // What the visitor just used. fbq() reads it so the log can name the cause of each event.
+    let cause: { source: string; row: Element | null } = { source: 'Page load', row: null };
 
-      const hideEmpty = () => {
-        if (empty) {
-          empty.hidden = true;
-        }
-      };
+    const callText = (command: string, eventName: string, parameters: unknown) =>
+      `fbq('${command}', '${eventName}', ${formatJson(parameters)})`;
 
-      const showEmpty = () => {
-        if (empty) {
-          empty.hidden = false;
-        }
-      };
-
-      const updateControls = () => {
-        const hasEntries = !!stream.querySelector('.console-entry');
-        if (clearButton) {
-          clearButton.disabled = !hasEntries;
-        }
-        if (scrollButton) {
-          scrollButton.disabled = !hasEntries;
-        }
-      };
-
-      const focusPanel = () => {
-        const rect = panel.getBoundingClientRect();
-        const fullyVisible = rect.top >= 0 && rect.bottom <= window.innerHeight;
-        if (!fullyVisible) {
-          panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      };
-
-      if (clearButton) {
-        clearButton.addEventListener('click', () => {
-          stream.querySelectorAll('.console-entry').forEach((entry) => entry.remove());
-          showEmpty();
-          updateControls();
-          if (typeof stream.scrollTo === 'function') {
-            stream.scrollTo({ top: 0, behavior: 'smooth' });
-          } else {
-            stream.scrollTop = 0;
-          }
-          if (typeof stream.focus === 'function') {
-            stream.focus();
-          }
-        });
-      }
-
-      if (scrollButton) {
-        scrollButton.addEventListener('click', () => {
-          focusPanel();
-          if (typeof stream.scrollTo === 'function') {
-            stream.scrollTo({ top: 0, behavior: 'smooth' });
-          } else {
-            stream.scrollTop = 0;
-          }
-        });
-      }
-
-      updateControls();
-
-      return {
-        append(entry) {
-          hideEmpty();
-          entry.classList.add('console-entry--recent');
-          entry.addEventListener(
-            'animationend',
-            () => entry.classList.remove('console-entry--recent'),
-            { once: true }
-          );
-          stream.prepend(entry);
-          const entries = Array.from(stream.querySelectorAll('.console-entry'));
-          if (limit && entries.length > limit) {
-            entries.slice(limit).forEach((oldEntry) => oldEntry.remove());
-          }
-          updateControls();
-          if (typeof stream.scrollTo === 'function') {
-            stream.scrollTo({ top: 0, behavior: 'smooth' });
-          } else {
-            stream.scrollTop = 0;
-          }
-          focusPanel();
-        }
-      };
-    }
-
-    const consoleUI = createSandboxConsole({ limit: 8 });
-
-    const prettyJson = (value) => JSON.stringify(value, null, 2);
-    const formatTime = () => new Date().toLocaleTimeString('en-US', { hour12: false });
-
-    let activeModal = null;
-
-    const findModal = (id) => (id ? document.getElementById(id) : null);
-
-    const openModal = (modal, trigger) => {
-      if (!modal) {
-        return;
-      }
-      modal.hidden = false;
-      modal.setAttribute('aria-hidden', 'false');
-      modal.classList.add('meta-modal--visible');
-      activeModal = modal;
-      if (trigger && trigger.id) {
-        modal.dataset.returnFocus = trigger.id;
-      }
-      const focusTarget = modal.querySelector('[data-meta-modal-close]') || modal.querySelector('button');
-      if (focusTarget && typeof focusTarget.focus === 'function') {
-        focusTarget.focus();
-      }
-    };
-
-    const closeModal = (modal) => {
-      if (!modal) {
-        return;
-      }
-      modal.hidden = true;
-      modal.setAttribute('aria-hidden', 'true');
-      modal.classList.remove('meta-modal--visible');
-      if (activeModal === modal) {
-        activeModal = null;
-      }
-      if (modal.dataset.returnFocus) {
-        const node = document.getElementById(modal.dataset.returnFocus);
-        if (node && typeof node.focus === 'function') {
-          node.focus();
-        }
-        delete modal.dataset.returnFocus;
-      }
-    };
-
-    const updateFeedback = (id, message) => {
-      if (!id) {
-        return;
-      }
-      const target = document.getElementById(id);
-      if (target) {
-        target.textContent = message;
-      }
-    };
-
-    const pushConsoleEntry = ({ method, label, body }) => {
-      if (!consoleUI) {
-        return;
-      }
-      const timestamp = formatTime();
-      const entry = document.createElement('article');
-      entry.className = 'console-entry';
-      entry.innerHTML = `
-        <header class="console-entry__meta">
-          <span class="console-entry__method">${method}</span>
-          <span>${label}</span>
-          <span>${timestamp}</span>
-        </header>
-        <pre class="console-entry__body">${body}</pre>
-      `;
-      consoleUI.append(entry);
-    };
-
-    const fbq = (command, ...args) => {
+    const fbq: any = (command: string, ...args: any[]) => {
       if (command === 'track' || command === 'trackCustom') {
         const [eventName, parameters = {}] = args;
         const payload = {
@@ -1159,53 +931,39 @@ import '../../../styles/analytics-sandbox.css';
           ],
           test_event_code: testEventCode
         };
-
-        pushConsoleEntry({
-          method: command === 'track' ? "fbq('track')" : "fbq('trackCustom')",
-          label: eventName,
-          body: prettyJson({ endpoint: metaEndpoint, payload })
+        log.add({
+          name: eventName,
+          kind: command,
+          ...cause,
+          blocks: [
+            { label: 'Call', code: callText(command, eventName, parameters) },
+            { label: 'Conversions API request', code: `POST ${metaEndpoint}\n\n${formatJson(payload)}` }
+          ]
         });
       } else if (command === 'init') {
         const [pixelId, advancedMatching = {}] = args;
-        pushConsoleEntry({
-          method: "fbq('init')",
-          label: 'init',
-          body: prettyJson({ pixelId, advancedMatching })
+        log.add({
+          name: 'init',
+          ...cause,
+          blocks: [{ label: 'Call', code: callText('init', pixelId, advancedMatching) }]
         });
       } else {
-        pushConsoleEntry({
-          method: `fbq('${command}')`,
-          label: 'Other command',
-          body: prettyJson({ command, args })
-        });
+        log.add({ name: command, kind: 'other command', ...cause, blocks: [{ label: 'Arguments', code: args }] });
       }
     };
 
     fbq.loaded = true;
     fbq.version = '2.0';
     fbq.queue = [];
-    window.fbq = fbq;
-    window._fbq = fbq;
+    (window as any).fbq = fbq;
+    (window as any)._fbq = fbq;
 
-    const prettyPayload = (payload) => prettyJson(payload);
-
-    const applyPayloadPreview = (element, payload) => {
-      const card = element.closest('[data-meta-card]');
-      if (!card) {
-        return;
-      }
-      const callLabel = card.querySelector('[data-meta-call]');
-      if (callLabel) {
-        const command = element.dataset.metaCommand || 'track';
-        callLabel.textContent = `fbq('${command}', '${element.dataset.metaEvent}', ${prettyPayload(payload)})`;
-      }
-      const previewBlock = card.querySelector('[data-meta-payload-preview]');
-      if (previewBlock) {
-        previewBlock.textContent = prettyPayload(payload);
-      }
+    const showCall = (element: any, payload: unknown) => {
+      const code = element.closest('[data-meta-card]')?.querySelector('[data-meta-call]');
+      if (code) code.textContent = callText(element.dataset.metaCommand || 'track', element.dataset.metaEvent, payload);
     };
 
-    const parsePayload = (element) => {
+    const parsePayload = (element: any) => {
       try {
         return element.dataset.metaPayload ? JSON.parse(element.dataset.metaPayload) : {};
       } catch (error) {
@@ -1213,9 +971,9 @@ import '../../../styles/analytics-sandbox.css';
       }
     };
 
-    const buildPayload = (element) => {
+    const buildPayload = (element: any) => {
       const basePayload = parsePayload(element);
-      const payload = { ...basePayload };
+      const payload: Record<string, any> = { ...basePayload };
       const dynamic = element.dataset.metaDynamic;
 
       if (element.tagName === 'FORM') {
@@ -1240,7 +998,6 @@ import '../../../styles/analytics-sandbox.css';
         element.dataset.metaToggleState = nextState;
         if (target) {
           target.dataset.theme = nextState;
-          target.classList.toggle('meta-theme--dark', nextState === 'dark');
           const label = target.querySelector('[data-theme-label]');
           if (label) {
             label.textContent = nextState.charAt(0).toUpperCase() + nextState.slice(1);
@@ -1249,9 +1006,9 @@ import '../../../styles/analytics-sandbox.css';
       }
 
       if (dynamic === 'tooltip') {
-        const pressed = element.getAttribute('aria-pressed') === 'true';
-        const nextPressed = !pressed;
-        element.setAttribute('aria-pressed', String(nextPressed));
+        const nextPressed = element.getAttribute('aria-expanded') !== 'true';
+        element.setAttribute('aria-expanded', String(nextPressed));
+        element.textContent = nextPressed ? 'Hide billing help' : 'Show billing help';
         const targetId = element.dataset.metaTooltipTarget;
         const panel = targetId ? document.getElementById(targetId) : null;
         if (panel) {
@@ -1283,127 +1040,77 @@ import '../../../styles/analytics-sandbox.css';
       return payload;
     };
 
-    const buildStatusMessage = (element, payload, { triggeredByObserver = false } = {}) => {
-      const timestamp = formatTime();
-      const dynamic = element.dataset.metaDynamic;
-
-      if (triggeredByObserver || element.dataset.metaTrigger === 'observe') {
-        return `Scroll depth reached at ${timestamp}.`;
-      }
-
-      if (element.dataset.metaModalTarget) {
-        return `Dialog opened at ${timestamp}.`;
-      }
-
-      if (element.dataset.metaModalClose === 'true') {
-        const action = payload.interaction || 'modal event';
-        return `${action.charAt(0).toUpperCase()}${action.slice(1)} recorded at ${timestamp}.`;
-      }
-
-      if (dynamic === 'toggle') {
-        return `Theme set to ${payload.next_state} at ${timestamp}.`;
-      }
-
-      if (dynamic === 'consent') {
-        return `Consent ${payload.consent} at ${timestamp}.`;
-      }
-
-      if (dynamic === 'tooltip') {
-        return `Tooltip ${payload.visibility} at ${timestamp}.`;
-      }
-
-      if (dynamic === 'copy') {
-        return `Copied ${payload.content_url} at ${timestamp}.`;
-      }
-
-      if (dynamic === 'range') {
-        const scale = payload.scale_max || element.max || '5';
-        return `Rating ${payload.rating}/${scale} recorded at ${timestamp}.`;
-      }
-
-      return `Event ${element.dataset.metaEvent} fired at ${timestamp}.`;
+    const statusText = (element: any, payload: Record<string, any>) => {
+      const time = timeNow();
+      const { metaDynamic, metaTrigger, metaModalTarget, metaModalClose } = element.dataset;
+      if (metaTrigger === 'observe') return `Depth reached at ${time}`;
+      if (metaModalTarget) return `Opened at ${time}`;
+      if (metaModalClose === 'true') return `${payload.interaction} sent at ${time}`;
+      if (metaDynamic === 'toggle') return `Set to ${payload.next_state} at ${time}`;
+      if (metaDynamic === 'consent') return `Consent ${payload.consent} at ${time}`;
+      if (metaDynamic === 'tooltip') return `Tooltip ${payload.visibility} at ${time}`;
+      if (metaDynamic === 'copy') return `Copied at ${time}`;
+      if (metaDynamic === 'range') return `Rated ${payload.rating}/${payload.scale_max || element.max || '5'} at ${time}`;
+      return `Sent at ${time}`;
     };
 
-    const registerInteraction = (element) => {
-      const trigger = element.dataset.metaTrigger || element.dataset.metaInteraction || (element.tagName === 'FORM' ? 'submit' : 'click');
+    const registerInteraction = (element: any) => {
+      const trigger =
+        element.dataset.metaTrigger || element.dataset.metaInteraction || (element.tagName === 'FORM' ? 'submit' : 'click');
       const preventDefault = element.dataset.metaPreventDefault === 'true' || trigger === 'submit';
 
-      const seedPayload = parsePayload(element);
-      applyPayloadPreview(element, seedPayload);
-
-      const handle = (event, { triggeredByObserver = false } = {}) => {
-        if (preventDefault && event && typeof event.preventDefault === 'function') {
-          event.preventDefault();
-        }
+      const handle = (event: Event | null) => {
+        if (preventDefault) event?.preventDefault();
 
         const payload = buildPayload(element);
-        const command = element.dataset.metaCommand || 'track';
-        const eventName = element.dataset.metaEvent;
+        const feedback = document.getElementById(element.dataset.metaFeedback);
+        const row = feedback?.closest('.sbx-row') ?? null;
+        cause = { source: row?.querySelector('h3')?.textContent ?? '', row };
+        fbq(element.dataset.metaCommand || 'track', element.dataset.metaEvent, payload);
 
-        fbq(command, eventName, payload);
-
-        element.classList.add('meta-action--fired');
-        window.setTimeout(() => {
-          element.classList.remove('meta-action--fired');
-        }, 320);
-
-        applyPayloadPreview(element, payload);
-
-        const feedbackMessage = buildStatusMessage(element, payload, { triggeredByObserver });
-        updateFeedback(element.dataset.metaFeedback, feedbackMessage);
+        showCall(element, payload);
+        setStatus(feedback, statusText(element, payload));
 
         if (element.dataset.metaModalTarget) {
-          const modal = findModal(element.dataset.metaModalTarget);
-          openModal(modal, element);
+          (document.getElementById(element.dataset.metaModalTarget) as HTMLDialogElement | null)?.showModal();
         }
-
-        if (element.dataset.metaModalClose === 'true') {
-          const modal = element.closest('[data-meta-modal]');
-          closeModal(modal);
-        }
-
-        if (element.tagName === 'FORM') {
-          element.reset();
-        }
+        if (element.dataset.metaModalClose === 'true') element.closest('dialog')?.close();
+        if (element.tagName === 'FORM') element.reset();
       };
 
       if (trigger === 'observe') {
-        const observer = new IntersectionObserver((entries, obs) => {
-          const visible = entries.some((entry) => entry.isIntersecting);
-          if (visible) {
-            handle(null, { triggeredByObserver: true });
+        const observer = new IntersectionObserver(
+          (entries, obs) => {
+            if (!entries.some((entry) => entry.isIntersecting)) return;
             obs.unobserve(element);
-            element.classList.add('meta-scroll__sentinel--fired');
-          }
-        }, { threshold: 1 });
-
+            handle(null);
+          },
+          { threshold: 1 }
+        );
         observer.observe(element);
         return;
       }
 
-      element.addEventListener(trigger, (event) => handle(event));
+      element.addEventListener(trigger, handle);
     };
 
-    document.querySelectorAll('[data-meta-event]').forEach(registerInteraction);
+    const elements = [...document.querySelectorAll<HTMLElement>('[data-meta-event]')];
+    // Reversed so a row with several controls starts on the call for its first one.
+    elements.slice().reverse().forEach((element) => showCall(element, parsePayload(element)));
 
-    document.querySelectorAll('[data-meta-modal]').forEach((modal) => {
+    // Escape and a click on the backdrop close the dialog without sending an event.
+    document.querySelectorAll<HTMLDialogElement>('[data-meta-modal]').forEach((modal) => {
+      const feedback = modal.dataset.metaModalFeedback;
+      modal.addEventListener('cancel', () => setStatus(feedback, 'Closed with Escape, no event sent', false));
       modal.addEventListener('click', (event) => {
-        if (event.target === modal) {
-          closeModal(modal);
-          const feedback = modal.dataset.metaModalFeedback;
-          updateFeedback(feedback, `Dialog dismissed at ${formatTime()}.`);
-        }
+        if (event.target !== modal) return;
+        const box = modal.getBoundingClientRect();
+        const inside =
+          event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+        if (inside) return;
+        modal.close();
+        setStatus(feedback, 'Closed, no event sent', false);
       });
-    });
-
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && activeModal) {
-        const modal = activeModal;
-        closeModal(modal);
-        if (modal && modal.dataset.metaModalFeedback) {
-          updateFeedback(modal.dataset.metaModalFeedback, `Dialog dismissed with Escape at ${formatTime()}.`);
-        }
-      }
     });
 
     fbq('init', metaPixelId, {
@@ -1415,188 +1122,32 @@ import '../../../styles/analytics-sandbox.css';
       page_section: 'meta_pixel_sandbox',
       environment: 'lab'
     });
+
+    // After the page-load events, so an example already in view is logged after them.
+    elements.forEach(registerInteraction);
   </script>
 
   <style>
-    .meta-sandbox .meta-section {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2);
-    }
-
-    .meta-sandbox .meta-section + .meta-section {
-      margin-top: var(--space-4);
-      padding-top: var(--space-3);
-      border-top: 1px solid var(--rule-alpha-65);
-      border-top: 1px solid color-mix(in srgb, var(--color-rule) 65%, transparent);
-    }
-
-    .meta-sandbox .meta-section__title {
-      margin: 0;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      font-size: var(--text-16);
-    }
-
-    .meta-sandbox .meta-section__intro {
-      margin: 0;
-      color: var(--color-muted);
-      max-width: 68ch;
-    }
-
-    .meta-sandbox .meta-grid {
-      display: grid;
-      gap: var(--space-3);
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    }
-
-    .meta-sandbox .meta-milestones {
+    .meta-key {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--space-2);
-    }
-
-    .meta-sandbox .meta-card details {
-      border-top: 1px solid var(--color-rule);
-      padding-top: var(--space-2);
-    }
-
-    .meta-sandbox .meta-status {
-      font-size: var(--text-14);
-      color: var(--color-muted);
-      margin: 0;
-    }
-
-    .meta-sandbox .meta-pre {
-      margin: 0;
-      padding: var(--space-2);
-      border: 1px solid var(--color-rule);
-      border-radius: var(--radius-2);
-      background: rgba(0, 0, 0, 0.04);
+      gap: 0.375rem var(--space-3);
+      margin-top: var(--space-1);
       font-size: var(--text-12);
-      overflow-x: auto;
+      color: var(--color-muted);
     }
 
-    .meta-sandbox .meta-form select,
-    .meta-sandbox .meta-form input {
-      background: rgba(0, 0, 0, 0.04);
+    .meta-theme[data-theme='light'] {
+      background: var(--color-text);
+      color: var(--color-bg);
     }
 
-    .meta-sandbox .meta-action--fired {
-      box-shadow: 0 0 0 2px rgba(126, 37, 34, 0.25);
-      transform: translateY(-1px);
+    .meta-marker {
+      border-style: dashed;
     }
 
-    .meta-sandbox .meta-theme {
-      border: 1px solid var(--color-rule);
-      border-radius: var(--radius-2);
-      padding: var(--space-2);
-      background: rgba(0, 0, 0, 0.04);
-      transition: background 0.2s ease, color 0.2s ease;
-    }
-
-    .meta-sandbox .meta-theme--dark {
-      background: var(--surface-panel);
-      color: var(--color-text);
-    }
-
-    .meta-sandbox .meta-theme__label {
-      margin: 0;
-      font-family: var(--font-mono);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-
-    .meta-sandbox .meta-consent {
-      display: grid;
-      gap: var(--space-1);
-      font-weight: 600;
-    }
-
-    .meta-sandbox .meta-consent input[type='checkbox'] {
-      width: auto;
-    }
-
-    .meta-sandbox .meta-rating {
-      display: grid;
-      gap: var(--space-1);
-    }
-
-    .meta-sandbox .meta-rating input[type='range'] {
-      width: 100%;
-    }
-
-    .meta-sandbox .meta-tooltip {
+    .analytics-sandbox .meta-base {
       margin-top: var(--space-2);
-      padding: var(--space-2);
-      border: 1px solid var(--color-rule);
-      border-radius: var(--radius-2);
-      background: rgba(0, 0, 0, 0.04);
-    }
-
-    .meta-sandbox .meta-scroll {
-      border: 1px dashed var(--rule-alpha-70);
-      border: 1px dashed color-mix(in srgb, var(--color-rule) 70%, transparent);
-      border-radius: var(--radius-2);
-      padding: var(--space-2);
-      background: rgba(0, 0, 0, 0.02);
-    }
-
-    .meta-sandbox .meta-scroll__sentinel {
-      display: inline-flex;
-      padding: var(--space-1) var(--space-2);
-      border-radius: var(--radius-2);
-      border: 1px solid var(--color-rule);
-      background: rgba(0, 0, 0, 0.04);
-      font-family: var(--font-mono);
-      letter-spacing: 0.06em;
-    }
-
-    .meta-sandbox .meta-scroll__sentinel--fired {
-      border-color: var(--color-accent, #7e2522);
-      background: rgba(126, 37, 34, 0.12);
-    }
-
-    .meta-sandbox .meta-modal {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.55);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: var(--space-4);
-      z-index: 30;
-    }
-
-    .meta-sandbox .meta-modal[hidden] {
-      display: none;
-    }
-
-    .meta-sandbox .meta-modal__dialog {
-      background: var(--color-bg);
-      color: var(--color-text);
-      border-radius: var(--radius-2);
-      border: 1px solid var(--color-rule);
-      max-width: 420px;
-      width: 100%;
-      padding: var(--space-3);
-      display: grid;
-      gap: var(--space-2);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24);
-    }
-
-    .meta-sandbox .meta-modal__header h2 {
-      margin: 0;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      font-size: var(--text-16);
-    }
-
-    .meta-sandbox .meta-modal__actions {
-      display: flex;
-      gap: var(--space-2);
-      justify-content: flex-end;
-      flex-wrap: wrap;
     }
   </style>
 </Layout>

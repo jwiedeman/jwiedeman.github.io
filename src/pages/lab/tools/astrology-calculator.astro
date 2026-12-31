@@ -1,0 +1,172 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import PageHeader from '../../../components/PageHeader.astro';
+import '../../../styles/astrology.css';
+
+const planetWords = [
+  ['Sun', 'identity, purpose'], ['Moon', 'mood, habit, home'], ['Mercury', 'thought, speech'], ['Venus', 'affection, taste'], ['Mars', 'drive, conflict'],
+  ['Jupiter', 'growth, belief'], ['Saturn', 'limits, duty'], ['Uranus', 'change, revolt'], ['Neptune', 'dreams, blur'], ['Pluto', 'power, endings'],
+];
+const houseWords = ['self', 'money', 'siblings, talk', 'home', 'play, children', 'work, health', 'partners', 'shared money, loss', 'travel, study', 'career', 'friends', 'solitude'];
+---
+<Layout title="Astrology Calculator" description="Sky map, birth chart and transits for any place and minute from 1900 to 2100. Calculated in your browser; nothing you enter is sent." headingTracker={false}>
+  <div class="container ac" id="ac">
+    <PageHeader title="Astrology" dept="Calculator" meta={['Sky map, birth chart, transits', '1900 to 2100']} />
+    <div class="ac-intro">
+      <p>See where the Sun, Moon and planets are for any place and time. Everything is calculated in this browser; what you enter is not sent or saved.</p>
+      <p class="ac-note">The positions are astronomy. The meanings given to them are tradition, not science.</p>
+    </div>
+    <noscript><p>This calculator needs JavaScript.</p></noscript>
+
+    <section class="ac-inputs" aria-label="Place and time">
+      <div class="ac-field ac-field--city">
+        <label for="ac-city">City</label>
+        <input id="ac-city" type="text" role="combobox" autocomplete="off" spellcheck="false" aria-expanded="false" aria-controls="ac-cities" aria-autocomplete="list" />
+        <ul id="ac-cities" role="listbox" aria-label="Matching cities" hidden></ul>
+        <span class="sr-only" role="status" id="ac-count"></span>
+      </div>
+      <div class="ac-field"><label for="ac-date">Date</label><input id="ac-date" type="date" min="1900-01-01" max="2100-12-31" /></div>
+      <div class="ac-field"><label for="ac-time">Local time</label><input id="ac-time" type="time" /></div>
+      <details class="ac-more">
+        <summary>Enter coordinates instead</summary>
+        <div class="ac-coords">
+          <div class="ac-field"><label for="ac-lat">Latitude, south is minus</label><input id="ac-lat" type="number" min="-90" max="90" step="any" /></div>
+          <div class="ac-field"><label for="ac-lon">Longitude, west is minus</label><input id="ac-lon" type="number" min="-180" max="180" step="any" /></div>
+          <div class="ac-field"><label for="ac-zone">Time zone</label><input id="ac-zone" type="text" list="ac-zones" autocomplete="off" spellcheck="false" /><datalist id="ac-zones"></datalist></div>
+          <button type="button" class="ac-btn" id="ac-use">Use coordinates</button>
+        </div>
+      </details>
+      <div class="ac-notice" id="ac-notice" role="status"></div>
+    </section>
+
+    <div class="ac-bar">
+      <p class="ac-moment" id="ac-moment" role="status"></p>
+      <div class="ac-steps" role="group" aria-label="Move the time">
+        <button type="button" class="ac-btn" id="ac-back" aria-label="Earlier">−</button>
+        <select id="ac-step" aria-label="Step size">
+          <option value="1 minute">1 minute</option><option value="10 minute">10 minutes</option><option value="60 minute" selected>1 hour</option>
+          <option value="1 day">1 day</option><option value="1 month">1 month</option><option value="1 year">1 year</option>
+        </select>
+        <button type="button" class="ac-btn" id="ac-next" aria-label="Later">+</button>
+        <button type="button" class="ac-btn" id="ac-now">Now</button>
+      </div>
+    </div>
+
+    <section aria-label="Sun, Moon and Rising">
+      <div class="ac-cards" id="ac-cards"></div>
+      <details class="ac-more">
+        <summary>How much does the time matter?</summary>
+        <div class="ac-field ac-field--short">
+          <label for="ac-margin">The time could be off by</label>
+          <select id="ac-margin"><option value="5">5 minutes</option><option value="15" selected>15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="720">12 hours (time unknown)</option></select>
+        </div>
+        <table class="ac-table"><thead><tr><th scope="col">Point</th><th scope="col">Range</th><th scope="col">Sign</th></tr></thead><tbody id="ac-range"></tbody></table>
+      </details>
+    </section>
+
+    <div class="ac-pair">
+      <section class="ac-section" aria-labelledby="ac-sky-h">
+        <h2 id="ac-sky-h">Sky map</h2>
+        <p class="ac-lede" id="ac-sky-line"></p>
+        <div class="ac-split">
+          <figure>
+            <fieldset class="ac-seg"><legend class="sr-only">Half of the sky</legend>
+              <label><input type="radio" name="ac-half" value="above" checked /><span>Above horizon</span></label>
+              <label><input type="radio" name="ac-half" value="below" /><span>Below horizon</span></label>
+            </fieldset>
+            <div class="ac-pic" id="ac-dome"></div>
+            <figcaption id="ac-dome-note"></figcaption>
+          </figure>
+          <div>
+            <table class="ac-table"><caption class="sr-only">Altitude and azimuth of each body. Choose a body to see its path.</caption><thead><tr><th scope="col">Body</th><th scope="col" class="num">Altitude</th><th scope="col" class="num">Azimuth</th><th scope="col">Sky</th></tr></thead><tbody id="ac-sky"></tbody></table>
+            <h3 id="ac-day-h"></h3>
+            <p class="ac-lede" id="ac-day-line"></p>
+            <div class="ac-pic ac-pic--day" id="ac-day"></div>
+            <p class="ac-note">Select a point on the graph to move the time there.</p>
+          </div>
+        </div>
+        <details class="ac-more">
+          <summary>How to read the sky table</summary>
+          <p>Altitude is height above the horizon, measured to the centre of the body, without the lift the air gives near the horizon. Azimuth runs from north (0°) through east (90°).</p>
+          <p>Dark, Twilight and Daylight describe the sky around a body that is up. Dark means the Sun is more than 18° below the horizon. Faint means you need binoculars or a telescope. Clouds, hills and glare are not considered. Rise and set times include normal air refraction and the size of the disc, at sea level.</p>
+        </details>
+      </section>
+
+      <section class="ac-section" aria-labelledby="ac-chart-h">
+        <h2 id="ac-chart-h">Birth chart</h2>
+        <p class="ac-lede" id="ac-chart-line"></p>
+        <div class="ac-split">
+          <figure>
+            <fieldset class="ac-seg"><legend class="sr-only">House system</legend>
+              <label><input type="radio" name="ac-houses" value="placidus" checked /><span>Placidus houses</span></label>
+              <label><input type="radio" name="ac-houses" value="whole" /><span>Whole sign</span></label>
+            </fieldset>
+            <div class="ac-pic" id="ac-wheel"></div>
+            <figcaption>
+              <span class="ac-key ac-key--join">Conjunction</span><span class="ac-key ac-key--soft">Trine, sextile</span><span class="ac-key ac-key--hard">Square, opposition</span>
+              <span>AC ascendant, MC midheaven, R retrograde. Outer numbers are houses.</span>
+            </figcaption>
+          </figure>
+          <div>
+            <table class="ac-table"><caption class="sr-only">Position of each body in the chart</caption><thead><tr><th scope="col">Body</th><th scope="col">Position</th><th scope="col" class="num">House</th></tr></thead><tbody id="ac-points"></tbody></table>
+            <details class="ac-more"><summary>Aspects <span id="ac-aspect-n"></span></summary>
+              <table class="ac-table"><thead><tr><th scope="col">Pair</th><th scope="col">Aspect</th><th scope="col" class="num">Orb</th></tr></thead><tbody id="ac-aspects"></tbody></table>
+              <p class="ac-note">Orb is the distance from exact. Limits used here: conjunction and opposition 8°, trine and square 7°, sextile 5°. Astrologers differ on these. Closing means the aspect is getting tighter.</p>
+            </details>
+            <details class="ac-more"><summary>House cusps</summary>
+              <table class="ac-table"><thead><tr><th scope="col">House</th><th scope="col">Starts at</th></tr></thead><tbody id="ac-cusps"></tbody></table>
+            </details>
+            <details class="ac-more"><summary>What tradition says</summary>
+              <p class="ac-note">Common keywords, for reading other people’s charts. There is no evidence that they predict anything.</p>
+              <div class="ac-words">
+                <dl>{planetWords.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+                <dl>{houseWords.map((v, i) => <div><dt>House {i + 1}</dt><dd>{v}</dd></div>)}</dl>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="ac-pair">
+      <section class="ac-section" aria-labelledby="ac-transit-h">
+        <h2 id="ac-transit-h">Transits</h2>
+        <p class="ac-lede">Where the planets are at a second moment, compared with the chart above.</p>
+        <div class="ac-inputs ac-inputs--transit">
+          <div class="ac-field"><label for="ac-tdate">Transit date</label><input id="ac-tdate" type="date" min="1900-01-01" max="2100-12-31" /></div>
+          <div class="ac-field"><label for="ac-ttime">Local time</label><input id="ac-ttime" type="time" /></div>
+          <div class="ac-steps" role="group" aria-label="Move the transit date">
+            <button type="button" class="ac-btn" id="ac-tback" aria-label="Earlier transit date">−</button>
+            <select id="ac-tstep" aria-label="Transit step size"><option value="1 day">1 day</option><option value="7 day">1 week</option><option value="1 month">1 month</option><option value="1 year">1 year</option></select>
+            <button type="button" class="ac-btn" id="ac-tnext" aria-label="Later transit date">+</button>
+            <button type="button" class="ac-btn" id="ac-tnow">Now</button>
+          </div>
+          <div class="ac-notice" id="ac-tnotice" role="status"></div>
+        </div>
+        <table class="ac-table"><caption class="sr-only">Aspects from transiting planets to the chart, tightest first</caption><thead><tr><th scope="col">Transit</th><th scope="col">Aspect</th><th scope="col">Chart</th><th scope="col" class="num">Orb</th></tr></thead><tbody id="ac-transits"></tbody></table>
+        <p class="ac-note" id="ac-transit-note">Listed when within 2° of exact, tightest first.</p>
+      </section>
+
+      <section class="ac-section" aria-labelledby="ac-method-h">
+        <h2 id="ac-method-h">Method and accuracy</h2>
+        <div class="ac-prose">
+          <p>Tested against NASA JPL Horizons on twelve dates from 1900 to 2100. Up to 2040 every planet was within 0.3 arcminutes and the Moon within 0.2. By 2100 the Moon differs by about 1.2 arcminutes, because Earth’s future rotation can only be forecast. One arcminute is 1/60 of a degree.</p>
+          <details class="ac-more"><summary>How it is calculated</summary>
+            <p>Planet, Moon and Earth rotation formulas come from <a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> (MIT licence). Longitudes are tropical and geocentric: the apparent position, measured from the true equinox of the date.</p>
+            <p>The ascendant is the point of the ecliptic crossing the eastern horizon. The midheaven is the point crossing the meridian. The true node comes from the Moon’s position and motion at that moment; the mean node is the smoothed average.</p>
+            <p>Placidus houses divide the time each degree takes to rise and set. Beyond about 66.5° north or south some degrees never do, so the chart switches to whole sign houses there.</p>
+            <p>Chiron, asteroids and Lilith are left out because this page has no source to check them with.</p>
+          </details>
+          <details class="ac-more"><summary>Places and time zones</summary>
+            <p>City data is from <a href="https://www.geonames.org/">GeoNames</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, trimmed to cities over 100,000 people and most national capitals. The list loads when you use the city box. For anywhere else, enter coordinates.</p>
+            <p>Local times use your browser’s copy of the IANA time zone history, including daylight saving. Records before 1970 are less reliable, so check old births against a local source.</p>
+          </details>
+        </div>
+      </section>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  import '../../../scripts/astrology/main';
+</script>

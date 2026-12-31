@@ -1,5 +1,5 @@
 ---
-title: "CMS share in a 32-million-domain scan: WordPress at 67%"
+title: "CMS share across 32 million domains: WordPress at 67%"
 description: "WordPress has 67% of domains with one of six website platforms in the Infrasight index. A live check rejected the WooCommerce count. Data in JSON and CSV."
 pubDate: 2026-12-30
 tags: ["study", "cms", "wordpress", "ecommerce"]
@@ -23,7 +23,7 @@ tags: ["study", "cms", "wordpress", "ecommerce"]
 
 **WordPress runs on about 67% of the domains where [Infrasight](/lab/tools/infrasight/) recorded one of six website platforms.** Wix follows with 15%, Shopify with 9% and Squarespace with 8%. Weebly and Drupal have about 1% each.
 
-Infrasight is my own website technology scanner. Its index holds about 32 million domains with at least one detected technology. It finds domains through new TLS certificates, so this is not a sample of all websites.
+Infrasight is my own website technology scanner. It has collected far more domains than this study covers. The index used here is the part with at least one detected technology, about 32 million domains, and the shares come from a random sample of it. It finds domains through new TLS certificates, so this is not a sample of all websites.
 
 Before writing this I loaded live home pages to test the labels. Six platforms passed. Eight did not, or could not be tested, and WooCommerce was one of those eight.
 
@@ -111,6 +111,6 @@ The two sources agree on the main point: WordPress is several times larger than 
 
 ## How to cite
 
-> Joshua Franklin Wiedeman, "CMS share in a 32-million-domain scan", 30 December 2026. https://jfwiedeman.com/blog/cms-share-32-million-domains/
+> Joshua Franklin Wiedeman, "CMS share across 32 million domains", 30 December 2026. https://jfwiedeman.com/blog/cms-share-32-million-domains/
 
 Please say "of domains in the Infrasight index with one of six platforms", not "of all websites". To see what a single site runs, use the [Infrasight lookup](/lab/tools/infrasight/).

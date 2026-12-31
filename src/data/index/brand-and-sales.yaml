@@ -1,0 +1,321 @@
+# Brand strategy and measurement, then B2B sales and pipeline.
+
+- term: Brand positioning
+  field: Brand
+  def: The place a brand aims to hold in buyers' minds, for whom, and compared with which alternatives. It is a strategic choice made before the copy. A tagline is only one way to express it.
+  see: [Value proposition]
+
+- term: Value proposition
+  field: Brand
+  def: The specific benefit a buyer gets and why it is worth choosing over the alternatives, including doing nothing. Positioning sets the frame, and the value proposition makes the case inside it.
+  see: [Brand positioning, Reason to believe]
+
+- term: Reason to believe
+  short: RTB
+  field: Brand
+  def: The proof behind a brand's claim, such as a test result, ingredient, guarantee or customer evidence. In ad buying, the same abbreviation means real-time bidding.
+  see: [Value proposition, Real-time bidding]
+
+- term: Brand equity
+  field: Brand
+  def: The extra value a product has because of its brand, seen in preference, loyalty or the price people will pay. Brand value usually means a money estimate of the brand as an asset, and valuers use different methods.
+
+- term: Aided awareness
+  aka: [prompted awareness]
+  covers: [unaided awareness]
+  field: Brand
+  def: The share of people who say they know a brand when shown its name. Unaided awareness asks people to name brands in a category with no prompt, so it is lower and harder to earn. The two should not be put on one trend line.
+  formula: people who recognize the brand / people asked x 100
+  see: [Top-of-mind awareness]
+
+- term: Top-of-mind awareness
+  short: TOMA
+  field: Brand
+  def: The share of people who name a brand first when asked about its category without a prompt. It is a stricter form of unaided awareness, which counts a mention in any position.
+  see: [Aided awareness, Mental availability]
+
+- term: Mental availability
+  field: Brand
+  def: How likely a brand is to come to mind in a buying situation. The idea comes from the Ehrenberg-Bass Institute. It is broader than awareness, which asks only whether people know the name.
+  see: [Category entry point, Physical availability]
+
+- term: Physical availability
+  field: Brand
+  def: How easy a brand is to find and buy, covering distribution, range, and visibility on the shelf or in search results. It is paired with mental availability, because being remembered does not help if the product cannot be bought.
+  see: [Mental availability]
+
+- term: Category entry point
+  short: CEP
+  field: Brand
+  def: A need, occasion or situation that makes someone think of a product category, such as a quick lunch between meetings. Brands try to become linked to several. It is a cue in the mind, not a stage in the funnel.
+  see: [Mental availability]
+
+- term: Distinctive brand asset
+  short: DBA
+  field: Brand
+  def: A color, shape, character, sound or phrase that makes people think of the brand without seeing its name. It is about being recognized. Differentiation is about being seen as better or different.
+  see: [Mental availability]
+
+- term: Share of voice
+  short: SOV
+  field: Brand
+  def: A brand's share of all advertising in its category, traditionally by spend. The term is also used for share of social mentions, search visibility or impressions, so check what is being counted.
+  formula: brand ad spend / category ad spend x 100
+  see: [Excess share of voice, Impression share]
+
+- term: Excess share of voice
+  short: ESOV
+  field: Brand
+  def: Share of voice minus share of market. A brand with 15% of the advertising and 10% of the sales has an ESOV of 5 points. A positive figure is associated with growth on average, but creative quality and brand size change the result.
+  formula: share of voice - share of market
+  see: [Share of voice]
+
+- term: Share of search
+  field: Brand
+  def: Searches for a brand as a share of searches for all brands in its category. It is used as a quick signal of demand or market share. News and bad publicity raise it too, and it does not measure rankings.
+  formula: brand searches / searches for all brands in the set x 100
+  see: [Share of voice]
+
+- term: Market penetration
+  field: Brand
+  def: The share of possible buyers who bought a brand or category at least once in a period. Market share counts all sales, so a brand can have a high share from a few heavy buyers and still have low penetration.
+  formula: buyers in the period / possible buyers x 100
+
+- term: Brand architecture
+  field: Brand
+  def: How a company's brands relate to each other. In a branded house one name covers everything, and in a house of brands each product stands alone. Endorsed brands sit between, with their own name and the parent's backing.
+
+- term: Paid, owned and earned media
+  short: POEM
+  covers: [PESO model]
+  field: Brand
+  def: A way to sort channels. Paid is bought space, owned is what you control, such as a site or email list, and earned is coverage or mentions given by others. PESO adds shared, meaning social media.
+
+- term: Net promoter score
+  short: NPS
+  field: Brand
+  def: The share of promoters minus the share of detractors, from asking how likely people are to recommend you on a scale of 0 to 10. Scores of 9 and 10 are promoters and 0 to 6 are detractors. It runs from -100 to 100 and is not a percentage.
+  formula: "% promoters - % detractors"
+
+# Market and account selection
+- term: Total addressable market
+  short: TAM
+  aka: [TAM SAM SOM]
+  covers: [serviceable addressable market, SAM, serviceable obtainable market, SOM]
+  field: Sales
+  def: The yearly revenue available if every possible buyer bought. The serviceable addressable market, or SAM, is the part your product and reach can serve. The serviceable obtainable market, or SOM, is what you could realistically win.
+  formula: possible customers x average yearly revenue per customer
+
+- term: Ideal customer profile
+  short: ICP
+  covers: [buyer persona]
+  field: Sales
+  def: A description of the kind of company that gets the most value from a product and is worth the most in return, by traits such as size, industry and tools used. It describes accounts, while a buyer persona describes a person inside one.
+  see: [Account-based marketing]
+
+- term: Account-based marketing
+  short: ABM
+  field: Sales
+  def: Marketing and sales working together on a chosen list of companies, measured by progress in those accounts and not by lead count. Showing ads to a company list is one tactic within it, not the whole approach.
+  see: [Ideal customer profile, Buying committee]
+
+- term: Intent data
+  field: Sales
+  def: Signals that a company may be researching a purchase, such as visits to your pricing page or a rise in reading on a topic across other sites. Third-party versions usually identify a company, not a person, and can be wrong.
+  see: [Account-based marketing]
+
+- term: Buying committee
+  aka: [buying group, decision-making unit]
+  field: Sales
+  def: The people in a company who shape a purchase, such as users, finance, legal, IT and the executive who pays. It is rarely a formal committee, which is why one eager contact is not a deal.
+  see: [Economic buyer, Champion]
+
+# Lead stages
+- term: Demand generation
+  field: Sales
+  def: Work that makes possible buyers aware of a problem and a product, and turns that interest into sales pipeline. Lead generation is narrower and collects contact details, often from people who are not ready to buy.
+
+- term: Marketing qualified lead
+  short: MQL
+  field: Sales
+  def: A lead that marketing judges ready for sales, by fit, behavior or a score. Every company sets its own rule, so MQL counts cannot be compared between companies.
+  see: [Sales qualified lead, Lead scoring]
+
+- term: Sales qualified lead
+  short: SQL
+  covers: [sales accepted lead, SAL]
+  field: Sales
+  def: A lead that a salesperson has checked and agrees is worth pursuing. Some teams add a sales accepted lead, or SAL, for one that sales has agreed to look at but not yet qualified. In data work, SQL is the query language.
+  see: [Marketing qualified lead, Sales opportunity]
+
+- term: Product qualified lead
+  short: PQL
+  field: Sales
+  def: A user or account whose behavior in a free or trial product suggests it is ready to pay, such as reaching a usage limit. An MQL is judged mainly on marketing activity.
+  see: [Marketing qualified lead]
+
+- term: Sales opportunity
+  short: SQO
+  aka: [sales qualified opportunity, deal]
+  field: Sales
+  def: A possible sale tracked in the CRM with a value, a stage and an expected close date. A lead is a person or company that might buy. A sales qualified opportunity has passed an agreed check and usually counts toward pipeline.
+  see: [Sales qualified lead, Pipeline coverage]
+
+- term: Lead scoring
+  field: Sales
+  def: Giving leads points for fit and behavior to decide who gets a call first. Points set by opinion go stale, so check now and then that high scores really close more often.
+  see: [Marketing qualified lead]
+
+- term: Speed to lead
+  aka: [lead response time]
+  field: Sales
+  def: The time between a buyer's enquiry and the first real contact from sales. An automatic email reply should not count. The median is fairer than the average, which a few forgotten leads can distort.
+
+# People and qualification
+- term: Sales development representative
+  short: SDR
+  aka: [business development representative, BDR]
+  field: Sales
+  def: A salesperson who qualifies leads and books meetings, then hands them to an account executive to close. Some companies use SDR for inbound leads and BDR for outbound, others the reverse or either.
+  see: [Account executive]
+
+- term: Account executive
+  short: AE
+  field: Sales
+  def: The salesperson who runs a deal from qualified opportunity to signature and carries a revenue quota. In an agency, the same title usually means a junior client service role.
+  see: [Sales development representative, Sales quota]
+
+- term: Economic buyer
+  field: Sales
+  def: The person with the final authority to approve the money for a deal. This is often not the main contact, the end user or the person who signs the paperwork.
+  see: [Champion, MEDDIC]
+
+- term: Champion
+  field: Sales
+  def: Someone inside the buyer's company who wants your product to win, has influence and argues for it when you are not in the room. A friendly contact without influence is a coach.
+  see: [Economic buyer]
+
+- term: BANT
+  field: Sales
+  def: A quick way to qualify a lead by budget, authority, need and timeline. It suits simple sales. In complex ones, a real need can exist before any budget does.
+  see: [MEDDIC]
+
+- term: MEDDIC
+  covers: [MEDDICC, MEDDPICC]
+  field: Sales
+  def: A checklist for qualifying complex deals. The letters stand for metrics, economic buyer, decision criteria, decision process, identify pain and champion. MEDDPICC adds the paper process, meaning contracts and procurement, and competition.
+  see: [BANT, Economic buyer, Champion]
+
+# Pipeline
+- term: Pipeline coverage
+  field: Sales
+  def: Open pipeline compared with the sales still needed to reach target. With $300,000 open and $100,000 to go, coverage is 3x. How much is enough depends on win rate, so a fixed 3x rule fits only some teams.
+  formula: open pipeline value / remaining target
+  see: [Win rate, Weighted pipeline]
+
+- term: Weighted pipeline
+  field: Sales
+  def: Open deals added up after multiplying each by its chance of closing, usually set by stage. Two $50,000 deals at 20% and 60% give $40,000. It is reasonable over many deals and unreliable over a few large ones.
+  formula: sum of (deal value x probability of closing)
+  see: [Pipeline coverage]
+
+- term: Pipeline velocity
+  aka: [sales velocity]
+  field: Sales
+  def: Revenue a pipeline yields per day. With 40 opportunities, $10,000 average deals, a 25% win rate and a 50-day cycle, it is $2,000 a day. It shows which of the four inputs is worth improving.
+  formula: opportunities x average deal value x win rate / sales cycle in days
+  see: [Win rate]
+
+- term: Win rate
+  aka: [close rate]
+  field: Sales
+  def: The share of opportunities that became customers. Some teams divide by closed deals only, others by every opportunity created, which gives a lower number. Say which, and whether it counts deals or value.
+  formula: deals won / (deals won + deals lost) x 100
+  see: [Pipeline velocity]
+
+- term: Sourced pipeline
+  aka: [marketing-sourced pipeline]
+  covers: [influenced pipeline]
+  field: Sales
+  def: Pipeline from opportunities that a team started, for example through a first touch by marketing. Influenced pipeline counts any opportunity the team touched along the way, so it is much larger and overlaps between teams.
+
+- term: Sales quota
+  field: Sales
+  def: The sales target set for a person or team in a period. Attainment is the share of it reached. A forecast is what they expect to sell, which can be more or less than the quota.
+  formula: attainment = sales closed / quota x 100
+
+# Revenue
+- term: Bookings
+  covers: [billings]
+  field: Sales
+  def: The value of contracts customers signed in a period. It is not billings, which is what was invoiced, or revenue, which is recognized as the service is delivered. A one-year deal signed today is booked now and recognized over the year.
+  see: [Annual contract value, Annual recurring revenue]
+
+- term: Annual contract value
+  short: ACV
+  covers: [total contract value, TCV]
+  field: Sales
+  def: The average yearly value of one customer contract. A three-year deal worth $90,000 has an ACV of $30,000 and a total contract value, or TCV, of $90,000. Companies differ on whether one-time fees count.
+  formula: total contract value without one-time fees / contract years
+  see: [Annual recurring revenue]
+
+- term: Annual recurring revenue
+  short: ARR
+  covers: [monthly recurring revenue, MRR]
+  field: Sales
+  def: Subscription revenue under contract, stated as a yearly rate at a point in time. MRR is the monthly version. One-time fees are left out, and it is not the same as accounting revenue.
+  formula: monthly recurring revenue x 12
+  see: [Net revenue retention, Annual contract value]
+
+- term: Net revenue retention
+  short: NRR
+  aka: [net dollar retention, NDR]
+  field: Sales
+  def: Recurring revenue kept from a group of existing customers after upgrades, downgrades and cancellations. Starting at $100, adding $20 and losing $10 gives 110%. New customers are left out, and it can pass 100% while many customers leave.
+  formula: (starting ARR + expansion - contraction - churn) / starting ARR x 100
+  see: [Gross revenue retention]
+
+- term: Gross revenue retention
+  short: GRR
+  field: Sales
+  def: Recurring revenue kept from existing customers, counting losses but not upgrades. It can never pass 100%, so it shows leaks that net revenue retention can hide.
+  formula: (starting ARR - contraction - churn) / starting ARR x 100
+  see: [Net revenue retention]
+
+- term: Customer acquisition cost
+  short: CAC
+  field: Sales
+  def: The cost of winning one new customer. Fully loaded CAC includes salaries, tools and agencies, while paid CAC counts only ad spend. CPA is usually narrower and may count any conversion.
+  formula: sales and marketing cost / new customers
+  see: [Cost per acquisition, CAC payback period]
+
+- term: CAC payback period
+  field: Sales
+  def: The months of gross profit needed to earn back the cost of winning a customer. A $6,000 CAC, $500 a month and an 80% gross margin gives 15 months. Leaving out the margin makes it look shorter.
+  formula: CAC / (monthly revenue per customer x gross margin)
+  see: [Customer acquisition cost]
+
+- term: SaaS magic number
+  field: Sales
+  def: A measure of sales efficiency for subscription companies, comparing new yearly revenue with the previous quarter's sales and marketing cost. It includes growth from existing customers and ignores margin, so it is a rough check.
+  formula: (this quarter's revenue - last quarter's) x 4 / last quarter's sales and marketing cost
+  see: [CAC payback period]
+- term: Churn rate
+  covers: [customer churn, logo churn, revenue churn]
+  field: Sales
+  def: The share of customers lost in a period. If 1,000 customers start the month and 30 leave, churn is 3%. Revenue churn counts the money lost instead, and can differ a lot when large and small customers leave at different rates.
+  formula: customers lost in the period / customers at the start x 100
+  see: [Retention rate, Gross revenue retention, Customer lifetime value]
+- term: Customer lifetime value
+  short: LTV
+  aka: [CLV, CLTV, lifetime value]
+  field: Sales
+  def: The profit a customer is expected to bring over the whole relationship. Some teams use revenue, which makes it look larger, so state which. The simple formula assumes steady churn and is unreliable for young companies with little history.
+  formula: average revenue per customer per month x gross margin / monthly churn rate
+  see: [Customer acquisition cost, Churn rate, Contribution margin]
+- term: Return on investment
+  short: ROI
+  field: Sales
+  def: Profit from spending as a share of what was spent. Spending $100 to earn $150 of gross profit is an ROI of 50%. ROAS compares revenue with ad cost and leaves out product costs, so a high ROAS can still lose money.
+  formula: (gain - cost) / cost x 100
+  see: [Return on ad spend, Break-even ROAS]

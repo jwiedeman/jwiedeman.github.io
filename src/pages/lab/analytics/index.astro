@@ -13,10 +13,10 @@ import { sandboxes, tools } from '../../../data/analytics-lab';
       <button role="tab" id="tab-tools" aria-controls="panel-tools" aria-selected="false" data-tab="tools">Tools <span>{tools.length}</span></button>
     </div>
 
-    <section role="tabpanel" id="panel-sandboxes" aria-labelledby="tab-sandboxes">
+    <section class="lab-panel" role="tabpanel" id="panel-sandboxes" aria-labelledby="tab-sandboxes">
       <IndexList entries={sandboxes} />
     </section>
-    <section role="tabpanel" id="panel-tools" aria-labelledby="tab-tools" hidden>
+    <section class="lab-panel" role="tabpanel" id="panel-tools" aria-labelledby="tab-tools" hidden>
       <IndexList entries={tools} />
     </section>
   </div>
@@ -32,7 +32,16 @@ import { sandboxes, tools } from '../../../data/analytics-lab';
     }
     if (updateHash) history.replaceState(null, '', name === 'sandboxes' ? location.pathname : `#${name}`);
   }
-  tabs.forEach((t) => t.addEventListener('click', () => select(t.dataset.tab!)));
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => select(t.dataset.tab!));
+    t.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      const next = tabs[(i + step + tabs.length) % tabs.length];
+      select(next.dataset.tab!);
+      next.focus();
+    });
+  });
   if (location.hash === '#tools') select('tools', false);
 </script>
 
@@ -44,7 +53,8 @@ import { sandboxes, tools } from '../../../data/analytics-lab';
 
   .lab-tabs button {
     font-family: var(--font-mono);
-    font-size: var(--text-12);
+    font-size: var(--text-14);
+    min-height: 2.75rem;
     padding: 6px 14px;
     background: transparent;
     border: 1px solid var(--border-medium);
@@ -58,12 +68,33 @@ import { sandboxes, tools } from '../../../data/analytics-lab';
 
   .lab-tabs button span {
     margin-left: 6px;
-    opacity: 0.6;
   }
 
   .lab-tabs button[aria-selected='true'] {
     background: var(--color-text);
     border-color: var(--color-text);
     color: var(--color-bg);
+  }
+
+  /* The shared index list is set small. These rows are the page's only copy. */
+  .lab-panel :global(.index-row .index-row__desc) {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  .lab-panel :global(.index-row .index-row__id),
+  .lab-panel :global(.index-row .index-row__kind) {
+    font-size: var(--text-12);
+  }
+
+  @media (max-width: 720px) {
+    .lab-panel :global(.index-row.index-row) {
+      grid-template-columns: 2rem minmax(0, 1fr);
+    }
+
+    /* The selected tab already says it. */
+    .lab-panel :global(.index-row .index-row__kind) {
+      display: none;
+    }
   }
 </style>

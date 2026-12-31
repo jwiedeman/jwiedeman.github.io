@@ -1,804 +1,331 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
+import PageHeader from '../../../components/PageHeader.astro';
 import '../../../styles/analytics-sandbox.css';
----
-<Layout title="LinkedIn Insight Tag Sandbox">
-  <div class="analytics-sandbox linkedin-sandbox">
-    <header class="sandbox-header hairline-bottom">
-      <p class="supertitle mono">Analytics Lab / Instrumentation</p>
-      <h1>LinkedIn Insight Tag sandbox</h1>
-      <p class="intro">
-        The Insight Tag records page views and conversions for LinkedIn ads. Each conversion is created in
-        Campaign Manager, which assigns it a numeric ID. The page then fires
-        <code>lintrk('track', &#123; conversion_id: ID &#125;)</code> when the action happens. Use the controls
-        below to see the call each interaction would make.
-      </p>
-      <p class="intro">
-        The tag call only needs <code>conversion_id</code>. The extra fields on each card show the context the
-        page has at that moment. A fixed conversion value can be set on the conversion in Campaign Manager.
-        Per-event value and currency, hashed identifiers and offline events are sent server side through the
-        Conversions API.
-      </p>
-      <dl class="sandbox-meta">
-        <div>
-          <dt>Partner ID</dt>
-          <dd class="mono">LINKEDIN-ID</dd>
-        </div>
-        <div>
-          <dt>Endpoint</dt>
-          <dd class="mono">https://px.ads.linkedin.com/collect</dd>
-        </div>
-      </dl>
-    </header>
 
-    <div class="sandbox-grid">
-      <section class="sandbox-panel" aria-labelledby="linkedin-interface-heading">
-        <h2 id="linkedin-interface-heading">Tracked interactions</h2>
-        <p>
-          Each card fires one <code>lintrk('track')</code> call. LinkedIn reports conversions for ad attribution,
-          so in production you would tag business outcomes such as leads, sign-ups and purchases. The later
-          sections apply the same pattern to smaller interactions.
-        </p>
+interface Field {
+  label: string;
+  name: string;
+  options?: [value: string, text: string][];
+  placeholder?: string;
+  required?: boolean;
+}
 
-        <div class="linkedin-section">
-          <h3 class="linkedin-section__title">Lead generation</h3>
-          <p class="linkedin-section__intro">
-            Buttons and forms that create leads.
-          </p>
-          <div class="linkedin-grid">
-            <article class="sandbox-card linkedin-card" data-li-card>
-              <header>
-                <p class="sandbox-card__tag mono">Conversion ID: 1</p>
-                <h3>Demo request</h3>
-              </header>
-              <p>
-                The main call to action on a landing page.
-              </p>
-              <dl class="sandbox-card__meta">
-                <div>
-                  <dt>Interaction</dt>
-                  <dd class="mono">click</dd>
-                </div>
-                <div>
-                  <dt>Label</dt>
-                  <dd class="mono">Request a demo</dd>
-                </div>
-              </dl>
-              <button
-                class="sandbox-action"
-                data-li-event="click"
-                data-li-conversion-id="1"
-                data-li-payload='{"content_type":"cta","cta_label":"Request a demo","priority":"primary"}'
-                data-li-status="li-cta-status"
-                type="button"
-              >
-                Request a demo
-              </button>
-              <p id="li-cta-status" class="linkedin-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Payload</summary>
-                <pre class="linkedin-pre" data-li-payload-preview></pre>
-              </details>
-            </article>
+interface Row {
+  key: string;
+  title: string;
+  /** Conversion ID. moreIds are sent by other controls that belong to the same row. */
+  id: number;
+  moreIds?: number[];
+  desc: string;
+  /** Longer notes, as HTML. */
+  notes?: string;
+  facts?: [name: string, value: string][];
+  /** Extra fields the page knows at that moment. The tag call does not carry them. */
+  context: Record<string, unknown>;
+  control: 'button' | 'link' | 'form' | 'theme' | 'consent' | 'help' | 'rating' | 'scroll';
+  label: string;
+  trigger?: string;
+  dynamic?: string;
+  copyText?: string;
+  dialog?: string;
+  status?: string;
+  fields?: Field[];
+}
 
-            <article class="sandbox-card linkedin-card" data-li-card>
-              <header>
-                <p class="sandbox-card__tag mono">Conversion ID: 4</p>
-                <h3>Sales call booking</h3>
-              </header>
-              <p>
-                Fires when a visitor books a sales call. Compare it with offline conversions sent through the
-                Conversions API.
-              </p>
-              <dl class="sandbox-card__meta">
-                <div>
-                  <dt>Interaction</dt>
-                  <dd class="mono">click</dd>
-                </div>
-                <div>
-                  <dt>Value</dt>
-                  <dd class="mono">0 (lead)</dd>
-                </div>
-              </dl>
-              <button
-                class="sandbox-action"
-                data-li-event="click"
-                data-li-conversion-id="4"
-                data-li-payload='{"content_type":"cta","cta_label":"Book a sales call","priority":"secondary"}'
-                data-li-status="li-strategy-status"
-                type="button"
-              >
-                Book a sales call
-              </button>
-              <p id="li-strategy-status" class="linkedin-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Payload</summary>
-                <pre class="linkedin-pre" data-li-payload-preview></pre>
-              </details>
-            </article>
+const sections: { id: string; nav: string; title: string; intro: string; rows: Row[] }[] = [
+  {
+    id: 'li-leads',
+    nav: 'Leads',
+    title: 'Lead generation',
+    intro: 'Buttons and forms that create leads.',
+    rows: [
+      {
+        key: 'cta',
+        title: 'Demo request',
+        id: 1,
+        desc: 'The main call to action on a landing page.',
+        facts: [['Interaction', 'click'], ['Label', 'Request a demo']],
+        context: { content_type: 'cta', cta_label: 'Request a demo', priority: 'primary' },
+        control: 'button',
+        label: 'Request a demo',
+      },
+      {
+        key: 'strategy',
+        title: 'Sales call booking',
+        id: 4,
+        desc: 'A visitor books a sales call.',
+        notes: 'Compare it with offline conversions sent through the Conversions API.',
+        facts: [['Interaction', 'click'], ['Value', '0 (lead)']],
+        context: { content_type: 'cta', cta_label: 'Book a sales call', priority: 'secondary' },
+        control: 'button',
+        label: 'Book a sales call',
+      },
+      {
+        key: 'form',
+        title: 'Lead form',
+        id: 3,
+        desc: 'A short lead form is submitted.',
+        notes:
+          'The form values are added to the page context on submit. The hashed email is a placeholder; the Conversions API expects a SHA-256 hash.',
+        facts: [['Interaction', 'submit'], ['Company size', 'From form value']],
+        context: { lead_type: 'enterprise', hashed_email: '4b825dc642cb6eb9a060e54bf8d69288' },
+        control: 'form',
+        label: 'Submit form',
+        trigger: 'submit',
+        fields: [
+          {
+            label: 'Company size',
+            name: 'company_size',
+            options: [['1-50', '1–50 employees'], ['51-500', '51–500 employees'], ['500+', '500+ employees']],
+          },
+          { label: 'Company name', name: 'company_name', placeholder: 'Example Co', required: true },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'li-content',
+    nav: 'Content',
+    title: 'Content engagement',
+    intro: 'Mid-funnel interactions used to build retargeting audiences.',
+    rows: [
+      {
+        key: 'link',
+        title: 'Pricing page link',
+        id: 2,
+        desc: 'A click through to the pricing page.',
+        notes: 'Navigation is blocked in this demo so you can read the event.',
+        facts: [['Interaction', 'click'], ['Destination', '/pricing']],
+        context: { destination: '/pricing', link_type: 'internal' },
+        control: 'link',
+        label: 'View pricing',
+      },
+      {
+        key: 'video',
+        title: 'Video 50% milestone',
+        id: 5,
+        desc: 'A visitor watches half of the product overview video.',
+        notes: 'Useful for a retargeting audience of engaged viewers.',
+        facts: [['Interaction', 'click'], ['Threshold', '50% completion']],
+        context: { content_type: 'video', video_title: 'Product overview', milestone: '50%' },
+        control: 'button',
+        label: 'Log 50% milestone',
+      },
+      {
+        key: 'subscribe',
+        title: 'Newsletter sign-up',
+        id: 6,
+        desc: 'A newsletter sign-up form is submitted.',
+        notes: 'The page context includes a hashed email and the selected preferences.',
+        context: { subscription_tier: 'product-updates', hashed_email: 'bd2b1aaf7ef4f70f20caba940c19' },
+        control: 'form',
+        label: 'Sign up',
+        trigger: 'submit',
+        fields: [
+          { label: 'Frequency', name: 'cadence', options: [['weekly', 'Weekly'], ['monthly', 'Monthly']] },
+          { label: 'Job role', name: 'job_role', placeholder: 'Analytics engineer' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'li-commerce',
+    nav: 'Commerce',
+    title: 'Commerce',
+    intro: 'Cart, checkout and purchase events.',
+    rows: [
+      {
+        key: 'cart',
+        title: 'Add to cart',
+        id: 7,
+        desc: 'A product is added to the cart.',
+        notes: 'Value and currency are shown for reference.',
+        context: { content_type: 'product', content_id: 'pro-plan-annual', value: 199, currency: 'USD' },
+        control: 'button',
+        label: 'Add Pro plan to cart',
+      },
+      {
+        key: 'checkout',
+        title: 'Checkout start',
+        id: 8,
+        desc: 'A visitor starts checkout.',
+        notes: 'Compare with purchases to measure drop-off.',
+        context: { content_type: 'checkout', cart_size: 1, value: 199, currency: 'USD' },
+        control: 'button',
+        label: 'Start checkout',
+      },
+      {
+        key: 'purchase',
+        title: 'Purchase',
+        id: 9,
+        desc: 'Fires on the order confirmation page.',
+        notes:
+          'The order ID lets you match the event to backend orders and deduplicate it against a Conversions API event.',
+        context: { content_type: 'order', order_id: 'LI-DEMO-001', value: 199, currency: 'USD' },
+        control: 'button',
+        label: 'Log purchase',
+      },
+    ],
+  },
+  {
+    id: 'li-interface',
+    nav: 'Interface',
+    title: 'Interface interactions',
+    intro: 'Preference changes, dialogs, help text and ratings.',
+    rows: [
+      {
+        key: 'theme',
+        title: 'Theme toggle',
+        id: 10,
+        desc: 'A switch between light and dark themes.',
+        notes: 'The page context includes the previous and next state.',
+        facts: [['Interaction', 'click'], ['Dynamic', 'toggle state']],
+        context: { preference: 'interface_theme', previous_state: 'light', next_state: 'dark' },
+        control: 'theme',
+        label: 'Toggle theme',
+        dynamic: 'toggle',
+      },
+      {
+        key: 'consent',
+        title: 'Email consent',
+        id: 11,
+        desc: 'A change to an email preference.',
+        notes: 'Recorded with its consent state.',
+        facts: [['Interaction', 'change'], ['Fields', 'preference + consent']],
+        context: { preference: 'product-updates', consent: 'granted' },
+        control: 'consent',
+        label: 'Email me product updates',
+        trigger: 'change',
+        dynamic: 'consent',
+        status: 'Consent granted.',
+      },
+      {
+        key: 'modal',
+        title: 'Webinar dialog',
+        id: 12,
+        moreIds: [20, 21],
+        desc: 'Opening the dialog and each button inside it.',
+        notes:
+          'Opening the dialog fires conversion 12. Dismiss fires 20 and Register fires 21. Only the registration would normally be a LinkedIn conversion.',
+        facts: [['Interaction', 'click'], ['Actions', 'open / dismiss / register']],
+        context: { modal_id: 'webinar-registration', interaction: 'open' },
+        control: 'button',
+        label: 'Open webinar dialog',
+        dialog: 'li-alert-modal',
+      },
+      {
+        key: 'tooltip',
+        title: 'Inline help',
+        id: 13,
+        desc: 'A pricing FAQ answer is shown or hidden.',
+        notes: 'The page context records the content ID and whether it is visible.',
+        facts: [['Interaction', 'click'], ['Dynamic', 'visible / hidden']],
+        context: { component: 'tooltip', content_id: 'pricing-faq', visibility: 'hidden' },
+        control: 'help',
+        label: 'Can I cancel an annual plan?',
+        dynamic: 'tooltip',
+      },
+      {
+        key: 'rating',
+        title: 'Article rating',
+        id: 14,
+        desc: 'A 1 to 5 rating for a help-center article.',
+        notes: 'The page context includes the rating and the scale maximum.',
+        facts: [['Interaction', 'change'], ['Scale', '1–5']],
+        context: { component: 'help-article', rating: 3, scale_max: 5 },
+        control: 'rating',
+        label: 'Was this article helpful?',
+        trigger: 'change',
+        dynamic: 'range',
+      },
+    ],
+  },
+  {
+    id: 'li-sharing',
+    nav: 'Sharing',
+    title: 'Sharing, scroll depth and errors',
+    intro: 'Copy, share, print, scroll depth and error events.',
+    rows: [
+      {
+        key: 'copy',
+        title: 'Copy link',
+        id: 15,
+        desc: 'Copies the article URL to the clipboard.',
+        notes: 'The URL is recorded in the page context.',
+        context: {
+          share_method: 'copy',
+          content_id: 'help-center-faq',
+          content_url: 'https://example.com/help/faq',
+        },
+        control: 'button',
+        label: 'Copy article URL',
+        dynamic: 'copy',
+        copyText: 'https://example.com/help/faq',
+      },
+      {
+        key: 'social',
+        title: 'Share to X',
+        id: 16,
+        desc: 'A social share.',
+        notes: 'Change <code>channel</code> for other networks.',
+        context: { share_method: 'social', channel: 'x', content_id: 'help-center-faq', value: 0 },
+        control: 'button',
+        label: 'Share to X',
+      },
+      {
+        key: 'print',
+        title: 'Print article',
+        id: 17,
+        desc: 'A print or save-to-PDF action.',
+        context: { share_method: 'print', content_id: 'help-center-faq', value: 0 },
+        control: 'button',
+        label: 'Print article',
+      },
+      {
+        key: 'scroll',
+        title: 'Scroll depth',
+        id: 18,
+        desc: 'Fires once when the marker is fully in view.',
+        notes: 'Uses an IntersectionObserver. In production the marker sits at 90% depth.',
+        context: { component: 'scroll_marker', threshold: 0.9 },
+        control: 'scroll',
+        label: 'Scroll marker (fires once)',
+        trigger: 'observe',
+        status: 'Waiting for scroll.',
+      },
+      {
+        key: 'error',
+        title: 'Non-fatal error',
+        id: 19,
+        desc: 'A recoverable error, such as a checkout request timing out.',
+        context: { error_code: 'checkout-timeout', severity: 'warning', component: 'checkout' },
+        control: 'button',
+        label: 'Log error',
+      },
+    ],
+  },
+];
 
-            <article class="sandbox-card linkedin-card" data-li-card>
-              <header>
-                <p class="sandbox-card__tag mono">Conversion ID: 3</p>
-                <h3>Lead form</h3>
-              </header>
-              <p>
-                A short lead form. The form values are added to the payload on submit. The hashed email is a
-                placeholder; the Conversions API expects a SHA-256 hash.
-              </p>
-              <dl class="sandbox-card__meta">
-                <div>
-                  <dt>Interaction</dt>
-                  <dd class="mono">submit</dd>
-                </div>
-                <div>
-                  <dt>Company size</dt>
-                  <dd class="mono">From form value</dd>
-                </div>
-              </dl>
-              <form
-                class="sandbox-form"
-                data-li-event="submit"
-                data-li-conversion-id="3"
-                data-li-prevent-default="true"
-                data-li-payload='{"lead_type":"enterprise","hashed_email":"4b825dc642cb6eb9a060e54bf8d69288"}'
-                data-li-status="li-form-status"
-              >
-                <label>
-                  Company size
-                  <select name="company_size">
-                    <option value="1-50">1–50 employees</option>
-                    <option value="51-500">51–500 employees</option>
-                    <option value="500+">500+ employees</option>
-                  </select>
-                </label>
-                <label>
-                  Company name
-                  <input type="text" name="company_name" placeholder="Example Co" required />
-                </label>
-                <button type="submit" class="sandbox-action">Submit form</button>
-              </form>
-              <p id="li-form-status" class="linkedin-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Payload</summary>
-                <pre class="linkedin-pre" data-li-payload-preview></pre>
-              </details>
-            </article>
-          </div>
-        </div>
+const attrs = (row: Row) => ({
+  'data-li-conversion-id': row.id,
+  'data-li-payload': JSON.stringify(row.context),
+  'data-li-status': `li-${row.key}-status`,
+  'data-li-trigger': row.trigger ?? 'click',
+  'data-li-dynamic': row.dynamic,
+  'data-li-copy-text': row.copyText,
+  'data-li-modal-target': row.dialog,
+});
 
-        <div class="linkedin-section">
-          <h3 class="linkedin-section__title">Content engagement</h3>
-          <p class="linkedin-section__intro">
-            Mid-funnel interactions used to build retargeting audiences.
-          </p>
-          <div class="linkedin-grid">
-            <article class="sandbox-card linkedin-card" data-li-card>
-              <header>
-                <p class="sandbox-card__tag mono">Conversion ID: 2</p>
-                <h3>Pricing page link</h3>
-              </header>
-              <p>
-                Tracks a click to the pricing page. Navigation is blocked in this demo so you can read the
-                payload.
-              </p>
-              <dl class="sandbox-card__meta">
-                <div>
-                  <dt>Interaction</dt>
-                  <dd class="mono">click</dd>
-                </div>
-                <div>
-                  <dt>Destination</dt>
-                  <dd class="mono">/pricing</dd>
-                </div>
-              </dl>
-              <a
-                href="#"
-                class="sandbox-link"
-                data-li-event="click"
-                data-li-conversion-id="2"
-                data-li-prevent-default="true"
-                data-li-payload='{"destination":"/pricing","link_type":"internal"}'
-                data-li-status="li-link-status"
-              >
-                View pricing
-              </a>
-              <p id="li-link-status" class="linkedin-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Payload</summary>
-                <pre class="linkedin-pre" data-li-payload-preview></pre>
-              </details>
-            </article>
+const callText = (id: number) => `lintrk('track', { conversion_id: ${id} });`;
 
-            <article class="sandbox-card linkedin-card" data-li-card>
-              <header>
-                <p class="sandbox-card__tag mono">Conversion ID: 5</p>
-                <h3>Video 50% milestone</h3>
-              </header>
-              <p>
-                Fires when a visitor watches half of the product overview video. Useful for a retargeting
-                audience of engaged viewers.
-              </p>
-              <dl class="sandbox-card__meta">
-                <div>
-                  <dt>Interaction</dt>
-                  <dd class="mono">click</dd>
-                </div>
-                <div>
-                  <dt>Threshold</dt>
-                  <dd class="mono">50% completion</dd>
-                </div>
-              </dl>
-              <button
-                class="sandbox-action"
-                data-li-event="click"
-                data-li-conversion-id="5"
-                data-li-payload='{"content_type":"video","video_title":"Product overview","milestone":"50%"}'
-                data-li-status="li-video-status"
-                type="button"
-              >
-                Log 50% milestone
-              </button>
-              <p id="li-video-status" class="linkedin-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Payload</summary>
-                <pre class="linkedin-pre" data-li-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card linkedin-card" data-li-card>
-              <header>
-                <p class="sandbox-card__tag mono">Conversion ID: 6</p>
-                <h3>Newsletter sign-up</h3>
-              </header>
-              <p>
-                A newsletter sign-up form. The payload includes a hashed email and the selected preferences.
-              </p>
-              <form
-                class="sandbox-form"
-                data-li-event="submit"
-                data-li-conversion-id="6"
-                data-li-prevent-default="true"
-                data-li-payload='{"subscription_tier":"product-updates","hashed_email":"bd2b1aaf7ef4f70f20caba940c19"}'
-                data-li-status="li-subscribe-status"
-              >
-                <label>
-                  Frequency
-                  <select name="cadence">
-                    <option value="weekly">Weekly</option>
-                    <option value="monthly">Monthly</option>
-                  </select>
-                </label>
-                <label>
-                  Job role
-                  <input type="text" name="job_role" placeholder="Analytics engineer" />
-                </label>
-                <button type="submit" class="sandbox-action">Sign up</button>
-              </form>
-              <p id="li-subscribe-status" class="linkedin-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Payload</summary>
-                <pre class="linkedin-pre" data-li-payload-preview></pre>
-              </details>
-            </article>
-          </div>
-        </div>
-
-        <div class="linkedin-section">
-          <h3 class="linkedin-section__title">Commerce</h3>
-          <p class="linkedin-section__intro">
-            Cart, checkout and purchase events.
-          </p>
-          <div class="linkedin-grid">
-            <article class="sandbox-card linkedin-card" data-li-card>
-              <header>
-                <p class="sandbox-card__tag mono">Conversion ID: 7</p>
-                <h3>Add to cart</h3>
-              </header>
-              <p>
-                Fires when a product is added to the cart. Value and currency are shown for reference.
-              </p>
-              <button
-                class="sandbox-action"
-                data-li-event="click"
-                data-li-conversion-id="7"
-                data-li-payload='{"content_type":"product","content_id":"pro-plan-annual","value":199,"currency":"USD"}'
-                data-li-status="li-cart-status"
-                type="button"
-              >
-                Add Pro plan to cart
-              </button>
-              <p id="li-cart-status" class="linkedin-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Payload</summary>
-                <pre class="linkedin-pre" data-li-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card linkedin-card" data-li-card>
-              <header>
-                <p class="sandbox-card__tag mono">Conversion ID: 8</p>
-                <h3>Checkout start</h3>
-              </header>
-              <p>
-                Fires when a visitor starts checkout. Compare with purchases to measure drop-off.
-              </p>
-              <button
-                class="sandbox-action"
-                data-li-event="click"
-                data-li-conversion-id="8"
-                data-li-payload='{"content_type":"checkout","cart_size":1,"value":199,"currency":"USD"}'
-                data-li-status="li-checkout-status"
-                type="button"
-              >
-                Start checkout
-              </button>
-              <p id="li-checkout-status" class="linkedin-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Payload</summary>
-                <pre class="linkedin-pre" data-li-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card linkedin-card" data-li-card>
-              <header>
-                <p class="sandbox-card__tag mono">Conversion ID: 9</p>
-                <h3>Purchase</h3>
-              </header>
-              <p>
-                Fires on the order confirmation page. The order ID lets you match the event to backend orders
-                and deduplicate it against a Conversions API event.
-              </p>
-              <button
-                class="sandbox-action"
-                data-li-event="click"
-                data-li-conversion-id="9"
-                data-li-payload='{"content_type":"order","order_id":"LI-DEMO-001","value":199,"currency":"USD"}'
-                data-li-status="li-purchase-status"
-                type="button"
-              >
-                Log purchase
-              </button>
-              <p id="li-purchase-status" class="linkedin-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Payload</summary>
-                <pre class="linkedin-pre" data-li-payload-preview></pre>
-              </details>
-            </article>
-          </div>
-        </div>
-
-        <div class="linkedin-section">
-          <h3 class="linkedin-section__title">Interface interactions</h3>
-          <p class="linkedin-section__intro">
-            Preference changes, modals, help text and ratings.
-          </p>
-          <div class="linkedin-grid">
-            <article class="sandbox-card linkedin-card" data-li-card>
-              <header>
-                <p class="sandbox-card__tag mono">Conversion ID: 10</p>
-                <h3>Theme toggle</h3>
-              </header>
-              <p>
-                Records a light/dark theme change. The payload includes the previous and next state.
-              </p>
-              <dl class="sandbox-card__meta">
-                <div>
-                  <dt>Interaction</dt>
-                  <dd class="mono">click</dd>
-                </div>
-                <div>
-                  <dt>Dynamic</dt>
-                  <dd class="mono">toggle state</dd>
-                </div>
-              </dl>
-              <div id="li-theme-preview" class="linkedin-theme" data-theme="light">
-                <p class="linkedin-theme__label">Current theme: <span data-theme-label>Light</span></p>
-              </div>
-              <button
-                class="sandbox-action"
-                data-li-event="click"
-                data-li-conversion-id="10"
-                data-li-payload='{"preference":"interface_theme","previous_state":"light","next_state":"dark"}'
-                data-li-dynamic="toggle"
-                data-li-toggle-target="li-theme-preview"
-                data-li-status="li-theme-status"
-                type="button"
-              >
-                Toggle theme
-              </button>
-              <p id="li-theme-status" class="linkedin-status">Theme set to light.</p>
-              <details>
-                <summary class="mono">Payload</summary>
-                <pre class="linkedin-pre" data-li-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card linkedin-card" data-li-card>
-              <header>
-                <p class="sandbox-card__tag mono">Conversion ID: 11</p>
-                <h3>Email consent</h3>
-              </header>
-              <p>
-                Records an email preference change with its consent state.
-              </p>
-              <dl class="sandbox-card__meta">
-                <div>
-                  <dt>Interaction</dt>
-                  <dd class="mono">change</dd>
-                </div>
-                <div>
-                  <dt>Fields</dt>
-                  <dd class="mono">preference + consent</dd>
-                </div>
-              </dl>
-              <label class="linkedin-consent">
-                <span>Email me product updates</span>
-                <input
-                  type="checkbox"
-                  class="linkedin-consent__toggle"
-                  value="product-updates"
-                  checked
-                  data-li-event="change"
-                  data-li-conversion-id="11"
-                  data-li-payload='{"preference":"product-updates","consent":"granted"}'
-                  data-li-dynamic="consent"
-                  data-li-status="li-consent-status"
-                />
-              </label>
-              <p id="li-consent-status" class="linkedin-status">Consent granted.</p>
-              <details>
-                <summary class="mono">Payload</summary>
-                <pre class="linkedin-pre" data-li-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card linkedin-card" data-li-card>
-              <header>
-                <p class="sandbox-card__tag mono">Conversion ID: 12</p>
-                <h3>Webinar modal</h3>
-              </header>
-              <p>
-                Opening the modal fires conversion 12. Dismiss fires 20 and Register fires 21. Only the
-                registration would normally be a LinkedIn conversion.
-              </p>
-              <dl class="sandbox-card__meta">
-                <div>
-                  <dt>Interaction</dt>
-                  <dd class="mono">click</dd>
-                </div>
-                <div>
-                  <dt>Actions</dt>
-                  <dd class="mono">open / dismiss / register</dd>
-                </div>
-              </dl>
-              <button
-                class="sandbox-action"
-                data-li-event="click"
-                data-li-conversion-id="12"
-                data-li-payload='{"modal_id":"webinar-registration","interaction":"open"}'
-                data-li-modal-target="li-alert-modal"
-                data-li-status="li-modal-status"
-                type="button"
-              >
-                Open webinar modal
-              </button>
-              <p id="li-modal-status" class="linkedin-status">Modal closed.</p>
-              <details>
-                <summary class="mono">Payload</summary>
-                <pre class="linkedin-pre" data-li-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card linkedin-card" data-li-card>
-              <header>
-                <p class="sandbox-card__tag mono">Conversion ID: 13</p>
-                <h3>Inline help</h3>
-              </header>
-              <p>
-                Shows or hides a pricing FAQ answer. The payload records the content ID and whether it is
-                visible.
-              </p>
-              <dl class="sandbox-card__meta">
-                <div>
-                  <dt>Interaction</dt>
-                  <dd class="mono">click</dd>
-                </div>
-                <div>
-                  <dt>Dynamic</dt>
-                  <dd class="mono">visible / hidden</dd>
-                </div>
-              </dl>
-              <button
-                class="sandbox-action"
-                aria-pressed="false"
-                data-li-event="click"
-                data-li-conversion-id="13"
-                data-li-payload='{"component":"tooltip","content_id":"pricing-faq","visibility":"hidden"}'
-                data-li-dynamic="tooltip"
-                data-li-tooltip-target="li-tooltip-panel"
-                data-li-status="li-tooltip-status"
-                type="button"
-              >
-                Can I cancel an annual plan?
-              </button>
-              <div id="li-tooltip-panel" class="linkedin-tooltip" hidden>
-                <p>Yes. Annual plans can be cancelled at any time and stay active until the end of the term.</p>
-              </div>
-              <p id="li-tooltip-status" class="linkedin-status">Answer hidden.</p>
-              <details>
-                <summary class="mono">Payload</summary>
-                <pre class="linkedin-pre" data-li-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card linkedin-card" data-li-card>
-              <header>
-                <p class="sandbox-card__tag mono">Conversion ID: 14</p>
-                <h3>Article rating</h3>
-              </header>
-              <p>
-                Records a 1&ndash;5 rating for a help-center article. The payload includes the rating and the
-                scale maximum.
-              </p>
-              <dl class="sandbox-card__meta">
-                <div>
-                  <dt>Interaction</dt>
-                  <dd class="mono">change</dd>
-                </div>
-                <div>
-                  <dt>Scale</dt>
-                  <dd class="mono">1&ndash;5</dd>
-                </div>
-              </dl>
-              <label class="linkedin-rating">
-                <span>Was this article helpful?</span>
-                <input
-                  type="range"
-                  min="1"
-                  max="5"
-                  value="3"
-                  step="1"
-                  data-li-event="change"
-                  data-li-conversion-id="14"
-                  data-li-payload='{"component":"help-article","rating":3,"scale_max":5}'
-                  data-li-dynamic="range"
-                  data-li-status="li-rating-status"
-                />
-              </label>
-              <p id="li-rating-status" class="linkedin-status">No rating yet.</p>
-              <details>
-                <summary class="mono">Payload</summary>
-                <pre class="linkedin-pre" data-li-payload-preview></pre>
-              </details>
-            </article>
-          </div>
-        </div>
-
-        <div class="linkedin-section">
-          <h3 class="linkedin-section__title">Sharing, scroll depth and errors</h3>
-          <p class="linkedin-section__intro">
-            Copy, share, print, scroll depth and error events.
-          </p>
-          <div class="linkedin-grid">
-            <article class="sandbox-card linkedin-card" data-li-card>
-              <header>
-                <p class="sandbox-card__tag mono">Conversion ID: 15</p>
-                <h3>Copy link</h3>
-              </header>
-              <p>
-                Copies the article URL to the clipboard and records the URL in the payload.
-              </p>
-              <button
-                class="sandbox-action"
-                data-li-event="click"
-                data-li-conversion-id="15"
-                data-li-payload='{"share_method":"copy","content_id":"help-center-faq","content_url":"https://example.com/help/faq"}'
-                data-li-dynamic="copy"
-                data-li-copy-text="https://example.com/help/faq"
-                data-li-status="li-copy-status"
-                type="button"
-              >
-                Copy article URL
-              </button>
-              <p id="li-copy-status" class="linkedin-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Payload</summary>
-                <pre class="linkedin-pre" data-li-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card linkedin-card" data-li-card>
-              <header>
-                <p class="sandbox-card__tag mono">Conversion ID: 16</p>
-                <h3>Share to X</h3>
-              </header>
-              <p>
-                Records a social share. Change <code>channel</code> for other networks.
-              </p>
-              <button
-                class="sandbox-action"
-                data-li-event="click"
-                data-li-conversion-id="16"
-                data-li-payload='{"share_method":"social","channel":"x","content_id":"help-center-faq","value":0}'
-                data-li-status="li-social-status"
-                type="button"
-              >
-                Share to X
-              </button>
-              <p id="li-social-status" class="linkedin-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Payload</summary>
-                <pre class="linkedin-pre" data-li-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card linkedin-card" data-li-card>
-              <header>
-                <p class="sandbox-card__tag mono">Conversion ID: 17</p>
-                <h3>Print article</h3>
-              </header>
-              <p>
-                Records a print or save-to-PDF action.
-              </p>
-              <button
-                class="sandbox-action"
-                data-li-event="click"
-                data-li-conversion-id="17"
-                data-li-payload='{"share_method":"print","content_id":"help-center-faq","value":0}'
-                data-li-status="li-print-status"
-                type="button"
-              >
-                Print article
-              </button>
-              <p id="li-print-status" class="linkedin-status">Not fired yet.</p>
-              <details>
-                <summary class="mono">Payload</summary>
-                <pre class="linkedin-pre" data-li-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card linkedin-card" data-li-card>
-              <header>
-                <p class="sandbox-card__tag mono">Conversion ID: 18</p>
-                <h3>Scroll depth</h3>
-              </header>
-              <p>
-                An IntersectionObserver fires once when the marker below is fully in view.
-              </p>
-              <div class="linkedin-scroll" role="status">
-                <div
-                  class="linkedin-scroll__sentinel"
-                  data-li-event="observe"
-                  data-li-trigger="observe"
-                  data-li-conversion-id="18"
-                  data-li-payload='{"component":"scroll_marker","threshold":0.9}'
-                  data-li-status="li-scroll-status"
-                >
-                  Scroll marker: fires once at 90% depth
-                </div>
-              </div>
-              <p id="li-scroll-status" class="linkedin-status">Waiting for scroll.</p>
-              <details>
-                <summary class="mono">Payload</summary>
-                <pre class="linkedin-pre" data-li-payload-preview></pre>
-              </details>
-            </article>
-
-            <article class="sandbox-card linkedin-card" data-li-card>
-              <header>
-                <p class="sandbox-card__tag mono">Conversion ID: 19</p>
-                <h3>Non-fatal error</h3>
-              </header>
-              <p>
-                Records a recoverable error, such as a checkout request timing out.
-              </p>
-              <button
-                class="sandbox-action"
-                data-li-event="click"
-                data-li-conversion-id="19"
-                data-li-payload='{"error_code":"checkout-timeout","severity":"warning","component":"checkout"}'
-                data-li-status="li-error-status"
-                type="button"
-              >
-                Log error
-              </button>
-              <p id="li-error-status" class="linkedin-status">No errors logged.</p>
-              <details>
-                <summary class="mono">Payload</summary>
-                <pre class="linkedin-pre" data-li-payload-preview></pre>
-              </details>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <div
-        id="li-alert-modal"
-        class="linkedin-modal"
-        data-li-modal
-        data-li-modal-feedback="li-modal-status"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="li-alert-title"
-        aria-describedby="li-alert-body"
-        hidden
-        aria-hidden="true"
-      >
-        <div class="linkedin-modal__dialog">
-          <header class="linkedin-modal__header">
-            <h2 id="li-alert-title">Upcoming webinar</h2>
-          </header>
-          <div class="linkedin-modal__body" id="li-alert-body">
-            <p>
-              Server-side tagging in practice. Thursday, 2:00 pm ET. Register to get the recording.
-            </p>
-          </div>
-          <footer class="linkedin-modal__actions">
-            <button
-              class="sandbox-action"
-              data-li-event="click"
-              data-li-conversion-id="20"
-              data-li-payload='{"modal_id":"webinar-registration","interaction":"dismiss"}'
-              data-li-modal-close="true"
-              data-li-status="li-modal-status"
-              type="button"
-            >
-              Dismiss
-            </button>
-            <button
-              class="sandbox-action"
-              data-li-event="click"
-              data-li-conversion-id="21"
-              data-li-payload='{"modal_id":"webinar-registration","interaction":"register"}'
-              data-li-modal-close="true"
-              data-li-status="li-modal-status"
-              type="button"
-            >
-              Register
-            </button>
-          </footer>
-        </div>
-      </div>
-
-      <aside class="sandbox-console linkedin-console" data-console-panel aria-labelledby="linkedin-console-heading">
-        <h2 id="linkedin-console-heading">Insight Tag console</h2>
-        <p>
-          Shows each simulated call with its conversion ID and a timestamp. No requests are sent to
-          <code class="mono">https://px.ads.linkedin.com/collect</code>.
-        </p>
-        <div class="sandbox-console__toolbar" role="group" aria-label="LinkedIn console controls">
-          <button type="button" class="console-control" data-console-scroll disabled>Jump to latest</button>
-          <button type="button" class="console-control" data-console-clear disabled>Clear console</button>
-        </div>
-        <div
-          class="console-stream"
-          data-console-stream
-          aria-live="polite"
-          role="log"
-          tabindex="0"
-        >
-          <p class="console-empty" data-console-empty>No calls yet.</p>
-        </div>
-        <noscript>
-          <p class="console-empty">Enable JavaScript to see the simulated calls.</p>
-        </noscript>
-      </aside>
-    </div>
-
-    <section class="sandbox-snippet" aria-labelledby="linkedin-snippet-heading">
-      <h2 id="linkedin-snippet-heading">Insight Tag snippet</h2>
-      <p>
-        The base tag sets <code>_linkedin_partner_id</code> and loads <code>insight.min.js</code>
-        asynchronously. Page views are recorded automatically. Calls made before the script loads are queued in
-        <code>lintrk.q</code>.
-      </p>
-      <pre class="mono"><code>{`&lt;script type="text/javascript"&gt;
+// Kept out of the markup so the <script> tags print as text.
+const baseCode = `<script type="text/javascript">
   _linkedin_partner_id = 'LINKEDIN-ID';
   window._linkedin_data_partner_ids = window._linkedin_data_partner_ids || [];
   window._linkedin_data_partner_ids.push(_linkedin_partner_id);
-&lt;/script&gt;
-&lt;script type="text/javascript"&gt;
+</script>
+<script type="text/javascript">
   (function(l) {
     if (!l) {
       window.lintrk = function(a, b) { window.lintrk.q.push([a, b]); };
@@ -810,215 +337,251 @@ import '../../../styles/analytics-sandbox.css';
     b.src = 'https://snap.licdn.com/li.lms-analytics/insight.min.js';
     s.parentNode.insertBefore(b, s);
   })(window.lintrk);
-&lt;/script&gt;`}</code></pre>
-      <p>
-        An event-specific conversion is created in Campaign Manager and fired from the page with its ID:
-      </p>
-      <pre class="mono"><code>{`window.lintrk('track', { conversion_id: 1234567 });`}</code></pre>
-      <p>
-        Server-side events go to the Conversions API instead. They reference the same conversion rule, carry
-        hashed user identifiers and an optional <code>conversionValue</code>, and can be deduplicated against
-        tag events with a shared event ID.
-      </p>
-    </section>
+</script>`;
+---
+<Layout title="LinkedIn Insight Tag Sandbox" headingTracker={false}>
+  <div class="container analytics-sandbox linkedin-sandbox">
+    <div class="sbx-layout">
+      <div class="sbx-main">
+        <PageHeader
+          title="LinkedIn Insight Tag Sandbox"
+          dept="Analytics lab"
+          meta={['19 examples', 'No data is sent']}
+        />
+
+        <p class="sbx-lede">
+          The Insight Tag records page views and conversions for LinkedIn ads. Use a control and the event log
+          shows the call it makes.
+        </p>
+
+        <details class="sbx-more">
+          <summary>How it works, IDs and endpoint</summary>
+          <p>
+            Each conversion is created in Campaign Manager, which assigns it a numeric ID. The page then fires{' '}
+            <code>lintrk('track', &#123; conversion_id: ID &#125;)</code> when the action happens.
+          </p>
+          <p>
+            The tag call only needs <code>conversion_id</code>. The page context on each example shows what the
+            page knows at that moment. A fixed conversion value can be set on the conversion in Campaign Manager.
+            Per-event value and currency, hashed identifiers and offline events are sent server side through the
+            Conversions API.
+          </p>
+          <p>
+            LinkedIn reports conversions for ad attribution, so in production you would tag business outcomes
+            such as leads, sign-ups and purchases. The later sections apply the same pattern to smaller
+            interactions.
+          </p>
+          <dl class="sbx-facts">
+            <div><dt>Partner ID</dt><dd>LINKEDIN-ID</dd></div>
+            <div><dt>Endpoint</dt><dd>https://px.ads.linkedin.com/collect</dd></div>
+          </dl>
+        </details>
+
+        <nav class="sbx-nav" data-sbx-nav aria-label="Sections">
+          {sections.map((section) => <a href={`#${section.id}`}>{section.nav}</a>)}
+          <a href="#li-base">Base code</a>
+        </nav>
+
+        {sections.map((section) => (
+          <section class="sbx-section" aria-labelledby={section.id}>
+            <h2 id={section.id}>{section.title}</h2>
+            <p class="sbx-section__intro">{section.intro}</p>
+            <div class="sbx-rows">
+              {section.rows.map((row) => (
+                <article class:list={['sbx-row', row.control === 'form' && 'sbx-row--wide']}>
+                  <div class="sbx-row__what">
+                    <h3>{row.title}</h3>
+                    <p class="sbx-chips">
+                      {[row.id, ...(row.moreIds ?? [])].map((id) => <code class="sbx-chip">conversion_id: {id}</code>)}
+                    </p>
+                    <p>{row.desc}</p>
+                  </div>
+                  <div class="sbx-row__do">
+                    {row.control === 'button' && (
+                      <button class="sbx-button" type="button" {...attrs(row)}>{row.label}</button>
+                    )}
+                    {row.control === 'link' && (
+                      <a class="sbx-button" href="#" {...attrs(row)}>{row.label}</a>
+                    )}
+                    {row.control === 'form' && (
+                      <form class="sbx-form" {...attrs(row)}>
+                        {row.fields?.map((field) => (
+                          <label>
+                            <span>{field.label}</span>
+                            {field.options ? (
+                              <select name={field.name}>
+                                {field.options.map(([value, text]) => <option value={value}>{text}</option>)}
+                              </select>
+                            ) : (
+                              <input
+                                type="text"
+                                name={field.name}
+                                placeholder={field.placeholder}
+                                required={field.required}
+                              />
+                            )}
+                          </label>
+                        ))}
+                        <button class="sbx-button" type="submit">{row.label}</button>
+                      </form>
+                    )}
+                    {row.control === 'theme' && (
+                      <Fragment>
+                        <button class="sbx-button" type="button" data-li-toggle-target="li-theme-preview" {...attrs(row)}>
+                          {row.label}
+                        </button>
+                        <p id="li-theme-preview" class="sbx-panel linkedin-theme" data-theme="light">Current theme: <span data-theme-label>Light</span></p>
+                      </Fragment>
+                    )}
+                    {row.control === 'consent' && (
+                      <label class="sbx-check">
+                        <input type="checkbox" value="product-updates" checked {...attrs(row)} />
+                        <span>{row.label}</span>
+                      </label>
+                    )}
+                    {row.control === 'help' && (
+                      <Fragment>
+                        <button
+                          class="sbx-button"
+                          type="button"
+                          aria-expanded="false"
+                          aria-controls="li-tooltip-panel"
+                          data-li-tooltip-target="li-tooltip-panel"
+                          {...attrs(row)}
+                        >
+                          {row.label}
+                        </button>
+                        <p id="li-tooltip-panel" class="sbx-panel" hidden>
+                          Yes. Annual plans can be cancelled at any time and stay active until the end of the term.
+                        </p>
+                      </Fragment>
+                    )}
+                    {row.control === 'rating' && (
+                      <label class="sbx-range">
+                        <span>{row.label}</span>
+                        <input type="range" min="1" max="5" value="3" step="1" {...attrs(row)} />
+                      </label>
+                    )}
+                    {row.control === 'scroll' && (
+                      <p class="sbx-panel linkedin-marker" {...attrs(row)}>{row.label}</p>
+                    )}
+                    <p id={`li-${row.key}-status`} class="sbx-status">{row.status}</p>
+                  </div>
+                  <details class="sbx-more">
+                    <summary>Context and code</summary>
+                    {row.notes && <p set:html={row.notes} />}
+                    {row.facts && (
+                      <dl class="sbx-facts">
+                        {row.facts.map(([name, value]) => <div><dt>{name}</dt><dd>{value}</dd></div>)}
+                      </dl>
+                    )}
+                    <p class="linkedin-label">Call</p>
+                    <pre class="sbx-code" data-li-call>{callText(row.id)}</pre>
+                    <p class="linkedin-label">Page context, not part of the call</p>
+                    <pre class="sbx-code" data-li-payload-preview>{JSON.stringify(row.context, null, 2)}</pre>
+                  </details>
+                </article>
+              ))}
+            </div>
+          </section>
+        ))}
+
+        <section class="sbx-section linkedin-base" aria-labelledby="li-base">
+          <h2 id="li-base">Insight Tag base code</h2>
+          <p class="sbx-section__intro">
+            The base tag sets <code>_linkedin_partner_id</code> and loads <code>insight.min.js</code>{' '}
+            asynchronously. Page views are recorded automatically. Calls made before the script loads are queued
+            in <code>lintrk.q</code>.
+          </p>
+          <pre class="sbx-code">{baseCode}</pre>
+          <p class="sbx-section__intro">
+            An event-specific conversion is created in Campaign Manager and fired from the page with its ID:
+          </p>
+          <pre class="sbx-code">{`window.lintrk('track', { conversion_id: 1234567 });`}</pre>
+          <p class="sbx-section__intro">
+            Server-side events go to the Conversions API instead. They reference the same conversion rule, carry
+            hashed user identifiers and an optional <code>conversionValue</code>, and can be deduplicated against
+            tag events with a shared event ID.
+          </p>
+        </section>
+      </div>
+
+      <aside class="sbx-log" data-sbx-log aria-label="Event log">
+        <p class="sbx-log__note">Newest first. Nothing leaves this page.</p>
+        <noscript><p class="sbx-log__empty">Enable JavaScript to see the simulated calls.</p></noscript>
+      </aside>
+    </div>
+
+    <dialog
+      id="li-alert-modal"
+      class="sbx-dialog"
+      data-li-modal
+      data-li-modal-feedback="li-modal-status"
+      aria-labelledby="li-alert-title"
+      aria-describedby="li-alert-body"
+    >
+      <h2 id="li-alert-title">Upcoming webinar</h2>
+      <p id="li-alert-body">Server-side tagging in practice. Thursday, 2:00 pm ET. Register to get the recording.</p>
+      <div class="sbx-buttons">
+        <button
+          class="sbx-button"
+          type="button"
+          data-li-conversion-id="20"
+          data-li-payload='{"modal_id":"webinar-registration","interaction":"dismiss"}'
+          data-li-modal-close="true"
+          data-li-status="li-modal-status"
+        >
+          Dismiss
+        </button>
+        <button
+          class="sbx-button"
+          type="button"
+          data-li-conversion-id="21"
+          data-li-payload='{"modal_id":"webinar-registration","interaction":"register"}'
+          data-li-modal-close="true"
+          data-li-status="li-modal-status"
+        >
+          Register
+        </button>
+      </div>
+    </dialog>
   </div>
 
   <script>
+    import { createSandboxLog, formatJson, initSectionNav, setStatus } from '../../../scripts/sandbox-log';
+
     const partnerId = 'LINKEDIN-ID';
-    window._linkedin_data_partner_ids = window._linkedin_data_partner_ids || [];
-    if (!window._linkedin_data_partner_ids.includes(partnerId)) {
-      window._linkedin_data_partner_ids.push(partnerId);
-    }
+    const w = window as any;
+    w._linkedin_data_partner_ids = w._linkedin_data_partner_ids || [];
+    if (!w._linkedin_data_partner_ids.includes(partnerId)) w._linkedin_data_partner_ids.push(partnerId);
 
-    function createSandboxConsole({ limit = 8 } = {}) {
-      const panel = document.querySelector('[data-console-panel]');
-      const stream = panel ? panel.querySelector('[data-console-stream]') : null;
-      const empty = stream ? stream.querySelector('[data-console-empty]') : null;
-      const clearButton = panel ? panel.querySelector('[data-console-clear]') : null;
-      const scrollButton = panel ? panel.querySelector('[data-console-scroll]') : null;
+    const log = createSandboxLog();
+    initSectionNav();
 
-      if (!panel || !stream) {
-        return null;
-      }
+    const callText = (id: string) => `lintrk('track', { conversion_id: ${id} });`;
 
-      const hideEmpty = () => {
-        if (empty) {
-          empty.hidden = true;
-        }
-      };
-
-      const showEmpty = () => {
-        if (empty) {
-          empty.hidden = false;
-        }
-      };
-
-      const updateControls = () => {
-        const hasEntries = !!stream.querySelector('.console-entry');
-        if (clearButton) {
-          clearButton.disabled = !hasEntries;
-        }
-        if (scrollButton) {
-          scrollButton.disabled = !hasEntries;
-        }
-      };
-
-      const focusPanel = () => {
-        const rect = panel.getBoundingClientRect();
-        const fullyVisible = rect.top >= 0 && rect.bottom <= window.innerHeight;
-        if (!fullyVisible) {
-          panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      };
-
-      if (clearButton) {
-        clearButton.addEventListener('click', () => {
-          stream.querySelectorAll('.console-entry').forEach((entry) => entry.remove());
-          showEmpty();
-          updateControls();
-          if (typeof stream.scrollTo === 'function') {
-            stream.scrollTo({ top: 0, behavior: 'smooth' });
-          } else {
-            stream.scrollTop = 0;
-          }
-          if (typeof stream.focus === 'function') {
-            stream.focus();
-          }
-        });
-      }
-
-      if (scrollButton) {
-        scrollButton.addEventListener('click', () => {
-          focusPanel();
-          if (typeof stream.scrollTo === 'function') {
-            stream.scrollTo({ top: 0, behavior: 'smooth' });
-          } else {
-            stream.scrollTop = 0;
-          }
-        });
-      }
-
-      updateControls();
-
-      return {
-        append(entry) {
-          hideEmpty();
-          entry.classList.add('console-entry--recent');
-          entry.addEventListener(
-            'animationend',
-            () => entry.classList.remove('console-entry--recent'),
-            { once: true }
-          );
-          stream.prepend(entry);
-          const entries = Array.from(stream.querySelectorAll('.console-entry'));
-          if (limit && entries.length > limit) {
-            entries.slice(limit).forEach((oldEntry) => oldEntry.remove());
-          }
-          updateControls();
-          if (typeof stream.scrollTo === 'function') {
-            stream.scrollTo({ top: 0, behavior: 'smooth' });
-          } else {
-            stream.scrollTop = 0;
-          }
-          focusPanel();
-        }
-      };
-    }
-
-    const consoleUI = createSandboxConsole({ limit: 8 });
-    const pretty = (value) => JSON.stringify(value, null, 2);
-    const formatTime = () => new Date().toLocaleTimeString('en-US', { hour12: false });
-
-    let activeModal = null;
-
-    const findModal = (id) => (id ? document.getElementById(id) : null);
-
-    const openModal = (modal, trigger) => {
-      if (!modal) {
-        return;
-      }
-      modal.hidden = false;
-      modal.setAttribute('aria-hidden', 'false');
-      modal.classList.add('linkedin-modal--visible');
-      activeModal = modal;
-      if (trigger && trigger.id) {
-        modal.dataset.returnFocus = trigger.id;
-      }
-      const focusTarget = modal.querySelector('[data-li-modal-close]') || modal.querySelector('button');
-      if (focusTarget && typeof focusTarget.focus === 'function') {
-        focusTarget.focus();
-      }
-    };
-
-    const closeModal = (modal) => {
-      if (!modal) {
-        return;
-      }
-      modal.hidden = true;
-      modal.setAttribute('aria-hidden', 'true');
-      modal.classList.remove('linkedin-modal--visible');
-      if (activeModal === modal) {
-        activeModal = null;
-      }
-      if (modal.dataset.returnFocus) {
-        const node = document.getElementById(modal.dataset.returnFocus);
-        if (node && typeof node.focus === 'function') {
-          node.focus();
-        }
-        delete modal.dataset.returnFocus;
-      }
-    };
-
-    const appendConsoleEntry = (conversionId, payload) => {
-      if (!consoleUI) {
-        return;
-      }
-      const entry = document.createElement('article');
-      entry.className = 'console-entry';
-      entry.innerHTML = `
-        <header class="console-entry__meta">
-          <span class="console-entry__method">lintrk('track')</span>
-          <span>Conversion ${conversionId}</span>
-          <span>${formatTime()}</span>
-        </header>
-        <pre class="console-entry__body">${pretty({ conversion_id: conversionId, payload })}</pre>
-      `;
-      consoleUI.append(entry);
-    };
-
-    const logConversion = (conversionId, payload) => {
-      appendConsoleEntry(conversionId, payload);
-      if (typeof window.lintrk === 'function') {
+    const logConversion = (id: string, payload: unknown, row: Element | null) => {
+      const time = log.add({
+        name: `conversion_id: ${id}`,
+        source: row?.querySelector('h3')?.textContent ?? '',
+        kind: 'track',
+        blocks: [
+          { label: 'Call', code: callText(id) },
+          { label: 'Page context, not part of the call', code: payload }
+        ],
+        row
+      });
+      if (typeof w.lintrk === 'function') {
         try {
-          window.lintrk('track', { conversion_id: Number(conversionId), payload });
+          w.lintrk('track', { conversion_id: Number(id) });
         } catch (error) {
           // ignore errors in sandbox
         }
       }
+      return time;
     };
 
-    const updateStatus = (statusId, message) => {
-      if (!statusId) {
-        return;
-      }
-      const target = document.getElementById(statusId);
-      if (target) {
-        target.textContent = message;
-      }
-    };
-
-    const applyPayloadPreview = (element, payload) => {
-      const card = element.closest('[data-li-card]');
-      if (!card) {
-        return;
-      }
-      const preview = card.querySelector('[data-li-payload-preview]');
-      if (preview) {
-        preview.textContent = pretty(payload);
-      }
-    };
-
-    const parsePayload = (element) => {
+    const parsePayload = (element: any) => {
       try {
         return element.dataset.liPayload ? JSON.parse(element.dataset.liPayload) : {};
       } catch (error) {
@@ -1026,9 +589,8 @@ import '../../../styles/analytics-sandbox.css';
       }
     };
 
-    const buildPayload = (element) => {
-      const basePayload = parsePayload(element);
-      const payload = { ...basePayload };
+    const buildPayload = (element: any) => {
+      const payload: Record<string, any> = { ...parsePayload(element) };
       const dynamic = element.dataset.liDynamic;
 
       if (element.tagName === 'FORM') {
@@ -1041,342 +603,127 @@ import '../../../styles/analytics-sandbox.css';
       }
 
       if (dynamic === 'toggle') {
-        const targetId = element.dataset.liToggleTarget;
-        const target = targetId ? document.getElementById(targetId) : null;
-        let currentState = element.dataset.liToggleState || 'light';
-        if (target && target.dataset.theme) {
-          currentState = target.dataset.theme;
-        }
+        const target = document.getElementById(element.dataset.liToggleTarget);
+        const currentState = target?.dataset.theme || 'light';
         const nextState = currentState === 'dark' ? 'light' : 'dark';
         payload.previous_state = currentState;
         payload.next_state = nextState;
-        element.dataset.liToggleState = nextState;
         if (target) {
           target.dataset.theme = nextState;
-          target.classList.toggle('linkedin-theme--dark', nextState === 'dark');
           const label = target.querySelector('[data-theme-label]');
-          if (label) {
-            label.textContent = nextState.charAt(0).toUpperCase() + nextState.slice(1);
-          }
+          if (label) label.textContent = nextState === 'dark' ? 'Dark' : 'Light';
         }
       }
 
       if (dynamic === 'tooltip') {
-        const pressed = element.getAttribute('aria-pressed') === 'true';
-        const nextPressed = !pressed;
-        element.setAttribute('aria-pressed', String(nextPressed));
-        const targetId = element.dataset.liTooltipTarget;
-        const panel = targetId ? document.getElementById(targetId) : null;
-        if (panel) {
-          panel.hidden = !nextPressed;
-        }
-        payload.visibility = nextPressed ? 'visible' : 'hidden';
+        const show = element.getAttribute('aria-expanded') !== 'true';
+        element.setAttribute('aria-expanded', String(show));
+        const panel = document.getElementById(element.dataset.liTooltipTarget);
+        if (panel) panel.hidden = !show;
+        payload.visibility = show ? 'visible' : 'hidden';
       }
 
       if (dynamic === 'copy') {
         const text = element.dataset.liCopyText || payload.content_url || '';
-        payload.share_method = payload.share_method || 'copy';
         payload.content_url = text;
-        if (text && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        if (text && typeof navigator.clipboard?.writeText === 'function') {
           navigator.clipboard.writeText(text).catch(() => {});
         }
       }
 
-      if (dynamic === 'range') {
-        const value = Number(element.value);
-        payload.rating = Number.isFinite(value) ? value : element.value;
-        if (!payload.scale_max && element.max) {
-          const max = Number(element.max);
-          if (Number.isFinite(max)) {
-            payload.scale_max = max;
-          }
-        }
-      }
+      if (dynamic === 'range') payload.rating = Number(element.value);
 
       return payload;
     };
 
-    const buildStatusMessage = (element, payload, { triggeredByObserver = false } = {}) => {
-      const timestamp = formatTime();
-      const dynamic = element.dataset.liDynamic;
-
-      if (triggeredByObserver || element.dataset.liTrigger === 'observe') {
-        return `Scroll depth reached at ${timestamp}.`;
-      }
-
-      if (element.dataset.liModalTarget) {
-        return `Modal opened at ${timestamp}.`;
-      }
-
-      if (element.dataset.liModalClose === 'true') {
-        const action = payload.interaction || 'modal event';
-        return `${action.charAt(0).toUpperCase()}${action.slice(1)} recorded at ${timestamp}.`;
-      }
-
-      if (dynamic === 'toggle') {
-        return `Theme set to ${payload.next_state} at ${timestamp}.`;
-      }
-
-      if (dynamic === 'consent') {
-        return `Consent ${payload.consent} at ${timestamp}.`;
-      }
-
-      if (dynamic === 'tooltip') {
-        return `Tooltip ${payload.visibility} at ${timestamp}.`;
-      }
-
-      if (dynamic === 'copy') {
-        return `Copied ${payload.content_url} at ${timestamp}.`;
-      }
-
-      if (dynamic === 'range') {
-        const scale = payload.scale_max || element.max || '5';
-        return `Rating ${payload.rating}/${scale} recorded at ${timestamp}.`;
-      }
-
-      return `Conversion ${element.dataset.liConversionId} fired at ${timestamp}.`;
+    const statusText = (element: any, payload: Record<string, any>, time: string) => {
+      const { liDynamic, liTrigger, liModalTarget, liModalClose } = element.dataset;
+      if (liTrigger === 'observe') return `Depth reached at ${time}`;
+      if (liModalTarget) return `Opened at ${time}`;
+      if (liModalClose === 'true') return `${payload.interaction} sent at ${time}`;
+      if (liDynamic === 'toggle') return `Set to ${payload.next_state} at ${time}`;
+      if (liDynamic === 'consent') return `Consent ${payload.consent} at ${time}`;
+      if (liDynamic === 'tooltip') return `Answer ${payload.visibility} at ${time}`;
+      if (liDynamic === 'copy') return `Copied at ${time}`;
+      if (liDynamic === 'range') return `Rated ${payload.rating}/${payload.scale_max} at ${time}`;
+      return `Sent at ${time}`;
     };
 
-    const registerInteraction = (element) => {
-      const conversionId = element.dataset.liConversionId;
-      const trigger = element.dataset.liTrigger || element.dataset.liEvent || (element.tagName === 'FORM' ? 'submit' : 'click');
-      const preventDefault = element.dataset.liPreventDefault === 'true' || trigger === 'submit';
+    document.querySelectorAll<HTMLElement>('[data-li-conversion-id]').forEach((element: any) => {
+      const id = element.dataset.liConversionId;
+      const trigger = element.dataset.liTrigger || 'click';
 
-      const seedPayload = parsePayload(element);
-      applyPayloadPreview(element, seedPayload);
-
-      const handle = (event, { triggeredByObserver = false } = {}) => {
-        if (preventDefault && event && typeof event.preventDefault === 'function') {
-          event.preventDefault();
-        }
+      const handle = (event: Event | null) => {
+        if (trigger === 'submit' || element.tagName === 'A') event?.preventDefault();
 
         const payload = buildPayload(element);
-        logConversion(conversionId, payload);
+        const status = document.getElementById(element.dataset.liStatus);
+        const row = status?.closest('.sbx-row') ?? null;
+        const time = logConversion(id, payload, row);
+        setStatus(status, statusText(element, payload, time));
 
-        const message = buildStatusMessage(element, payload, { triggeredByObserver });
-        updateStatus(element.dataset.liStatus, message);
+        const call = row?.querySelector('[data-li-call]');
+        const preview = row?.querySelector('[data-li-payload-preview]');
+        if (call) call.textContent = callText(id);
+        if (preview) preview.textContent = formatJson(payload);
 
         if (element.dataset.liModalTarget) {
-          const modal = findModal(element.dataset.liModalTarget);
-          openModal(modal, element);
+          (document.getElementById(element.dataset.liModalTarget) as HTMLDialogElement | null)?.showModal();
         }
-
-        if (element.dataset.liModalClose === 'true') {
-          const modal = element.closest('[data-li-modal]');
-          closeModal(modal);
-        }
-
-        applyPayloadPreview(element, payload);
-
-        if (element.tagName === 'FORM') {
-          element.reset();
-        }
+        if (element.dataset.liModalClose === 'true') element.closest('dialog')?.close();
+        if (element.tagName === 'FORM') element.reset();
       };
 
       if (trigger === 'observe') {
-        const observer = new IntersectionObserver((entries, obs) => {
-          const visible = entries.some((entry) => entry.isIntersecting);
-          if (visible) {
-            handle(null, { triggeredByObserver: true });
+        const observer = new IntersectionObserver(
+          (entries, obs) => {
+            if (!entries.some((entry) => entry.isIntersecting)) return;
             obs.unobserve(element);
-            element.classList.add('linkedin-scroll__sentinel--fired');
-          }
-        }, { threshold: 1 });
-
+            handle(null);
+          },
+          { threshold: 1 }
+        );
         observer.observe(element);
         return;
       }
 
-      element.addEventListener(trigger, (event) => handle(event));
-    };
-
-    document.querySelectorAll('[data-li-conversion-id]').forEach(registerInteraction);
-
-    document.querySelectorAll('[data-li-modal]').forEach((modal) => {
-      modal.addEventListener('click', (event) => {
-        if (event.target === modal) {
-          closeModal(modal);
-          const feedback = modal.dataset.liModalFeedback;
-          updateStatus(feedback, `Modal dismissed at ${formatTime()}.`);
-        }
-      });
+      element.addEventListener(trigger, handle);
     });
 
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && activeModal) {
-        const modal = activeModal;
-        closeModal(modal);
-        if (modal && modal.dataset.liModalFeedback) {
-          updateStatus(modal.dataset.liModalFeedback, `Modal dismissed via Escape at ${formatTime()}.`);
-        }
-      }
+    // Escape and a click on the backdrop close the dialog without sending an event.
+    document.querySelectorAll<HTMLDialogElement>('[data-li-modal]').forEach((modal) => {
+      const feedback = modal.dataset.liModalFeedback;
+      modal.addEventListener('cancel', () => setStatus(feedback, 'Closed with Escape, no event sent', false));
+      modal.addEventListener('click', (event) => {
+        if (event.target !== modal) return;
+        const box = modal.getBoundingClientRect();
+        const inside =
+          event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+        if (inside) return;
+        modal.close();
+        setStatus(feedback, 'Closed, no event sent', false);
+      });
     });
   </script>
 
   <style>
-    .linkedin-sandbox .linkedin-section {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2);
+    .linkedin-theme[data-theme='light'] {
+      background: var(--color-text);
+      color: var(--color-bg);
     }
 
-    .linkedin-sandbox .linkedin-section + .linkedin-section {
-      margin-top: var(--space-4);
-      padding-top: var(--space-3);
-      border-top: 1px solid var(--rule-alpha-60);
-      border-top: 1px solid color-mix(in srgb, var(--color-rule) 60%, transparent);
+    .linkedin-marker {
+      border-style: dashed;
     }
 
-    .linkedin-sandbox .linkedin-section__title {
-      margin: 0;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      font-size: var(--text-16);
-    }
-
-    .linkedin-sandbox .linkedin-section__intro {
-      margin: 0;
-      color: var(--color-muted);
-      max-width: 68ch;
-    }
-
-    .linkedin-sandbox .linkedin-grid {
-      display: grid;
-      gap: var(--space-3);
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    }
-
-    .linkedin-sandbox .linkedin-card details {
-      border-top: 1px solid var(--color-rule);
-      padding-top: var(--space-2);
-    }
-
-    .linkedin-sandbox .linkedin-pre {
-      margin: 0;
-      padding: var(--space-2);
-      border: 1px solid var(--color-rule);
-      border-radius: var(--radius-2);
-      background: rgba(0, 0, 0, 0.04);
+    .linkedin-sandbox .linkedin-label {
+      margin-bottom: 0.25rem;
       font-size: var(--text-12);
-      overflow-x: auto;
-    }
-
-    .linkedin-sandbox .linkedin-status {
-      margin: 0;
-      font-size: var(--text-14);
       color: var(--color-muted);
     }
 
-    .linkedin-sandbox .linkedin-theme {
-      border: 1px solid var(--color-rule);
-      border-radius: var(--radius-2);
-      padding: var(--space-2);
-      background: rgba(0, 0, 0, 0.04);
-      transition: background 0.2s ease, color 0.2s ease;
-    }
-
-    .linkedin-sandbox .linkedin-theme--dark {
-      background: var(--surface-panel);
-      color: var(--color-text);
-    }
-
-    .linkedin-sandbox .linkedin-theme__label {
-      margin: 0;
-      font-family: var(--font-mono);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-
-    .linkedin-sandbox .linkedin-consent {
-      display: grid;
-      gap: var(--space-1);
-      font-weight: 600;
-    }
-
-    .linkedin-sandbox .linkedin-consent__toggle {
-      width: auto;
-    }
-
-    .linkedin-sandbox .linkedin-tooltip {
+    .linkedin-sandbox .linkedin-base > * + * {
       margin-top: var(--space-2);
-      padding: var(--space-2);
-      border: 1px solid var(--color-rule);
-      border-radius: var(--radius-2);
-      background: rgba(0, 0, 0, 0.04);
-    }
-
-    .linkedin-sandbox .linkedin-rating {
-      display: grid;
-      gap: var(--space-1);
-    }
-
-    .linkedin-sandbox .linkedin-rating input[type='range'] {
-      width: 100%;
-    }
-
-    .linkedin-sandbox .linkedin-scroll {
-      border: 1px dashed var(--rule-alpha-70);
-      border: 1px dashed color-mix(in srgb, var(--color-rule) 70%, transparent);
-      border-radius: var(--radius-2);
-      padding: var(--space-2);
-      background: rgba(0, 0, 0, 0.02);
-    }
-
-    .linkedin-sandbox .linkedin-scroll__sentinel {
-      display: inline-flex;
-      padding: var(--space-1) var(--space-2);
-      border-radius: var(--radius-2);
-      border: 1px solid var(--color-rule);
-      background: rgba(0, 0, 0, 0.04);
-      font-family: var(--font-mono);
-      letter-spacing: 0.06em;
-    }
-
-    .linkedin-sandbox .linkedin-scroll__sentinel--fired {
-      border-color: var(--color-accent, #7e2522);
-      background: rgba(126, 37, 34, 0.12);
-    }
-
-    .linkedin-sandbox .linkedin-modal {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.55);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: var(--space-4);
-      z-index: 30;
-    }
-
-    .linkedin-sandbox .linkedin-modal[hidden] {
-      display: none;
-    }
-
-    .linkedin-sandbox .linkedin-modal__dialog {
-      background: var(--color-bg);
-      color: var(--color-text);
-      border-radius: var(--radius-2);
-      border: 1px solid var(--color-rule);
-      max-width: 420px;
-      width: 100%;
-      padding: var(--space-3);
-      display: grid;
-      gap: var(--space-2);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24);
-    }
-
-    .linkedin-sandbox .linkedin-modal__header h2 {
-      margin: 0;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      font-size: var(--text-16);
-    }
-
-    .linkedin-sandbox .linkedin-modal__actions {
-      display: flex;
-      gap: var(--space-2);
-      justify-content: flex-end;
-      flex-wrap: wrap;
     }
   </style>
 </Layout>

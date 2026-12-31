@@ -10,7 +10,7 @@ const [first, second, third] = study.platforms;
   title="Infrasight: see what a website is built with"
   description="Look up the CMS, analytics, hosting and other technologies a website runs, and read studies made from the Infrasight index."
   headingTracker={false}
-  breadcrumbs={[{ label: 'Lab', href: '/lab/' }, { label: 'Infrasight', href: '/lab/tools/infrasight/' }]}
+  breadcrumbs={[{ label: 'Lab', href: '/lab/' }, { label: 'Tools', href: '/lab/tools/' }, { label: 'Infrasight', href: '/lab/tools/infrasight/' }]}
 >
   <div class="container infrasight">
     <PageHeader title="Infrasight" dept="Technology lookup" meta={['Free', 'No sign-in']} />
@@ -34,7 +34,7 @@ const [first, second, third] = study.platforms;
 
     <h2>Studies</h2>
     <ul>
-      <li><a href="/blog/cms-share-32-million-domains/">CMS share in a 32-million-domain scan</a>. {first.platform} {Math.round(first.share_pct)}%, {second.platform} {Math.round(second.share_pct)}%, {third.platform} {Math.round(third.share_pct)}% of domains with one of six platforms, checked against live pages.</li>
+      <li><a href="/blog/cms-share-32-million-domains/">CMS share across 32 million domains</a>. {first.platform} {Math.round(first.share_pct)}%, {second.platform} {Math.round(second.share_pct)}%, {third.platform} {Math.round(third.share_pct)}% of domains with one of six platforms, checked against live pages.</li>
     </ul>
 
     <h2>Full version</h2>
@@ -69,7 +69,7 @@ const [first, second, third] = study.platforms;
       if (!response.ok) throw new Error(String(response.status));
       const { data, final_url } = await response.json();
       const groups = Object.entries<string[]>(data.by_category ?? {}).sort(([a], [b]) => a.localeCompare(b));
-      status.textContent = groups.length ? `Found on ${final_url}:` : `Nothing recognised on ${final_url}.`;
+      status.textContent = groups.length ? `Found on ${final_url}:` : `Nothing recognized on ${final_url}.`;
       if (groups.length) {
         const list = add(result, 'dl');
         for (const [category, names] of groups) {

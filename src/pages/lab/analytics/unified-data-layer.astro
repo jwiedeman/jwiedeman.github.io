@@ -1,290 +1,66 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
+import PageHeader from '../../../components/PageHeader.astro';
 import '../../../styles/analytics-sandbox.css';
----
-<Layout title="Unified Data Layer">
-  <div class="analytics-sandbox udl-sandbox">
-    <header class="sandbox-header hairline-bottom">
-      <p class="supertitle mono">Analytics Lab / Data layer</p>
-      <h1>Unified data layer</h1>
-      <p class="intro">
-        A unified data layer defines each event once, in a vendor-neutral schema. Tag Manager or a mapping script
-        translates that event into GA4, Adobe Analytics, Meta, and other vendor calls. This page uses GA4
-        recommended event names and the GA4 <code>items</code> array as the canonical shape. Use the controls to
-        see what each interaction pushes to <code>window.dataLayer</code>.
-      </p>
-      <dl class="sandbox-meta">
-        <div>
-          <dt>Schema</dt>
-          <dd class="mono">unified-data-layer/v2</dd>
-        </div>
-        <div>
-          <dt>Namespace</dt>
-          <dd class="mono">lab.analytics.udl</dd>
-        </div>
-      </dl>
-    </header>
 
-    <div class="sandbox-grid">
-      <section class="sandbox-panel">
-        <section class="sandbox-card udl-context" aria-labelledby="udl-context-heading">
-          <h2 id="udl-context-heading">Base context</h2>
-          <p>
-            Session, user, and page objects are set once per page load. Every event includes them, so each vendor
-            mapping reads the same values.
-          </p>
-          <div class="udl-context__grid">
-            <article>
-              <h3>Session</h3>
-              <pre class="mono">{`{
+const context = [
+  {
+    title: 'Session',
+    code: `{
   "id": "session-0042",
   "timestamp": "2024-01-01T12:00:00Z",
   "source": "organic"
-}`}</pre>
-            </article>
-            <article>
-              <h3>User</h3>
-              <pre class="mono">{`{
+}`,
+  },
+  {
+    title: 'User',
+    code: `{
   "auth_state": "anonymous",
   "persona": "analyst",
   "account_tier": "free"
-}`}</pre>
-            </article>
-            <article>
-              <h3>Page</h3>
-              <pre class="mono">{`{
+}`,
+  },
+  {
+    title: 'Page',
+    code: `{
   "template": "lab-sandbox",
   "section": "analytics",
   "language": "en-US"
-}`}</pre>
-            </article>
-          </div>
-        </section>
+}`,
+  },
+];
 
-        <section class="sandbox-card udl-interactions" aria-labelledby="udl-interactions-heading">
-          <h2 id="udl-interactions-heading">Tracked interactions</h2>
-          <p>
-            Buttons, links, and forms declare their event in <code>data-udl-*</code> attributes. A script reads the
-            attributes and pushes one event per interaction.
-          </p>
+const eventGroups = [
+  { label: 'Page', events: ['page_view'] },
+  { label: 'Navigation and search', events: ['cta_click', 'documentation_open', 'search'] },
+  { label: 'Video and downloads', events: ['video_start', 'video_progress', 'file_download'] },
+  { label: 'Ecommerce', events: ['add_to_cart', 'begin_checkout', 'purchase'] },
+  { label: 'Feedback, consent, and errors', events: ['content_rate', 'consent_update', 'exception'] },
+];
 
-          <div class="udl-interactions__section">
-            <h3>Navigation and search</h3>
-            <p class="udl-interactions__intro">Calls to action, help links, and site search.</p>
-            <div class="udl-interactions__grid">
-              <button
-                class="sandbox-action"
-                data-udl-event="cta_click"
-                data-udl-element="Request a demo"
-                data-udl-module="udl-sandbox.cta"
-                data-udl-value="primary"
-                data-udl-metadata='{"placement":"hero","priority":"primary"}'
-              >
-                Request a demo
-              </button>
-              <a
-                href="#"
-                class="sandbox-link"
-                data-udl-event="documentation_open"
-                data-udl-element="Help: Installing the tracking snippet"
-                data-udl-module="udl-sandbox.navigation"
-                data-udl-prevent-default="true"
-                data-udl-metadata='{"destination":"/help/install-snippet","link_type":"help_article"}'
-              >
-                Read: Installing the tracking snippet
-              </a>
-              <form
-                class="sandbox-form"
-                data-udl-event="search"
-                data-udl-element="Help center search"
-                data-udl-module="udl-sandbox.search"
-                data-udl-trigger="submit"
-                data-udl-metadata='{"search_type":"site","results_count":12}'
-              >
-                <label for="udl-search">Search term</label>
-                <input id="udl-search" name="search_term" placeholder="reset password" required />
-                <button type="submit" class="sandbox-action">Search</button>
-              </form>
-            </div>
-          </div>
+const systems = [
+  { key: 'dl', title: 'Data layer' },
+  { key: 'ga4', title: 'GA4' },
+  { key: 'adobe', title: 'Adobe Analytics' },
+  { key: 'meta', title: 'Meta Pixel' },
+];
 
-          <div class="udl-interactions__section">
-            <h3>Video and downloads</h3>
-            <p class="udl-interactions__intro">Video start and progress, and file downloads.</p>
-            <div class="udl-interactions__grid">
-              <button
-                class="sandbox-action"
-                data-udl-event="video_start"
-                data-udl-element="Product overview video"
-                data-udl-module="udl-sandbox.media"
-                data-udl-metadata='{"video_title":"Product overview","video_provider":"self-hosted","video_duration":184}'
-              >
-                Start video
-              </button>
-              <button
-                class="sandbox-action"
-                data-udl-event="video_progress"
-                data-udl-element="Product overview video"
-                data-udl-module="udl-sandbox.media"
-                data-udl-metadata='{"video_title":"Product overview","video_provider":"self-hosted","video_percent":50}'
-              >
-                Log 50% progress
-              </button>
-              <a
-                href="#"
-                class="sandbox-link"
-                data-udl-event="file_download"
-                data-udl-element="Pricing sheet PDF"
-                data-udl-module="udl-sandbox.downloads"
-                data-udl-prevent-default="true"
-                data-udl-metadata='{"file_name":"pricing-2024.pdf","file_extension":"pdf","link_url":"/files/pricing-2024.pdf"}'
-              >
-                Download pricing sheet (PDF)
-              </a>
-            </div>
-          </div>
+const columns = ['Data layer event', 'GA4', 'Adobe Analytics', 'Meta Pixel'];
+const mapping = [
+  ['page_view', 'page_view', 's.t()', 'PageView'],
+  ['cta_click, documentation_open, content_rate', 'Custom event, same name', "s.tl(this, 'o', name)", 'Custom event'],
+  ['search', 'search (search_term)', 's.tl() with an internal search eVar', 'Search (search_string)'],
+  ['video_start, video_progress', 'video_start, video_progress', 'Media Analytics trackPlay, milestones', 'Custom event'],
+  ['file_download', 'file_download', "s.tl(this, 'd', name)", 'Not sent'],
+  ['add_to_cart', 'add_to_cart (items)', 'scAdd with s.products', 'AddToCart (content_ids, value, currency)'],
+  ['begin_checkout', 'begin_checkout', 'scCheckout', 'InitiateCheckout'],
+  ['purchase', 'purchase (transaction_id)', 'purchase with s.purchaseID', 'Purchase (value, currency)'],
+  ['consent_update', "gtag('consent', 'update')", 'Opt-in service', "fbq('consent', 'grant' or 'revoke')"],
+  ['exception', 'exception (description, fatal)', "s.tl(this, 'o', name)", 'Not sent'],
+];
 
-          <div class="udl-interactions__section">
-            <h3>Ecommerce</h3>
-            <p class="udl-interactions__intro">
-              Add to cart, checkout, and purchase share one <code>items</code> array. Each ecommerce push is preceded
-              by <code>{`{ ecommerce: null }`}</code> to clear the previous event's items.
-            </p>
-            <div class="udl-interactions__grid">
-              <button
-                class="sandbox-action"
-                data-udl-event="add_to_cart"
-                data-udl-element="Pro plan, annual"
-                data-udl-module="udl-sandbox.commerce"
-                data-udl-metadata='{"ecommerce":{"currency":"USD","value":199,"items":[{"item_id":"PLAN-PRO-ANNUAL","item_name":"Pro plan, annual","item_category":"Subscriptions","price":199,"quantity":1}]}}'
-              >
-                Add Pro plan to cart
-              </button>
-              <button
-                class="sandbox-action"
-                data-udl-event="begin_checkout"
-                data-udl-element="Pro plan, annual"
-                data-udl-module="udl-sandbox.commerce"
-                data-udl-metadata='{"ecommerce":{"currency":"USD","value":199,"items":[{"item_id":"PLAN-PRO-ANNUAL","item_name":"Pro plan, annual","item_category":"Subscriptions","price":199,"quantity":1}]}}'
-              >
-                Begin checkout
-              </button>
-              <button
-                class="sandbox-action"
-                data-udl-event="purchase"
-                data-udl-element="Pro plan, annual"
-                data-udl-module="udl-sandbox.commerce"
-                data-udl-metadata='{"ecommerce":{"transaction_id":"UDL-DEMO-001","currency":"USD","value":199,"tax":0,"items":[{"item_id":"PLAN-PRO-ANNUAL","item_name":"Pro plan, annual","item_category":"Subscriptions","price":199,"quantity":1}]}}'
-              >
-                Complete purchase
-              </button>
-            </div>
-          </div>
-
-          <div class="udl-interactions__section">
-            <h3>Feedback, consent, and errors</h3>
-            <p class="udl-interactions__intro">Content ratings, consent changes, and client-side errors.</p>
-            <div class="udl-interactions__grid">
-              <label class="udl-rating">
-                <span>Was this article helpful? (1-5)</span>
-                <input
-                  type="range"
-                  min="1"
-                  max="5"
-                  value="3"
-                  data-udl-event="content_rate"
-                  data-udl-element="Help article: Installing the tracking snippet"
-                  data-udl-module="udl-sandbox.feedback"
-                  data-udl-trigger="change"
-                  data-udl-dynamic="range"
-                  data-udl-metadata='{"scale_max":5}'
-                />
-              </label>
-              <label class="udl-toggle">
-                <input
-                  type="checkbox"
-                  checked
-                  data-udl-event="consent_update"
-                  data-udl-element="Product email opt-in"
-                  data-udl-module="udl-sandbox.consent"
-                  data-udl-trigger="change"
-                  data-udl-dynamic="toggle"
-                  data-udl-metadata='{"consent_channel":"email"}'
-                />
-                <span>Email product updates</span>
-              </label>
-              <button
-                class="sandbox-action"
-                data-udl-event="exception"
-                data-udl-element="Pricing API request"
-                data-udl-module="udl-sandbox.reliability"
-                data-udl-metadata='{"error_code":"request_timeout","error_message":"GET /api/pricing timed out after 10s","fatal":false}'
-              >
-                Simulate request timeout
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <section class="sandbox-card udl-mapping" aria-labelledby="udl-mapping-heading">
-          <h2 id="udl-mapping-heading">Vendor mapping</h2>
-          <p>
-            Each canonical event maps to one call per vendor. Keep the mapping in Tag Manager or in one script, not in
-            page code.
-          </p>
-          <div class="udl-map__scroll">
-            <table class="udl-map">
-              <thead>
-                <tr>
-                  <th scope="col">Data layer event</th>
-                  <th scope="col">GA4</th>
-                  <th scope="col">Adobe Analytics</th>
-                  <th scope="col">Meta Pixel</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><td>page_view</td><td>page_view</td><td>s.t()</td><td>PageView</td></tr>
-                <tr><td>search</td><td>search (search_term)</td><td>s.tl() with an internal search eVar</td><td>Search (search_string)</td></tr>
-                <tr><td>video_start, video_progress</td><td>video_start, video_progress</td><td>Media Analytics trackPlay, milestones</td><td>Custom event</td></tr>
-                <tr><td>file_download</td><td>file_download</td><td>s.tl(this, 'd', name)</td><td>Not sent</td></tr>
-                <tr><td>add_to_cart</td><td>add_to_cart (items)</td><td>scAdd with s.products</td><td>AddToCart (content_ids, value, currency)</td></tr>
-                <tr><td>begin_checkout</td><td>begin_checkout</td><td>scCheckout</td><td>InitiateCheckout</td></tr>
-                <tr><td>purchase</td><td>purchase (transaction_id)</td><td>purchase with s.purchaseID</td><td>Purchase (value, currency)</td></tr>
-                <tr><td>consent_update</td><td>gtag('consent', 'update')</td><td>Opt-in service</td><td>fbq('consent', 'grant' or 'revoke')</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </section>
-
-      <aside class="sandbox-console udl-console" data-console-panel aria-labelledby="udl-console-heading">
-        <h2 id="udl-console-heading">Data layer stream</h2>
-        <p>
-          Shows the most recent <code>dataLayer.push</code> calls. Newest entries appear first.
-        </p>
-        <div class="sandbox-console__toolbar" role="group" aria-label="Data layer console controls">
-          <button type="button" class="console-control" data-console-scroll disabled>Jump to latest</button>
-          <button type="button" class="console-control" data-console-clear disabled>Clear console</button>
-        </div>
-        <div
-          class="console-stream"
-          data-console-stream
-          aria-live="polite"
-          role="log"
-          tabindex="0"
-        >
-          <p class="console-empty" data-console-empty>No events yet. Use a control on the left to push one.</p>
-        </div>
-      </aside>
-    </div>
-
-    <section class="sandbox-snippet" aria-labelledby="udl-snippet-heading">
-      <h2 id="udl-snippet-heading">Initialization snippet</h2>
-      <p>
-        Create the data layer and push the base context before the tag manager loads and before any interaction
-        handlers run.
-      </p>
-      <pre class="mono"><code>{`&lt;script&gt;
+// Kept out of the markup so the <script> tags print as text.
+const initCode = `<script>
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({
     schema: 'unified-data-layer/v2',
@@ -292,377 +68,1114 @@ import '../../../styles/analytics-sandbox.css';
     user: {/* ... */},
     page: {/* ... */}
   });
-&lt;/script&gt;`}</code></pre>
-    </section>
+</script>`;
+---
+<Layout title="Unified Data Layer" headingTracker={false}>
+  <div class="container analytics-sandbox udl-sandbox">
+    <div class="sbx-layout">
+      <div class="sbx-main">
+        <PageHeader title="Unified Data Layer" dept="Analytics lab" meta={['13 events', '3 vendors']} />
+
+        <p class="sbx-lede">
+          A unified data layer defines each event once, in a vendor-neutral schema. Tag Manager or a mapping script
+          translates that event into GA4, Adobe Analytics, Meta, and other vendor calls.
+        </p>
+
+        <details class="sbx-more">
+          <summary>How it works and IDs</summary>
+          <p>
+            This page uses GA4 recommended event names and the GA4 <code>items</code> array as the canonical shape.
+            Each control pushes to <code>window.dataLayer</code>. The vendor calls are printed, not sent.
+          </p>
+          <p>
+            Buttons, links, and forms declare their event in <code>data-udl-*</code> attributes. A script reads the
+            attributes and pushes one event per interaction.
+          </p>
+          <dl class="sbx-facts">
+            <div><dt>Schema</dt><dd>unified-data-layer/v2</dd></div>
+            <div><dt>Namespace</dt><dd>lab.analytics.udl</dd></div>
+          </dl>
+        </details>
+
+        <nav class="sbx-nav" data-sbx-nav aria-label="Sections">
+          <a href="#udl-trace-heading">Trace</a>
+          <a href="#udl-interactions-heading">Navigation</a>
+          <a href="#udl-media">Media</a>
+          <a href="#udl-ecommerce">Ecommerce</a>
+          <a href="#udl-feedback">Feedback</a>
+          <a href="#udl-mapping-heading">Mapping</a>
+          <a href="#udl-context-heading">Context</a>
+          <a href="#udl-snippet-heading">Snippet</a>
+        </nav>
+
+        <section class="sbx-section" aria-labelledby="udl-trace-heading">
+          <h2 id="udl-trace-heading">Trace one event</h2>
+          <p class="sbx-section__intro">
+            Pick an event, or use any control below. Each line follows one value from the data layer to each vendor.
+          </p>
+          <div class="sbx-form udl-trace-form">
+            <label>
+              <span>Event</span>
+              <select id="udl-trace-event" autocomplete="off">
+                {eventGroups.map((group) => (
+                  <optgroup label={group.label}>
+                    {group.events.map((name) => <option value={name} selected={name === 'purchase'}>{name}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+            <button type="button" class="sbx-button" id="udl-trace-push">Push this event</button>
+            <p id="udl-trace-status" class="sbx-status">Example values</p>
+          </div>
+          <div class="udl-trace-wrap">
+            <div class="udl-trace">
+              {systems.map((system) => (
+                <article data-system={system.key}>
+                  <h3>{system.title}</h3>
+                  <dl></dl>
+                </article>
+              ))}
+            </div>
+          </div>
+          <p id="udl-trace-note" class="sbx-section__intro udl-trace-note" hidden></p>
+          <details class="sbx-more">
+            <summary>Code for each vendor</summary>
+            <div class="udl-code">
+              {systems.map((system) => (
+                <div>
+                  <h3>{system.title}</h3>
+                  <pre class="sbx-code" data-code={system.key}></pre>
+                </div>
+              ))}
+            </div>
+          </details>
+        </section>
+
+        <section class="sbx-section" aria-labelledby="udl-interactions-heading">
+          <h2 id="udl-interactions-heading">Navigation and search</h2>
+          <p class="sbx-section__intro">
+            Calls to action, help links, and site search.
+          </p>
+          <div class="sbx-rows">
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>Primary CTA</h3>
+                <p class="sbx-chips"><code class="sbx-chip">cta_click</code></p>
+                <p>A visitor clicks the main call to action.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  type="button"
+                  class="sbx-button"
+                  data-udl-event="cta_click"
+                  data-udl-element="Request a demo"
+                  data-udl-module="udl-sandbox.cta"
+                  data-udl-value="primary"
+                  data-udl-metadata='{"placement":"hero","priority":"primary"}'
+                  data-udl-feedback="udl-cta-status"
+                >
+                  Request a demo
+                </button>
+                <p id="udl-cta-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <pre class="sbx-code" data-udl-call>dataLayer.push({'{'} event: 'cta_click' {'}'})</pre>
+                <p class="udl-row-links">
+                  <a href="#udl-trace-heading" data-udl-trace="cta_click">Trace cta_click to each vendor</a>
+                </p>
+              </details>
+            </article>
+
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>Help article link</h3>
+                <p class="sbx-chips"><code class="sbx-chip">documentation_open</code></p>
+                <p>A visitor opens "Installing the tracking snippet".</p>
+              </div>
+              <div class="sbx-row__do">
+                <a
+                  href="#"
+                  class="sbx-button"
+                  data-udl-event="documentation_open"
+                  data-udl-element="Help: Installing the tracking snippet"
+                  data-udl-module="udl-sandbox.navigation"
+                  data-udl-prevent-default="true"
+                  data-udl-metadata='{"destination":"/help/install-snippet","link_type":"help_article"}'
+                  data-udl-feedback="udl-doc-status"
+                >
+                  Read the article
+                </a>
+                <p id="udl-doc-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <pre class="sbx-code" data-udl-call>dataLayer.push({'{'} event: 'documentation_open' {'}'})</pre>
+                <p class="udl-row-links">
+                  <a href="#udl-trace-heading" data-udl-trace="documentation_open">Trace documentation_open to each vendor</a>
+                </p>
+              </details>
+            </article>
+
+            <article class="sbx-row sbx-row--wide">
+              <div class="sbx-row__what">
+                <h3>Site search</h3>
+                <p class="sbx-chips"><code class="sbx-chip">search</code></p>
+                <p>A visitor searches the help center.</p>
+              </div>
+              <div class="sbx-row__do">
+                <form
+                  class="sbx-form"
+                  data-udl-event="search"
+                  data-udl-element="Help center search"
+                  data-udl-module="udl-sandbox.search"
+                  data-udl-trigger="submit"
+                  data-udl-metadata='{"search_type":"site","results_count":12}'
+                  data-udl-feedback="udl-search-status"
+                >
+                  <label>
+                    <span>Search term</span>
+                    <input name="search_term" placeholder="reset password" required />
+                  </label>
+                  <button type="submit" class="sbx-button">Search</button>
+                </form>
+                <p id="udl-search-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <pre class="sbx-code" data-udl-call>dataLayer.push({'{'} event: 'search' {'}'})</pre>
+                <p class="udl-row-links">
+                  <a href="#udl-trace-heading" data-udl-trace="search">Trace search to each vendor</a>
+                </p>
+              </details>
+            </article>
+          </div>
+        </section>
+
+        <section class="sbx-section" aria-labelledby="udl-media">
+          <h2 id="udl-media">Video and downloads</h2>
+          <p class="sbx-section__intro">
+            Video start and progress, and file downloads.
+          </p>
+          <div class="sbx-rows">
+            <article class="sbx-row sbx-row--wide">
+              <div class="sbx-row__what">
+                <h3>Product video</h3>
+                <p class="sbx-chips"><code class="sbx-chip">video_start</code><code class="sbx-chip">video_progress</code></p>
+                <p>Start and 50% progress.</p>
+              </div>
+              <div class="sbx-row__do">
+                <div class="sbx-buttons">
+                  <button
+                    type="button"
+                    class="sbx-button"
+                    data-udl-event="video_start"
+                    data-udl-element="Product overview video"
+                    data-udl-module="udl-sandbox.media"
+                    data-udl-metadata='{"video_title":"Product overview","video_provider":"self-hosted","video_duration":184}'
+                    data-udl-feedback="udl-video-status"
+                  >
+                    Start video
+                  </button>
+                  <button
+                    type="button"
+                    class="sbx-button"
+                    data-udl-event="video_progress"
+                    data-udl-element="Product overview video"
+                    data-udl-module="udl-sandbox.media"
+                    data-udl-metadata='{"video_title":"Product overview","video_provider":"self-hosted","video_percent":50}'
+                    data-udl-feedback="udl-video-status"
+                  >
+                    Log 50% progress
+                  </button>
+                </div>
+                <p id="udl-video-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <pre class="sbx-code" data-udl-call>dataLayer.push({'{'} event: 'video_start' {'}'})</pre>
+                <p class="udl-row-links">
+                  <a href="#udl-trace-heading" data-udl-trace="video_start">Trace video_start to each vendor</a>
+                  <a href="#udl-trace-heading" data-udl-trace="video_progress">Trace video_progress to each vendor</a>
+                </p>
+              </details>
+            </article>
+
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>File download</h3>
+                <p class="sbx-chips"><code class="sbx-chip">file_download</code></p>
+                <p>A visitor downloads the pricing sheet.</p>
+              </div>
+              <div class="sbx-row__do">
+                <a
+                  href="#"
+                  class="sbx-button"
+                  data-udl-event="file_download"
+                  data-udl-element="Pricing sheet PDF"
+                  data-udl-module="udl-sandbox.downloads"
+                  data-udl-prevent-default="true"
+                  data-udl-metadata='{"file_name":"pricing-2024.pdf","file_extension":"pdf","link_url":"/files/pricing-2024.pdf"}'
+                  data-udl-feedback="udl-file-status"
+                >
+                  Pricing sheet (PDF)
+                </a>
+                <p id="udl-file-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <pre class="sbx-code" data-udl-call>dataLayer.push({'{'} event: 'file_download' {'}'})</pre>
+                <p class="udl-row-links">
+                  <a href="#udl-trace-heading" data-udl-trace="file_download">Trace file_download to each vendor</a>
+                </p>
+              </details>
+            </article>
+          </div>
+        </section>
+
+        <section class="sbx-section" aria-labelledby="udl-ecommerce">
+          <h2 id="udl-ecommerce">Ecommerce</h2>
+          <p class="sbx-section__intro">
+            Add to cart, checkout, and purchase share one <code>items</code> array. Each ecommerce push is preceded by{' '}
+            <code>{`{ ecommerce: null }`}</code> to clear the previous event's items.
+          </p>
+          <div class="sbx-rows">
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>Add to cart</h3>
+                <p class="sbx-chips"><code class="sbx-chip">add_to_cart</code></p>
+                <p>The Pro plan goes into the cart.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  type="button"
+                  class="sbx-button"
+                  data-udl-event="add_to_cart"
+                  data-udl-element="Pro plan, annual"
+                  data-udl-module="udl-sandbox.commerce"
+                  data-udl-metadata='{"ecommerce":{"currency":"USD","value":199,"items":[{"item_id":"PLAN-PRO-ANNUAL","item_name":"Pro plan, annual","item_category":"Subscriptions","price":199,"quantity":1}]}}'
+                  data-udl-feedback="udl-cart-status"
+                >
+                  Add Pro plan to cart
+                </button>
+                <p id="udl-cart-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <pre class="sbx-code" data-udl-call>dataLayer.push({'{'} event: 'add_to_cart' {'}'})</pre>
+                <p class="udl-row-links">
+                  <a href="#udl-trace-heading" data-udl-trace="add_to_cart">Trace add_to_cart to each vendor</a>
+                </p>
+              </details>
+            </article>
+
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>Checkout</h3>
+                <p class="sbx-chips"><code class="sbx-chip">begin_checkout</code></p>
+                <p>Checkout starts with the same item.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  type="button"
+                  class="sbx-button"
+                  data-udl-event="begin_checkout"
+                  data-udl-element="Pro plan, annual"
+                  data-udl-module="udl-sandbox.commerce"
+                  data-udl-metadata='{"ecommerce":{"currency":"USD","value":199,"items":[{"item_id":"PLAN-PRO-ANNUAL","item_name":"Pro plan, annual","item_category":"Subscriptions","price":199,"quantity":1}]}}'
+                  data-udl-feedback="udl-checkout-status"
+                >
+                  Begin checkout
+                </button>
+                <p id="udl-checkout-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <pre class="sbx-code" data-udl-call>dataLayer.push({'{'} event: 'begin_checkout' {'}'})</pre>
+                <p class="udl-row-links">
+                  <a href="#udl-trace-heading" data-udl-trace="begin_checkout">Trace begin_checkout to each vendor</a>
+                </p>
+              </details>
+            </article>
+
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>Purchase</h3>
+                <p class="sbx-chips"><code class="sbx-chip">purchase</code></p>
+                <p>The order completes. Adds a transaction ID and tax.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  type="button"
+                  class="sbx-button"
+                  data-udl-event="purchase"
+                  data-udl-element="Pro plan, annual"
+                  data-udl-module="udl-sandbox.commerce"
+                  data-udl-metadata='{"ecommerce":{"transaction_id":"UDL-DEMO-001","currency":"USD","value":199,"tax":0,"items":[{"item_id":"PLAN-PRO-ANNUAL","item_name":"Pro plan, annual","item_category":"Subscriptions","price":199,"quantity":1}]}}'
+                  data-udl-feedback="udl-purchase-status"
+                >
+                  Complete purchase
+                </button>
+                <p id="udl-purchase-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <pre class="sbx-code" data-udl-call>dataLayer.push({'{'} event: 'purchase' {'}'})</pre>
+                <p class="udl-row-links">
+                  <a href="#udl-trace-heading" data-udl-trace="purchase">Trace purchase to each vendor</a>
+                </p>
+              </details>
+            </article>
+          </div>
+        </section>
+
+        <section class="sbx-section" aria-labelledby="udl-feedback">
+          <h2 id="udl-feedback">Feedback, consent, and errors</h2>
+          <p class="sbx-section__intro">
+            Content ratings, consent changes, and client-side errors.
+          </p>
+          <div class="sbx-rows">
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>Article rating</h3>
+                <p class="sbx-chips"><code class="sbx-chip">content_rate</code></p>
+                <p>A 1 to 5 rating for a help article.</p>
+              </div>
+              <div class="sbx-row__do">
+                <label class="sbx-range">
+                  <span>Was this article helpful? (1-5)</span>
+                  <input
+                    type="range"
+                    min="1"
+                    max="5"
+                    value="3"
+                    data-udl-event="content_rate"
+                    data-udl-element="Help article: Installing the tracking snippet"
+                    data-udl-module="udl-sandbox.feedback"
+                    data-udl-trigger="change"
+                    data-udl-dynamic="range"
+                    data-udl-metadata='{"scale_max":5}'
+                    data-udl-feedback="udl-rating-status"
+                  />
+                </label>
+                <p id="udl-rating-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <pre class="sbx-code" data-udl-call>dataLayer.push({'{'} event: 'content_rate' {'}'})</pre>
+                <p class="udl-row-links">
+                  <a href="#udl-trace-heading" data-udl-trace="content_rate">Trace content_rate to each vendor</a>
+                </p>
+              </details>
+            </article>
+
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>Email opt-in</h3>
+                <p class="sbx-chips"><code class="sbx-chip">consent_update</code></p>
+                <p>A visitor changes a consent choice.</p>
+              </div>
+              <div class="sbx-row__do">
+                <label class="sbx-check">
+                  <input
+                    type="checkbox"
+                    checked
+                    data-udl-event="consent_update"
+                    data-udl-element="Product email opt-in"
+                    data-udl-module="udl-sandbox.consent"
+                    data-udl-trigger="change"
+                    data-udl-dynamic="toggle"
+                    data-udl-metadata='{"consent_channel":"email"}'
+                    data-udl-feedback="udl-consent-status"
+                  />
+                  <span>Email product updates</span>
+                </label>
+                <p id="udl-consent-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <pre class="sbx-code" data-udl-call>dataLayer.push({'{'} event: 'consent_update' {'}'})</pre>
+                <p class="udl-row-links">
+                  <a href="#udl-trace-heading" data-udl-trace="consent_update">Trace consent_update to each vendor</a>
+                </p>
+              </details>
+            </article>
+
+            <article class="sbx-row">
+              <div class="sbx-row__what">
+                <h3>Client error</h3>
+                <p class="sbx-chips"><code class="sbx-chip">exception</code></p>
+                <p>A pricing request times out in the browser.</p>
+              </div>
+              <div class="sbx-row__do">
+                <button
+                  type="button"
+                  class="sbx-button"
+                  data-udl-event="exception"
+                  data-udl-element="Pricing API request"
+                  data-udl-module="udl-sandbox.reliability"
+                  data-udl-metadata='{"error_code":"request_timeout","error_message":"GET /api/pricing timed out after 10s","fatal":false}'
+                  data-udl-feedback="udl-error-status"
+                >
+                  Simulate timeout
+                </button>
+                <p id="udl-error-status" class="sbx-status"></p>
+              </div>
+              <details class="sbx-more">
+                <summary>Parameters and code</summary>
+                <pre class="sbx-code" data-udl-call>dataLayer.push({'{'} event: 'exception' {'}'})</pre>
+                <p class="udl-row-links">
+                  <a href="#udl-trace-heading" data-udl-trace="exception">Trace exception to each vendor</a>
+                </p>
+              </details>
+            </article>
+          </div>
+        </section>
+
+        <section class="sbx-section" aria-labelledby="udl-mapping-heading">
+          <h2 id="udl-mapping-heading">Vendor mapping</h2>
+          <p class="sbx-section__intro">
+            Each canonical event maps to one call per vendor. Keep the mapping in Tag Manager or in one script, not in
+            page code.
+          </p>
+          <table class="sbx-table udl-map" role="table">
+            <thead role="rowgroup">
+              <tr role="row">{columns.map((name) => <th scope="col" role="columnheader">{name}</th>)}</tr>
+            </thead>
+            <tbody role="rowgroup">
+              {mapping.map((cells) => (
+                <tr role="row">
+                  {cells.map((cell, i) => i === 0
+                    ? <th scope="row" role="rowheader">{cell}</th>
+                    : <td role="cell"><span class="udl-map__label" aria-hidden="true">{columns[i]}</span><span>{cell}</span></td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section class="sbx-section" aria-labelledby="udl-context-heading">
+          <h2 id="udl-context-heading">Base context</h2>
+          <p class="sbx-section__intro">
+            Session, user, and page objects are set once per page load. Every event includes them, so each vendor
+            mapping reads the same values.
+          </p>
+          <div class="udl-context">
+            {context.map((block) => (
+              <article>
+                <h3>{block.title}</h3>
+                <pre class="sbx-code">{block.code}</pre>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section class="sbx-section" aria-labelledby="udl-snippet-heading">
+          <h2 id="udl-snippet-heading">Initialization snippet</h2>
+          <p class="sbx-section__intro">
+            Create the data layer and push the base context before the tag manager loads and before any interaction
+            handlers run.
+          </p>
+          <pre class="sbx-code udl-snippet">{initCode}</pre>
+        </section>
+      </div>
+
+      <aside class="sbx-log" data-sbx-log aria-label="Event log">
+        <p class="sbx-log__note">Newest first. Vendor calls are not sent.</p>
+      </aside>
+    </div>
   </div>
 
   <script>
-    window.dataLayer = window.dataLayer || [];
+    import { createSandboxLog, formatJson, initSectionNav, setStatus } from '../../../scripts/sandbox-log';
 
-    function createSandboxConsole({ limit = 8 } = {}) {
-      const panel = document.querySelector('[data-console-panel]');
-      const stream = panel ? panel.querySelector('[data-console-stream]') : null;
-      const empty = stream ? stream.querySelector('[data-console-empty]') : null;
-      const clearButton = panel ? panel.querySelector('[data-console-clear]') : null;
-      const scrollButton = panel ? panel.querySelector('[data-console-scroll]') : null;
-
-      if (!panel || !stream) {
-        return null;
-      }
-
-      const hideEmpty = () => {
-        if (empty) {
-          empty.hidden = true;
-        }
-      };
-
-      const showEmpty = () => {
-        if (empty) {
-          empty.hidden = false;
-        }
-      };
-
-      const updateControls = () => {
-        const hasEntries = !!stream.querySelector('.console-entry');
-        if (clearButton) {
-          clearButton.disabled = !hasEntries;
-        }
-        if (scrollButton) {
-          scrollButton.disabled = !hasEntries;
-        }
-      };
-
-      const focusPanel = () => {
-        const rect = panel.getBoundingClientRect();
-        const fullyVisible = rect.top >= 0 && rect.bottom <= window.innerHeight;
-        if (!fullyVisible) {
-          panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      };
-
-      if (clearButton) {
-        clearButton.addEventListener('click', () => {
-          stream.querySelectorAll('.console-entry').forEach((entry) => entry.remove());
-          showEmpty();
-          updateControls();
-          if (typeof stream.scrollTo === 'function') {
-            stream.scrollTo({ top: 0, behavior: 'smooth' });
-          } else {
-            stream.scrollTop = 0;
-          }
-          if (typeof stream.focus === 'function') {
-            stream.focus();
-          }
-        });
-      }
-
-      if (scrollButton) {
-        scrollButton.addEventListener('click', () => {
-          focusPanel();
-          if (typeof stream.scrollTo === 'function') {
-            stream.scrollTo({ top: 0, behavior: 'smooth' });
-          } else {
-            stream.scrollTop = 0;
-          }
-        });
-      }
-
-      updateControls();
-
-      return {
-        append(entry) {
-          hideEmpty();
-          entry.classList.add('console-entry--recent');
-          entry.addEventListener(
-            'animationend',
-            () => entry.classList.remove('console-entry--recent'),
-            { once: true }
-          );
-          stream.prepend(entry);
-          const entries = Array.from(stream.querySelectorAll('.console-entry'));
-          if (limit && entries.length > limit) {
-            entries.slice(limit).forEach((oldEntry) => oldEntry.remove());
-          }
-          updateControls();
-          if (typeof stream.scrollTo === 'function') {
-            stream.scrollTo({ top: 0, behavior: 'smooth' });
-          } else {
-            stream.scrollTop = 0;
-          }
-          focusPanel();
-        }
-      };
-    }
-
-    const consoleUI = createSandboxConsole({ limit: 8 });
+    const dataLayer: any[] = ((window as any).dataLayer = (window as any).dataLayer || []);
+    const log = createSandboxLog();
+    initSectionNav();
 
     const baseContext = {
       schema: 'unified-data-layer/v2',
       session: {
         id: 'session-' + Math.random().toString(36).slice(2, 10),
         timestamp: new Date().toISOString(),
-        source: 'direct',
+        source: 'direct'
       },
-      user: {
-        auth_state: 'anonymous',
-        persona: 'visitor',
-        account_tier: 'free',
-      },
-      page: {
-        template: 'lab-sandbox',
-        section: 'analytics',
-        language: document.documentElement.lang || 'en-US',
-      },
+      user: { auth_state: 'anonymous', persona: 'visitor', account_tier: 'free' },
+      page: { template: 'lab-sandbox', section: 'analytics', language: document.documentElement.lang || 'en-US' }
     };
 
-    const pushToDataLayer = (payload) => {
-      window.dataLayer.push(payload);
-      if (!consoleUI) return;
+    // ---------------------------------------------------------------- vendor mapping
+    type System = 'dl' | 'ga4' | 'adobe' | 'meta';
+    /** [parameter name, value], or null when that vendor does not receive the value. */
+    type Cell = [string, unknown] | null;
+    interface Trace {
+      /** One line per value: data layer, GA4, Adobe, Meta. The first line is the event itself. */
+      lines: [Cell, Cell, Cell, Cell][];
+      code: Record<'ga4' | 'adobe' | 'meta', string>;
+      note?: string;
+    }
 
-      const entry = document.createElement('article');
-      entry.className = 'console-entry';
-      entry.innerHTML = `
-        <header class="console-entry__meta">
-          <span class="console-entry__method">dataLayer.push</span>
-          <span>${payload.event || 'clear ecommerce'}</span>
-          <span>${new Date().toLocaleTimeString()}</span>
-        </header>
-        <pre class="console-entry__body">${JSON.stringify(payload, null, 2)}</pre>
-      `;
-      consoleUI.append(entry);
-    };
+    const NOT_SENT = '// Not sent';
+    const quote = (value: unknown) => `'${String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+    const gtagEvent = (name: string, params: unknown) => `gtag('event', '${name}', ${formatJson(params)});`;
+    const fbqCall = (command: string, name: string, params?: unknown) =>
+      `fbq('${command}', '${name}'${params ? `, ${formatJson(params)}` : ''});`;
+    // Adobe custom link: eVar numbers are whatever the report suite assigns.
+    const customLink = (name: string, vars: [string, unknown][]) =>
+      [
+        `s.linkTrackVars = '${vars.map(([key]) => key).join(',')}';`,
+        ...vars.map(([key, value]) => `s.${key} = ${quote(value)};`),
+        `s.tl(this, 'o', '${name}');`
+      ].join('\n');
 
-    const buildInteractionPayload = (element) => {
-      const eventName = element.dataset.udlEvent;
-      const module = element.dataset.udlModule || 'udl-sandbox.component';
-      const fallbackLabel = element.textContent ? element.textContent.trim() : '';
-      const el = element.dataset.udlElement || fallbackLabel || element.tagName.toLowerCase();
-      const value = element.dataset.udlValue || null;
-      const trigger = element.dataset.udlTrigger || (element.tagName === 'FORM' ? 'submit' : 'click');
-
-      const formValues = element.tagName === 'FORM'
-        ? Object.fromEntries(new FormData(element).entries())
-        : null;
-
-      let detail = {};
-      if (element.dataset.udlMetadata) {
-        try {
-          detail = JSON.parse(element.dataset.udlMetadata) || {};
-        } catch (error) {
-          detail = { parse_error: 'Unable to parse data-udl-metadata', raw: element.dataset.udlMetadata };
+    /** Events with no standard equivalent: same name everywhere, sent as a custom event. */
+    const customEvent = (name: string, fields: [string, string, unknown][]): Trace => {
+      const params = Object.fromEntries(fields.map(([, key, value]) => [key, value]));
+      return {
+        lines: [
+          [['event', name], ['custom event', name], ['s.tl() link', name], ['trackCustom', name]],
+          ...fields.map(([path, key, value], i): [Cell, Cell, Cell, Cell] => [
+            [path, value],
+            [key, value],
+            [`s.eVar${i + 1}`, value],
+            [key, value]
+          ])
+        ],
+        code: {
+          ga4: gtagEvent(name, params),
+          adobe: customLink(name, fields.map(([, , value], i) => [`eVar${i + 1}`, value])),
+          meta: fbqCall('trackCustom', name, params)
         }
-      }
-
-      const dynamicType = element.dataset.udlDynamic;
-      if (dynamicType === 'range') {
-        const numericValue = Number(element.value);
-        detail = {
-          ...detail,
-          selected_value: Number.isFinite(numericValue) ? numericValue : element.value,
-        };
-      }
-
-      if (formValues && formValues.search_term) {
-        detail = { ...detail, search_term: formValues.search_term };
-      }
-
-      if (dynamicType === 'toggle') {
-        detail = {
-          ...detail,
-          consent_granted: element.checked,
-        };
-      }
-
-      const basePayload = {
-        event: eventName,
-        schema: baseContext.schema,
-        session: baseContext.session,
-        user: baseContext.user,
-        page: baseContext.page,
-        interaction: {
-          element: el,
-          module,
-          value,
-          trigger,
-          form_values: formValues,
-        },
-        detail: Object.keys(detail).length ? detail : null,
       };
-
-      // Ecommerce data sits at the top level under `ecommerce`, the shape GA4 expects.
-      if (basePayload.detail && basePayload.detail.ecommerce) {
-        const { ecommerce, ...rest } = basePayload.detail;
-        basePayload.ecommerce = ecommerce;
-        basePayload.detail = Object.keys(rest).length ? rest : null;
-      }
-
-      if (basePayload.detail === null) {
-        delete basePayload.detail;
-      }
-
-      return basePayload;
     };
 
-    const registerInteraction = (element) => {
-      const preventDefault = element.dataset.udlPreventDefault === 'true';
-      const trigger = element.dataset.udlTrigger || (element.tagName === 'FORM' ? 'submit' : 'click');
-
-      element.addEventListener(trigger, (event) => {
-        if (preventDefault || element.tagName === 'FORM') {
-          event.preventDefault();
+    const commerce = (payload: any): Trace => {
+      const { ecommerce } = payload;
+      const item = ecommerce.items[0];
+      const { event } = payload;
+      const isPurchase = event === 'purchase';
+      const adobeEvent = ({ add_to_cart: 'scAdd', begin_checkout: 'scCheckout', purchase: 'purchase' } as any)[event];
+      const metaEvent = ({ add_to_cart: 'AddToCart', begin_checkout: 'InitiateCheckout', purchase: 'Purchase' } as any)[event];
+      const product = `${item.item_category};${item.item_id}${isPurchase ? `;${item.quantity};${item.price * item.quantity}` : ''}`;
+      const lines: Trace['lines'] = [
+        [['event', event], ['event', event], ['s.events', adobeEvent], ['track', metaEvent]],
+        [['ecommerce.items', item.item_id], ['items', item.item_id], ['s.products', item.item_id], ['content_ids', item.item_id]],
+        [['ecommerce.value', ecommerce.value], ['value', ecommerce.value], isPurchase ? ['s.products', ecommerce.value] : null, ['value', ecommerce.value]],
+        [['ecommerce.currency', ecommerce.currency], ['currency', ecommerce.currency], isPurchase ? ['s.currencyCode', ecommerce.currency] : null, ['currency', ecommerce.currency]]
+      ];
+      if (isPurchase) {
+        lines.splice(1, 0, [
+          ['ecommerce.transaction_id', ecommerce.transaction_id],
+          ['transaction_id', ecommerce.transaction_id],
+          ['s.purchaseID', ecommerce.transaction_id],
+          null
+        ]);
+      }
+      const adobe = [`s.events = '${adobeEvent}';`, `s.products = ${quote(product)};`];
+      if (isPurchase) adobe.push(`s.purchaseID = ${quote(ecommerce.transaction_id)};`, `s.currencyCode = '${ecommerce.currency}';`);
+      if (event === 'add_to_cart') adobe.unshift(`s.linkTrackVars = 'events,products';`, `s.linkTrackEvents = 'scAdd';`);
+      adobe.push(event === 'add_to_cart' ? `s.tl(this, 'o', 'add_to_cart');` : 's.t();');
+      return {
+        lines,
+        code: {
+          ga4: gtagEvent(event, ecommerce),
+          adobe: adobe.join('\n'),
+          meta: fbqCall('track', metaEvent, {
+            content_ids: [item.item_id],
+            content_type: 'product',
+            value: ecommerce.value,
+            currency: ecommerce.currency
+          })
         }
+      };
+    };
 
-        const payload = buildInteractionPayload(element);
+    const traceEvent = (payload: any): Trace => {
+      const { event, detail = {}, interaction, page } = payload;
+      if (payload.ecommerce) return commerce(payload);
+      switch (event) {
+        case 'page_view':
+          return {
+            lines: [
+              [['event', event], ['event', event], ['call', 's.t()'], ['track', 'PageView']],
+              [['page.template', page.template], ['page_template', page.template], ['s.pageName', page.template], null],
+              [['page.section', page.section], ['content_group', page.section], ['s.channel', page.section], null]
+            ],
+            code: {
+              ga4: gtagEvent(event, { page_template: page.template, content_group: page.section }),
+              adobe: `s.pageName = ${quote(page.template)};\ns.channel = ${quote(page.section)};\ns.t();`,
+              meta: fbqCall('track', 'PageView')
+            }
+          };
+        case 'cta_click':
+          return customEvent(event, [
+            ['interaction.element', 'element', interaction.element],
+            ['detail.placement', 'placement', detail.placement]
+          ]);
+        case 'documentation_open':
+          return customEvent(event, [
+            ['detail.destination', 'destination', detail.destination],
+            ['detail.link_type', 'link_type', detail.link_type]
+          ]);
+        case 'content_rate':
+          return customEvent(event, [
+            ['detail.selected_value', 'selected_value', detail.selected_value],
+            ['detail.scale_max', 'scale_max', detail.scale_max]
+          ]);
+        case 'search':
+          return {
+            lines: [
+              [['event', event], ['event', event], ['s.tl() link', event], ['track', 'Search']],
+              [['detail.search_term', detail.search_term], ['search_term', detail.search_term], ['s.eVar1', detail.search_term], ['search_string', detail.search_term]]
+            ],
+            code: {
+              ga4: gtagEvent(event, { search_term: detail.search_term }),
+              adobe: customLink(event, [['eVar1', detail.search_term]]),
+              meta: fbqCall('track', 'Search', { search_string: detail.search_term })
+            }
+          };
+        case 'video_start':
+          return {
+            lines: [
+              [['event', event], ['event', event], ['Media SDK', 'trackPlay'], ['trackCustom', event]],
+              [['detail.video_title', detail.video_title], ['video_title', detail.video_title], ['media name', detail.video_title], ['video_title', detail.video_title]],
+              [['detail.video_duration', detail.video_duration], ['video_duration', detail.video_duration], ['media length', detail.video_duration], ['video_duration', detail.video_duration]]
+            ],
+            code: {
+              ga4: gtagEvent(event, detail),
+              adobe: [
+                'const media = ADB.Media.createMediaObject(',
+                `  ${quote(detail.video_title)}, 'product-overview', ${detail.video_duration},`,
+                '  ADB.Media.StreamType.VOD, ADB.Media.MediaType.Video',
+                ');',
+                'tracker.trackSessionStart(media);',
+                'tracker.trackPlay();'
+              ].join('\n'),
+              meta: fbqCall('trackCustom', event, { video_title: detail.video_title, video_duration: detail.video_duration })
+            }
+          };
+        case 'video_progress':
+          return {
+            lines: [
+              [['event', event], ['event', event], ['Media SDK', 'milestone'], ['trackCustom', event]],
+              [['detail.video_title', detail.video_title], ['video_title', detail.video_title], ['media name', detail.video_title], ['video_title', detail.video_title]],
+              [['detail.video_percent', detail.video_percent], ['video_percent', detail.video_percent], ['from playhead', `${detail.video_percent}%`], ['video_percent', detail.video_percent]]
+            ],
+            code: {
+              ga4: gtagEvent(event, detail),
+              adobe: `// The milestone comes from the playhead: 92 s of 184 s is 50%.\ntracker.updatePlayhead(92);`,
+              meta: fbqCall('trackCustom', event, { video_title: detail.video_title, video_percent: detail.video_percent })
+            }
+          };
+        case 'file_download':
+          return {
+            lines: [
+              [['event', event], ['event', event], ['s.tl() type', 'd (download)'], null],
+              [['detail.file_name', detail.file_name], ['file_name', detail.file_name], ['link name', detail.file_name], null],
+              [['detail.file_extension', detail.file_extension], ['file_extension', detail.file_extension], null, null]
+            ],
+            code: { ga4: gtagEvent(event, detail), adobe: `s.tl(this, 'd', ${quote(detail.file_name)});`, meta: NOT_SENT }
+          };
+        case 'consent_update': {
+          const granted = detail.consent_granted;
+          const state = granted ? 'granted' : 'denied';
+          return {
+            lines: [
+              [['event', event], ['consent', 'update'], ['Opt-in service', granted ? 'approve' : 'deny'], ['consent', granted ? 'grant' : 'revoke']],
+              [['detail.consent_granted', granted], ['ad_storage and others', state], ['category', 'ANALYTICS'], ['applies to', 'the whole pixel']]
+            ],
+            code: {
+              ga4: `gtag('consent', 'update', ${formatJson({ ad_storage: state, ad_user_data: state, ad_personalization: state, analytics_storage: state })});`,
+              adobe: `adobe.optIn.${granted ? 'approve' : 'deny'}([adobe.OptInCategories.ANALYTICS]);`,
+              meta: `fbq('consent', '${granted ? 'grant' : 'revoke'}');`
+            },
+            note: 'The email opt-in on this page stands in for a cookie consent choice. A real email preference would not change vendor consent.'
+          };
+        }
+        case 'exception':
+          return {
+            lines: [
+              [['event', event], ['event', event], ['s.tl() link', event], null],
+              [['detail.error_message', detail.error_message], ['description', detail.error_message], ['s.eVar1', detail.error_message], null],
+              [['detail.fatal', detail.fatal], ['fatal', detail.fatal], null, null]
+            ],
+            code: {
+              ga4: gtagEvent(event, { description: detail.error_message, fatal: detail.fatal }),
+              adobe: customLink(event, [['eVar1', detail.error_message]]),
+              meta: NOT_SENT
+            }
+          };
+        default:
+          return customEvent(event, []);
+      }
+    };
+
+    // ---------------------------------------------------------------- trace view
+    const systems: System[] = ['dl', 'ga4', 'adobe', 'meta'];
+    const picker = document.getElementById('udl-trace-event') as HTMLSelectElement;
+    const note = document.getElementById('udl-trace-note')!;
+
+    const showTrace = (payload: any, status: string, sent: boolean) => {
+      const trace = traceEvent(payload);
+      systems.forEach((system, column) => {
+        const list = document.querySelector(`[data-system="${system}"] dl`)!;
+        const cells = trace.lines.map((line) => line[column]);
+        const nothingSent = cells.every((cell) => cell === null);
+        list.replaceChildren(
+          ...cells.map((cell, i) => {
+            const line = document.createElement('div');
+            const term = document.createElement('dt');
+            const value = document.createElement('dd');
+            if (cell) {
+              // Zero-width spaces let long names wrap after a dot or underscore, not mid-word.
+              term.textContent = cell[0].replace(/([._])/g, '$1\u200b');
+              value.textContent = String(cell[1]);
+            } else {
+              // A vendor that gets nothing says so once. Otherwise name the value that is missing.
+              line.className = nothingSent && i > 0 ? 'is-blank' : 'is-empty';
+              term.textContent = nothingSent ? 'event' : trace.lines[i][0]![0].split('.').pop()!;
+              value.textContent = 'Not sent';
+            }
+            line.append(term, value);
+            return line;
+          })
+        );
+      });
+      const code: Record<System, string> = { dl: `dataLayer.push(${formatJson(payload)});`, ...trace.code };
+      systems.forEach((system) => (document.querySelector(`[data-code="${system}"]`)!.textContent = code[system]));
+      note.hidden = !trace.note;
+      note.textContent = trace.note ?? '';
+      picker.value = payload.event;
+      setStatus('udl-trace-status', status, sent);
+      return trace;
+    };
+
+    const push = (payload: any, source: string, row: Element | null) => {
+      const time = (() => {
         if (payload.ecommerce) {
           // Clear the previous ecommerce object so items do not carry over between events.
-          pushToDataLayer({ ecommerce: null });
+          const reset = { ecommerce: null };
+          dataLayer.push(reset);
+          log.add({ name: 'clear ecommerce', source, kind: 'dataLayer.push', row, blocks: [{ label: 'Pushed object', code: reset }] });
         }
-        pushToDataLayer(payload);
-
-        if (element.tagName === 'FORM') {
-          element.reset();
-        }
-      });
+        dataLayer.push(payload);
+        const [, ga4, adobe, meta] = traceEvent(payload).lines[0];
+        const name = (cell: Cell) => (cell ? `${cell[0]}: ${cell[1]}` : 'not sent');
+        return log.add({
+          name: payload.event,
+          source,
+          kind: 'dataLayer.push',
+          row,
+          blocks: [
+            { label: 'Becomes', code: `GA4    ${name(ga4)}\nAdobe  ${name(adobe)}\nMeta   ${name(meta)}` },
+            { label: 'Pushed object', code: payload }
+          ]
+        });
+      })();
+      return time;
     };
 
-    document.querySelectorAll('[data-udl-event]').forEach(registerInteraction);
+    // ---------------------------------------------------------------- controls
+    /** preview: use the placeholder where the visitor has not typed anything yet. */
+    const buildPayload = (element: any, preview = false) => {
+      const { udlEvent, udlModule, udlElement, udlValue, udlTrigger, udlMetadata, udlDynamic } = element.dataset;
+      const isForm = element.tagName === 'FORM';
+      const formValues: any = isForm ? Object.fromEntries(new FormData(element)) : null;
+      if (preview && formValues && !formValues.search_term) {
+        formValues.search_term = element.querySelector('[name="search_term"]').placeholder;
+      }
 
-    pushToDataLayer({
+      let detail: any = {};
+      try {
+        detail = udlMetadata ? JSON.parse(udlMetadata) : {};
+      } catch (error) {
+        detail = { parse_error: 'Unable to parse data-udl-metadata', raw: udlMetadata };
+      }
+      if (udlDynamic === 'range') detail.selected_value = Number(element.value);
+      if (udlDynamic === 'toggle') detail.consent_granted = element.checked;
+      if (formValues?.search_term) detail.search_term = formValues.search_term;
+
+      // Ecommerce data sits at the top level under `ecommerce`, the shape GA4 expects.
+      const { ecommerce, ...rest } = detail;
+      return {
+        event: udlEvent,
+        ...baseContext,
+        interaction: {
+          element: udlElement || element.textContent.trim(),
+          module: udlModule || 'udl-sandbox.component',
+          value: udlValue || null,
+          trigger: udlTrigger || (isForm ? 'submit' : 'click'),
+          form_values: formValues
+        },
+        ...(Object.keys(rest).length ? { detail: rest } : {}),
+        ...(ecommerce ? { ecommerce } : {})
+      };
+    };
+
+    const pageView = {
       event: 'page_view',
       ...baseContext,
-      interaction: {
-        element: 'Unified data layer',
-        module: 'udl-sandbox.page',
-        value: null,
-        trigger: 'view',
-        form_values: null,
-      },
+      interaction: { element: 'Unified data layer', module: 'udl-sandbox.page', value: null, trigger: 'view', form_values: null }
+    };
+
+    const showCall = (element: Element, payload: any) => {
+      const code = element.closest('.sbx-row')?.querySelector('[data-udl-call]');
+      if (!code) return;
+      const { schema, session, user, page, ...own } = payload;
+      code.textContent = `// schema, session, user and page are added to every push\ndataLayer.push(${formatJson(own)});`;
+    };
+
+    const elements = [...document.querySelectorAll<HTMLElement>('[data-udl-event]')];
+    const samplePayload = (name: string) => {
+      const element = elements.find((el) => el.dataset.udlEvent === name);
+      return element ? buildPayload(element, true) : pageView;
+    };
+
+    // Reversed so a row with several controls starts on the call for its first one.
+    elements.slice().reverse().forEach((element) => showCall(element, buildPayload(element, true)));
+
+    elements.forEach((element: any) => {
+      const trigger = element.dataset.udlTrigger || (element.tagName === 'FORM' ? 'submit' : 'click');
+      element.addEventListener(trigger, (event: Event) => {
+        if (element.dataset.udlPreventDefault === 'true' || element.tagName === 'FORM') event.preventDefault();
+
+        const payload: any = buildPayload(element);
+        const row = element.closest('.sbx-row');
+        const source = row?.querySelector('h3')?.textContent ?? '';
+        const time = push(payload, source, row);
+        showTrace(payload, `${source}, pushed at ${time}`, true);
+        showCall(element, payload);
+
+        let status = `Pushed at ${time}`;
+        if (element.dataset.udlDynamic === 'range') status = `Rated ${payload.detail.selected_value}/5 at ${time}`;
+        if (element.dataset.udlDynamic === 'toggle') status = `Consent ${payload.detail.consent_granted ? 'granted' : 'denied'} at ${time}`;
+        setStatus(element.dataset.udlFeedback, status);
+        if (element.tagName === 'FORM') element.reset();
+      });
     });
+
+    picker.addEventListener('change', () => showTrace(samplePayload(picker.value), 'Example values', false));
+    document.getElementById('udl-trace-push')!.addEventListener('click', () => {
+      const payload = samplePayload(picker.value);
+      const time = push(payload, 'Trace one event', null);
+      showTrace(payload, `Pushed at ${time}`, true);
+    });
+    // The link itself jumps to the trace section.
+    document.querySelectorAll<HTMLElement>('[data-udl-trace]').forEach((link) =>
+      link.addEventListener('click', () => showTrace(samplePayload(link.dataset.udlTrace!), 'Example values', false))
+    );
+
+    showTrace(samplePayload('purchase'), 'Example values', false);
+    push(pageView, 'Page load', null);
   </script>
 
   <style>
-    .udl-sandbox .udl-context__grid {
+    .udl-trace-form {
+      margin-top: var(--space-2);
+    }
+
+    .udl-trace-form .sbx-status {
+      padding-bottom: 0.5rem;
+    }
+
+    .udl-trace-wrap {
+      container-type: inline-size;
+      max-width: 90rem;
+      margin-top: var(--space-2);
+    }
+
+    .udl-trace {
       display: grid;
-      gap: var(--space-3);
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: minmax(0, 1fr);
+      border: 1px solid var(--border-medium);
     }
 
-    .udl-sandbox .udl-context__grid article {
-      border: 1px solid var(--color-rule);
-      border-radius: var(--radius-2);
-      padding: var(--space-2);
-      background: rgba(0, 0, 0, 0.04);
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2);
+    .udl-trace article {
+      min-width: 0;
+      padding: 0.75rem;
     }
 
-    .udl-sandbox .udl-context__grid h3 {
-      margin: 0;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
+    .udl-trace article + article {
+      border-top: 1px solid var(--border-medium);
     }
 
-    .udl-sandbox .udl-interactions__section {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2);
+    .udl-sandbox :is(.udl-trace, .udl-code, .udl-context) h3 {
+      font-family: var(--font-sans);
+      font-size: var(--text-14);
+      font-weight: 700;
     }
 
-    .udl-sandbox .udl-interactions__section + .udl-interactions__section {
-      margin-top: var(--space-3);
-      padding-top: var(--space-3);
-      border-top: 1px solid var(--rule-alpha-60);
-      border-top: 1px solid color-mix(in srgb, var(--color-rule) 60%, transparent);
+    .udl-trace dl {
+      margin: 0.25rem 0 0;
     }
 
-    .udl-sandbox .udl-interactions__section h3 {
-      margin: 0;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      font-size: var(--text-16);
-    }
-
-    .udl-sandbox .udl-interactions__intro {
-      margin: 0;
-      color: var(--color-muted);
-      max-width: 68ch;
-    }
-
-    .udl-sandbox .udl-interactions__grid {
+    /* The lines are built by the script, so they have no scope attribute. */
+    .udl-trace dl :global(div) {
       display: grid;
-      gap: var(--space-3);
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      align-items: start;
+      grid-template-columns: minmax(0, 11fr) minmax(0, 12fr);
+      gap: 0 0.75rem;
+      padding: 0.25rem 0;
     }
 
-    .udl-sandbox .udl-interactions__grid .sandbox-form {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2);
-    }
-
-    .udl-sandbox .udl-rating {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2);
-      font-family: var(--font-mono);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+    .udl-trace dl :global(dt) {
       font-size: var(--text-12);
+      line-height: 1.7;
+      color: var(--color-muted);
+      overflow-wrap: anywhere;
     }
 
-    .udl-sandbox .udl-rating span {
+    .udl-trace dl :global(dd) {
+      margin: 0;
+      font-size: var(--text-14);
+      overflow-wrap: anywhere;
+    }
+
+    .udl-trace dl :global(div:first-child dd) {
+      font-weight: 700;
+    }
+
+    .udl-trace dl :global(.is-empty dd) {
+      font-weight: 400;
       color: var(--color-muted);
     }
 
-    .udl-sandbox .udl-rating input {
-      width: 100%;
+    .udl-trace dl :global(.is-blank) {
+      display: none;
     }
 
-    .udl-sandbox .udl-toggle {
+    /* Side by side: every column shares the same line heights, so a value reads straight across. */
+    @container (min-width: 40rem) {
+      .udl-trace {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .udl-trace article {
+        display: grid;
+        grid-template-rows: subgrid;
+        grid-row: span 7;
+        padding: 0;
+      }
+
+      .udl-trace article + article {
+        border-top: 0;
+        border-left: 1px solid var(--border-medium);
+      }
+
+      .udl-trace h3 {
+        padding: 0.5rem 0.75rem;
+      }
+
+      .udl-trace dl {
+        display: grid;
+        grid-template-rows: subgrid;
+        grid-row: 2 / -1;
+        margin: 0;
+      }
+
+      .udl-trace dl :global(div) {
+        display: block;
+        padding: 0.5rem 0.75rem;
+        border-top: 1px solid var(--color-rule);
+      }
+    }
+
+    .udl-sandbox .udl-trace-note {
+      margin-top: var(--space-1);
+    }
+
+    .udl-code,
+    .udl-context {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+      gap: var(--space-2) var(--space-3);
+    }
+
+    .udl-context {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+      max-width: 80rem;
+      margin-top: var(--space-2);
+    }
+
+    :is(.udl-code, .udl-context) > * {
+      min-width: 0;
+    }
+
+    .udl-sandbox :is(.udl-code, .udl-context) pre {
+      margin-top: 0.375rem;
+    }
+
+    .udl-row-links {
       display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-3);
+      font-size: var(--text-14);
+    }
+
+    .udl-row-links a {
+      display: inline-flex;
       align-items: center;
-      gap: var(--space-2);
-      font-family: var(--font-mono);
-      font-size: var(--text-12);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      min-height: var(--sbx-tap);
     }
 
-    .udl-sandbox .udl-context__grid pre {
-      margin: 0;
-      font-size: var(--text-12);
-      overflow-x: auto;
-    }
-
-    .udl-sandbox .udl-interactions__grid {
-      display: grid;
-      gap: var(--space-3);
-    }
-
-    .udl-sandbox .udl-map__scroll {
-      overflow-x: auto;
+    .udl-sandbox .udl-snippet {
+      max-width: 60rem;
+      margin-top: var(--space-2);
     }
 
     .udl-sandbox .udl-map {
-      width: 100%;
-      border-collapse: collapse;
+      max-width: 90rem;
+      margin-top: var(--space-2);
+      table-layout: fixed;
+    }
+
+    .udl-map :is(th, td) {
+      overflow-wrap: anywhere;
+    }
+
+    .udl-sandbox .udl-map tbody th {
       font-family: var(--font-mono);
-      font-size: var(--text-12);
+      font-size: inherit;
+      font-weight: 700;
+      color: var(--color-text);
     }
 
-    .udl-sandbox .udl-map th,
-    .udl-sandbox .udl-map td {
-      text-align: left;
-      vertical-align: top;
-      padding: var(--space-1) var(--space-2) var(--space-1) 0;
-      border-bottom: 1px solid var(--color-rule);
+    .udl-map__label {
+      display: none;
     }
 
-    .udl-sandbox .udl-map th {
-      color: var(--color-muted);
-      font-weight: 400;
+    @media (max-width: 47.99rem) {
+      .udl-map :is(tbody, tr, th, td) {
+        display: block;
+      }
+
+      .udl-map thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+
+      .udl-map tbody tr {
+        padding: 0.625rem 0;
+        border-top: 1px solid var(--color-rule);
+      }
+
+      .udl-sandbox .udl-map tbody :is(th, td) {
+        padding: 0.125rem 0;
+        border: 0;
+      }
+
+      .udl-map td {
+        display: grid;
+        grid-template-columns: 8.5rem minmax(0, 1fr);
+        gap: 0.75rem;
+      }
+
+      .udl-map__label {
+        display: block;
+        color: var(--color-muted);
+      }
     }
   </style>
 </Layout>
