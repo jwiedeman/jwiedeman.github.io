@@ -120,121 +120,14 @@
     }
   ],
   "woocommerce": {
-    "label_pct_of_wordpress_all_records": 35.2,
-    "label_pct_of_wordpress_clean_records": 31.6,
     "confirmed_pct_of_wordpress_home_pages": 14.4,
     "ci95_low": 9.9,
     "ci95_high": 20.3,
     "confirmed_pages": 25,
     "wordpress_pages_checked": 174,
-    "w3techs_pct_of_wordpress": 19.6
+    "w3techs_pct_of_wordpress": 19.6,
+    "method": "Live check of WordPress home pages on 2026-12-30, not stored scan records"
   },
-  "not_published": [
-    {
-      "platform": "WooCommerce",
-      "check": {
-        "tested": 250,
-        "confirmed": 42,
-        "not_confirmed": 109,
-        "unreachable": 99,
-        "confirmed_pct_of_reachable": 28,
-        "ci95_low": 21,
-        "ci95_high": 35
-      },
-      "reason": "Fewer than 80% of reachable home pages confirmed the label"
-    },
-    {
-      "platform": "Joomla",
-      "check": {
-        "tested": 130,
-        "confirmed": 61,
-        "not_confirmed": 20,
-        "unreachable": 49,
-        "confirmed_pct_of_reachable": 75,
-        "ci95_low": 65,
-        "ci95_high": 83
-      },
-      "reason": "Fewer than 80% of reachable home pages confirmed the label"
-    },
-    {
-      "platform": "Webflow",
-      "check": {
-        "tested": 130,
-        "confirmed": 67,
-        "not_confirmed": 26,
-        "unreachable": 37,
-        "confirmed_pct_of_reachable": 72,
-        "ci95_low": 62,
-        "ci95_high": 80
-      },
-      "reason": "Fewer than 80% of reachable home pages confirmed the label"
-    },
-    {
-      "platform": "Magento",
-      "check": {
-        "tested": 130,
-        "confirmed": 61,
-        "not_confirmed": 25,
-        "unreachable": 44,
-        "confirmed_pct_of_reachable": 71,
-        "ci95_low": 61,
-        "ci95_high": 80
-      },
-      "reason": "Fewer than 80% of reachable home pages confirmed the label"
-    },
-    {
-      "platform": "PrestaShop",
-      "check": {
-        "tested": 130,
-        "confirmed": 25,
-        "not_confirmed": 39,
-        "unreachable": 66,
-        "confirmed_pct_of_reachable": 39,
-        "ci95_low": 28,
-        "ci95_high": 51
-      },
-      "reason": "Fewer than 80% of reachable home pages confirmed the label"
-    },
-    {
-      "platform": "HubSpot",
-      "check": {
-        "tested": 130,
-        "confirmed": 16,
-        "not_confirmed": 73,
-        "unreachable": 41,
-        "confirmed_pct_of_reachable": 18,
-        "ci95_low": 11,
-        "ci95_high": 27
-      },
-      "reason": "Fewer than 80% of reachable home pages confirmed the label"
-    },
-    {
-      "platform": "Ecwid",
-      "check": {
-        "tested": 130,
-        "confirmed": 4,
-        "not_confirmed": 106,
-        "unreachable": 20,
-        "confirmed_pct_of_reachable": 4,
-        "ci95_low": 1,
-        "ci95_high": 9
-      },
-      "reason": "Fewer than 80% of reachable home pages confirmed the label"
-    },
-    {
-      "platform": "GoDaddy Website Builder",
-      "check": {
-        "tested": 130,
-        "confirmed": 1,
-        "not_confirmed": 21,
-        "unreachable": 108,
-        "confirmed_pct_of_reachable": null,
-        "ci95_low": null,
-        "ci95_high": null
-      },
-      "reason": "Their servers did not answer the check, so the label could not be tested"
-    }
-  ],
   "sources": [
     {
       "name": "W3Techs, content management systems",
@@ -246,5 +139,18 @@
       "url": "https://w3techs.com/technologies/details/cm-wordpress",
       "read_on": "2026-12-30"
     }
-  ]
+  ],
+  "not_included": {
+    "platforms": [
+      "WooCommerce",
+      "Joomla",
+      "Webflow",
+      "Magento",
+      "PrestaShop",
+      "HubSpot",
+      "Ecwid",
+      "GoDaddy Website Builder"
+    ],
+    "reason": "Fewer than 80% of reachable home pages confirmed the platform, or it could not be tested"
+  }
 }

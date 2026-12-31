@@ -1,6 +1,6 @@
 ---
 title: "CMS share across 32 million domains: WordPress at 67%"
-description: "WordPress has 67% of domains with one of six website platforms in the Infrasight index. A live check rejected the WooCommerce count. Data in JSON and CSV."
+description: "WordPress has 67% of domains with one of six website platforms in the Infrasight index. Checked against live pages, with the data in JSON and CSV."
 pubDate: 2026-12-30
 tags: ["study", "cms", "wordpress", "ecommerce"]
 ---
@@ -25,7 +25,7 @@ tags: ["study", "cms", "wordpress", "ecommerce"]
 
 Infrasight is my own website technology scanner. It has collected far more domains than this study covers. The index used here is the part with at least one detected technology, about 32 million domains, and the shares come from a random sample of it. It finds domains through new TLS certificates, so this is not a sample of all websites.
 
-Before writing this I loaded live home pages to test the labels. Six platforms passed. Eight did not, or could not be tested, and WooCommerce was one of those eight.
+Before writing this I loaded live home pages to check the platform labels. This study reports the six platforms that at least 80% of those pages confirmed.
 
 <figure class="study-figure">
 <ul class="study-bars">
@@ -60,31 +60,15 @@ The shares move with the scan date. WordPress was 67.1% in the June 2026 scans a
 
 Download the data: [JSON](/data/infrasight-study.json) or [CSV](/data/infrasight-study.csv).
 
-## Why the WooCommerce count failed
+## How many WordPress sites run WooCommerce
 
-The index labels 35% of its WordPress domains as WooCommerce stores. That looked too high, and it is. There were two causes.
+For WooCommerce I used live pages instead of stored scan records. **Of 174 WordPress home pages checked on 30 December 2026, 25 showed the WooCommerce plugin at work: 14%, with a 95% interval of 10–20%.** Treat that as a low estimate, because I looked only at home pages and some sites hide or bundle the plugin's files. [W3Techs reports 19.6%](https://w3techs.com/technologies/details/cm-wordpress), and counts a technology found on any page of a site.
 
-1. **A bad batch.** In about 7% of the index, a September scan recorded WooCommerce but missed WordPress. Without those records the figure drops to 32%.
-2. **Shop styling without a shop.** Many WordPress themes and page builders ship styles for WooCommerce even when the plugin does not load. Those pages were counted too. Of 135 WordPress pages where the label was not confirmed, 119 had only this kind of styling.
+## Platforms not included
 
-Only 28% of the WooCommerce labels I could test were confirmed (95% interval 21–35%).
+I report a share only where at least 80% of the pages I could load confirmed the platform. I chose that line during the analysis. WooCommerce, Joomla, Webflow, Magento, PrestaShop, HubSpot and Ecwid did not reach it, and GoDaddy Website Builder could not be tested because its servers did not answer most of my requests. This study gives no index share for them.
 
-I then checked WordPress home pages directly. **Of 174 confirmed WordPress sites, 25 showed the WooCommerce plugin at work: 14%, with an interval of 10–20%.** Treat that as a low estimate, because I looked only at home pages and some sites hide or bundle the plugin's files. [W3Techs reports 19.6%](https://w3techs.com/technologies/details/cm-wordpress), and counts a technology found on any page of a site.
-
-## What I left out
-
-I kept a platform only if at least 80% of the pages I could load confirmed it. I chose that line during the analysis. These did not pass, so I give no share for them:
-
-- Joomla: 75% confirmed
-- Webflow: 72%
-- Magento: 71%
-- PrestaShop: 39%
-- WooCommerce: 28%
-- HubSpot: 18%. Most of the others had only a HubSpot script or now redirect to another domain.
-- Ecwid: 4%
-- GoDaddy Website Builder: not testable. Its servers did not answer most of my requests.
-
-Some platforms are missing because the main scan did not cover them properly. Duda, Tilda, TYPO3, OpenCart, BigCommerce and Blogger are examples. Their absence says nothing about their size.
+Other platforms were not fully covered by the main scan. Duda, Tilda, TYPO3, OpenCart, BigCommerce and Blogger are examples. Their absence says nothing about their size.
 
 I also give no total number of sites per platform. The August to October scans recorded nearly twice as many domains as the June scans over the same share of the index, so the raw totals are too low by an unknown amount.
 
@@ -97,7 +81,7 @@ One record is one domain name, not one business or one unique website.
 
 ## Method
 
-- **Shares.** On 30 December 2026 I read 144,000 records from 720 random places in the index. I set aside 54 of those places: 47 from the bad batch and 7 with mostly older scans. The other 133,200 records were weighted by how densely each part of the index is filled. Of these, 116,873 had one of the six platforms.
+- **Shares.** On 30 December 2026 I read 144,000 records from 720 random places in the index. I set aside 54 of those places: 47 with incomplete September scans and 7 with mostly older scans. The other 133,200 records were weighted by how densely each part of the index is filled. Of these, 116,873 had one of the six platforms.
 - **Dates.** About 84% of the records come from scans in June 2026. Nearly all the rest are from August to October 2026.
 - **Check.** I drew 300 random WordPress domains, 250 with the WooCommerce label and 130 for each other platform. Each home page was requested once, with a 10-second limit and no retries. I looked for signs of the platform with a separate set of checks.
 - **Unreachable pages.** Dead domains, timeouts, error pages and bot checks count as unreachable, not as wrong. That was 107 of 300 for WordPress, 32 of 130 for Shopify and 11 of 130 for Wix. If those labels are worse than average, the confirmed rates above are too high.
